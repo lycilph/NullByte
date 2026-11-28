@@ -4,8 +4,7 @@
   - Narrative output should come after normal output
 
 - Flesh out introduction
-
-- Messages (text files) on other servers (should be read-only)
+  - Add an event on first botnet purchase
 
 # Todo
 

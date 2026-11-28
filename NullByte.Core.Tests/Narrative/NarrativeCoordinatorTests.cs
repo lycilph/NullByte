@@ -10,7 +10,7 @@ public sealed class NarrativeCoordinatorTests
     public void Initialize_TutorialUnlocksOnlyPlayerInspectionAndPublishesOnce()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -29,7 +29,7 @@ public sealed class NarrativeCoordinatorTests
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
         world.State.Narrative.Mode = NarrativeProgressionMode.Freeplay;
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -46,7 +46,7 @@ public sealed class NarrativeCoordinatorTests
     public void StatusUsed_UnlocksHostControlsAndPublishesOnlyOnce()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -66,7 +66,7 @@ public sealed class NarrativeCoordinatorTests
             ProgressionMode = NarrativeProgressionMode.Tutorial,
             Servers = [TestServers.Home(), TestServers.Create("n00dles")]
         });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -85,7 +85,7 @@ public sealed class NarrativeCoordinatorTests
     {
         var target = TestServers.Create("n00dles", hasRootAccess: false);
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial, Servers = [TestServers.Home(), target] });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -119,7 +119,7 @@ public sealed class NarrativeCoordinatorTests
             Servers = [TestServers.Home(), target],
             Random = TestRandom.Always(0)
         });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -142,7 +142,7 @@ public sealed class NarrativeCoordinatorTests
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
         world.State.FileSystem.WriteFile("home", "existing.txt", "initial");
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -167,7 +167,7 @@ public sealed class NarrativeCoordinatorTests
     public void FirstCreatedFile_InFreeplayDoesNotPublishTutorialProgression()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Freeplay });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -211,7 +211,7 @@ public sealed class NarrativeCoordinatorTests
             ProgressionMode = NarrativeProgressionMode.Tutorial,
             Servers = [TestServers.Home(), TestServers.Create("n00dles")]
         });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         coordinator.MessagePublished += _ => throw new InvalidOperationException("observer failed");
 
         var discovered = world.NetworkService.Scan("home");
@@ -230,7 +230,7 @@ public sealed class NarrativeCoordinatorTests
             ProgressionMode = NarrativeProgressionMode.Tutorial,
             Servers = [TestServers.Home(), target]
         });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
@@ -246,7 +246,7 @@ public sealed class NarrativeCoordinatorTests
     public void FileRead_DefaultCatalogRecordsFirstRecoveredDiscovery()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
 
         Assert.True(coordinator.FileRead("N00DLES", "/etc/system/profile.cfg"));
         Assert.False(coordinator.FileRead("n00dles", "etc/system/profile.cfg"));
@@ -265,7 +265,7 @@ public sealed class NarrativeCoordinatorTests
             new NarrativeDiscovery("archive.optional", "home", "archive/optional.log", NarrativeDiscoveryRequirement.Optional),
             new NarrativeDiscovery("archive.required", "home", "archive/required.log", NarrativeDiscoveryRequirement.Required)
         ]);
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, catalog);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService, catalog);
 
         Assert.True(coordinator.FileRead("home", "archive/optional.log"));
         Assert.False(coordinator.FileRead("home", "/archive/optional.log"));
@@ -284,7 +284,7 @@ public sealed class NarrativeCoordinatorTests
         world.State.Narrative.Mode = NarrativeProgressionMode.Freeplay;
         var catalog = new NarrativeContentCatalog([],
         [new NarrativeDiscovery("archive.record", "home", "archive/record.log", NarrativeDiscoveryRequirement.Optional)]);
-        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, catalog);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService, catalog);
 
         Assert.True(coordinator.FileRead("home", "archive/record.log"));
         Assert.Contains("archive.record", world.State.Narrative.DiscoveredDiscoveries);

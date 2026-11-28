@@ -12,10 +12,10 @@ public sealed class NarrativeCoordinator : IDisposable
     private readonly GameState state;
     private readonly NetworkService network;
     private readonly ServerActions actions;
-    private readonly CloudServerService? cloudServers;
+    private readonly CloudServerService cloudServers;
     private readonly NarrativeContentCatalog content;
 
-    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, NarrativeContentCatalog? content = null, CloudServerService? cloudServers = null)
+    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, CloudServerService cloudServers, NarrativeContentCatalog? content = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(network);
@@ -31,8 +31,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerConnected += OnServerConnected;
         actions.RootAccessGained += OnRootAccessGained;
         actions.HackCompleted += OnHackCompleted;
-        if (cloudServers is not null)
-            cloudServers.ServerPurchased += OnCloudServerPurchased;
+        cloudServers.ServerPurchased += OnCloudServerPurchased;
         state.FileSystem.Changed += OnFileSystemChanged;
     }
 
@@ -54,8 +53,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerConnected -= OnServerConnected;
         actions.RootAccessGained -= OnRootAccessGained;
         actions.HackCompleted -= OnHackCompleted;
-        if (cloudServers is not null)
-            cloudServers.ServerPurchased -= OnCloudServerPurchased;
+        cloudServers.ServerPurchased -= OnCloudServerPurchased;
         state.FileSystem.Changed -= OnFileSystemChanged;
     }
 
