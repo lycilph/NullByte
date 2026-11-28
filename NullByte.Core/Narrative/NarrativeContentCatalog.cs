@@ -147,18 +147,28 @@ public sealed class NarrativeContentCatalog
 
             The remote system has been modified. Its filesystem is now accessible.
 
-            Available commands: ls, cd, pwd, cat, rm, mkdir, rmdir, mv, scp, edit, run <file>
+            A local audit entry has been created. Retention policy: inherited.
+
+            Available commands: ls, cd, pwd, cat, rm, mkdir, rmdir, mv, scp, edit
+            """),
+        new("system.first-file-created", NarrativeAct.Expansion, "tutorial.files.first-created",
+            """
+            File created on {hostname}: {filename}
+
+            The file is now part of your working environment. Files containing valid scripts can be started as independent processes.
+
+            Available command: run <file>
             """),
         new("system.first-script", NarrativeAct.Expansion, "tutorial.expansion.first-script",
             """
             Autonomous process created.
             Execution context established.
 
-            Script execution is now available. Distributed resources and additional activities can be explored as your operation expands.
+            Process inspection and control are now available. Distributed resources and additional activities can be explored as your operation expands.
 
             Available commands: mem, free, ps, kill, killall, botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, work, crime, stop, focus, activity
 
-            Process monitor note: this execution pattern is not present in the standard environment profile.
+            Process monitor note: I have no matching baseline for this execution pattern. I will continue monitoring it.
             """)
     ],
     [

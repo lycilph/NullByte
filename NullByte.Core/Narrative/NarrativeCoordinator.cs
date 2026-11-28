@@ -29,6 +29,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerConnected += OnServerConnected;
         actions.RootAccessGained += OnRootAccessGained;
         actions.HackCompleted += OnHackCompleted;
+        state.FileSystem.Changed += OnFileSystemChanged;
     }
 
     public event Action<NarrativeMessage>? MessagePublished;
@@ -49,6 +50,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerConnected -= OnServerConnected;
         actions.RootAccessGained -= OnRootAccessGained;
         actions.HackCompleted -= OnHackCompleted;
+        state.FileSystem.Changed -= OnFileSystemChanged;
     }
 
     public void Initialize()
@@ -136,7 +138,19 @@ public sealed class NarrativeCoordinator : IDisposable
             return;
 
         Complete("system.first-external-action", new Dictionary<string, string> { ["hostname"] = hostname },
-            "files.navigation", "files.read", "files.manage", "scripts.execute");
+            "files.navigation", "files.read", "files.manage");
+    }
+
+    private void OnFileSystemChanged(FileChange change)
+    {
+        if (change.Kind != FileChangeKind.Created || change.IsDirectory)
+            return;
+
+        Complete("system.first-file-created", new Dictionary<string, string>
+        {
+            ["hostname"] = change.Hostname,
+            ["filename"] = change.Filename
+        }, "scripts.execute");
     }
 
     private void Complete(string entryId, IReadOnlyDictionary<string, string>? values, params string[] capabilities)

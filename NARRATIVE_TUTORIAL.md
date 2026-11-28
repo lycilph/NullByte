@@ -29,10 +29,11 @@ The sequence below reflects the current `NarrativeCoordinator` implementation. C
 | First analysis | Successful analysis | `network.connect`, `network.inspect` | SYSTEM introduces `connect <host>` and `home`. |
 | First connection | Successful connection to a host | `server.root-access` | SYSTEM introduces `nuke <host>`. |
 | First root access | Root access is newly acquired | `server.operations`, `server.backdoor` | SYSTEM introduces `hack`, `grow`, `weaken` and `backdoor`. |
-| First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage`, `scripts.execute` | SYSTEM introduces file operations and `run <file>`. |
+| First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
+| First file created | A new file is created in the virtual filesystem | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
 | First script started | Script process starts successfully | `scripts.inspect`, `scripts.control`, botnet, cloud and activity capabilities | SYSTEM introduces process controls and the optional expansion systems. |
 
-The first successful hack unlocks file operations and script execution. Root access does not unlock file operations. A failed hack does not advance this milestone.
+The first successful hack unlocks file operations, but not script execution. Script execution is unlocked when the first file is newly created in the virtual filesystem. Creating a directory or updating an existing file does not count; a file introduced at a new path does. Root access does not unlock file operations, and a failed hack does not advance its milestone.
 
 The first script milestone currently unlocks these capability groups:
 

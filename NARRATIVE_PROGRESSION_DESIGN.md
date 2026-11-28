@@ -54,13 +54,15 @@ The coordinator currently subscribes to:
 | `NetworkService.ServerAnalyzed` | A host is successfully analyzed | First-analysis milestone; unlock connection and network inspection |
 | `NetworkService.ServerConnected` | A connection succeeds | First-connection milestone; unlock root access |
 | `ServerActions.RootAccessGained` | Root access is newly granted | First-root milestone; unlock server operations and backdoor |
-| `ServerActions.HackCompleted` | A hack succeeds | First-hack milestone; unlock file operations and script execution |
+| `ServerActions.HackCompleted` | A hack succeeds | First-hack milestone; unlock file navigation, reading and management |
+| `VirtualFileSystem.Changed` | A file is newly created (`Created`, not a directory) | First-file milestone; unlock script execution |
 
 The coordinator also exposes explicit entry points used by the host/session:
 
 - `Initialize()` begins the Tutorial opening and unlocks `player.inspect`.
 - `StatusUsed()` unlocks host controls and network scanning after a successful `status`.
 - `ScriptStarted()` unlocks script inspection/control and the botnet, cloud and activity capability groups after a script process starts successfully.
+- `VirtualFileSystem.Changed` unlocks script execution after the first newly created file. Directory creation and updates to existing files do not satisfy this milestone.
 - `GetTutorialGuide()` returns the capability-derived guidance displayed by `journal`.
 
 Freeplay bypasses tutorial initialization and all tutorial unlock messages.
@@ -126,7 +128,7 @@ Tests belong at the owning layer: domain/coordinator tests for progression, serv
 
 The current implementation is a tutorial progression foundation, not the complete story described in [NARRATIVE.md](NARRATIVE.md).
 
-N1 (content model), N2 (initial Act I content), N3 (discovery persistence) and N4 (first recovered file) are implemented. The current catalog deliberately keeps the opening practical. Its first anomaly is a low-key inherited audit-retention note after the first successful external operation; the first-script message adds a slightly more unusual environment-profile observation.
+N1 (content model), N2 (initial Act I content), N3 (discovery persistence), N4 (first recovered file) and N5 (SYSTEM voice refinement) are implemented. The opening remains practical: the first successful external operation mentions an inherited audit-retention policy; the first created file introduces script execution; and the first script milestone lets SYSTEM use a restrained first-person observation without explaining why its monitoring baseline is incomplete.
 
 Next content work should be incremental:
 
