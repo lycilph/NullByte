@@ -24,6 +24,7 @@ public sealed class NarrativeContentCatalogTests
             "tutorial.network.first-connection",
             "tutorial.network.first-root",
             "tutorial.network.first-hack",
+            "tutorial.files.first-created",
             "tutorial.expansion.first-script"
         };
 

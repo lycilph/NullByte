@@ -123,7 +123,7 @@ public sealed class NarrativeCoordinatorTests
         var messages = new List<NarrativeMessage>();
         coordinator.MessagePublished += messages.Add;
 
-        var hack = world.ServerActions.HackAsync(target.Hostname);
+        var hack = world.ServerActions.HackAsync(target.Hostname, cancellationToken: TestContext.Current.CancellationToken);
         world.Advance(world.HackingFormulas.CalculateHackDuration(world.Player, target));
         var result = await hack;
 
