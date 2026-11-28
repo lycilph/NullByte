@@ -131,7 +131,7 @@ public sealed class NarrativeContentCatalog
 
             Administrative access may be possible if the host's security requirements can be met.
 
-            Available command: nuke <host>
+            Available command: nuke
             """),
         new("system.root-access", NarrativeAct.Initialization, "tutorial.network.first-root",
             """
