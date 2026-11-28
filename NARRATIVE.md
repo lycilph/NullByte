@@ -146,9 +146,9 @@ Possible background details:
 
 The player learns to automate work, create scripts and processes, and expand through distributed and cloud resources. The gameplay itself carries most of the progression.
 
-The first script is a meaningful moment because NB-0001 is no longer only executing instructions; it can create instructions that continue operating independently. SYSTEM may acknowledge this as an operational milestone, but should not immediately turn it into a revelation about autonomy.
+The first script is a meaningful moment because NB-0001 is no longer only executing instructions; it can create instructions that continue operating independently. SYSTEM acknowledges the operational milestone and notes that the execution pattern has no matching baseline. The first cloud node prompts a second, more personal slip: SYSTEM expected this configuration to remain archived. Neither observation explains what SYSTEM knows.
 
-Optional recovered material can suggest that similar infrastructure existed before NB-0001 was initialized.
+Optional recovered material can suggest that similar infrastructure existed before NB-0001 was initialized. An archived ORPHEUS worker-pool configuration on `datavault` and a separate dispatch trace on `neurocore` share references to NX-17 and isolated-agent execution. The latter also records a deferred NB-0001 compatibility check. These fragments establish a connection worth investigating without explaining who operated the infrastructure or why the compatibility check was deferred.
 
 **Question left behind:** Has this process happened before?
 

@@ -32,6 +32,7 @@ The sequence below reflects the current `NarrativeCoordinator` implementation. C
 | First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
 | First file created | A new file is created in the virtual filesystem | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
 | First script started | Script process starts successfully | `scripts.inspect`, `scripts.control`, botnet, cloud and activity capabilities | SYSTEM introduces process controls and the optional expansion systems. |
+| First cloud server purchased | A cloud server purchase succeeds | None | SYSTEM notes that the configuration was expected to remain archived. |
 
 The first successful hack unlocks file operations, but not script execution. Script execution is unlocked when the first file is newly created in the virtual filesystem. Creating a directory or updating an existing file does not count; a file introduced at a new path does. Root access does not unlock file operations, and a failed hack does not advance its milestone.
 
@@ -86,3 +87,5 @@ Not yet implemented as narrative content:
 - later-act progression and story conclusions.
 
 The `journal` is currently a capability-based tutorial guide, not a full narrative journal.
+
+Act II also includes two optional recovered records on separate hosts. `datavault:/var/archive/worker-pool.cfg` describes an archived ORPHEUS worker pool associated with NX-17; `neurocore:/var/log/runtime/dispatch-archive.log` contains a later dispatch trace that references the same pool and an NB-0001 compatibility check. Neither discovery is required for progression. The first successful cloud-server purchase prompts a one-time SYSTEM observation; later purchases do not repeat it.

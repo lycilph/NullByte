@@ -169,10 +169,22 @@ public sealed class NarrativeContentCatalog
             Available commands: mem, free, ps, kill, killall, botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, work, crime, stop, focus, activity
 
             Process monitor note: I have no matching baseline for this execution pattern. I will continue monitoring it.
+
+            A process can be stopped. Its effects may not be reversible.
+            """),
+        new("system.cloud-expansion", NarrativeAct.Expansion, "tutorial.expansion.first-cloud-server",
+            """
+            Cloud infrastructure registered: {hostname}
+
+            The new node is operational. Its topology is unremarkable.
+
+            I expected this configuration to remain archived.
             """)
     ],
     [
-        new("archive.project-profile", "n00dles", "etc/system/profile.cfg", NarrativeDiscoveryRequirement.Optional)
+        new("archive.project-profile", "n00dles", "etc/system/profile.cfg", NarrativeDiscoveryRequirement.Optional),
+        new("archive.worker-pool", "datavault", "var/archive/worker-pool.cfg", NarrativeDiscoveryRequirement.Optional),
+        new("archive.dispatch-trace", "neurocore", "var/log/runtime/dispatch-archive.log", NarrativeDiscoveryRequirement.Optional)
     ]);
 
     private static string GetKey(string hostname, string path)

@@ -56,6 +56,7 @@ The coordinator currently subscribes to:
 | `ServerActions.RootAccessGained` | Root access is newly granted | First-root milestone; unlock server operations and backdoor |
 | `ServerActions.HackCompleted` | A hack succeeds | First-hack milestone; unlock file navigation, reading and management |
 | `VirtualFileSystem.Changed` | A file is newly created (`Created`, not a directory) | First-file milestone; unlock script execution |
+| `CloudServerService.ServerPurchased` | A cloud server is successfully purchased | One-time Act II expansion observation; no capability unlock |
 
 The coordinator also exposes explicit entry points used by the host/session:
 
@@ -75,7 +76,7 @@ Optional story material is registered alongside tutorial milestones in `Narrativ
 
 A successful player-facing `cat` read is reported to `NarrativeCoordinator.FileRead`. A matching discovery ID is recorded once in `NarrativeState.DiscoveredDiscoveries`. Reading the same file again does not repeat the discovery, and the file remains in the virtual filesystem so the player can revisit its contents at any time. Editor previews and internal file reads do not count as player discoveries.
 
-Optional and required are narrative-content classifications only. Neither type unlocks or gates gameplay capabilities. Freeplay skips tutorial progression but still records discoveries. The default content catalog now contains the first recovered file registration from N4.
+Optional and required are narrative-content classifications only. Neither type unlocks or gates gameplay capabilities. Freeplay skips tutorial progression but still records discoveries. The default content catalog contains the N4 project-profile discovery and two optional Act II discoveries on separate hosts: the archived worker pool on `datavault` and its dispatch trace on `neurocore`. The initial world seeds these files; reading them records discovery IDs without unlocking capabilities.
 
 ## 4. Idempotency and message delivery
 
@@ -137,6 +138,7 @@ Next content work should be incremental:
 3. Expand SYSTEM's voice gradually while keeping most messages practical.
 4. Decide how recovered information is represented and discovered using the existing file/world model before adding new mechanics.
 5. Extend the journal only when there is actual story content to index; preserve its current role as a reliable tutorial guide.
-6. Add later-act progression only when there is enough playable content to support it.
+6. N6 adds two optional, linked Act II records on `datavault` and `neurocore`, plus a one-time SYSTEM reaction to the first successful cloud-server purchase. The records suggest that distributed autonomous processes predate NB-0001, while leaving their relationship unresolved.
+7. Add later-act progression only when there is enough playable content to support it.
 
 Do not add a generic quest engine, branching dialogue framework or new gameplay mechanics merely to deliver the next few narrative fragments.

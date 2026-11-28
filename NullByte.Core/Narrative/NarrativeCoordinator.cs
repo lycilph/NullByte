@@ -12,9 +12,10 @@ public sealed class NarrativeCoordinator : IDisposable
     private readonly GameState state;
     private readonly NetworkService network;
     private readonly ServerActions actions;
+    private readonly CloudServerService? cloudServers;
     private readonly NarrativeContentCatalog content;
 
-    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, NarrativeContentCatalog? content = null)
+    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, NarrativeContentCatalog? content = null, CloudServerService? cloudServers = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(network);
@@ -23,12 +24,15 @@ public sealed class NarrativeCoordinator : IDisposable
         this.state = state;
         this.network = network;
         this.actions = actions;
+        this.cloudServers = cloudServers;
         this.content = content ?? NarrativeContentCatalog.Default;
         network.ServersDiscovered += OnServersDiscovered;
         network.ServerAnalyzed += OnServerAnalyzed;
         network.ServerConnected += OnServerConnected;
         actions.RootAccessGained += OnRootAccessGained;
         actions.HackCompleted += OnHackCompleted;
+        if (cloudServers is not null)
+            cloudServers.ServerPurchased += OnCloudServerPurchased;
         state.FileSystem.Changed += OnFileSystemChanged;
     }
 
@@ -50,6 +54,8 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerConnected -= OnServerConnected;
         actions.RootAccessGained -= OnRootAccessGained;
         actions.HackCompleted -= OnHackCompleted;
+        if (cloudServers is not null)
+            cloudServers.ServerPurchased -= OnCloudServerPurchased;
         state.FileSystem.Changed -= OnFileSystemChanged;
     }
 
@@ -130,6 +136,11 @@ public sealed class NarrativeCoordinator : IDisposable
             "scripts.inspect", "scripts.control", "botnet.inspect", "botnet.purchase", "botnet.upgrade",
             "cloud.inspect", "cloud.purchase", "cloud.manage", "activities.learn", "activities.work",
             "activities.crime", "activities.manage");
+    }
+
+    private void OnCloudServerPurchased(string hostname)
+    {
+        Complete("system.cloud-expansion", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnHackCompleted(string hostname, bool succeeded)

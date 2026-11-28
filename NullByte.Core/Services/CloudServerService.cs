@@ -17,6 +17,8 @@ public sealed class CloudServerService
         this.formulas = formulas ?? throw new ArgumentNullException(nameof(formulas));
     }
 
+    public event Action<string>? ServerPurchased;
+
     public int MaximumCount => formulas.MaximumCount;
 
     public int CloudServerCount => gameState.Network.Servers.Count(server => server.IsCloudServer);
@@ -81,6 +83,7 @@ public sealed class CloudServerService
         gameState.Network.AddServer(server);
         gameState.Network.Connect(home.Id, server.Id);
         gameState.Player.DiscoverServer(server.Id);
+        ServerPurchased?.Invoke(server.Hostname);
 
         return new CloudServerOperationResult(true, string.Empty, cost, server);
     }

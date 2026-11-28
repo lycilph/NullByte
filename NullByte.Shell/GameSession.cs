@@ -91,7 +91,7 @@ public sealed class GameSession : IAsyncDisposable
         Clock = clock;
         GameThread = loop;
         Services = services;
-        Narrative = new NarrativeCoordinator(state, services.Network, services.Actions, narrativeDiscoveries);
+        Narrative = new NarrativeCoordinator(state, services.Network, services.Actions, narrativeDiscoveries, services.CloudServers);
         services.Scripts.ProcessStarted += _ => Narrative.ScriptStarted();
     }
 

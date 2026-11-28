@@ -179,6 +179,31 @@ public sealed class NarrativeCoordinatorTests
     }
 
     [Fact]
+    public void FirstCloudServerPurchase_PublishesExpansionObservationOnlyOnce()
+    {
+        var world = CoreTestSetup.CreateWorld(new CoreTestOptions
+        {
+            ProgressionMode = NarrativeProgressionMode.Tutorial,
+            Money = 500_000
+        });
+        var coordinator = new NarrativeCoordinator(
+            world.State, world.NetworkService, world.ServerActions, cloudServers: world.CloudServerService);
+        var messages = new List<NarrativeMessage>();
+        coordinator.MessagePublished += messages.Add;
+
+        var first = world.CloudServerService.Purchase("cloud-one");
+        var second = world.CloudServerService.Purchase("cloud-two");
+
+        Assert.True(first.Succeeded);
+        Assert.True(second.Succeeded);
+        Assert.Single(messages);
+        Assert.Equal("system.cloud-expansion", messages[0].Id);
+        Assert.Contains("cloud-one", messages[0].Text);
+        Assert.Contains("remain archived", messages[0].Text);
+        Assert.Contains("tutorial.expansion.first-cloud-server", world.State.Narrative.CompletedMilestones);
+    }
+
+    [Fact]
     public void MessageObserverFailure_DoesNotBreakGameplayEvent()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions

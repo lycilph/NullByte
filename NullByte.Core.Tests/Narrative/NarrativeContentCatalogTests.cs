@@ -10,6 +10,11 @@ public sealed class NarrativeContentCatalogTests
         Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("N00DLES", "/etc/system/profile.cfg", out var discovery));
         Assert.Equal("archive.project-profile", discovery!.Id);
         Assert.Equal(NarrativeDiscoveryRequirement.Optional, discovery.Requirement);
+        Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("datavault", "var/archive/worker-pool.cfg", out var workerPool));
+        Assert.Equal("archive.worker-pool", workerPool!.Id);
+        Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("neurocore", "var/log/runtime/dispatch-archive.log", out var dispatchTrace));
+        Assert.Equal("archive.dispatch-trace", dispatchTrace!.Id);
+        Assert.NotEqual(workerPool.Hostname, dispatchTrace.Hostname);
     }
 
     [Fact]
@@ -25,7 +30,8 @@ public sealed class NarrativeContentCatalogTests
             "tutorial.network.first-root",
             "tutorial.network.first-hack",
             "tutorial.files.first-created",
-            "tutorial.expansion.first-script"
+            "tutorial.expansion.first-script",
+            "tutorial.expansion.first-cloud-server"
         };
 
         Assert.Equal(expected.Order(), NarrativeContentCatalog.Default.Entries.Select(entry => entry.MilestoneId).Order());
