@@ -15,7 +15,7 @@ public static class NetworkMapRenderer
             return [];
 
         var nodes = layout.Nodes.ToDictionary(node => node.Id);
-        const int margin = 6;
+        const int margin = 8;
         var minX = layout.Nodes.Min(node => node.X) - margin;
         var minY = layout.Nodes.Min(node => node.Y) - margin;
         var maxX = layout.Nodes.Max(node => node.X + node.Width) + margin;
@@ -38,19 +38,29 @@ public static class NetworkMapRenderer
                 blocked[y, x + offset] = true;
         }
 
+        var treeEdges = (layout.TreeConnections ?? []).ToHashSet();
         var orderedEdges = layout.Connections
             .Where(edge => nodes.ContainsKey(edge.FirstServerId) && nodes.ContainsKey(edge.SecondServerId))
-            .OrderBy(edge => ManhattanDistance(nodes[edge.FirstServerId], nodes[edge.SecondServerId]))
+            .OrderBy(edge => treeEdges.Contains(edge) || treeEdges.Contains(
+                new DiscoveredNetworkConnection(edge.SecondServerId, edge.FirstServerId)) ? 0 : 1)
+            .ThenBy(edge => ManhattanDistance(nodes[edge.FirstServerId], nodes[edge.SecondServerId]))
             .ThenBy(edge => nodes[edge.FirstServerId].Hostname, StringComparer.Ordinal)
-            .ThenBy(edge => nodes[edge.SecondServerId].Hostname, StringComparer.Ordinal);
+            .ThenBy(edge => nodes[edge.SecondServerId].Hostname, StringComparer.Ordinal)
+            .ToArray();
 
+        var crossLinkLane = 0;
         foreach (var edge in orderedEdges)
         {
-            var route = FindRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
-                blocked, reserved, width, height, minX, minY, avoidReserved: true);
+            var isTree = treeEdges.Contains(edge) || treeEdges.Contains(
+                new DiscoveredNetworkConnection(edge.SecondServerId, edge.FirstServerId));
+            var route = isTree
+                ? FindRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
+                    blocked, reserved, width, height, minX, minY, true)
+                : FindOuterRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
+                    blocked, reserved, width, height, minX, minY, crossLinkLane++);
             if (route.Count == 0)
                 route = FindRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
-                    blocked, reserved, width, height, minX, minY, avoidReserved: false);
+                    blocked, reserved, width, height, minX, minY, false);
             if (route.Count == 0)
                 continue;
 
@@ -77,6 +87,39 @@ public static class NetworkMapRenderer
 
     private static int ManhattanDistance(NetworkMapNode a, NetworkMapNode b)
         => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+
+    private static List<(int X, int Y)> FindOuterRoute(
+        NetworkMapNode first, NetworkMapNode second, bool[,] blocked, bool[,] reserved,
+        int width, int height, int minX, int minY, int lane)
+    {
+        var startX = Math.Clamp(first.X + first.Width / 2 - minX, 0, width - 1);
+        var endX = Math.Clamp(second.X + second.Width / 2 - minX, 0, width - 1);
+        var top = Math.Max(1, Math.Min(first.Y, second.Y) - minY - 2 - lane * 2);
+        var bottom = Math.Min(height - 2, Math.Max(first.Y, second.Y) - minY + 2 + lane * 2);
+        var targetY = lane % 2 == 0 ? top : bottom;
+        var startY = Math.Clamp(first.Y - minY - 1, 0, height - 1);
+        var endY = Math.Clamp(second.Y - minY - 1, 0, height - 1);
+        var route = new List<(int X, int Y)> { (startX, startY) };
+        AddVertical(route, startX, startY, targetY);
+        AddHorizontal(route, startX, endX, targetY);
+        AddVertical(route, endX, targetY, endY);
+        return route.Where(point => point.X >= 0 && point.X < width && point.Y >= 0 && point.Y < height &&
+                                    !blocked[point.Y, point.X]).ToList();
+    }
+
+    private static void AddVertical(List<(int X, int Y)> route, int x, int from, int to)
+    {
+        var step = from <= to ? 1 : -1;
+        for (var y = from + step; step > 0 ? y <= to : y >= to; y += step)
+            route.Add((x, y));
+    }
+
+    private static void AddHorizontal(List<(int X, int Y)> route, int from, int to, int y)
+    {
+        var step = from <= to ? 1 : -1;
+        for (var x = from + step; step > 0 ? x <= to : x >= to; x += step)
+            route.Add((x, y));
+    }
 
     private static List<(int X, int Y)> FindRoute(
         NetworkMapNode first, NetworkMapNode second, bool[,] blocked, bool[,] reserved,
@@ -133,16 +176,11 @@ public static class NetworkMapRenderer
         var left = node.X - minX;
         var right = left + node.Width - 1;
         var top = node.Y - minY;
-
-        // Give high-degree nodes enough distinct connection ports. A single
-        // midpoint on each side causes every later edge to reuse the same
-        // corridor, creating avoidable crossings around the home server.
         for (var x = left; x <= right; x++)
         {
             yield return (x, top - 1);
             yield return (x, top + 1);
         }
-
         yield return (left - 1, top);
         yield return (right + 1, top);
     }

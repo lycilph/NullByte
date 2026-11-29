@@ -117,6 +117,54 @@ public sealed class NetworkMapLayoutTests
         Assert.Contains("home server", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+
+    [Fact]
+    public void Create_BuildsAHomeRootedSpanningTree()
+    {
+        var home = CreateServer("home", NetworkServerType.Home);
+        var alpha = CreateServer("alpha");
+        var beta = CreateServer("beta");
+        var gamma = CreateServer("gamma");
+        var delta = CreateServer("delta");
+        var snapshot = Snapshot(
+            [home, alpha, beta, gamma, delta],
+            [(home.Id, alpha.Id), (alpha.Id, beta.Id), (home.Id, gamma.Id),
+             (gamma.Id, delta.Id), (beta.Id, delta.Id)],
+            home.Id);
+
+        var layout = NetworkMapLayout.Create(snapshot);
+
+        Assert.Equal(4, layout.TreeConnections!.Count);
+        Assert.Equal(layout.Nodes.Count - 1, layout.TreeConnections.Count);
+        Assert.Contains(layout.TreeConnections, edge =>
+            edge.FirstServerId == home.Id && edge.SecondServerId == alpha.Id);
+    }
+
+    [Fact]
+    public void Create_KeepsEachBranchTogetherOnOneSideOfHome()
+    {
+        var home = CreateServer("home", NetworkServerType.Home);
+        var alpha = CreateServer("alpha");
+        var beta = CreateServer("beta");
+        var gamma = CreateServer("gamma");
+        var delta = CreateServer("delta");
+        var snapshot = Snapshot(
+            [home, alpha, beta, gamma, delta],
+            [(home.Id, alpha.Id), (alpha.Id, beta.Id), (home.Id, gamma.Id),
+             (gamma.Id, delta.Id)],
+            home.Id);
+
+        var layout = NetworkMapLayout.Create(snapshot).Nodes.ToDictionary(node => node.Id);
+        var homeCenter = layout[home.Id].X + layout[home.Id].Width / 2.0;
+
+        Assert.True((layout[alpha.Id].X + layout[alpha.Id].Width / 2.0 - homeCenter) *
+                    (layout[beta.Id].X + layout[beta.Id].Width / 2.0 - homeCenter) > 0);
+        Assert.True((layout[gamma.Id].X + layout[gamma.Id].Width / 2.0 - homeCenter) *
+                    (layout[delta.Id].X + layout[delta.Id].Width / 2.0 - homeCenter) > 0);
+        Assert.True((layout[alpha.Id].X + layout[alpha.Id].Width / 2.0 - homeCenter) *
+                    (layout[gamma.Id].X + layout[gamma.Id].Width / 2.0 - homeCenter) < 0);
+    }
+
     private static double Distance(NetworkMapNode first, NetworkMapNode second)
     {
         var firstX = first.X + first.Width / 2.0;
