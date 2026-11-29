@@ -47,8 +47,8 @@ public static class NetworkMapRenderer
             var left = node.X - minX;
             var top = node.Y - minY;
             for (var y = top; y < top + BoxHeight; y++)
-            for (var x = left; x < left + node.Width; x++)
-                boxMask[y, x] = true;
+                for (var x = left; x < left + node.Width; x++)
+                    boxMask[y, x] = true;
         }
 
         var routeEdges = layout.Connections
@@ -71,8 +71,8 @@ public static class NetworkMapRenderer
 
         var grid = new char[height, width];
         for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-            grid[y, x] = boxMask[y, x] ? ' ' : Glyph(wireMask[y, x]);
+            for (var x = 0; x < width; x++)
+                grid[y, x] = boxMask[y, x] ? ' ' : Glyph(wireMask[y, x]);
 
         foreach (var node in layout.Nodes)
             DrawBox(grid, node.X - minX, node.Y - minY, node.Width, FormatLabel(node));
@@ -262,9 +262,9 @@ public static class NetworkMapRenderer
     private static bool NearBox(Point point, bool[,] boxMask, int width, int height)
     {
         for (var y = Math.Max(0, point.Y - 1); y <= Math.Min(height - 1, point.Y + 1); y++)
-        for (var x = Math.Max(0, point.X - 1); x <= Math.Min(width - 1, point.X + 1); x++)
-            if (boxMask[y, x])
-                return true;
+            for (var x = Math.Max(0, point.X - 1); x <= Math.Min(width - 1, point.X + 1); x++)
+                if (boxMask[y, x])
+                    return true;
         return false;
     }
 
