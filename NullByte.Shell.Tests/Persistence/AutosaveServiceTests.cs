@@ -1,6 +1,5 @@
-using Microsoft.Extensions.Time.Testing;
+﻿using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
-using NullByte.Core.Persistence;
 using NullByte.Shell.Persistence;
 using NullByte.Shell.Tests.Infrastructure;
 
@@ -11,45 +10,67 @@ namespace NullByte.Shell.Tests.Persistence;
 /// </summary>
 public sealed class AutosaveServiceTests
 {
+    private const string Saved = "Game autosaved.";
+
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public async Task Autosave_writes_the_autosave_slot_when_the_interval_has_passed()
+    public async Task Autosave_WhenTheIntervalHasPassed_WritesTheAutosaveSlot()
     {
         var output = new RecordingOutput();
         var store = Substitute.For<ISaveStore>();
         var time = new FakeTimeProvider();
-        await using var session = await StartSessionAsync(output);
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
 
-        await using (new AutosaveService(new SaveManager(store, new SaveGameSerializer()), session, output, Interval, time))
+        await using (new AutosaveService(ShellTestSetup.CreateSaveManager(store), session, output, Interval, time))
         {
             time.Advance(Interval);
-            await output.WaitForLineAsync("Game autosaved.", Timeout);
+            await output.WaitForLineAsync(Saved, Timeout);
         }
 
         await store.Received(1).WriteAsync(AutosaveService.Slot, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Autosave_does_not_write_before_the_interval_has_passed()
+    public async Task Autosave_WhenTheIntervalHasNotPassed_WritesNothing()
     {
         var output = new RecordingOutput();
         var store = Substitute.For<ISaveStore>();
         var time = new FakeTimeProvider();
-        await using var session = await StartSessionAsync(output);
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
 
-        await using (new AutosaveService(new SaveManager(store, new SaveGameSerializer()), session, output, Interval, time))
+        await using (new AutosaveService(ShellTestSetup.CreateSaveManager(store), session, output, Interval, time))
         {
             time.Advance(Interval - TimeSpan.FromSeconds(1));
         }
 
         await store.DidNotReceive().WriteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        Assert.DoesNotContain("Game autosaved.", output.Lines);
+        Assert.DoesNotContain(Saved, output.Lines);
     }
 
     [Fact]
-    public async Task A_failing_store_is_reported_and_autosave_keeps_running()
+    public async Task Autosave_AfterEveryInterval_WritesAgain()
+    {
+        var output = new RecordingOutput();
+        var store = Substitute.For<ISaveStore>();
+        var time = new FakeTimeProvider();
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
+
+        await using (new AutosaveService(ShellTestSetup.CreateSaveManager(store), session, output, Interval, time))
+        {
+            time.Advance(Interval);
+            await output.WaitForLineAsync(Saved, Timeout, count: 1);
+
+            time.Advance(Interval);
+            await output.WaitForLineAsync(Saved, Timeout, count: 2);
+        }
+
+        await store.Received(2).WriteAsync(AutosaveService.Slot, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Autosave_WhenTheStoreFails_ReportsItAndKeepsRunning()
     {
         var output = new RecordingOutput();
         var store = Substitute.For<ISaveStore>();
@@ -57,21 +78,40 @@ public sealed class AutosaveServiceTests
             .WriteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("disk full")));
         var time = new FakeTimeProvider();
-        await using var session = await StartSessionAsync(output);
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
 
-        await using (new AutosaveService(new SaveManager(store, new SaveGameSerializer()), session, output, Interval, time))
+        await using (new AutosaveService(ShellTestSetup.CreateSaveManager(store), session, output, Interval, time))
         {
             time.Advance(Interval);
-            await output.WaitForLineAsync("Autosave failed: disk full", Timeout);
+            await output.WaitForLineAsync("Autosave failed: disk full", Timeout, count: 1);
+
+            time.Advance(Interval);
+            await output.WaitForLineAsync("Autosave failed: disk full", Timeout, count: 2);
         }
 
-        Assert.DoesNotContain("Game autosaved.", output.Lines);
+        Assert.DoesNotContain(Saved, output.Lines);
     }
 
-    private static async Task<GameSession> StartSessionAsync(RecordingOutput output)
+    [Fact]
+    public async Task Constructor_WithAnIntervalThatIsNotPositive_Throws()
     {
-        var session = GameSession.Create(new GameSessionOptions { Output = output });
-        await session.StartAsync();
-        return session;
+        var output = new RecordingOutput();
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
+        var saves = ShellTestSetup.CreateSaveManager(Substitute.For<ISaveStore>());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new AutosaveService(saves, session, output, TimeSpan.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new AutosaveService(saves, session, output, TimeSpan.FromSeconds(-1)));
+    }
+
+    [Fact]
+    public async Task Constructor_WithNullArguments_Throws()
+    {
+        var output = new RecordingOutput();
+        await using var session = await ShellTestSetup.StartSessionAsync(output);
+        var saves = ShellTestSetup.CreateSaveManager(Substitute.For<ISaveStore>());
+
+        Assert.Throws<ArgumentNullException>(() => new AutosaveService(null!, session, output, Interval));
+        Assert.Throws<ArgumentNullException>(() => new AutosaveService(saves, null!, output, Interval));
+        Assert.Throws<ArgumentNullException>(() => new AutosaveService(saves, session, null!, Interval));
     }
 }

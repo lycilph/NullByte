@@ -19,14 +19,6 @@
 
 # Future ideas
 
-- Test projects clean up
-  - Consolidate startup/fixture/infrastructure code in a shared class
-  - Use Mocks where appropriate
-  - Look at the tests themselves
-	- Done: ConsoleUI.Tests, Core.Tests, Scripting.Tests
-	- Missing: Editor.Tests, Shell.Tests
-  - OR start over with new tests...
-
 - Make botnet and cloud servers unlockable
   - Make a system to unlock features on a trigger
 - Do another cleanup round (see `AIPrompts.md`)
