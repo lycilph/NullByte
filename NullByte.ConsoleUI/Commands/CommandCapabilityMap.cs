@@ -10,7 +10,6 @@ internal static class CommandCapabilityMap
             ["journal"] = "host.controls",
             ["exit"] = "host.controls",
             ["clear"] = "host.controls",
-            ["network"] = "host.controls",
             ["save"] = "host.controls",
             ["load"] = "host.controls",
             ["saves"] = "host.controls",
@@ -24,6 +23,7 @@ internal static class CommandCapabilityMap
             ["analyze"] = "network.analyze",
             ["connect"] = "network.connect",
             ["home"] = "network.connect",
+            ["network"] = "network.connect",
 
             ["nuke"] = "server.root-access",
             ["backdoor"] = "server.backdoor",
