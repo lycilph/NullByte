@@ -17,7 +17,6 @@ internal sealed class FakeTerminal : IGameTerminal
 
     public FullScreenView? Screen { get; private set; }
     private FullScreenSession? screenSession;
-    private bool inputEnabled = true;
     private readonly List<Hotkey> globalHotkeys = [];
 
     /// <summary>A snapshot of everything written so far, one entry per row.</summary>
@@ -128,7 +127,7 @@ internal sealed class FakeTerminal : IGameTerminal
     public void StartProgress(string msg, Func<double> progress) { }
     public void StopProgress() { }
     public void SetPrompt(string prompt) { }
-    public void SetInputEnabled(bool enabled) => inputEnabled = enabled;
+    public void SetInputEnabled(bool enabled) { }
     public void SuspendProcessing() { }
     public void ResumeProcessing() { }
 

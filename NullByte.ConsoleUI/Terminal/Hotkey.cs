@@ -1,8 +1,7 @@
 ﻿namespace NullByte.ConsoleUI.Terminal;
 
 /// <summary>
-/// A key that does something while a command owns the console (input is
-/// disabled), such as stopping what the player is doing.
+/// A key that invokes an action when pressed, either globally or while a live panel owns the console.
 /// </summary>
 /// <remarks>
 /// <see cref="Pressed"/> is called on the terminal's UI thread, so it must be

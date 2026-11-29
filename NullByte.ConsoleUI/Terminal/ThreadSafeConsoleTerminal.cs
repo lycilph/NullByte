@@ -463,12 +463,13 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                 continue;
             }
 
-            // Global hotkeys are active while a command owns the console, but never
-            // steal characters from command input (e.g. the 'm' in "mem" or "mkdir").
+            if (HandleGlobalHotkey(key))
+                continue;
+
+            // While a command owns the console, remaining keys are live-panel hotkeys.
             if (!isInputEnabled)
             {
-                if (!HandleGlobalHotkey(key))
-                    HandleHotkey(key);
+                HandleHotkey(key);
                 continue;
             }
 

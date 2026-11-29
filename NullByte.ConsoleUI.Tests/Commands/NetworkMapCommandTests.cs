@@ -14,18 +14,17 @@ public sealed class NetworkMapCommandTests
 
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
-        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ H] home"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[>H] home"));
         Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] alpha"));
         Assert.DoesNotContain(harness.Terminal.Screen.Lines, line => line.Contains("hidden"));
     }
 
     [Fact]
-    public void GlobalMHotkey_OpensTheSameNetworkMap()
+    public void GlobalCtrlMHotkey_OpensTheSameNetworkMapWhileInputIsEnabled()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();
-        harness.Terminal.SetInputEnabled(false);
 
-        var handled = harness.Terminal.Press(ConsoleKey.M);
+        var handled = harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control);
 
         Assert.True(handled);
         Assert.NotNull(harness.Terminal.Screen);
@@ -34,7 +33,7 @@ public sealed class NetworkMapCommandTests
     }
 
     [Fact]
-    public void GlobalMHotkey_DoesNotStealCommandInput()
+    public void PlainM_DoesNotTriggerTheGlobalHotkey()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();
 
