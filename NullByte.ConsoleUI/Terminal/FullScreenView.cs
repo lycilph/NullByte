@@ -6,7 +6,9 @@ namespace NullByte.ConsoleUI.Terminal;
 public sealed record FullScreenView(
     string Title,
     IReadOnlyList<string> Lines,
-    string Footer = "Arrow keys pan · Page Up/Down scroll · Home reset · Esc close");
+    string Footer = "Arrow keys pan · Page Up/Down scroll · Home reset · Esc close",
+    int? FocusX = null,
+    int? FocusY = null);
 
 /// <summary>
 /// Represents an active full-screen view. Its completion task finishes when the user closes it.

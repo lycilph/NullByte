@@ -14,8 +14,8 @@ public static class NetworkMapRenderer
 
         var nodes = layout.Nodes.ToDictionary(node => node.Id);
         const int margin = 3;
-        var minX = Math.Min(0, layout.Nodes.Min(node => node.X) - margin);
-        var minY = Math.Min(0, layout.Nodes.Min(node => node.Y) - margin);
+        var minX = layout.Nodes.Min(node => node.X) - margin;
+        var minY = layout.Nodes.Min(node => node.Y) - margin;
         var maxX = layout.Nodes.Max(node => node.X + node.Width) + margin;
         var maxY = layout.Nodes.Max(node => node.Y) + margin;
         var width = maxX - minX + 1;

@@ -56,8 +56,8 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private readonly List<Hotkey> globalHotkeys = [];
     private FullScreenSession? fullScreenSession;
     private FullScreenView? fullScreenView;
-    private int fullScreenHorizontalOffset;
-    private int fullScreenVerticalOffset;
+    private int? fullScreenHorizontalOffset;
+    private int? fullScreenVerticalOffset;
 
     private int cursorIndex;
     private int lastWindowWidth = -1;
@@ -411,8 +411,8 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                     fullScreenSession?.Complete();
                     fullScreenSession = show.Session;
                     fullScreenView = show.View;
-                    fullScreenHorizontalOffset = 0;
-                    fullScreenVerticalOffset = 0;
+                    fullScreenHorizontalOffset = null;
+                    fullScreenVerticalOffset = null;
                     changed = true;
                     break;
 
@@ -577,6 +577,18 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
 
     private bool HandleFullScreenKey(ConsoleKeyInfo key)
     {
+        if (fullScreenView is not null)
+        {
+            var offsets = FullScreenRenderer.GetOffsets(
+                fullScreenView,
+                Math.Max(1, SafeWindowWidth() - 1),
+                SafeWindowHeight(),
+                fullScreenHorizontalOffset,
+                fullScreenVerticalOffset);
+            fullScreenHorizontalOffset = offsets.Horizontal;
+            fullScreenVerticalOffset = offsets.Vertical;
+        }
+
         switch (key.Key)
         {
             case ConsoleKey.Escape:
@@ -587,27 +599,27 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                 return true;
 
             case ConsoleKey.LeftArrow:
-                fullScreenHorizontalOffset = Math.Max(0, fullScreenHorizontalOffset - 1);
+                fullScreenHorizontalOffset = Math.Max(0, fullScreenHorizontalOffset.GetValueOrDefault() - 1);
                 return true;
 
             case ConsoleKey.RightArrow:
-                fullScreenHorizontalOffset = Math.Min(GetFullScreenMaxHorizontalOffset(), fullScreenHorizontalOffset + 1);
+                fullScreenHorizontalOffset = Math.Min(GetFullScreenMaxHorizontalOffset(), fullScreenHorizontalOffset.GetValueOrDefault() + 1);
                 return true;
 
             case ConsoleKey.UpArrow:
-                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset - 1);
+                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset.GetValueOrDefault() - 1);
                 return true;
 
             case ConsoleKey.DownArrow:
-                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset + 1);
+                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset.GetValueOrDefault() + 1);
                 return true;
 
             case ConsoleKey.PageUp:
-                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset - Math.Max(1, SafeWindowHeight() - 2));
+                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset.GetValueOrDefault() - Math.Max(1, SafeWindowHeight() - 2));
                 return true;
 
             case ConsoleKey.PageDown:
-                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset + Math.Max(1, SafeWindowHeight() - 2));
+                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset.GetValueOrDefault() + Math.Max(1, SafeWindowHeight() - 2));
                 return true;
 
             case ConsoleKey.Home:

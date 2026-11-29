@@ -45,6 +45,17 @@ public sealed class FullScreenRendererTests
         Assert.Empty(FullScreenRenderer.Render(view, width: 0, height: 4));
     }
     [Fact]
+    public void Render_CentresTheViewportOnItsFocusPointByDefault()
+    {
+        var lines = Enumerable.Range(0, 12).Select(_ => "01234567890123456789").ToArray();
+        var view = new FullScreenView("Map", lines, "Close", FocusX: 10, FocusY: 6);
+
+        var rows = FullScreenRenderer.Render(view, width: 5, height: 5);
+
+        Assert.Equal(["Map", "89012", "89012", "89012", "Close"], rows);
+    }
+
+    [Fact]
     public void Render_HandlesAnEmptyContentCollection()
     {
         var rows = FullScreenRenderer.Render(new FullScreenView("Empty", []), width: 10, height: 3);

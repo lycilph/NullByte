@@ -30,12 +30,20 @@ public sealed class NetworkMapController(NetworkService networkService, IGameTer
         var snapshot = networkService.GetDiscoveredNetwork();
         var layout = NetworkMapLayout.Create(snapshot);
         var lines = NetworkMapRenderer.Render(layout);
+        var home = layout.Nodes.Single(node => node.IsHome);
+        const int renderMargin = 3;
+        var minX = layout.Nodes.Min(node => node.X) - renderMargin;
+        var minY = layout.Nodes.Min(node => node.Y) - renderMargin;
+        var focusX = home.X - minX + home.Width / 2;
+        var focusY = home.Y - minY;
         var currentServer = snapshot.Servers.Single(server => server.Id == snapshot.CurrentServerId);
 
         activeSession = terminal.ShowFullScreen(new FullScreenView(
             $"NETWORK MAP  |  {snapshot.Servers.Count} DISCOVERED  |  CURRENT: {currentServer.Hostname}",
             lines,
-            Footer));
+            Footer,
+            focusX,
+            focusY));
         return activeSession;
     }
 }
