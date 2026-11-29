@@ -28,6 +28,15 @@ public sealed class NarrativeState
     /// <summary>Stable IDs of narrative discoveries the player has read.</summary>
     public HashSet<string> DiscoveredDiscoveries { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Stable IDs of dialogue entries (topics and scenes) the player has finished.</summary>
+    public HashSet<string> CompletedDialogues { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The reply the player chose at each node of a finished conversation, by node ID.
+    /// Choices are committed when a conversation finishes, never while it is under way.
+    /// </summary>
+    public Dictionary<string, string> DialogueChoices { get; } = new(StringComparer.Ordinal);
+
     public bool IsFreeplay => Mode == NarrativeProgressionMode.Freeplay;
 
     public bool HasCapability(string capability)
@@ -54,4 +63,20 @@ public sealed class NarrativeState
 
     public void UnlockCapability(string capability)
         => UnlockedCapabilities.Add(capability);
+
+    public bool CompleteDialogue(string entryId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(entryId);
+        return CompletedDialogues.Add(entryId);
+    }
+
+    public void RecordDialogueChoice(string nodeId, string replyId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(replyId);
+        DialogueChoices[nodeId] = replyId;
+    }
+
+    public bool HasChosen(string nodeId, string replyId)
+        => DialogueChoices.TryGetValue(nodeId, out var chosen) && string.Equals(chosen, replyId, StringComparison.Ordinal);
 }

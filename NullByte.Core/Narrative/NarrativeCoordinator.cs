@@ -1,4 +1,7 @@
+using System.Globalization;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Activities;
+using NullByte.Core.Narrative.Dialogue;
 using NullByte.Core.Services;
 
 namespace NullByte.Core.Narrative;
@@ -14,8 +17,27 @@ public sealed class NarrativeCoordinator : IDisposable
     private readonly ServerActions actions;
     private readonly CloudServerService cloudServers;
     private readonly NarrativeContentCatalog content;
+    private readonly BotnetService? botnet;
+    private readonly ActivityService? activities;
+    private readonly DialogueService? dialogue;
 
-    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, CloudServerService cloudServers, NarrativeContentCatalog? content = null)
+    /// <param name="state">The game state that owns the narrative state.</param>
+    /// <param name="network">Reports scans, analyses and connections.</param>
+    /// <param name="actions">Reports root access and hacks.</param>
+    /// <param name="cloudServers">Reports cloud-server purchases.</param>
+    /// <param name="content">The authored content, or null for the default catalog.</param>
+    /// <param name="botnet">Reports botnet purchases. Without it the botnet milestone is never reached.</param>
+    /// <param name="activities">Reports started activities and crime attempts. Without it their milestones are never reached.</param>
+    /// <param name="dialogue">Tells which SYSTEM scenes are waiting. Without it no scene is ever announced.</param>
+    public NarrativeCoordinator(
+        GameState state,
+        NetworkService network,
+        ServerActions actions,
+        CloudServerService cloudServers,
+        NarrativeContentCatalog? content = null,
+        BotnetService? botnet = null,
+        ActivityService? activities = null,
+        DialogueService? dialogue = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(network);
@@ -26,6 +48,9 @@ public sealed class NarrativeCoordinator : IDisposable
         this.actions = actions;
         this.cloudServers = cloudServers;
         this.content = content ?? NarrativeContentCatalog.Default;
+        this.botnet = botnet;
+        this.activities = activities;
+        this.dialogue = dialogue;
         network.ServersDiscovered += OnServersDiscovered;
         network.ServerAnalyzed += OnServerAnalyzed;
         network.ServerConnected += OnServerConnected;
@@ -33,6 +58,15 @@ public sealed class NarrativeCoordinator : IDisposable
         actions.HackCompleted += OnHackCompleted;
         cloudServers.ServerPurchased += OnCloudServerPurchased;
         state.FileSystem.Changed += OnFileSystemChanged;
+
+        if (botnet is not null)
+            botnet.NodePurchased += OnBotnetNodePurchased;
+
+        if (activities is not null)
+        {
+            activities.ActivityStarted += OnActivityStarted;
+            activities.CrimeAttempted += OnCrimeAttempted;
+        }
     }
 
     public event Action<NarrativeMessage>? MessagePublished;
@@ -53,6 +87,7 @@ public sealed class NarrativeCoordinator : IDisposable
             return true;
 
         Publish(new NarrativeMessage(discovery.Id, discovery.Message));
+        AnnounceScenes();
         return true;
     }
 
@@ -65,14 +100,27 @@ public sealed class NarrativeCoordinator : IDisposable
         actions.HackCompleted -= OnHackCompleted;
         cloudServers.ServerPurchased -= OnCloudServerPurchased;
         state.FileSystem.Changed -= OnFileSystemChanged;
+
+        if (botnet is not null)
+            botnet.NodePurchased -= OnBotnetNodePurchased;
+
+        if (activities is not null)
+        {
+            activities.ActivityStarted -= OnActivityStarted;
+            activities.CrimeAttempted -= OnCrimeAttempted;
+        }
     }
 
     public void Initialize()
     {
-        if (state.Narrative.IsFreeplay || state.Narrative.CompletedMilestones.Contains("tutorial.initialization.complete"))
+        if (state.Narrative.IsFreeplay)
             return;
 
-        Complete("system.initialization", null, "player.inspect");
+        if (!state.Narrative.CompletedMilestones.Contains("tutorial.initialization.complete"))
+            Complete("system.initialization", null, "player.inspect");
+
+        // A game that is loaded may have scenes that became available in an earlier session, or before this version.
+        AnnounceScenes();
     }
 
     /// <summary>
@@ -93,7 +141,9 @@ public sealed class NarrativeCoordinator : IDisposable
         AddIfAvailable(messages, "journal.operations", "SERVER OPERATIONS\nOn a rooted server, hack, grow and weaken change its resources and security.\nAvailable commands: hack, grow, weaken", "server.operations");
         AddIfAvailable(messages, "journal.files", "FILES\nUse ls, cd and pwd to navigate. Use cat to read files. edit can create or change files.\nAvailable commands: ls, cd, pwd, cat, rm, mkdir, rmdir, mv, scp, edit (vscode if enabled)", "files.navigation");
         AddIfAvailable(messages, "journal.scripts", "AUTOMATION\nCreate a script with edit, then run <file> to start it. Use ps to inspect processes and kill to stop them.\nAvailable commands: run <file>, mem, free, ps, kill, killall", "scripts.execute");
-        AddIfAvailable(messages, "journal.expansion", "EXPANSION\nYour operational profile now includes distributed resources and optional human systems. Use help to explore the commands that are currently available.\nAvailable commands: botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, work, crime, stop, focus, activity", "botnet.inspect");
+        AddIfAvailable(messages, "journal.expansion", "EXPANSION\nYour operational profile now includes distributed resources and optional human systems. Use help to explore the commands that are currently available.\nAvailable commands: botnet, botnet buy, botnet upgrade, study, train, work, crime, stop, focus, activity", "botnet.inspect");
+        AddIfAvailable(messages, "journal.cloud", "CLOUD SERVERS\nCloud servers are extra servers you own, with RAM for your scripts. Use cloud to list them.\nAvailable commands: cloud, cloud buy, cloud upgrade, cloud rename", "cloud.inspect");
+        AddIfAvailable(messages, "journal.system", "SYSTEM CHANNEL\nUse system to open a channel to SYSTEM and put questions to it. Pick an option with system <number>. Close the channel with system close.\nAvailable command: system", "system.dialog");
 
         return messages;
     }
@@ -142,8 +192,46 @@ public sealed class NarrativeCoordinator : IDisposable
     {
         Complete("system.first-script", null,
             "scripts.inspect", "scripts.control", "botnet.inspect", "botnet.purchase", "botnet.upgrade",
-            "cloud.inspect", "cloud.purchase", "cloud.manage", "activities.learn", "activities.work",
-            "activities.crime", "activities.manage");
+            "activities.learn", "activities.work", "activities.crime", "activities.manage", "system.dialog");
+    }
+
+    private void OnBotnetNodePurchased(int nodeIndex)
+    {
+        Complete("system.first-botnet-node", new Dictionary<string, string>
+        {
+            ["node"] = (nodeIndex + 1).ToString(CultureInfo.InvariantCulture)
+        }, "cloud.inspect", "cloud.purchase", "cloud.manage");
+    }
+
+    private void OnActivityStarted(Activity activity)
+    {
+        switch (activity)
+        {
+            case ClassActivity { Course.Kind: FacilityKind.University } course:
+                Complete("system.first-study", new Dictionary<string, string> { ["course"] = course.Course.Name });
+                break;
+
+            case ClassActivity { Course.Kind: FacilityKind.Gym } course:
+                Complete("system.first-training", new Dictionary<string, string> { ["course"] = course.Course.Name });
+                break;
+
+            case JobActivity job:
+                Complete("system.first-work", new Dictionary<string, string>
+                {
+                    ["company"] = job.Company.Name,
+                    ["career"] = job.Career.Name
+                });
+                break;
+        }
+    }
+
+    // A failed attempt does not count, like every other first-success milestone.
+    private void OnCrimeAttempted(CrimeAttempt attempt)
+    {
+        if (!attempt.Succeeded)
+            return;
+
+        Complete("system.first-crime", new Dictionary<string, string> { ["crime"] = attempt.Activity.Crime.Name });
     }
 
     private void OnCloudServerPurchased(string hostname)
@@ -205,9 +293,25 @@ public sealed class NarrativeCoordinator : IDisposable
             state.Narrative.UnlockCapability(capability);
 
         state.Narrative.CompleteMilestone(entry.MilestoneId);
-        if (!state.Narrative.DeliverMessage(entry.Id))
+
+        if (state.Narrative.DeliverMessage(entry.Id))
+            Publish(new NarrativeMessage(entry.Id, entry.Render(values)));
+
+        AnnounceScenes();
+    }
+
+    // Tells the player, once per scene, that SYSTEM has a query waiting. The notice follows the milestone message that made the scene available.
+    private void AnnounceScenes()
+    {
+        if (dialogue is null || state.Narrative.IsFreeplay)
             return;
 
-        Publish(new NarrativeMessage(entry.Id, entry.Render(values)));
+        foreach (var scene in dialogue.GetPendingScenes())
+        {
+            var id = DialogueService.PendingMessageId(scene.Id);
+
+            if (state.Narrative.DeliverMessage(id))
+                Publish(new NarrativeMessage(id, scene.PendingNotice!));
+        }
     }
 }

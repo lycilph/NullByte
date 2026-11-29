@@ -67,7 +67,7 @@ public class SaveGameTests
 
     private static SaveGame Capture(GameState state) => SaveGameMapper.Capture(state, GameTime, Processes, SavedAt);
 
-    private static string CurrentVersionGolden => GoldenSaves.V9;
+    private static string CurrentVersionGolden => GoldenSaves.V10;
 
     private static string Describe(GameState state) => Serializer.Serialize(Capture(state));
 
@@ -99,6 +99,56 @@ public class SaveGameTests
         Assert.Contains("tutorial.initialization.complete", restored.State.Narrative.CompletedMilestones);
         Assert.Contains("system.initialization", restored.State.Narrative.DeliveredMessages);
         Assert.Contains("archive.project-record", restored.State.Narrative.DiscoveredDiscoveries);
+    }
+
+    [Fact]
+    public void Dialogue_state_survives_a_save_and_load()
+    {
+        var state = CreateState();
+        state.Narrative.CompleteDialogue("scene.baseline");
+        state.Narrative.RecordDialogueChoice("scene.baseline.root", "why");
+        state.Narrative.RecordDialogueChoice("scene.baseline.why", "understood");
+
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(Describe(state)));
+
+        Assert.Contains("scene.baseline", restored.State.Narrative.CompletedDialogues);
+        Assert.True(restored.State.Narrative.HasChosen("scene.baseline.root", "why"));
+        Assert.True(restored.State.Narrative.HasChosen("scene.baseline.why", "understood"));
+        Assert.False(restored.State.Narrative.HasChosen("scene.baseline.root", "yes"));
+    }
+
+    [Fact]
+    public void V9_save_migrates_to_an_empty_dialogue_state()
+    {
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V9));
+
+        Assert.Empty(restored.State.Narrative.CompletedDialogues);
+        Assert.Empty(restored.State.Narrative.DialogueChoices);
+    }
+
+    [Fact]
+    public void V9_save_past_the_first_script_gains_the_system_channel()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V9)!.AsObject();
+        var narrative = save["narrative"]!.AsObject();
+        narrative["mode"] = 0;
+        narrative["completedMilestones"] = new JsonArray("tutorial.expansion.first-script");
+
+        new V9ToV10Migration().Migrate(save);
+
+        var capabilities = narrative["unlockedCapabilities"]!.AsArray().Select(node => node!.GetValue<string>()).ToArray();
+        Assert.Contains("system.dialog", capabilities);
+        Assert.Empty(narrative["dialogue"]!["completed"]!.AsArray());
+    }
+
+    [Fact]
+    public void V9_save_before_the_first_script_does_not_gain_the_system_channel()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V9)!.AsObject();
+
+        new V9ToV10Migration().Migrate(save);
+
+        Assert.Empty(save["narrative"]!["unlockedCapabilities"]!.AsArray());
     }
 
     [Fact]
@@ -255,7 +305,7 @@ public class SaveGameTests
     [Fact]
     public void The_current_golden_file_loads_and_saves_back_unchanged()
     {
-        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V9));
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V10));
 
         var again = Serializer.Serialize(SaveGameMapper.Capture(restored.State, restored.GameTime, restored.Processes, SavedAt));
 

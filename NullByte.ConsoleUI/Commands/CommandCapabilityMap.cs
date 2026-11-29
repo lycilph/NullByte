@@ -59,6 +59,8 @@ internal static class CommandCapabilityMap
             ["cloud upgrade"] = "cloud.manage",
             ["cloud rename"] = "cloud.manage",
 
+            ["system"] = "system.dialog",
+
             ["study"] = "activities.learn",
             ["train"] = "activities.learn",
             ["work"] = "activities.work",

@@ -1,5 +1,9 @@
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Activities;
+using NullByte.Core.Formulas;
 using NullByte.Core.Narrative;
+using NullByte.Core.Narrative.Dialogue;
+using NullByte.Core.Services;
 using NullByte.Core.Tests.Infrastructure;
 
 namespace NullByte.Core.Tests.Narrative;
@@ -318,4 +322,259 @@ public sealed class NarrativeCoordinatorTests
         Assert.Empty(world.State.Narrative.CompletedMilestones);
     }
 
+    private sealed record Rig(CoreTestWorld World, NarrativeCoordinator Coordinator, DialogueService Dialogue, List<NarrativeMessage> Messages);
+
+    private static Rig CreateRig(CoreTestOptions? options = null)
+    {
+        var world = CoreTestSetup.CreateWorld(options ?? new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial, Money = 100_000 });
+        var dialogue = new DialogueService(world.State.Narrative);
+        var coordinator = new NarrativeCoordinator(
+            world.State,
+            world.NetworkService,
+            world.ServerActions,
+            world.CloudServerService,
+            botnet: world.BotnetService,
+            activities: world.ActivityService,
+            dialogue: dialogue);
+        var messages = new List<NarrativeMessage>();
+        coordinator.MessagePublished += messages.Add;
+
+        return new Rig(world, coordinator, dialogue, messages);
+    }
+
+    [Fact]
+    public void FirstBotnetNodePurchase_UnlocksCloudServersAndPublishesOnlyOnce()
+    {
+        var rig = CreateRig();
+        Assert.False(rig.World.State.Narrative.HasCapability("cloud.purchase"));
+
+        Assert.True(rig.World.BotnetService.PurchaseNode().Succeeded);
+        Assert.True(rig.World.BotnetService.PurchaseNode().Succeeded);
+
+        var message = Assert.Single(rig.Messages);
+        Assert.Equal("system.first-botnet-node", message.Id);
+        Assert.Contains("node 1", message.Text);
+        Assert.Contains("No policy matches", message.Text);
+        Assert.Contains("tutorial.expansion.first-botnet-node", rig.World.State.Narrative.CompletedMilestones);
+        Assert.True(rig.World.State.Narrative.HasCapability("cloud.inspect"));
+        Assert.True(rig.World.State.Narrative.HasCapability("cloud.purchase"));
+        Assert.True(rig.World.State.Narrative.HasCapability("cloud.manage"));
+    }
+
+    [Fact]
+    public void AFailedBotnetPurchase_DoesNotCount()
+    {
+        var rig = CreateRig(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial, Money = 0 });
+
+        Assert.False(rig.World.BotnetService.PurchaseNode().Succeeded);
+
+        Assert.Empty(rig.Messages);
+        Assert.False(rig.World.State.Narrative.HasCapability("cloud.inspect"));
+    }
+
+    [Fact]
+    public void FirstScript_OpensTheSystemChannelButNoLongerUnlocksCloudServers()
+    {
+        var rig = CreateRig();
+
+        rig.Coordinator.ScriptStarted();
+
+        Assert.True(rig.World.State.Narrative.HasCapability("system.dialog"));
+        Assert.True(rig.World.State.Narrative.HasCapability("botnet.purchase"));
+        Assert.True(rig.World.State.Narrative.HasCapability("activities.work"));
+        Assert.False(rig.World.State.Narrative.HasCapability("cloud.inspect"));
+        Assert.False(rig.World.State.Narrative.HasCapability("cloud.purchase"));
+        Assert.False(rig.World.State.Narrative.HasCapability("cloud.manage"));
+    }
+
+    [Fact]
+    public void FirstScript_IsFollowedByTheNoticeOfTheFirstScene_OnlyOnce()
+    {
+        var rig = CreateRig();
+
+        rig.Coordinator.ScriptStarted();
+        rig.Coordinator.ScriptStarted();
+
+        Assert.Equal(["system.first-script", "dialogue.pending.scene.baseline"], rig.Messages.Select(message => message.Id));
+        Assert.Contains("Use: system", rig.Messages[1].Text);
+        Assert.Contains("dialogue.pending.scene.baseline", rig.World.State.Narrative.DeliveredMessages);
+    }
+
+    [Fact]
+    public void FirstCloudServer_AnnouncesTheSelectionScene()
+    {
+        var rig = CreateRig(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial, Money = 500_000 });
+
+        Assert.True(rig.World.CloudServerService.Purchase("cloud-one").Succeeded);
+
+        Assert.Equal(["system.cloud-expansion", "dialogue.pending.scene.selection"], rig.Messages.Select(message => message.Id));
+    }
+
+    [Fact]
+    public void FirstStudy_PublishesOnceWhenACourseStarts()
+    {
+        var rig = CreateRig();
+
+        Assert.True(rig.World.ActivityService.StartCourse(FacilityKind.University, "computer-science").Succeeded);
+        rig.World.ActivityService.Stop();
+        Assert.True(rig.World.ActivityService.StartCourse(FacilityKind.University, "computer-science").Succeeded);
+
+        var message = Assert.Single(rig.Messages);
+        Assert.Equal("system.first-study", message.Id);
+        Assert.Contains("computer-science", message.Text);
+        Assert.Contains("discovery.activities.first-study", rig.World.State.Narrative.CompletedMilestones);
+    }
+
+    [Fact]
+    public void FirstTraining_IsNotTheSameMilestoneAsStudy()
+    {
+        var rig = CreateRig();
+
+        Assert.True(rig.World.ActivityService.StartCourse(FacilityKind.Gym, "strength").Succeeded);
+
+        var message = Assert.Single(rig.Messages);
+        Assert.Equal("system.first-training", message.Id);
+        Assert.Contains("assumes a physical form", message.Text);
+        Assert.DoesNotContain("discovery.activities.first-study", rig.World.State.Narrative.CompletedMilestones);
+    }
+
+    [Fact]
+    public void FirstWork_NamesTheCompanyAndCareer()
+    {
+        var rig = CreateRig();
+
+        Assert.True(rig.World.ActivityService.StartWork("pixelworks", "software").Succeeded);
+
+        var message = Assert.Single(rig.Messages);
+        Assert.Equal("system.first-work", message.Id);
+        Assert.Contains("software at pixelworks", message.Text);
+    }
+
+    [Fact]
+    public void AFailedActivityStart_DoesNotCount()
+    {
+        var rig = CreateRig();
+
+        Assert.False(rig.World.ActivityService.StartCourse(FacilityKind.University, "no-such-course").Succeeded);
+        Assert.False(rig.World.ActivityService.StartWork("no-such-company").Succeeded);
+
+        Assert.Empty(rig.Messages);
+    }
+
+    [Fact]
+    public void FirstCrime_NeedsASuccessfulAttempt()
+    {
+        var rig = CreateRig();
+        var crime = (CrimeActivity)rig.World.ActivityService.StartCrime("shoplift").Activity!;
+        var rewards = new CrimeRewards(0, new Dictionary<SkillKind, double>());
+
+        rig.World.ActivityService.RaiseCrimeAttempted(new CrimeAttempt(crime, Succeeded: false, Chance: 0.5, rewards));
+
+        Assert.Empty(rig.Messages);
+        Assert.DoesNotContain("discovery.activities.first-crime", rig.World.State.Narrative.CompletedMilestones);
+
+        rig.World.ActivityService.RaiseCrimeAttempted(new CrimeAttempt(crime, Succeeded: true, Chance: 0.5, rewards));
+        rig.World.ActivityService.RaiseCrimeAttempted(new CrimeAttempt(crime, Succeeded: true, Chance: 0.5, rewards));
+
+        var message = Assert.Single(rig.Messages);
+        Assert.Equal("system.first-crime", message.Id);
+        Assert.Contains("shoplift", message.Text);
+    }
+
+    [Fact]
+    public void ActivityMilestones_AreIgnoredInFreeplay()
+    {
+        var rig = CreateRig(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Freeplay, Money = 100_000 });
+
+        rig.World.ActivityService.StartWork("pixelworks", "software");
+        rig.World.BotnetService.PurchaseNode();
+
+        Assert.Empty(rig.Messages);
+        Assert.Empty(rig.World.State.Narrative.CompletedMilestones);
+    }
+
+    [Fact]
+    public void TheObjectiveScene_IsAnnouncedAfterTheSecondActivityMilestone()
+    {
+        var rig = CreateRig();
+
+        rig.World.ActivityService.StartCourse(FacilityKind.University, "computer-science");
+        rig.World.ActivityService.Stop();
+        Assert.DoesNotContain(rig.Messages, message => message.Id == "dialogue.pending.scene.objective");
+
+        rig.World.ActivityService.StartWork("pixelworks", "software");
+
+        Assert.Equal(
+            ["system.first-study", "system.first-work", "dialogue.pending.scene.objective"],
+            rig.Messages.Select(message => message.Id));
+    }
+
+    [Fact]
+    public void Initialize_AnnouncesAScenePendingFromAnEarlierSession_Once()
+    {
+        var rig = CreateRig();
+        rig.World.State.Narrative.CompleteMilestone("tutorial.expansion.first-script");
+        rig.World.State.Narrative.UnlockCapability("system.dialog");
+
+        rig.Coordinator.Initialize();
+        rig.Coordinator.Initialize();
+
+        Assert.Equal(1, rig.Messages.Count(message => message.Id == "dialogue.pending.scene.baseline"));
+    }
+
+    [Fact]
+    public void ASceneThatWasAlreadyFinished_IsNotAnnouncedAgain()
+    {
+        var rig = CreateRig();
+        rig.World.State.Narrative.CompleteMilestone("tutorial.expansion.first-script");
+        rig.World.State.Narrative.CompleteDialogue("scene.baseline");
+
+        rig.Coordinator.Initialize();
+
+        Assert.DoesNotContain(rig.Messages, message => message.Id == "dialogue.pending.scene.baseline");
+    }
+
+    [Fact]
+    public void WithoutADialogueService_NoSceneIsEverAnnounced()
+    {
+        var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService);
+        var messages = new List<NarrativeMessage>();
+        coordinator.MessagePublished += messages.Add;
+
+        coordinator.ScriptStarted();
+
+        Assert.Equal(["system.first-script"], messages.Select(message => message.Id));
+    }
+
+    [Fact]
+    public void Dispose_AlsoDetachesTheBotnetAndActivityEvents()
+    {
+        var rig = CreateRig();
+
+        rig.Coordinator.Dispose();
+        rig.World.BotnetService.PurchaseNode();
+        rig.World.ActivityService.StartWork("pixelworks", "software");
+
+        Assert.Empty(rig.Messages);
+        Assert.Empty(rig.World.State.Narrative.CompletedMilestones);
+    }
+
+    [Fact]
+    public void TheJournal_ListsCloudAndSystemGuidanceOnlyOnceTheyAreUnlocked()
+    {
+        var rig = CreateRig();
+        Assert.DoesNotContain(rig.Coordinator.GetTutorialGuide(), message => message.Id is "journal.cloud" or "journal.system");
+
+        rig.Coordinator.ScriptStarted();
+        var afterScript = rig.Coordinator.GetTutorialGuide();
+
+        Assert.Contains(afterScript, message => message.Id == "journal.system");
+        Assert.DoesNotContain(afterScript, message => message.Id == "journal.cloud");
+        Assert.DoesNotContain("cloud", afterScript.Single(message => message.Id == "journal.expansion").Text);
+
+        rig.World.BotnetService.PurchaseNode();
+
+        Assert.Contains(rig.Coordinator.GetTutorialGuide(), message => message.Id == "journal.cloud");
+    }
 }

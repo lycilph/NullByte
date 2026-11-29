@@ -143,3 +143,27 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** Cloud servers need to be renameable without breaking network topology, running processes, files or other relationships. Keeping identity separate from naming also avoids spreading hostname-to-hostname migration logic through the domain.
 
 **Consequence:** A rename updates hostname indexes/lookups but never changes the server's identity. New internal references should use `ServerId`; hostname resolution belongs at player-facing boundaries.
+
+## 18. Narrative messages are shown after normal output
+
+**Decision:** The console host holds narrative messages that are published while a command is running (including inside a focused activity panel) and writes them, in publish order and after a blank line, when the command has finished. With no command running a message is written at once.
+
+**Why:** A message in the middle of a command's own output interrupts it and, inside a live panel, can be lost. The coordinator cannot know what the host is drawing, so the decision belongs to the host.
+
+**Consequence:** Core keeps publishing messages in order and unlocks take effect when the event happens, but a message can be shown a little later than the unlock. Other hosts need to make the same decision for themselves.
+
+## 19. The SYSTEM channel is one content model with topics and scenes
+
+**Decision:** Conversations with SYSTEM are authored as nodes, replies and conditions in `DialogueCatalog`, run by a host-neutral `DialogueService`. Topics are asked by the player; scenes are started by SYSTEM, announced by a one-line message and left pending until the player opens the `system` command. Choices are persisted (save version 10) only when a conversation ends, and later content may refer back to them.
+
+**Why:** A flat topic list alone gives no choices that matter, and scenes alone only happen at set moments and are hard to ignore. One model for both keeps the content in one place. Choices never have mechanical effects, so the story cannot punish or reward a play style.
+
+**Consequence:** The earlier rule against a branching-dialogue framework no longer applies; `NARRATIVE.md` says what is still out of scope. The `NullByte.Core.Narrative` namespace is banned for scripts, like the other Core internals (decision 16).
+
+## 20. Cloud servers are unlocked by the first botnet node
+
+**Decision:** The first successful botnet node purchase unlocks the cloud capabilities. The first script no longer does.
+
+**Why:** Cloud servers cost far more than botnet nodes, so the botnet is the natural step before them, and the first botnet message is a good place to introduce the idea of unowned hosts and a missing policy.
+
+**Consequence:** Saves that are past the first script keep the cloud capabilities they already have. A player in a Tutorial game can no longer reach cloud servers without buying a botnet node first.

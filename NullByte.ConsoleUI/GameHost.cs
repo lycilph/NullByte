@@ -42,7 +42,8 @@ public sealed class GameHost(
         CommandDispatcher Dispatcher,
         CompletionCatalog Completion,
         AutosaveService Autosave,
-        Action<ActivityEndInfo> ActivityEndedHandler);
+        Action<ActivityEndInfo> ActivityEndedHandler,
+        NarrativeMessageQueue Messages);
 
     public async Task StartAsync(bool resumeAutosave, bool freeplay = false)
     {
@@ -79,19 +80,30 @@ public sealed class GameHost(
                     {
                         terminal.SetInputEnabled(false);
 
-                        // A directory deleted since the last command (by a script or the editor) takes the player back to the root.
-                        var workingDirectory = new WorkingDirectory(current.Session.State);
-                        if (workingDirectory.ResetIfMissing())
-                            terminal.WriteLine(workingDirectoryResetMessage);
+                        // Narrative messages published while the command runs wait until its own output is done.
+                        current.Messages.BeginCommand();
 
-                        await current.Dispatcher.DispatchAsync(commandLine);
+                        try
+                        {
+                            // A directory deleted since the last command (by a script or the editor) takes the player back to the root.
+                            var workingDirectory = new WorkingDirectory(current.Session.State);
+                            if (workingDirectory.ResetIfMissing())
+                                terminal.WriteLine(workingDirectoryResetMessage);
 
-                        // The command itself may have deleted it.
-                        if (workingDirectory.ResetIfMissing())
-                            terminal.WriteLine(workingDirectoryResetMessage);
+                            await current.Dispatcher.DispatchAsync(commandLine);
+
+                            // The command itself may have deleted it.
+                            if (workingDirectory.ResetIfMissing())
+                                terminal.WriteLine(workingDirectoryResetMessage);
+                        }
+                        finally
+                        {
+                            // Also when the command failed: held messages are never left behind.
+                            current.Messages.EndCommand();
+                        }
 
                         // Update terminal prompt
-                        terminal.SetPrompt(BuildPrompt(current.Session.State));
+                        terminal.SetPrompt(BuildPrompt(current.Session));
                     }
                     finally
                     {
@@ -273,7 +285,8 @@ public sealed class GameHost(
 
         var registry = CommandSetup.Create(session, terminal, hostRequests, saveManager, ExternalEditorStatus, settings);
         var dispatcher = new CommandDispatcher(registry, terminal, session.Narrative);
-        session.Narrative.MessagePublished += message => terminal.WriteNarrativeLine(message.Text);
+        var messages = new NarrativeMessageQueue(terminal);
+        session.Narrative.MessagePublished += messages.Publish;
         var completion = new CompletionCatalog(registry, session.State, session.Services.Activities.Catalog, saveManager);
         terminal.SetCompletionProvider(completion);
 
@@ -287,7 +300,7 @@ public sealed class GameHost(
             return Task.CompletedTask;
         });
 
-        terminal.SetPrompt(BuildPrompt(session.State));
+        terminal.SetPrompt(BuildPrompt(session));
 
         // A loaded game picks up what the player was doing, in the background.
         if (session.State.Activity.Current is { } resumed)
@@ -298,12 +311,12 @@ public sealed class GameHost(
 
         // An activity that ends by itself (the player ran out of money) changes the prompt too.
         Action<ActivityEndInfo> activityEndedHandler =
-            _ => terminal.SetPrompt(BuildPrompt(session.State));
+            _ => terminal.SetPrompt(BuildPrompt(session));
         session.Services.Activities.ActivityEnded += activityEndedHandler;
 
         var autosave = new AutosaveService(saveManager, session, terminal, autosaveInterval);
 
-        return new Game(session, dispatcher, completion, autosave, activityEndedHandler);
+        return new Game(session, dispatcher, completion, autosave, activityEndedHandler, messages);
     }
 
     private static void DetachActivityEndedHandler(Game game)
@@ -333,13 +346,16 @@ public sealed class GameHost(
         terminal.WriteLine();
     }
 
-    private static string BuildPrompt(GameState state)
+    private static string BuildPrompt(GameSession session)
     {
+        var state = session.State;
         var player = state.Player;
         var directory = player.CurrentDirectory.Length > 0 ? ":/" + player.CurrentDirectory : "";
 
+        // An open channel to SYSTEM stays open while other commands run, so the prompt says so.
+        var channel = session.Dialogue.IsOpen ? "[SYSTEM] " : "";
         var activity = state.Activity.Current is { } current ? $"[{ActivityFormatter.PromptTag(current)}] " : "";
 
-        return $"{activity}root@{state.Network.GetServer(player.CurrentServerId).Hostname}{directory} $ ";
+        return $"{channel}{activity}root@{state.Network.GetServer(player.CurrentServerId).Hostname}{directory} $ ";
     }
 }

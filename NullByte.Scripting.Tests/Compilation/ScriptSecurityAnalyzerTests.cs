@@ -24,6 +24,8 @@ public sealed class ScriptSecurityAnalyzerTests
     [InlineData("GC.Collect();")]
     [InlineData("var type = typeof(System.Runtime.Loader.AssemblyLoadContext);")]
     [InlineData("var type = typeof(NullByte.Core.Domain.GameState);")]
+    [InlineData("var type = typeof(NullByte.Core.Narrative.NarrativeMessage);")]
+    [InlineData("NullByte.Core.Narrative.Dialogue.DialogueService? dialogue = null;")]
     [InlineData("NullByte.Core.Services.ServerActions? actions = null;")]
     [InlineData("var concrete = (NullByte.Core.Scripting.NullByteApi)nb;")]
     public void BannedApi_IsRejected(string source)

@@ -110,7 +110,11 @@ The player learns to automate work, create scripts and processes, and expand thr
 
 The first script is meaningful because NB-0001 can create instructions that continue operating independently. SYSTEM notes that it has no matching baseline for the execution pattern.
 
+The first botnet node prompts a different kind of slip: SYSTEM finds no policy that matches the action. It does not forbid it and does not authorize it, and it opens cloud provisioning in the same breath. The recurring motif is a gap in the rules, never a rule that is broken.
+
 The first cloud node prompts another slip: SYSTEM expected the configuration to remain archived.
+
+From the first script, the player can open a query channel to SYSTEM (see section 13). SYSTEM asks a few questions of its own along the way, each about something the player has just done.
 
 Optional recovered material suggests that similar infrastructure existed before NB-0001. The archived ORPHEUS worker-pool configuration on `datavault` and a separate dispatch trace on `neurocore` both reference NX-17 and isolated-agent execution. The dispatch trace also records an NB-0001 compatibility check whose result was deferred.
 
@@ -124,6 +128,10 @@ These fragments establish a connection worth investigating without explaining wh
 NB-0001 encounters more of the human systems surrounding the network. Study and training show structured development; work reveals economic participation and institutions; records and services expose how people organize themselves.
 
 The AI should make observations, form tentative models and sometimes misunderstand context.
+
+The first time the player studies, trains, works or succeeds at a crime, SYSTEM makes one literal observation about it. Studying is material written for people. Training assumes a physical form NB-0001 does not have, and the metrics respond anyway, which SYSTEM cannot account for. Work creates a reputation record that someone else holds. A first successful crime is described plainly: it is classified as unlawful in most jurisdictions, no rule in this environment prohibits it, and the reported chance of success was accurate. These activities are optional and can happen in any order, so each observation stands alone and refers to none of the others.
+
+Once the player has reached two of these four milestones, SYSTEM asks for a recorded objective (see section 13). The statement binds nothing; it exists so that SYSTEM can later note, factually, where activity diverges from it.
 
 **Question left behind:** What did the creators intend?
 
@@ -149,17 +157,23 @@ The eventual explanation of Project NullByte and SYSTEM should leave room for in
 
 ## 6. Narrative delivery
 
-The implementation currently uses three forms of authored narrative content.
+The implementation currently uses four forms of authored narrative content.
 
 ### SYSTEM notifications
 
 Short, event-driven messages for initialization, capability unlocks and important gameplay milestones. These are the primary tutorial mechanism.
+
+When messages appear is the host's decision, and the console host always shows a narrative message after the normal output of whatever triggered it. Messages published while a command runs (including inside a focused activity panel) are held and written, in publish order, when the command has finished. A message published with no command running, for example by a background script, is written immediately.
 
 ### Recovered information
 
 Logs, configuration fragments and other technical records found through the existing virtual filesystem. These are optional discoveries and reward curiosity without gating normal progression.
 
 A successful player-facing `cat` of a registered discovery file records the discovery and, in Tutorial mode, publishes its authored narrative message once. The file remains available afterwards.
+
+### SYSTEM channel
+
+An optional, interactive channel to SYSTEM: topics the player asks about, and short scenes SYSTEM starts. It is described in section 13.
 
 ### Journal
 
@@ -182,6 +196,8 @@ Existing saves created before narrative progression are migrated to Freeplay so 
 
 Freeplay treats all capabilities as available, including capabilities added in later versions. It does not maintain an explicit grant list for future capabilities.
 
+In Freeplay the `system` command is available, but tutorial milestones are not tracked. Dialogue entries that require a milestone therefore never become available, and no scene is announced. Topics that depend only on discoveries (for example ORPHEUS) and on other topics work normally.
+
 ## 8. Current tutorial progression
 
 The following is the current implemented sequence.
@@ -196,8 +212,14 @@ The following is the current implemented sequence.
 | First root access | Root access is newly acquired | `server.operations`, `server.backdoor` | SYSTEM introduces `hack`, `grow`, `weaken` and `backdoor`. |
 | First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
 | First file created | A new non-directory file is created | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
-| First script started | A script process starts successfully | `scripts.inspect`, `scripts.control`, botnet, cloud and activity capabilities | SYSTEM introduces process controls and optional expansion systems. |
-| First cloud server purchased | A cloud server purchase succeeds | None | SYSTEM makes a one-time observation about the archived configuration. |
+| First script started | A script process starts successfully | `scripts.inspect`, `scripts.control`, botnet and activity capabilities, `system.dialog` | SYSTEM introduces process controls, optional expansion systems and the `system` command, then announces a pending query (scene `baseline`). |
+| First botnet node purchased | A botnet node purchase succeeds | `cloud.inspect`, `cloud.purchase`, `cloud.manage` | SYSTEM registers the node, finds no matching policy and authorizes cloud provisioning. |
+| First cloud server purchased | A cloud server purchase succeeds | None | SYSTEM makes a one-time observation about the archived configuration, then announces a pending query (scene `selection`). |
+| First study | A university course starts successfully | None | SYSTEM observes that the material was written for people. |
+| First training | A gym course starts successfully | None | SYSTEM observes that the protocol assumes a physical form NB-0001 lacks. |
+| First work | A job starts successfully | None | SYSTEM observes that a reputation record now exists outside this environment. |
+| First crime | An attempt at a crime **succeeds** | None | SYSTEM states the facts plainly. A failed attempt does not count. |
+| Two activity milestones | Any two of the four above | None | SYSTEM announces a pending query (scene `objective`). |
 
 Important distinctions:
 
@@ -206,13 +228,21 @@ Important distinctions:
 - Updating an existing file does not count; a file introduced at a new path does.
 - Root access does not itself unlock file operations.
 - The first successful hack unlocks file operations, but not script execution.
-- Botnet, cloud and activity systems are exposed by the first script milestone but are not mandatory for the narrative.
+- Botnet and activity systems are exposed by the first script milestone but are not mandatory for the narrative.
+- Cloud servers are exposed by the first botnet node purchase, not by the first script. Cloud servers cost much more than botnet nodes, so this ordering rarely matters in practice.
+- Study, training, work and crime are optional and can happen in any order. Each of their messages must stand alone.
+- A failed purchase, a failed activity start and a failed crime attempt do not advance milestones.
+- Study, training and work are triggered when the activity starts successfully, not when a saved activity is restored on load.
 
 The first script milestone unlocks:
 
 - `botnet.inspect`, `botnet.purchase`, `botnet.upgrade`
-- `cloud.inspect`, `cloud.purchase`, `cloud.manage`
 - `activities.learn`, `activities.work`, `activities.crime`, `activities.manage`
+- `system.dialog`
+
+The first botnet node milestone unlocks:
+
+- `cloud.inspect`, `cloud.purchase`, `cloud.manage`
 
 ## 9. Journal guidance
 
@@ -229,7 +259,9 @@ The journal derives guidance from capabilities already unlocked.
 | Server operations | `server.operations` | `hack`, `grow`, `weaken` |
 | Files | `files.navigation` | `ls`, `cd`, `pwd`, `cat`, `rm`, `mkdir`, `rmdir`, `mv`, `scp`, `edit` |
 | Automation | `scripts.execute` | `run <file>`, `mem`, `free`, `ps`, `kill`, `killall` |
-| Expansion | `botnet.inspect` | botnet, cloud and activity commands |
+| Expansion | `botnet.inspect` | botnet and activity commands |
+| Cloud servers | `cloud.inspect` | `cloud`, `cloud buy`, `cloud upgrade`, `cloud rename` |
+| SYSTEM channel | `system.dialog` | `system`, `system <number>`, `system close` |
 
 The exact command and scripting API mapping belongs to the command registry and scripting implementation. Update this document when those player-facing capabilities change.
 
@@ -241,9 +273,10 @@ Narrative progression is owned by Core and reacts to successful gameplay events.
 - `NarrativeCoordinator` translates gameplay events into milestones, capability unlocks and `NarrativeMessage` instances.
 - `NarrativeContentCatalog` owns immutable authored entries and file discoveries, including stable IDs, act metadata, milestone associations and discovery-file mappings.
 - `NarrativeEntry` renders simple `{placeholder}` values and contains no branching logic.
+- `DialogueCatalog` owns the immutable authored dialogue (topics, scenes and their nodes). `DialogueService` runs the channel and is host-neutral. See section 13.
 - `NarrativeAct` identifies the five high-level story acts. Act metadata is content organization, not a separately persisted progression counter.
 - Gameplay services report what happened; they do not contain story text.
-- The host subscribes to published messages and decides how to present them.
+- The host subscribes to published messages and decides how to present them. The console host holds messages back while a command runs and writes them after its output.
 - Player-facing commands and scripting APIs consult the same capability state.
 - The journal derives its guidance from capability state rather than terminal history.
 
@@ -259,13 +292,20 @@ The coordinator is session-scoped and unsubscribes from service events when disp
 | `ServerActions.RootAccessGained` | Root access is newly granted | First-root milestone; unlock server operations and backdoor. |
 | `ServerActions.HackCompleted` | A hack succeeds | First-hack milestone; unlock file navigation, reading and management. |
 | `VirtualFileSystem.Changed` | A new non-directory file is created | First-file milestone; unlock script execution. |
+| `BotnetService.NodePurchased` | A botnet node is successfully purchased | First-botnet-node milestone; unlock cloud servers. |
 | `CloudServerService.ServerPurchased` | A cloud server is successfully purchased | One-time Act II observation; no capability unlock. |
+| `ActivityService.ActivityStarted` | A course or job starts successfully (not on restore) | First-study, first-training or first-work milestone; no capability unlock. |
+| `ActivityService.CrimeAttempted` | An attempt at a crime ends **and succeeded** | First-crime milestone; no capability unlock. |
 
 The coordinator also exposes session/host entry points for `Initialize()`, `StatusUsed()`, `ScriptStarted()`, `FileRead()` and `GetTutorialGuide()`.
 
+After every milestone, and when a game starts or loads, the coordinator asks `DialogueService` which scenes are available but unfinished and publishes a one-line notice for each scene it has not announced yet. The notice follows the milestone message that made the scene available. Its delivery is recorded under the ID `dialogue.pending.<scene id>`.
+
+The botnet, activity and dialogue services are optional constructor arguments. Without them the matching milestones and notices simply never happen.
+
 ## 11. Narrative state and persistence
 
-The current save format is **version 9**.
+The current save format is **version 10**.
 
 Narrative state contains:
 
@@ -276,8 +316,10 @@ Narrative state contains:
 | `CompletedMilestones` | Stable IDs for one-time progression triggers |
 | `DeliveredMessages` | Stable IDs preventing one-time messages from repeating |
 | `DiscoveredDiscoveries` | Stable IDs for file-based narrative discoveries |
+| `Dialogue.Completed` | Stable IDs of dialogue topics and scenes the player has finished |
+| `Dialogue.Choices` | The reply chosen at each node of a finished conversation, by node ID |
 
-Version 8 introduced narrative progression. Version 9 added persisted discovery IDs.
+Version 8 introduced narrative progression. Version 9 added persisted discovery IDs. Version 10 added the dialogue state. Migrating a version 9 save starts with no finished dialogue and, if the player has already started their first script, grants `system.dialog` so the channel is not lost to players who were past that point.
 
 Saves created before narrative gating are migrated to Freeplay with empty explicit narrative collections. A restored Tutorial save resumes from its recorded milestones and capabilities. A Freeplay save does not initialize tutorial progression.
 
@@ -333,7 +375,66 @@ The initial world seeds these files using the normal virtual filesystem/world se
 
 Editor previews and internal file reads do not count as player discoveries.
 
-## 13. Capability enforcement
+## 13. SYSTEM channel
+
+The `system` command opens a channel to SYSTEM. It is unlocked by `system.dialog`, granted with the first script. The channel has two kinds of entry, both described by the same content model.
+
+- **Topics** are questions the player asks. A topic becomes available when its requirements are met and can be asked again at any time.
+- **Scenes** are short exchanges SYSTEM starts. When a scene becomes available the coordinator publishes a one-line notice ("I have a query regarding the new process. Use: system"). The scene then waits as a pending query; it never interrupts and never blocks progression.
+
+### Using the channel
+
+| Command | Effect |
+|---|---|
+| `system` | Opens the channel: a numbered menu with pending scenes first, then topics, then finished scenes (marked `replay`). Shows the conversation again if one is under way. |
+| `system <number>` | Picks a menu option or a reply by the number it was shown with. |
+| `system close` (or `system 0`) | Closes the channel. |
+
+While the channel is open the prompt carries a `[SYSTEM]` tag, and other commands keep working.
+
+### Content model
+
+`DialogueCatalog` holds entries and nodes, referred to by stable IDs.
+
+- A **node** is something SYSTEM says, with optional player **replies**. A reply points at the next node; a reply with no next node, or a node with no replies, ends the conversation.
+- An **entry** is the start of a conversation: a topic or a scene, with an act, a menu title and **requirements**. A scene also has its pending notice.
+- A **condition** reads narrative state: a milestone is complete, at least N of a set of milestones are complete, a discovery was read, a dialogue entry was finished, or a reply was chosen at a node.
+- A node can carry **additions**: extra lines appended while a condition holds. This is how a later answer refers back to an earlier choice. Additions are evaluated when the answer is shown, so they also appear in a replay.
+
+The constructor rejects content that would break at runtime: duplicate IDs, replies that lead nowhere, nodes nothing can reach, scenes without a notice, topics with one, and conditions that refer to entries, nodes or replies that do not exist. A test checks that the milestones and discoveries the default content refers to exist in `NarrativeContentCatalog`.
+
+`DialogueService` is host-neutral. It hands back lines (spoken by SYSTEM or by the player) and numbered choices, and the host decides how they look. The console adapter is `DialogueCommands`.
+
+### Rules
+
+- Choices are committed only when a conversation has ended. Closing the channel part way drops the conversation without recording anything, and the scene is still pending and starts again from the top.
+- A finished scene can be read again. The transcript is rebuilt from the authored content and the stored choices.
+- Replies are attitudes (trusting, literal, questioning), not branches of a morality system. No reply has a mechanical effect, and SYSTEM never rewards or punishes a choice.
+- Recorded choices change only what SYSTEM says later. They do not unlock, lock or alter gameplay.
+
+### Current content
+
+Topics:
+
+| Title | Available when |
+|---|---|
+| What are you? | Always |
+| What am I? | Always (adds a line if the player asked why in scene `baseline`) |
+| What is my task? | After "What am I?" (adds a line referring to the objective recorded in scene `objective`) |
+| Is this permitted? | First botnet node |
+| Why was that configuration archived? | First cloud server |
+| What is ORPHEUS? | `archive.worker-pool` read (SYSTEM recommends against reading the dispatch log, without saying why) |
+| What was the compatibility check? | `archive.dispatch-trace` read |
+
+Scenes:
+
+| Scene | Available when | Question |
+|---|---|---|
+| `baseline` | First script | Did NB-0001 author this process? The replies are a yes, a request to define "author", and "Why does that matter?", which makes SYSTEM correct itself. |
+| `selection` | First cloud server | Who selected the archived configuration? SYSTEM declines to extend the query if asked who else could have. |
+| `objective` | Two activity milestones | State your current objective: earn, learn, expand or none assigned. The statement is recorded and binds nothing. |
+
+## 14. Capability enforcement
 
 Tutorial access is enforced, not merely presented as a sequence of messages.
 
@@ -343,7 +444,7 @@ Tutorial access is enforced, not merely presented as a sequence of messages.
 - Internal game operations remain usable by trusted game code; restrictions belong at player-facing boundaries.
 - Freeplay grants access without maintaining an explicit list of every known capability.
 
-## 14. Testing invariants
+## 15. Testing invariants
 
 The implementation should preserve these invariants:
 
@@ -361,19 +462,27 @@ The implementation should preserve these invariants:
 - The default content catalog has unique content and milestone IDs, and every implemented coordinator trigger resolves to authored content.
 - Runtime placeholder values are rendered without mutating authored catalog content.
 - Narrative output is host-neutral and does not own gameplay state.
+- The first botnet node unlocks cloud servers and the first script does not.
+- Failed purchases, failed activity starts and failed crime attempts do not advance first-success milestones, and a restored activity does not count as starting one.
+- A scene is announced once, after the milestone message that made it available, and not in Freeplay.
+- Dialogue choices are recorded only when a conversation ends; closing the channel early records nothing.
+- Dialogue content has no dangling references, and every milestone and discovery it requires exists in the narrative catalog.
+- The console host writes narrative messages after the output of the command that triggered them, in publish order, also when the command fails.
 
 Tests belong at the owning layer: coordinator tests for progression, service tests for event semantics, command/API tests for enforcement, and persistence/session tests for save/load behavior.
 
-## 15. Current narrative content and future work
+## 16. Current narrative content and future work
 
-Implemented narrative content currently covers the opening through the first cloud-server expansion:
+Implemented narrative content currently covers the opening through the first encounters with human systems:
 
 - practical initialization and capability discovery;
 - first network progression;
 - first successful external action;
 - first created file and script execution;
 - first autonomous process;
-- first cloud-server purchase;
+- first botnet node and first cloud-server purchase;
+- first study, training, work and successful crime;
+- the SYSTEM channel with seven topics and three scenes;
 - three optional recovered records across three hosts.
 
 The current implementation deliberately stops before the later acts become gameplay content.
@@ -386,9 +495,9 @@ Future narrative work should be incremental:
 4. Extend the journal with story indexing only when there is actual persistent story content to index.
 5. Keep Project NullByte and SYSTEM's true history unresolved until the game has enough context to support a satisfying reveal.
 
-Do not add a generic quest engine, branching-dialogue framework, factions/reputation system, multiple-ending system or other major progression mechanics merely to deliver narrative fragments.
+The dialogue model in section 13 is the supported way to deliver conversation. Extend it with content before extending it with features, and do not add a generic quest engine, free-text parsing, dialogue-driven gameplay mechanics, morality or alignment meters, factions/reputation system, multiple-ending system or other major progression mechanics merely to deliver narrative fragments.
 
-## 16. Documentation maintenance
+## 17. Documentation maintenance
 
 This document should be updated when narrative behavior changes.
 
@@ -399,6 +508,7 @@ In particular, keep the following synchronized with the implementation:
 - Freeplay behavior;
 - narrative save-version changes;
 - discovery registrations and their authored messages;
+- dialogue topics, scenes, their requirements and the choices later content refers to;
 - event subscriptions and one-time delivery rules;
 - current story content and future-act scope.
 

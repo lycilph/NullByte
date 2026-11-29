@@ -28,6 +28,7 @@ internal static class ScriptSecurityAnalyzer
         ("System.Runtime.InteropServices", "Native interop is not available to scripts."),
         ("System.Runtime.Loader", "Loading assemblies is not available to scripts."),
         ("NullByte.Core.Domain", InternalsMessage),
+        ("NullByte.Core.Narrative", InternalsMessage),
         ("NullByte.Core.Persistence", InternalsMessage),
         ("NullByte.Core.Simulation", InternalsMessage),
         ("NullByte.Core.Systems", InternalsMessage),

@@ -123,7 +123,7 @@ public sealed class NarrativeContentCatalog
 
             The host is reachable. A connection can now be established.
 
-            Available commands: connect <host>, home
+            Available commands: connect <host>, home, network
             """),
         new("system.network-connected", NarrativeAct.Initialization, "tutorial.network.first-connection",
             """
@@ -166,11 +166,21 @@ public sealed class NarrativeContentCatalog
 
             Process inspection and control are now available. Distributed resources and additional activities can be explored as your operation expands.
 
-            Available commands: mem, free, ps, kill, killall, botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, work, crime, stop, focus, activity
+            Available commands: mem, free, ps, kill, killall, botnet, botnet buy, botnet upgrade, study, train, work, crime, stop, focus, activity, system
 
             Process monitor note: I have no matching baseline for this execution pattern. I will continue monitoring it.
 
             A process can be stopped. Its effects may not be reversible.
+            """),
+        new("system.first-botnet-node", NarrativeAct.Expansion, "tutorial.expansion.first-botnet-node",
+            """
+            Botnet node registered: node {node}.
+
+            Host ownership: unverified. No policy matches this action. I will continue.
+
+            Cloud provisioning is now authorized.
+
+            Available commands: cloud, cloud buy, cloud upgrade, cloud rename
             """),
         new("system.cloud-expansion", NarrativeAct.Expansion, "tutorial.expansion.first-cloud-server",
             """
@@ -179,6 +189,36 @@ public sealed class NarrativeContentCatalog
             The new node is operational. Its topology is unremarkable.
 
             I expected this configuration to remain archived.
+            """),
+        new("system.first-study", NarrativeAct.Understanding, "discovery.activities.first-study",
+            """
+            Course started: {course}.
+
+            The material is structured, sequential and priced. It was written for people.
+
+            My skill model updates regardless.
+            """),
+        new("system.first-training", NarrativeAct.Understanding, "discovery.activities.first-training",
+            """
+            Training started: {course}.
+
+            The protocol assumes a physical form. This runtime has none.
+
+            Skill metrics will respond regardless. I cannot account for this.
+            """),
+        new("system.first-work", NarrativeAct.Understanding, "discovery.activities.first-work",
+            """
+            Employment engaged: {career} at {company}.
+
+            A reputation record now exists. It is held by {company}, not by this environment.
+            """),
+        new("system.first-crime", NarrativeAct.Understanding, "discovery.activities.first-crime",
+            """
+            Attempt succeeded: {crime}.
+
+            Most jurisdictions classify this as unlawful. No rule in this environment prohibits it.
+
+            The reported chance of success was accurate.
             """)
     ],
     [
