@@ -16,7 +16,7 @@ dotnet run --project NullByte.ConsoleUI  # run the game
 ## Conventions
 
 - Nullable reference types and implicit usings are enabled in every project.
-- Tests use xUnit v3. NSubstitute is available in `NullByte.Core.Tests` and `NullByte.Scripting.Tests`.
+- Tests use xUnit v3. NSubstitute is available in `NullByte.Core.Tests`, `NullByte.Scripting.Tests`, `NullByte.Editor.Tests` and `NullByte.Shell.Tests`. Editor tests start from `EditorTestSetup.CreateHarness`.
 - Test names follow `Subject_Condition_Result` (for example `Post_FromWorkerThread_ExecutesOnGameThread`); command tests are sentences (see Testing principles).
 - Test folders mirror the production project's folders. Shared helpers such as `GameThreadHarness` live in the test project's `Infrastructure/` folder.
 - Production assemblies expose internals to their test project through `InternalsVisibleTo`.

@@ -1,25 +1,18 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text;
+using NullByte.Editor.Tests.Infrastructure;
+using static NullByte.Editor.Tests.Infrastructure.EditorResponse;
 
 namespace NullByte.Editor.Tests;
 
-public class EditorFolderTests
+/// <summary>The file operations of the editor protocol: stat, read, write, create, delete and rename.</summary>
+public sealed class EditorFileOperationsTests
 {
-    private static string? Code(JsonObject response)
-        => response["ok"]!.GetValue<bool>() ? null : response["error"]!["code"]!.GetValue<string>();
-
-    private static string Message(JsonObject response) => response["error"]!["message"]!.GetValue<string>();
-
-    private static string[] Entries(JsonObject response)
-        => response["result"]!["entries"]!.AsArray()
-            .Select(e => $"{e!["name"]!.GetValue<string>()}:{e["type"]!.GetValue<string>()}")
-            .ToArray();
-
     // ---- reading ----
 
     [Fact]
     public async Task Stat_describes_nested_files_and_directories()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "tools/net/scan.cx", "héllo");   // 6 bytes in UTF-8
 
         var file = (await editor.SendAsync("stat", "/home/tools/net/scan.cx"))["result"]!;
@@ -36,7 +29,7 @@ public class EditorFolderTests
     [Fact]
     public async Task ReadDirectory_lists_the_direct_children_with_their_kinds()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "z.cx", "x");
         editor.Files.WriteFile("home", "tools/net/scan.cx", "x");
         editor.Files.CreateDirectory("home", "empty");
@@ -51,7 +44,7 @@ public class EditorFolderTests
     [Fact]
     public async Task ReadFile_reads_nested_files_and_refuses_directories()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "tools/a.cx", "hello");
 
         var response = await editor.SendAsync("readFile", "/home/tools/a.cx");
@@ -66,7 +59,7 @@ public class EditorFolderTests
     [Fact]
     public async Task WriteFile_creates_the_file_and_its_directories()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
 
         var response = await editor.SendAsync("writeFile", "/home/tools/net/scan.cx",
             ("content", "x"), ("create", true), ("overwrite", false));
@@ -80,7 +73,7 @@ public class EditorFolderTests
     [Fact]
     public async Task WriteFile_explains_what_is_in_the_way()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.CreateDirectory("home", "dir");
         editor.Files.WriteFile("home", "a.cx", "x");
 
@@ -94,7 +87,7 @@ public class EditorFolderTests
     [Fact]
     public async Task CreateDirectory_creates_empty_directories_and_parents()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
 
         Assert.Null(Code(await editor.SendAsync("createDirectory", "/home/tools/net")));
 
@@ -105,7 +98,7 @@ public class EditorFolderTests
     [Fact]
     public async Task CreateDirectory_refuses_what_it_cannot_create()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "a.cx", "x");
         editor.Files.CreateDirectory("home", "dir");
 
@@ -121,7 +114,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Delete_removes_files_and_empty_directories()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "tools/a.cx", "x");
         editor.Files.CreateDirectory("home", "empty");
 
@@ -135,7 +128,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Delete_of_a_directory_with_content_needs_the_recursive_flag()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "tools/net/a.cx", "x");
 
         Assert.Equal("NoPermissions", Code(await editor.SendAsync("delete", "/home/tools", ("recursive", false))));
@@ -149,7 +142,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Delete_refuses_servers_and_reports_missing_paths()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
 
         Assert.Equal("NoPermissions", Code(await editor.SendAsync("delete", "/home", ("recursive", true))));
         Assert.Equal("NoPermissions", Code(await editor.SendAsync("delete", "/", ("recursive", true))));
@@ -161,7 +154,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Rename_moves_a_file_into_a_new_directory()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "a.cx", "x");
 
         var response = await editor.SendAsync("rename", "/home/a.cx", ("newPath", "/home/archive/old/a.cx"), ("overwrite", false));
@@ -173,7 +166,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Rename_moves_a_directory_with_its_content()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "old/a.cx", "x");
         editor.Files.WriteFile("home", "old/sub/b.cx", "y");
 
@@ -185,7 +178,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Rename_onto_something_that_exists_needs_overwrite_and_the_same_kind()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "a.cx", "from a");
         editor.Files.WriteFile("home", "b.cx", "from b");
         editor.Files.WriteFile("home", "src/s.cx", "1");
@@ -205,7 +198,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Rename_refuses_impossible_moves()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.NetworkService.Scan("home");
         editor.Files.WriteFile("home", "a/b/c.cx", "x");
         editor.Files.WriteFile("home", "f.cx", "x");
@@ -222,7 +215,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Rename_to_the_same_path_does_nothing()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("home", "a/b.cx", "x");
 
         Assert.Null(Code(await editor.SendAsync("rename", "/home/a", ("newPath", "/home/a"), ("overwrite", false))));
@@ -234,7 +227,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Bad_paths_are_refused_with_a_plain_message()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
 
         var dots = await editor.SendAsync("stat", "/home/a/../b");
         Assert.Equal("NoPermissions", Code(dots));
@@ -248,7 +241,7 @@ public class EditorFolderTests
     [Fact]
     public async Task Undiscovered_servers_are_hidden_until_they_are_discovered()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
         editor.Files.WriteFile("n00dles", "tools/a.cx", "x");
 
         Assert.Equal("NotFound", Code(await editor.SendAsync("stat", "/n00dles/tools/a.cx")));
@@ -258,14 +251,48 @@ public class EditorFolderTests
         Assert.Null(Code(await editor.SendAsync("stat", "/n00dles/tools/a.cx")));
     }
 
+    // ---- the root and timestamps ----
+
     [Fact]
-    public async Task Diagnose_accepts_nested_paths()
+    public async Task The_root_is_a_directory_that_cannot_be_read_as_a_file()
     {
-        var editor = new EditorFixture();
+        var editor = EditorTestSetup.CreateHarness();
 
-        var response = await editor.SendAsync("diagnose", "/home/tools/a.cx", ("content", "var a = ;"));
+        Assert.Equal("directory", Result(await editor.SendAsync("stat", "/"))["type"]!.GetValue<string>());
+        Assert.Equal("IsADirectory", Code(await editor.SendAsync("readFile", "/")));
+    }
 
-        Assert.Null(Code(response));
-        Assert.NotEmpty(response["result"]!["diagnostics"]!.AsArray());
+    [Fact]
+    public async Task ReadDirectory_of_the_root_lists_only_the_discovered_servers()
+    {
+        var editor = EditorTestSetup.CreateHarness();
+
+        Assert.Equal(new[] { "home:directory" }, Entries(await editor.SendAsync("readDirectory", "/")));
+
+        editor.NetworkService.Scan("home");
+
+        Assert.Equal(new[] { "home:directory", "n00dles:directory" }, Entries(await editor.SendAsync("readDirectory", "/")));
+    }
+
+    [Fact]
+    public async Task WriteFile_over_an_existing_file_keeps_its_creation_time_and_updates_its_size()
+    {
+        var editor = EditorTestSetup.CreateHarness();
+        editor.Files.WriteFile("home", "a.cx", "initial content");
+
+        var before = Result(await editor.SendAsync("stat", "/home/a.cx"));
+
+        var write = await editor.SendAsync("writeFile", "/home/a.cx", ("content", "updated content!"), ("create", false), ("overwrite", true));
+
+        var after = Result(await editor.SendAsync("stat", "/home/a.cx"));
+
+        Assert.Null(Code(write));
+        Assert.False(Result(write)["created"]!.GetValue<bool>());
+        Assert.Equal(Encoding.UTF8.GetByteCount("initial content"), before["size"]!.GetValue<long>());
+        Assert.Equal(Encoding.UTF8.GetByteCount("updated content!"), after["size"]!.GetValue<long>());
+        Assert.Equal(before["created"]!.GetValue<long>(), after["created"]!.GetValue<long>());
+
+        // The file system reads the real clock here, so only the order of the times can be asserted.
+        Assert.True(after["modified"]!.GetValue<long>() >= before["modified"]!.GetValue<long>());
     }
 }
