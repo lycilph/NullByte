@@ -65,7 +65,7 @@ public sealed class EditorRunTests
 
         Assert.Equal("CS1002", diagnostic["id"]!.GetValue<string>());
         Assert.Equal("Expected ;", diagnostic["message"]!.GetValue<string>());
-        Assert.Equal("Error", diagnostic["severity"]!.GetValue<string>());
+        Assert.Equal("error", diagnostic["severity"]!.GetValue<string>());
         Assert.Equal(3, diagnostic["line"]!.GetValue<int>());
         Assert.Equal(12, diagnostic["column"]!.GetValue<int>());
         Assert.Equal("test.cx", diagnostic["file"]!.GetValue<string>());

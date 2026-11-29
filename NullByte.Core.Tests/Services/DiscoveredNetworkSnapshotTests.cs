@@ -71,9 +71,9 @@ public sealed class DiscoveredNetworkSnapshotTests
 
         Assert.Equal(home.Id, snapshot.HomeServerId);
         Assert.Equal(cloud.Id, snapshot.CurrentServerId);
-        Assert.Equal(NetworkServerType.Home, Assert.Single(snapshot.Servers.Where(server => server.Id == home.Id)).Type);
-        Assert.Equal(NetworkServerType.Cloud, Assert.Single(snapshot.Servers.Where(server => server.Id == cloud.Id)).Type);
-        Assert.Equal(NetworkServerType.Standard, Assert.Single(snapshot.Servers.Where(server => server.Id == regular.Id)).Type);
+        Assert.Equal(NetworkServerType.Home, Assert.Single(snapshot.Servers, server => server.Id == home.Id).Type);
+        Assert.Equal(NetworkServerType.Cloud, Assert.Single(snapshot.Servers, server => server.Id == cloud.Id).Type);
+        Assert.Equal(NetworkServerType.Standard, Assert.Single(snapshot.Servers, server => server.Id == regular.Id).Type);
         Assert.Contains(snapshot.Servers, server => server.Id == cloud.Id && server.Hostname == "cloud-renamed");
     }
 
