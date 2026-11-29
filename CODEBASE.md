@@ -155,7 +155,8 @@ Look in `NullByte.Scripting/Runtime`:
 - `HostRequest.cs`, `HostRequestMailbox.cs` — host-level lifecycle requests.
 - `NanoEditor.cs` — editor integration entry point.
 - command groups for action, activity, botnet, debug, file, network, persistence, player, script and system operations.
-- terminal parsing, completion, history, hotkeys and live panels.
+- terminal parsing, completion, history, hotkeys and live panels. Command hotkeys are declared with command definitions and dispatched through the normal command loop.
+- `NetworkMap/NetworkMapLayout.cs` builds a layered layout of discovered servers; `NetworkMapRenderer.cs` routes and draws orthogonal connections; `NetworkMapController.cs` opens the full-screen map and initially focuses the current server. The `network` command opens or refreshes it, and Ctrl+M invokes that same command.
 - configuration under `Configuration/`.
 - the startup sequence under `Startup/`; it renders boot progress while required compiler and (when enabled) editor language-service warm-ups run, and completes before the interactive terminal takes ownership of the console.
 

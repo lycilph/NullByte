@@ -15,6 +15,11 @@ internal sealed class FakeTerminal : IGameTerminal
     /// <summary>The panel that is showing right now, or null.</summary>
     public LivePanel? Panel { get; private set; }
 
+    public FullScreenView? Screen { get; private set; }
+    private FullScreenSession? screenSession;
+    private readonly List<Hotkey> globalHotkeys = [];
+    private readonly Queue<string> queuedCommands = new();
+
     /// <summary>A snapshot of everything written so far, one entry per row.</summary>
     public IReadOnlyList<string> Lines
     {
@@ -66,10 +71,66 @@ internal sealed class FakeTerminal : IGameTerminal
             alt: modifiers.HasFlag(ConsoleModifiers.Alt),
             control: modifiers.HasFlag(ConsoleModifiers.Control));
 
+        var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
+        if (globalHotkey is not null)
+        {
+            globalHotkey.Pressed();
+            return true;
+        }
+
+        if (screenSession is not null)
+        {
+            if (key == ConsoleKey.Escape)
+            {
+                var closing = screenSession;
+                screenSession = null;
+                Screen = null;
+                closing.Complete();
+                return true;
+            }
+
+            return key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.UpArrow or ConsoleKey.DownArrow
+                or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
+        }
+
         var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
         hotkey?.Pressed();
-
         return hotkey is not null;
+    }
+
+    public void RegisterGlobalHotkey(Hotkey hotkey)
+    {
+        ArgumentNullException.ThrowIfNull(hotkey);
+        globalHotkeys.Add(hotkey);
+    }
+
+    public void QueueCommand(string commandLine)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandLine);
+        queuedCommands.Enqueue(commandLine);
+    }
+
+    public IReadOnlyList<string> TakeQueuedCommands()
+    {
+        var result = queuedCommands.ToArray();
+        queuedCommands.Clear();
+        return result;
+    }
+
+    public FullScreenSession ShowFullScreen(FullScreenView view)
+    {
+        Screen = view;
+        FullScreenSession? session = null;
+        session = new FullScreenSession(() =>
+        {
+            if (ReferenceEquals(screenSession, session))
+            {
+                screenSession = null;
+                Screen = null;
+            }
+        });
+        screenSession = session;
+        return session;
     }
 
     public void StartProgress(string msg, Func<double> progress) { }

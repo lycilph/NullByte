@@ -35,4 +35,6 @@ public sealed class CommandDefinition
     public bool Debug { get; init; } = false;
     /// <summary>Describes tab completion for the command's positional arguments.</summary>
     public IReadOnlyList<ArgumentCompletion> Completions { get; init; } = [];
+    /// <summary>Optional keyboard shortcut that dispatches this command.</summary>
+    public HotkeyBinding? Hotkey { get; init; }
 }

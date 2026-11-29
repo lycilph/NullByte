@@ -2,13 +2,24 @@
 using NullByte.Core.Formulas;
 using NullByte.Core.Services;
 using NullByte.Core.Time;
+using NullByte.ConsoleUI.NetworkMap;
 
 namespace NullByte.ConsoleUI.Commands.Groups;
 
-public sealed class NetworkCommands(IGameClock clock, NetworkService networkService, NetworkFormulas networkFormulas, IGameTerminal terminal) : ICommandGroup
+public sealed class NetworkCommands(IGameClock clock, NetworkService networkService, NetworkFormulas networkFormulas, IGameTerminal terminal, NetworkMapController networkMap) : ICommandGroup
 {
     public void Register(CommandRegistry registry)
     {
+        registry.Register(
+            new CommandDefinition(
+                "network",
+                "network",
+                "Show the discovered network map.",
+                NetworkAsync)
+            {
+                Hotkey = new HotkeyBinding(ConsoleKey.M, ConsoleModifiers.Control)
+            });
+
         registry.Register(
             new CommandDefinition(
                 "scan",
@@ -46,6 +57,12 @@ public sealed class NetworkCommands(IGameClock clock, NetworkService networkServ
                 "home",
                 "Return to your home server.",
                 HomeAsync));
+    }
+
+    private Task NetworkAsync(IReadOnlyList<string> arguments)
+    {
+        networkMap.Open();
+        return Task.CompletedTask;
     }
 
     private async Task ScanAsync(IReadOnlyList<string> arguments)

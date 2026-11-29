@@ -1,3 +1,4 @@
+using NullByte.ConsoleUI.Commands;
 using NullByte.ConsoleUI.Tests.Infrastructure;
 
 namespace NullByte.ConsoleUI.Tests;
@@ -27,5 +28,34 @@ public sealed class CommandRegistrationTests
 
         Assert.True(registry.TryGet("run", out var command));
         Assert.Equal("run <filename> [-t <threads>] [args...]", command!.Usage);
+    }
+
+    [Fact]
+    public void Network_command_declares_its_global_hotkey()
+    {
+        var registry = ConsoleTestSetup.CreateRegistry();
+
+        Assert.True(registry.TryGet("network", out var command));
+        Assert.NotNull(command!.Hotkey);
+        Assert.Equal(ConsoleKey.M, command.Hotkey.Key);
+        Assert.Equal(ConsoleModifiers.Control, command.Hotkey.Modifiers);
+    }
+
+    [Fact]
+    public void Register_rejects_duplicate_hotkey_assignments()
+    {
+        var registry = new CommandRegistry();
+        static CommandDefinition Definition(string name) =>
+            new(name, name, name, _ => Task.CompletedTask)
+            {
+                Hotkey = new HotkeyBinding(ConsoleKey.M, ConsoleModifiers.Control)
+            };
+
+        registry.Register(Definition("first"));
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => registry.Register(Definition("second")));
+
+        Assert.Contains("already assigned", exception.Message);
     }
 }

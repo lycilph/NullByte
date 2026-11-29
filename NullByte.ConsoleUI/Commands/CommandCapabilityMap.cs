@@ -23,6 +23,7 @@ internal static class CommandCapabilityMap
             ["analyze"] = "network.analyze",
             ["connect"] = "network.connect",
             ["home"] = "network.connect",
+            ["network"] = "network.connect",
 
             ["nuke"] = "server.root-access",
             ["backdoor"] = "server.backdoor",
