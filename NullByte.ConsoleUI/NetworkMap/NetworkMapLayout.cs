@@ -72,7 +72,7 @@ public sealed record NetworkMapLayout(
             (home, 0, 0, 0, homeLabel.Length)
         };
 
-        var maxRadius = 0;
+        var maxRadius = 0.0;
         foreach (var group in snapshot.Servers.Where(server => server.Id != snapshot.HomeServerId)
                      .GroupBy(server => layers[server.Id]).OrderBy(group => group.Key))
         {
