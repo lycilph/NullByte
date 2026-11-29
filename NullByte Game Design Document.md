@@ -23,6 +23,7 @@ The central fantasy is the same as Bitburner: you start by typing commands, get 
 - Botnet: buy nodes, upgrade level, RAM and cores, generate passive income.
 - A small hand-authored network of servers (home plus roughly 10 to 15), each with hacking requirement, security, money and growth.
 - Server actions: `scan`, `connect`, `nuke` (gain root), `hack`, `grow`, `weaken`, with variable duration and thread count.
+- A full-screen network map showing discovered servers and their connections. The `network` command opens or refreshes it, Ctrl+M invokes the same command, and the initial view focuses the server the player is currently connected to.
 - Scripts: write, compile, run, kill and list scripts, with RAM cost, threads and arguments, and reusable libraries through `#include`.
 - Home RAM as the limiting resource for scripts.
 - Purchased cloud servers with configurable RAM tiers, allowing scripts to run on additional infrastructure.
