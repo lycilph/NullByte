@@ -11,6 +11,7 @@
 # Todo
 
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
+- Change network command to be accesed after buying a program on the dark web
 
 # Future ideas
 
