@@ -18,6 +18,8 @@ public interface IGameTerminal : IGameOutput
     /// </summary>
     IDisposable ShowLivePanel(LivePanel panel);
 
+    FullScreenSession ShowFullScreen(FullScreenView view);
+
     void SetPrompt(string prompt);
     void SetInputEnabled(bool enabled);
 

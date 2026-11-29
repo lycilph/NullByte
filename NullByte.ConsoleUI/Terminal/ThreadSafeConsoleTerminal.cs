@@ -53,6 +53,10 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private string progressLabel = string.Empty;
     private Func<double> progressFunc = () => 1;
     private LivePanel? livePanel;
+    private FullScreenSession? fullScreenSession;
+    private FullScreenView? fullScreenView;
+    private int fullScreenHorizontalOffset;
+    private int fullScreenVerticalOffset;
 
     private int cursorIndex;
     private int lastWindowWidth = -1;
@@ -134,6 +138,34 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
             return;
 
         requests.Writer.TryWrite(new HideLivePanelRequest(panel));
+    }
+
+    public FullScreenSession ShowFullScreen(FullScreenView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        FullScreenSession? session = null;
+        session = new FullScreenSession(() => HideFullScreen(session!));
+
+        if (hasDisposed || stopSource.IsCancellationRequested)
+        {
+            session.Complete();
+            return session;
+        }
+
+        requests.Writer.TryWrite(new ShowFullScreenRequest(view, session));
+        return session;
+    }
+
+    private void HideFullScreen(FullScreenSession session)
+    {
+        if (hasDisposed || stopSource.IsCancellationRequested)
+        {
+            session.Complete();
+            return;
+        }
+
+        requests.Writer.TryWrite(new HideFullScreenRequest(session));
     }
 
     public void SetInputEnabled(bool enabled)
@@ -251,6 +283,9 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         }
         finally
         {
+            fullScreenSession?.Complete();
+            fullScreenSession = null;
+            fullScreenView = null;
             commands.Writer.TryComplete();
             RestoreConsole();
         }
@@ -356,6 +391,25 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                     changed = true;
                     break;
 
+                case ShowFullScreenRequest show:
+                    fullScreenSession?.Complete();
+                    fullScreenSession = show.Session;
+                    fullScreenView = show.View;
+                    fullScreenHorizontalOffset = 0;
+                    fullScreenVerticalOffset = 0;
+                    changed = true;
+                    break;
+
+                case HideFullScreenRequest hide:
+                    if (ReferenceEquals(fullScreenSession, hide.Session))
+                    {
+                        fullScreenSession = null;
+                        fullScreenView = null;
+                        hide.Session.Complete();
+                        changed = true;
+                    }
+                    break;
+
                 case HideLivePanelRequest hide:
                     // Only the panel that is showing can be hidden: a late hide never removes a newer panel.
                     if (ReferenceEquals(livePanel, hide.Panel))
@@ -386,6 +440,12 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         while (Console.KeyAvailable)
         {
             var key = Console.ReadKey(intercept: true);
+
+            if (fullScreenSession is not null)
+            {
+                changed |= HandleFullScreenKey(key);
+                continue;
+            }
 
             // While a command owns the console, keys are hotkeys instead of text.
             if (!isInputEnabled)
@@ -494,6 +554,69 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         }
 
         return changed;
+    }
+
+    private bool HandleFullScreenKey(ConsoleKeyInfo key)
+    {
+        switch (key.Key)
+        {
+            case ConsoleKey.Escape:
+                var session = fullScreenSession;
+                fullScreenSession = null;
+                fullScreenView = null;
+                session?.Complete();
+                return true;
+
+            case ConsoleKey.LeftArrow:
+                fullScreenHorizontalOffset = Math.Max(0, fullScreenHorizontalOffset - 1);
+                return true;
+
+            case ConsoleKey.RightArrow:
+                fullScreenHorizontalOffset = Math.Min(GetFullScreenMaxHorizontalOffset(), fullScreenHorizontalOffset + 1);
+                return true;
+
+            case ConsoleKey.UpArrow:
+                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset - 1);
+                return true;
+
+            case ConsoleKey.DownArrow:
+                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset + 1);
+                return true;
+
+            case ConsoleKey.PageUp:
+                fullScreenVerticalOffset = Math.Max(0, fullScreenVerticalOffset - Math.Max(1, SafeWindowHeight() - 2));
+                return true;
+
+            case ConsoleKey.PageDown:
+                fullScreenVerticalOffset = Math.Min(GetFullScreenMaxVerticalOffset(), fullScreenVerticalOffset + Math.Max(1, SafeWindowHeight() - 2));
+                return true;
+
+            case ConsoleKey.Home:
+                fullScreenHorizontalOffset = 0;
+                fullScreenVerticalOffset = 0;
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private int GetFullScreenMaxHorizontalOffset()
+    {
+        if (fullScreenView is null)
+            return 0;
+
+        var contentWidth = fullScreenView.Lines.Count == 0 ? 0 : fullScreenView.Lines.Max(line => line.Length);
+        return Math.Max(0, contentWidth - Math.Max(1, SafeWindowWidth() - 1));
+    }
+
+    private int GetFullScreenMaxVerticalOffset()
+    {
+        if (fullScreenView is null)
+            return 0;
+
+        var contentHeight = Math.Max(0, SafeWindowHeight() - 2);
+        return Math.Max(0, fullScreenView.Lines.Count - contentHeight);
     }
 
     private void HandleHotkey(ConsoleKeyInfo key)
@@ -609,6 +732,12 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         var width = SafeWindowWidth();
         var height = SafeWindowHeight();
 
+        if (fullScreenView is not null)
+        {
+            RenderFullScreen(width, height);
+            return;
+        }
+
         /*
          * Avoid writing into the console's final physical column.
          * In some terminal hosts that causes an automatic line wrap
@@ -643,6 +772,21 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
 
         if (!progressRunning && livePanel is null)
             Console.CursorVisible = true;
+    }
+
+    private void RenderFullScreen(int width, int height)
+    {
+        var usableWidth = Math.Max(1, width - 1);
+        var rows = FullScreenRenderer.Render(
+            fullScreenView!,
+            usableWidth,
+            height,
+            fullScreenHorizontalOffset,
+            fullScreenVerticalOffset);
+
+        Console.CursorVisible = false;
+        for (var row = 0; row < rows.Count; row++)
+            WriteRow(row, rows[row], usableWidth);
     }
 
     private List<RenderedLine> BuildVisibleOutput(int usableWidth, int outputHeight)
@@ -844,6 +988,10 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     }
 
     private sealed record ShowLivePanelRequest(LivePanel Panel) : TerminalRequest;
+
+    private sealed record ShowFullScreenRequest(FullScreenView View, FullScreenSession Session) : TerminalRequest;
+
+    private sealed record HideFullScreenRequest(FullScreenSession Session) : TerminalRequest;
 
     private sealed record HideLivePanelRequest(LivePanel Panel) : TerminalRequest;
 
