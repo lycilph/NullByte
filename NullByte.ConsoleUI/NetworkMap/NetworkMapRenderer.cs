@@ -6,8 +6,7 @@ namespace NullByte.ConsoleUI.NetworkMap;
 /// <summary>Renders the discovered network as a compact orthogonal ASCII graph.</summary>
 public static class NetworkMapRenderer
 {
-    private static readonly (int X, int Y)[] Directions =
-        [(1, 0), (0, 1), (-1, 0), (0, -1)];
+    private static readonly (int X, int Y)[] Directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
     public static IReadOnlyList<string> Render(NetworkMapLayout layout)
     {
@@ -16,7 +15,7 @@ public static class NetworkMapRenderer
             return [];
 
         var nodes = layout.Nodes.ToDictionary(node => node.Id);
-        const int margin = 4;
+        const int margin = 6;
         var minX = layout.Nodes.Min(node => node.X) - margin;
         var minY = layout.Nodes.Min(node => node.Y) - margin;
         var maxX = layout.Nodes.Max(node => node.X + node.Width) + margin;
@@ -24,12 +23,13 @@ public static class NetworkMapRenderer
         var width = maxX - minX + 1;
         var height = maxY - minY + 1;
         var canvas = new char[height, width];
+        var blocked = new bool[height, width];
+        var reserved = new bool[height, width];
 
         for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-                canvas[y, x] = ' ';
+        for (var x = 0; x < width; x++)
+            canvas[y, x] = ' ';
 
-        var blocked = new bool[height, width];
         foreach (var node in layout.Nodes)
         {
             var x = node.X - minX;
@@ -38,51 +38,54 @@ public static class NetworkMapRenderer
                 blocked[y, x + offset] = true;
         }
 
-        foreach (var connection in layout.Connections
-                     .OrderBy(connection => nodes[connection.FirstServerId].Hostname, StringComparer.Ordinal)
-                     .ThenBy(connection => nodes[connection.SecondServerId].Hostname, StringComparer.Ordinal))
+        var orderedEdges = layout.Connections
+            .Where(edge => nodes.ContainsKey(edge.FirstServerId) && nodes.ContainsKey(edge.SecondServerId))
+            .OrderBy(edge => ManhattanDistance(nodes[edge.FirstServerId], nodes[edge.SecondServerId]))
+            .ThenBy(edge => nodes[edge.FirstServerId].Hostname, StringComparer.Ordinal)
+            .ThenBy(edge => nodes[edge.SecondServerId].Hostname, StringComparer.Ordinal);
+
+        foreach (var edge in orderedEdges)
         {
-            if (!nodes.TryGetValue(connection.FirstServerId, out var first) ||
-                !nodes.TryGetValue(connection.SecondServerId, out var second))
+            var route = FindRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
+                blocked, reserved, width, height, minX, minY, avoidReserved: true);
+            if (route.Count == 0)
+                route = FindRoute(nodes[edge.FirstServerId], nodes[edge.SecondServerId],
+                    blocked, reserved, width, height, minX, minY, avoidReserved: false);
+            if (route.Count == 0)
                 continue;
 
-            var route = FindRoute(first, second, blocked, width, height, minX, minY);
             DrawRoute(canvas, route);
+            foreach (var point in route)
+                reserved[point.Y, point.X] = true;
         }
 
         foreach (var node in layout.Nodes)
             DrawText(canvas, node.X - minX, node.Y - minY, FormatLabel(node));
 
         var lines = new List<string>(height);
-        for (var row = 0; row < height; row++)
+        for (var y = 0; y < height; y++)
         {
             var line = new StringBuilder(width);
-            for (var column = 0; column < width; column++)
-                line.Append(canvas[row, column]);
+            for (var x = 0; x < width; x++)
+                line.Append(canvas[y, x]);
             lines.Add(line.ToString().TrimEnd());
         }
-
         while (lines.Count > 0 && lines[^1].Length == 0)
             lines.RemoveAt(lines.Count - 1);
         return lines;
     }
 
-    private static List<(int X, int Y)> FindRoute(
-        NetworkMapNode first,
-        NetworkMapNode second,
-        bool[,] blocked,
-        int width,
-        int height,
-        int minX,
-        int minY)
-    {
-        var starts = GetBoundary(first, minX, minY)
-            .Where(point => IsAvailable(point, blocked, width, height))
-            .ToArray();
-        var goals = GetBoundary(second, minX, minY)
-            .Where(point => IsAvailable(point, blocked, width, height))
-            .ToHashSet();
+    private static int ManhattanDistance(NetworkMapNode a, NetworkMapNode b)
+        => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
 
+    private static List<(int X, int Y)> FindRoute(
+        NetworkMapNode first, NetworkMapNode second, bool[,] blocked, bool[,] reserved,
+        int width, int height, int minX, int minY, bool avoidReserved)
+    {
+        var starts = Boundary(first, minX, minY)
+            .Where(point => Available(point, blocked, reserved, width, height, avoidReserved)).ToArray();
+        var goals = Boundary(second, minX, minY)
+            .Where(point => Available(point, blocked, reserved, width, height, avoidReserved)).ToHashSet();
         var queue = new Queue<(int X, int Y)>();
         var previous = new Dictionary<(int X, int Y), (int X, int Y)?>();
         foreach (var start in starts)
@@ -99,13 +102,12 @@ public static class NetworkMapRenderer
                 reached = current;
                 break;
             }
-
             foreach (var direction in Directions)
             {
                 var next = (current.X + direction.X, current.Y + direction.Y);
-                if (!IsAvailable(next, blocked, width, height) || previous.ContainsKey(next))
+                if (!Available(next, blocked, reserved, width, height, avoidReserved) ||
+                    previous.ContainsKey(next))
                     continue;
-
                 previous[next] = current;
                 queue.Enqueue(next);
             }
@@ -113,52 +115,52 @@ public static class NetworkMapRenderer
 
         if (reached is null)
             return [];
-
-        var route = new List<(int X, int Y)>();
+        var path = new List<(int X, int Y)>();
         var cursor = reached.Value;
         while (true)
         {
-            route.Add(cursor);
+            path.Add(cursor);
             if (previous[cursor] is not { } parent)
                 break;
             cursor = parent;
         }
-
-        route.Reverse();
-        return route;
+        path.Reverse();
+        return path;
     }
 
-    private static IEnumerable<(int X, int Y)> GetBoundary(NetworkMapNode node, int minX, int minY)
+    private static IEnumerable<(int X, int Y)> Boundary(NetworkMapNode node, int minX, int minY)
     {
         var left = node.X - minX;
         var right = left + node.Width - 1;
         var top = node.Y - minY;
-        var middle = left + node.Width / 2;
+
+        // Give high-degree nodes enough distinct connection ports. A single
+        // midpoint on each side causes every later edge to reuse the same
+        // corridor, creating avoidable crossings around the home server.
+        for (var x = left; x <= right; x++)
+        {
+            yield return (x, top - 1);
+            yield return (x, top + 1);
+        }
+
         yield return (left - 1, top);
         yield return (right + 1, top);
-        yield return (middle, top - 1);
-        yield return (middle, top + 1);
     }
 
-    private static bool IsAvailable(
-        (int X, int Y) point,
-        bool[,] blocked,
-        int width,
-        int height)
-        => point.X >= 0 && point.X < width &&
-           point.Y >= 0 && point.Y < height &&
-           !blocked[point.Y, point.X];
+    private static bool Available(
+        (int X, int Y) point, bool[,] blocked, bool[,] reserved,
+        int width, int height, bool avoidReserved)
+        => point.X >= 0 && point.X < width && point.Y >= 0 && point.Y < height &&
+           !blocked[point.Y, point.X] && (!avoidReserved || !reserved[point.Y, point.X]);
 
     private static void DrawRoute(char[,] canvas, IReadOnlyList<(int X, int Y)> route)
     {
-        for (var index = 0; index < route.Count; index++)
+        for (var i = 0; i < route.Count; i++)
         {
-            var point = route[index];
-            var previous = index > 0 ? route[index - 1] : point;
-            var next = index < route.Count - 1 ? route[index + 1] : point;
-            var horizontal = previous.Y == next.Y;
-            var vertical = previous.X == next.X;
-            var glyph = horizontal ? '-' : vertical ? '|' : '+';
+            var point = route[i];
+            var previous = i > 0 ? route[i - 1] : point;
+            var next = i < route.Count - 1 ? route[i + 1] : point;
+            var glyph = previous.Y == next.Y ? '-' : previous.X == next.X ? '|' : '+';
             Put(canvas, point.X, point.Y, glyph);
         }
     }
@@ -177,16 +179,15 @@ public static class NetworkMapRenderer
 
     private static void DrawText(char[,] canvas, int x, int y, string text)
     {
-        for (var index = 0; index < text.Length; index++)
-            if (y >= 0 && y < canvas.GetLength(0) && x + index >= 0 && x + index < canvas.GetLength(1))
-                canvas[y, x + index] = text[index];
+        for (var i = 0; i < text.Length; i++)
+            if (y >= 0 && y < canvas.GetLength(0) && x + i >= 0 && x + i < canvas.GetLength(1))
+                canvas[y, x + i] = text[i];
     }
 
     private static void Put(char[,] canvas, int x, int y, char value)
     {
         if (y < 0 || y >= canvas.GetLength(0) || x < 0 || x >= canvas.GetLength(1))
             return;
-
         var existing = canvas[y, x];
         if (existing == ' ')
             canvas[y, x] = value;
