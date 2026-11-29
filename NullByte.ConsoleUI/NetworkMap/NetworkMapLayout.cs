@@ -293,20 +293,32 @@ public sealed record NetworkMapLayout(
         DiscoveredNetworkSnapshot snapshot)
     {
         var home = positions[snapshot.HomeServerId];
-        var minLeft = positions.Values.Min(position => position.X - position.Width / 2.0);
-        var maxRight = positions.Values.Max(position => position.X + position.Width / 2.0);
-        var minTop = positions.Values.Min(position => position.Y);
-        var maxBottom = positions.Values.Max(position => position.Y);
+        var homeCenterX = home.X;
+        var minLeftRelative = positions.Values.Min(position => position.X - position.Width / 2.0 - homeCenterX);
+        var maxRightRelative = positions.Values.Max(position => position.X + position.Width / 2.0 - homeCenterX);
+        var minYRelative = positions.Values.Min(position => position.Y - home.Y);
+        var maxYRelative = positions.Values.Max(position => position.Y - home.Y);
 
-        var width = (int)Math.Ceiling(maxRight - minLeft) + CanvasMargin * 2 + 1;
-        var height = (int)Math.Ceiling(maxBottom - minTop) + CanvasMargin * 2 + 1;
+        // Choose dimensions around the pinned home position rather than deriving
+        // them independently from the graph bounds. Matching the width parity to
+        // the home label width lets the integer grid place its centre exactly at
+        // the canvas centre.
+        var width = (int)Math.Ceiling(2 * (CanvasMargin + Math.Max(-minLeftRelative, maxRightRelative)));
+        width = Math.Max(width, home.Width + CanvasMargin * 2);
+        if ((width & 1) != (home.Width & 1))
+            width++;
 
-        // Translate the finished graph so the home label is at the centre of
-        // the canvas, rather than merely being somewhere near the centre.
-        var targetHomeX = (width - home.Width) / 2.0;
-        var targetHomeY = (height - 1) / 2.0;
-        var offsetX = targetHomeX - (home.X - home.Width / 2.0) + CanvasMargin;
-        var offsetY = targetHomeY - home.Y + CanvasMargin;
+        // The home node occupies one terminal row, so an odd height puts its
+        // row exactly on the vertical centre of the canvas.
+        var height = (int)Math.Ceiling(2 * (CanvasMargin + Math.Max(-minYRelative, maxYRelative))) + 1;
+        height = Math.Max(height, CanvasMargin * 2 + 1);
+        if ((height & 1) == 0)
+            height++;
+
+        var targetHomeLeft = (width - home.Width) / 2;
+        var targetHomeY = height / 2;
+        var offsetX = targetHomeLeft - (home.X - home.Width / 2.0);
+        var offsetY = targetHomeY - home.Y;
 
         var nodes = positions.Values
             .Select(position =>
@@ -326,9 +338,8 @@ public sealed record NetworkMapLayout(
             .OrderBy(node => node.Hostname, StringComparer.Ordinal)
             .ToArray();
 
-        return new NetworkMapLayout(nodes, connections, width + CanvasMargin, height + CanvasMargin);
+        return new NetworkMapLayout(nodes, connections, width, height);
     }
-
     internal static string GetLabel(DiscoveredNetworkServer server, DiscoveredNetworkSnapshot snapshot)
     {
         var marker = server.Id == snapshot.CurrentServerId ? ">" : " ";
