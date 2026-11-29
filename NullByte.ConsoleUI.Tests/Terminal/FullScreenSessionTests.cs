@@ -1,3 +1,4 @@
+using NullByte.ConsoleUI.Terminal;
 using NullByte.ConsoleUI.Tests.Infrastructure;
 
 namespace NullByte.ConsoleUI.Tests.Terminal;
