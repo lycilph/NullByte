@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using NullByte.Core.Domain;
 using NullByte.Core.Scripting;
 using NullByte.Scripting.Compilation;
 using NullByte.Scripting.Loading;

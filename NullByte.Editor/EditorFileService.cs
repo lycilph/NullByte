@@ -363,12 +363,12 @@ internal sealed class EditorFileService(Func<EditorBackend?> backendProvider, IS
     => new(
         diagnostic.Id,
         diagnostic.Message,
-        diagnostic.Severity switch
+        (diagnostic.Severity switch
         {
             ScriptDiagnosticSeverity.Error => "Error",
             ScriptDiagnosticSeverity.Warning => "Warning",
             _ => "info"
-        },
+        }).ToString().ToLowerInvariant(),
         diagnostic.Line,
         diagnostic.Column,
         diagnostic.File,
