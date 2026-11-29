@@ -36,7 +36,7 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
             new UnboundedChannelOptions
             {
                 SingleReader = true,
-                SingleWriter = true,
+                SingleWriter = false,
                 AllowSynchronousContinuations = false
             });
 
@@ -149,6 +149,16 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
             return;
 
         requests.Writer.TryWrite(new RegisterGlobalHotkeyRequest(hotkey));
+    }
+
+    public void QueueCommand(string commandLine)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandLine);
+
+        if (hasDisposed || stopSource.IsCancellationRequested)
+            return;
+
+        commands.Writer.TryWrite(commandLine);
     }
 
     public FullScreenSession ShowFullScreen(FullScreenView view)

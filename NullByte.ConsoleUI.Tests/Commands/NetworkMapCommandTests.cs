@@ -20,29 +20,40 @@ public sealed class NetworkMapCommandTests
     }
 
     [Fact]
-    public void GlobalCtrlMHotkey_OpensTheSameNetworkMapWhileInputIsEnabled()
+    public async Task GlobalCtrlMHotkey_DispatchesNetworkCommandAndRefreshesTheMap()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();
 
-        var handled = harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control);
+        Assert.True(harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+        await harness.DispatchQueuedCommandsAsync();
 
-        Assert.True(handled);
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
         Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] alpha"));
+        Assert.DoesNotContain(harness.Terminal.Screen.Lines, line => line.Contains("hidden"));
+
+        harness.Session.Services.Network.Scan("alpha");
+
+        Assert.True(harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+        await harness.DispatchQueuedCommandsAsync();
+
+        Assert.NotNull(harness.Terminal.Screen);
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] hidden"));
     }
 
     [Fact]
-    public void GlobalCtrlM_TogglesTheMapClosedWhenAlreadyOpen()
+    public async Task GlobalCtrlM_RefreshesAnAlreadyOpenMapInsteadOfTogglingItClosed()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();
-        Assert.True(harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+
+        await harness.RunAsync("network");
         Assert.NotNull(harness.Terminal.Screen);
 
-        var handled = harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control);
+        Assert.True(harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+        await harness.DispatchQueuedCommandsAsync();
 
-        Assert.True(handled);
-        Assert.Null(harness.Terminal.Screen);
+        Assert.NotNull(harness.Terminal.Screen);
+        Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
     }
 
     [Fact]
@@ -54,6 +65,7 @@ public sealed class NetworkMapCommandTests
 
         Assert.False(handled);
         Assert.Null(harness.Terminal.Screen);
+        Assert.Empty(harness.Terminal.TakeQueuedCommands());
     }
 
     private static ConsoleTestHarness CreateHarnessWithDiscoveredNetwork()

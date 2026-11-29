@@ -20,9 +20,22 @@ public sealed class CommandRegistry
             .OrderBy(command => command.Name)
             .ToArray();
 
+    internal IReadOnlyCollection<CommandDefinition> RegisteredCommands =>
+        commands.Values.Distinct().ToArray();
+
     public void Register(CommandDefinition command)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        if (command.Hotkey is { } hotkey && RegisteredCommands.Any(existing =>
+                existing.Hotkey is { } registered &&
+                registered.Key == hotkey.Key &&
+                (registered.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) ==
+                (hotkey.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt))))
+        {
+            throw new InvalidOperationException(
+                $"The hotkey '{hotkey}' is already assigned to another command.");
+        }
 
         RegisterName(command.Name, command);
         foreach (var alias in command.Aliases)

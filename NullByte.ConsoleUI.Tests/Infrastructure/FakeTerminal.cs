@@ -18,6 +18,7 @@ internal sealed class FakeTerminal : IGameTerminal
     public FullScreenView? Screen { get; private set; }
     private FullScreenSession? screenSession;
     private readonly List<Hotkey> globalHotkeys = [];
+    private readonly Queue<string> queuedCommands = new();
 
     /// <summary>A snapshot of everything written so far, one entry per row.</summary>
     public IReadOnlyList<string> Lines
@@ -101,6 +102,19 @@ internal sealed class FakeTerminal : IGameTerminal
     {
         ArgumentNullException.ThrowIfNull(hotkey);
         globalHotkeys.Add(hotkey);
+    }
+
+    public void QueueCommand(string commandLine)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandLine);
+        queuedCommands.Enqueue(commandLine);
+    }
+
+    public IReadOnlyList<string> TakeQueuedCommands()
+    {
+        var result = queuedCommands.ToArray();
+        queuedCommands.Clear();
+        return result;
     }
 
     public FullScreenSession ShowFullScreen(FullScreenView view)

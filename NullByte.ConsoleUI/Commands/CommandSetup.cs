@@ -23,7 +23,6 @@ public static class CommandSetup
         var workingDirectory = new WorkingDirectory(session.State);
         var formulas = session.Services.Formulas;
         var networkMap = new NetworkMapController(session.Services.Network, terminal);
-        terminal.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, networkMap.Toggle, Modifiers: ConsoleModifiers.Control));
 
         List<ICommandGroup> groups =
         [
@@ -45,6 +44,20 @@ public static class CommandSetup
 
         foreach (var group in groups)
             group.Register(registry);
+
+        foreach (var command in registry.RegisteredCommands.Where(command => command.Hotkey is not null))
+        {
+            var binding = command.Hotkey!;
+            terminal.RegisterGlobalHotkey(new Hotkey(
+                binding.Key,
+                () =>
+                {
+                    if (registry.TryGet(command.Name, out _))
+                        terminal.QueueCommand(command.Name);
+                },
+                binding.Hint,
+                binding.Modifiers));
+        }
 
         return registry;
     }

@@ -15,7 +15,10 @@ public sealed class NetworkCommands(IGameClock clock, NetworkService networkServ
                 "network",
                 "network",
                 "Show the discovered network map.",
-                NetworkAsync));
+                NetworkAsync)
+            {
+                Hotkey = new HotkeyBinding(ConsoleKey.M, ConsoleModifiers.Control)
+            });
 
         registry.Register(
             new CommandDefinition(

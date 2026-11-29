@@ -20,6 +20,9 @@ public interface IGameTerminal : IGameOutput
 
     void RegisterGlobalHotkey(Hotkey hotkey);
 
+    /// <summary>Queues a command line for execution by the game command loop.</summary>
+    void QueueCommand(string commandLine);
+
     FullScreenSession ShowFullScreen(FullScreenView view);
 
     void SetPrompt(string prompt);

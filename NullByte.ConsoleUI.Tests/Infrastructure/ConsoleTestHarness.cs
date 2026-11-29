@@ -35,6 +35,12 @@ internal sealed class ConsoleTestHarness
 
     public Task RunAsync(string commandLine) => dispatcher.DispatchAsync(commandLine);
 
+    public async Task DispatchQueuedCommandsAsync()
+    {
+        foreach (var commandLine in Terminal.TakeQueuedCommands())
+            await dispatcher.DispatchAsync(commandLine);
+    }
+
     /// <summary>Runs a command line and returns only the lines that it printed.</summary>
     public async Task<IReadOnlyList<string>> RunAndCaptureAsync(string commandLine)
     {
