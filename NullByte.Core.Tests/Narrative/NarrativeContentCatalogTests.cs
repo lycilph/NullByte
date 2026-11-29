@@ -31,7 +31,12 @@ public sealed class NarrativeContentCatalogTests
             "tutorial.network.first-hack",
             "tutorial.files.first-created",
             "tutorial.expansion.first-script",
-            "tutorial.expansion.first-cloud-server"
+            "tutorial.expansion.first-botnet-node",
+            "tutorial.expansion.first-cloud-server",
+            "discovery.activities.first-study",
+            "discovery.activities.first-training",
+            "discovery.activities.first-work",
+            "discovery.activities.first-crime"
         };
 
         Assert.Equal(expected.Order(), NarrativeContentCatalog.Default.Entries.Select(entry => entry.MilestoneId).Order());

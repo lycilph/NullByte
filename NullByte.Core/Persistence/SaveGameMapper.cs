@@ -111,7 +111,14 @@ public static class SaveGameMapper
                 UnlockedCapabilities = state.Narrative.UnlockedCapabilities.Order(StringComparer.Ordinal).ToArray(),
                 CompletedMilestones = state.Narrative.CompletedMilestones.Order(StringComparer.Ordinal).ToArray(),
                 DeliveredMessages = state.Narrative.DeliveredMessages.Order(StringComparer.Ordinal).ToArray(),
-                DiscoveredDiscoveries = state.Narrative.DiscoveredDiscoveries.Order(StringComparer.Ordinal).ToArray()
+                DiscoveredDiscoveries = state.Narrative.DiscoveredDiscoveries.Order(StringComparer.Ordinal).ToArray(),
+                Dialogue = new DialogueSave
+                {
+                    Completed = state.Narrative.CompletedDialogues.Order(StringComparer.Ordinal).ToArray(),
+                    Choices = state.Narrative.DialogueChoices
+                        .OrderBy(choice => choice.Key, StringComparer.Ordinal)
+                        .ToDictionary(choice => choice.Key, choice => choice.Value, StringComparer.Ordinal)
+                }
             }
         };
     }
@@ -345,6 +352,22 @@ public static class SaveGameMapper
                 throw new InvalidDataException("A narrative discovery ID is empty.");
 
             narrative.DiscoverDiscovery(discovery);
+        }
+
+        foreach (var entry in saved.Dialogue.Completed)
+        {
+            if (string.IsNullOrWhiteSpace(entry))
+                throw new InvalidDataException("A dialogue entry ID is empty.");
+
+            narrative.CompleteDialogue(entry);
+        }
+
+        foreach (var (nodeId, replyId) in saved.Dialogue.Choices)
+        {
+            if (string.IsNullOrWhiteSpace(nodeId) || string.IsNullOrWhiteSpace(replyId))
+                throw new InvalidDataException("A dialogue choice has an empty node or reply ID.");
+
+            narrative.RecordDialogueChoice(nodeId, replyId);
         }
     }
 

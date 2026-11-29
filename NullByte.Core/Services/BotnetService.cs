@@ -26,6 +26,12 @@ public sealed class BotnetService
     }
 
     /// <summary>
+    /// Raised on the game thread after a node has been bought, with the new node's zero-based index.
+    /// Handlers must not throw.
+    /// </summary>
+    public event Action<int>? NodePurchased;
+
+    /// <summary>
     /// Gets the cost of the next node.
     /// </summary>
     public double GetNextNodeCost()
@@ -57,11 +63,14 @@ public sealed class BotnetService
 
         gameState.Botnet.AddNode();
 
+        var nodeIndex = gameState.Botnet.NodeCount - 1;
+        NodePurchased?.Invoke(nodeIndex);
+
         return new BotnetPurchaseResult(
             Succeeded: true,
             FailureMessage: string.Empty,
             Cost: cost,
-            NodeIndex: gameState.Botnet.NodeCount - 1);
+            NodeIndex: nodeIndex);
     }
 
     /// <summary>

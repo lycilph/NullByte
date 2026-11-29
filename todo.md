@@ -1,13 +1,9 @@
 ﻿# In progress
 
 - Flesh out introduction
-  - Add an event on first botnet purchase
-  - Events after the first training, study, work and crime has completed...
-	- Should this event stop the activity after the first...
   - A full narrative archive with search and filtering.
-  - Branching dialogue.
-  - Ordering of output
-    - Narrative output should come after normal output
+  - Later acts for the SYSTEM channel (more topics and scenes, see NARRATIVE.md section 13)
+	
 # Todo
 
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)

@@ -31,6 +31,12 @@ public sealed class ActivityService
     }
 
     /// <summary>
+    /// Raised on the game thread when the player has successfully started an activity (not when a saved
+    /// activity is restored). Handlers must not throw.
+    /// </summary>
+    public event Action<Activity>? ActivityStarted;
+
+    /// <summary>
     /// Raised on the game thread when the current activity ends, whether the
     /// player stopped it or it ended by itself. Handlers must not throw.
     /// </summary>
@@ -120,6 +126,7 @@ public sealed class ActivityService
             return ActivityStartResult.Failed($"Not enough money. {activity.Description} costs ${-rates.MoneyPerSecond:N2} per second.");
 
         gameState.Activity.Current = activity;
+        ActivityStarted?.Invoke(activity);
 
         return new ActivityStartResult(true, string.Empty, activity);
     }
@@ -195,6 +202,8 @@ public sealed class ActivityService
         var title = activity.Rank.Title;
         var notice = heldIndex < 0 ? $"Hired as {title}." : rankIndex > heldIndex ? $"Promoted to {title}." : $"Back at work as {title}.";
 
+        ActivityStarted?.Invoke(activity);
+
         return new ActivityStartResult(true, string.Empty, activity, notice);
     }
 
@@ -222,6 +231,7 @@ public sealed class ActivityService
 
         var activity = new CrimeActivity(crime, repeat, mode);
         gameState.Activity.Current = activity;
+        ActivityStarted?.Invoke(activity);
 
         return new ActivityStartResult(true, string.Empty, activity);
     }
