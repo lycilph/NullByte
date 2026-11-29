@@ -9,7 +9,7 @@ namespace NullByte.ConsoleUI.NetworkMap;
 public sealed class NetworkMapController(NetworkService networkService, IGameTerminal terminal)
 {
     private const string Footer =
-        "H home · C cloud · S server · > current · Arrows pan · PgUp/PgDn scroll · Home reset · Esc close";
+        "H home · C cloud · S server · @ current · Arrows pan · PgUp/PgDn scroll · Home reset · Esc close";
 
     public FullScreenSession Open()
     {
