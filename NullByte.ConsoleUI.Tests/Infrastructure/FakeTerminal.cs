@@ -70,6 +70,13 @@ internal sealed class FakeTerminal : IGameTerminal
             alt: modifiers.HasFlag(ConsoleModifiers.Alt),
             control: modifiers.HasFlag(ConsoleModifiers.Control));
 
+        var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
+        if (globalHotkey is not null)
+        {
+            globalHotkey.Pressed();
+            return true;
+        }
+
         if (screenSession is not null)
         {
             if (key == ConsoleKey.Escape)
@@ -83,13 +90,6 @@ internal sealed class FakeTerminal : IGameTerminal
 
             return key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.UpArrow or ConsoleKey.DownArrow
                 or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
-        }
-
-        var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
-        if (globalHotkey is not null)
-        {
-            globalHotkey.Pressed();
-            return true;
         }
 
         var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));

@@ -11,6 +11,20 @@ public sealed class NetworkMapController(NetworkService networkService, IGameTer
     private const string Footer =
         "H home · C cloud · S server · > current · Arrows pan · PgUp/PgDn scroll · Home reset · Esc close";
 
+    private FullScreenSession? activeSession;
+
+    public void Toggle()
+    {
+        if (activeSession is { Closed.IsCompleted: false })
+        {
+            activeSession.Dispose();
+            activeSession = null;
+            return;
+        }
+
+        Open();
+    }
+
     public FullScreenSession Open()
     {
         var snapshot = networkService.GetDiscoveredNetwork();
@@ -18,9 +32,10 @@ public sealed class NetworkMapController(NetworkService networkService, IGameTer
         var lines = NetworkMapRenderer.Render(layout);
         var currentServer = snapshot.Servers.Single(server => server.Id == snapshot.CurrentServerId);
 
-        return terminal.ShowFullScreen(new FullScreenView(
+        activeSession = terminal.ShowFullScreen(new FullScreenView(
             $"NETWORK MAP  |  {snapshot.Servers.Count} DISCOVERED  |  CURRENT: {currentServer.Hostname}",
             lines,
             Footer));
+        return activeSession;
     }
 }

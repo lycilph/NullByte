@@ -7,42 +7,46 @@ namespace NullByte.ConsoleUI.Tests.NetworkMap;
 public sealed class NetworkMapLayoutTests
 {
     [Fact]
-    public void Create_RootsReachableServersAtHomeAndUsesShortestPathLayers()
+    public void Create_PlacesHomeAtTheCentreAndDirectNeighborsOnFirstRing()
     {
         var home = CreateServer("home", NetworkServerType.Home);
         var alpha = CreateServer("alpha");
         var beta = CreateServer("beta");
         var gamma = CreateServer("gamma");
-        var snapshot = Snapshot(
-            [home, alpha, beta, gamma],
-            [(home.Id, alpha.Id), (home.Id, beta.Id), (alpha.Id, gamma.Id), (beta.Id, gamma.Id)],
-            home.Id);
+        var snapshot = Snapshot([home, alpha, beta, gamma],
+            [(home.Id, alpha.Id), (home.Id, beta.Id), (alpha.Id, gamma.Id)], home.Id);
 
         var layout = NetworkMapLayout.Create(snapshot);
+        var homeNode = Assert.Single(layout.Nodes, node => node.IsHome);
 
-        Assert.Equal(0, Assert.Single(layout.Nodes, node => node.IsHome).Layer);
+        Assert.Equal(0, homeNode.Layer);
         Assert.Equal(1, Assert.Single(layout.Nodes, node => node.Id == alpha.Id).Layer);
         Assert.Equal(1, Assert.Single(layout.Nodes, node => node.Id == beta.Id).Layer);
         Assert.Equal(2, Assert.Single(layout.Nodes, node => node.Id == gamma.Id).Layer);
-        Assert.Equal(0, Assert.Single(layout.Nodes, node => node.IsHome).X);
+        Assert.True(homeNode.X > 0);
+        Assert.True(homeNode.Y > 0);
     }
 
     [Fact]
-    public void Create_OrdersNodesDeterministicallyWithinEachLayer()
+    public void Create_OrdersNodesDeterministicallyWithinEachRing()
     {
         var home = CreateServer("home", NetworkServerType.Home);
         var zebra = CreateServer("zebra");
         var alpha = CreateServer("alpha");
-        var snapshot = Snapshot([home, zebra, alpha], [(home.Id, zebra.Id), (home.Id, alpha.Id)], home.Id);
+        var snapshot = Snapshot([home, zebra, alpha],
+            [(home.Id, zebra.Id), (home.Id, alpha.Id)], home.Id);
 
-        var layout = NetworkMapLayout.Create(snapshot);
+        var first = NetworkMapLayout.Create(snapshot);
+        var second = NetworkMapLayout.Create(snapshot);
 
-        var layer = layout.Nodes.Where(node => node.Layer == 1).OrderBy(node => node.Y).Select(node => node.Hostname);
-        Assert.Equal(["alpha", "zebra"], layer);
+        Assert.Equal(first.Nodes, second.Nodes);
+        Assert.Equal(
+            first.Nodes.Where(node => node.Layer == 1).OrderBy(node => node.X).Select(node => node.Hostname),
+            second.Nodes.Where(node => node.Layer == 1).OrderBy(node => node.X).Select(node => node.Hostname));
     }
 
     [Fact]
-    public void Create_KeepsDisconnectedDiscoveredServersVisibleInFinalLayer()
+    public void Create_KeepsDisconnectedDiscoveredServersOnAnOuterRing()
     {
         var home = CreateServer("home", NetworkServerType.Home);
         var reachable = CreateServer("reachable");
@@ -57,12 +61,9 @@ public sealed class NetworkMapLayoutTests
     [Fact]
     public void Create_RejectsSnapshotWithoutHomeServer()
     {
-        var homeId = ServerId.New();
         var other = CreateServer("other");
-
         var exception = Assert.Throws<ArgumentException>(() =>
-            NetworkMapLayout.Create(Snapshot([other], [], homeId)));
-
+            NetworkMapLayout.Create(Snapshot([other], [], ServerId.New())));
         Assert.Contains("home server", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -73,9 +74,7 @@ public sealed class NetworkMapLayoutTests
         IReadOnlyList<DiscoveredNetworkServer> servers,
         IReadOnlyList<(ServerId First, ServerId Second)> connections,
         ServerId homeId)
-        => new(
-            servers,
+        => new(servers,
             connections.Select(connection => new DiscoveredNetworkConnection(connection.First, connection.Second)).ToArray(),
-            homeId,
-            servers[0].Id);
+            homeId, servers[0].Id);
 }

@@ -3,9 +3,7 @@ using NullByte.Core.Services;
 
 namespace NullByte.ConsoleUI.NetworkMap;
 
-/// <summary>
-/// A server's position in the network map. Coordinates are relative to the map's origin.
-/// </summary>
+/// <summary>A server's position in the home-centred network map.</summary>
 public sealed record NetworkMapNode(
     ServerId Id,
     string Hostname,
@@ -17,17 +15,16 @@ public sealed record NetworkMapNode(
     int Y,
     int Width);
 
-/// <summary>
-/// A deterministic, home-rooted spatial arrangement of a discovered network.
-/// </summary>
+/// <summary>A deterministic, home-rooted radial arrangement of a discovered network.</summary>
 public sealed record NetworkMapLayout(
     IReadOnlyList<NetworkMapNode> Nodes,
     IReadOnlyList<DiscoveredNetworkConnection> Connections,
     int Width,
     int Height)
 {
-    private const int NodeSpacing = 4;
-    private const int LayerSpacing = 8;
+    private const double CharacterAspectRatio = 0.55;
+    private const int MinimumRingRadius = 9;
+    private const int RingGap = 5;
 
     public static NetworkMapLayout Create(DiscoveredNetworkSnapshot snapshot)
     {
@@ -42,7 +39,6 @@ public sealed record NetworkMapLayout(
         {
             if (!servers.ContainsKey(connection.FirstServerId) || !servers.ContainsKey(connection.SecondServerId))
                 continue;
-
             neighbors[connection.FirstServerId].Add(connection.SecondServerId);
             neighbors[connection.SecondServerId].Add(connection.FirstServerId);
         }
@@ -53,77 +49,68 @@ public sealed record NetworkMapLayout(
         var layers = new Dictionary<ServerId, int> { [snapshot.HomeServerId] = 0 };
         var pending = new Queue<ServerId>();
         pending.Enqueue(snapshot.HomeServerId);
-
         while (pending.TryDequeue(out var current))
         {
             foreach (var neighbor in neighbors[current])
             {
                 if (layers.ContainsKey(neighbor))
                     continue;
-
                 layers[neighbor] = layers[current] + 1;
                 pending.Enqueue(neighbor);
             }
         }
 
-        // Discovered servers may be reachable through a backdoor without a known path from home.
-        // Keep them visible in a final, deterministic column rather than silently dropping them.
         var disconnectedLayer = layers.Values.Max() + 1;
-        foreach (var server in snapshot.Servers
-                     .Where(server => !layers.ContainsKey(server.Id))
+        foreach (var server in snapshot.Servers.Where(server => !layers.ContainsKey(server.Id))
                      .OrderBy(server => server.Hostname, StringComparer.Ordinal))
-        {
             layers[server.Id] = disconnectedLayer;
-        }
 
-        var layerGroups = snapshot.Servers
-            .GroupBy(server => layers[server.Id])
-            .OrderBy(group => group.Key)
-            .ToArray();
-
-        var layerWidths = layerGroups.ToDictionary(
-            group => group.Key,
-            group => group.Max(server => GetLabel(server, snapshot).Length));
-
-        var layerX = new Dictionary<int, int>();
-        var nextX = 0;
-        foreach (var group in layerGroups)
+        var home = servers[snapshot.HomeServerId];
+        var homeLabel = GetLabel(home, snapshot);
+        var positions = new List<(DiscoveredNetworkServer Server, int Layer, int X, int Y, int Width)>
         {
-            layerX[group.Key] = nextX;
-            nextX += layerWidths[group.Key] + LayerSpacing;
-        }
+            (home, 0, 0, 0, homeLabel.Length)
+        };
 
-        var nodes = new List<NetworkMapNode>(snapshot.Servers.Count);
-        foreach (var group in layerGroups)
+        var maxRadius = 0;
+        foreach (var group in snapshot.Servers.Where(server => server.Id != snapshot.HomeServerId)
+                     .GroupBy(server => layers[server.Id]).OrderBy(group => group.Key))
         {
             var ordered = group.OrderBy(server => server.Hostname, StringComparer.Ordinal).ToArray();
+            var maxLabelWidth = ordered.Max(server => GetLabel(server, snapshot).Length);
+            var ringRadius = Math.Max(MinimumRingRadius, ordered.Length * (maxLabelWidth + 4) / (2 * Math.PI));
+            var radius = maxRadius + ringRadius + RingGap;
+            maxRadius = radius;
+
             for (var index = 0; index < ordered.Length; index++)
             {
-                var server = ordered[index];
-                var label = GetLabel(server, snapshot);
-                nodes.Add(new NetworkMapNode(
-                    server.Id,
-                    server.Hostname,
-                    server.Type,
-                    server.Id == snapshot.HomeServerId,
-                    server.Id == snapshot.CurrentServerId,
-                    layers[server.Id],
-                    layerX[layers[server.Id]],
-                    index * NodeSpacing,
-                    label.Length));
+                var angle = -Math.PI / 2 + (2 * Math.PI * index / ordered.Length);
+                var x = (int)Math.Round(Math.Cos(angle) * radius);
+                var y = (int)Math.Round(Math.Sin(angle) * radius * CharacterAspectRatio);
+                var label = GetLabel(ordered[index], snapshot);
+                positions.Add((ordered[index], group.Key, x - label.Length / 2, y, label.Length));
             }
         }
 
-        var width = nodes.Count == 0 ? 0 : nodes.Max(node => node.X + node.Width);
-        var height = nodes.Count == 0 ? 0 : nodes.Max(node => node.Y) + 1;
+        var minX = positions.Min(position => position.X);
+        var minY = positions.Min(position => position.Y);
+        var nodes = positions.Select(position => new NetworkMapNode(
+            position.Server.Id,
+            position.Server.Hostname,
+            position.Server.Type,
+            position.Server.Id == snapshot.HomeServerId,
+            position.Server.Id == snapshot.CurrentServerId,
+            position.Layer,
+            position.X - minX,
+            position.Y - minY,
+            position.Width)).ToArray();
 
         return new NetworkMapLayout(
             nodes,
-            snapshot.Connections
-                .Where(connection => servers.ContainsKey(connection.FirstServerId) && servers.ContainsKey(connection.SecondServerId))
-                .ToArray(),
-            width,
-            height);
+            snapshot.Connections.Where(connection =>
+                servers.ContainsKey(connection.FirstServerId) && servers.ContainsKey(connection.SecondServerId)).ToArray(),
+            nodes.Max(node => node.X + node.Width),
+            nodes.Max(node => node.Y) + 1);
     }
 
     internal static string GetLabel(DiscoveredNetworkServer server, DiscoveredNetworkSnapshot snapshot)
@@ -135,7 +122,6 @@ public sealed record NetworkMapLayout(
             NetworkServerType.Cloud => "C",
             _ => "S"
         };
-
         return $"[{marker}{type}] {server.Hostname}";
     }
 }

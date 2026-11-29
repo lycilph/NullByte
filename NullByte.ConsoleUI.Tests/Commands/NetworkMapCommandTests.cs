@@ -33,6 +33,19 @@ public sealed class NetworkMapCommandTests
     }
 
     [Fact]
+    public void GlobalCtrlM_TogglesTheMapClosedWhenAlreadyOpen()
+    {
+        var harness = CreateHarnessWithDiscoveredNetwork();
+        Assert.True(harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+        Assert.NotNull(harness.Terminal.Screen);
+
+        var handled = harness.Terminal.Press(ConsoleKey.M, ConsoleModifiers.Control);
+
+        Assert.True(handled);
+        Assert.Null(harness.Terminal.Screen);
+    }
+
+    [Fact]
     public void PlainM_DoesNotTriggerTheGlobalHotkey()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();

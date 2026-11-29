@@ -457,14 +457,14 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         {
             var key = Console.ReadKey(intercept: true);
 
+            if (HandleGlobalHotkey(key))
+                continue;
+
             if (fullScreenSession is not null)
             {
                 changed |= HandleFullScreenKey(key);
                 continue;
             }
-
-            if (HandleGlobalHotkey(key))
-                continue;
 
             // While a command owns the console, remaining keys are live-panel hotkeys.
             if (!isInputEnabled)

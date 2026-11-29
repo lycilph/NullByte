@@ -23,7 +23,7 @@ public static class CommandSetup
         var workingDirectory = new WorkingDirectory(session.State);
         var formulas = session.Services.Formulas;
         var networkMap = new NetworkMapController(session.Services.Network, terminal);
-        terminal.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => networkMap.Open(), Modifiers: ConsoleModifiers.Control));
+        terminal.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, networkMap.Toggle, Modifiers: ConsoleModifiers.Control));
 
         List<ICommandGroup> groups =
         [
