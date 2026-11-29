@@ -6,8 +6,6 @@
     <File Path="DECISIONS.md" />
     <File Path="DEVELOPMENT.md" />
     <File Path="NARRATIVE.md" />
-    <File Path="NARRATIVE_PROGRESSION_DESIGN.md" />
-    <File Path="NARRATIVE_TUTORIAL.md" />
     <File Path="NullByte Game Design Document.md" />
     <File Path="README.md" />
     <File Path="ROADMAP.md" />
@@ -18,7 +16,7 @@
     <Project Path="NullByte.Core/NullByte.Core.csproj" Id="9d3e2a10-9d38-4a80-9e80-55ea93597222" />
     <Project Path="NullByte.Editor/NullByte.Editor.csproj" Id="a0362c54-24c8-432c-a8ae-2c0e00a1c605" />
     <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" Id="666299ba-9386-4ac0-b82a-9c37f1b73ce6" />
-    <Project Path="NullByte.Shell/NullByte.Shell.csproj" Id="bd7cc5cf-05fd-4501-8079-4a100b71212d" />
+    <Project Path="NullByte.Shell/NullByte.Shell.csproj" Id="bd7cc5cf-05fd-4501-8079-4a1000b71212d" />
     <Project Path="NullByte/NullByte.csproj" />
   </Folder>
   <Folder Name="/test/">
