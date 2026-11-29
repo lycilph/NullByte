@@ -32,6 +32,44 @@ public sealed class NetworkService
     /// </summary>
     public Server GetCurrentServer() => gameState.Network.GetServer(gameState.Player.CurrentServerId);
 
+    /// <summary>
+    /// Gets a snapshot of the servers discovered by the player and the connections
+    /// between those servers. Connections to undiscovered servers are excluded.
+    /// </summary>
+    public DiscoveredNetworkSnapshot GetDiscoveredNetwork()
+    {
+        var player = gameState.Player;
+        var discoveredIds = player.DiscoveredServerIds;
+
+        var servers = discoveredIds
+            .Select(gameState.Network.GetServer)
+            .Select(server => new DiscoveredNetworkServer(
+                server.Id,
+                server.Hostname,
+                server.Id == player.HomeServerId
+                    ? NetworkServerType.Home
+                    : server.IsCloudServer
+                        ? NetworkServerType.Cloud
+                        : NetworkServerType.Standard))
+            .OrderBy(server => server.Hostname, StringComparer.Ordinal)
+            .ToArray();
+
+        var connections = discoveredIds
+            .SelectMany(serverId => gameState.Network.GetNeighbors(serverId)
+                .Where(neighbor => discoveredIds.Contains(neighbor.Id))
+                .Where(neighbor => string.CompareOrdinal(serverId.ToString(), neighbor.Id.ToString()) < 0)
+                .Select(neighbor => new DiscoveredNetworkConnection(serverId, neighbor.Id)))
+            .OrderBy(connection => connection.FirstServerId.ToString(), StringComparer.Ordinal)
+            .ThenBy(connection => connection.SecondServerId.ToString(), StringComparer.Ordinal)
+            .ToArray();
+
+        return new DiscoveredNetworkSnapshot(
+            servers,
+            connections,
+            player.HomeServerId,
+            player.CurrentServerId);
+    }
+
     private void SetCurrentServer(ServerId serverId)
     {
         var player = gameState.Player;
