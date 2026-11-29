@@ -18,14 +18,6 @@
 
 # Future ideas
 
-- Test projects clean up
-  - Consolidate startup/fixture/infrastructure code in a shared class
-  - Use Mocks where appropriate
-  - Look at the tests themselves
-	- Done: ConsoleUI.Tests, Core.Tests
-	- Missing: Editor.Tests, Scripting.Tests, Shell.Tests
-  - OR start over with new tests...
-
 - Do another cleanup round (see `AIPrompts.md`)
 - Change the editor integration to something that can be enabled/disabled while the game is running
 - Add options for Ram usage and compilation to the NanoEditor 

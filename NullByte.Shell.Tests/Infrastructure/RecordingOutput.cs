@@ -8,7 +8,7 @@ namespace NullByte.Shell.Tests.Infrastructure;
 internal sealed class RecordingOutput : IGameOutput
 {
     private readonly List<string> lines = [];
-    private readonly List<(string Line, TaskCompletionSource Signal)> waiters = [];
+    private readonly List<(string Line, int Count, TaskCompletionSource Signal)> waiters = [];
 
     public IReadOnlyList<string> Lines
     {
@@ -27,24 +27,29 @@ internal sealed class RecordingOutput : IGameOutput
         {
             lines.Add(message);
 
-            foreach (var waiter in waiters.Where(w => w.Line == message))
+            var occurrences = lines.Count(line => line == message);
+
+            foreach (var waiter in waiters.Where(w => w.Line == message && occurrences >= w.Count))
                 waiter.Signal.TrySetResult();
         }
     }
 
     public void WriteLine() => WriteLine(string.Empty);
 
-    /// <summary>Completes when the line has been written (it may already have been), or fails after the timeout.</summary>
-    public Task WaitForLineAsync(string line, TimeSpan timeout)
+    /// <summary>
+    /// Completes when the line has been written <paramref name="count"/> times (it may already have been),
+    /// or fails after the timeout.
+    /// </summary>
+    public Task WaitForLineAsync(string line, TimeSpan timeout, int count = 1)
     {
         var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         lock (lines)
         {
-            if (lines.Contains(line))
+            if (lines.Count(l => l == line) >= count)
                 return Task.CompletedTask;
 
-            waiters.Add((line, signal));
+            waiters.Add((line, count, signal));
         }
 
         return signal.Task.WaitAsync(timeout);
