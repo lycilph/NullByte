@@ -85,21 +85,16 @@ internal sealed class FakeTerminal : IGameTerminal
                 or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
         }
 
-        if (!inputEnabled)
+        var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
+        if (globalHotkey is not null)
         {
-            var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
-            if (globalHotkey is not null)
-            {
-                globalHotkey.Pressed();
-                return true;
-            }
-
-            var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
-            hotkey?.Pressed();
-            return hotkey is not null;
+            globalHotkey.Pressed();
+            return true;
         }
 
-        return false;
+        var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
+        hotkey?.Pressed();
+        return hotkey is not null;
     }
 
     public void RegisterGlobalHotkey(Hotkey hotkey)
