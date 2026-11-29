@@ -1,9 +1,5 @@
 ﻿# In progress
 
-- A server map (that shows the discovered servers and their links)
-  - Could be implemented as a program bought on the dark web? 
-  - Remember to tie it into the narrative.
-
 - Flesh out introduction
   - Add an event on first botnet purchase
   - Events after the first training, study, work and crime has completed...
