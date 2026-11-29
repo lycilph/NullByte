@@ -103,7 +103,12 @@ public class FileCommandsTests
     public async Task Cat_records_a_discovery_once_and_leaves_the_file_available()
     {
         var catalog = new NarrativeContentCatalog([],
-        [new NarrativeDiscovery("project.archive-record", "home", "archive/project.log", NarrativeDiscoveryRequirement.Optional)]);
+        [new NarrativeDiscovery(
+            "project.archive-record",
+            "home",
+            "archive/project.log",
+            NarrativeDiscoveryRequirement.Optional,
+            "Recovered archive record.")]);
         var game = ConsoleTestSetup.CreateHarness(new ConsoleTestOptions
         {
             ProgressionMode = NarrativeProgressionMode.Freeplay,
@@ -115,6 +120,7 @@ public class FileCommandsTests
         Assert.Equal(new[] { "Recovered record" }, await game.RunAndCaptureAsync("cat archive/project.log"));
 
         Assert.Contains("project.archive-record", game.Session.State.Narrative.DiscoveredDiscoveries);
+        Assert.Contains("project.archive-record", game.Session.State.Narrative.DeliveredMessages);
         Assert.Empty(game.Session.State.Narrative.UnlockedCapabilities);
         Assert.True(game.Files.TryReadFile("home", "archive/project.log", out var content));
         Assert.Equal("Recovered record", content);

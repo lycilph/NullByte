@@ -12,4 +12,5 @@ public sealed record NarrativeDiscovery(
     string Id,
     string Hostname,
     string Path,
-    NarrativeDiscoveryRequirement Requirement);
+    NarrativeDiscoveryRequirement Requirement,
+    string? Message = null);

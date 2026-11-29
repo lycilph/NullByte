@@ -257,6 +257,33 @@ public sealed class NarrativeCoordinatorTests
     }
 
     [Fact]
+    public void FileRead_PublishesDiscoveryMessageOnce()
+    {
+        var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
+        var catalog = new NarrativeContentCatalog([],
+        [
+            new NarrativeDiscovery(
+                "archive.record",
+                "home",
+                "archive/record.log",
+                NarrativeDiscoveryRequirement.Optional,
+                "Recovered record: this file predates the current runtime.")
+        ]);
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService, catalog);
+        var messages = new List<NarrativeMessage>();
+        coordinator.MessagePublished += messages.Add;
+
+        Assert.True(coordinator.FileRead("home", "archive/record.log"));
+        Assert.False(coordinator.FileRead("home", "archive/record.log"));
+
+        Assert.Single(messages);
+        Assert.Equal("archive.record", messages[0].Id);
+        Assert.Equal("Recovered record: this file predates the current runtime.", messages[0].Text);
+        Assert.Contains("archive.record", world.State.Narrative.DiscoveredDiscoveries);
+        Assert.Contains("archive.record", world.State.Narrative.DeliveredMessages);
+    }
+
+    [Fact]
     public void FileRead_RecordsOptionalAndRequiredDiscoveriesOnceWithoutUnlockingCapabilities()
     {
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });

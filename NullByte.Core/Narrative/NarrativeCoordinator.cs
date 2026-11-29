@@ -43,7 +43,17 @@ public sealed class NarrativeCoordinator : IDisposable
         if (!content.TryGetDiscovery(hostname, path, out var discovery) || discovery is null)
             return false;
 
-        return state.Narrative.DiscoverDiscovery(discovery.Id);
+        if (!state.Narrative.DiscoverDiscovery(discovery.Id))
+            return false;
+
+        if (state.Narrative.IsFreeplay || string.IsNullOrWhiteSpace(discovery.Message))
+            return true;
+
+        if (!state.Narrative.DeliverMessage(discovery.Id))
+            return true;
+
+        Publish(new NarrativeMessage(discovery.Id, discovery.Message));
+        return true;
     }
 
     public void Dispose()
@@ -162,6 +172,26 @@ public sealed class NarrativeCoordinator : IDisposable
         }, "scripts.execute");
     }
 
+    private void Publish(NarrativeMessage message)
+    {
+        var handlers = MessagePublished;
+        if (handlers is null)
+            return;
+
+        foreach (Action<NarrativeMessage> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(message);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    $"A narrative message observer failed for '{message.Id}': {exception}");
+            }
+        }
+    }
+
     private void Complete(string entryId, IReadOnlyDictionary<string, string>? values, params string[] capabilities)
     {
         if (state.Narrative.IsFreeplay)
@@ -178,22 +208,6 @@ public sealed class NarrativeCoordinator : IDisposable
         if (!state.Narrative.DeliverMessage(entry.Id))
             return;
 
-        var handlers = MessagePublished;
-        if (handlers is null)
-            return;
-
-        var message = new NarrativeMessage(entry.Id, entry.Render(values));
-        foreach (Action<NarrativeMessage> handler in handlers.GetInvocationList())
-        {
-            try
-            {
-                handler(message);
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Trace.TraceError(
-                    $"A narrative message observer failed for '{entry.Id}': {exception}");
-            }
-        }
+        Publish(new NarrativeMessage(entry.Id, entry.Render(values)));
     }
 }
