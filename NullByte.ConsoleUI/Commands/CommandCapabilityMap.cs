@@ -10,6 +10,7 @@ internal static class CommandCapabilityMap
             ["journal"] = "host.controls",
             ["exit"] = "host.controls",
             ["clear"] = "host.controls",
+            ["network"] = "host.controls",
             ["save"] = "host.controls",
             ["load"] = "host.controls",
             ["saves"] = "host.controls",

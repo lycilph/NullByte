@@ -1,0 +1,26 @@
+using NullByte.ConsoleUI.Terminal;
+using NullByte.Core.Services;
+
+namespace NullByte.ConsoleUI.NetworkMap;
+
+/// <summary>
+/// Presents the player's discovered network in the terminal's full-screen view.
+/// </summary>
+public sealed class NetworkMapController(NetworkService networkService, IGameTerminal terminal)
+{
+    private const string Footer =
+        "H home · C cloud · S server · > current · Arrows pan · PgUp/PgDn scroll · Home reset · Esc close";
+
+    public FullScreenSession Open()
+    {
+        var snapshot = networkService.GetDiscoveredNetwork();
+        var layout = NetworkMapLayout.Create(snapshot);
+        var lines = NetworkMapRenderer.Render(layout);
+        var currentServer = snapshot.Servers.Single(server => server.Id == snapshot.CurrentServerId);
+
+        return terminal.ShowFullScreen(new FullScreenView(
+            $"NETWORK MAP  |  {snapshot.Servers.Count} DISCOVERED  |  CURRENT: {currentServer.Hostname}",
+            lines,
+            Footer));
+    }
+}

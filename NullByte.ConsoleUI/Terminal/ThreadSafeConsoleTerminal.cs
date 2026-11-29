@@ -53,6 +53,7 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private string progressLabel = string.Empty;
     private Func<double> progressFunc = () => 1;
     private LivePanel? livePanel;
+    private readonly List<Hotkey> globalHotkeys = [];
     private FullScreenSession? fullScreenSession;
     private FullScreenView? fullScreenView;
     private int fullScreenHorizontalOffset;
@@ -138,6 +139,16 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
             return;
 
         requests.Writer.TryWrite(new HideLivePanelRequest(panel));
+    }
+
+    public void RegisterGlobalHotkey(Hotkey hotkey)
+    {
+        ArgumentNullException.ThrowIfNull(hotkey);
+
+        if (hasDisposed || stopSource.IsCancellationRequested)
+            return;
+
+        requests.Writer.TryWrite(new RegisterGlobalHotkeyRequest(hotkey));
     }
 
     public FullScreenSession ShowFullScreen(FullScreenView view)
@@ -391,6 +402,11 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                     changed = true;
                     break;
 
+                case RegisterGlobalHotkeyRequest register:
+                    if (!globalHotkeys.Contains(register.Hotkey))
+                        globalHotkeys.Add(register.Hotkey);
+                    break;
+
                 case ShowFullScreenRequest show:
                     fullScreenSession?.Complete();
                     fullScreenSession = show.Session;
@@ -447,10 +463,12 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
                 continue;
             }
 
-            // While a command owns the console, keys are hotkeys instead of text.
+            // Global hotkeys are active while a command owns the console, but never
+            // steal characters from command input (e.g. the 'm' in "mem" or "mkdir").
             if (!isInputEnabled)
             {
-                HandleHotkey(key);
+                if (!HandleGlobalHotkey(key))
+                    HandleHotkey(key);
                 continue;
             }
 
@@ -617,6 +635,29 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
 
         var contentHeight = Math.Max(0, SafeWindowHeight() - 2);
         return Math.Max(0, fullScreenView.Lines.Count - contentHeight);
+    }
+
+    private bool HandleGlobalHotkey(ConsoleKeyInfo key)
+    {
+        foreach (var hotkey in globalHotkeys)
+        {
+            if (!hotkey.Matches(key))
+                continue;
+
+            try
+            {
+                hotkey.Pressed();
+            }
+            catch (Exception exception)
+            {
+                history.Add(new HistoryLine($"Hotkey failed: {exception.Message}", TerminalColor));
+                TrimHistory();
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private void HandleHotkey(ConsoleKeyInfo key)
@@ -990,6 +1031,8 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private sealed record ShowLivePanelRequest(LivePanel Panel) : TerminalRequest;
 
     private sealed record ShowFullScreenRequest(FullScreenView View, FullScreenSession Session) : TerminalRequest;
+
+    private sealed record RegisterGlobalHotkeyRequest(Hotkey Hotkey) : TerminalRequest;
 
     private sealed record HideFullScreenRequest(FullScreenSession Session) : TerminalRequest;
 

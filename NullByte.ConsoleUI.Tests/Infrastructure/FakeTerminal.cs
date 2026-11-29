@@ -17,6 +17,8 @@ internal sealed class FakeTerminal : IGameTerminal
 
     public FullScreenView? Screen { get; private set; }
     private FullScreenSession? screenSession;
+    private bool inputEnabled = true;
+    private readonly List<Hotkey> globalHotkeys = [];
 
     /// <summary>A snapshot of everything written so far, one entry per row.</summary>
     public IReadOnlyList<string> Lines
@@ -84,10 +86,27 @@ internal sealed class FakeTerminal : IGameTerminal
                 or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
         }
 
-        var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
-        hotkey?.Pressed();
+        if (!inputEnabled)
+        {
+            var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
+            if (globalHotkey is not null)
+            {
+                globalHotkey.Pressed();
+                return true;
+            }
 
-        return hotkey is not null;
+            var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
+            hotkey?.Pressed();
+            return hotkey is not null;
+        }
+
+        return false;
+    }
+
+    public void RegisterGlobalHotkey(Hotkey hotkey)
+    {
+        ArgumentNullException.ThrowIfNull(hotkey);
+        globalHotkeys.Add(hotkey);
     }
 
     public FullScreenSession ShowFullScreen(FullScreenView view)
@@ -109,7 +128,7 @@ internal sealed class FakeTerminal : IGameTerminal
     public void StartProgress(string msg, Func<double> progress) { }
     public void StopProgress() { }
     public void SetPrompt(string prompt) { }
-    public void SetInputEnabled(bool enabled) { }
+    public void SetInputEnabled(bool enabled) => inputEnabled = enabled;
     public void SuspendProcessing() { }
     public void ResumeProcessing() { }
 
