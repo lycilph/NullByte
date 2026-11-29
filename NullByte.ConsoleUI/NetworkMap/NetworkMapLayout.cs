@@ -26,10 +26,10 @@ public sealed record NetworkMapLayout(
     int Width,
     int Height)
 {
-    private const double InitialRadius = 18;
-    private const double LayerSpacing = 14;
+    private const double InitialRadius = 12;
+    private const double LayerSpacing = 8;
     private const double AttractionStrength = 0.055;
-    private const double RepulsionStrength = 700;
+    private const double RepulsionStrength = 450;
     private const double RadialStrength = 0.012;
     private const int Iterations = 220;
     private const double MaximumStep = 2;
@@ -180,7 +180,7 @@ public sealed record NetworkMapLayout(
             var second = positions[connection.SecondServerId];
             var delta = new Vector(second.X - first.X, second.Y - first.Y);
             var distance = Math.Max(1, delta.Length);
-            var targetDistance = 10 + (first.Width + second.Width) / 2.0;
+            var targetDistance = 5 + (first.Width + second.Width) / 2.0;
             var magnitude = AttractionStrength * (distance - targetDistance);
             var force = delta.Normalized() * magnitude;
 
