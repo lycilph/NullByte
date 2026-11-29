@@ -5,10 +5,16 @@
 
 - Flesh out introduction
   - Add an event on first botnet purchase
+  - Events after the first training, study, work and crime has completed...
+	- Should this event stop the activity after the first...
+  - A full narrative archive with search and filtering.
+  - Branching dialogue.
 
 # Todo
 
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
+- A server map (that shows the discovered servers and their links)
+  - Could be implemented as a program bought on the dark web? 
 
 # Future ideas
 
