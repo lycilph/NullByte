@@ -9,8 +9,8 @@ public static class NetworkMapRenderer
     private const int East = 2;
     private const int South = 4;
     private const int West = 8;
-    private const int BoxHeight = 3;
-    private const int RouteMargin = 2;
+    private const int BoxHeight = NetworkMapConstants.BoxHeight;
+    private const int RouteMargin = NetworkMapConstants.Margin;
     private const double BendPenalty = 5.0;
     private const double StartBendPenalty = 10.0;
 
@@ -75,7 +75,8 @@ public static class NetworkMapRenderer
                 grid[y, x] = boxMask[y, x] ? ' ' : Glyph(wireMask[y, x]);
 
         foreach (var node in layout.Nodes)
-            DrawBox(grid, node.X - minX, node.Y - minY, node.Width, FormatLabel(node));
+            DrawBox(grid, node.X - minX, node.Y - minY, node.Width,
+                NetworkMapLabel.Format(node.Hostname, node.Type, node.IsHome, node.IsCurrent));
 
         var lines = new List<string>(height);
         for (var y = 0; y < height; y++)
@@ -284,18 +285,6 @@ public static class NetworkMapRenderer
         grid[y + 1, x + width - 1] = '|';
         for (var index = 0; index < label.Length; index++)
             grid[y + 1, x + 2 + index] = label[index];
-    }
-
-    private static string FormatLabel(NetworkMapNode node)
-    {
-        var marker = node.IsCurrent ? "@" : node.IsHome ? "#" : " ";
-        var type = node.Type switch
-        {
-            NetworkServerType.Home => "H",
-            NetworkServerType.Cloud => "C",
-            _ => "S"
-        };
-        return $"{marker}[{type}] {node.Hostname}";
     }
 
     private static char Glyph(int mask)

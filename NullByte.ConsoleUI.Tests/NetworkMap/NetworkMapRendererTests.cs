@@ -23,16 +23,16 @@ public sealed class NetworkMapRendererTests
         Assert.Contains("#[H] home", rendered);
         Assert.Contains("@[C] cloud-box", rendered);
         Assert.Contains(" [S] target", rendered);
-        Assert.Contains(lines, line => line.Contains('-') || line.Contains('/') || line.Contains('\\'));
+        Assert.Contains(lines, line => line.Contains('-') || line.Contains('|') || line.Contains('+'));
         Assert.DoesNotContain(lines, line => line.Contains('\0'));
     }
 
     [Fact]
     public void Render_TrimsUnusedCanvasSpaceAroundTheGraph()
     {
-        var home = new NetworkMapNode(ServerId.New(), "home", NetworkServerType.Home, true, true, 0, 2, 2, 13);
-        var server = new NetworkMapNode(ServerId.New(), "server", NetworkServerType.Standard, false, false, 1, 25, 8, 14);
-        var layout = new NetworkMapLayout([home, server], [], Width: 100, Height: 80);
+        var home = new NetworkMapNode(ServerId.New(), "home", NetworkServerType.Home, true, true, 0, 2, 2, 13, 0);
+        var server = new NetworkMapNode(ServerId.New(), "server", NetworkServerType.Standard, false, false, 1, 25, 8, 14, 1);
+        var layout = new NetworkMapLayout([home, server], []);
 
         var lines = NetworkMapRenderer.Render(layout);
 
@@ -44,10 +44,10 @@ public sealed class NetworkMapRendererTests
 
     [Fact]
     public void Render_ReturnsEmptyOutputForAnEmptyLayout()
-        => Assert.Empty(NetworkMapRenderer.Render(new NetworkMapLayout([], [], 0, 0)));
+        => Assert.Empty(NetworkMapRenderer.Render(new NetworkMapLayout([], [])));
 
     [Fact]
-    public void Render_DrawsConnectionsBetweenServersOnTheSameRing()
+    public void Render_DrawsConnectionsBetweenServersOnTheSameLayer()
     {
         var home = new DiscoveredNetworkServer(ServerId.New(), "home", NetworkServerType.Home);
         var alpha = new DiscoveredNetworkServer(ServerId.New(), "alpha", NetworkServerType.Standard);

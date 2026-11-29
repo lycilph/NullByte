@@ -89,8 +89,7 @@ public sealed class NetworkMapLayoutTests
         var second = NetworkMapLayout.Create(snapshot);
 
         Assert.Equal(first.Nodes, second.Nodes);
-        Assert.Equal(first.Width, second.Width);
-        Assert.Equal(first.Height, second.Height);
+        Assert.Equal(first.Connections, second.Connections);
     }
 
     [Fact]
@@ -119,29 +118,6 @@ public sealed class NetworkMapLayoutTests
         Assert.Contains("home server", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-
-    [Fact]
-    public void Create_BuildsAHomeRootedSpanningTree()
-    {
-        var home = CreateServer("home", NetworkServerType.Home);
-        var alpha = CreateServer("alpha");
-        var beta = CreateServer("beta");
-        var gamma = CreateServer("gamma");
-        var delta = CreateServer("delta");
-        var snapshot = Snapshot(
-            [home, alpha, beta, gamma, delta],
-            [(home.Id, alpha.Id), (alpha.Id, beta.Id), (home.Id, gamma.Id),
-             (gamma.Id, delta.Id), (beta.Id, delta.Id)],
-            home.Id);
-
-        var layout = NetworkMapLayout.Create(snapshot);
-
-        Assert.Equal(4, layout.TreeConnections!.Count);
-        Assert.Equal(layout.Nodes.Count - 1, layout.TreeConnections.Count);
-        Assert.Contains(layout.TreeConnections, edge =>
-            (edge.FirstServerId == home.Id && edge.SecondServerId == alpha.Id) ||
-            (edge.FirstServerId == alpha.Id && edge.SecondServerId == home.Id));
-    }
 
     [Fact]
     public void Create_UsesBarycentreSweepsToReduceLayerCrossings()
@@ -185,7 +161,6 @@ public sealed class NetworkMapLayoutTests
         var layout = NetworkMapLayout.Create(snapshot);
 
         Assert.Single(layout.Connections);
-        Assert.Single(layout.TreeConnections!);
     }
 
     private static DiscoveredNetworkServer CreateServer(
