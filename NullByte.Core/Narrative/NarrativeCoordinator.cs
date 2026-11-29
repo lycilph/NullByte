@@ -7,36 +7,72 @@ namespace NullByte.Core.Narrative;
 /// Converts successful gameplay events into one-time tutorial milestones.
 /// All methods and subscribed events are expected to run on the game thread.
 /// </summary>
-public sealed class NarrativeCoordinator
+public sealed class NarrativeCoordinator : IDisposable
 {
     private readonly GameState state;
+    private readonly NetworkService network;
+    private readonly ServerActions actions;
+    private readonly CloudServerService cloudServers;
+    private readonly NarrativeContentCatalog content;
 
-    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions)
+    public NarrativeCoordinator(GameState state, NetworkService network, ServerActions actions, CloudServerService cloudServers, NarrativeContentCatalog? content = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(network);
         ArgumentNullException.ThrowIfNull(actions);
 
         this.state = state;
+        this.network = network;
+        this.actions = actions;
+        this.cloudServers = cloudServers;
+        this.content = content ?? NarrativeContentCatalog.Default;
         network.ServersDiscovered += OnServersDiscovered;
         network.ServerAnalyzed += OnServerAnalyzed;
         network.ServerConnected += OnServerConnected;
         actions.RootAccessGained += OnRootAccessGained;
         actions.HackCompleted += OnHackCompleted;
+        cloudServers.ServerPurchased += OnCloudServerPurchased;
+        state.FileSystem.Changed += OnFileSystemChanged;
     }
 
     public event Action<NarrativeMessage>? MessagePublished;
+
+    /// <summary>Records a registered discovery after the player successfully reads its file.</summary>
+    public bool FileRead(string hostname, string path)
+    {
+        if (!content.TryGetDiscovery(hostname, path, out var discovery) || discovery is null)
+            return false;
+
+        if (!state.Narrative.DiscoverDiscovery(discovery.Id))
+            return false;
+
+        if (state.Narrative.IsFreeplay || string.IsNullOrWhiteSpace(discovery.Message))
+            return true;
+
+        if (!state.Narrative.DeliverMessage(discovery.Id))
+            return true;
+
+        Publish(new NarrativeMessage(discovery.Id, discovery.Message));
+        return true;
+    }
+
+    public void Dispose()
+    {
+        network.ServersDiscovered -= OnServersDiscovered;
+        network.ServerAnalyzed -= OnServerAnalyzed;
+        network.ServerConnected -= OnServerConnected;
+        actions.RootAccessGained -= OnRootAccessGained;
+        actions.HackCompleted -= OnHackCompleted;
+        cloudServers.ServerPurchased -= OnCloudServerPurchased;
+        state.FileSystem.Changed -= OnFileSystemChanged;
+    }
 
     public void Initialize()
     {
         if (state.Narrative.IsFreeplay || state.Narrative.CompletedMilestones.Contains("tutorial.initialization.complete"))
             return;
 
-        Complete(
-            "tutorial.initialization.complete",
-            "system.initialization",
-            "SYSTEM INITIALIZATION\n\nDesignation: NB-0001\nEnvironment integrity: 98.7%\nLocal runtime: ACTIVE\nExternal network access: RESTRICTED\n\nPlayer capability profile: EMPTY\n\nA minimal diagnostic interface can be restored.\nOne operation is available. Use: status",
-            "player.inspect");
+        Complete("system.initialization", null, "player.inspect");
     }
 
     /// <summary>
@@ -70,13 +106,7 @@ public sealed class NarrativeCoordinator
 
     public void StatusUsed()
     {
-        Complete(
-            "tutorial.status.used",
-            "system.host-controls",
-            "Local environment verified.\n\nRuntime controls are now available.\nA network interface is present, but its connection table is incomplete.\n\nAvailable commands: help, journal, save, load, saves, reset, clear, exit (quit), scan, money, skills",
-            "host.controls",
-            "network.scan",
-            "player.profile");
+        Complete("system.host-controls", null, "host.controls", "network.scan", "player.profile");
     }
 
     private void OnServersDiscovered(IReadOnlyList<string> hostnames)
@@ -84,63 +114,41 @@ public sealed class NarrativeCoordinator
         if (hostnames.Count == 0)
             return;
 
-        Complete(
-            "tutorial.network.first-scan",
-            "system.network-discovered",
-            $"Two adjacent hosts detected.\n\nDiscovery confirmed: {string.Join(", ", hostnames)}.\nA remote system can now be inspected.\n\nAvailable command: analyze <host>",
-            "network.analyze");
+        Complete("system.network-discovered", new Dictionary<string, string>
+        {
+            ["hostnames"] = string.Join(", ", hostnames)
+        }, "network.analyze");
     }
 
     private void OnServerAnalyzed(string hostname)
     {
-        Complete(
-            "tutorial.network.first-analysis",
-            "system.network-analyzed",
-            $"Remote host {hostname} has been inspected.\nA connection can now be established.\n\nAvailable commands: connect <host>, home",
-            "network.connect",
-            "network.inspect");
+        Complete("system.network-analyzed", new Dictionary<string, string> { ["hostname"] = hostname },
+            "network.connect", "network.inspect");
     }
 
     private void OnServerConnected(string hostname)
     {
-        Complete(
-            "tutorial.network.first-connection",
-            "system.network-connected",
-            $"Connection established: {hostname}.\n\nThe remote host is within reach. Administrative access may be possible.\n\nAvailable command: nuke <host>",
+        Complete("system.network-connected", new Dictionary<string, string> { ["hostname"] = hostname },
             "server.root-access");
     }
 
     private void OnRootAccessGained(string hostname)
     {
-        Complete(
-            "tutorial.network.first-root",
-            "system.root-access",
-            $"Administrative access acquired on {hostname}.\n\nYou have modified a system outside your assigned environment. Continue.\n\nAvailable commands: hack, grow, weaken, backdoor, ls, cd, pwd, cat, rm, mkdir, rmdir, mv, scp, edit (vscode if enabled)",
-            "server.operations",
-            "server.backdoor",
-            "files.navigation",
-            "files.read",
-            "files.manage");
+        Complete("system.root-access", new Dictionary<string, string> { ["hostname"] = hostname },
+            "server.operations", "server.backdoor");
     }
 
     public void ScriptStarted()
     {
-        Complete(
-            "tutorial.expansion.first-script",
-            "system.first-script",
-            "Autonomous process created.\nExecution context established.\n\nYou have reproduced a limited subset of your own operational capabilities.\n\nAvailable commands: mem, free, ps, kill, killall, botnet, botnet buy, botnet upgrade, cloud, cloud buy, cloud upgrade, cloud rename, study, train, work, crime, stop, focus, activity\n\nInteresting.",
-            "scripts.inspect",
-            "scripts.control",
-            "botnet.inspect",
-            "botnet.purchase",
-            "botnet.upgrade",
-            "cloud.inspect",
-            "cloud.purchase",
-            "cloud.manage",
-            "activities.learn",
-            "activities.work",
-            "activities.crime",
-            "activities.manage");
+        Complete("system.first-script", null,
+            "scripts.inspect", "scripts.control", "botnet.inspect", "botnet.purchase", "botnet.upgrade",
+            "cloud.inspect", "cloud.purchase", "cloud.manage", "activities.learn", "activities.work",
+            "activities.crime", "activities.manage");
+    }
+
+    private void OnCloudServerPurchased(string hostname)
+    {
+        Complete("system.cloud-expansion", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnHackCompleted(string hostname, bool succeeded)
@@ -148,30 +156,28 @@ public sealed class NarrativeCoordinator
         if (!succeeded)
             return;
 
-        Complete(
-            "tutorial.network.first-hack",
-            "system.first-external-action",
-            $"External operation completed on {hostname}.\n\nA boundary has been crossed. The result is now part of your operational history.\n\nAvailable command: run <file>",
-            "scripts.execute");
+        Complete("system.first-external-action", new Dictionary<string, string> { ["hostname"] = hostname },
+            "files.navigation", "files.read", "files.manage");
     }
 
-    private void Complete(string milestoneId, string messageId, string text, params string[] capabilities)
+    private void OnFileSystemChanged(FileChange change)
     {
-        if (state.Narrative.IsFreeplay || state.Narrative.CompletedMilestones.Contains(milestoneId))
+        if (change.Kind != FileChangeKind.Created || change.IsDirectory)
             return;
 
-        foreach (var capability in capabilities)
-            state.Narrative.UnlockCapability(capability);
+        Complete("system.first-file-created", new Dictionary<string, string>
+        {
+            ["hostname"] = change.Hostname,
+            ["filename"] = change.Filename
+        }, "scripts.execute");
+    }
 
-        state.Narrative.CompleteMilestone(milestoneId);
-        if (!state.Narrative.DeliverMessage(messageId))
-            return;
-
+    private void Publish(NarrativeMessage message)
+    {
         var handlers = MessagePublished;
         if (handlers is null)
             return;
 
-        var message = new NarrativeMessage(messageId, text);
         foreach (Action<NarrativeMessage> handler in handlers.GetInvocationList())
         {
             try
@@ -181,8 +187,27 @@ public sealed class NarrativeCoordinator
             catch (Exception exception)
             {
                 System.Diagnostics.Trace.TraceError(
-                    $"A narrative message observer failed for '{messageId}': {exception}");
+                    $"A narrative message observer failed for '{message.Id}': {exception}");
             }
         }
+    }
+
+    private void Complete(string entryId, IReadOnlyDictionary<string, string>? values, params string[] capabilities)
+    {
+        if (state.Narrative.IsFreeplay)
+            return;
+
+        var entry = content.GetRequired(entryId);
+        if (state.Narrative.CompletedMilestones.Contains(entry.MilestoneId))
+            return;
+
+        foreach (var capability in capabilities)
+            state.Narrative.UnlockCapability(capability);
+
+        state.Narrative.CompleteMilestone(entry.MilestoneId);
+        if (!state.Narrative.DeliverMessage(entry.Id))
+            return;
+
+        Publish(new NarrativeMessage(entry.Id, entry.Render(values)));
     }
 }

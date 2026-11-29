@@ -19,6 +19,8 @@ internal sealed class RecordingOutput : IGameOutput
         }
     }
 
+    public void WriteNarrativeLine(string message) => throw new NotSupportedException();
+
     public void WriteLine(string message)
     {
         lock (lines)

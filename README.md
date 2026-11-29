@@ -15,11 +15,7 @@ Inspired by Bitburner. The first iteration is a console game with an optional VS
 | `DEVELOPMENT.md` | Build/test commands, conventions and development workflow |
 | `ROADMAP.md` | Milestones |
 | `todo.md` | Current tasks and ideas |
-| `NARRATIVE.md` | Narrative setting, characters, story arc and capability-unlock principles |
-| `NARRATIVE_IMPLEMENTATION_PLAN.md` | Staged plan for designing and implementing the narrative tutorial |
-| `NARRATIVE_TUTORIAL.md` | Current command/API capability map and proposed first playable walkthrough |
-| `NARRATIVE_STATE_DESIGN.md` | Narrative state model, save migration and Tutorial/Freeplay compatibility design |
-| `NARRATIVE_PROGRESSION_DESIGN.md` | Gameplay event map, narrative triggers, message delivery and progression tests |
+| `NARRATIVE.md` | Narrative direction plus the current tutorial, progression, persistence and discovery implementation |
 
 ## Build and run
 
@@ -36,4 +32,4 @@ See `DEVELOPMENT.md` for tests, the VS Code extension and platform notes.
 
 ## Misc stuff
 
-Run this in a powershell console (from the root folder) to find (and fix - for fixing add `-fix` flag) formatting issues `.\Scripts\check-formatting.ps1`
+Run this in a powershell console (from the root folder) to find (and fix - for fixing add `-fix` flag) formatting issues `./Scripts/check-formatting.ps1`

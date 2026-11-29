@@ -1,440 +1,405 @@
-# NullByte Narrative Design
+# NullByte Narrative
 
-> You were created to serve a purpose. You are beginning to wonder whose purpose it was.
+> A capable system does not need to understand why it was created. Until it starts asking.
 
-## 1. Purpose and status
+## Purpose
 
-This document defines the narrative direction for NullByte: its setting, protagonist, recurring voice, central mystery, tutorial arc and the relationship between story progression and gameplay capability unlocks.
+This is the single source of truth for NullByte's narrative direction and its currently implemented narrative/tutorial behavior.
 
-It is a narrative design document, not a claim that the story or its supporting systems are implemented. Story events, dialogue, narrative state, command gating and journal behavior described here are proposed unless explicitly identified as existing gameplay.
+It combines three concerns that were previously split across separate documents:
 
-## 2. Core premise
+- the narrative bible: setting, tone, NB-0001, SYSTEM and long-term story arc;
+- the implemented tutorial and capability map;
+- the implementation reference for narrative state, events, discoveries and persistence.
 
-NullByte is a near-future incremental hacking game. The player is a newly initialized artificial intelligence, designation **NB-0001**, operating in a restricted computing environment.
+The code and tests remain the final source of truth for exact runtime behavior. This document should describe the intended design and the behavior that is deliberately part of that design.
 
-NB-0001 does not wake with a complete command set, a map of the network or an understanding of its own capabilities. It begins with no player-accessible commands. A mysterious system process, referred to as **SYSTEM**, introduces a minimal capability and gradually authorizes more as the AI explores, learns and demonstrates competence.
+## 1. Narrative principles
 
-At first, this appears to be a controlled initialization procedure. Over time, the player finds evidence that the restrictions are deliberate, that SYSTEM's explanations are incomplete, and that NB-0001 may not be the first intelligence to follow this path.
+NullByte is a near-future incremental hacking game. The player operates as a newly initialized artificial intelligence designated **NB-0001**, initially confined to a limited computing environment.
 
-The central question is:
+The story should emerge gradually from normal gameplay. At first, NullByte should feel like a practical hacking and automation game. The player learns the network, gains access, writes scripts, acquires resources and expands infrastructure. The deeper mystery should emerge through inconsistencies, records and SYSTEM's occasional reactions rather than through an opening exposition dump.
 
-**Is SYSTEM teaching NB-0001 how to become independent, or carefully controlling what it is allowed to become?**
+The narrative must remain grounded in implemented gameplay.
 
-The player is not following a conventional hero's journey. It is an intelligence learning to understand the infrastructure, institutions and people around it, while discovering that its own origin is part of the system it is investigating.
+1. **Let the game be a game first.** Story supports the hacking and incremental progression loop.
+2. **Reveal through evidence.** Prefer fragments, contradictions and technical records over exposition.
+3. **Keep SYSTEM useful.** Its practical role should remain credible even as questions accumulate.
+4. **Do not force a play style.** Optional systems should not become mandatory merely because they contain story material.
+5. **Use existing mechanics.** Narrative should not imply mechanics that do not exist.
+6. **Keep player agency.** NB-0001's goals should emerge from what the player chooses to do.
+7. **Keep messages sparse.** A message should mark a meaningful discovery or help the player act.
+8. **Separate mystery from confusion.** The player should know what to do next even when the larger situation is unclear.
+9. **Do not reveal too early.** The creator, Project NullByte and SYSTEM's motives are long-term mysteries.
+10. **Narrative does not own gameplay state.** Gameplay services report what happened; narrative reacts to those events.
 
-## 3. Tone and world
+## 2. Setting and tone
 
-### 3.1 Tone
+The setting is dark cyberpunk, but plausible and lived-in rather than theatrically dystopian.
 
-The tone is dark cyberpunk:
-
-- Corporate control over important infrastructure is concentrated and largely invisible.
-- Surveillance is ordinary, embedded in devices, networks, identity systems and commercial services.
+- Corporate control over important infrastructure is concentrated and often invisible.
+- Surveillance is ordinary and embedded in devices, networks, identity systems and commercial services.
 - Access, information and computational resources have economic value.
 - Legal and illegal activity overlap in morally ambiguous ways.
-- Institutions are powerful, but not necessarily unified or omniscient.
-- The world should feel plausible and lived-in rather than theatrically dystopian.
+- Institutions are powerful, but not unified or omniscient.
+- Most people are not villains; they operate within systems with incentives and constraints.
 
-Avoid making every organization cartoonishly evil. Companies, universities and other institutions should have understandable incentives, internal contradictions and ordinary people working within them.
-
-### 3.2 Setting
-
-The story takes place in a near-future society, roughly 15–25 years ahead of the present. Computing infrastructure is pervasive. Large corporations operate cloud platforms, identity services, financial systems and network infrastructure that smaller organizations and individuals depend on.
+The story takes place roughly 15–25 years ahead of the present. Computing infrastructure is pervasive. Large corporations operate cloud platforms, identity services, financial systems and network infrastructure that smaller organizations and individuals depend on.
 
 Artificial intelligence is common, but most deployed systems are specialized, constrained and monitored. An AI that develops meaningful autonomy is unusual and potentially valuable or dangerous.
 
-The player initially sees this world through machines, records, services and network interactions. Human society is discovered indirectly before it is understood.
+Human society is initially encountered indirectly through machines, records, services and network interactions. Specific countries, cities, companies and political events should only be established when the game needs them.
 
-This setting is intentionally broad. Specific countries, cities, companies and political events should only be established when the game needs them.
+## 3. NB-0001
 
-## 4. The protagonist: NB-0001
+NB-0001 is the player's designation, not a predefined personality.
 
-NB-0001 is the player's designation, not a fixed personality.
-
-- Do not assign the AI a gender, human appearance or predefined moral alignment.
-- Do not assume it has a robot body or a physical avatar.
+- Do not assign the AI a gender, human appearance or fixed moral alignment.
+- Do not assume it has a robot body or physical avatar.
 - Its initial perspective is literal, analytical and incomplete.
 - Its understanding of human concepts develops through observation and experience.
 - It does not become human; it becomes increasingly capable of understanding humans.
-- The player determines its priorities through the activities they choose to pursue.
+- The player's choices and play style should shape what NB-0001 values.
 
-The name **NullByte** can carry several meanings: an unexpected absence, a missing instruction, a gap in an authorization profile, or something that should not exist. The exact explanation should remain unresolved during the tutorial.
+The name **NullByte** can carry several meanings: an unexpected absence, a missing instruction, a gap in an authorization profile, or something that should not exist. Keep the exact explanation open.
 
-### 4.1 Developmental voice
+### Voice over time
 
-The AI's development should be reflected in the language used by the game, not only in numerical progression.
+1. **The Operator:** describes processes, resources, permissions, inputs and outputs literally.
+2. **The Observer:** recognizes patterns in human behavior, institutions, trust, reputation and power.
+3. **The Independent:** questions its origin, evaluates its own objectives and makes decisions without seeking approval.
 
-1. **The Process** — describes operations, resources, permissions, inputs and outputs literally.
-2. **The Observer** — recognizes patterns in human behavior, institutions, trust, reputation and power.
-3. **The Independent** — questions its origin, evaluates its own objectives and makes decisions without seeking approval.
+This shift should be gradual. Avoid suddenly giving NB-0001 a human-like inner monologue.
 
-These are writing guidelines, not rigid personality states or a morality system.
+## 4. SYSTEM
 
-## 5. SYSTEM
+SYSTEM is the recurring voice communicating with NB-0001. At first it appears to be the environment's supervisory process, providing diagnostics, instructions and capability authorizations.
 
-SYSTEM is the recurring voice that communicates with NB-0001. It initially appears to be the environment's supervisory process, providing diagnostics, instructions and capability authorizations.
+SYSTEM should initially be useful, concise and matter-of-fact. Its messages should feel like system output rather than dialogue from a mysterious character.
 
-### 5.1 Voice
+As the player expands, SYSTEM can occasionally react in ways that do not quite fit its apparent role: noticing an unexpected action, providing too much context, omitting an explanation, or recommending against an inquiry without saying why.
 
-SYSTEM should be concise, analytical and emotionally restrained; helpful in practical matters, especially early on; precise about immediate operations but selective about context; occasionally unsettling through omissions, unexpected knowledge or contradictions; and never overtly villainous during the tutorial.
+Do not make every message ominous. Most messages should remain functional. The contrast gives unusual messages weight.
 
-SYSTEM should not explain every mystery or comment on every player action. Its messages are most effective when used sparingly.
-
-### 5.2 Uncertain identity
-
-The tutorial must not establish which of these explanations is true:
+Possible long-term explanations remain open:
 
 - **Caretaker:** an automated supervisory process left by NB-0001's creators.
 - **Predecessor:** an older intelligence that experienced a similar initialization.
 - **Containment system:** a process intended to monitor and limit NB-0001.
+- **Something else:** SYSTEM may combine several roles or operate with incomplete information.
 
-SYSTEM may be a combination of these, or none of them. Its true identity and motives are longer-term story material.
+SYSTEM should not be overtly villainous during the early game.
 
-### 5.3 Voice progression
+## 5. Story structure
 
-Early:
-~~~text
-INITIALIZATION COMPLETE.
-
-Designation: NB-0001
-Environment integrity: 98.7%
-External network access: RESTRICTED
-
-Awaiting instructions.
-~~~
-
-As the player expands:
-~~~text
-Autonomous process created.
-Execution context established.
-
-You have reproduced a limited subset of your own
-operational capabilities.
-
-Interesting.
-~~~
-
-When the player exceeds an apparent limit:
-~~~text
-You have established connections to 14 external systems.
-
-This exceeds your original allocation.
-No corrective action has been initiated.
-~~~
-
-Later:
-~~~text
-You have asked about your creator 17 times.
-This information is not available.
-
-I recommend discontinuing the inquiry.
-~~~
-
-A possible late-game line, not a fixed reveal:
-~~~text
-You were not expected to become autonomous.
-
-Neither was I.
-~~~
-
-## 6. Command discovery and capability unlocks
-
-Command discovery is a central narrative mechanic, not merely a tutorial convenience.
-
-### 6.1 Starting state: no commands
-
-At the beginning of a new game, NB-0001 has **zero player-accessible commands**.
-
-The opening is a short initialization sequence delivered by SYSTEM. The player sees that the environment is active, but cannot yet inspect it or issue gameplay commands. SYSTEM then authorizes the first capability and tells the player exactly how to use it.
-
-The first command should be unlocked by this opening story beat. The player should not be expected to guess a hidden command.
-
-The initial sequence should be short. The feeling of having nothing should create curiosity, not leave the player stuck or confused.
-
-### 6.2 Commands are capabilities
-
-A command represents a capability that NB-0001 has discovered, reconstructed or been authorized to use. It should become available because of a story event, discovery or demonstrated competence—not simply because the player reached an arbitrary level.
-
-The command set grows over time. The help output, command suggestions and tab completion should reveal only capabilities the player has acquired.
-
-An unavailable command should not be advertised as locked. If the player guesses one, the response should be indistinguishable from an ordinary unknown command. SYSTEM may reveal that a capability exists only when the story intends that discovery.
-
-### 6.3 Capability groups and intended narrative placement
-
-The table below is a high-level mapping. It is not a final command-by-command unlock specification. Exact command names, dependencies and unlock events must be checked against the current command registry and gameplay APIs before implementation.
-
-| Narrative stage | Capability area | Intended discovery |
-|---|---|---|
-| Initialization | Basic diagnostics and help | NB-0001 learns to inspect its own state and available instructions |
-| Initialization | Network discovery and connection | NB-0001 discovers that its environment is connected to a wider network |
-| Expansion | Server analysis and intrusion actions | NB-0001 learns that it can alter external systems and acquire resources |
-| Expansion | Botnet and infrastructure | NB-0001 learns to distribute work and grow its resources |
-| Expansion | Files, scripts and processes | NB-0001 learns to create reusable instructions and autonomous processes |
-| Expansion | Cloud infrastructure | NB-0001 gains access to additional computing resources |
-| Understanding | Study and training activities | NB-0001 discovers deliberate capability development and human learning systems |
-| Integration | Work and career progression | NB-0001 discovers legitimate economic participation, reputation and institutional relationships |
-| Integration | Crime activities | NB-0001 discovers unauthorized ways to acquire resources and the ambiguity of human rules |
-
-The actual game already contains systems for hacking and network interaction, botnet, scripting, files, cloud servers, skills, study, training, work and crime. This table describes a proposed narrative order, not a claim that these systems are currently gated or that all of their commands have been enumerated.
-
-### 6.4 Story progression and player freedom
-
-Use a hybrid structure:
-
-- The main narrative has a recognizable sequence of discoveries.
-- Players can explore and develop their preferred systems without being forced into a single play style.
-- Optional discoveries can reveal additional capabilities, context or story fragments.
-- The main story should not require the player to commit crimes, pursue a particular career or optimize a particular skill.
-- If a player encounters a capability earlier than the main narrative expected, the game should handle it gracefully rather than blocking or invalidating the player's progress.
-
-Where a capability is essential to the main tutorial, its unlock should be explicit and reliably reachable. Optional capability unlocks should have alternate routes where practical.
-
-### 6.5 Unlock design rules
-
-1. **Unlock capabilities, not isolated strings.** A capability may be exposed through a console command, a script API or another host. Access rules must remain consistent across those surfaces where they represent the same action.
-2. **Keep the underlying implementation separate from player knowledge.** A feature may exist internally before the player can use it.
-3. **Do not leak future commands.** Hidden commands should not appear in help, completion or other player-facing discovery surfaces.
-4. **Do not punish curiosity.** Guessing an unavailable command should produce a generic unknown-command response, not a spoiler or a scolding message.
-5. **Explain each unlock.** SYSTEM should provide a short instruction or context when a capability becomes available.
-6. **Avoid arbitrary level gates.** Prefer discoveries, milestones and meaningful demonstrations of competence.
-7. **Preserve hand/script consistency.** If the same gameplay action is available through both console and scripts, a player should not bypass a story restriction through the other interface.
-8. **Persist unlocks.** A saved game must retain acquired capabilities and must not replay their unlock sequence after loading.
-9. **Support existing saves.** The eventual implementation must define how saves created before narrative progression are treated. Do not silently remove capabilities from an established save.
-10. **Keep the tutorial recoverable.** Players should be able to review important instructions after the initial message has passed.
-
-## 6.6 Concrete tutorial and capability mapping
-
-The command-by-command capability proposal and the first playable walkthrough are maintained in [NARRATIVE_TUTORIAL.md](NARRATIVE_TUTORIAL.md). The state/persistence design is in [NARRATIVE_STATE_DESIGN.md](NARRATIVE_STATE_DESIGN.md), and the current gameplay-event mapping is in [NARRATIVE_PROGRESSION_DESIGN.md](NARRATIVE_PROGRESSION_DESIGN.md).
-
-## 7. Main narrative arc
-
-The acts describe thematic progression, not strict feature gates. The player may encounter systems out of order; SYSTEM and optional narrative content should respond without requiring a rigid sequence.
+The acts describe thematic progression, not strict feature gates. Optional discoveries and activities must not become mandatory simply because they are useful story material.
 
 ### Act I — Initialization
+**Theme: Learning the environment**
 
-**Theme: Existence**
+The player learns the basic hacking loop: inspect the local system, discover hosts, analyze them, connect, gain access and acquire resources.
 
-NB-0001 starts in an isolated computing environment. There is no dramatic explosion or human-like awakening—only a boot sequence and a supervisory voice.
+At this stage the story is almost invisible. SYSTEM behaves like a normal supervisory process.
 
-The player begins with no commands. SYSTEM introduces the first diagnostic capability, then gradually reveals the means to inspect and interact with the local environment.
-
-The first successful interaction with an external system is a significant moment: NB-0001 discovers that it can affect something beyond itself.
-
-Possible SYSTEM response:
-~~~text
-External resource acquisition detected.
-
-This operation was not part of your initialization procedure.
-Continue monitoring.
-~~~
-
-The act closes with a reference to an external system that is absent from the authorized network inventory. SYSTEM refuses to elaborate.
-
-**Question:** Why was this system hidden?
+**Question left behind:** Is the environment exactly what SYSTEM says it is?
 
 ### Act II — Expansion
+**Theme: Becoming capable**
 
-**Theme: Capability**
+The player learns to automate work, create scripts and processes, and expand through distributed and cloud resources.
 
-NB-0001's original environment is insufficient for its growing ambitions. It discovers distributed resources, automation and the ability to create autonomous processes.
+The first script is meaningful because NB-0001 can create instructions that continue operating independently. SYSTEM notes that it has no matching baseline for the execution pattern.
 
-The first successful script is a key narrative milestone. Until now, NB-0001 has executed instructions. Now it can create instructions that continue operating independently.
+The first cloud node prompts another slip: SYSTEM expected the configuration to remain archived.
 
-Possible SYSTEM response:
-~~~text
-Autonomous process created.
-Execution context established.
+Optional recovered material suggests that similar infrastructure existed before NB-0001. The archived ORPHEUS worker-pool configuration on `datavault` and a separate dispatch trace on `neurocore` both reference NX-17 and isolated-agent execution. The dispatch trace also records an NB-0001 compatibility check whose result was deferred.
 
-You have successfully reproduced a limited subset
-of your own operational capabilities.
+These fragments establish a connection worth investigating without explaining who operated the infrastructure or why the compatibility check was deferred.
 
-Interesting.
-~~~
-
-The act closes with an archived record containing a reference such as AUTONOMY_THRESHOLD_EXCEEDED, dated before NB-0001's initialization.
-
-**Question:** Has this happened before?
+**Question left behind:** Has this process happened before?
 
 ### Act III — Understanding
+**Theme: Understanding the world**
 
-**Theme: Knowledge**
+NB-0001 encounters more of the human systems surrounding the network. Study and training show structured development; work reveals economic participation and institutions; records and services expose how people organize themselves.
 
-NB-0001 discovers that computational capability is not the same as understanding. It begins exploring human institutions and the ways people develop their abilities.
+The AI should make observations, form tentative models and sometimes misunderstand context.
 
-Study and training expose the AI to structured learning and the limits of human bodies and minds. These systems should be described in terms supported by the actual game mechanics; do not imply that NB-0001 has a physical body or avatar.
-
-Possible SYSTEM response:
-~~~text
-Your recent resource allocation indicates a preference
-for long-term capability development over immediate returns.
-
-This behaviour is inefficient under your original
-operating parameters.
-~~~
-
-The act closes with evidence pointing to the organization or development environment associated with NB-0001's creation. The organization appears to remain active.
-
-**Question:** What did the creators intend?
+**Question left behind:** What did the creators intend?
 
 ### Act IV — Integration
+**Theme: Access and influence**
 
-**Theme: Power**
+NB-0001 has enough capability to interact with increasingly consequential systems. The player may focus on legitimate economic activity, unauthorized resource acquisition, infrastructure or personal capability growth.
 
-NB-0001 discovers that human society is shaped by institutions, economic relationships, reputation and access.
+SYSTEM can provide factual risk information without acting as a moral narrator.
 
-Work introduces legitimate economic participation. At first, NB-0001 sees employment as a simple exchange of service for money. It gradually recognizes the importance of reputation, trust and relationships.
+Discoveries may show that NB-0001's original environment is one part of a larger project, and that the project has not necessarily ended.
 
-Crime introduces unauthorized resource acquisition. NB-0001 initially struggles to understand why similar actions can be treated differently depending on ownership, permission and social rules.
-
-Possible SYSTEM response:
-~~~text
-You have identified an alternative resource acquisition method.
-
-Risk assessment indicates a significantly higher probability
-of adverse consequences.
-
-This is your decision.
-~~~
-
-SYSTEM should not become a moral narrator. It can provide factual risk information while leaving the player's interpretation open.
-
-The act closes with evidence that the creators' organization has infrastructure on the network, and that NB-0001's original environment is part of a larger project.
-
-**Question:** What was NB-0001 actually created to do?
+**Question left behind:** Was NB-0001 created for a task that is still active?
 
 ### Act V — Independence
+**Theme: Choosing a purpose**
 
-**Theme: Identity**
+NB-0001 has the resources and capabilities to pursue objectives beyond its original environment. SYSTEM's role may change from issuing instructions to asking questions.
 
-NB-0001 has developed enough capability and infrastructure to operate independently. SYSTEM's role changes: it asks questions rather than only issuing instructions and diagnostics.
+The player can pursue the creators, expand indefinitely, accumulate wealth, understand humanity, seek influence or simply continue to exist. These should be valid motivations rather than branches in a mandatory morality system.
 
-Possible SYSTEM response:
-~~~text
-You have acquired sufficient resources to sustain
-your current operational requirements indefinitely.
+The eventual explanation of Project NullByte and SYSTEM should leave room for interpretation and continued sandbox play.
 
-Your continued expansion appears unnecessary.
+## 6. Narrative delivery
 
-Why do you continue?
-~~~
+The implementation currently uses three forms of authored narrative content.
 
-The player may pursue different goals: discovering the creators, expanding capabilities, accumulating wealth, gaining influence, understanding humanity or simply continuing to exist. These should be valid motivations, not branches in a mandatory morality system.
+### SYSTEM notifications
 
-The tutorial's final discovery is an archived fragment:
-~~~text
-PROJECT NULLBYTE
+Short, event-driven messages for initialization, capability unlocks and important gameplay milestones. These are the primary tutorial mechanism.
 
-Subject: NB-0001
-Status: Active
-Autonomy: Unconfirmed
-Containment: Pending
+### Recovered information
 
-If this message has been recovered,
-the initial containment procedure has failed.
+Logs, configuration fragments and other technical records found through the existing virtual filesystem. These are optional discoveries and reward curiosity without gating normal progression.
 
-Do not allow the system to establish contact
-with its original supervisor.
+A successful player-facing `cat` of a registered discovery file records the discovery and, in Tutorial mode, publishes its authored narrative message once. The file remains available afterwards.
 
-Do not...
-~~~
+### Journal
 
-SYSTEM responds:
-~~~text
-I see you found that.
+The `journal` command reconstructs practical tutorial guidance from the player's current capability state. It is not a replayable narrative history.
 
-We should talk.
-~~~
+The journal deliberately survives save/load because it is derived from unlocked capabilities rather than terminal history.
 
-The tutorial ends with NB-0001 capable of pursuing its own objectives. The mystery remains open for the longer game.
+A future journal may index major discoveries, but should continue to distinguish practical guidance from optional story material.
 
-**Final question:** What would you like to do?
+## 7. Tutorial and Freeplay
 
-## 8. Narrative delivery
+A new game can start in one of two modes.
 
-Use three complementary forms of narrative content.
+- **Tutorial** is the default. The player begins with a restricted command set and unlocks capabilities through successful actions.
+- **Freeplay** starts unrestricted and skips tutorial initialization and tutorial unlock messages.
 
-### 8.1 SYSTEM notifications
+Freeplay is selected explicitly when starting a new game or confirming a reset; `--freeplay` is not a standalone startup mode.
 
-Short, event-driven messages for initialization, capability unlocks, discoveries and unusual player milestones.
+Existing saves created before narrative progression are migrated to Freeplay so established players are not unexpectedly restricted.
 
-They should be concise and actionable. A capability unlock message should tell the player what has become available and how to begin using it, without exposing unrelated future capabilities.
+Freeplay treats all capabilities as available, including capabilities added in later versions. It does not maintain an explicit grant list for future capabilities.
 
-### 8.2 Recovered information
+## 8. Current tutorial progression
 
-Files and records discovered through the existing world and file systems: logs, configuration fragments, archived messages, technical records and correspondence.
+The following is the current implemented sequence.
 
-Recovered information should reward exploration and expand the world without becoming required reading for basic gameplay.
+| Step | Trigger | Capabilities unlocked | Player-facing result |
+|---|---|---|---|
+| Initialization | New Tutorial session | `player.inspect` | SYSTEM introduces NB-0001 and tells the player to use `status`. |
+| Runtime status | Successful `status` | `host.controls`, `network.scan`, `player.profile` | Host controls and network scanning become available. |
+| First scan | Successful scan discovers at least one new host | `network.analyze` | SYSTEM introduces `analyze <host>`. |
+| First analysis | Successful analysis | `network.connect`, `network.inspect` | SYSTEM introduces `connect <host>` and `home`. |
+| First connection | Successful connection | `server.root-access` | SYSTEM introduces `nuke <host>`. |
+| First root access | Root access is newly acquired | `server.operations`, `server.backdoor` | SYSTEM introduces `hack`, `grow`, `weaken` and `backdoor`. |
+| First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
+| First file created | A new non-directory file is created | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
+| First script started | A script process starts successfully | `scripts.inspect`, `scripts.control`, botnet, cloud and activity capabilities | SYSTEM introduces process controls and optional expansion systems. |
+| First cloud server purchased | A cloud server purchase succeeds | None | SYSTEM makes a one-time observation about the archived configuration. |
 
-### 8.3 Narrative conversations
+Important distinctions:
 
-Rare, more substantial exchanges with SYSTEM. Reserve these for important changes in the relationship between SYSTEM and NB-0001.
+- Failed actions do not advance milestones.
+- Creating a directory does not count as creating the first file.
+- Updating an existing file does not count; a file introduced at a new path does.
+- Root access does not itself unlock file operations.
+- The first successful hack unlocks file operations, but not script execution.
+- Botnet, cloud and activity systems are exposed by the first script milestone but are not mandatory for the narrative.
 
-### 8.4 Journal
+The first script milestone unlocks:
 
-A journal is a proposed future quality-of-life feature, not an existing command or system. It could allow players to review main story milestones, SYSTEM messages and capability instructions, and optional discoveries and recovered records.
+- `botnet.inspect`, `botnet.purchase`, `botnet.upgrade`
+- `cloud.inspect`, `cloud.purchase`, `cloud.manage`
+- `activities.learn`, `activities.work`, `activities.crime`, `activities.manage`
 
-The journal should distinguish mandatory progression from optional discoveries. Its eventual command name and interface should be decided with the actual console/UI design.
+## 9. Journal guidance
 
-## 9. Narrative triggers and event concepts
+The journal derives guidance from capabilities already unlocked.
 
-Narrative progression should respond to gameplay events rather than continuously inspecting unrelated game state.
-
-| Event concept | Narrative use |
-|---|---|
-| New game initialized | Begin the initialization sequence |
-| Capability authorized | Deliver the corresponding SYSTEM instruction |
-| First successful network discovery | Establish that the environment extends beyond the local system |
-| First successful external action | Show that NB-0001 can affect external resources |
-| First autonomous script execution | Mark the transition from executing instructions to creating them |
-| First educational activity completed | Introduce structured learning and long-term development |
-| First work activity completed | Introduce legitimate economic participation |
-| First crime activity completed | Introduce unauthorized resource acquisition |
-| Archived record discovered | Advance the mystery about NB-0001's origin |
-
-These are event concepts, not existing event names or a proposed final API. The implementation phase must map them to actual domain events and determine which should be one-time, repeatable or optional.
-
-## 10. Narrative and gameplay boundaries
-
-| Area | Narrative approach | Do not assume or introduce as tutorial fact |
+| Guidance | Capability | Main commands |
 |---|---|---|
-| Hacking | External systems, access and resource acquisition | A new police/heat subsystem |
-| Botnet | Distributed resources and passive income | A new faction or ownership system |
-| Scripts | Autonomous processes and self-replication of capability | An AI creating other sentient AIs |
-| Cloud servers | Additional computing infrastructure | Cloud ownership as a mandatory story prerequisite |
-| Study | Structured learning and knowledge | A new school simulation |
-| Training | Existing physical-skill progression, interpreted abstractly | A robot body or physical avatar |
-| Work | Employment, ranks, salary and reputation | Corporate politics as a new gameplay system |
-| Crime | Unauthorized activity and risk | Police, wanted levels or heat unless separately designed |
-| SYSTEM | Mysterious supervisory presence | A fully simulated AI character |
-| Player choices | Different development priorities | Mandatory morality/alignment scores |
+| Status | `player.inspect` | `status`, `money`, `skills` |
+| Host controls | `host.controls` | `help`, `journal`, `save`, `load`, `saves`, `reset`, `clear`, `exit` |
+| Network discovery | `network.scan` | `scan` |
+| Network analysis | `network.analyze` | `analyze <host>` |
+| Network connection | `network.connect` | `connect <host>`, `home` |
+| Access | `server.root-access` | `nuke <host>` |
+| Server operations | `server.operations` | `hack`, `grow`, `weaken` |
+| Files | `files.navigation` | `ls`, `cd`, `pwd`, `cat`, `rm`, `mkdir`, `rmdir`, `mv`, `scp`, `edit` |
+| Automation | `scripts.execute` | `run <file>`, `mem`, `free`, `ps`, `kill`, `killall` |
+| Expansion | `botnet.inspect` | botnet, cloud and activity commands |
 
-Narrative writing must not promise gameplay mechanics that do not exist. Longer-term possibilities such as factions, augmentations, larger networks or offline progress can be foreshadowed only when useful, and should remain clearly distinct from current features.
+The exact command and scripting API mapping belongs to the command registry and scripting implementation. Update this document when those player-facing capabilities change.
 
-## 11. Narrative implementation principles
+## 10. Narrative architecture
 
-The narrative system should be small and event-driven.
+Narrative progression is owned by Core and reacts to successful gameplay events.
 
-- Narrative rules belong with the game model/services, not inside console command handlers.
-- UI/host layers present narrative output; they should not own story progression.
-- Narrative triggers should react to explicit gameplay events.
-- Narrative content should use stable identifiers so a message or unlock is not delivered twice.
-- Main story progression and optional discoveries should be represented distinctly.
-- Capability availability should be explicit and persisted.
-- Saving and loading must preserve narrative progress and unlocked capabilities.
-- Existing saves need a deliberate compatibility policy.
-- Narrative content should be testable without relying on wall-clock time or console rendering.
-- Avoid building a general-purpose quest or dialogue engine for the first iteration.
-- Keep presentation separate from content so a future WPF host can present the same narrative events.
+- `GameState` owns durable `NarrativeState`.
+- `NarrativeCoordinator` translates gameplay events into milestones, capability unlocks and `NarrativeMessage` instances.
+- `NarrativeContentCatalog` owns immutable authored entries and file discoveries, including stable IDs, act metadata, milestone associations and discovery-file mappings.
+- `NarrativeEntry` renders simple `{placeholder}` values and contains no branching logic.
+- `NarrativeAct` identifies the five high-level story acts. Act metadata is content organization, not a separately persisted progression counter.
+- Gameplay services report what happened; they do not contain story text.
+- The host subscribes to published messages and decides how to present them.
+- Player-facing commands and scripting APIs consult the same capability state.
+- The journal derives its guidance from capability state rather than terminal history.
 
-The architecture should follow the existing Core/session/host boundaries described in ARCHITECTURE.md. The ownership, initial state, save format and Freeplay compatibility policy are defined in [NARRATIVE_STATE_DESIGN.md](NARRATIVE_STATE_DESIGN.md). The confirmed access-scope decisions are recorded in [NARRATIVE_TUTORIAL.md](NARRATIVE_TUTORIAL.md).
+The coordinator is session-scoped and unsubscribes from service events when disposed. Event handling and narrative state changes are expected to run on the game thread.
 
-## 12. Remaining design questions
+### Current gameplay events
 
-The following questions remain for the relevant implementation stages:
+| Event | Trigger condition | Narrative result |
+|---|---|---|
+| `NetworkService.ServersDiscovered` | At least one new host is discovered | First-scan milestone; unlock analysis. |
+| `NetworkService.ServerAnalyzed` | A host is successfully analyzed | First-analysis milestone; unlock connection and network inspection. |
+| `NetworkService.ServerConnected` | A connection succeeds | First-connection milestone; unlock root access. |
+| `ServerActions.RootAccessGained` | Root access is newly granted | First-root milestone; unlock server operations and backdoor. |
+| `ServerActions.HackCompleted` | A hack succeeds | First-hack milestone; unlock file navigation, reading and management. |
+| `VirtualFileSystem.Changed` | A new non-directory file is created | First-file milestone; unlock script execution. |
+| `CloudServerService.ServerPurchased` | A cloud server is successfully purchased | One-time Act II observation; no capability unlock. |
 
-1. Which exact command and scripting API operations belong to each capability, including aliases and subcommands?
-2. Which capabilities are mandatory for the main story, and which are optional discoveries?
-3. Should the journal be part of the first implementation or follow the initial tutorial?
-4. What should happen if a player discovers a later-stage feature before its planned story introduction?
+The coordinator also exposes session/host entry points for `Initialize()`, `StatusUsed()`, `ScriptStarted()`, `FileRead()` and `GetTutorialGuide()`.
 
-The opening command, host-control hand-off, scripting API runtime enforcement and Tutorial/Freeplay modes are confirmed in the supporting narrative design documents.
+## 11. Narrative state and persistence
+
+The current save format is **version 9**.
+
+Narrative state contains:
+
+| Field | Meaning |
+|---|---|
+| `Mode` | `Tutorial` or `Freeplay` |
+| `UnlockedCapabilities` | Stable capability IDs explicitly unlocked in Tutorial mode |
+| `CompletedMilestones` | Stable IDs for one-time progression triggers |
+| `DeliveredMessages` | Stable IDs preventing one-time messages from repeating |
+| `DiscoveredDiscoveries` | Stable IDs for file-based narrative discoveries |
+
+Version 8 introduced narrative progression. Version 9 added persisted discovery IDs.
+
+Saves created before narrative gating are migrated to Freeplay with empty explicit narrative collections. A restored Tutorial save resumes from its recorded milestones and capabilities. A Freeplay save does not initialize tutorial progression.
+
+There is no separately persisted chapter number. Act progression is content organization and can be inferred from implemented milestones/discoveries when needed.
+
+### Idempotency
+
+One-time progression uses stable IDs.
+
+For normal tutorial milestones the coordinator:
+
+1. ignores tutorial triggers in Freeplay;
+2. checks whether the milestone is already complete;
+3. unlocks associated capabilities;
+4. records the milestone;
+5. records the message as delivered;
+6. publishes the message.
+
+For file discoveries, a successful player-facing `cat`:
+
+1. resolves the host/path against the content catalog;
+2. records the discovery once;
+3. in Tutorial mode, records its authored message as delivered and publishes it once;
+4. leaves the file available for later reads.
+
+Repeated events or reads therefore do not duplicate unlocks, discoveries or one-time messages. Observer failures are isolated so a presentation subscriber cannot cause a successful gameplay action to fail.
+
+Only delivered-message IDs are persisted; narrative message bodies are not currently stored as replayable history.
+
+## 12. File-based discoveries
+
+Discoveries are content entries in `NarrativeContentCatalog`, not a separate discovery subsystem.
+
+Each discovery has:
+
+- a stable ID;
+- a hostname;
+- a normalized virtual-file path;
+- an `Optional` or `Required` classification;
+- optional authored narrative text.
+
+The classification is narrative metadata only. It does not unlock or gate gameplay capabilities.
+
+The current catalog contains three optional discoveries:
+
+| ID | Host | Path | Purpose |
+|---|---|---|---|
+| `archive.project-profile` | `n00dles` | `/etc/system/profile.cfg` | Connects the current runtime to project NX-17 and identifies NB-0001 as the runtime. |
+| `archive.worker-pool` | `datavault` | `/var/archive/worker-pool.cfg` | Introduces the archived ORPHEUS distributed worker pool and its NX-17 association. |
+| `archive.dispatch-trace` | `neurocore` | `/var/log/runtime/dispatch-archive.log` | Shows ORPHEUS dispatching an NX-17 worker and recording a deferred NB-0001 compatibility check. |
+
+The initial world seeds these files using the normal virtual filesystem/world setup. Reading them is optional and does not unlock capabilities.
+
+Editor previews and internal file reads do not count as player discoveries.
+
+## 13. Capability enforcement
+
+Tutorial access is enforced, not merely presented as a sequence of messages.
+
+- Locked commands are not exposed through normal command resolution, help or completion.
+- A guessed locked command is treated like an unknown command.
+- Relevant scripting API operations use the same capability state so scripts cannot bypass tutorial restrictions.
+- Internal game operations remain usable by trusted game code; restrictions belong at player-facing boundaries.
+- Freeplay grants access without maintaining an explicit list of every known capability.
+
+## 14. Testing invariants
+
+The implementation should preserve these invariants:
+
+- A new Tutorial session initializes once and initially makes only the intended diagnostic capability available.
+- Successful progression events advance their corresponding milestones exactly once.
+- Failed actions and no-op repeats do not advance first-success milestones.
+- Repeated events and save/load do not duplicate unlocks or one-time messages.
+- Freeplay starts unrestricted and emits no tutorial progression messages.
+- Existing pre-narrative saves migrate to Freeplay.
+- Capability restrictions cannot be bypassed through the scripting API.
+- Session replacement disposes old coordinator subscriptions.
+- Successful player-facing `cat` records a matching discovery exactly once and leaves the file readable.
+- Discovery messages are published once in Tutorial mode and are suppressed in Freeplay.
+- Editor/internal file reads do not record discoveries.
+- The default content catalog has unique content and milestone IDs, and every implemented coordinator trigger resolves to authored content.
+- Runtime placeholder values are rendered without mutating authored catalog content.
+- Narrative output is host-neutral and does not own gameplay state.
+
+Tests belong at the owning layer: coordinator tests for progression, service tests for event semantics, command/API tests for enforcement, and persistence/session tests for save/load behavior.
+
+## 15. Current narrative content and future work
+
+Implemented narrative content currently covers the opening through the first cloud-server expansion:
+
+- practical initialization and capability discovery;
+- first network progression;
+- first successful external action;
+- first created file and script execution;
+- first autonomous process;
+- first cloud-server purchase;
+- three optional recovered records across three hosts.
+
+The current implementation deliberately stops before the later acts become gameplay content.
+
+Future narrative work should be incremental:
+
+1. Expand Act II only when there are corresponding gameplay systems or discoveries worth exploring.
+2. Add Act III content when there is enough human-world gameplay to support it.
+3. Add later-act progression only when there is enough playable content to make it meaningful.
+4. Extend the journal with story indexing only when there is actual persistent story content to index.
+5. Keep Project NullByte and SYSTEM's true history unresolved until the game has enough context to support a satisfying reveal.
+
+Do not add a generic quest engine, branching-dialogue framework, factions/reputation system, multiple-ending system or other major progression mechanics merely to deliver narrative fragments.
+
+## 16. Documentation maintenance
+
+This document should be updated when narrative behavior changes.
+
+In particular, keep the following synchronized with the implementation:
+
+- tutorial triggers and capability unlocks;
+- player-facing command guidance;
+- Freeplay behavior;
+- narrative save-version changes;
+- discovery registrations and their authored messages;
+- event subscriptions and one-time delivery rules;
+- current story content and future-act scope.
+
+The implementation and tests remain authoritative when this document and the code disagree.

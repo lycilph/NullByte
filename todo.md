@@ -1,35 +1,31 @@
 ﻿# In progress
 
-- New milestone
-  - Story/narrative, features are unlocked slowly
-  - Add this as a new milestone (between 12 and 13)
-  - Add message file, the next step in the narrative
+- Ordering of output
+  - Narrative output should come after normal output
 
-- Is the action subscriptions in NarrativeCoordinator safe when loading/saving/resetting?
+- Flesh out introduction
+  - Add an event on first botnet purchase
+  - Events after the first training, study, work and crime has completed...
+	- Should this event stop the activity after the first...
+  - A full narrative archive with search and filtering.
+  - Branching dialogue.
 
-- Gameplay
-  - Split up hack, grow, weaken, backdoor and all the file commands 
-	
-- Add a freeplay flag to the --new argument (in commandline parser) and the reset command
- 
 # Todo
 
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
-- Do the full solution format check
+- A server map (that shows the discovered servers and their links)
+  - Could be implemented as a program bought on the dark web? 
 
 # Future ideas
 
-- Make botnet and cloud servers unlockable
-  - Make a system to unlock features on a trigger
 - Do another cleanup round (see `AIPrompts.md`)
 - Change the editor integration to something that can be enabled/disabled while the game is running
 - Add options for Ram usage and compilation to the NanoEditor 
 - Align script method names and console commands
-- Later on extra servers would live in api.cloud.* etc.
 - Add debugdisplay to domain classes
 - print/tprint destinction (script output versus player terminal output)
 - Move base-cost of scripts (1.6 in ScriptRamAnalyzer) to the balance class
-- A tutorial
+- When adding the wpf part make it possible for the narrative to contain images
 - Script sandbox follow-ups (see `ARCHITECTURE.md`, Script sandbox and safety)
   - Move the script-facing API into its own assembly so the banned-namespace list for `NullByte.Core` is no longer needed
   - Memory and stack limits, or running scripts out of process, if the game is ever opened to untrusted scripts
