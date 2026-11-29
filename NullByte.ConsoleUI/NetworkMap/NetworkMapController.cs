@@ -13,25 +13,13 @@ public sealed class NetworkMapController(NetworkService networkService, IGameTer
 
     private FullScreenSession? activeSession;
 
-    public void Toggle()
-    {
-        if (activeSession is { Closed.IsCompleted: false })
-        {
-            activeSession.Dispose();
-            activeSession = null;
-            return;
-        }
-
-        Open();
-    }
-
     public FullScreenSession Open()
     {
         var snapshot = networkService.GetDiscoveredNetwork();
         var layout = NetworkMapLayout.Create(snapshot);
         var lines = NetworkMapRenderer.Render(layout);
         var currentNode = layout.Nodes.Single(node => node.IsCurrent);
-        const int renderMargin = 2;
+        const int renderMargin = NetworkMapConstants.Margin;
         var minX = Math.Min(0, layout.Nodes.Min(node => node.X) - renderMargin);
         var minY = Math.Min(0, layout.Nodes.Min(node => node.Y) - renderMargin);
         var focusX = currentNode.X - minX + currentNode.Width / 2;

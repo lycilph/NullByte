@@ -5,20 +5,16 @@ namespace NullByte.ConsoleUI.NetworkMap;
 
 public sealed record NetworkMapNode(
     ServerId Id, string Hostname, NetworkServerType Type, bool IsHome, bool IsCurrent,
-    int Layer, int X, int Y, int Width, int Track = 0);
+    int Layer, int X, int Y, int Width, int Track);
 
 /// <summary>Assigns BFS layers and tracks using barycentre crossing minimisation.</summary>
 public sealed record NetworkMapLayout(
     IReadOnlyList<NetworkMapNode> Nodes,
-    IReadOnlyList<DiscoveredNetworkConnection> Connections,
-    int Width,
-    int Height,
-    IReadOnlyList<DiscoveredNetworkConnection>? TreeConnections = null)
+    IReadOnlyList<DiscoveredNetworkConnection> Connections)
 {
     private const int HorizontalGap = 6;
     private const int VerticalGap = 3;
-    private const int BoxHeight = 3;
-    private const int MarginX = 2;
+    private const int MarginX = NetworkMapConstants.Margin;
     private const int MarginY = 1;
     private const int SweepCount = 4;
 
@@ -60,7 +56,6 @@ public sealed record NetworkMapLayout(
 
         var allLayers = new Dictionary<ServerId, int>();
         var allTracks = new Dictionary<ServerId, int>();
-        var treeEdges = new List<DiscoveredNetworkConnection>();
         var globalTrackOffset = 0;
         var componentSeeds = new[] { snapshot.HomeServerId }
             .Concat(servers.Keys.Where(id => id != snapshot.HomeServerId)
@@ -71,33 +66,32 @@ public sealed record NetworkMapLayout(
             if (allLayers.ContainsKey(seed))
                 continue;
 
-            var component = BuildComponent(seed, adjacency, out var parents, out var layers);
-            var orderedLayers = layers
+            var componentLayers = BuildComponent(seed, adjacency);
+            var orderedLayers = componentLayers
                 .GroupBy(pair => pair.Value)
                 .OrderBy(group => group.Key)
                 .ToDictionary(group => group.Key,
                     group => group.Select(pair => pair.Key)
                         .OrderBy(id => servers[id].Hostname, StringComparer.Ordinal).ToList());
 
-            SeparateLayerOneLeaves(orderedLayers, adjacency, layers, servers);
+            SeparateLayerOneLeaves(orderedLayers, adjacency, componentLayers, servers);
             MinimiseCrossings(orderedLayers, adjacency, servers);
-            var tracks = AssignTracks(orderedLayers, adjacency, layers);
+            var tracks = AssignTracks(orderedLayers, adjacency, componentLayers);
             var minTrack = tracks.Values.Min();
             var maxTrack = tracks.Values.Max();
 
-            foreach (var id in component)
+            foreach (var (id, layer) in componentLayers)
             {
-                allLayers[id] = layers[id];
+                allLayers[id] = layer;
                 allTracks[id] = tracks[id] - minTrack + globalTrackOffset;
             }
-
-            foreach (var pair in parents)
-                treeEdges.Add(new DiscoveredNetworkConnection(pair.Value, pair.Key));
 
             globalTrackOffset += maxTrack - minTrack + 1;
         }
 
-        var labels = servers.Values.ToDictionary(server => server.Id, server => Label(server, snapshot));
+        var labels = servers.Values.ToDictionary(server => server.Id, server =>
+            NetworkMapLabel.Format(server.Hostname, server.Type,
+                server.Id == snapshot.HomeServerId, server.Id == snapshot.CurrentServerId));
         var boxWidths = labels.ToDictionary(pair => pair.Key, pair => pair.Value.Length + 4);
         var maxLayer = allLayers.Values.Max();
         var columnWidths = new int[maxLayer + 1];
@@ -115,18 +109,16 @@ public sealed record NetworkMapLayout(
             var track = allTracks[server.Id];
             var boxWidth = boxWidths[server.Id];
             var x = MarginX + columnX[layer] + (columnWidths[layer] - boxWidth) / 2;
-            var y = MarginY + track * (BoxHeight + VerticalGap);
+            var y = MarginY + track * (NetworkMapConstants.BoxHeight + VerticalGap);
             nodes.Add(new NetworkMapNode(server.Id, server.Hostname, server.Type,
                 server.Id == snapshot.HomeServerId, server.Id == snapshot.CurrentServerId,
                 layer, x, y, boxWidth, track));
         }
 
-        var width = MarginX * 2 + columnWidths.Sum() + HorizontalGap * maxLayer;
-        var height = MarginY * 2 + globalTrackOffset * (BoxHeight + VerticalGap);
         return new NetworkMapLayout(
             nodes.OrderBy(node => node.Layer).ThenBy(node => node.Track)
                 .ThenBy(node => node.Hostname, StringComparer.Ordinal).ToArray(),
-            connections, width, height, treeEdges);
+            connections);
     }
 
     private static (ServerId First, ServerId Second) Canonical(ServerId first, ServerId second)
@@ -134,30 +126,24 @@ public sealed record NetworkMapLayout(
             ? (first, second)
             : (second, first);
 
-    private static List<ServerId> BuildComponent(
+    private static Dictionary<ServerId, int> BuildComponent(
         ServerId seed,
-        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
-        out Dictionary<ServerId, ServerId> parents,
-        out Dictionary<ServerId, int> layers)
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency)
     {
-        parents = [];
-        layers = new Dictionary<ServerId, int> { [seed] = 0 };
-        var component = new List<ServerId>();
+        var layers = new Dictionary<ServerId, int> { [seed] = 0 };
         var queue = new Queue<ServerId>();
         queue.Enqueue(seed);
         while (queue.TryDequeue(out var current))
         {
-            component.Add(current);
             foreach (var neighbor in adjacency[current])
             {
                 if (layers.ContainsKey(neighbor))
                     continue;
-                parents[neighbor] = current;
                 layers[neighbor] = layers[current] + 1;
                 queue.Enqueue(neighbor);
             }
         }
-        return component;
+        return layers;
     }
 
     private static void SeparateLayerOneLeaves(
@@ -281,16 +267,4 @@ public sealed record NetworkMapLayout(
         }
     }
 
-    internal static string Label(DiscoveredNetworkServer server, DiscoveredNetworkSnapshot snapshot)
-    {
-        var marker = server.Id == snapshot.CurrentServerId ? "@" :
-            server.Id == snapshot.HomeServerId ? "#" : " ";
-        var type = server.Type switch
-        {
-            NetworkServerType.Home => "H",
-            NetworkServerType.Cloud => "C",
-            _ => "S"
-        };
-        return $"{marker}[{type}] {server.Hostname}";
-    }
 }
