@@ -14,8 +14,8 @@ public sealed class NetworkMapCommandTests
 
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
-        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[>H] home"));
-        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] alpha"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("@[H] home"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[S] alpha"));
         Assert.DoesNotContain(harness.Terminal.Screen.Lines, line => line.Contains("hidden"));
     }
 
@@ -50,7 +50,7 @@ public sealed class NetworkMapCommandTests
 
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
-        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] alpha"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[S] alpha"));
         Assert.DoesNotContain(harness.Terminal.Screen.Lines, line => line.Contains("hidden"));
 
         harness.Session.Services.Network.Scan("alpha");
@@ -59,7 +59,7 @@ public sealed class NetworkMapCommandTests
         await harness.DispatchQueuedCommandsAsync();
 
         Assert.NotNull(harness.Terminal.Screen);
-        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[ S] hidden"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("[S] hidden"));
     }
 
     [Fact]
