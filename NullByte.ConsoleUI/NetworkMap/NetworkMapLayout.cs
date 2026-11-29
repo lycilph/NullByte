@@ -5,9 +5,9 @@ namespace NullByte.ConsoleUI.NetworkMap;
 
 public sealed record NetworkMapNode(
     ServerId Id, string Hostname, NetworkServerType Type, bool IsHome, bool IsCurrent,
-    int Layer, int X, int Y, int Width);
+    int Layer, int X, int Y, int Width, int Track = 0);
 
-/// <summary>A deterministic, home-centred tree layout with branches arranged around the root.</summary>
+/// <summary>Assigns BFS layers and tracks using barycentre crossing minimisation.</summary>
 public sealed record NetworkMapLayout(
     IReadOnlyList<NetworkMapNode> Nodes,
     IReadOnlyList<DiscoveredNetworkConnection> Connections,
@@ -15,37 +15,140 @@ public sealed record NetworkMapLayout(
     int Height,
     IReadOnlyList<DiscoveredNetworkConnection>? TreeConnections = null)
 {
-    private const int HorizontalGap = 7;
-    private const int VerticalGap = 4;
-    private const int Margin = 5;
+    private const int HorizontalGap = 6;
+    private const int VerticalGap = 3;
+    private const int BoxHeight = 3;
+    private const int MarginX = 2;
+    private const int MarginY = 1;
+    private const int SweepCount = 4;
 
     public static NetworkMapLayout Create(DiscoveredNetworkSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        var servers = snapshot.Servers.ToDictionary(server => server.Id);
+        var servers = snapshot.Servers
+            .GroupBy(server => server.Id)
+            .Select(group => group.First())
+            .ToDictionary(server => server.Id);
         if (!servers.ContainsKey(snapshot.HomeServerId))
             throw new ArgumentException("The discovered network must contain the home server.", nameof(snapshot));
 
-        var connections = snapshot.Connections
-            .Where(edge => servers.ContainsKey(edge.FirstServerId) && servers.ContainsKey(edge.SecondServerId))
-            .ToArray();
-        var neighbors = servers.Keys.ToDictionary(id => id, _ => new List<ServerId>());
-        foreach (var edge in connections)
+        var edges = new Dictionary<(ServerId First, ServerId Second), DiscoveredNetworkConnection>();
+        foreach (var connection in snapshot.Connections)
         {
-            neighbors[edge.FirstServerId].Add(edge.SecondServerId);
-            neighbors[edge.SecondServerId].Add(edge.FirstServerId);
+            if (connection.FirstServerId == connection.SecondServerId ||
+                !servers.ContainsKey(connection.FirstServerId) ||
+                !servers.ContainsKey(connection.SecondServerId))
+                continue;
+
+            var key = Canonical(connection.FirstServerId, connection.SecondServerId);
+            edges.TryAdd(key, new DiscoveredNetworkConnection(key.First, key.Second));
         }
 
-        foreach (var adjacent in neighbors.Values)
-            adjacent.Sort((a, b) => StringComparer.Ordinal.Compare(servers[a].Hostname, servers[b].Hostname));
+        var connections = edges.Values
+            .OrderBy(edge => servers[edge.FirstServerId].Hostname, StringComparer.Ordinal)
+            .ThenBy(edge => servers[edge.SecondServerId].Hostname, StringComparer.Ordinal)
+            .ToArray();
+        var adjacency = servers.Keys.ToDictionary(id => id, _ => new List<ServerId>());
+        foreach (var edge in connections)
+        {
+            adjacency[edge.FirstServerId].Add(edge.SecondServerId);
+            adjacency[edge.SecondServerId].Add(edge.FirstServerId);
+        }
 
-        var parents = new Dictionary<ServerId, ServerId>();
-        var layers = new Dictionary<ServerId, int> { [snapshot.HomeServerId] = 0 };
+        foreach (var neighbors in adjacency.Values)
+            neighbors.Sort((a, b) => StringComparer.Ordinal.Compare(servers[a].Hostname, servers[b].Hostname));
+
+        var allLayers = new Dictionary<ServerId, int>();
+        var allTracks = new Dictionary<ServerId, int>();
+        var treeEdges = new List<DiscoveredNetworkConnection>();
+        var globalTrackOffset = 0;
+        var componentSeeds = new[] { snapshot.HomeServerId }
+            .Concat(servers.Keys.Where(id => id != snapshot.HomeServerId)
+                .OrderBy(id => servers[id].Hostname, StringComparer.Ordinal));
+
+        foreach (var seed in componentSeeds)
+        {
+            if (allLayers.ContainsKey(seed))
+                continue;
+
+            var component = BuildComponent(seed, adjacency, out var parents, out var layers);
+            var orderedLayers = layers
+                .GroupBy(pair => pair.Value)
+                .OrderBy(group => group.Key)
+                .ToDictionary(group => group.Key,
+                    group => group.Select(pair => pair.Key)
+                        .OrderBy(id => servers[id].Hostname, StringComparer.Ordinal).ToList());
+
+            SeparateLayerOneLeaves(orderedLayers, adjacency, layers, servers);
+            MinimiseCrossings(orderedLayers, adjacency, servers);
+            var tracks = AssignTracks(orderedLayers, adjacency, layers);
+            var minTrack = tracks.Values.Min();
+            var maxTrack = tracks.Values.Max();
+
+            foreach (var id in component)
+            {
+                allLayers[id] = layers[id];
+                allTracks[id] = tracks[id] - minTrack + globalTrackOffset;
+            }
+
+            foreach (var pair in parents)
+                treeEdges.Add(new DiscoveredNetworkConnection(pair.Value, pair.Key));
+
+            globalTrackOffset += maxTrack - minTrack + 1;
+        }
+
+        var labels = servers.Values.ToDictionary(server => server.Id, server => Label(server, snapshot));
+        var boxWidths = labels.ToDictionary(pair => pair.Key, pair => pair.Value.Length + 4);
+        var maxLayer = allLayers.Values.Max();
+        var columnWidths = new int[maxLayer + 1];
+        foreach (var pair in allLayers)
+            columnWidths[pair.Value] = Math.Max(columnWidths[pair.Value], boxWidths[pair.Key]);
+
+        var columnX = new int[maxLayer + 1];
+        for (var layer = 1; layer <= maxLayer; layer++)
+            columnX[layer] = columnX[layer - 1] + columnWidths[layer - 1] + HorizontalGap;
+
+        var nodes = new List<NetworkMapNode>(servers.Count);
+        foreach (var server in servers.Values)
+        {
+            var layer = allLayers[server.Id];
+            var track = allTracks[server.Id];
+            var boxWidth = boxWidths[server.Id];
+            var x = MarginX + columnX[layer] + (columnWidths[layer] - boxWidth) / 2;
+            var y = MarginY + track * (BoxHeight + VerticalGap);
+            nodes.Add(new NetworkMapNode(server.Id, server.Hostname, server.Type,
+                server.Id == snapshot.HomeServerId, server.Id == snapshot.CurrentServerId,
+                layer, x, y, boxWidth, track));
+        }
+
+        var width = MarginX * 2 + columnWidths.Sum() + HorizontalGap * maxLayer;
+        var height = MarginY * 2 + globalTrackOffset * (BoxHeight + VerticalGap);
+        return new NetworkMapLayout(
+            nodes.OrderBy(node => node.Layer).ThenBy(node => node.Track)
+                .ThenBy(node => node.Hostname, StringComparer.Ordinal).ToArray(),
+            connections, width, height, treeEdges);
+    }
+
+    private static (ServerId First, ServerId Second) Canonical(ServerId first, ServerId second)
+        => StringComparer.Ordinal.Compare(first.ToString(), second.ToString()) <= 0
+            ? (first, second)
+            : (second, first);
+
+    private static List<ServerId> BuildComponent(
+        ServerId seed,
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
+        out Dictionary<ServerId, ServerId> parents,
+        out Dictionary<ServerId, int> layers)
+    {
+        parents = [];
+        layers = new Dictionary<ServerId, int> { [seed] = 0 };
+        var component = new List<ServerId>();
         var queue = new Queue<ServerId>();
-        queue.Enqueue(snapshot.HomeServerId);
+        queue.Enqueue(seed);
         while (queue.TryDequeue(out var current))
         {
-            foreach (var neighbor in neighbors[current])
+            component.Add(current);
+            foreach (var neighbor in adjacency[current])
             {
                 if (layers.ContainsKey(neighbor))
                     continue;
@@ -54,133 +157,140 @@ public sealed record NetworkMapLayout(
                 queue.Enqueue(neighbor);
             }
         }
+        return component;
+    }
 
-        var disconnected = snapshot.Servers
-            .Where(server => !layers.ContainsKey(server.Id))
-            .OrderBy(server => server.Hostname, StringComparer.Ordinal)
-            .ToArray();
-        var disconnectedLayer = layers.Values.Max() + 1;
-        foreach (var server in disconnected)
-            layers[server.Id] = disconnectedLayer;
+    private static void SeparateLayerOneLeaves(
+        IDictionary<int, List<ServerId>> layers,
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
+        IReadOnlyDictionary<ServerId, int> layerOf,
+        IReadOnlyDictionary<ServerId, DiscoveredNetworkServer> servers)
+    {
+        if (!layers.TryGetValue(1, out var firstLayer) || firstLayer.Count <= 2)
+            return;
 
-        // Disconnected nodes are shown as separate one-node branches.
-        var roots = neighbors[snapshot.HomeServerId]
-            .Select(id => (Id: id, IsDisconnected: false))
-            .Concat(disconnected.Select(server => (Id: server.Id, IsDisconnected: true)))
-            .OrderBy(item => servers[item.Id].Hostname, StringComparer.Ordinal)
-            .ToArray();
+        var leaves = firstLayer.Where(id => adjacency[id].Count == 1 &&
+                                             !adjacency[id].Any(neighbor => layerOf[neighbor] >= 2))
+            .OrderBy(id => servers[id].Hostname, StringComparer.Ordinal).ToList();
+        var leafSet = leaves.ToHashSet();
+        var spine = firstLayer.Where(id => !leafSet.Contains(id))
+            .OrderBy(id => servers[id].Hostname, StringComparer.Ordinal).ToList();
+        var even = leaves.Where((_, index) => index % 2 == 0);
+        var odd = leaves.Where((_, index) => index % 2 != 0);
+        layers[1] = even.Concat(spine).Concat(odd).ToList();
+    }
 
-        var children = servers.Keys.ToDictionary(id => id, _ => new List<ServerId>());
-        foreach (var pair in parents)
-            children[pair.Value].Add(pair.Key);
-
-        var leafY = new Dictionary<ServerId, double>();
-        var nextLeaf = 0;
-        foreach (var root in roots)
-            AssignLeaves(root.Id);
-
-        void AssignLeaves(ServerId id)
+    private static void MinimiseCrossings(
+        IDictionary<int, List<ServerId>> layers,
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
+        IReadOnlyDictionary<ServerId, DiscoveredNetworkServer> servers)
+    {
+        var maxLayer = layers.Keys.Max();
+        for (var sweep = 0; sweep < SweepCount; sweep++)
         {
-            if (children[id].Count == 0)
+            for (var layer = 1; layer <= maxLayer; layer++)
             {
-                leafY[id] = nextLeaf++ * VerticalGap;
+                if (layer == 1)
+                    continue; // Preserve the outer-leaf arrangement.
+                SortByBarycentre(layer, layer - 1, layers, adjacency, servers);
+            }
+
+            for (var layer = maxLayer - 1; layer >= 0; layer--)
+                SortByBarycentre(layer, layer + 1, layers, adjacency, servers);
+        }
+    }
+
+    private static void SortByBarycentre(
+        int layer,
+        int referenceLayer,
+        IDictionary<int, List<ServerId>> layers,
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
+        IReadOnlyDictionary<ServerId, DiscoveredNetworkServer> servers)
+    {
+        if (!layers.TryGetValue(layer, out var nodes) ||
+            !layers.TryGetValue(referenceLayer, out var reference))
+            return;
+
+        var referencePositions = reference.Select((id, index) => (id, index))
+            .ToDictionary(pair => pair.id, pair => pair.index);
+        var originalPositions = nodes.Select((id, index) => (id, index))
+            .ToDictionary(pair => pair.id, pair => pair.index);
+
+        var sorted = nodes.Select(id =>
+            {
+                var positions = adjacency[id].Where(referencePositions.ContainsKey)
+                    .Select(neighbor => referencePositions[neighbor]).ToArray();
+                var score = positions.Length == 0 ? originalPositions[id] : positions.Average();
+                return (Id: id, Score: score, Original: originalPositions[id]);
+            })
+            .OrderBy(item => item.Score)
+            .ThenBy(item => item.Original)
+            .ThenBy(item => servers[item.Id].Hostname, StringComparer.Ordinal)
+            .Select(item => item.Id)
+            .ToList();
+        layers[layer] = sorted;
+    }
+
+    private static Dictionary<ServerId, int> AssignTracks(
+        IReadOnlyDictionary<int, List<ServerId>> layers,
+        IReadOnlyDictionary<ServerId, List<ServerId>> adjacency,
+        IReadOnlyDictionary<ServerId, int> layerOf)
+    {
+        var widestLayer = layers.OrderByDescending(pair => pair.Value.Count)
+            .ThenBy(pair => pair.Key).First().Key;
+        var tracks = new Dictionary<ServerId, int>();
+        for (var index = 0; index < layers[widestLayer].Count; index++)
+            tracks[layers[widestLayer][index]] = index;
+
+        for (var layer = widestLayer + 1; layer <= layers.Keys.Max(); layer++)
+            AssignLayer(layer, layer - 1);
+        for (var layer = widestLayer - 1; layer >= 0; layer--)
+            AssignLayer(layer, layer + 1);
+
+        if (layers[0].Count == 1)
+        {
+            var root = layers[0][0];
+            var spineNeighbors = adjacency[root].Where(id => layerOf[id] == 1 &&
+                adjacency[id].Any(next => layerOf[next] >= 2) && tracks.ContainsKey(id)).ToArray();
+            var reference = spineNeighbors.Length > 0
+                ? spineNeighbors
+                : adjacency[root].Where(tracks.ContainsKey).ToArray();
+            if (reference.Length > 0)
+                tracks[root] = (int)Math.Floor(reference.Average(id => tracks[id]));
+        }
+
+        return tracks;
+
+        void AssignLayer(int layer, int referenceLayer)
+        {
+            if (!layers.TryGetValue(layer, out var nodes))
                 return;
-            }
-
-            foreach (var child in children[id])
-                AssignLeaves(child);
-            leafY[id] = children[id].Average(child => leafY[child]);
-        }
-
-        var rootY = leafY.Count == 0 ? 0 : (leafY.Values.Min() + leafY.Values.Max()) / 2.0;
-        var maxLayer = layers.Values.Max();
-        var leftWidths = new int[maxLayer + 1];
-        var rightWidths = new int[maxLayer + 1];
-        foreach (var server in snapshot.Servers)
-        {
-            var width = Label(server, snapshot).Length;
-            if (server.Id == snapshot.HomeServerId)
-                continue;
-            var branchIndex = roots.ToList().FindIndex(root => IsInBranch(server.Id, root.Id));
-            var isLeft = branchIndex % 2 == 0;
-            var target = isLeft ? leftWidths : rightWidths;
-            target[layers[server.Id]] = Math.Max(target[layers[server.Id]], width);
-        }
-
-        bool IsInBranch(ServerId id, ServerId branchRoot)
-        {
-            var cursor = id;
-            while (parents.TryGetValue(cursor, out var parent))
+            var usedTracks = new HashSet<int>();
+            foreach (var id in nodes)
             {
-                if (parent == branchRoot)
-                    return true;
-                cursor = parent;
+                var neighbors = adjacency[id].Where(neighbor =>
+                    layerOf[neighbor] == referenceLayer && tracks.ContainsKey(neighbor)).ToArray();
+                var target = neighbors.Length == 0
+                    ? nodes.IndexOf(id)
+                    : (int)Math.Round(neighbors.Average(neighbor => tracks[neighbor]));
+                var track = Math.Max(0, target);
+                while (!usedTracks.Add(track))
+                    track++;
+                tracks[id] = track;
             }
-            return id == branchRoot;
         }
-
-        var home = servers[snapshot.HomeServerId];
-        var homeWidth = Label(home, snapshot).Length;
-        var leftOffsets = new int[maxLayer + 1];
-        var rightOffsets = new int[maxLayer + 1];
-        for (var layer = 2; layer <= maxLayer; layer++)
-        {
-            leftOffsets[layer] = leftOffsets[layer - 1] + leftWidths[layer - 1] + HorizontalGap;
-            rightOffsets[layer] = rightOffsets[layer - 1] + rightWidths[layer - 1] + HorizontalGap;
-        }
-
-        var leftExtent = leftOffsets[maxLayer] + leftWidths[maxLayer];
-        var rightExtent = rightOffsets[maxLayer] + rightWidths[maxLayer];
-        var halfWidth = Math.Max(homeWidth / 2.0, Math.Max(leftExtent, rightExtent));
-        var homeCenter = Margin + (int)Math.Ceiling(halfWidth);
-        var graphWidth = (int)Math.Ceiling(halfWidth * 2) + Margin * 2;
-        var graphHeight = Math.Max(1, nextLeaf * VerticalGap - VerticalGap) + Margin * 2 + 1;
-        var homeY = Margin + (int)Math.Round(rootY - (leafY.Count == 0 ? 0 : leafY.Values.Min()));
-
-        var nodes = new List<NetworkMapNode>(snapshot.Servers.Count);
-        foreach (var server in snapshot.Servers)
-        {
-            var layer = layers[server.Id];
-            var width = Label(server, snapshot).Length;
-            int x;
-            if (server.Id == snapshot.HomeServerId)
-                x = homeCenter - width / 2;
-            else
-            {
-                var branchIndex = roots.ToList().FindIndex(root => IsInBranch(server.Id, root.Id));
-                var isLeft = branchIndex % 2 == 0;
-                x = isLeft
-                    ? homeCenter - (int)Math.Ceiling(homeWidth / 2.0) - HorizontalGap - leftOffsets[layer] - width
-                    : homeCenter + (int)Math.Ceiling(homeWidth / 2.0) + HorizontalGap + rightOffsets[layer];
-            }
-
-            var y = Margin + (int)Math.Round(leafY.GetValueOrDefault(server.Id, rootY));
-            nodes.Add(new NetworkMapNode(server.Id, server.Hostname, server.Type,
-                server.Id == snapshot.HomeServerId, server.Id == snapshot.CurrentServerId,
-                layer, x, y, width));
-        }
-
-        // Translate the entire graph so the home server sits at the canvas centre.
-        var homeNode = nodes.Single(node => node.IsHome);
-        var verticalOffset = graphHeight / 2 - homeNode.Y;
-        nodes = nodes.Select(node => node with { Y = node.Y + verticalOffset }).ToList();
-        var treeConnections = parents.Select(pair =>
-            new DiscoveredNetworkConnection(pair.Value, pair.Key)).ToArray();
-
-        return new NetworkMapLayout(
-            nodes.OrderBy(node => node.Hostname, StringComparer.Ordinal).ToArray(),
-            connections, graphWidth, graphHeight, treeConnections);
     }
 
     internal static string Label(DiscoveredNetworkServer server, DiscoveredNetworkSnapshot snapshot)
     {
-        var marker = server.Id == snapshot.CurrentServerId ? ">" : " ";
+        var marker = server.Id == snapshot.CurrentServerId ? "@" :
+            server.Id == snapshot.HomeServerId ? "#" : " ";
         var type = server.Type switch
         {
             NetworkServerType.Home => "H",
             NetworkServerType.Cloud => "C",
             _ => "S"
         };
-        return $"[{marker}{type}] {server.Hostname}";
+        return $"{marker}[{type}] {server.Hostname}";
     }
 }

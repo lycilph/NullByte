@@ -31,7 +31,7 @@ public sealed class NetworkMapController(NetworkService networkService, IGameTer
         var layout = NetworkMapLayout.Create(snapshot);
         var lines = NetworkMapRenderer.Render(layout);
         var home = layout.Nodes.Single(node => node.IsHome);
-        const int renderMargin = 4;
+        const int renderMargin = 2;
         var minX = layout.Nodes.Min(node => node.X) - renderMargin;
         var minY = layout.Nodes.Min(node => node.Y) - renderMargin;
         var focusX = home.X - minX + home.Width / 2;

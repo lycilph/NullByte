@@ -20,9 +20,9 @@ public sealed class NetworkMapRendererTests
         var lines = NetworkMapRenderer.Render(NetworkMapLayout.Create(snapshot));
         var rendered = string.Join(Environment.NewLine, lines);
 
-        Assert.Contains("[ H] home", rendered);
-        Assert.Contains("[>C] cloud-box", rendered);
-        Assert.Contains("[ S] target", rendered);
+        Assert.Contains("#[H] home", rendered);
+        Assert.Contains("@[C] cloud-box", rendered);
+        Assert.Contains(" [S] target", rendered);
         Assert.Contains(lines, line => line.Contains('-') || line.Contains('/') || line.Contains('\\'));
         Assert.DoesNotContain(lines, line => line.Contains('\0'));
     }
@@ -30,14 +30,14 @@ public sealed class NetworkMapRendererTests
     [Fact]
     public void Render_TrimsUnusedCanvasSpaceAroundTheGraph()
     {
-        var home = new NetworkMapNode(ServerId.New(), "home", NetworkServerType.Home, true, true, 0, 50, 40, 10);
-        var server = new NetworkMapNode(ServerId.New(), "server", NetworkServerType.Standard, false, false, 1, 70, 50, 12);
+        var home = new NetworkMapNode(ServerId.New(), "home", NetworkServerType.Home, true, true, 0, 2, 2, 13);
+        var server = new NetworkMapNode(ServerId.New(), "server", NetworkServerType.Standard, false, false, 1, 25, 8, 14);
         var layout = new NetworkMapLayout([home, server], [], Width: 100, Height: 80);
 
         var lines = NetworkMapRenderer.Render(layout);
 
-        Assert.Contains(lines, line => line.Contains("[>H] home", StringComparison.Ordinal));
-        Assert.Contains(lines, line => line.Contains("[ S] server", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("@[H] home", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains(" [S] server", StringComparison.Ordinal));
         Assert.True(lines.Count < 20, $"Expected a tightly bounded canvas, got {lines.Count} rows.");
         Assert.True(lines.Max(line => line.Length) < 40, "Expected unused leading canvas space to be trimmed.");
     }
@@ -57,7 +57,7 @@ public sealed class NetworkMapRendererTests
             home.Id, home.Id);
 
         var lines = NetworkMapRenderer.Render(NetworkMapLayout.Create(snapshot));
-        Assert.Contains(lines, line => line.Contains('|') || line.Contains('/') || line.Contains('\\'));
+        Assert.Contains(lines, line => line.Contains('|') || line.Contains('+'));
         Assert.DoesNotContain(lines, line => line.Contains('\0'));
     }
 

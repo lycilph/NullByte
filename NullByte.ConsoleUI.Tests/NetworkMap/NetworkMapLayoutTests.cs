@@ -7,7 +7,7 @@ namespace NullByte.ConsoleUI.Tests.NetworkMap;
 public sealed class NetworkMapLayoutTests
 {
     [Fact]
-    public void Create_PinsHomeAtTheCentreOfTheMap()
+    public void Create_PlacesHomeInTheFirstLayer()
     {
         var home = CreateServer("home", NetworkServerType.Home);
         var alpha = CreateServer("alpha");
@@ -18,8 +18,9 @@ public sealed class NetworkMapLayoutTests
         var layout = NetworkMapLayout.Create(snapshot);
         var homeNode = Assert.Single(layout.Nodes, node => node.IsHome);
 
-        Assert.Equal(layout.Width / 2.0, homeNode.X + homeNode.Width / 2.0, 1.0);
-        Assert.Equal(layout.Height / 2.0, homeNode.Y, 1.0);
+        Assert.Equal(0, homeNode.Layer);
+        Assert.Equal(0, homeNode.Track);
+        Assert.Equal(layout.Nodes.Min(node => node.Layer), homeNode.Layer);
     }
 
     [Fact]
@@ -38,11 +39,10 @@ public sealed class NetworkMapLayoutTests
         var layout = NetworkMapLayout.Create(snapshot);
         var nodes = layout.Nodes.ToDictionary(node => node.Id);
 
-        var connected = Distance(nodes[alpha.Id], nodes[beta.Id]);
-        var unrelated = Distance(nodes[alpha.Id], nodes[delta.Id]);
-
-        Assert.True(connected < unrelated,
-            $"Expected connected nodes to be closer: connected={connected}, unrelated={unrelated}.");
+        Assert.Equal(1, nodes[alpha.Id].Layer);
+        Assert.Equal(2, nodes[beta.Id].Layer);
+        Assert.Equal(0, nodes[delta.Id].Layer);
+        Assert.NotEqual(nodes[home.Id].Track, nodes[delta.Id].Track);
     }
 
     [Fact]
@@ -104,7 +104,9 @@ public sealed class NetworkMapLayoutTests
         var layout = NetworkMapLayout.Create(snapshot);
 
         Assert.Equal(1, Assert.Single(layout.Nodes, node => node.Id == reachable.Id).Layer);
-        Assert.Equal(2, Assert.Single(layout.Nodes, node => node.Id == isolated.Id).Layer);
+        var isolatedNode = Assert.Single(layout.Nodes, node => node.Id == isolated.Id);
+        Assert.Equal(0, isolatedNode.Layer);
+        Assert.NotEqual(Assert.Single(layout.Nodes, node => node.Id == home.Id).Track, isolatedNode.Track);
     }
 
     [Fact]
@@ -137,41 +139,53 @@ public sealed class NetworkMapLayoutTests
         Assert.Equal(4, layout.TreeConnections!.Count);
         Assert.Equal(layout.Nodes.Count - 1, layout.TreeConnections.Count);
         Assert.Contains(layout.TreeConnections, edge =>
-            edge.FirstServerId == home.Id && edge.SecondServerId == alpha.Id);
+            (edge.FirstServerId == home.Id && edge.SecondServerId == alpha.Id) ||
+            (edge.FirstServerId == alpha.Id && edge.SecondServerId == home.Id));
     }
 
     [Fact]
-    public void Create_KeepsEachBranchTogetherOnOneSideOfHome()
+    public void Create_UsesBarycentreSweepsToReduceLayerCrossings()
     {
         var home = CreateServer("home", NetworkServerType.Home);
         var alpha = CreateServer("alpha");
         var beta = CreateServer("beta");
-        var gamma = CreateServer("gamma");
-        var delta = CreateServer("delta");
+        var charlie = CreateServer("charlie");
+        var zulu = CreateServer("zulu");
         var snapshot = Snapshot(
-            [home, alpha, beta, gamma, delta],
-            [(home.Id, alpha.Id), (alpha.Id, beta.Id), (home.Id, gamma.Id),
-             (gamma.Id, delta.Id)],
+            [home, alpha, beta, charlie, zulu],
+            [(home.Id, alpha.Id), (home.Id, beta.Id),
+             (alpha.Id, zulu.Id), (beta.Id, charlie.Id)],
             home.Id);
 
-        var layout = NetworkMapLayout.Create(snapshot).Nodes.ToDictionary(node => node.Id);
-        var homeCenter = layout[home.Id].X + layout[home.Id].Width / 2.0;
+        var nodes = NetworkMapLayout.Create(snapshot).Nodes.ToDictionary(node => node.Id);
 
-        Assert.True((layout[alpha.Id].X + layout[alpha.Id].Width / 2.0 - homeCenter) *
-                    (layout[beta.Id].X + layout[beta.Id].Width / 2.0 - homeCenter) > 0);
-        Assert.True((layout[gamma.Id].X + layout[gamma.Id].Width / 2.0 - homeCenter) *
-                    (layout[delta.Id].X + layout[delta.Id].Width / 2.0 - homeCenter) > 0);
-        Assert.True((layout[alpha.Id].X + layout[alpha.Id].Width / 2.0 - homeCenter) *
-                    (layout[gamma.Id].X + layout[gamma.Id].Width / 2.0 - homeCenter) < 0);
+        Assert.True(nodes[alpha.Id].Track < nodes[beta.Id].Track);
+        Assert.True(nodes[zulu.Id].Track < nodes[charlie.Id].Track,
+            "The next layer should be reordered to align with its parent nodes.");
     }
 
-    private static double Distance(NetworkMapNode first, NetworkMapNode second)
+
+    [Fact]
+    public void Create_DeduplicatesBidirectionalLinksAndIgnoresSelfOrUnknownLinks()
     {
-        var firstX = first.X + first.Width / 2.0;
-        var secondX = second.X + second.Width / 2.0;
-        var dx = firstX - secondX;
-        var dy = first.Y - second.Y;
-        return Math.Sqrt(dx * dx + dy * dy);
+        var home = CreateServer("home", NetworkServerType.Home);
+        var alpha = CreateServer("alpha");
+        var unknown = ServerId.New();
+        var snapshot = new DiscoveredNetworkSnapshot(
+            [home, alpha],
+            [
+                new(home.Id, alpha.Id),
+                new(alpha.Id, home.Id),
+                new(home.Id, home.Id),
+                new(home.Id, unknown)
+            ],
+            home.Id,
+            home.Id);
+
+        var layout = NetworkMapLayout.Create(snapshot);
+
+        Assert.Single(layout.Connections);
+        Assert.Single(layout.TreeConnections!);
     }
 
     private static DiscoveredNetworkServer CreateServer(
