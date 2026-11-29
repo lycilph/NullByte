@@ -20,6 +20,27 @@ public sealed class NetworkMapCommandTests
     }
 
     [Fact]
+    public async Task NetworkCommand_CentresInitialViewportOnCurrentServer()
+    {
+        var harness = CreateHarnessWithDiscoveredNetwork();
+        Assert.True(harness.Session.Services.Network.Connect("alpha").Succeeded);
+
+        var snapshot = harness.Session.Services.Network.GetDiscoveredNetwork();
+        var layout = NullByte.ConsoleUI.NetworkMap.NetworkMapLayout.Create(snapshot);
+        var current = layout.Nodes.Single(node => node.IsCurrent);
+        var minX = Math.Min(0, layout.Nodes.Min(node => node.X) - 2);
+        var minY = Math.Min(0, layout.Nodes.Min(node => node.Y) - 2);
+        var expectedFocusX = current.X - minX + current.Width / 2;
+        var expectedFocusY = current.Y - minY + 1;
+
+        await harness.RunAsync("network");
+
+        Assert.NotNull(harness.Terminal.Screen);
+        Assert.Equal(expectedFocusX, harness.Terminal.Screen.FocusX);
+        Assert.Equal(expectedFocusY, harness.Terminal.Screen.FocusY);
+    }
+
+    [Fact]
     public async Task GlobalCtrlMHotkey_DispatchesNetworkCommandAndRefreshesTheMap()
     {
         var harness = CreateHarnessWithDiscoveredNetwork();
