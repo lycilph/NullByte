@@ -7,6 +7,9 @@
 - Sync docs with github wiki
   - Can it generate a TOC automatically?
 
+- General architecture
+  - Start using dependency injection?
+
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
 - Change network command to be accesed after buying a program on the dark web
 
