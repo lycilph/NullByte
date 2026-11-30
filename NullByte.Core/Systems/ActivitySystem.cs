@@ -62,7 +62,7 @@ public sealed class ActivitySystem : ISimulationSystem
             return;
         }
 
-        var rates = formulas.CalculateRates(activity);
+        var rates = formulas.CalculateRates(activity, gameState.Player.Skills);
         var seconds = delta.TotalSeconds;
         var player = gameState.Player;
 
