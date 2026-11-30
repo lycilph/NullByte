@@ -57,7 +57,6 @@ public sealed class CrimeComparisonAnalyzerTests
             result.Bitburner.ExpectedExperiencePerSecond, precision: 10);
     }
 
-
     [Fact]
     public void Shared_crimes_match_bitburner_success_and_experience_for_all_profiles()
     {
@@ -65,12 +64,14 @@ public sealed class CrimeComparisonAnalyzerTests
         var reportProfiles = new[]
         {
             EqualProfile(1), EqualProfile(10), EqualProfile(25), EqualProfile(50), EqualProfile(100), EqualProfile(200),
-            new CrimeSkillProfile("Dexterity focus", Enum.GetValues<SkillKind>().ToDictionary(skill => skill, skill => skill switch
-            {
-                SkillKind.Dexterity => 100,
-                SkillKind.Agility => 50,
-                _ => 10
-            }))
+            new CrimeSkillProfile(
+                "Dexterity focus",
+                Enum.GetValues<SkillKind>().ToDictionary(skill => skill, skill => skill switch
+                {
+                    SkillKind.Dexterity => 100,
+                    SkillKind.Agility => 50,
+                    _ => 10
+                }))
         };
 
         foreach (var crime in ActivityCatalogFactory.CreateDefault().Crimes)
