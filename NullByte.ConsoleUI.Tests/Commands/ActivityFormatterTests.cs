@@ -86,7 +86,7 @@ public sealed class ActivityFormatterTests : IDisposable
     [Fact]
     public void A_job_is_tagged_working_and_summarised_with_its_reputation()
     {
-        var career = new CareerPath("software", [new JobRank("Intern", 4, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double>())]);
+        var career = new CareerPath("software", [new JobRank("Intern", 4, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double>(), new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 })]);
         var job = new JobActivity(new Company("testcorp", [career]), career, 0, ActivityMode.Focused);
         job.RecordProgress(TimeSpan.FromSeconds(10), 40, new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 5 }, 10);
 
