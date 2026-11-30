@@ -1,8 +1,5 @@
 ﻿# In progress
 
-- Flesh out introduction
-  - A full narrative archive with search and filtering.
-  - Later acts for the SYSTEM channel (more topics and scenes, see NARRATIVE.md section 13)
 	
 # Todo
 
@@ -23,3 +20,6 @@
   - Move the script-facing API into its own assembly so the banned-namespace list for `NullByte.Core` is no longer needed
   - Memory and stack limits, or running scripts out of process, if the game is ever opened to untrusted scripts
   - Document the script restrictions (loops, banned APIs) in the in-game help and the tutorial
+- Flesh out introduction
+  - A full narrative archive with search and filtering.
+  - Later acts for the SYSTEM channel (more topics and scenes, see NARRATIVE.md section 13)
