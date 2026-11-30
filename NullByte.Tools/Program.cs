@@ -17,11 +17,19 @@ if (args.Length == 2 &&
     return;
 }
 
-if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreCase))
+if (args.Length == 2 &&
+    args[0].Equals("balance", StringComparison.OrdinalIgnoreCase) &&
+    args[1].Equals("hacking", StringComparison.OrdinalIgnoreCase))
 {
-    Console.WriteLine("Usage: nullbyte-tools balance report|simulate");
+    Console.WriteLine(HackingProgressionReport.Generate());
     return;
 }
 
-Console.Error.WriteLine("Usage: nullbyte-tools balance report|simulate");
+if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreCase))
+{
+    Console.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking");
+    return;
+}
+
+Console.Error.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking");
 Environment.ExitCode = 1;
