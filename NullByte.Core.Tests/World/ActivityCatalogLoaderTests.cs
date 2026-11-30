@@ -57,6 +57,7 @@ public sealed class ActivityCatalogLoaderTests
         { "negative money", d => d with { Crimes = [Crime() with { Money = -1 }] }, "money" },
         { "no success weights", d => d with { Crimes = [Crime() with { SuccessWeights = Amounts() }] }, "at least one skill" },
         { "no ranks", d => d with { Companies = [Company() with { Careers = [new CareerDefinition { Name = "software", Ranks = [] }] }] }, "at least one rank" },
+        { "no reputation weights", d => d with { Companies = [Company(Rank("intern", 1, 0, 1) with { ReputationWeights = Amounts(("hacking", 0)) })] }, "reputationWeights" },
         { "salary drops", d => d with { Companies = [Company(Rank("a", 5, 0, 1), Rank("b", 4, 0, 1))] }, "pays less" },
         { "reputation drops", d => d with { Companies = [Company(Rank("a", 1, 100, 1), Rank("b", 2, 50, 1))] }, "less reputation" },
         { "level drops", d => d with { Companies = [Company(Rank("a", 1, 0, 10), Rank("b", 2, 0, 5))] }, "lower hacking level" },
