@@ -16,7 +16,7 @@ public static class WorkComparisonReport
         output.AppendLine("=====================================");
         output.AppendLine("Rates are per second. Bitburner salary and XP are converted from its 200 ms work cycle.");
         output.AppendLine("The ladders are listed independently; ranks are not paired by ordinal position.");
-        output.AppendLine("Bitburner reputation uses its job-performance formula at required skills and maximum core skills.");
+        output.AppendLine("Both games calculate reputation from weighted job skills, normalized to skill level 975.");
         output.AppendLine("The Intelligence contribution is excluded because NullByte has no equivalent skill.");
         output.AppendLine("Bitburner salary assumes a company salary multiplier of 1 and no player multipliers.");
         output.AppendLine();
@@ -27,12 +27,12 @@ public static class WorkComparisonReport
             output.AppendLine(new string('-', career.Length));
             output.AppendLine("NULLBYTE");
             output.AppendLine(string.Format(
-                "{0,-20} {1,4} {2,-22} {3,9} {4,9} {5,10} {6,12} {7}",
-                "Company", "Rank", "Title", "Salary/s", "XP/s", "Rep/s", "Req. rep", "Required skills"));
+                "{0,-20} {1,4} {2,-22} {3,9} {4,9} {5,12} {6,12} {7,12} {8}",
+                "Company", "Rank", "Title", "Salary/s", "XP/s", "Rep @ req/s", "Rep @ max/s", "Req. rep", "Required skills"));
 
             foreach (var row in analyzer.GetNullByteRanks(career))
                 output.AppendLine(FormattableString.Invariant(
-                    $"{row.Company,-20} {row.RankNumber,4} {row.Title,-22} {row.SalaryPerSecond,9:0.##} {row.ExperiencePerSecond,9:0.##} {row.ReputationPerSecond,10:0.###} {row.RequiredReputation,12:0} {FormatLevels(row.RequiredLevels)}"));
+                    $"{row.Company,-20} {row.RankNumber,4} {row.Title,-22} {row.SalaryPerSecond,9:0.##} {row.ExperiencePerSecond,9:0.##} {row.ReputationAtRequirementsPerSecond,12:0.####} {row.ReputationAtMaximumCoreSkillsPerSecond,12:0.####} {row.RequiredReputation,12:0} {FormatLevels(row.RequiredLevels)}"));
 
             output.AppendLine();
             output.AppendLine("BITBURNER REFERENCE");
@@ -51,8 +51,8 @@ public static class WorkComparisonReport
         output.AppendLine("- Compare the full ladders, not matching row numbers: the games have different rank counts and titles.");
         output.AppendLine("- Salary is not a direct balance target; company multipliers and each game's economy scale differ.");
         output.AppendLine("- XP/s is the sum across all skills awarded by the job.");
-        output.AppendLine("- Bitburner reputation is skill-dependent; the maximum column assumes all core skills are at level 975.");
-        output.AppendLine("- NullByte reputation is fixed once a rank is reached.");
+        output.AppendLine("- Reputation is skill-dependent in both games; the maximum column assumes all core skills are at level 975.");
+        output.AppendLine("- The required-skills column uses the rank's listed requirements and level 1 for unlisted skills.");
         output.AppendLine("- Both games apply an 80% reward rate when company work is performed in the background.");
         return output.ToString();
     }
