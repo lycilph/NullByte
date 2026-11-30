@@ -27,6 +27,7 @@ public static class BalanceReport
         WriteCourseSummary(output, catalog, formulas);
         WriteCrimeSummary(output, catalog, formulas);
         WriteHackingEconomySummary(output, formulas);
+        WriteExecutionCapacitySummary(output);
         WriteCareerSummary(output, catalog, formulas);
         WriteBotnetInvestmentSummary(output, formulas);
         WriteCloudServerSummary(output, formulas);
@@ -159,6 +160,48 @@ public static class BalanceReport
         output.AppendLine("Assumptions: server starts at maximum money and minimum security with root access; player hacking level is 2x the server requirement and remains fixed; one sequential hack is followed by the minimum grow threads needed to restore the money stolen, then the minimum weaken threads needed to restore minimum security.");
         output.AppendLine("A failed hack consumes only hack duration and awards the configured fraction of hack XP; grow and weaken are performed only after a successful hack. Expected income divides expected money per attempt by expected attempt duration, including failure probability.");
         output.AppendLine("Uses production formulas and default balance values. Excludes concurrent operations, RAM/thread availability, XP-driven level changes during a cycle, external server recovery, and time spent obtaining root access.");
+        output.AppendLine();
+    }
+
+    private static void WriteExecutionCapacitySummary(StringBuilder output)
+    {
+        output.AppendLine("SCRIPT EXECUTION CAPACITY");
+        output.AppendLine("-------------------------");
+
+        var networkPath = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
+        var json = File.ReadAllText(networkPath);
+        var definition = JsonSerializer.Deserialize<NetworkDefinition>(
+            json,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidDataException("Initial network data could not be loaded.");
+        var network = new NetworkLoader().Load(definition);
+
+        // These representative scripts are compiled by the production compiler so the report
+        // automatically follows the API RAM attributes and the compiler's base-cost rules.
+        var ramProfiles = ScriptRamProfiles.CreateDefault();
+        var analyzer = new ExecutionCapacityAnalyzer(ramProfiles);
+
+        output.AppendLine($"RAM per thread: hack-only {ramProfiles.HackOnlyRamPerThread:0.##} GB; full cycle {ramProfiles.FullCycleRamPerThread:0.##} GB.");
+        output.AppendLine("Potential rooted network capacity by hacking level (no existing processes):");
+        output.AppendLine($"{"Level",7} {"Hosts",7} {"RAM",9} {"Hack T",9} {"Cycle T",9}");
+
+        foreach (var level in new[] { 1, 5, 10, 15, 20, 30, 40, 50, 65, 80, 100 })
+        {
+            var capacity = analyzer.Analyze(network.Servers, level);
+            output.AppendLine(
+                $"{level,7:N0} {capacity.HostCount,7:N0} {capacity.TotalAvailableRam,8:N0} GB {capacity.HackOnlyThreads,9:N0} {capacity.FullCycleThreads,9:N0}");
+        }
+
+        output.AppendLine("Additional capacity from rooted 8 GB cloud servers, independent of network progression:");
+        foreach (var count in new[] { 1, 5 })
+        {
+            var capacity = analyzer.Analyze([], hackingLevel: 1, cloudServerCount: count);
+            output.AppendLine(
+                $"  {count} cloud server(s): +{capacity.TotalAvailableRam:N0} GB, +{capacity.HackOnlyThreads:N0} hack-only threads, +{capacity.FullCycleThreads:N0} full-cycle threads");
+        }
+
+        output.AppendLine("Assumptions: a server is included when it is already rooted or the player's hacking level meets its root-access requirement; this assumes root access is obtained. Cloud servers are assumed to be 8 GB each, rooted and unused. Capacity is calculated per host, so unused RAM on one server cannot fill a partial thread on another.");
+        output.AppendLine("Hack-only RAM is measured from a script calling nb.Hack. Full-cycle RAM is measured from a script calling nb.Hack, nb.Grow and nb.Weaken sequentially. Both costs come from the production compiler and include its base cost. Thread totals are theoretical maxima if all available RAM is devoted to that script type; they do not model mixed workloads or concurrent target effects.");
         output.AppendLine();
     }
 
