@@ -12,11 +12,10 @@ public sealed class HackingProgressionSimulator
 {
     private readonly ServerOperationFormulas operations;
     private readonly SkillFormulas skills;
-    private readonly BalanceConfig balance;
 
     public HackingProgressionSimulator(BalanceConfig balance)
     {
-        this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
+        ArgumentNullException.ThrowIfNull(balance);
         skills = new SkillFormulas(balance);
         operations = new ServerOperationFormulas(balance, skills);
     }
@@ -62,6 +61,11 @@ public sealed class HackingProgressionSimulator
 
             var chance = operations.CalculateHackChance(player, hackServer);
             var amountOnSuccess = operations.CalculateHackAmount(player, hackServer);
+
+            if (scenario.Strategy == HackingProgressionStrategy.HackGrowWeaken &&
+                !CanCompleteFullCycle(hackServer, hackDuration, chance, amountOnSuccess))
+                break;
+
             player.AddMoney(chance * amountOnSuccess);
             targetMoney = Math.Max(0, targetMoney - chance * amountOnSuccess);
             targetSecurity += chance * operations.CalculateHackSecurityIncrease();
@@ -76,9 +80,6 @@ public sealed class HackingProgressionSimulator
             {
                 var growServer = CreateTarget(scenario.Target, targetMoney, targetSecurity);
                 var growDuration = operations.CalculateGrowDuration(player, growServer);
-                if (!CanComplete(growDuration))
-                    break;
-
                 targetMoney = Math.Min(
                     scenario.Target.MaximumMoney,
                     targetMoney + operations.CalculateGrowthAmount(growServer));
@@ -89,9 +90,6 @@ public sealed class HackingProgressionSimulator
 
                 var weakenServer = CreateTarget(scenario.Target, targetMoney, targetSecurity);
                 var weakenDuration = operations.CalculateWeakenDuration(player, weakenServer);
-                if (!CanComplete(weakenDuration))
-                    break;
-
                 targetSecurity = Math.Max(
                     scenario.Target.MinimumSecurity,
                     targetSecurity - operations.CalculateWeakenSecurityDecrease());
@@ -120,6 +118,29 @@ public sealed class HackingProgressionSimulator
 
         bool CanComplete(TimeSpan operationDuration)
             => operationDuration > TimeSpan.Zero && elapsed + operationDuration <= scenario.Duration;
+
+        bool CanCompleteFullCycle(
+            Server hackServer,
+            TimeSpan hackDuration,
+            double chance,
+            double amountOnSuccess)
+        {
+            var projectedMoney = Math.Max(0, targetMoney - chance * amountOnSuccess);
+            var projectedSecurity = targetSecurity + chance * operations.CalculateHackSecurityIncrease();
+            var projectedHackServer = CreateTarget(scenario.Target, projectedMoney, projectedSecurity);
+            var growDuration = operations.CalculateGrowDuration(player, projectedHackServer);
+            var grownMoney = Math.Min(
+                scenario.Target.MaximumMoney,
+                projectedMoney + operations.CalculateGrowthAmount(projectedHackServer));
+            var grownSecurity = projectedSecurity + operations.CalculateGrowSecurityIncrease();
+            var projectedGrowServer = CreateTarget(scenario.Target, grownMoney, grownSecurity);
+            var weakenDuration = operations.CalculateWeakenDuration(player, projectedGrowServer);
+            var remainingDuration = scenario.Duration - elapsed;
+
+            return growDuration > TimeSpan.Zero &&
+                weakenDuration > TimeSpan.Zero &&
+                hackDuration + growDuration + weakenDuration <= remainingDuration;
+        }
 
         void AddSnapshot()
         {
