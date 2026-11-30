@@ -25,9 +25,17 @@ if (args.Length == 2 &&
     return;
 }
 
+if (args.Length == 2 &&
+    args[0].Equals("balance", StringComparison.OrdinalIgnoreCase) &&
+    args[1].Equals("crimes", StringComparison.OrdinalIgnoreCase))
+{
+    Console.WriteLine(CrimeComparisonReport.Generate());
+    return;
+}
+
 if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreCase))
 {
-    Console.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking");
+    Console.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking|crimes");
     return;
 }
 
