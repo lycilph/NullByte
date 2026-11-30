@@ -94,7 +94,7 @@ public sealed class ActivityFormulas
 
         var weightedSkill = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key));
 
-        return Math.Clamp(weightedSkill / (crime.Difficulty * balance.CrimeSkillScale), 0.0, 1.0);
+        return Math.Clamp(weightedSkill / (crime.Difficulty * balance.CrimeSkillDivisor), 0.0, 1.0);
     }
 
     /// <summary>
