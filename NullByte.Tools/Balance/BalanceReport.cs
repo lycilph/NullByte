@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
@@ -25,6 +26,7 @@ public static class BalanceReport
         WriteSkillProgression(output, catalog, formulas);
         WriteCourseSummary(output, catalog, formulas);
         WriteCrimeSummary(output, catalog, formulas);
+        WriteHackingEconomySummary(output, formulas);
         WriteCareerSummary(output, catalog, formulas);
         WriteBotnetInvestmentSummary(output, formulas);
         WriteCloudServerSummary(output, formulas);
@@ -107,6 +109,59 @@ public static class BalanceReport
                 }
             }
         }
+        output.AppendLine();
+    }
+
+
+    private static void WriteHackingEconomySummary(StringBuilder output, FormulaSet formulas)
+    {
+        output.AppendLine("HACKING ECONOMY — INITIAL NETWORK");
+        output.AppendLine("---------------------------------");
+        output.AppendLine("One-thread expected gross money yield at twice each server's required hacking level:");
+        output.AppendLine($"{"Server",-18} {"Level",7} {"Chance",9} {"Hack",12} {"Duration",10} {"Expected/s",12}");
+
+        var networkPath = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
+        var json = File.ReadAllText(networkPath);
+        var definition = JsonSerializer.Deserialize<NetworkDefinition>(
+            json,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidDataException("Initial network data could not be loaded.");
+
+        // Compare servers in a normalized state: fully funded, at minimum security,
+        // and with root access already obtained. This isolates the hacking formulas
+        // from the time and effort needed to prepare a server.
+        var normalizedDefinition = definition with
+        {
+            Servers = definition.Servers.Select(server => server with
+            {
+                StartingMoney = server.MaximumMoney,
+                StartingSecurity = server.MinimumSecurity,
+                HasRootAccess = true
+            }).ToArray()
+        };
+        var network = new NetworkLoader().Load(normalizedDefinition);
+
+        foreach (var server in network.Servers
+                     .Where(server => !server.IsCloudServer && server.Hostname != "home")
+                     .OrderBy(server => server.RequiredHackingLevel))
+        {
+            var level = checked(server.RequiredHackingLevel * 2);
+            var experience = formulas.Skills.CalculateExperienceForLevel(SkillKind.Hacking, level);
+            var player = new Player(ServerId.New(), startingHackingExperience: experience);
+            var chance = formulas.ServerOperations.CalculateHackChance(player, server);
+            var amount = formulas.ServerOperations.CalculateHackAmount(player, server);
+            var duration = formulas.ServerOperations.CalculateHackDuration(player, server);
+            var expectedPerSecond = duration.TotalSeconds > 0
+                ? chance * amount / duration.TotalSeconds
+                : 0;
+
+            output.AppendLine(
+                $"{server.Hostname,-18} {level,7:N0} {chance,8:P1} ${amount,11:N0} {FormatDuration(duration.TotalSeconds),10} ${expectedPerSecond,10:0.##}/s");
+        }
+
+        output.AppendLine();
+        output.AppendLine("Assumptions: each server starts at maximum money and minimum security; root access is already available; player hacking level is 2x the server requirement; one thread; production formulas and default balance values.");
+        output.AppendLine("This is the expected value of a single hack divided by its duration, not sustainable long-run income. It excludes grow/weaken preparation, security drift, server depletion, and money regeneration.");
         output.AppendLine();
     }
 

@@ -39,6 +39,18 @@ public sealed class BalanceReportTests
     }
 
     [Fact]
+    public void Generate_ReportsInitialNetworkHackingYieldWithExplicitAssumptions()
+    {
+        var report = BalanceReport.Generate();
+        Assert.Contains("HACKING ECONOMY", report);
+        Assert.Contains("n00dles", report);
+        Assert.Contains("foodnstuff", report);
+        Assert.Contains("2x the server requirement", report);
+        Assert.Contains("not sustainable long-run income", report);
+        Assert.Contains("grow/weaken preparation", report);
+    }
+
+    [Fact]
     public void Generate_ReportsInvestmentPaybackAndCloudServerCosts()
     {
         var report = BalanceReport.Generate();
