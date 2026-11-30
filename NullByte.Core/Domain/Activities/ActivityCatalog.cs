@@ -1,4 +1,5 @@
-﻿using NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+using NullByte.Core.Domain.Activities;
 
 namespace NullByte.Core.Domain;
 
@@ -11,6 +12,7 @@ namespace NullByte.Core.Domain;
 /// Names are unique per kind and looked up ignoring case.
 /// The catalog trusts its input: validation is the loader's job.
 /// </remarks>
+[DebuggerDisplay("Facilities: {Facilities.Count}, Courses: {Courses.Count}, Companies: {Companies.Count}, Crimes: {Crimes.Count}")]
 public sealed class ActivityCatalog
 {
     private readonly Dictionary<string, TrainingFacility> facilitiesByName;

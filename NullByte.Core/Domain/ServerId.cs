@@ -1,8 +1,10 @@
+using System.Diagnostics;
 namespace NullByte.Core.Domain;
 
 /// <summary>
 /// Immutable identity for a server, independent of its player-facing hostname.
 /// </summary>
+[DebuggerDisplay("ID: {Value}")]
 public readonly record struct ServerId(Guid Value)
 {
     /// <summary>

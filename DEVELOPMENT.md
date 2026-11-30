@@ -19,6 +19,7 @@ dotnet run --project NullByte.ConsoleUI  # run the game
 - Tests use xUnit v3. NSubstitute is available in `NullByte.Core.Tests`, `NullByte.Scripting.Tests`, `NullByte.Editor.Tests` and `NullByte.Shell.Tests`. Editor tests start from `EditorTestSetup.CreateHarness`.
 - Test names follow `Subject_Condition_Result` (for example `Post_FromWorkerThread_ExecutesOnGameThread`); command tests are sentences (see Testing principles).
 - Test folders mirror the production project's folders. Shared helpers such as `GameThreadHarness` live in the test project's `Infrastructure/` folder.
+- Add concise `[DebuggerDisplay]` representations to domain types so debugger views expose useful state at a glance. Keep expressions cheap and side-effect-free; avoid enumerating collections or doing substantial work. `DebuggerDisplayTests` uses reflection to enforce coverage across `NullByte.Core.Domain` and `NullByte.Core.Domain.Activities`.
 - Production assemblies expose internals to their test project through `InternalsVisibleTo`.
 - Use `FakeGameClock` and other injected seams rather than real delays.
 

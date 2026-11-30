@@ -1,4 +1,6 @@
-﻿using NullByte.Core.Domain;
+﻿using DebuggerDisplayAttribute = System.Diagnostics.DebuggerDisplayAttribute;
+
+using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Formulas;
 
@@ -12,6 +14,7 @@ namespace NullByte.Core.Services;
 /// Like the other services this is intended to be used on the game thread. The
 /// activity itself advances in <see cref="Systems.ActivitySystem"/>.
 /// </remarks>
+[DebuggerDisplay("Current activity: {Current}")]
 public sealed class ActivityService
 {
     private readonly GameState gameState;

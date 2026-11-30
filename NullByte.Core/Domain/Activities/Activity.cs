@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// Something the player is busy doing: a course, a job or a crime. The player
@@ -16,6 +17,7 @@
 /// <see cref="Progress"/> are published safely for that.
 /// </para>
 /// </remarks>
+[DebuggerDisplay("{Description}, Mode: {Mode}, Elapsed: {Elapsed}")]
 public abstract class Activity
 {
     private int mode;

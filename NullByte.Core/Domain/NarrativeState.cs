@@ -1,8 +1,10 @@
+using System.Diagnostics;
 namespace NullByte.Core.Domain;
 
 /// <summary>
 /// Durable narrative progression state. Capability IDs and milestone IDs are stable content identifiers.
 /// </summary>
+[DebuggerDisplay("Mode: {Mode}, Milestones: {CompletedMilestones.Count}, Discoveries: {DiscoveredDiscoveries.Count}")]
 public sealed class NarrativeState
 {
     public NarrativeState(

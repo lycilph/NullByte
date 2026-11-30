@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// Working at a company, at one rank of one career path. The rank goes up by
@@ -8,6 +9,7 @@
 /// <see cref="RankIndex"/> is changed on the game thread only. The description
 /// does not mention the rank, so it stays the same through promotions.
 /// </remarks>
+[DebuggerDisplay("{Company.Name} / {Career.Name}, Rank: {Rank.Title}, Mode: {Mode}")]
 public sealed class JobActivity : Activity
 {
     private int rankIndex;

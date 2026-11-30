@@ -1,8 +1,11 @@
-﻿using NullByte.Core.Domain;
+﻿using System.Diagnostics;
+
+using NullByte.Core.Domain;
 
 namespace NullByte.Core.Services;
 
 /// <summary>The player's current directory on the current server, and resolving typed paths against it.</summary>
+[DebuggerDisplay("Current directory: {Current}")]
 public sealed class WorkingDirectory(GameState gameState)
 {
     /// <summary>The current directory ("" is the root).</summary>

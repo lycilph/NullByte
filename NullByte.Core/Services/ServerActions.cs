@@ -62,6 +62,7 @@ public sealed class ServerActions
         var player = gameState.Player;
         var duration = formulas.CalculateHackDuration(player, server);
         await scheduler.DelayAsync(duration, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var hackChance = formulas.CalculateHackChance(player, server);
         var succeeded = randomSource.NextDouble() < hackChance;
@@ -116,6 +117,7 @@ public sealed class ServerActions
         var duration = formulas.CalculateGrowDuration(player, server);
 
         await scheduler.DelayAsync(duration, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var requestedAmount = formulas.CalculateGrowthAmount(server, threads);
         var moneyGrown = server.AddMoney(requestedAmount);
@@ -153,6 +155,7 @@ public sealed class ServerActions
         var duration = formulas.CalculateWeakenDuration(player, server);
 
         await scheduler.DelayAsync(duration, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var requestedDecrease = formulas.CalculateWeakenSecurityDecrease(threads);
         var securityDecrease = server.DecreaseSecurity(requestedDecrease);
@@ -190,6 +193,7 @@ public sealed class ServerActions
 
         var duration = formulas.CalculateBackdoorDuration(player, server);
         await scheduler.DelayAsync(duration, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         server.InstallBackdoor();
 

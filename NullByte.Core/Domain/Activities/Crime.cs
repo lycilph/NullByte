@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain;
 
 /// <summary>
 /// A crime: it takes a fixed time, succeeds or fails by a roll, and pays on success.
@@ -9,6 +10,7 @@
 /// <param name="Difficulty">How hard it is; a higher value lowers the success chance.</param>
 /// <param name="Experience">Experience gained on success, per skill.</param>
 /// <param name="SuccessWeights">How much each skill counts towards the success chance.</param>
+[DebuggerDisplay("{Name}, Duration: {DurationSeconds}s, Difficulty: {Difficulty}")]
 public sealed record Crime(
     string Name,
     double DurationSeconds,

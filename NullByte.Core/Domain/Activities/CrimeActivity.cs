@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// Committing a crime: attempts of a fixed duration, each of which succeeds or
@@ -9,6 +10,7 @@
 /// it and rolls the dice. <see cref="CycleProgress"/> may be read from any thread
 /// (the terminal draws a progress bar from it).
 /// </remarks>
+[DebuggerDisplay("{Crime.Name}, Attempts: {Attempts}, Successes: {Successes}")]
 public sealed class CrimeActivity : Activity
 {
     private double cycleProgress;

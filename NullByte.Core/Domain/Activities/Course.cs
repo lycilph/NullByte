@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// Something a player can learn at any facility of the matching kind.
@@ -8,6 +9,7 @@
 /// <param name="Kind">The kind of facility that offers this course.</param>
 /// <param name="CostPerSecond">Money charged each second.</param>
 /// <param name="ExperiencePerSecond">Experience gained each second, per skill.</param>
+[DebuggerDisplay("{Name}, {Kind}, Cost/sec: {CostPerSecond:N2}")]
 public sealed record Course(
     string Name,
     FacilityKind Kind,
