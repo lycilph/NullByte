@@ -135,6 +135,7 @@ public sealed partial class ActivityCatalogLoader
         RequireNonNegative(definition.SalaryPerSecond, $"{context} salaryPerSecond");
         RequireNonNegative(definition.ReputationPerSecond, $"{context} reputationPerSecond");
         RequireNonNegative(definition.RequiredReputation, $"{context} requiredReputation");
+        RequireNonNegative(definition.ReputationSkillFloor, $"{context} reputationSkillFloor");
 
         var levels = new Dictionary<SkillKind, int>();
         foreach (var (skillName, level) in definition.RequiredLevels ?? new Dictionary<string, int>())
@@ -146,6 +147,10 @@ public sealed partial class ActivityCatalogLoader
         }
 
         var experience = ParseAmounts(definition.ExperiencePerSecond, $"{context} experiencePerSecond");
+        var reputationWeights = ParseAmounts(definition.ReputationWeights, $"{context} reputationWeights");
+
+        if (reputationWeights.Count == 0 || reputationWeights.Values.Sum() <= 0)
+            throw Invalid($"The {context} must weigh at least one skill in reputationWeights.");
 
         return new JobRank(
             definition.Title,
@@ -153,7 +158,11 @@ public sealed partial class ActivityCatalogLoader
             definition.ReputationPerSecond,
             definition.RequiredReputation,
             levels,
-            experience);
+            experience,
+            reputationWeights)
+        {
+            ReputationSkillFloor = definition.ReputationSkillFloor
+        };
     }
 
     // A career is a ladder: climbing must never get easier or pay less.

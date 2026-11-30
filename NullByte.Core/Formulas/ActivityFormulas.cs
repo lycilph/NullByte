@@ -22,7 +22,18 @@ public sealed class ActivityFormulas
         skillFormulas = new SkillFormulas(balance);
     }
 
-    /// <summary>Calculates the current rates of an activity.</summary>
+    /// <summary>Calculates the current rates of an activity using the player's current skills.</summary>
+    public ActivityRates CalculateRates(Activity activity, PlayerSkills skills)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        ArgumentNullException.ThrowIfNull(skills);
+
+        return activity is JobActivity job
+            ? CalculateJobRates(job.Rank, skills, job.Mode)
+            : CalculateRates(activity);
+    }
+
+    /// <summary>Calculates the current rates of an activity without player-dependent job rewards.</summary>
     public ActivityRates CalculateRates(Activity activity)
     {
         ArgumentNullException.ThrowIfNull(activity);
@@ -30,7 +41,7 @@ public sealed class ActivityFormulas
         return activity switch
         {
             ClassActivity classActivity => CalculateClassRates(classActivity.Course, classActivity.Facility, classActivity.Mode),
-            JobActivity jobActivity => CalculateJobRates(jobActivity.Rank, jobActivity.Mode),
+            JobActivity => throw new InvalidOperationException("Job rates require the player's current skills."),
             CrimeActivity => throw new NotSupportedException("A crime has no constant rates: it pays when an attempt ends."),
             _ => throw new NotSupportedException($"Unknown activity type {activity.GetType().Name}.")
         };
@@ -63,9 +74,10 @@ public sealed class ActivityFormulas
     }
 
     /// <summary>Calculates the rates of working at a rank. Salary, experience and reputation are all rewards.</summary>
-    public ActivityRates CalculateJobRates(JobRank rank, ActivityMode mode)
+    public ActivityRates CalculateJobRates(JobRank rank, PlayerSkills skills, ActivityMode mode)
     {
         ArgumentNullException.ThrowIfNull(rank);
+        ArgumentNullException.ThrowIfNull(skills);
 
         var reward = CalculateRewardFactor(mode);
 
@@ -73,30 +85,42 @@ public sealed class ActivityFormulas
             skill => skill.Key,
             skill => skill.Value * balance.JobExperienceMultiplier * reward);
 
+        if (rank.ReputationWeights.Count == 0 || rank.ReputationWeights.Values.Any(weight => !double.IsFinite(weight) || weight < 0)
+            || rank.ReputationWeights.Values.Sum() <= 0)
+            throw new InvalidOperationException($"The rank '{rank.Title}' has invalid reputation weights.");
+
+        var totalWeight = rank.ReputationWeights.Values.Sum();
+        var weightedSkillLevel = rank.ReputationWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key)) / totalWeight;
+        if (!double.IsFinite(balance.JobReputationSkillDivisor) || balance.JobReputationSkillDivisor <= 0)
+            throw new InvalidOperationException("Job reputation skill divisor must be finite and positive.");
+
+        var effectiveSkillLevel = Math.Max(weightedSkillLevel, rank.ReputationSkillFloor);
+        var reputationSkillFactor = effectiveSkillLevel / balance.JobReputationSkillDivisor;
+
         return new ActivityRates(
             rank.SalaryPerSecond * balance.JobSalaryMultiplier * reward,
             experience,
-            rank.ReputationPerSecond * balance.JobReputationMultiplier * reward);
+            rank.ReputationPerSecond * reputationSkillFactor * balance.JobReputationMultiplier * reward);
     }
 
     /// <summary>
-    /// Calculates the chance that an attempt at a crime succeeds: the average of the skill
-    /// levels the crime asks for (weighted by how much each counts), against how hard the
-    /// crime is. Whether the player is focused makes no difference.
+    /// Calculates crime success chance from the sum of each relevant skill level multiplied
+    /// by its crime-specific weight, divided by crime difficulty and the configured skill
+    /// divisor. Whether the player is focused makes no difference.
     /// </summary>
     public double CalculateCrimeSuccessChance(Crime crime, PlayerSkills skills)
     {
         ArgumentNullException.ThrowIfNull(crime);
         ArgumentNullException.ThrowIfNull(skills);
 
-        var totalWeight = crime.SuccessWeights.Values.Sum();
+        if (crime.SuccessWeights.Count == 0
+            || crime.SuccessWeights.Values.Any(weight => weight < 0)
+            || crime.SuccessWeights.Values.Sum() <= 0)
+            throw new InvalidOperationException($"The crime '{crime.Name}' has invalid success weights.");
 
-        if (totalWeight <= 0)
-            throw new InvalidOperationException($"The crime '{crime.Name}' has no success weights.");
+        var weightedSkill = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key));
 
-        var weightedLevel = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key)) / totalWeight;
-
-        return Math.Clamp(weightedLevel / (crime.Difficulty * balance.CrimeSkillScale), 0.0, 1.0);
+        return Math.Clamp(weightedSkill / (crime.Difficulty * balance.CrimeSkillDivisor), 0.0, 1.0);
     }
 
     /// <summary>

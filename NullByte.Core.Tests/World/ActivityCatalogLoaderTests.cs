@@ -42,6 +42,8 @@ public sealed class ActivityCatalogLoaderTests
         var rank = catalog.Companies.Single().Careers.Single().Ranks[1];
         Assert.Equal(4, rank.SalaryPerSecond);
         Assert.Equal(10, rank.RequiredLevels[SkillKind.Hacking]);
+        Assert.Equal(100, rank.ReputationWeights[SkillKind.Hacking]);
+        Assert.Equal(12, rank.ReputationSkillFloor);
         Assert.Equal(1.5, catalog.Courses.Single().ExperiencePerSecond[SkillKind.Hacking]);
     }
 
@@ -57,6 +59,8 @@ public sealed class ActivityCatalogLoaderTests
         { "negative money", d => d with { Crimes = [Crime() with { Money = -1 }] }, "money" },
         { "no success weights", d => d with { Crimes = [Crime() with { SuccessWeights = Amounts() }] }, "at least one skill" },
         { "no ranks", d => d with { Companies = [Company() with { Careers = [new CareerDefinition { Name = "software", Ranks = [] }] }] }, "at least one rank" },
+        { "no reputation weights", d => d with { Companies = [Company(Rank("intern", 1, 0, 1) with { ReputationWeights = Amounts(("hacking", 0)) })] }, "reputationWeights" },
+        { "negative reputation skill floor", d => d with { Companies = [Company(Rank("intern", 1, 0, 1) with { ReputationSkillFloor = -1 })] }, "reputationSkillFloor" },
         { "salary drops", d => d with { Companies = [Company(Rank("a", 5, 0, 1), Rank("b", 4, 0, 1))] }, "pays less" },
         { "reputation drops", d => d with { Companies = [Company(Rank("a", 1, 100, 1), Rank("b", 2, 50, 1))] }, "less reputation" },
         { "level drops", d => d with { Companies = [Company(Rank("a", 1, 0, 10), Rank("b", 2, 0, 5))] }, "lower hacking level" },
@@ -126,7 +130,9 @@ public sealed class ActivityCatalogLoaderTests
         ReputationPerSecond = 0.1,
         RequiredReputation = reputation,
         RequiredLevels = new Dictionary<string, int> { ["hacking"] = hackingLevel },
-        ExperiencePerSecond = Amounts(("hacking", 0.2))
+        ExperiencePerSecond = Amounts(("hacking", 0.2)),
+        ReputationWeights = Amounts(("hacking", 100)),
+        ReputationSkillFloor = 12
     };
 
     private static CompanyDefinition Company(params JobRankDefinition[] ranks) => new()

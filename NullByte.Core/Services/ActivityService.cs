@@ -67,7 +67,7 @@ public sealed class ActivityService
     /// Not available for crimes, which pay when an attempt ends: see <see cref="GetCrimeChance"/>
     /// and <see cref="GetCrimeRewards"/>.
     /// </summary>
-    public ActivityRates GetRates(Activity activity) => formulas.CalculateRates(activity);
+    public ActivityRates GetRates(Activity activity) => formulas.CalculateRates(activity, gameState.Player.Skills);
 
     /// <summary>Gets the share of its rewards an activity gives in a mode.</summary>
     public double GetRewardFactor(ActivityMode mode) => formulas.CalculateRewardFactor(mode);

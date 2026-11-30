@@ -1,29 +1,29 @@
 {
-  "_comment": "All numbers are placeholders to be tuned in milestone 13. Names are lowercase slugs (typed as commands); rates are per second.",
+  "_comment": "Names are lowercase slugs (typed as commands); rates are per second. reputationPerSecond is the rate at the reference skill level; reputationWeights define the normalized skill contributions.",
   "facilities": [
     {
       "name": "rothman-university",
       "kind": "university",
-      "experienceMultiplier": 1.0,
-      "costMultiplier": 1.0
+      "experienceMultiplier": 1,
+      "costMultiplier": 1
     },
     {
       "name": "summit-university",
       "kind": "university",
-      "experienceMultiplier": 2.0,
-      "costMultiplier": 3.0
+      "experienceMultiplier": 2,
+      "costMultiplier": 3
     },
     {
       "name": "iron-gym",
       "kind": "gym",
-      "experienceMultiplier": 1.0,
-      "costMultiplier": 1.0
+      "experienceMultiplier": 1,
+      "costMultiplier": 1
     },
     {
       "name": "powerhouse-gym",
       "kind": "gym",
-      "experienceMultiplier": 2.0,
-      "costMultiplier": 4.0
+      "experienceMultiplier": 2,
+      "costMultiplier": 4
     }
   ],
   "courses": [
@@ -31,49 +31,65 @@
       "name": "computer-science",
       "kind": "university",
       "costPerSecond": 0,
-      "experiencePerSecond": { "hacking": 0.5 }
+      "experiencePerSecond": {
+        "hacking": 0.5
+      }
     },
     {
       "name": "algorithms",
       "kind": "university",
       "costPerSecond": 40,
-      "experiencePerSecond": { "hacking": 2.0 }
+      "experiencePerSecond": {
+        "hacking": 2
+      }
     },
     {
       "name": "management",
       "kind": "university",
       "costPerSecond": 40,
-      "experiencePerSecond": { "charisma": 1.0 }
+      "experiencePerSecond": {
+        "charisma": 1
+      }
     },
     {
       "name": "leadership",
       "kind": "university",
       "costPerSecond": 80,
-      "experiencePerSecond": { "charisma": 2.0 }
+      "experiencePerSecond": {
+        "charisma": 2
+      }
     },
     {
       "name": "strength",
       "kind": "gym",
       "costPerSecond": 30,
-      "experiencePerSecond": { "strength": 1.0 }
+      "experiencePerSecond": {
+        "strength": 1
+      }
     },
     {
       "name": "defense",
       "kind": "gym",
       "costPerSecond": 30,
-      "experiencePerSecond": { "defense": 1.0 }
+      "experiencePerSecond": {
+        "defense": 1
+      }
     },
     {
       "name": "dexterity",
       "kind": "gym",
       "costPerSecond": 30,
-      "experiencePerSecond": { "dexterity": 1.0 }
+      "experiencePerSecond": {
+        "dexterity": 1
+      }
     },
     {
       "name": "agility",
       "kind": "gym",
       "costPerSecond": 30,
-      "experiencePerSecond": { "agility": 1.0 }
+      "experiencePerSecond": {
+        "agility": 1
+      }
     }
   ],
   "companies": [
@@ -85,29 +101,39 @@
           "ranks": [
             {
               "title": "Software Intern",
-              "salaryPerSecond": 4.0,
+              "salaryPerSecond": 4,
               "reputationPerSecond": 0.1,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
                 "hacking": 0.2,
                 "charisma": 0.05
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Junior Developer",
-              "salaryPerSecond": 10.0,
+              "salaryPerSecond": 10,
               "reputationPerSecond": 0.2,
               "requiredReputation": 100,
-              "requiredLevels": { "hacking": 25 },
+              "requiredLevels": {
+                "hacking": 25
+              },
               "experiencePerSecond": {
                 "hacking": 0.4,
                 "charisma": 0.1
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Software Developer",
-              "salaryPerSecond": 25.0,
+              "salaryPerSecond": 25,
               "reputationPerSecond": 0.4,
               "requiredReputation": 500,
               "requiredLevels": {
@@ -117,11 +143,15 @@
               "experiencePerSecond": {
                 "hacking": 0.8,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Senior Developer",
-              "salaryPerSecond": 60.0,
+              "salaryPerSecond": 60,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -131,11 +161,15 @@
               "experiencePerSecond": {
                 "hacking": 1.5,
                 "charisma": 0.375
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Lead Developer",
-              "salaryPerSecond": 140.0,
+              "salaryPerSecond": 140,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -143,8 +177,12 @@
                 "charisma": 50
               },
               "experiencePerSecond": {
-                "hacking": 3.0,
+                "hacking": 3,
                 "charisma": 0.75
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             }
           ]
@@ -154,8 +192,9 @@
           "ranks": [
             {
               "title": "Security Trainee",
-              "salaryPerSecond": 3.0,
+              "salaryPerSecond": 3,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -164,12 +203,21 @@
                 "dexterity": 0.1,
                 "agility": 0.1,
                 "charisma": 0.05
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Guard",
-              "salaryPerSecond": 8.0,
+              "salaryPerSecond": 8,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 10,
@@ -183,12 +231,21 @@
                 "dexterity": 0.2,
                 "agility": 0.2,
                 "charisma": 0.1
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Analyst",
-              "salaryPerSecond": 20.0,
+              "salaryPerSecond": 20,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 30,
@@ -203,11 +260,19 @@
                 "dexterity": 0.4,
                 "agility": 0.4,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Engineer",
-              "salaryPerSecond": 48.0,
+              "salaryPerSecond": 48,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -223,11 +288,19 @@
                 "dexterity": 0.8,
                 "agility": 0.8,
                 "charisma": 0.4
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Head of Security",
-              "salaryPerSecond": 110.0,
+              "salaryPerSecond": 110,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -243,6 +316,14 @@
                 "dexterity": 1.5,
                 "agility": 1.5,
                 "charisma": 0.75
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             }
           ]
@@ -257,29 +338,39 @@
           "ranks": [
             {
               "title": "Software Intern",
-              "salaryPerSecond": 8.0,
+              "salaryPerSecond": 8,
               "reputationPerSecond": 0.1,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
                 "hacking": 0.4,
                 "charisma": 0.1
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Junior Developer",
-              "salaryPerSecond": 20.0,
+              "salaryPerSecond": 20,
               "reputationPerSecond": 0.2,
               "requiredReputation": 100,
-              "requiredLevels": { "hacking": 50 },
+              "requiredLevels": {
+                "hacking": 50
+              },
               "experiencePerSecond": {
                 "hacking": 0.8,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Software Developer",
-              "salaryPerSecond": 50.0,
+              "salaryPerSecond": 50,
               "reputationPerSecond": 0.4,
               "requiredReputation": 500,
               "requiredLevels": {
@@ -289,11 +380,15 @@
               "experiencePerSecond": {
                 "hacking": 1.6,
                 "charisma": 0.4
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Senior Developer",
-              "salaryPerSecond": 120.0,
+              "salaryPerSecond": 120,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -301,13 +396,17 @@
                 "charisma": 50
               },
               "experiencePerSecond": {
-                "hacking": 3.0,
+                "hacking": 3,
                 "charisma": 0.75
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Lead Developer",
-              "salaryPerSecond": 280.0,
+              "salaryPerSecond": 280,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -315,8 +414,12 @@
                 "charisma": 100
               },
               "experiencePerSecond": {
-                "hacking": 6.0,
+                "hacking": 6,
                 "charisma": 1.5
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             }
           ]
@@ -326,8 +429,9 @@
           "ranks": [
             {
               "title": "Security Trainee",
-              "salaryPerSecond": 6.0,
+              "salaryPerSecond": 6,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -336,12 +440,21 @@
                 "dexterity": 0.2,
                 "agility": 0.2,
                 "charisma": 0.1
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Guard",
-              "salaryPerSecond": 16.0,
+              "salaryPerSecond": 16,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 20,
@@ -355,12 +468,21 @@
                 "dexterity": 0.4,
                 "agility": 0.4,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Analyst",
-              "salaryPerSecond": 40.0,
+              "salaryPerSecond": 40,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 60,
@@ -375,11 +497,19 @@
                 "dexterity": 0.8,
                 "agility": 0.8,
                 "charisma": 0.4
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Engineer",
-              "salaryPerSecond": 96.0,
+              "salaryPerSecond": 96,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -395,11 +525,19 @@
                 "dexterity": 1.6,
                 "agility": 1.6,
                 "charisma": 0.8
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Head of Security",
-              "salaryPerSecond": 220.0,
+              "salaryPerSecond": 220,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -410,11 +548,19 @@
                 "charisma": 100
               },
               "experiencePerSecond": {
-                "strength": 3.0,
-                "defense": 3.0,
-                "dexterity": 3.0,
-                "agility": 3.0,
+                "strength": 3,
+                "defense": 3,
+                "dexterity": 3,
+                "agility": 3,
                 "charisma": 1.5
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             }
           ]
@@ -429,29 +575,39 @@
           "ranks": [
             {
               "title": "Software Intern",
-              "salaryPerSecond": 16.0,
+              "salaryPerSecond": 16,
               "reputationPerSecond": 0.1,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
                 "hacking": 0.8,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Junior Developer",
-              "salaryPerSecond": 40.0,
+              "salaryPerSecond": 40,
               "reputationPerSecond": 0.2,
               "requiredReputation": 100,
-              "requiredLevels": { "hacking": 100 },
+              "requiredLevels": {
+                "hacking": 100
+              },
               "experiencePerSecond": {
                 "hacking": 1.6,
                 "charisma": 0.4
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Software Developer",
-              "salaryPerSecond": 100.0,
+              "salaryPerSecond": 100,
               "reputationPerSecond": 0.4,
               "requiredReputation": 500,
               "requiredLevels": {
@@ -461,11 +617,15 @@
               "experiencePerSecond": {
                 "hacking": 3.2,
                 "charisma": 0.8
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Senior Developer",
-              "salaryPerSecond": 240.0,
+              "salaryPerSecond": 240,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -473,13 +633,17 @@
                 "charisma": 100
               },
               "experiencePerSecond": {
-                "hacking": 6.0,
+                "hacking": 6,
                 "charisma": 1.5
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             },
             {
               "title": "Lead Developer",
-              "salaryPerSecond": 560.0,
+              "salaryPerSecond": 560,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -487,8 +651,12 @@
                 "charisma": 200
               },
               "experiencePerSecond": {
-                "hacking": 12.0,
-                "charisma": 3.0
+                "hacking": 12,
+                "charisma": 3
+              },
+              "reputationWeights": {
+                "hacking": 85,
+                "charisma": 15
               }
             }
           ]
@@ -498,8 +666,9 @@
           "ranks": [
             {
               "title": "Security Trainee",
-              "salaryPerSecond": 12.0,
+              "salaryPerSecond": 12,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -508,12 +677,21 @@
                 "dexterity": 0.4,
                 "agility": 0.4,
                 "charisma": 0.2
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Guard",
-              "salaryPerSecond": 32.0,
+              "salaryPerSecond": 32,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 40,
@@ -527,12 +705,21 @@
                 "dexterity": 0.8,
                 "agility": 0.8,
                 "charisma": 0.4
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Analyst",
-              "salaryPerSecond": 80.0,
+              "salaryPerSecond": 80,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 120,
@@ -547,11 +734,19 @@
                 "dexterity": 1.6,
                 "agility": 1.6,
                 "charisma": 0.8
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Security Engineer",
-              "salaryPerSecond": 192.0,
+              "salaryPerSecond": 192,
               "reputationPerSecond": 0.8,
               "requiredReputation": 2000,
               "requiredLevels": {
@@ -567,11 +762,19 @@
                 "dexterity": 3.2,
                 "agility": 3.2,
                 "charisma": 1.6
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             },
             {
               "title": "Head of Security",
-              "salaryPerSecond": 440.0,
+              "salaryPerSecond": 440,
               "reputationPerSecond": 1.5,
               "requiredReputation": 8000,
               "requiredLevels": {
@@ -582,11 +785,19 @@
                 "charisma": 200
               },
               "experiencePerSecond": {
-                "strength": 6.0,
-                "defense": 6.0,
-                "dexterity": 6.0,
-                "agility": 6.0,
-                "charisma": 3.0
+                "strength": 6,
+                "defense": 6,
+                "dexterity": 6,
+                "agility": 6,
+                "charisma": 3
+              },
+              "reputationWeights": {
+                "hacking": 5,
+                "strength": 20,
+                "defense": 20,
+                "dexterity": 20,
+                "agility": 20,
+                "charisma": 15
               }
             }
           ]
@@ -631,7 +842,7 @@
       "name": "deal-drugs",
       "durationSeconds": 10,
       "money": 2400,
-      "difficulty": 0.4,
+      "difficulty": 1,
       "experience": {
         "dexterity": 5,
         "agility": 5,
@@ -647,7 +858,7 @@
       "name": "rob-store",
       "durationSeconds": 60,
       "money": 8000,
-      "difficulty": 0.5,
+      "difficulty": 0.2,
       "experience": {
         "hacking": 30,
         "dexterity": 45,
@@ -663,14 +874,14 @@
       "name": "larceny",
       "durationSeconds": 90,
       "money": 16000,
-      "difficulty": 0.7,
+      "difficulty": 0.3333333333333333,
       "experience": {
         "hacking": 45,
         "dexterity": 60,
         "agility": 60
       },
       "successWeights": {
-        "hacking": 1,
+        "hacking": 0.5,
         "dexterity": 1,
         "agility": 1
       }
@@ -679,9 +890,8 @@
       "name": "grand-theft-auto",
       "durationSeconds": 80,
       "money": 32000,
-      "difficulty": 1.0,
+      "difficulty": 8,
       "experience": {
-        "hacking": 20,
         "strength": 20,
         "defense": 20,
         "dexterity": 20,

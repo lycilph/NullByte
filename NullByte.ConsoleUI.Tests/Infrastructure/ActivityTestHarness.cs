@@ -15,7 +15,8 @@ namespace NullByte.ConsoleUI.Tests.Infrastructure;
 /// </summary>
 internal sealed class ActivityTestHarness
 {
-    private readonly BalanceConfig balance = new();
+    // Synthetic crimes use round-number odds; production crime odds are covered by Core formula tests.
+    private readonly BalanceConfig balance = new() { CrimeSkillDivisor = 100.0, JobReputationSkillDivisor = 1.0 };
     private readonly ActivitySystem system;
     private readonly CommandDispatcher dispatcher;
 

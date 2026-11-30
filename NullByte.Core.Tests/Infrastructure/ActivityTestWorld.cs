@@ -2,7 +2,6 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Formulas;
-using NullByte.Core.Randomness;
 using NullByte.Core.Services;
 using NullByte.Core.Systems;
 using NullByte.Core.World;
@@ -16,7 +15,8 @@ internal sealed class ActivityTestWorld
 {
     public ActivityTestWorld(BalanceConfig? balance = null)
     {
-        Balance = balance ?? new BalanceConfig();
+        // Keep the synthetic crime scenarios' round-number odds; production defaults are covered by formula tests.
+        Balance = balance ?? new BalanceConfig { CrimeSkillDivisor = 100.0, JobReputationSkillDivisor = 1.0 };
         State = InitialGameStateFactory.Create();          // the player starts with $1000
         State.Narrative.Mode = NarrativeProgressionMode.Freeplay;
         Formulas = new ActivityFormulas(Balance);
@@ -30,12 +30,9 @@ internal sealed class ActivityTestWorld
     public ActivityFormulas Formulas { get; }
     public ActivityService Service { get; }
     public ActivitySystem System { get; }
-
-    /// <summary>Decides every crime roll. By default every attempt with a chance above zero succeeds.</summary>
     public ScriptedRandom Random { get; }
     public Player Player => State.Player;
 
-    /// <summary>Gives the player enough hacking experience to be at least this hacking level.</summary>
     public void GiveHackingLevel(int level)
     {
         var needed = new SkillFormulas(Balance).CalculateExperienceForLevel(SkillKind.Hacking, level);
@@ -44,9 +41,7 @@ internal sealed class ActivityTestWorld
     }
 
     /// <summary>
-    /// Two universities (a plain and a fancy one), one gym, and three courses:
-    /// "algorithms" costs $10/s for 2 hacking xp/s, "free-course" is free, "strength" costs $5/s.
-    /// There are also two companies to work for and four crimes (see below).
+    /// Two universities, one gym, three courses, two companies and four synthetic crimes.
     /// </summary>
     public static ActivityCatalog Catalog { get; } = new(
         facilities:
@@ -63,8 +58,6 @@ internal sealed class ActivityTestWorld
         ],
         companies:
         [
-            // testcorp: software has three ranks (Intern, Developer needs reputation 10 and hacking level 3,
-            // Lead needs reputation 100 and hacking level 10); security has one. hardcorp's only rank needs hacking level 5.
             new Company("testcorp",
             [
                 new CareerPath("software",
@@ -75,7 +68,7 @@ internal sealed class ActivityTestWorld
                 ]),
                 new CareerPath("security",
                 [
-                    new JobRank("Trainee", 3, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double> { [SkillKind.Strength] = 0.5 })
+                    new JobRank("Trainee", 3, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double> { [SkillKind.Strength] = 0.5 }, new Dictionary<SkillKind, double> { [SkillKind.Strength] = 100 })
                 ])
             ]),
             new Company("hardcorp",
@@ -88,8 +81,6 @@ internal sealed class ActivityTestWorld
         ],
         crimes:
         [
-            // chance = weighted average skill level / (difficulty * 100), so at level 1:
-            // sure-thing is certain, coin-flip is 50%, long-shot is 1%. mixed counts strength three times as much as agility.
             new Crime("sure-thing", 2, 100, 0.01, Amounts((SkillKind.Strength, 4), (SkillKind.Agility, 2)), Amounts((SkillKind.Strength, 1))),
             new Crime("coin-flip", 4, 500, 0.02, Amounts((SkillKind.Dexterity, 8)), Amounts((SkillKind.Dexterity, 1))),
             new Crime("long-shot", 10, 1000, 1.0, Amounts((SkillKind.Charisma, 10)), Amounts((SkillKind.Charisma, 1))),
@@ -99,7 +90,8 @@ internal sealed class ActivityTestWorld
     private static JobRank Rank(string title, double salary, double reputation, double requiredReputation, int hackingLevel, double hackingXp)
         => new(title, salary, reputation, requiredReputation,
             hackingLevel > 0 ? new Dictionary<SkillKind, int> { [SkillKind.Hacking] = hackingLevel } : new Dictionary<SkillKind, int>(),
-            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = hackingXp });
+            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = hackingXp },
+            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 });
 
     private static IReadOnlyDictionary<SkillKind, double> Amounts(params (SkillKind Skill, double Amount)[] amounts)
         => amounts.ToDictionary(a => a.Skill, a => a.Amount);

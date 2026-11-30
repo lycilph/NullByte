@@ -210,6 +210,30 @@ public sealed class ActivitySystemTests
     }
 
     [Fact]
+    public void Reputation_increases_as_the_skills_relevant_to_the_job_improve()
+    {
+        var progressingWorld = new ActivityTestWorld(new NullByte.Core.Configuration.BalanceConfig
+        {
+            CrimeSkillDivisor = 100.0,
+            JobReputationSkillDivisor = 975.0
+        });
+        progressingWorld.Service.StartWork("testcorp", "software");
+
+        progressingWorld.System.Update(TimeSpan.FromSeconds(40));
+        var firstInterval = progressingWorld.State.Employment.GetReputation("testcorp");
+        var levelAfterFirstInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
+            SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
+
+        progressingWorld.System.Update(TimeSpan.FromSeconds(40));
+        var secondInterval = progressingWorld.State.Employment.GetReputation("testcorp") - firstInterval;
+        var levelAfterSecondInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
+            SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
+
+        Assert.True(levelAfterSecondInterval > levelAfterFirstInterval);
+        Assert.True(secondInterval > firstInterval);
+    }
+
+    [Fact]
     public void A_background_job_gives_eighty_percent_of_every_reward()
     {
         var money = world.Player.Money;
@@ -253,7 +277,7 @@ public sealed class ActivitySystemTests
         JobPromotion? promotion = null;
         world.Service.JobPromoted += p => promotion = p;
 
-        world.System.Update(TenSeconds);                       // reputation 10: enough for Developer
+        world.System.Update(TenSeconds);                       // reputation 30 at hacking level 3: enough for Developer
 
         Assert.Equal(1, job.RankIndex);
         Assert.Equal("Developer", job.Rank.Title);
@@ -283,10 +307,15 @@ public sealed class ActivitySystemTests
     [Fact]
     public void Skill_alone_does_not_promote()
     {
-        world.GiveHackingLevel(10);
-        var job = (JobActivity)world.Service.StartWork("testcorp", "software").Activity!;
+        var lowReputationWorld = new ActivityTestWorld(new NullByte.Core.Configuration.BalanceConfig
+        {
+            CrimeSkillDivisor = 100.0,
+            JobReputationSkillDivisor = 1_000_000.0
+        });
+        lowReputationWorld.GiveHackingLevel(10);
+        var job = (JobActivity)lowReputationWorld.Service.StartWork("testcorp", "software").Activity!;
 
-        world.System.Update(TimeSpan.FromSeconds(5));          // reputation 5, needs 10
+        lowReputationWorld.System.Update(TimeSpan.FromSeconds(5)); // high hacking, but insufficient company reputation
 
         Assert.Equal(0, job.RankIndex);
     }
@@ -322,7 +351,7 @@ public sealed class ActivitySystemTests
         var again = world.Service.StartWork("testcorp");
 
         Assert.Equal("Back at work as Developer.", again.Notice);
-        Assert.Equal(10, world.State.Employment.GetReputation("testcorp"), precision: 6);
+        Assert.Equal(30, world.State.Employment.GetReputation("testcorp"), precision: 6);
     }
 
     [Fact]

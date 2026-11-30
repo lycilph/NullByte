@@ -49,6 +49,8 @@ public sealed record JobRankDefinition
     public double RequiredReputation { get; init; }
     public IReadOnlyDictionary<string, int>? RequiredLevels { get; init; }
     public required IReadOnlyDictionary<string, double> ExperiencePerSecond { get; init; }
+    public required IReadOnlyDictionary<string, double> ReputationWeights { get; init; }
+    public double ReputationSkillFloor { get; init; }
 }
 
 public sealed record CrimeDefinition

@@ -124,7 +124,7 @@ public sealed class WorkCommandTests : ActivityCommandsTestBase
     {
         GiveHackingLevel(10);
         await Run("work testcorp software -b");
-        Advance(TimeSpan.FromSeconds(200));          // 160 reputation in the background
+        Advance(TimeSpan.FromSeconds(200));          // 1,600 reputation at hacking level 10 in the background
 
         Terminal.WriteLine("-----");
         await Run("activity");

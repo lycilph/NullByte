@@ -15,7 +15,8 @@ public sealed class ActivityFormulasTests
     private static JobRank Intern(double salary = 4, double reputation = 1, double requiredReputation = 0, int hackingLevel = 0)
         => new("Intern", salary, reputation, requiredReputation,
         hackingLevel > 0 ? new Dictionary<SkillKind, int> { [SkillKind.Hacking] = hackingLevel } : new Dictionary<SkillKind, int>(),
-        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 0.5 });
+        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 0.5 },
+        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 });
 
     private static PlayerSkills SkillsAtHackingLevel(int level)
     {
@@ -43,8 +44,8 @@ public sealed class ActivityFormulasTests
     {
         var formulas = new ActivityFormulas(new BalanceConfig());
 
-        Assert.Equal(0.5, formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);   // level 1 / (0.02 * 100)
-        Assert.Equal(1.0, formulas.CalculateCrimeSuccessChance(CoinFlip, SkillsAt(SkillKind.Dexterity, 2)), precision: 9);
+        Assert.Equal(1.0 / (0.02 * 975), formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);
+        Assert.Equal(2.0 / (0.02 * 975), formulas.CalculateCrimeSuccessChance(CoinFlip, SkillsAt(SkillKind.Dexterity, 2)), precision: 9);
     }
 
     [Fact]
@@ -61,8 +62,8 @@ public sealed class ActivityFormulasTests
         var formulas = new ActivityFormulas(new BalanceConfig());
         var skills = SkillsAt(SkillKind.Strength, 3);                  // strength 3, agility 1
 
-        // (3 * 3 + 1 * 1) / 4 = 2.5, against 0.05 * 100 = 5
-        Assert.Equal(0.5, formulas.CalculateCrimeSuccessChance(Mixed, skills), precision: 9);
+        // (3 * 3 + 1 * 1) / (0.05 * 975)
+        Assert.Equal(10.0 / (0.05 * 975), formulas.CalculateCrimeSuccessChance(Mixed, skills), precision: 9);
     }
 
     [Fact]
@@ -76,9 +77,9 @@ public sealed class ActivityFormulasTests
     }
 
     [Fact]
-    public void The_skill_scale_is_used()
+    public void The_skill_divisor_is_used()
     {
-        var formulas = new ActivityFormulas(new BalanceConfig { CrimeSkillScale = 200 });
+        var formulas = new ActivityFormulas(new BalanceConfig { CrimeSkillDivisor = 200 });
 
         Assert.Equal(0.25, formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);
     }
@@ -139,7 +140,7 @@ public sealed class ActivityFormulasTests
     [Fact]
     public void A_focused_job_pays_a_salary_and_gives_experience_and_reputation()
     {
-        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(Intern(), ActivityMode.Focused);
+        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(Intern(), SkillsAt(SkillKind.Hacking, 975), ActivityMode.Focused);
 
         Assert.Equal(4, rates.MoneyPerSecond);
         Assert.Equal(0.5, rates.ExperiencePerSecond[SkillKind.Hacking]);
@@ -149,7 +150,7 @@ public sealed class ActivityFormulasTests
     [Fact]
     public void A_background_job_reduces_every_reward()
     {
-        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(Intern(), ActivityMode.Background);
+        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(Intern(), SkillsAt(SkillKind.Hacking, 975), ActivityMode.Background);
 
         Assert.Equal(3.2, rates.MoneyPerSecond, precision: 9);
         Assert.Equal(0.4, rates.ExperiencePerSecond[SkillKind.Hacking], precision: 9);
@@ -161,11 +162,72 @@ public sealed class ActivityFormulasTests
     {
         var balance = new BalanceConfig { JobSalaryMultiplier = 2, JobExperienceMultiplier = 3, JobReputationMultiplier = 4 };
 
-        var rates = new ActivityFormulas(balance).CalculateJobRates(Intern(), ActivityMode.Focused);
+        var rates = new ActivityFormulas(balance).CalculateJobRates(Intern(), SkillsAt(SkillKind.Hacking, 975), ActivityMode.Focused);
 
         Assert.Equal(8, rates.MoneyPerSecond);
         Assert.Equal(1.5, rates.ExperiencePerSecond[SkillKind.Hacking]);
         Assert.Equal(4, rates.ReputationPerSecond);
+    }
+
+    [Fact]
+    public void Job_reputation_scales_with_the_weighted_skill_level()
+    {
+        var formulas = new ActivityFormulas(new BalanceConfig());
+        var low = formulas.CalculateJobRates(Intern(), SkillsAt(SkillKind.Hacking, 100), ActivityMode.Focused);
+        var high = formulas.CalculateJobRates(Intern(), SkillsAt(SkillKind.Hacking, 500), ActivityMode.Focused);
+
+        Assert.Equal(100.0 / 975.0, low.ReputationPerSecond, precision: 9);
+        Assert.Equal(500.0 / 975.0, high.ReputationPerSecond, precision: 9);
+        Assert.Equal(4, high.MoneyPerSecond);
+        Assert.Equal(0.5, high.ExperiencePerSecond[SkillKind.Hacking]);
+    }
+
+    [Fact]
+    public void Job_reputation_uses_the_rank_skill_floor_when_weighted_skills_are_lower()
+    {
+        var rank = Intern() with { ReputationSkillFloor = 25 };
+        var formulas = new ActivityFormulas(new BalanceConfig());
+
+        var belowFloor = formulas.CalculateJobRates(rank, SkillsAt(SkillKind.Hacking, 1), ActivityMode.Focused);
+        var aboveFloor = formulas.CalculateJobRates(rank, SkillsAt(SkillKind.Hacking, 100), ActivityMode.Focused);
+
+        Assert.Equal(25.0 / 975.0, belowFloor.ReputationPerSecond, precision: 9);
+        Assert.Equal(100.0 / 975.0, aboveFloor.ReputationPerSecond, precision: 9);
+    }
+
+    [Fact]
+    public void Reputation_weights_combine_multiple_skills_by_their_relative_contribution()
+    {
+        var rank = Intern() with
+        {
+            ReputationWeights = new Dictionary<SkillKind, double>
+            {
+                [SkillKind.Hacking] = 80,
+                [SkillKind.Charisma] = 20
+            }
+        };
+        var skills = SkillsAt(SkillKind.Hacking, 100);
+        skills.AddExperience(SkillKind.Charisma,
+            new SkillFormulas(new BalanceConfig()).CalculateExperienceForLevel(SkillKind.Charisma, 500));
+
+        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(rank, skills, ActivityMode.Focused);
+
+        Assert.Equal(180.0 / 975.0, rates.ReputationPerSecond, precision: 9);
+    }
+
+    [Fact]
+    public void Skills_not_in_the_reputation_weights_do_not_affect_job_reputation()
+    {
+        var formulas = new ActivityFormulas(new BalanceConfig());
+        var rank = Intern();
+        var hackingOnly = SkillsAt(SkillKind.Hacking, 100);
+        var withExtraCharisma = SkillsAt(SkillKind.Hacking, 100);
+        withExtraCharisma.AddExperience(SkillKind.Charisma,
+            new SkillFormulas(new BalanceConfig()).CalculateExperienceForLevel(SkillKind.Charisma, 900));
+
+        Assert.Equal(
+            formulas.CalculateJobRates(rank, hackingOnly, ActivityMode.Focused).ReputationPerSecond,
+            formulas.CalculateJobRates(rank, withExtraCharisma, ActivityMode.Focused).ReputationPerSecond);
     }
 
     [Fact]
@@ -176,11 +238,11 @@ public sealed class ActivityFormulasTests
         var job = new JobActivity(company, career, rankIndex: 0, ActivityMode.Focused);
         var formulas = new ActivityFormulas(new BalanceConfig());
 
-        Assert.Equal(4, formulas.CalculateRates(job).MoneyPerSecond);
+        Assert.Equal(4, formulas.CalculateRates(job, SkillsAt(SkillKind.Hacking, 975)).MoneyPerSecond);
 
         job.RankIndex = 1;
 
-        Assert.Equal(10, formulas.CalculateRates(job).MoneyPerSecond);
+        Assert.Equal(10, formulas.CalculateRates(job, SkillsAt(SkillKind.Hacking, 975)).MoneyPerSecond);
     }
 
     [Fact]
