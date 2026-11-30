@@ -30,7 +30,7 @@ public sealed class ActivityFormulas
         return activity switch
         {
             ClassActivity classActivity => CalculateClassRates(classActivity.Course, classActivity.Facility, classActivity.Mode),
-            JobActivity jobActivity => CalculateJobRates(jobActivity.Rank, jobActivity.Mode),
+            JobActivity jobActivity => throw new InvalidOperationException("Job rates require the player's current skills."),
             CrimeActivity => throw new NotSupportedException("A crime has no constant rates: it pays when an attempt ends."),
             _ => throw new NotSupportedException($"Unknown activity type {activity.GetType().Name}.")
         };
@@ -63,9 +63,10 @@ public sealed class ActivityFormulas
     }
 
     /// <summary>Calculates the rates of working at a rank. Salary, experience and reputation are all rewards.</summary>
-    public ActivityRates CalculateJobRates(JobRank rank, ActivityMode mode)
+    public ActivityRates CalculateJobRates(JobRank rank, PlayerSkills skills, ActivityMode mode)
     {
         ArgumentNullException.ThrowIfNull(rank);
+        ArgumentNullException.ThrowIfNull(skills);
 
         var reward = CalculateRewardFactor(mode);
 
@@ -73,10 +74,18 @@ public sealed class ActivityFormulas
             skill => skill.Key,
             skill => skill.Value * balance.JobExperienceMultiplier * reward);
 
+        if (rank.ReputationWeights.Count == 0 || rank.ReputationWeights.Values.Any(weight => weight < 0)
+            || rank.ReputationWeights.Values.Sum() <= 0)
+            throw new InvalidOperationException($"The rank '{rank.Title}' has invalid reputation weights.");
+
+        var totalWeight = rank.ReputationWeights.Values.Sum();
+        var weightedSkillLevel = rank.ReputationWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key)) / totalWeight;
+        var reputationSkillFactor = weightedSkillLevel / 975.0;
+
         return new ActivityRates(
             rank.SalaryPerSecond * balance.JobSalaryMultiplier * reward,
             experience,
-            rank.ReputationPerSecond * balance.JobReputationMultiplier * reward);
+            rank.ReputationPerSecond * reputationSkillFactor * balance.JobReputationMultiplier * reward);
     }
 
     /// <summary>
