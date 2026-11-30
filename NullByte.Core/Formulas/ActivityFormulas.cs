@@ -89,14 +89,12 @@ public sealed class ActivityFormulas
         ArgumentNullException.ThrowIfNull(crime);
         ArgumentNullException.ThrowIfNull(skills);
 
-        var totalWeight = crime.SuccessWeights.Values.Sum();
+        if (crime.SuccessWeights.Count == 0 || crime.SuccessWeights.Values.Any(weight => weight < 0))
+            throw new InvalidOperationException($"The crime '{crime.Name}' has invalid success weights.");
 
-        if (totalWeight <= 0)
-            throw new InvalidOperationException($"The crime '{crime.Name}' has no success weights.");
+        var weightedSkill = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key));
 
-        var weightedLevel = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key)) / totalWeight;
-
-        return Math.Clamp(weightedLevel / (crime.Difficulty * balance.CrimeSkillScale), 0.0, 1.0);
+        return Math.Clamp(weightedSkill / (crime.Difficulty * balance.CrimeSkillScale), 0.0, 1.0);
     }
 
     /// <summary>
