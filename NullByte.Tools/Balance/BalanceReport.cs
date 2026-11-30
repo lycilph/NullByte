@@ -48,7 +48,7 @@ public static class BalanceReport
         {
             var experience = formulas.Skills.CalculateExperienceForLevel(SkillKind.Hacking, level);
             var delta = experience - previous;
-            output.AppendLine(FormattableString.Invariant($"{level,8} {experience,14:N0} {FormatDuration(delta / algorithms),14} {FormatDuration(delta / algorithmsBackground),16} {FormatDuration(delta / computerScience),16}"));
+            output.AppendLine(FormattableString.Invariant($"{level,8:N0} {experience,14:N0} {FormatDuration(delta / algorithms),14} {FormatDuration(delta / algorithmsBackground),16} {FormatDuration(delta / computerScience),16}"));
             previous = experience;
         }
         output.AppendLine();
