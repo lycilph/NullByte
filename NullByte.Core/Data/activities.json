@@ -194,6 +194,7 @@
               "title": "Security Trainee",
               "salaryPerSecond": 3,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -216,6 +217,7 @@
               "title": "Security Guard",
               "salaryPerSecond": 8,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 10,
@@ -243,6 +245,7 @@
               "title": "Security Analyst",
               "salaryPerSecond": 20,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 30,
@@ -428,6 +431,7 @@
               "title": "Security Trainee",
               "salaryPerSecond": 6,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -450,6 +454,7 @@
               "title": "Security Guard",
               "salaryPerSecond": 16,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 20,
@@ -477,6 +482,7 @@
               "title": "Security Analyst",
               "salaryPerSecond": 40,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 60,
@@ -662,6 +668,7 @@
               "title": "Security Trainee",
               "salaryPerSecond": 12,
               "reputationPerSecond": 0.1,
+              "reputationSkillFloor": 25,
               "requiredReputation": 0,
               "requiredLevels": {},
               "experiencePerSecond": {
@@ -684,6 +691,7 @@
               "title": "Security Guard",
               "salaryPerSecond": 32,
               "reputationPerSecond": 0.2,
+              "reputationSkillFloor": 50,
               "requiredReputation": 100,
               "requiredLevels": {
                 "strength": 40,
@@ -711,6 +719,7 @@
               "title": "Security Analyst",
               "salaryPerSecond": 80,
               "reputationPerSecond": 0.4,
+              "reputationSkillFloor": 40,
               "requiredReputation": 500,
               "requiredLevels": {
                 "strength": 120,
