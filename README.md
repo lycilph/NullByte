@@ -14,7 +14,6 @@ Inspired by Bitburner. The first iteration is a console game with an optional VS
 | `DECISIONS.md` | Why the important architectural decisions were made |
 | `DEVELOPMENT.md` | Build/test commands, conventions and development workflow |
 | `ROADMAP.md` | Milestones |
-| `todo.md` | Current tasks and ideas |
 | `NARRATIVE.md` | Narrative direction plus the current tutorial, progression, persistence and discovery implementation |
 
 ## Build and run
