@@ -2,7 +2,6 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Formulas;
-using NullByte.Core.Randomness;
 using NullByte.Core.Services;
 using NullByte.Core.Systems;
 using NullByte.Core.World;
@@ -30,6 +29,7 @@ internal sealed class ActivityTestWorld
     public GameState State { get; }
     public ActivityFormulas Formulas { get; }
     public ActivityService Service { get; }
+    public ActivitySystem System { get; }
     public ScriptedRandom Random { get; }
     public Player Player => State.Player;
 
