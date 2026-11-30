@@ -167,3 +167,11 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** Cloud servers cost far more than botnet nodes, so the botnet is the natural step before them, and the first botnet message is a good place to introduce the idea of unowned hosts and a missing policy.
 
 **Consequence:** Saves that are past the first script keep the cloud capabilities they already have. A player in a Tutorial game can no longer reach cloud servers without buying a botnet node first.
+
+## 21. The console terminal is split by responsibility, with requests as the only way in
+
+**Decision:** `ThreadSafeConsoleTerminal` only turns calls into `TerminalRequest`s and runs the UI loop. State, line editing, output history, full-screen handling and drawing live in their own internal types, and `System.Console` is reached only through `ITerminalConsole`.
+
+**Why:** The class had grown to about a thousand lines mixing threading, key handling, state and drawing, and none of it could be tested without a real console. A central request switch also silently ignored any request type that was not listed.
+
+**Consequence:** The public API of `ThreadSafeConsoleTerminal` and `IGameTerminal` is unchanged. New terminal features add a request record and, where needed, a small state or renderer change. Multi-line messages are posted as one request so another thread's output cannot interleave with them. `SetCompletionProvider` is now applied on the UI loop like every other change.

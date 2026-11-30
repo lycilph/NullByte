@@ -5,6 +5,7 @@ using NullByte.ConsoleUI.Startup;
 using NullByte.ConsoleUI.Terminal;
 using NullByte.Core.Configuration;
 using NullByte.Core.Persistence;
+using NullByte.Core.Services;
 using NullByte.Editor;
 using NullByte.Scripting.Compilation;
 using NullByte.Scripting.LanguageService;
@@ -281,7 +282,7 @@ public class Program
             options);
     }
 
-    private static async Task StartEditorAsync(GameHost host, ThreadSafeConsoleTerminal terminal, EditorServer editor)
+    private static async Task StartEditorAsync(GameHost host, IGameOutput terminal, EditorServer editor)
     {
         try
         {

@@ -1,0 +1,211 @@
+using NSubstitute;
+using NullByte.ConsoleUI.Terminal;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
+using NullByte.ConsoleUI.Tests.Infrastructure;
+
+namespace NullByte.ConsoleUI.Tests.Terminal;
+
+public sealed class ThreadSafeConsoleTerminalTests
+{
+    private readonly FakeTerminalConsole console = new() { Width = 40, Height = 6 };
+    private readonly ThreadSafeConsoleTerminal terminal;
+
+    // Height 6: rows 0-4 show output, row 5 is the input line.
+    private const int InputRow = 5;
+
+    public ThreadSafeConsoleTerminalTests()
+    {
+        terminal = new ThreadSafeConsoleTerminal(console, prompt: "> ");
+    }
+
+    private static async Task<List<string>> ReadCommandsAsync(ThreadSafeConsoleTerminal terminal)
+    {
+        var commands = new List<string>();
+
+        await foreach (var command in terminal.ReadCommandsAsync())
+            commands.Add(command);
+
+        return commands;
+    }
+
+    [Fact]
+    public void ProcessFrame_DrawsOutputAboveTheInputLine()
+    {
+        terminal.WriteLine("hello");
+
+        terminal.ProcessFrame();
+
+        Assert.Equal("hello", console.Row(4));
+        Assert.Equal(">", console.Row(InputRow));
+        Assert.Equal(string.Empty, console.Row(3));
+    }
+
+    [Fact]
+    public void ProcessFrame_WithNothingNew_DoesNotRedraw()
+    {
+        terminal.ProcessFrame();
+        var drawn = console.RowsWritten;
+
+        terminal.ProcessFrame();
+
+        Assert.Equal(drawn, console.RowsWritten);
+    }
+
+    [Fact]
+    public void AMultiLineMessage_BecomesOneLinePerRow()
+    {
+        terminal.WriteLine("first\nsecond");
+
+        terminal.ProcessFrame();
+
+        Assert.Equal("first", console.Row(3));
+        Assert.Equal("second", console.Row(4));
+    }
+
+    [Fact]
+    public async Task ATypedCommand_IsEchoedAndQueuedForTheGame()
+    {
+        console.Type("scan");
+        console.Press(ConsoleKey.Enter);
+
+        terminal.ProcessFrame();
+        await terminal.DisposeAsync();
+
+        Assert.Equal("> scan", console.Row(4));
+        Assert.Equal(["scan"], await ReadCommandsAsync(terminal));
+    }
+
+    [Fact]
+    public void WhileInputIsDisabled_TypedKeysAreNotEdited()
+    {
+        terminal.SetInputEnabled(false);
+        console.Type("abc");
+
+        terminal.ProcessFrame();
+
+        Assert.Equal(">", console.Row(InputRow));
+    }
+
+    [Fact]
+    public void WhileSuspended_NothingIsReadOrDrawn()
+    {
+        terminal.SuspendProcessing();
+        console.Type("a");
+
+        terminal.ProcessFrame();
+
+        Assert.True(console.KeyAvailable);
+        Assert.Equal(0, console.RowsWritten);
+
+        terminal.ResumeProcessing();
+        terminal.ProcessFrame();
+
+        Assert.False(console.KeyAvailable);
+        Assert.Equal("> a", console.Row(InputRow));
+    }
+
+    [Fact]
+    public void ThePromptCanBeChanged()
+    {
+        terminal.SetPrompt("root $ ");
+
+        terminal.ProcessFrame();
+
+        Assert.Equal("root $", console.Row(InputRow));
+    }
+
+    [Fact]
+    public void ACompletionProviderSetFromAnotherThread_IsUsedByTab()
+    {
+        var provider = Substitute.For<ICompletionProvider>();
+        provider.Complete(Arg.Any<string>(), Arg.Any<int>()).Returns(new CompletionResult(0, 1, "scan", ["scan"]));
+        terminal.SetCompletionProvider(provider);
+        console.Type("s");
+        console.Press(ConsoleKey.Tab);
+
+        terminal.ProcessFrame();
+
+        Assert.Equal("> scan", console.Row(InputRow));
+    }
+
+    [Fact]
+    public void ALivePanel_ShowsItsBarAndDetailsUntilItsScopeIsDisposed()
+    {
+        var panel = new LivePanel("Study", () => 0.5, () => "earned 3", [new Hotkey(ConsoleKey.S, () => { }, "[S] stop")]);
+
+        var scope = terminal.ShowLivePanel(panel);
+        terminal.ProcessFrame();
+
+        Assert.StartsWith("Study... [", console.Row(3));
+        Assert.StartsWith("earned 3", console.Row(4));
+        Assert.EndsWith("[S] stop", console.Row(4));
+
+        scope.Dispose();
+        terminal.ProcessFrame();
+
+        Assert.DoesNotContain("Study", console.Row(3));
+    }
+
+    [Fact]
+    public void AHotkeyOfTheLivePanel_WorksWhileACommandOwnsTheConsole()
+    {
+        var pressed = false;
+        var panel = new LivePanel("Study", () => null, () => string.Empty, [new Hotkey(ConsoleKey.S, () => pressed = true)]);
+        terminal.SetInputEnabled(false);
+        terminal.ShowLivePanel(panel);
+        console.Press(ConsoleKey.S);
+
+        terminal.ProcessFrame();
+
+        Assert.True(pressed);
+    }
+
+    [Fact]
+    public void AFullScreenView_ReplacesTheScreenUntilItIsClosed()
+    {
+        var session = terminal.ShowFullScreen(new FullScreenView("Map", ["home"]));
+
+        terminal.ProcessFrame();
+        Assert.Equal("Map", console.Row(0));
+        Assert.Equal("home", console.Row(1));
+
+        console.Press(ConsoleKey.Escape);
+        terminal.ProcessFrame();
+
+        Assert.True(session.Closed.IsCompleted);
+        Assert.Equal(">", console.Row(InputRow));
+    }
+
+    [Fact]
+    public async Task AfterDisposal_WritesAreIgnoredAndSessionsCompleteAtOnce()
+    {
+        await terminal.DisposeAsync();
+
+        terminal.WriteLine("late");
+        var session = terminal.ShowFullScreen(new FullScreenView("Map", ["home"]));
+        terminal.ProcessFrame();
+
+        Assert.Equal(string.Empty, console.Row(4));
+        Assert.True(session.Closed.IsCompleted);
+    }
+
+    [Fact]
+    public async Task RunAsync_PreparesAndRestoresTheConsoleAndCanOnlyStartOnce()
+    {
+        var run = terminal.RunAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => terminal.RunAsync(TestContext.Current.CancellationToken));
+
+        terminal.RequestStop();
+        await run;
+
+        Assert.True(console.Initialized);
+        Assert.True(console.Restored);
+    }
+
+    [Fact]
+    public void Constructor_WithAnEmptyPrompt_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => new ThreadSafeConsoleTerminal(console, prompt: string.Empty));
+    }
+}

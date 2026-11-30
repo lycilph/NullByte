@@ -1,4 +1,4 @@
-﻿namespace NullByte.ConsoleUI.Terminal;
+﻿namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// Describes how one positional command argument can be tab-completed.

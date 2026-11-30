@@ -1,4 +1,4 @@
-﻿namespace NullByte.ConsoleUI.Terminal;
+﻿namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// Identifies a dynamic source of tab-completion values.

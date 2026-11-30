@@ -1,4 +1,5 @@
-﻿using NullByte.Core.Services;
+﻿using NullByte.ConsoleUI.Terminal.TabCompletion;
+using NullByte.Core.Services;
 
 namespace NullByte.ConsoleUI.Terminal;
 
@@ -27,8 +28,7 @@ public interface IGameTerminal : IGameOutput
 
     void SetPrompt(string prompt);
     void SetInputEnabled(bool enabled);
+    void SetCompletionProvider(ICompletionProvider provider);
 
     IAsyncEnumerable<string> ReadCommandsAsync(CancellationToken cancellationToken = default);
-
-    void Clear();
 }

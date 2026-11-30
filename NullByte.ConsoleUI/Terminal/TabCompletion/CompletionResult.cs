@@ -1,4 +1,4 @@
-﻿namespace NullByte.ConsoleUI.Terminal;
+﻿namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// The outcome of a tab-completion request.

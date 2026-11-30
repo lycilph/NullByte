@@ -1,4 +1,4 @@
-﻿namespace NullByte.ConsoleUI.Terminal;
+﻿namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// Immutable view of everything tab completion may suggest.

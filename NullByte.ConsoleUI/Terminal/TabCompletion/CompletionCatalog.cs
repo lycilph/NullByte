@@ -3,7 +3,7 @@ using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Shell.Persistence;
 
-namespace NullByte.ConsoleUI.Terminal;
+namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// Bridges game state and the terminal thread for tab completion.

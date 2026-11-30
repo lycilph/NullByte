@@ -12,5 +12,5 @@ internal sealed class RecordingOutput : IGameOutput
     public void WriteNarrativeLine(string message) => throw new NotSupportedException();
     public void WriteLine(string message) => lines.Add(message);
     public void WriteLine() => lines.Add(string.Empty);
-
+    public void Clear() => lines.Clear();
 }

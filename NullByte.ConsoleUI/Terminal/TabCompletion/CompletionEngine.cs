@@ -1,6 +1,6 @@
 ﻿using NullByte.Core.Domain;
 
-namespace NullByte.ConsoleUI.Terminal;
+namespace NullByte.ConsoleUI.Terminal.TabCompletion;
 
 /// <summary>
 /// Pure completion logic: given a snapshot, the input and a cursor

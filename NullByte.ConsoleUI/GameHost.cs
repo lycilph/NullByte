@@ -1,6 +1,7 @@
 ﻿using NullByte.ConsoleUI.Commands;
 using NullByte.ConsoleUI.Configuration;
 using NullByte.ConsoleUI.Terminal;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.Core.Domain;
 using NullByte.Core.Persistence;
 using NullByte.Core.Services;
@@ -11,7 +12,7 @@ using NullByte.Shell.Persistence;
 namespace NullByte.ConsoleUI;
 
 public sealed class GameHost(
-    ThreadSafeConsoleTerminal terminal,
+    IGameTerminal terminal,
     SaveManager saveManager,
     GameSessionOptions baseOptions,
     AppSettings settings) : IAsyncDisposable
