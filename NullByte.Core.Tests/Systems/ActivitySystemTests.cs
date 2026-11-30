@@ -219,12 +219,12 @@ public sealed class ActivitySystemTests
         });
         progressingWorld.Service.StartWork("testcorp", "software");
 
-        progressingWorld.System.Update(TimeSpan.FromSeconds(30));
+        progressingWorld.System.Update(TimeSpan.FromSeconds(40));
         var firstInterval = progressingWorld.State.Employment.GetReputation("testcorp");
         var levelAfterFirstInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
             SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
 
-        progressingWorld.System.Update(TimeSpan.FromSeconds(30));
+        progressingWorld.System.Update(TimeSpan.FromSeconds(40));
         var secondInterval = progressingWorld.State.Employment.GetReputation("testcorp") - firstInterval;
         var levelAfterSecondInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
             SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
