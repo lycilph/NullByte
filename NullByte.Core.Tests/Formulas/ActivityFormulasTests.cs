@@ -43,8 +43,8 @@ public sealed class ActivityFormulasTests
     {
         var formulas = new ActivityFormulas(new BalanceConfig());
 
-        Assert.Equal(0.5, formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);   // level 1 / (0.02 * 100)
-        Assert.Equal(1.0, formulas.CalculateCrimeSuccessChance(CoinFlip, SkillsAt(SkillKind.Dexterity, 2)), precision: 9);
+        Assert.Equal(1.0 / (0.02 * 975), formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);
+        Assert.Equal(2.0 / (0.02 * 975), formulas.CalculateCrimeSuccessChance(CoinFlip, SkillsAt(SkillKind.Dexterity, 2)), precision: 9);
     }
 
     [Fact]
@@ -61,8 +61,8 @@ public sealed class ActivityFormulasTests
         var formulas = new ActivityFormulas(new BalanceConfig());
         var skills = SkillsAt(SkillKind.Strength, 3);                  // strength 3, agility 1
 
-        // (3 * 3 + 1 * 1) / 4 = 2.5, against 0.05 * 100 = 5
-        Assert.Equal(0.5, formulas.CalculateCrimeSuccessChance(Mixed, skills), precision: 9);
+        // (3 * 3 + 1 * 1) / (0.05 * 975)
+        Assert.Equal(10.0 / (0.05 * 975), formulas.CalculateCrimeSuccessChance(Mixed, skills), precision: 9);
     }
 
     [Fact]
@@ -76,9 +76,9 @@ public sealed class ActivityFormulasTests
     }
 
     [Fact]
-    public void The_skill_scale_is_used()
+    public void The_skill_divisor_is_used()
     {
-        var formulas = new ActivityFormulas(new BalanceConfig { CrimeSkillScale = 200 });
+        var formulas = new ActivityFormulas(new BalanceConfig { CrimeSkillDivisor = 200 });
 
         Assert.Equal(0.25, formulas.CalculateCrimeSuccessChance(CoinFlip, new PlayerSkills()), precision: 9);
     }
