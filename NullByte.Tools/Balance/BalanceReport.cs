@@ -105,7 +105,8 @@ public static class BalanceReport
                 output.AppendLine($"[{company.Name}] {career.Name}");
                 foreach (var rank in career.Ranks)
                 {
-                    var rates = formulas.Activities.CalculateJobRates(rank, ActivityMode.Focused);
+                    var referenceSkills = CreateEqualSkills(formulas.Skills, 975);
+                    var rates = formulas.Activities.CalculateJobRates(rank, referenceSkills, ActivityMode.Focused);
                     output.AppendLine($"  {rank.Title,-22} \u0024{rates.MoneyPerSecond,8:0.##}/s   {rates.ReputationPerSecond,6:0.##} rep/s   {FormatExperience(rates.ExperiencePerSecond)}");
                 }
             }
