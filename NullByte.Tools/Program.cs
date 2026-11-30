@@ -3,7 +3,7 @@ using NullByte.Tools.Balance;
 if (args.Length == 0 ||
     (args.Length == 2 &&
      args[0].Equals("balance", StringComparison.OrdinalIgnoreCase) &&
-     args[1].Equals("report", StringComparison.OrdinalIgnoreCase))
+     args[1].Equals("report", StringComparison.OrdinalIgnoreCase)))
 {
     Console.WriteLine(BalanceReport.Generate());
     return;
@@ -11,7 +11,7 @@ if (args.Length == 0 ||
 
 if (args.Length == 2 &&
     args[0].Equals("balance", StringComparison.OrdinalIgnoreCase) &&
-    args[1].Equals("simulate", StringComparison.OrdinalIgnoreCase)))
+    args[1].Equals("simulate", StringComparison.OrdinalIgnoreCase))
 {
     Console.WriteLine(ProgressionSimulationReport.Generate());
     return;
