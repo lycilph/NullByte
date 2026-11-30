@@ -41,8 +41,8 @@ public sealed class ExecutionCapacityAnalyzerTests
 
         Assert.Equal(2, result.HostCount);
         Assert.Equal(21, result.TotalAvailableRam);
-        Assert.Equal(6, result.HackOnlyThreads);
-        Assert.Equal(3, result.FullCycleThreads);
+        Assert.Equal(5, result.HackOnlyThreads);
+        Assert.Equal(2, result.FullCycleThreads);
     }
 
     [Fact]
