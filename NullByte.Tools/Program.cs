@@ -9,11 +9,19 @@ if (args.Length == 0 ||
     return;
 }
 
-if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreCase))
+if (args.Length == 2 &&
+    args[0].Equals("balance", StringComparison.OrdinalIgnoreCase) &&
+    args[1].Equals("simulate", StringComparison.OrdinalIgnoreCase))
 {
-    Console.WriteLine("Usage: nullbyte-tools balance report");
+    Console.WriteLine(ProgressionSimulationReport.Generate());
     return;
 }
 
-Console.Error.WriteLine("Usage: nullbyte-tools balance report");
+if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreCase))
+{
+    Console.WriteLine("Usage: nullbyte-tools balance report|simulate");
+    return;
+}
+
+Console.Error.WriteLine("Usage: nullbyte-tools balance report|simulate");
 Environment.ExitCode = 1;
