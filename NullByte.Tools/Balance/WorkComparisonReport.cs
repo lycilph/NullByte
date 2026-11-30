@@ -22,9 +22,11 @@ public static class WorkComparisonReport
         {
             output.AppendLine(career.ToUpperInvariant());
             output.AppendLine(new string('-', career.Length));
-            output.AppendLine($"{"Rank",-24} {"NB $/s",9} {"BB $/s",9} {"NB XP/s",9} {"BB XP/s",9} {"NB rep/s",10} {"BB req",10} {"BB max",10}");
+            output.AppendLine(string.Format(
+                "{0,-20} {1,-22} {2,9} {3,9} {4,9} {5,9} {6,10} {7,10} {8,10}",
+                "Company", "Rank", "NB $/s", "BB $/s", "NB XP/s", "BB XP/s", "NB rep/s", "BB req", "BB max"));
             foreach (var row in analyzer.Compare(career))
-                output.AppendLine(FormattableString.Invariant($"{row.Title,-24} {row.NullByteSalaryPerSecond,9:0.##} {row.BitburnerSalaryPerSecond,9:0.##} {row.NullByteExperiencePerSecond,9:0.##} {row.BitburnerExperiencePerSecond,9:0.##} {row.NullByteReputationPerSecond,10:0.###} {row.BitburnerReputationAtRequirementsPerSecond,10:0.###} {row.BitburnerReputationAtMaxSkillsPerSecond,10:0.###}"));
+                output.AppendLine(FormattableString.Invariant($"{row.Company,-20} {row.Title,-22} {row.NullByteSalaryPerSecond,9:0.##} {row.BitburnerSalaryPerSecond,9:0.##} {row.NullByteExperiencePerSecond,9:0.##} {row.BitburnerExperiencePerSecond,9:0.##} {row.NullByteReputationPerSecond,10:0.###} {row.BitburnerReputationAtRequirementsPerSecond,10:0.###} {row.BitburnerReputationAtMaxSkillsPerSecond,10:0.###}"));
             output.AppendLine();
         }
 
