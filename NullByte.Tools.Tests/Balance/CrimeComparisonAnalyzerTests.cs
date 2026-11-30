@@ -40,17 +40,21 @@ public sealed class CrimeComparisonAnalyzerTests
     }
 
     [Fact]
-    public void Compare_FailedAttemptsAwardQuarterExperienceButNoMoney()
+    public void Compare_WeightsMoneyBySuccessChanceAndExperienceBySuccessAndFailure()
     {
         var analyzer = CreateAnalyzer();
-        var profile = EqualProfile(0) with { Levels = new Dictionary<SkillKind, int>() };
+        var profile = EqualProfile(1);
 
         var result = analyzer.Compare("shoplift", profile);
 
-        Assert.Equal(0, result.NullByte.ExpectedMoneyPerSecond);
-        Assert.Equal(0, result.Bitburner.ExpectedMoneyPerSecond);
-        Assert.Equal(1, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
-        Assert.Equal(1, result.Bitburner.ExpectedExperiencePerSecond, precision: 10);
+        Assert.Equal(0.2, result.NullByte.SuccessChance, precision: 10);
+        Assert.Equal(0.2 * 150, result.NullByte.ExpectedMoneyPerSecond, precision: 10);
+        Assert.Equal(4 * (0.25 + 0.75 * 0.2) / 2, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
+
+        var bitburnerChance = 2.0 / 975.0 / 0.05;
+        Assert.Equal(bitburnerChance * 7_500, result.Bitburner.ExpectedMoneyPerSecond, precision: 10);
+        Assert.Equal(4 * (0.25 + 0.75 * bitburnerChance) / 2,
+            result.Bitburner.ExpectedExperiencePerSecond, precision: 10);
     }
 
     [Fact]
