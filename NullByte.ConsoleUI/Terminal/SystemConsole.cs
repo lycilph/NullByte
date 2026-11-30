@@ -78,14 +78,25 @@ internal sealed class SystemConsole : ITerminalConsole
 
     public void SetCursorPosition(int column, int row) => Console.SetCursorPosition(column, row);
 
-    public void WriteRow(int row, string text, int usableWidth, ConsoleColor color)
+    public void WriteRow(int row, string text, int usableWidth, ConsoleColor color, bool inverted = false)
     {
         if (text.Length > usableWidth)
             text = text[..usableWidth];
 
         Console.SetCursorPosition(0, row);
-        var previousColor = Console.ForegroundColor;
-        Console.ForegroundColor = color;
+        var previousForeground = Console.ForegroundColor;
+        var previousBackground = Console.BackgroundColor;
+
+        if (inverted)
+        {
+            Console.BackgroundColor = color;
+            Console.ForegroundColor = ConsoleColor.Black;
+        }
+        else
+        {
+            Console.ForegroundColor = color;
+        }
+
         Console.Write(text);
 
         var remaining = usableWidth - text.Length;
@@ -93,6 +104,7 @@ internal sealed class SystemConsole : ITerminalConsole
         if (remaining > 0)
             Console.Write(new string(' ', remaining));
 
-        Console.ForegroundColor = previousColor;
+        Console.ForegroundColor = previousForeground;
+        Console.BackgroundColor = previousBackground;
     }
 }

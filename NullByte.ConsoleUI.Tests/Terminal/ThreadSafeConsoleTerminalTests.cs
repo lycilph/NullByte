@@ -87,24 +87,6 @@ public sealed class ThreadSafeConsoleTerminalTests
     }
 
     [Fact]
-    public void WhileSuspended_NothingIsReadOrDrawn()
-    {
-        terminal.SuspendProcessing();
-        console.Type("a");
-
-        terminal.ProcessFrame();
-
-        Assert.True(console.KeyAvailable);
-        Assert.Equal(0, console.RowsWritten);
-
-        terminal.ResumeProcessing();
-        terminal.ProcessFrame();
-
-        Assert.False(console.KeyAvailable);
-        Assert.Equal("> a", console.Row(InputRow));
-    }
-
-    [Fact]
     public void ThePromptCanBeChanged()
     {
         terminal.SetPrompt("root $ ");
@@ -201,6 +183,63 @@ public sealed class ThreadSafeConsoleTerminalTests
 
         Assert.True(console.Initialized);
         Assert.True(console.Restored);
+    }
+
+    [Fact]
+    public async Task TheTextEditor_TakesTheScreenAndTheKeyboardAndReturnsTheKeptText()
+    {
+        // Wide enough for the header to show the file name.
+        console.Width = 80;
+        var edited = terminal.EditTextAsync("a.cx", "hello");
+
+        console.Press(ConsoleKey.End);
+        console.Type("!");
+        terminal.ProcessFrame();
+
+        Assert.Contains("a.cx", console.Row(0));
+        Assert.True(console.IsInverted(0));
+        Assert.Equal("hello!", console.Row(1));
+        Assert.Contains("Modified", console.Row(0));
+
+        console.Keys(ConsoleKey.X, control: true);
+        console.Press(ConsoleKey.Y);
+        terminal.ProcessFrame();
+
+        Assert.Equal("hello!", await edited);
+        Assert.Equal(">", console.Row(InputRow));
+    }
+
+    [Fact]
+    public void WhileTheTextEditorIsOpen_GlobalHotkeysDoNotFire()
+    {
+        var pressed = false;
+        terminal.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => pressed = true, Modifiers: ConsoleModifiers.Control));
+        _ = terminal.EditTextAsync("a.cx", string.Empty);
+        console.Keys(ConsoleKey.M, control: true);
+
+        terminal.ProcessFrame();
+
+        Assert.False(pressed);
+    }
+
+    [Fact]
+    public async Task StoppingTheTerminal_CancelsAnOpenTextEditor()
+    {
+        var run = terminal.RunAsync(TestContext.Current.CancellationToken);
+        var edited = terminal.EditTextAsync("a.cx", "hello");
+
+        terminal.RequestStop();
+        await run;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => edited);
+    }
+
+    [Fact]
+    public async Task AfterDisposal_TheTextEditorIsCanceledAtOnce()
+    {
+        await terminal.DisposeAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => terminal.EditTextAsync("a.cx", "hello"));
     }
 
     [Fact]

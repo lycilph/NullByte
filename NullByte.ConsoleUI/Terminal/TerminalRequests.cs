@@ -14,6 +14,11 @@ internal abstract record TerminalRequest
 {
     /// <summary>Applies the change on the UI loop thread. Returns whether the screen has to be redrawn.</summary>
     public abstract bool Apply(TerminalState state);
+
+    /// <summary>Called instead of <see cref="Apply"/> when the terminal stops with the request still queued.</summary>
+    public virtual void Discard()
+    {
+    }
 }
 
 internal sealed record AppendLinesRequest(IReadOnlyList<string> Lines, ConsoleColor Color) : TerminalRequest
@@ -123,31 +128,24 @@ internal sealed record ShowFullScreenRequest(FullScreenView View, FullScreenSess
         state.FullScreen.Show(View, Session);
         return true;
     }
+
+    public override void Discard() => Session.Complete();
+}
+
+internal sealed record ShowTextEditorRequest(TextEditor Editor) : TerminalRequest
+{
+    public override bool Apply(TerminalState state)
+    {
+        // An editor that was already open is given up.
+        state.ActiveTextEditor?.Cancel();
+        state.ActiveTextEditor = Editor;
+        return true;
+    }
+
+    public override void Discard() => Editor.Cancel();
 }
 
 internal sealed record HideFullScreenRequest(FullScreenSession Session) : TerminalRequest
 {
     public override bool Apply(TerminalState state) => state.FullScreen.Hide(Session);
-}
-
-internal sealed record SuspendRequest : TerminalRequest
-{
-    public static SuspendRequest Instance { get; } = new();
-
-    public override bool Apply(TerminalState state)
-    {
-        state.Suspended = true;
-        return false;
-    }
-}
-
-internal sealed record ResumeRequest : TerminalRequest
-{
-    public static ResumeRequest Instance { get; } = new();
-
-    public override bool Apply(TerminalState state)
-    {
-        state.Suspended = false;
-        return true;
-    }
 }

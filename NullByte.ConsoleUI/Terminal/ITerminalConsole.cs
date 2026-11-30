@@ -32,7 +32,8 @@ internal interface ITerminalConsole
 
     /// <summary>
     /// Writes one full row: the text clipped to <paramref name="usableWidth"/> and padded with spaces,
-    /// so that whatever was on the row before is overwritten.
+    /// so that whatever was on the row before is overwritten. An inverted row is drawn as a bar:
+    /// the color is the background and the text is dark.
     /// </summary>
-    void WriteRow(int row, string text, int usableWidth, ConsoleColor color);
+    void WriteRow(int row, string text, int usableWidth, ConsoleColor color, bool inverted = false);
 }

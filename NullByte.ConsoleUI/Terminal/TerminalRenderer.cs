@@ -5,7 +5,8 @@ namespace NullByte.ConsoleUI.Terminal;
 /// panel, the input line, or the full-screen view.
 /// </summary>
 /// <remarks>
-/// Reads the state and never changes it. Not thread-safe; used by the terminal UI loop only.
+/// Reads the state. The one thing it updates is the text editor's scroll position, which depends on the
+/// window size. Not thread-safe; used by the terminal UI loop only.
 /// </remarks>
 internal sealed class TerminalRenderer(ITerminalConsole console)
 {
@@ -13,6 +14,12 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
     {
         var width = console.Width;
         var height = console.Height;
+
+        if (state.ActiveTextEditor is { } textEditor)
+        {
+            RenderTextEditor(textEditor, width, height);
+            return;
+        }
 
         if (state.FullScreen.View is { } view)
         {
@@ -74,6 +81,57 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
         for (var row = 0; row < rows.Count; row++)
             console.WriteRow(row, rows[row], usableWidth, TerminalColors.Output);
     }
+
+    private void RenderTextEditor(TextEditor editor, int width, int height)
+    {
+        var usableWidth = Math.Max(1, width - 1);
+
+        // A header row, the text, a status row and two rows of shortcuts.
+        var editHeight = Math.Max(1, height - 4);
+        var buffer = editor.Buffer;
+        buffer.Fit(usableWidth, editHeight);
+
+        console.SetCursorVisible(false);
+
+        var modifiedTag = buffer.IsDirty ? "Modified" : "        ";
+        var title = $"  NullByte nano 7.2 (BitOS)     File: {editor.Filename}";
+        var titleRoom = Math.Max(0, usableWidth - modifiedTag.Length);
+        title = title.Length > titleRoom ? title[..titleRoom] : title.PadRight(titleRoom);
+
+        var rows = new List<(string Text, bool Inverted)> { (title + modifiedTag, true) };
+
+        for (var row = 0; row < editHeight; row++)
+        {
+            var lineIndex = buffer.ScrollY + row;
+            var visible = string.Empty;
+
+            if (lineIndex < buffer.Lines.Count && buffer.ScrollX < buffer.Lines[lineIndex].Length)
+            {
+                var line = buffer.Lines[lineIndex];
+                visible = line.Substring(buffer.ScrollX, Math.Min(usableWidth, line.Length - buffer.ScrollX));
+            }
+
+            rows.Add((visible, false));
+        }
+
+        rows.Add((
+            string.IsNullOrEmpty(editor.Status)
+                ? $"Line {buffer.CursorY + 1}/{buffer.Lines.Count}, Col {buffer.CursorX + 1}"
+                : editor.Status,
+            true));
+        rows.Add((Shortcut("^O", "Write Out") + Shortcut("^C", "Clear") + Shortcut("^X", "Exit"), false));
+        rows.Add((Shortcut("Tab", "Indent (2sp)") + Shortcut("Arrows", "Move Cursor"), false));
+
+        for (var row = 0; row < rows.Count && row < height; row++)
+            console.WriteRow(row, rows[row].Text, usableWidth, TerminalColors.Output, rows[row].Inverted);
+
+        var cursorColumn = Math.Clamp(buffer.CursorX - buffer.ScrollX, 0, usableWidth - 1);
+        var cursorRow = Math.Clamp(buffer.CursorY - buffer.ScrollY + 1, 1, Math.Min(editHeight, height - 1));
+        console.SetCursorPosition(cursorColumn, cursorRow);
+        console.SetCursorVisible(true);
+    }
+
+    private static string Shortcut(string key, string label) => $"{key} {label,-14}";
 
     private void WriteInputLine(LineEditor editor, int row, int usableWidth)
     {
