@@ -91,7 +91,10 @@ public sealed class ActivityFormulas
 
         var totalWeight = rank.ReputationWeights.Values.Sum();
         var weightedSkillLevel = rank.ReputationWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key)) / totalWeight;
-        var reputationSkillFactor = weightedSkillLevel / 975.0;
+        if (!double.IsFinite(balance.JobReputationSkillDivisor) || balance.JobReputationSkillDivisor <= 0)
+            throw new InvalidOperationException("Job reputation skill divisor must be finite and positive.");
+
+        var reputationSkillFactor = weightedSkillLevel / balance.JobReputationSkillDivisor;
 
         return new ActivityRates(
             rank.SalaryPerSecond * balance.JobSalaryMultiplier * reward,
