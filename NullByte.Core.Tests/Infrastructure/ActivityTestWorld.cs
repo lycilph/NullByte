@@ -68,7 +68,7 @@ internal sealed class ActivityTestWorld
                 ]),
                 new CareerPath("security",
                 [
-                    new JobRank("Trainee", 3, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double> { [SkillKind.Strength] = 0.5 })
+                    new JobRank("Trainee", 3, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double> { [SkillKind.Strength] = 0.5 }, new Dictionary<SkillKind, double> { [SkillKind.Strength] = 100 })
                 ])
             ]),
             new Company("hardcorp",
@@ -90,7 +90,8 @@ internal sealed class ActivityTestWorld
     private static JobRank Rank(string title, double salary, double reputation, double requiredReputation, int hackingLevel, double hackingXp)
         => new(title, salary, reputation, requiredReputation,
             hackingLevel > 0 ? new Dictionary<SkillKind, int> { [SkillKind.Hacking] = hackingLevel } : new Dictionary<SkillKind, int>(),
-            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = hackingXp });
+            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = hackingXp },
+            new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 });
 
     private static IReadOnlyDictionary<SkillKind, double> Amounts(params (SkillKind Skill, double Amount)[] amounts)
         => amounts.ToDictionary(a => a.Skill, a => a.Amount);
