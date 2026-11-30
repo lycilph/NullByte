@@ -96,13 +96,15 @@ public static class BalanceReport
         output.AppendLine("CAREERS");
         output.AppendLine("-------");
         foreach (var company in catalog.Companies)
-        foreach (var career in company.Careers)
         {
-            output.AppendLine($"[{company.Name}] {career.Name}");
-            foreach (var rank in career.Ranks)
+            foreach (var career in company.Careers)
             {
-                var rates = formulas.Activities.CalculateJobRates(rank, ActivityMode.Focused);
-                output.AppendLine($"  {rank.Title,-22} \u0024{rates.MoneyPerSecond,8:0.##}/s   {rates.ReputationPerSecond,6:0.##} rep/s   {FormatExperience(rates.ExperiencePerSecond)}");
+                output.AppendLine($"[{company.Name}] {career.Name}");
+                foreach (var rank in career.Ranks)
+                {
+                    var rates = formulas.Activities.CalculateJobRates(rank, ActivityMode.Focused);
+                    output.AppendLine($"  {rank.Title,-22} \u0024{rates.MoneyPerSecond,8:0.##}/s   {rates.ReputationPerSecond,6:0.##} rep/s   {FormatExperience(rates.ExperiencePerSecond)}");
+                }
             }
         }
         output.AppendLine();
