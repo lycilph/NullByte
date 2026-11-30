@@ -10,6 +10,12 @@
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
 - Change network command to be accesed after buying a program on the dark web
 
+- Factions and augments
+
+- Tooling for game content
+  - networks (including visualization)
+  - move narrative content into data files
+
 # Future ideas
 
 - Do another cleanup round (see `AIPrompts.md`)
