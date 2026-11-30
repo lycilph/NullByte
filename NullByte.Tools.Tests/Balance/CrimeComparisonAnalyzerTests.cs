@@ -75,12 +75,12 @@ public sealed class CrimeComparisonAnalyzerTests
         };
 
         foreach (var crime in ActivityCatalogFactory.CreateDefault().Crimes)
-        foreach (var profile in reportProfiles)
-        {
-            var result = analyzer.Compare(crime.Name, profile);
-            Assert.Equal(result.Bitburner.SuccessChance, result.NullByte.SuccessChance, precision: 10);
-            Assert.Equal(result.Bitburner.ExpectedExperiencePerSecond, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
-        }
+            foreach (var profile in reportProfiles)
+            {
+                var result = analyzer.Compare(crime.Name, profile);
+                Assert.Equal(result.Bitburner.SuccessChance, result.NullByte.SuccessChance, precision: 10);
+                Assert.Equal(result.Bitburner.ExpectedExperiencePerSecond, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
+            }
     }
 
     [Fact]
