@@ -6,6 +6,7 @@ using NullByte.Core.Formulas;
 namespace NullByte.Tools.Balance;
 
 public sealed record WorkComparisonOutcome(
+    string Company,
     string Career,
     string Title,
     double NullByteSalaryPerSecond,
@@ -32,33 +33,41 @@ public sealed class WorkComparisonAnalyzer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(career);
 
-        var nullByteRanks = catalog.Companies
-            .SelectMany(company => company.Careers.Where(item => item.Name.Equals(career, StringComparison.OrdinalIgnoreCase)))
-            .SelectMany(item => item.Ranks)
-            .ToArray();
         var bitburnerRanks = BitburnerWorkReference.Ranks
             .Where(item => item.Career.Equals(career, StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        var count = Math.Min(nullByteRanks.Length, bitburnerRanks.Length);
-        var results = new List<WorkComparisonOutcome>(count);
-        for (var i = 0; i < count; i++)
+        var results = new List<WorkComparisonOutcome>();
+        foreach (var company in catalog.Companies)
         {
-            var nb = nullByteRanks[i];
-            var bb = bitburnerRanks[i];
-            var nbRates = activityFormulas.CalculateJobRates(nb, ActivityMode.Focused);
-            var bbXp = bb.ExperiencePerSecond.Values.Sum();
-            results.Add(new WorkComparisonOutcome(
-                career,
-                nb.Title,
-                nbRates.MoneyPerSecond,
-                bb.BaseSalaryPerSecond,
-                nbRates.ExperiencePerSecond.Values.Sum(),
-                bbXp,
-                nbRates.ReputationPerSecond,
-                CalculateReputation(bb, bb.RequiredLevels),
-                CalculateReputation(bb, Enum.GetValues<SkillKind>().ToDictionary(skill => skill, _ => BitburnerWorkReference.MaximumSkillLevel))));
+            foreach (var nullByteCareer in company.Careers.Where(item =>
+                         item.Name.Equals(career, StringComparison.OrdinalIgnoreCase)))
+            {
+                var count = Math.Min(nullByteCareer.Ranks.Count, bitburnerRanks.Length);
+                for (var i = 0; i < count; i++)
+                {
+                    var nb = nullByteCareer.Ranks[i];
+                    var bb = bitburnerRanks[i];
+                    var nbRates = activityFormulas.CalculateJobRates(nb, ActivityMode.Focused);
+                    results.Add(new WorkComparisonOutcome(
+                        company.Name,
+                        career,
+                        nb.Title,
+                        nbRates.MoneyPerSecond,
+                        bb.BaseSalaryPerSecond,
+                        nbRates.ExperiencePerSecond.Values.Sum(),
+                        bb.ExperiencePerSecond.Values.Sum(),
+                        nbRates.ReputationPerSecond,
+                        CalculateReputation(bb, bb.RequiredLevels),
+                        CalculateReputation(
+                            bb,
+                            Enum.GetValues<SkillKind>().ToDictionary(
+                                skill => skill,
+                                _ => BitburnerWorkReference.MaximumSkillLevel))));
+                }
+            }
         }
+
         return results;
     }
 
