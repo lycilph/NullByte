@@ -1,4 +1,5 @@
 ﻿using NullByte.ConsoleUI.Terminal;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.Shell;
 using NullByte.Shell.Persistence;
 

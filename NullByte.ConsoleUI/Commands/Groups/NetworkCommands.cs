@@ -3,6 +3,7 @@ using NullByte.Core.Formulas;
 using NullByte.Core.Services;
 using NullByte.Core.Time;
 using NullByte.ConsoleUI.NetworkMap;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 
 namespace NullByte.ConsoleUI.Commands.Groups;
 

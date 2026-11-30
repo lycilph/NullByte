@@ -1,4 +1,4 @@
-﻿using NullByte.ConsoleUI.Terminal;
+﻿using NullByte.ConsoleUI.Terminal.TabCompletion;
 
 namespace NullByte.ConsoleUI.Tests;
 

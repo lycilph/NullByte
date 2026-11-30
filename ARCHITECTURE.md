@@ -194,6 +194,22 @@ Editor-specific code should primarily translate protocol requests/responses and 
 
 `EditorServer` exposes a narrow `IExternalEditorStatus` to ConsoleUI instead of making the console depend on the full editor implementation.
 
+## Console terminal
+
+`ThreadSafeConsoleTerminal` follows the same ownership idea as the game thread, on a smaller scale: one UI loop owns all terminal state, and every other thread changes it only by posting a `TerminalRequest` to a channel.
+
+```text
+any thread ──> ThreadSafeConsoleTerminal ──(request channel)──> UI loop
+                                                                  ├── TerminalState (OutputHistory, LineEditor, FullScreenController, ...)
+                                                                  ├── TerminalRenderer ──> ITerminalConsole ──> System.Console
+                                                                  └── command channel ──> GameHost
+```
+
+- A new kind of change is a new `TerminalRequest` record that knows how to apply itself, plus a method on the terminal that posts it.
+- `TerminalState`, `LineEditor`, `OutputHistory` and `FullScreenController` have no console and no threads, so they are tested directly.
+- Only `SystemConsole` touches `System.Console`. Tests use `FakeTerminalConsole` and call `ProcessFrame()` instead of running the loop.
+- Do not add locks to the terminal state; add a request.
+
 ## Host lifecycle
 
 The host owns session replacement.

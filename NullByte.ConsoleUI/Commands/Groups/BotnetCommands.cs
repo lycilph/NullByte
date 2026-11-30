@@ -1,4 +1,4 @@
-﻿using NullByte.ConsoleUI.Terminal;
+﻿using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.Core.Domain;
 using NullByte.Core.Formulas;
 using NullByte.Core.Services;
