@@ -84,8 +84,8 @@ public sealed class CrimeComparisonAnalyzer
         foreach (var skill in Enum.GetValues<SkillKind>())
         {
             var level = profile.GetLevel(skill);
-            if (level < 0)
-                throw new ArgumentOutOfRangeException(nameof(profile), "Skill levels cannot be negative.");
+            if (level < 1)
+                throw new ArgumentOutOfRangeException(nameof(profile), "Skill levels must be at least one.");
 
             if (level > 1)
                 skills.AddExperience(skill, skillFormulas.CalculateExperienceForLevel(skill, level));
