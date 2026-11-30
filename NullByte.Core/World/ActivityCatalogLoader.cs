@@ -146,6 +146,10 @@ public sealed partial class ActivityCatalogLoader
         }
 
         var experience = ParseAmounts(definition.ExperiencePerSecond, $"{context} experiencePerSecond");
+        var reputationWeights = ParseAmounts(definition.ReputationWeights, $"{context} reputationWeights");
+
+        if (reputationWeights.Count == 0 || reputationWeights.Values.Sum() <= 0)
+            throw Invalid($"The {context} must weigh at least one skill in reputationWeights.");
 
         return new JobRank(
             definition.Title,
@@ -153,7 +157,8 @@ public sealed partial class ActivityCatalogLoader
             definition.ReputationPerSecond,
             definition.RequiredReputation,
             levels,
-            experience);
+            experience,
+            reputationWeights);
     }
 
     // A career is a ladder: climbing must never get easier or pay less.
