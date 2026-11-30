@@ -183,6 +183,26 @@ public sealed class ActivityFormulasTests
     }
 
     [Fact]
+    public void Reputation_weights_combine_multiple_skills_by_their_relative_contribution()
+    {
+        var rank = Intern() with
+        {
+            ReputationWeights = new Dictionary<SkillKind, double>
+            {
+                [SkillKind.Hacking] = 80,
+                [SkillKind.Charisma] = 20
+            }
+        };
+        var skills = SkillsAt(SkillKind.Hacking, 100);
+        skills.AddExperience(SkillKind.Charisma,
+            new SkillFormulas(new BalanceConfig()).CalculateExperienceForLevel(SkillKind.Charisma, 500));
+
+        var rates = new ActivityFormulas(new BalanceConfig()).CalculateJobRates(rank, skills, ActivityMode.Focused);
+
+        Assert.Equal(180.0 / 975.0, rates.ReputationPerSecond, precision: 9);
+    }
+
+    [Fact]
     public void Skills_not_in_the_reputation_weights_do_not_affect_job_reputation()
     {
         var formulas = new ActivityFormulas(new BalanceConfig());
@@ -209,7 +229,7 @@ public sealed class ActivityFormulasTests
 
         job.RankIndex = 1;
 
-        Assert.Equal(10, formulas.CalculateRates(job).MoneyPerSecond);
+        Assert.Equal(10, formulas.CalculateRates(job, SkillsAt(SkillKind.Hacking, 975)).MoneyPerSecond);
     }
 
     [Fact]
