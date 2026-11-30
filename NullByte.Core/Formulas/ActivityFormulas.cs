@@ -22,7 +22,18 @@ public sealed class ActivityFormulas
         skillFormulas = new SkillFormulas(balance);
     }
 
-    /// <summary>Calculates the current rates of an activity.</summary>
+    /// <summary>Calculates the current rates of an activity using the player's current skills.</summary>
+    public ActivityRates CalculateRates(Activity activity, PlayerSkills skills)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        ArgumentNullException.ThrowIfNull(skills);
+
+        return activity is JobActivity job
+            ? CalculateJobRates(job.Rank, skills, job.Mode)
+            : CalculateRates(activity);
+    }
+
+    /// <summary>Calculates the current rates of an activity without player-dependent job rewards.</summary>
     public ActivityRates CalculateRates(Activity activity)
     {
         ArgumentNullException.ThrowIfNull(activity);
