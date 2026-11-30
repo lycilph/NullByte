@@ -76,11 +76,11 @@ public sealed class ActivityFormatterTests : IDisposable
     {
         var rank = new JobRank("Developer", 10, 2, 100,
             new Dictionary<SkillKind, int> { [SkillKind.Charisma] = 10, [SkillKind.Hacking] = 25 },
-            new Dictionary<SkillKind, double>());
+            new Dictionary<SkillKind, double>(), new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 });
 
         Assert.Equal("hacking level 25, charisma level 10, reputation 100", ActivityFormatter.FormatRequirements(rank));
         Assert.Equal("no requirements",
-            ActivityFormatter.FormatRequirements(new JobRank("Intern", 4, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double>())));
+            ActivityFormatter.FormatRequirements(new JobRank("Intern", 4, 1, 0, new Dictionary<SkillKind, int>(), new Dictionary<SkillKind, double>(), new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 })));
     }
 
     [Fact]
