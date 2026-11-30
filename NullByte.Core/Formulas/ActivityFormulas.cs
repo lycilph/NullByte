@@ -41,7 +41,7 @@ public sealed class ActivityFormulas
         return activity switch
         {
             ClassActivity classActivity => CalculateClassRates(classActivity.Course, classActivity.Facility, classActivity.Mode),
-            JobActivity jobActivity => throw new InvalidOperationException("Job rates require the player's current skills."),
+            JobActivity => throw new InvalidOperationException("Job rates require the player's current skills."),
             CrimeActivity => throw new NotSupportedException("A crime has no constant rates: it pays when an attempt ends."),
             _ => throw new NotSupportedException($"Unknown activity type {activity.GetType().Name}.")
         };
