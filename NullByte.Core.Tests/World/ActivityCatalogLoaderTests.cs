@@ -126,7 +126,8 @@ public sealed class ActivityCatalogLoaderTests
         ReputationPerSecond = 0.1,
         RequiredReputation = reputation,
         RequiredLevels = new Dictionary<string, int> { ["hacking"] = hackingLevel },
-        ExperiencePerSecond = Amounts(("hacking", 0.2))
+        ExperiencePerSecond = Amounts(("hacking", 0.2)),
+        ReputationWeights = Amounts(("hacking", 100))
     };
 
     private static CompanyDefinition Company(params JobRankDefinition[] ranks) => new()
