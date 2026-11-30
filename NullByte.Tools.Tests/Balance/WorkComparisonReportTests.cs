@@ -57,9 +57,10 @@ public sealed class WorkComparisonReportTests
         Assert.Contains("XP/s", report);
         Assert.Contains("Rep @ req/s", report);
         Assert.Contains("Rep @ max/s", report);
+        Assert.Contains("Rep @ max/s", report);
         Assert.Contains("Chief Technology Officer (final)", report);
         Assert.Contains("pixelworks", report);
         Assert.Contains("meridian-dynamics", report);
-        Assert.Contains("Intelligence contribution is excluded", report);
+        Assert.Contains("normalized to skill level 975", report);
     }
 }
