@@ -7,7 +7,7 @@ public sealed record CrimeSkillProfile(
     string Name,
     IReadOnlyDictionary<SkillKind, int> Levels)
 {
-    public int GetLevel(SkillKind skill) => Levels.GetValueOrDefault(skill, 0);
+    public int GetLevel(SkillKind skill) => Levels.GetValueOrDefault(skill, 1);
 }
 
 public sealed record CrimeBalanceOutcome(
