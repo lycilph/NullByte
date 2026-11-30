@@ -52,6 +52,19 @@ public sealed class BalanceReportTests
     }
 
     [Fact]
+    public void Generate_ReportsScriptExecutionCapacity()
+    {
+        var report = BalanceReport.Generate();
+
+        Assert.Contains("SCRIPT EXECUTION CAPACITY", report);
+        Assert.Contains("hack-only 3.3 GB", report);
+        Assert.Contains("full cycle 6.7 GB", report);
+        Assert.Contains("Potential rooted network capacity by hacking level", report);
+        Assert.Contains("Additional capacity from rooted 8 GB cloud servers", report);
+        Assert.Contains("production compiler", report);
+    }
+
+    [Fact]
     public void Generate_ReportsInvestmentPaybackAndCloudServerCosts()
     {
         var report = BalanceReport.Generate();
