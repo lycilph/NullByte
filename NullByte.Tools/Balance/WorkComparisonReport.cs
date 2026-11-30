@@ -53,7 +53,7 @@ public static class WorkComparisonReport
         output.AppendLine("- XP/s is the sum across all skills awarded by the job.");
         output.AppendLine("- Bitburner reputation is skill-dependent; the maximum column assumes all core skills are at level 975.");
         output.AppendLine("- NullByte reputation is fixed once a rank is reached.");
-        output.AppendLine("- Background work is a NullByte mechanic; Bitburner's company-work model also has an 80% background-work penalty.");
+        output.AppendLine("- Both games apply an 80% reward rate when company work is performed in the background.");
         return output.ToString();
     }
 
