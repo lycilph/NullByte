@@ -48,7 +48,7 @@ public static class BalanceReport
         {
             var experience = formulas.Skills.CalculateExperienceForLevel(SkillKind.Hacking, level);
             var delta = experience - previous;
-            output.AppendLine($"{level,8} {experience,14:N0} {FormatDuration(delta / algorithms),14} {FormatDuration(delta / algorithmsBackground),16} {FormatDuration(delta / computerScience),16}");
+            output.AppendLine(FormattableString.Invariant($"{level,8} {experience,14:N0} {FormatDuration(delta / algorithms),14} {FormatDuration(delta / algorithmsBackground),16} {FormatDuration(delta / computerScience),16}"));
             previous = experience;
         }
         output.AppendLine();
@@ -181,7 +181,7 @@ public static class BalanceReport
         var ramProfiles = ScriptRamProfiles.CreateDefault();
         var analyzer = new ExecutionCapacityAnalyzer(ramProfiles);
 
-        output.AppendLine($"RAM per thread: hack-only {ramProfiles.HackOnlyRamPerThread:0.##} GB; full cycle {ramProfiles.FullCycleRamPerThread:0.##} GB.");
+        output.AppendLine(FormattableString.Invariant($"RAM per thread: hack-only {ramProfiles.HackOnlyRamPerThread:0.##} GB; full cycle {ramProfiles.FullCycleRamPerThread:0.##} GB."));
         output.AppendLine("Potential rooted network capacity by hacking level (no existing processes):");
         output.AppendLine($"{"Level",7} {"Hosts",7} {"RAM",9} {"Hack T",9} {"Cycle T",9}");
 
@@ -189,7 +189,7 @@ public static class BalanceReport
         {
             var capacity = analyzer.Analyze(network.Servers, level);
             output.AppendLine(
-                $"{level,7:N0} {capacity.HostCount,7:N0} {capacity.TotalAvailableRam,8:N0} GB {capacity.HackOnlyThreads,9:N0} {capacity.FullCycleThreads,9:N0}");
+                FormattableString.Invariant($"{level,7:N0} {capacity.HostCount,7:N0} {capacity.TotalAvailableRam,8:N0} GB {capacity.HackOnlyThreads,9:N0} {capacity.FullCycleThreads,9:N0}"));
         }
 
         output.AppendLine("Additional capacity from rooted 8 GB cloud servers, independent of network progression:");
