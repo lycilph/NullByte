@@ -94,7 +94,8 @@ public sealed class ActivityFormulas
         if (!double.IsFinite(balance.JobReputationSkillDivisor) || balance.JobReputationSkillDivisor <= 0)
             throw new InvalidOperationException("Job reputation skill divisor must be finite and positive.");
 
-        var reputationSkillFactor = weightedSkillLevel / balance.JobReputationSkillDivisor;
+        var effectiveSkillLevel = Math.Max(weightedSkillLevel, rank.ReputationSkillFloor);
+        var reputationSkillFactor = effectiveSkillLevel / balance.JobReputationSkillDivisor;
 
         return new ActivityRates(
             rank.SalaryPerSecond * balance.JobSalaryMultiplier * reward,
