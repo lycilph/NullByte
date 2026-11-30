@@ -139,7 +139,7 @@ public static class BalanceReport
         {
             var current = CloudServerFormulas.RamTiers[tier];
             var next = CloudServerFormulas.RamTiers[tier + 1];
-            output.AppendLine($"  {current,3} GB -> {next,3} GB: \u0024{cloud.CalculateRamUpgradeCost(current, next):N0}");
+            output.AppendLine($"  {current} GB -> {next} GB: \u0024{cloud.CalculateRamUpgradeCost(current, next):N0}");
         }
         output.AppendLine();
         output.AppendLine("Cloud servers provide script capacity rather than direct income; no artificial payback period is assigned.");
