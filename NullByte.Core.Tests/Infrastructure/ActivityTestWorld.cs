@@ -16,7 +16,7 @@ internal sealed class ActivityTestWorld
     public ActivityTestWorld(BalanceConfig? balance = null)
     {
         // Keep the synthetic crime scenarios' round-number odds; production defaults are covered by formula tests.
-        Balance = balance ?? new BalanceConfig { CrimeSkillDivisor = 100.0 };
+        Balance = balance ?? new BalanceConfig { CrimeSkillDivisor = 100.0, JobReputationSkillDivisor = 1.0 };
         State = InitialGameStateFactory.Create();          // the player starts with $1000
         State.Narrative.Mode = NarrativeProgressionMode.Freeplay;
         Formulas = new ActivityFormulas(Balance);
