@@ -141,7 +141,7 @@ public sealed class SaveActivityTests
     {
         world.GiveHackingLevel(3);
         world.Service.StartWork("testcorp", "software");
-        world.System.Update(TenSeconds);                       // reputation 10: promoted to Developer
+        world.System.Update(TenSeconds);                       // reputation 30 at hacking level 3: promoted to Developer
 
         var restored = RoundTrip();
 
@@ -151,9 +151,9 @@ public sealed class SaveActivityTests
         Assert.Equal(1, job.RankIndex);
         Assert.Equal("Developer", job.Rank.Title);
         Assert.Equal(ActivityMode.Background, job.Mode);
-        Assert.Equal(10, job.ReputationGained, precision: 6);
+        Assert.Equal(30, job.ReputationGained, precision: 6);
         Assert.Equal(new Job("software", 1), restored.State.Employment.GetJob("testcorp"));
-        Assert.Equal(10, restored.State.Employment.GetReputation("testcorp"), precision: 6);
+        Assert.Equal(30, restored.State.Employment.GetReputation("testcorp"), precision: 6);
     }
 
     [Fact]
