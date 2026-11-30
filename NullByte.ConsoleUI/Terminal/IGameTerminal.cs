@@ -7,9 +7,6 @@ public interface IGameTerminal : IGameOutput
 {
     CancellationToken StoppingToken { get; }
 
-    void SuspendProcessing();
-    void ResumeProcessing();
-
     void StartProgress(string msg, Func<double> progress);
     void StopProgress();
 
@@ -25,6 +22,12 @@ public interface IGameTerminal : IGameOutput
     void QueueCommand(string commandLine);
 
     FullScreenSession ShowFullScreen(FullScreenView view);
+
+    /// <summary>
+    /// Opens a full-screen text editor and returns the text the player keeps. The task is canceled if
+    /// the terminal stops first. The editor owns the keyboard until it closes.
+    /// </summary>
+    Task<string> EditTextAsync(string filename, string content);
 
     void SetPrompt(string prompt);
     void SetInputEnabled(bool enabled);

@@ -42,8 +42,8 @@ internal sealed class TerminalState
 
     public LivePanel? LivePanel { get; set; }
 
-    /// <summary>Gets or sets whether another component owns the console, so nothing is read or drawn.</summary>
-    public bool Suspended { get; set; }
+    /// <summary>Gets or sets the text editor that owns the keyboard and the screen, or null.</summary>
+    public TextEditor? ActiveTextEditor { get; set; }
 
     /// <summary>Gets whether the screen has to be redrawn every frame (an animated bar or a live panel).</summary>
     public bool NeedsContinuousRedraw => Progress.IsRunning || LivePanel is not null;
@@ -55,12 +55,25 @@ internal sealed class TerminalState
     }
 
     /// <summary>
-    /// Routes a key: global hotkeys first, then the full-screen view, then (while a command owns the
-    /// console) the hotkeys of the live panel, otherwise the input line.
+    /// Routes a key: an open text editor takes everything (not even global hotkeys apply), then global
+    /// hotkeys, then the full-screen view, then (while a command owns the console) the hotkeys of the
+    /// live panel, otherwise the input line.
     /// Returns whether the screen has to be redrawn.
     /// </summary>
     public bool HandleKey(ConsoleKeyInfo key, int usableWidth, int height)
     {
+        if (ActiveTextEditor is { } textEditor)
+        {
+            var changed = textEditor.HandleKey(key);
+
+            // Leaving the editor changes the whole screen.
+            if (!textEditor.IsFinished)
+                return changed;
+
+            ActiveTextEditor = null;
+            return true;
+        }
+
         if (TryInvokeHotkey(globalHotkeys, key, out var failed))
             return failed;
 

@@ -7,7 +7,19 @@
 	
 # Todo
 
+- Sync docs with github wiki
+  - Can it generate a TOC automatically?
+
+- General architecture
+  - Start using dependency injection?
+
 - Maybe: add cancel manual hack, weaken and grow (backdoor?)
+
+- Factions and augments
+
+- Tooling for game content
+  - networks (including visualization)
+  - move narrative content into data files
 
 # Future ideas
 

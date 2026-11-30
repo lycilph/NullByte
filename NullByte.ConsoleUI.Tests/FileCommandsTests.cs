@@ -17,6 +17,45 @@ file static class FileGame
 
 public class FileCommandsTests
 {
+    // ---- edit ----
+
+    [Fact]
+    public async Task Edit_opens_an_existing_file_and_saves_what_the_editor_returns()
+    {
+        var game = FileGame.Create();
+        game.Files.WriteFile("home", "a.cx", "old");
+        game.Terminal.EditorResult = "new";
+
+        await game.RunAsync("edit a.cx");
+
+        Assert.Equal(("a.cx", "old"), game.Terminal.LastEdit);
+        Assert.True(game.Files.TryReadFile("home", "a.cx", out var content));
+        Assert.Equal("new", content);
+    }
+
+    [Fact]
+    public async Task Edit_starts_a_new_file_with_placeholder_text()
+    {
+        var game = FileGame.Create();
+        game.Terminal.EditorResult = "print";
+
+        await game.RunAsync("edit b.cx");
+
+        Assert.Equal(("b.cx", "new file"), game.Terminal.LastEdit);
+        Assert.True(game.Files.TryReadFile("home", "b.cx", out var content));
+        Assert.Equal("print", content);
+    }
+
+    [Fact]
+    public async Task Edit_refuses_a_directory_without_opening_the_editor()
+    {
+        var game = FileGame.Create();
+        game.Files.CreateDirectory("home", "tools");
+
+        Assert.Equal(new[] { "tools is a directory." }, await game.RunAndCaptureAsync("edit tools"));
+        Assert.Null(game.Terminal.LastEdit);
+    }
+
     // ---- mkdir ----
 
     [Fact]
