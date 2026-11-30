@@ -17,4 +17,8 @@ public sealed record JobRank(
     double RequiredReputation,
     IReadOnlyDictionary<SkillKind, int> RequiredLevels,
     IReadOnlyDictionary<SkillKind, double> ExperiencePerSecond,
-    IReadOnlyDictionary<SkillKind, double> ReputationWeights);
+    IReadOnlyDictionary<SkillKind, double> ReputationWeights)
+{
+    /// <summary>Minimum weighted skill level used when calculating reputation for this rank.</summary>
+    public double ReputationSkillFloor { get; init; }
+}
