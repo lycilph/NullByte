@@ -85,7 +85,7 @@ public sealed class ActivityFormulas
             skill => skill.Key,
             skill => skill.Value * balance.JobExperienceMultiplier * reward);
 
-        if (rank.ReputationWeights.Count == 0 || rank.ReputationWeights.Values.Any(weight => weight < 0)
+        if (rank.ReputationWeights.Count == 0 || rank.ReputationWeights.Values.Any(weight => !double.IsFinite(weight) || weight < 0)
             || rank.ReputationWeights.Values.Sum() <= 0)
             throw new InvalidOperationException($"The rank '{rank.Title}' has invalid reputation weights.");
 
