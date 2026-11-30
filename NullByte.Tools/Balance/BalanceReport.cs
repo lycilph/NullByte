@@ -202,6 +202,7 @@ public static class BalanceReport
 
         output.AppendLine("Assumptions: a server is included when it is already rooted or the player's hacking level meets its root-access requirement; this assumes root access is obtained. Cloud servers are assumed to be 8 GB each, rooted and unused. Capacity is calculated per host, so unused RAM on one server cannot fill a partial thread on another.");
         output.AppendLine("Hack-only RAM is measured from a script calling nb.Hack. Full-cycle RAM is measured from a script calling nb.Hack, nb.Grow and nb.Weaken sequentially. Both costs come from the production compiler and include its base cost. Thread totals are theoretical maxima if all available RAM is devoted to that script type; they do not model mixed workloads or concurrent target effects.");
+        output.AppendLine("The full-cycle script uses the process thread count for all three operations, as the current script API does. This capacity ceiling is not the same as the cycle table, which independently calculates minimum grow and weaken thread counts.");
         output.AppendLine();
     }
 
