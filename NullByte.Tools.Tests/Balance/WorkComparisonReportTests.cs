@@ -20,7 +20,7 @@ public sealed class WorkComparisonReportTests
         var analyzer = new WorkComparisonAnalyzer(new BalanceConfig(), ActivityCatalogFactory.CreateDefault());
 
         Assert.Equal(15, analyzer.Compare("software").Count);
-        Assert.Equal(4, analyzer.Compare("security").Count);
+        Assert.Equal(12, analyzer.Compare("security").Count);
     }
 
     [Fact]
