@@ -1,5 +1,6 @@
 using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Activities;
 using NullByte.Core.Formulas;
 
 namespace NullByte.Tools.Balance;
