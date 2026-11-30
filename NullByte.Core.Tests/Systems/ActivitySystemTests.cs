@@ -210,6 +210,30 @@ public sealed class ActivitySystemTests
     }
 
     [Fact]
+    public void Reputation_increases_as_the_skills_relevant_to_the_job_improve()
+    {
+        var progressingWorld = new ActivityTestWorld(new NullByte.Core.Configuration.BalanceConfig
+        {
+            CrimeSkillDivisor = 100.0,
+            JobReputationSkillDivisor = 975.0
+        });
+        progressingWorld.Service.StartWork("testcorp", "software");
+
+        progressingWorld.System.Update(TimeSpan.FromSeconds(30));
+        var firstInterval = progressingWorld.State.Employment.GetReputation("testcorp");
+        var levelAfterFirstInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
+            SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
+
+        progressingWorld.System.Update(TimeSpan.FromSeconds(30));
+        var secondInterval = progressingWorld.State.Employment.GetReputation("testcorp") - firstInterval;
+        var levelAfterSecondInterval = new SkillFormulas(progressingWorld.Balance).CalculateLevel(
+            SkillKind.Hacking, progressingWorld.Player.Skills.GetExperience(SkillKind.Hacking));
+
+        Assert.True(levelAfterSecondInterval > levelAfterFirstInterval);
+        Assert.True(secondInterval > firstInterval);
+    }
+
+    [Fact]
     public void A_background_job_gives_eighty_percent_of_every_reward()
     {
         var money = world.Player.Money;
