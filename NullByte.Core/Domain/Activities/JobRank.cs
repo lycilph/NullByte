@@ -9,10 +9,12 @@
 /// <param name="RequiredReputation">Company reputation needed to hold this rank.</param>
 /// <param name="RequiredLevels">Skill levels needed to hold this rank (skills not listed need none).</param>
 /// <param name="ExperiencePerSecond">Experience gained each second, per skill.</param>
+/// <param name="ReputationWeights">Relative contribution of each skill to company reputation.</param>
 public sealed record JobRank(
     string Title,
     double SalaryPerSecond,
     double ReputationPerSecond,
     double RequiredReputation,
     IReadOnlyDictionary<SkillKind, int> RequiredLevels,
-    IReadOnlyDictionary<SkillKind, double> ExperiencePerSecond);
+    IReadOnlyDictionary<SkillKind, double> ExperiencePerSecond,
+    IReadOnlyDictionary<SkillKind, double> ReputationWeights);
