@@ -1,6 +1,8 @@
 ﻿# In progress
 
 - Milestone "M14 — Progression and balance"
+  - Crimes checked
+  - next is work related balancing
 
 	
 # Todo
