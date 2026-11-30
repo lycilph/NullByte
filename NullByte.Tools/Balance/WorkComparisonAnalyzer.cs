@@ -11,7 +11,8 @@ public sealed record NullByteWorkRankOutcome(
     string Title,
     double SalaryPerSecond,
     double ExperiencePerSecond,
-    double ReputationPerSecond,
+    double ReputationAtRequirementsPerSecond,
+    double ReputationAtMaximumCoreSkillsPerSecond,
     double RequiredReputation,
     IReadOnlyDictionary<SkillKind, int> RequiredLevels);
 
@@ -26,11 +27,13 @@ public sealed class WorkComparisonAnalyzer
 {
     private readonly ActivityFormulas activityFormulas;
     private readonly ActivityCatalog catalog;
+    private readonly BalanceConfig balance;
 
     public WorkComparisonAnalyzer(BalanceConfig balance, ActivityCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(balance);
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        this.balance = balance;
         activityFormulas = new ActivityFormulas(balance);
     }
 
@@ -47,14 +50,19 @@ public sealed class WorkComparisonAnalyzer
                 for (var i = 0; i < nullByteCareer.Ranks.Count; i++)
                 {
                     var rank = nullByteCareer.Ranks[i];
-                    var rates = activityFormulas.CalculateJobRates(rank, ActivityMode.Focused);
+                    var requiredSkills = CreateSkills(rank.RequiredLevels);
+                    var maximumSkills = CreateSkills(Enum.GetValues<SkillKind>().ToDictionary(
+                        skill => skill, _ => BitburnerWorkReference.MaximumSkillLevel));
+                    var ratesAtRequirements = activityFormulas.CalculateJobRates(rank, requiredSkills, ActivityMode.Focused);
+                    var ratesAtMaximum = activityFormulas.CalculateJobRates(rank, maximumSkills, ActivityMode.Focused);
                     results.Add(new NullByteWorkRankOutcome(
                         company.Name,
                         i + 1,
                         rank.Title,
                         rates.MoneyPerSecond,
-                        rates.ExperiencePerSecond.Values.Sum(),
-                        rates.ReputationPerSecond,
+                        ratesAtRequirements.ExperiencePerSecond.Values.Sum(),
+                        ratesAtRequirements.ReputationPerSecond,
+                        ratesAtMaximum.ReputationPerSecond,
                         rank.RequiredReputation,
                         rank.RequiredLevels));
                 }
@@ -62,6 +70,18 @@ public sealed class WorkComparisonAnalyzer
         }
 
         return results;
+    }
+
+    private PlayerSkills CreateSkills(IReadOnlyDictionary<SkillKind, int> levels)
+    {
+        var skills = new PlayerSkills();
+        var formulas = new SkillFormulas(balance);
+        foreach (var skill in Enum.GetValues<SkillKind>())
+        {
+            var level = levels.GetValueOrDefault(skill, 1);
+            skills.AddExperience(skill, formulas.CalculateExperienceForLevel(skill, level));
+        }
+        return skills;
     }
 
     public IReadOnlyList<BitburnerWorkRankOutcome> GetBitburnerRanks(string career)
