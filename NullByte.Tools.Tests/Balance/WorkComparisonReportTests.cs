@@ -1,4 +1,5 @@
 using NullByte.Core.Configuration;
+using NullByte.Core.Domain;
 using NullByte.Core.World;
 using NullByte.Tools.Balance;
 
@@ -14,27 +15,51 @@ public sealed class WorkComparisonReportTests
         Assert.Equal(4, BitburnerWorkReference.Ranks.Count(rank => rank.Career == "security"));
     }
 
-    [Fact]
-    public void AnalyzerComparesEveryNullByteCompanyCareer()
+    [Theory]
+    [InlineData("software")]
+    [InlineData("security")]
+    public void AnalyzerReturnsEveryRankFromBothCareerLadders(string career)
     {
         var analyzer = new WorkComparisonAnalyzer(new BalanceConfig(), ActivityCatalogFactory.CreateDefault());
 
-        Assert.Equal(15, analyzer.Compare("software").Count);
-        Assert.Equal(12, analyzer.Compare("security").Count);
+        Assert.Equal(15, analyzer.GetNullByteRanks(career).Count);
+        Assert.Equal(career == "software" ? 8 : 4, analyzer.GetBitburnerRanks(career).Count);
     }
 
     [Fact]
-    public void ReportIncludesSalaryXpAndSkillDependentReputation()
+    public void BitburnerReferenceConvertsAllSoftwareExperienceToPerSecond()
+    {
+        var analyzer = new WorkComparisonAnalyzer(new BalanceConfig(), ActivityCatalogFactory.CreateDefault());
+        var ranks = analyzer.GetBitburnerRanks("software");
+
+        Assert.Equal(.35, ranks[0].ExperiencePerSecond, 6);
+        Assert.Equal(12.5, ranks[7].ExperiencePerSecond, 6);
+    }
+
+    [Fact]
+    public void BitburnerReputationUsesJobPerformanceAndPerSecondConversion()
+    {
+        var analyzer = new WorkComparisonAnalyzer(new BalanceConfig(), ActivityCatalogFactory.CreateDefault());
+        var firstRank = analyzer.GetBitburnerRanks("software")[0];
+
+        Assert.Equal(0.0039230769, firstRank.ReputationAtRequirementsPerSecond, 8);
+        Assert.Equal(4.5, firstRank.ReputationAtMaximumCoreSkillsPerSecond, 6);
+    }
+
+    [Fact]
+    public void ReportIncludesCompleteIndependentLaddersAndComparisonAssumptions()
     {
         var report = WorkComparisonReport.Generate();
 
-        Assert.Contains("NB $/s", report);
-        Assert.Contains("BB $/s", report);
-        Assert.Contains("NB XP/s", report);
-        Assert.Contains("BB XP/s", report);
-        Assert.Contains("BB req", report);
-        Assert.Contains("BB max", report);
+        Assert.Contains("NULLBYTE", report);
+        Assert.Contains("BITBURNER REFERENCE", report);
+        Assert.Contains("Salary/s", report);
+        Assert.Contains("XP/s", report);
+        Assert.Contains("Rep @ req/s", report);
+        Assert.Contains("Rep @ max/s", report);
+        Assert.Contains("Chief Technology Officer (final)", report);
         Assert.Contains("pixelworks", report);
         Assert.Contains("meridian-dynamics", report);
+        Assert.Contains("Intelligence contribution is excluded", report);
     }
 }
