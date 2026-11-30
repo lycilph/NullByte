@@ -42,6 +42,7 @@ public sealed class ActivityCatalogLoaderTests
         var rank = catalog.Companies.Single().Careers.Single().Ranks[1];
         Assert.Equal(4, rank.SalaryPerSecond);
         Assert.Equal(10, rank.RequiredLevels[SkillKind.Hacking]);
+        Assert.Equal(100, rank.ReputationWeights[SkillKind.Hacking]);
         Assert.Equal(1.5, catalog.Courses.Single().ExperiencePerSecond[SkillKind.Hacking]);
     }
 
