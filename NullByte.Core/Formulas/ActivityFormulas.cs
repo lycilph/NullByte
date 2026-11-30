@@ -80,16 +80,18 @@ public sealed class ActivityFormulas
     }
 
     /// <summary>
-    /// Calculates the chance that an attempt at a crime succeeds: the average of the skill
-    /// levels the crime asks for (weighted by how much each counts), against how hard the
-    /// crime is. Whether the player is focused makes no difference.
+    /// Calculates crime success chance from the sum of each relevant skill level multiplied
+    /// by its crime-specific weight, divided by crime difficulty and the configured skill
+    /// divisor. Whether the player is focused makes no difference.
     /// </summary>
     public double CalculateCrimeSuccessChance(Crime crime, PlayerSkills skills)
     {
         ArgumentNullException.ThrowIfNull(crime);
         ArgumentNullException.ThrowIfNull(skills);
 
-        if (crime.SuccessWeights.Count == 0 || crime.SuccessWeights.Values.Any(weight => weight < 0) || crime.SuccessWeights.Values.Sum() <= 0)
+        if (crime.SuccessWeights.Count == 0
+            || crime.SuccessWeights.Values.Any(weight => weight < 0)
+            || crime.SuccessWeights.Values.Sum() <= 0)
             throw new InvalidOperationException($"The crime '{crime.Name}' has invalid success weights.");
 
         var weightedSkill = crime.SuccessWeights.Sum(entry => entry.Value * GetLevel(skills, entry.Key));
