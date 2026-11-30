@@ -74,7 +74,7 @@ The first player-facing narrative progression system was introduced:
 The implementation also establishes the narrative coordinator and event-driven progression infrastructure that later story content can build on.
 
 ## M14 — Progression and balance
-**Status: Planned**
+**Status: ongoing**
 
 Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression.
 
