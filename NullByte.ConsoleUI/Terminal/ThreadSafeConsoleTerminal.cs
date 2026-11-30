@@ -11,7 +11,7 @@ namespace NullByte.ConsoleUI.Terminal;
 /// <remarks>
 /// This class is only the thread-safe front: it turns calls into <see cref="TerminalRequest"/>s and
 /// runs the loop. The state lives in <see cref="TerminalState"/> (with <see cref="OutputHistory"/>,
-/// <see cref="LineEditor"/> and <see cref="FullScreenController"/>), drawing in
+/// <see cref="LineEditor"/>, <see cref="FullScreenController"/> and <see cref="TextEditor"/>), drawing in
 /// <see cref="TerminalRenderer"/> and the real console behind <see cref="ITerminalConsole"/>.
 /// </remarks>
 public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsyncDisposable
@@ -104,10 +104,6 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         Post(new SetCompletionProviderRequest(provider));
     }
 
-    public void SuspendProcessing() => Post(SuspendRequest.Instance);
-
-    public void ResumeProcessing() => Post(ResumeRequest.Instance);
-
     public void StartProgress(string label, Func<double> progress)
         => Post(new StartProgressRequest(label, progress));
 
@@ -158,6 +154,16 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
             session.Complete();
     }
 
+    public Task<string> EditTextAsync(string filename, string content)
+    {
+        var editor = new TextEditor(filename, content);
+
+        if (!Post(new ShowTextEditorRequest(editor)))
+            editor.Cancel();
+
+        return editor.Completed;
+    }
+
     public void SetInputEnabled(bool enabled) => Post(new SetInputEnabledRequest(enabled));
 
     public void SetPrompt(string prompt) => Post(new SetPromptRequest(prompt));
@@ -203,6 +209,12 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         finally
         {
             state.FullScreen.Close();
+            state.ActiveTextEditor?.Cancel();
+
+            // Whoever waits for a request that never got applied is told so.
+            while (requests.Reader.TryRead(out var pending))
+                pending.Discard();
+
             commands.Writer.TryComplete();
             console.Restore();
         }
@@ -214,10 +226,6 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     internal void ProcessFrame()
     {
         var changed = ProcessPendingRequests();
-
-        // While suspended another component owns the console, so nothing is read or drawn.
-        if (state.Suspended)
-            return;
 
         changed |= ProcessKeyboardInput();
         changed |= HasWindowSizeChanged();

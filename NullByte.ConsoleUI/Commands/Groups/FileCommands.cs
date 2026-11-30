@@ -396,20 +396,18 @@ public sealed class FileCommands(
 
         var source = fileSystem.TryReadFile(server.Hostname, path, out var content) ? content! : "new file";
 
-        terminal.SuspendProcessing();
+        string editedSource;
         try
         {
-            await Task.Delay(50); // We need to make sure the last update cycle of the terminal has finised
-
-            var editor = new NanoEditor(path);
-            var editedSource = await Task.Run(() => editor.Run(source));
-
-            fileSystem.WriteFile(server.Hostname, path, editedSource);
+            editedSource = await terminal.EditTextAsync(path, source);
         }
-        finally
+        catch (OperationCanceledException)
         {
-            terminal.ResumeProcessing();
+            // The terminal stopped while the editor was open: there is nothing to save.
+            return;
         }
+
+        fileSystem.WriteFile(server.Hostname, path, editedSource);
     }
 
     // ---- helpers ----

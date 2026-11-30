@@ -175,3 +175,11 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** The class had grown to about a thousand lines mixing threading, key handling, state and drawing, and none of it could be tested without a real console. A central request switch also silently ignored any request type that was not listed.
 
 **Consequence:** The public API of `ThreadSafeConsoleTerminal` and `IGameTerminal` is unchanged. New terminal features add a request record and, where needed, a small state or renderer change. Multi-line messages are posted as one request so another thread's output cannot interleave with them. `SetCompletionProvider` is now applied on the UI loop like every other change.
+
+## 22. The nano-style editor is a mode of the terminal, not a second console owner
+
+**Decision:** The editor behind the `edit` command is `TextEditor` (modal state) and `TextBuffer` (text, cursor, scroll), driven by the terminal UI loop and drawn by `TerminalRenderer`. The command calls `IGameTerminal.EditTextAsync` and awaits the text to keep. `NanoEditor`, `SuspendProcessing` and `ResumeProcessing` are removed.
+
+**Why:** The old editor suspended the terminal, waited 50 ms for its last frame to finish, then took over `System.Console` on a worker thread with its own key loop and ANSI drawing. That meant two code paths owned the console, the 50 ms wait was a race guard, and none of it could be tested.
+
+**Consequence:** The UI loop stays the only reader of the keyboard and the only writer to the console. The editor is tested with `FakeTerminalConsole`. Shortcut hints are drawn as plain rows (no inverse highlight on the key names), and the header and status rows are inverted bars. Requests still queued when the terminal stops are discarded, so an open or pending editor is canceled instead of leaving the command waiting.

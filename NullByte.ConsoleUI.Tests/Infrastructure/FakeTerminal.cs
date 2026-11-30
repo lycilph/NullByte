@@ -138,8 +138,18 @@ internal sealed class FakeTerminal : IGameTerminal
     public void StopProgress() { }
     public void SetPrompt(string prompt) { }
     public void SetInputEnabled(bool enabled) { }
-    public void SuspendProcessing() { }
-    public void ResumeProcessing() { }
+
+    /// <summary>The text <see cref="EditTextAsync"/> hands back, or null to hand back the text it was given.</summary>
+    public string? EditorResult { get; set; }
+
+    /// <summary>The file name and text of the last editor that was opened, or null.</summary>
+    public (string Filename, string Content)? LastEdit { get; private set; }
+
+    public Task<string> EditTextAsync(string filename, string content)
+    {
+        LastEdit = (filename, content);
+        return Task.FromResult(EditorResult ?? content);
+    }
 
     public async IAsyncEnumerable<string> ReadCommandsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
