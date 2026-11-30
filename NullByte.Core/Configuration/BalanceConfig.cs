@@ -214,6 +214,9 @@ public sealed record BalanceConfig
     /// </summary>
     public double JobReputationMultiplier { get; init; } = 1.0;
 
+    /// <summary>Skill level at which a job's weighted reputation contribution reaches its configured base rate.</summary>
+    public double JobReputationSkillDivisor { get; init; } = 975.0;
+
     /// <summary>
     /// Divisor used by the crime success formula. Matches Bitburner's maximum skill
     /// level in the baseline model.
