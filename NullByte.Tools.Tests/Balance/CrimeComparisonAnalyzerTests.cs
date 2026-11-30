@@ -33,9 +33,9 @@ public sealed class CrimeComparisonAnalyzerTests
 
         var result = analyzer.Compare("shoplift", EqualProfile(10));
 
-        Assert.Equal(1.0, result.NullByte.SuccessChance, precision: 10);
-        Assert.Equal(2.0 * 10 / 975.0 / 0.05, result.Bitburner.SuccessChance, precision: 10);
-        Assert.Equal(150, result.NullByte.ExpectedMoneyPerSecond, precision: 10);
+        Assert.Equal(2.0 * 10 / 975.0 / 0.05, result.NullByte.SuccessChance, precision: 10);
+        Assert.Equal(result.Bitburner.SuccessChance, result.NullByte.SuccessChance, precision: 10);
+        Assert.Equal(result.NullByte.SuccessChance * 300 / 2, result.NullByte.ExpectedMoneyPerSecond, precision: 10);
         Assert.Equal(result.Bitburner.SuccessChance * 7_500, result.Bitburner.ExpectedMoneyPerSecond, precision: 10);
     }
 
@@ -47,14 +47,47 @@ public sealed class CrimeComparisonAnalyzerTests
 
         var result = analyzer.Compare("shoplift", profile);
 
-        Assert.Equal(0.2, result.NullByte.SuccessChance, precision: 10);
-        Assert.Equal(0.2 * 150, result.NullByte.ExpectedMoneyPerSecond, precision: 10);
-        Assert.Equal(4 * (0.25 + 0.75 * 0.2) / 2, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
-
         var bitburnerChance = 2.0 / 975.0 / 0.05;
+        Assert.Equal(bitburnerChance, result.NullByte.SuccessChance, precision: 10);
+        Assert.Equal(bitburnerChance * 300 / 2, result.NullByte.ExpectedMoneyPerSecond, precision: 10);
+        Assert.Equal(4 * (0.25 + 0.75 * bitburnerChance) / 2, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
+
         Assert.Equal(bitburnerChance * 7_500, result.Bitburner.ExpectedMoneyPerSecond, precision: 10);
         Assert.Equal(4 * (0.25 + 0.75 * bitburnerChance) / 2,
             result.Bitburner.ExpectedExperiencePerSecond, precision: 10);
+    }
+
+
+    [Fact]
+    public void Shared_crimes_match_bitburner_success_and_experience_for_all_profiles()
+    {
+        var analyzer = CreateAnalyzer();
+        var reportProfiles = new[]
+        {
+            EqualProfile(1), EqualProfile(10), EqualProfile(25), EqualProfile(50), EqualProfile(100), EqualProfile(200),
+            new CrimeSkillProfile("Dexterity focus", Enum.GetValues<SkillKind>().ToDictionary(skill => skill, skill => skill switch
+            {
+                SkillKind.Dexterity => 100,
+                SkillKind.Agility => 50,
+                _ => 10
+            }))
+        };
+
+        foreach (var crime in ActivityCatalogFactory.CreateDefault().Crimes)
+        foreach (var profile in reportProfiles)
+        {
+            var result = analyzer.Compare(crime.Name, profile);
+            Assert.Equal(result.Bitburner.SuccessChance, result.NullByte.SuccessChance, precision: 10);
+            Assert.Equal(result.Bitburner.ExpectedExperiencePerSecond, result.NullByte.ExpectedExperiencePerSecond, precision: 10);
+        }
+    }
+
+    [Fact]
+    public void NullByte_money_per_success_remains_at_its_own_scale()
+    {
+        var result = CreateAnalyzer().Compare("shoplift", EqualProfile(10));
+
+        Assert.Equal(300, result.NullByte.ExpectedMoneyPerSecond * 2 / result.NullByte.SuccessChance, precision: 8);
     }
 
     [Fact]
