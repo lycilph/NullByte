@@ -1,5 +1,4 @@
 ﻿using NSubstitute;
-using NullByte.ConsoleUI.Commands;
 using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.ConsoleUI.Tests.Infrastructure;
 using NullByte.Core.Domain;

@@ -1,5 +1,4 @@
-﻿using NullByte.ConsoleUI.Terminal;
-using NullByte.ConsoleUI.Terminal.TabCompletion;
+﻿using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.ConsoleUI.Tests.Infrastructure;
 using NullByte.Core.Domain;
 using NullByte.Core.Narrative;

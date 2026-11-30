@@ -1,7 +1,7 @@
 using System.Globalization;
 using NullByte.Core.Narrative.Dialogue;
 using NullByte.Core.Services;
-using NullByte.ConsoleUI.Terminal;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 
 namespace NullByte.ConsoleUI.Commands.Groups;
 

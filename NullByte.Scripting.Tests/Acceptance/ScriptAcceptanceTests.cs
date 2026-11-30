@@ -118,5 +118,6 @@ public sealed class ScriptAcceptanceTests
         public void WriteNarrativeLine(string message) => throw new NotSupportedException();
         public void WriteLine(string message) => Lines.Add(message);
         public void WriteLine() { }
+        public void Clear() => Lines.Clear();
     }
 }

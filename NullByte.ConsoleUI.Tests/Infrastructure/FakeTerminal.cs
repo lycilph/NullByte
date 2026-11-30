@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using NullByte.ConsoleUI.Terminal;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 
 namespace NullByte.ConsoleUI.Tests.Infrastructure;
 
@@ -145,6 +146,8 @@ internal sealed class FakeTerminal : IGameTerminal
         await Task.CompletedTask;
         yield break;
     }
+
+    public void SetCompletionProvider(ICompletionProvider provider) => throw new NotSupportedException();
 
     private sealed class Scope(FakeTerminal terminal, LivePanel panel) : IDisposable
     {

@@ -54,4 +54,12 @@ internal sealed class RecordingOutput : IGameOutput
 
         return signal.Task.WaitAsync(timeout);
     }
+
+    public void Clear()
+    {
+        lock (lines)
+        {
+            lines.Clear();
+        }
+    }
 }

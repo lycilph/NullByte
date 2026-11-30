@@ -12,7 +12,7 @@ using NullByte.Shell.Persistence;
 namespace NullByte.ConsoleUI;
 
 public sealed class GameHost(
-    ThreadSafeConsoleTerminal terminal,
+    IGameTerminal terminal,
     SaveManager saveManager,
     GameSessionOptions baseOptions,
     AppSettings settings) : IAsyncDisposable

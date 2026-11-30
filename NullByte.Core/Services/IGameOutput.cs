@@ -14,4 +14,6 @@ public interface IGameOutput
     void WriteNarrativeLine(string message);
     void WriteLine(string message);
     void WriteLine();
+
+    void Clear();
 }
