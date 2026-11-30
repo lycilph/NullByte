@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// The player's working life: the job held at each company, and the reputation
@@ -10,6 +11,7 @@
 /// moves to another career there. Only <c>ActivityService</c> and
 /// <c>ActivitySystem</c> change it. Company names are matched ignoring case.
 /// </remarks>
+[DebuggerDisplay("Jobs: {jobs.Count}, Companies: {reputation.Count}")]
 public sealed class Employment
 {
     private readonly Dictionary<string, double> reputation = new(StringComparer.OrdinalIgnoreCase);

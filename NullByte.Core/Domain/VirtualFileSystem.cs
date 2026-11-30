@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain;
 
 public enum FileChangeKind { Created, Changed, Deleted }
 
@@ -6,13 +7,16 @@ public enum FileChangeKind { Created, Changed, Deleted }
 /// A change to a file or directory. <paramref name="Filename"/> is the path relative to the server root.
 /// Deleting or moving a directory is reported once, for the directory itself.
 /// </summary>
+[DebuggerDisplay("Kind: {Kind}, {Hostname}/{Filename}, Directory: {IsDirectory}")]
 public readonly record struct FileChange(string Hostname, string Filename, FileChangeKind Kind, bool IsDirectory = false);
 
 /// <summary>When a file was created and last modified. Wall-clock time, not game time.</summary>
+[DebuggerDisplay("Created: {Created}, Modified: {Modified}")]
 public readonly record struct FileTimes(DateTimeOffset Created, DateTimeOffset Modified);
 
 public enum FileSystemEntryKind { Directory, File }   // directories sort first
 
+[DebuggerDisplay("{Kind}: {Name}")]
 public readonly record struct FileSystemEntry(string Name, FileSystemEntryKind Kind);
 
 /// <summary>
@@ -20,6 +24,7 @@ public readonly record struct FileSystemEntry(string Name, FileSystemEntryKind K
 /// This filesystem is entirely in memory and never accesses the host filesystem.
 /// Paths are described by <see cref="VirtualPath"/>.
 /// </summary>
+[DebuggerDisplay("Servers with files: {serversById.Count}")]
 public sealed class VirtualFileSystem
 {
     private sealed record FileEntry(string Content, DateTimeOffset Created, DateTimeOffset Modified);

@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace NullByte.Core.Domain;
 
@@ -6,6 +7,7 @@ namespace NullByte.Core.Domain;
 /// Represents the servers and topology of the game network. Servers have immutable IDs
 /// and are also indexed by their player-facing hostname (case-insensitive).
 /// </summary>
+[DebuggerDisplay("Servers: {serversById.Count}, Connection sets: {connections.Count}")]
 public sealed class Network
 {
     private readonly Dictionary<string, Server> serversByHostname = new(StringComparer.OrdinalIgnoreCase);

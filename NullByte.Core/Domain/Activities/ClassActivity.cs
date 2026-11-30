@@ -1,8 +1,10 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// Taking a course at a university or gym.
 /// </summary>
+[DebuggerDisplay("{Course.Name} at {Facility.Name}, Mode: {Mode}")]
 public sealed class ClassActivity : Activity
 {
     public ClassActivity(Course course, TrainingFacility facility, ActivityMode mode) : base(mode)

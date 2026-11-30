@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain.Activities;
 
 /// <summary>
 /// An immutable snapshot of what an activity has earned so far.
@@ -13,6 +14,7 @@
 /// <param name="ReputationGained">Reputation gained so far (with the company, for a job).</param>
 /// <param name="Attempts">Attempts made so far (crimes).</param>
 /// <param name="Successes">Attempts that succeeded (crimes).</param>
+[DebuggerDisplay("Elapsed: {Elapsed}, Money: {NetMoney:N2}, Attempts: {Attempts}, Successes: {Successes}")]
 public sealed record ActivityProgress(
     TimeSpan Elapsed,
     double NetMoney,

@@ -1,4 +1,5 @@
-﻿namespace NullByte.Core.Domain;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain;
 
 /// <summary>
 /// The experience a player has gained in each <see cref="SkillKind"/>.
@@ -7,6 +8,7 @@
 /// This is plain state: it only stores and adds experience. Turning experience
 /// into a level is the job of <see cref="Formulas.SkillFormulas"/>.
 /// </remarks>
+[DebuggerDisplay("Hacking XP: {experience[0]:N2}")]
 public sealed class PlayerSkills
 {
     private static readonly int SkillCount = Enum.GetValues<SkillKind>().Length;

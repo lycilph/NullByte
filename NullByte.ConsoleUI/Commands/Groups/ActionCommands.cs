@@ -61,19 +61,14 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
     private async Task BackdoorAsync(IReadOnlyList<string> arguments)
     {
         var server = networkService.GetCurrentServer();
-
         var duration = serverOperationFormulas.CalculateBackdoorDuration(player, server);
-        var startedAt = clock.Elapsed;
-        terminal.StartProgress($"Installing backdoor on {server.Hostname}",
-            () =>
-            {
-                var elapsed = clock.Elapsed - startedAt;
-                return Math.Clamp(elapsed.TotalSeconds / duration.TotalSeconds, 0.0, 1.0);
-            });
+        var result = await RunCancelableActionAsync(
+            $"Installing backdoor on {server.Hostname}",
+            duration,
+            cancellationToken => serverActions.BackdoorAsync(server.Hostname, cancellationToken));
 
-        BackdoorResult result;
-        try { result = await serverActions.BackdoorAsync(server.Hostname, terminal.StoppingToken); }
-        finally { terminal.StopProgress(); }
+        if (result is null)
+            return;
 
         if (result.Succeeded)
         {
@@ -89,19 +84,14 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
     private async Task HackAsync(IReadOnlyList<string> arguments)
     {
         var server = networkService.GetCurrentServer();
-
         var duration = serverOperationFormulas.CalculateHackDuration(player, server);
-        var startedAt = clock.Elapsed;
-        terminal.StartProgress($"Hacking {server.Hostname}",
-            () =>
-            {
-                var elapsed = clock.Elapsed - startedAt;
-                return Math.Clamp(elapsed.TotalSeconds / duration.TotalSeconds, 0.0, 1.0);
-            });
+        var result = await RunCancelableActionAsync(
+            $"Hacking {server.Hostname}",
+            duration,
+            cancellationToken => serverActions.HackAsync(server.Hostname, threads: 1, cancellationToken));
 
-        HackResult result;
-        try { result = await serverActions.HackAsync(server.Hostname, threads: 1, terminal.StoppingToken); }
-        finally { terminal.StopProgress(); }
+        if (result is null)
+            return;
 
         if (result.Succeeded)
             terminal.WriteLine($"Hack succeeded. Stole ${result.MoneyStolen:N2}.");
@@ -116,19 +106,14 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
     private async Task GrowAsync(IReadOnlyList<string> arguments)
     {
         var server = networkService.GetCurrentServer();
-
         var duration = serverOperationFormulas.CalculateGrowDuration(player, server);
-        var startedAt = clock.Elapsed;
-        terminal.StartProgress($"Growing {server.Hostname}",
-            () =>
-            {
-                var elapsed = clock.Elapsed - startedAt;
-                return Math.Clamp(elapsed.TotalSeconds / duration.TotalSeconds, 0.0, 1.0);
-            });
+        var result = await RunCancelableActionAsync(
+            $"Growing {server.Hostname}",
+            duration,
+            cancellationToken => serverActions.GrowAsync(server.Hostname, threads: 1, cancellationToken));
 
-        GrowResult result;
-        try { result = await serverActions.GrowAsync(server.Hostname, threads: 1, terminal.StoppingToken); }
-        finally { terminal.StopProgress(); }
+        if (result is null)
+            return;
 
         if (result.Succeeded)
         {
@@ -146,19 +131,14 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
     private async Task WeakenAsync(IReadOnlyList<string> arguments)
     {
         var server = networkService.GetCurrentServer();
-
         var duration = serverOperationFormulas.CalculateWeakenDuration(player, server);
-        var startedAt = clock.Elapsed;
-        terminal.StartProgress($"Weakening {server.Hostname}",
-            () =>
-            {
-                var elapsed = clock.Elapsed - startedAt;
-                return Math.Clamp(elapsed.TotalSeconds / duration.TotalSeconds, 0.0, 1.0);
-            });
+        var result = await RunCancelableActionAsync(
+            $"Weakening {server.Hostname}",
+            duration,
+            cancellationToken => serverActions.WeakenAsync(server.Hostname, threads: 1, cancellationToken));
 
-        WeakenResult result;
-        try { result = await serverActions.WeakenAsync(server.Hostname, threads: 1, terminal.StoppingToken); }
-        finally { terminal.StopProgress(); }
+        if (result is null)
+            return;
 
         if (result.Succeeded)
         {
@@ -169,6 +149,34 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
         else
         {
             terminal.WriteLine(result.FailureMessage);
+        }
+    }
+
+    private async Task<T?> RunCancelableActionAsync<T>(
+        string title,
+        TimeSpan duration,
+        Func<CancellationToken, Task<T>> action)
+        where T : class
+    {
+        using var cancellationSource = CancellationTokenSource.CreateLinkedTokenSource(terminal.StoppingToken);
+        var startedAt = clock.Elapsed;
+
+        var panel = new LivePanel(
+            title,
+            () => Math.Clamp((clock.Elapsed - startedAt).TotalSeconds / duration.TotalSeconds, 0.0, 1.0),
+            () => "Busy...",
+            [new Hotkey(ConsoleKey.C, cancellationSource.Cancel, "[Ctrl+C] cancel", ConsoleModifiers.Control)]);
+
+        try
+        {
+            using (terminal.ShowLivePanel(panel))
+                return await action(cancellationSource.Token);
+        }
+        catch (OperationCanceledException)
+            when (cancellationSource.IsCancellationRequested && !terminal.StoppingToken.IsCancellationRequested)
+        {
+            terminal.WriteLine("Action canceled.");
+            return null;
         }
     }
 }

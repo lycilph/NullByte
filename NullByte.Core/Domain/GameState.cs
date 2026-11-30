@@ -1,10 +1,12 @@
-﻿using NullByte.Core.Domain.Activities;
+﻿using System.Diagnostics;
+using NullByte.Core.Domain.Activities;
 
 namespace NullByte.Core.Domain;
 
 /// <summary>
 /// Represents the complete mutable state of a running game.
 /// </summary>
+[DebuggerDisplay("Player money: {Player.Money:N2}, Servers: {Network.Servers.Count}, Activity: {Activity.Current}")]
 public sealed class GameState
 {
     public GameState(Player player, Network network)

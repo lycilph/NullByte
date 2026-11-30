@@ -208,6 +208,8 @@ any thread ──> ThreadSafeConsoleTerminal ──(request channel)──> UI l
 - A new kind of change is a new `TerminalRequest` record that knows how to apply itself, plus a method on the terminal that posts it.
 - `TerminalState`, `LineEditor`, `OutputHistory` and `FullScreenController` have no console and no threads, so they are tested directly.
 - Only `SystemConsole` touches `System.Console`. Tests use `FakeTerminalConsole` and call `ProcessFrame()` instead of running the loop.
+- Manual `hack`, `grow`, `weaken` and `backdoor` commands run through the terminal's live-panel mechanism. Ctrl+C requests cooperative cancellation of the active action; it is distinct from stopping the terminal.
+- Cancellation is checked by the Core `ServerActions` operation after its scheduled delay and before applying gameplay effects. A canceled manual action therefore stops without applying its action effects or rewards.
 - The `edit` command opens the nano-style editor through `IGameTerminal.EditTextAsync`. The editor is a mode of the UI loop: while it is open it owns the keyboard (even global hotkeys do not apply) and the whole screen, and the command awaits the text it returns. The task is canceled if the terminal stops first.
 - Do not add locks to the terminal state; add a request.
 

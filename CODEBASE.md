@@ -53,7 +53,7 @@ Look in `NullByte.Core/Domain` for persistent game concepts:
 
 Look in `NullByte.Core/Services` for operations over the domain:
 
-- `ServerActions.cs` — server actions such as hacking-related operations.
+- `ServerActions.cs` — Core implementations of `hack`, `grow`, `weaken` and `backdoor` actions.
 - `NetworkService.cs` — network operations.
 - `ActivityService.cs` — activity lifecycle and attempts.
 - `CrimeAttempt.cs` — crime resolution.
@@ -191,13 +191,13 @@ The editor crosses into the game through the same services used by the game itse
 
 ## Where to look by feature
 
-### Hack / grow / weaken
+### Hack / grow / weaken / backdoor
 
 1. Core domain/server model.
-2. `NullByte.Core/Services/ServerActions.cs`.
+2. `NullByte.Core/Services/ServerActions.cs` for the shared action implementations.
 3. Relevant formula.
-4. Console command or script API adapter.
-5. Corresponding Core tests.
+4. `NullByte.ConsoleUI/Commands/Groups/ActionCommands.cs` for manual console actions and Ctrl+C cancellation; script API adapters for scripted actions.
+5. Corresponding Core and ConsoleUI tests.
 
 ### Activities
 

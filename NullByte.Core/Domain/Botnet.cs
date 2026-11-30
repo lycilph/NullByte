@@ -1,8 +1,10 @@
-﻿namespace NullByte.Core.Domain;
+﻿using System.Diagnostics;
+namespace NullByte.Core.Domain;
 
 /// <summary>
 /// The player's botnet: the nodes that earn passive income.
 /// </summary>
+[DebuggerDisplay("Node count: {NodeCount}, Total earned: {TotalEarned:N2}")]
 public sealed class Botnet
 {
     private readonly List<BotnetNode> nodes = [];

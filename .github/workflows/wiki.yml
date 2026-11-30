@@ -20,6 +20,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Sync source documentation to Wiki directory
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Keep this list aligned with the documentation pages published to the Wiki.
+          # Root-level files are authoritative; wiki/ is generated during this workflow.
+          docs=(
+            "ARCHITECTURE.md"
+            "CODEBASE.md"
+            "DECISIONS.md"
+            "DEVELOPMENT.md"
+            "NARRATIVE.md"
+            "NullByte Game Design Document.md"
+            "README.md"
+            "ROADMAP.md"
+          )
+
+          for doc in "${docs[@]}"; do
+            cp "$doc" "wiki/$doc"
+          done
+
       - name: Publish documentation to Wiki
         uses: Andrew-Chen-Wang/github-wiki-action@v5
         with:
