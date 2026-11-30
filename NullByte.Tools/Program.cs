@@ -39,5 +39,5 @@ if (args.Length == 1 && args[0].Equals("--help", StringComparison.OrdinalIgnoreC
     return;
 }
 
-Console.Error.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking");
+Console.Error.WriteLine("Usage: nullbyte-tools balance report|simulate|hacking|crimes");
 Environment.ExitCode = 1;
