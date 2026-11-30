@@ -15,7 +15,8 @@ public sealed class ActivityFormulasTests
     private static JobRank Intern(double salary = 4, double reputation = 1, double requiredReputation = 0, int hackingLevel = 0)
         => new("Intern", salary, reputation, requiredReputation,
         hackingLevel > 0 ? new Dictionary<SkillKind, int> { [SkillKind.Hacking] = hackingLevel } : new Dictionary<SkillKind, int>(),
-        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 0.5 });
+        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 0.5 },
+        new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 100 });
 
     private static PlayerSkills SkillsAtHackingLevel(int level)
     {
@@ -204,7 +205,7 @@ public sealed class ActivityFormulasTests
         var job = new JobActivity(company, career, rankIndex: 0, ActivityMode.Focused);
         var formulas = new ActivityFormulas(new BalanceConfig());
 
-        Assert.Equal(4, formulas.CalculateRates(job).MoneyPerSecond);
+        Assert.Equal(4, formulas.CalculateRates(job, SkillsAt(SkillKind.Hacking, 975)).MoneyPerSecond);
 
         job.RankIndex = 1;
 
