@@ -59,7 +59,7 @@ public sealed class WorkComparisonAnalyzer
                         company.Name,
                         i + 1,
                         rank.Title,
-                        rates.MoneyPerSecond,
+                        ratesAtRequirements.MoneyPerSecond,
                         ratesAtRequirements.ExperiencePerSecond.Values.Sum(),
                         ratesAtRequirements.ReputationPerSecond,
                         ratesAtMaximum.ReputationPerSecond,
