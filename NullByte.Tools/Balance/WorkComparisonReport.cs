@@ -52,7 +52,7 @@ public static class WorkComparisonReport
         output.AppendLine("- Salary is not a direct balance target; company multipliers and each game's economy scale differ.");
         output.AppendLine("- XP/s is the sum across all skills awarded by the job.");
         output.AppendLine("- Reputation is skill-dependent in both games; the maximum column assumes all core skills are at level 975.");
-        output.AppendLine("- The required-skills column uses the rank's listed requirements and level 1 for unlisted skills.");
+        output.AppendLine("- NullByte treats unlisted skills as level 1; the Bitburner reference uses only explicitly listed requirements.");
         output.AppendLine("- Both games apply an 80% reward rate when company work is performed in the background.");
         return output.ToString();
     }
