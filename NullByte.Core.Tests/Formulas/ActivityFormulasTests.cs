@@ -183,6 +183,19 @@ public sealed class ActivityFormulasTests
     }
 
     [Fact]
+    public void Job_reputation_uses_the_rank_skill_floor_when_weighted_skills_are_lower()
+    {
+        var rank = Intern() with { ReputationSkillFloor = 25 };
+        var formulas = new ActivityFormulas(new BalanceConfig());
+
+        var belowFloor = formulas.CalculateJobRates(rank, SkillsAt(SkillKind.Hacking, 1), ActivityMode.Focused);
+        var aboveFloor = formulas.CalculateJobRates(rank, SkillsAt(SkillKind.Hacking, 100), ActivityMode.Focused);
+
+        Assert.Equal(25.0 / 975.0, belowFloor.ReputationPerSecond, precision: 9);
+        Assert.Equal(100.0 / 975.0, aboveFloor.ReputationPerSecond, precision: 9);
+    }
+
+    [Fact]
     public void Reputation_weights_combine_multiple_skills_by_their_relative_contribution()
     {
         var rank = Intern() with
