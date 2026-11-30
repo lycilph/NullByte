@@ -215,10 +215,10 @@ public sealed record BalanceConfig
     public double JobReputationMultiplier { get; init; } = 1.0;
 
     /// <summary>
-    /// The weighted average skill level at which a crime of difficulty 1 is certain to
-    /// succeed. A crime of difficulty d is certain at a level of d times this.
+    /// Divisor used by the crime success formula. Matches Bitburner's maximum skill
+    /// level in the baseline model.
     /// </summary>
-    public double CrimeSkillScale { get; init; } = 100.0;
+    public double CrimeSkillDivisor { get; init; } = 975.0;
 
     /// <summary>
     /// The share of a crime's experience a failed attempt still gives. A failure pays no money.

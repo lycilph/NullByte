@@ -631,7 +631,7 @@
       "name": "deal-drugs",
       "durationSeconds": 10,
       "money": 2400,
-      "difficulty": 0.4,
+      "difficulty": 1.0,
       "experience": {
         "dexterity": 5,
         "agility": 5,
@@ -647,7 +647,7 @@
       "name": "rob-store",
       "durationSeconds": 60,
       "money": 8000,
-      "difficulty": 0.5,
+      "difficulty": 0.2,
       "experience": {
         "hacking": 30,
         "dexterity": 45,
@@ -663,14 +663,14 @@
       "name": "larceny",
       "durationSeconds": 90,
       "money": 16000,
-      "difficulty": 0.7,
+      "difficulty": 0.3333333333333333,
       "experience": {
         "hacking": 45,
         "dexterity": 60,
         "agility": 60
       },
       "successWeights": {
-        "hacking": 1,
+        "hacking": 0.5,
         "dexterity": 1,
         "agility": 1
       }
@@ -679,10 +679,9 @@
       "name": "grand-theft-auto",
       "durationSeconds": 80,
       "money": 32000,
-      "difficulty": 1.0,
+      "difficulty": 8.0,
       "experience": {
-        "hacking": 20,
-        "strength": 20,
+"strength": 20,
         "defense": 20,
         "dexterity": 20,
         "agility": 80,

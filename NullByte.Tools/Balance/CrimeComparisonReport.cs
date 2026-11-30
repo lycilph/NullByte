@@ -29,10 +29,10 @@ public static class CrimeComparisonReport
         WriteBitburnerOnlyCrimes(output, catalog);
 
         output.AppendLine("Reference formula: sum(skill level × crime success weight) / 975 / difficulty, capped at 100%.");
-        output.AppendLine("NullByte result uses the current production ActivityFormulas and default BalanceConfig.");
+        output.AppendLine("Shared crime success chances and XP are aligned to the Bitburner baseline.");
         output.AppendLine("Bitburner reference data: " + BitburnerCrimeReference.SourceUrl);
         output.AppendLine("Bitburner success formula: " + BitburnerCrimeReference.FormulaSourceUrl);
-        output.AppendLine("This report is analytical reference data; it does not change gameplay balance.");
+        output.AppendLine("NullByte money payouts remain at the existing 1/50 Bitburner scale; expected money/s therefore differs with payout and success chance.");
 
         return output.ToString();
     }
