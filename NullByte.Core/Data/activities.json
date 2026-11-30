@@ -1,5 +1,5 @@
 {
-  "_comment": "All numbers are placeholders to be tuned in milestone 13. Names are lowercase slugs (typed as commands); rates are per second.",
+  "_comment": "Names are lowercase slugs (typed as commands); rates are per second. reputationPerSecond is the rate at the reference skill level; reputationWeights define the normalized skill contributions.",
   "facilities": [
     {
       "name": "rothman-university",
