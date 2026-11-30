@@ -115,10 +115,10 @@ public static class BalanceReport
 
     private static void WriteHackingEconomySummary(StringBuilder output, FormulaSet formulas)
     {
-        output.AppendLine("HACKING ECONOMY — INITIAL NETWORK");
-        output.AppendLine("---------------------------------");
-        output.AppendLine("One-thread expected gross money yield at twice each server's required hacking level:");
-        output.AppendLine($"{"Server",-18} {"Level",7} {"Chance",9} {"Hack",12} {"Duration",10} {"Expected/s",12}");
+        output.AppendLine("HACKING ECONOMY — SUSTAINABLE CYCLES");
+        output.AppendLine("-----------------------------------");
+        output.AppendLine("Expected income from sequential hack -> grow -> weaken cycles:");
+        output.AppendLine($"{"Server",-16} {"Level",5} {"Hack T",6} {"Hack %",8} {"Chance",8} {"Grow T",7} {"Weak T",7} {"Expected/s",12} {"XP/s",9}");
 
         var networkPath = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
         var json = File.ReadAllText(networkPath);
@@ -127,9 +127,6 @@ public static class BalanceReport
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? throw new InvalidDataException("Initial network data could not be loaded.");
 
-        // Compare servers in a normalized state: fully funded, at minimum security,
-        // and with root access already obtained. This isolates the hacking formulas
-        // from the time and effort needed to prepare a server.
         var normalizedDefinition = definition with
         {
             Servers = definition.Servers.Select(server => server with
@@ -140,28 +137,28 @@ public static class BalanceReport
             }).ToArray()
         };
         var network = new NetworkLoader().Load(normalizedDefinition);
+        var analyzer = new HackingCycleAnalyzer(formulas);
 
         foreach (var server in network.Servers
                      .Where(server => !server.IsCloudServer && server.Hostname != "home")
                      .OrderBy(server => server.RequiredHackingLevel))
         {
             var level = checked(server.RequiredHackingLevel * 2);
-            var experience = formulas.Skills.CalculateExperienceForLevel(SkillKind.Hacking, level);
-            var player = new Player(ServerId.New(), startingHackingExperience: experience);
-            var chance = formulas.ServerOperations.CalculateHackChance(player, server);
-            var amount = formulas.ServerOperations.CalculateHackAmount(player, server);
-            var duration = formulas.ServerOperations.CalculateHackDuration(player, server);
-            var expectedPerSecond = duration.TotalSeconds > 0
-                ? chance * amount / duration.TotalSeconds
-                : 0;
+            foreach (var hackThreads in new[] { 1, 2, 4, 8 })
+            {
+                var result = analyzer.Analyze(server, level, hackThreads);
+                var growThreads = result.CanRestoreServer ? result.GrowThreads.ToString("N0") : "n/a";
+                var weakenThreads = result.CanRestoreServer ? result.WeakenThreads.ToString("N0") : "n/a";
 
-            output.AppendLine(
-                $"{server.Hostname,-18} {level,7:N0} {chance,8:P1} ${amount,11:N0} {FormatDuration(duration.TotalSeconds),10} ${expectedPerSecond,10:0.##}/s");
+                output.AppendLine(
+                    $"{server.Hostname,-16} {level,5:N0} {hackThreads,6:N0} {result.HackFraction,7:P1} {result.HackChance,7:P1} {growThreads,7} {weakenThreads,7} \u0024{result.ExpectedMoneyPerSecond,10:0.##} {result.ExpectedHackingExperiencePerSecond,8:0.##}");
+            }
         }
 
         output.AppendLine();
-        output.AppendLine("Assumptions: each server starts at maximum money and minimum security; root access is already available; player hacking level is 2x the server requirement; one thread; production formulas and default balance values.");
-        output.AppendLine("This is the expected value of a single hack divided by its duration, not sustainable long-run income. It excludes grow/weaken preparation, security drift, server depletion, and money regeneration.");
+        output.AppendLine("Assumptions: server starts at maximum money and minimum security with root access; player hacking level is 2x the server requirement and remains fixed; one sequential hack is followed by the minimum grow threads needed to restore the money stolen, then the minimum weaken threads needed to restore minimum security.");
+        output.AppendLine("A failed hack consumes only hack duration and awards the configured fraction of hack XP; grow and weaken are performed only after a successful hack. Expected income divides expected money per attempt by expected attempt duration, including failure probability.");
+        output.AppendLine("Uses production formulas and default balance values. Excludes concurrent operations, RAM/thread availability, XP-driven level changes during a cycle, external server recovery, and time spent obtaining root access.");
         output.AppendLine();
     }
 

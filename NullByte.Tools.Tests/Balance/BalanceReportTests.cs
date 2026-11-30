@@ -42,12 +42,13 @@ public sealed class BalanceReportTests
     public void Generate_ReportsInitialNetworkHackingYieldWithExplicitAssumptions()
     {
         var report = BalanceReport.Generate();
-        Assert.Contains("HACKING ECONOMY", report);
+        Assert.Contains("HACKING ECONOMY — SUSTAINABLE CYCLES", report);
         Assert.Contains("n00dles", report);
         Assert.Contains("foodnstuff", report);
         Assert.Contains("2x the server requirement", report);
-        Assert.Contains("not sustainable long-run income", report);
-        Assert.Contains("grow/weaken preparation", report);
+        Assert.Contains("Expected income from sequential hack -> grow -> weaken cycles", report);
+        Assert.Contains("minimum grow threads needed to restore", report);
+        Assert.Contains("Expected/s", report);
     }
 
     [Fact]
