@@ -91,12 +91,12 @@ public sealed class TextBufferTests
         // Right at the end of the last line has nowhere to go.
         buffer.HandleKey(Key(ConsoleKey.RightArrow));
         Assert.Equal((1, 1), (buffer.CursorX, buffer.CursorY));
-        
+
         // Left at the start of a line wraps to the end of the previous one, and Right wraps back.
         buffer.HandleKey(Key(ConsoleKey.Home));
         buffer.HandleKey(Key(ConsoleKey.LeftArrow));
         Assert.Equal((6, 0), (buffer.CursorX, buffer.CursorY));
-        
+
         buffer.HandleKey(Key(ConsoleKey.RightArrow));
         Assert.Equal((0, 1), (buffer.CursorX, buffer.CursorY));
     }
