@@ -20,7 +20,7 @@ public static class BalanceReport
         output.AppendLine("NullByte balance report");
         output.AppendLine("=======================");
         output.AppendLine();
-        output.AppendLine("${nameof(BalanceConfig)} (production defaults)");
+        output.AppendLine($"{nameof(BalanceConfig)} (production defaults)");
         output.AppendLine();
 
         WriteActivitySummary(output, catalog, formulas);
@@ -37,13 +37,13 @@ public static class BalanceReport
 
         foreach (var facility in catalog.Facilities)
         {
-            output.AppendLine("$[{facility.Name}] {facility.Kind} ({facility.ExperienceMultiplier:0.##}x XP, {facility.CostMultiplier:0.##}x cost)");
+            output.AppendLine($"[{facility.Name}] {facility.Kind} ({facility.ExperienceMultiplier:0.##}x XP, {facility.CostMultiplier:0.##}x cost)");
 
             foreach (var course in catalog.Courses.Where(c => c.Kind == facility.Kind))
             {
                 var rates = formulas.Activities.CalculateClassRates(course, facility, ActivityMode.Focused);
-                var experience = string.Join(", ", rates.ExperiencePerSecond.Select(x => "${x.Key.ToString().ToLowerInvariant()} {x.Value:0.##}/s"));
-                output.AppendLine("$  {course.Name,-18} {rates.MoneyPerSecond,8:0.##}/s   {experience}");
+                var experience = string.Join(", ", rates.ExperiencePerSecond.Select(x => $"{x.Key.ToString().ToLowerInvariant()} {x.Value:0.##}/s"));
+                output.AppendLine($"  {course.Name,-18} {rates.MoneyPerSecond,8:0.##}/s   {experience}");
             }
         }
 
@@ -65,10 +65,10 @@ public static class BalanceReport
                 var skills = CreateEqualSkills(formulas.Skills, level);
                 var chance = formulas.Activities.CalculateCrimeSuccessChance(crime, skills);
                 var expected = chance * crime.Money / crime.DurationSeconds;
-                rows.Add("${L{level} {chance:P0} $${expected:0.##}/s}");
+                rows.Add($"L{level} {chance:P0} ${expected:0.##}/s");
             }
 
-            output.AppendLine("$  {crime.Name,-18} {string.Join(" | ", rows)}");
+            output.AppendLine($"  {crime.Name,-18} {string.Join(" | ", rows)}");
         }
 
         output.AppendLine();
@@ -88,7 +88,7 @@ public static class BalanceReport
                 foreach (var rank in career.Ranks)
                 {
                     var rates = formulas.Activities.CalculateJobRates(rank, ActivityMode.Focused);
-                    output.AppendLine("$  {rank.Title,-22} $${rates.MoneyPerSecond:0.##}/s   {rates.ReputationPerSecond:0.##} rep/s");
+                    output.AppendLine($"  {rank.Title,-22} ${rates.MoneyPerSecond:0.##}/s   {rates.ReputationPerSecond:0.##} rep/s");
                 }
             }
         }

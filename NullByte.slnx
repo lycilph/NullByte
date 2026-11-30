@@ -17,6 +17,7 @@
     <Project Path="NullByte.Editor/NullByte.Editor.csproj" Id="a0362c54-24c8-432c-a8ae-2c0e00a1c605" />
     <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" Id="666299ba-9386-4ac0-b82a-9c37f1b73ce6" />
     <Project Path="NullByte.Shell/NullByte.Shell.csproj" Id="bd7cc5cf-05fd-4501-8079-4a1000b71212d" />
+    <Project Path="NullByte.Tools/NullByte.Tools.csproj" />
     <Project Path="NullByte/NullByte.csproj" />
   </Folder>
   <Folder Name="/test/">
@@ -25,5 +26,6 @@
     <Project Path="NullByte.Editor.Tests/NullByte.Editor.Tests.csproj" Id="7c33e0e5-08c0-4eb4-8c71-db4842ced24d" />
     <Project Path="NullByte.Scripting.Tests/NullByte.Scripting.Tests.csproj" Id="93564e8e-454e-4ca2-819a-c65ac0dae67a" />
     <Project Path="NullByte.Shell.Tests/NullByte.Shell.Tests.csproj" Id="432f58a7-89b6-4633-82ca-3bfd55655b62" />
+    <Project Path="NullByte.Tools.Tests/NullByte.Tools.Tests.csproj" />
   </Folder>
 </Solution>
