@@ -65,8 +65,8 @@ public sealed class ActivityProgressionSimulatorTests
 
         var result = simulator.Run(scenario);
 
-        Assert.Equal(50, result.FinalSnapshot.Money, precision: 10);
-        Assert.Equal(6.25, result.FinalSnapshot.Experience[SkillKind.Dexterity], precision: 10);
+        Assert.Equal(100.0 / (0.02 * 975.0) * 100.0, result.FinalSnapshot.Money, precision: 10);
+        Assert.Equal(10.0 * (0.25 + 0.75 * (1.0 / (0.02 * 975.0))), result.FinalSnapshot.Experience[SkillKind.Dexterity], precision: 10);
     }
 
     [Fact]
