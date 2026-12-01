@@ -25,7 +25,7 @@ public sealed partial class NetworkConnectorViewModel(string title) : Observable
 public sealed partial class NetworkNodeViewModel : ObservableObject
 {
     [ObservableProperty] private Point currentLocation;
-    [ObservableProperty] private string hostname;
+    [ObservableProperty] private string hostname = string.Empty;
     [ObservableProperty] private double maximumMoney;
     [ObservableProperty] private double startingMoney;
     [ObservableProperty] private double baseDifficulty;
