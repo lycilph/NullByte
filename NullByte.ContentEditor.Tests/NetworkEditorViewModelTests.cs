@@ -36,7 +36,7 @@ public sealed class NetworkEditorViewModelTests
         var viewModel = NetworkEditorViewModel.LoadDefault();
         var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
 
-        viewModel.SelectedServers.Add(n00dles);
+        n00dles.IsSelected = true;
 
         Assert.Same(n00dles, viewModel.SelectedServer);
 
@@ -44,7 +44,7 @@ public sealed class NetworkEditorViewModelTests
         var savedServer = Assert.Single(viewModel.ToDefinition().Servers, server => server.Hostname == "n00dles");
         Assert.Equal(16, savedServer.MaximumRam);
 
-        viewModel.SelectedServers.Remove(n00dles);
+        n00dles.IsSelected = false;
 
         Assert.Null(viewModel.SelectedServer);
     }
