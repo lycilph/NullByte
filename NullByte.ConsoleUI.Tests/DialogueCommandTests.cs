@@ -43,7 +43,7 @@ public sealed class DialogueCommandTests
     }
 
     [Fact]
-    public async Task Selecting_a_topic_replaces_the_menu_with_the_answer()
+    public async Task Selecting_a_topic_replaces_the_menu_with_the_answer_and_updated_choices()
     {
         var harness = CreateHarness();
         var views = new List<FullScreenView>();
@@ -53,8 +53,10 @@ public sealed class DialogueCommandTests
         await harness.RunAsync("system");
 
         var answerView = Assert.Single(views.Skip(1));
+        Assert.StartsWith("I am the supervisory process for this runtime.", answerView.Lines[0]);
         Assert.Contains(answerView.Lines, line => line.Contains("I am the supervisory process for this runtime."));
-        Assert.DoesNotContain(answerView.Lines, line => line.Contains("What are you?"));
+        // The topic remains available in the refreshed menu; it is a current choice, not stale screen content.
+        Assert.Single(answerView.Lines, line => line.Contains("What are you?"));
         Assert.Contains("topic.what-are-you", harness.State.Narrative.CompletedDialogues);
         Assert.False(harness.Session.Dialogue.IsOpen);
     }
