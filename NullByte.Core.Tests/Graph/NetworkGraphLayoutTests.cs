@@ -55,7 +55,8 @@ public sealed class NetworkGraphLayoutTests
         var first = NetworkGraphLayout.Create(nodes, edges, "home");
         var second = NetworkGraphLayout.Create(nodes, edges, "home");
 
-        Assert.Equal(first, second);
+        Assert.Equal(first.Nodes, second.Nodes);
+        Assert.Equal(first.Connections, second.Connections);
     }
 
     [Fact]
