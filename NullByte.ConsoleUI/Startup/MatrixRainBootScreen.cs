@@ -174,8 +174,7 @@ internal sealed class MatrixRainBootScreen : TextWriter
                 text,
                 width,
                 TerminalColors.Output,
-                background: background[row],
-                backgroundColor: TerminalColors.MatrixRain);
+                background: background[row]);
         }
     }
 }
