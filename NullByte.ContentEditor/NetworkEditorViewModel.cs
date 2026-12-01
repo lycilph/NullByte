@@ -1,12 +1,11 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Text.Json;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using NullByte.Core.World;
-using NullByte.Core.Graph;
 using System.Windows;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Content;
+using NullByte.Core.Graph;
 
 namespace NullByte.ContentEditor;
 
@@ -23,17 +22,51 @@ public sealed partial class NetworkConnectorViewModel(string title) : Observable
     public string Title { get; } = title;
 }
 
-public sealed partial class NetworkNodeViewModel(ServerDefinition server, Point location) : ObservableObject
+public sealed partial class NetworkNodeViewModel : ObservableObject
 {
-    [ObservableProperty]
-    private Point currentLocation = location;
+    [ObservableProperty] private Point currentLocation;
+    [ObservableProperty] private string hostname;
+    [ObservableProperty] private double maximumMoney;
+    [ObservableProperty] private double startingMoney;
+    [ObservableProperty] private double baseDifficulty;
+    [ObservableProperty] private double minimumSecurity;
+    [ObservableProperty] private double startingSecurity;
+    [ObservableProperty] private int requiredHackingLevel;
+    [ObservableProperty] private double growthParameter;
+    [ObservableProperty] private double maximumRam;
+    [ObservableProperty] private bool hasRootAccess;
 
-    public string Hostname { get; } = server.Hostname;
-    public double MaximumMoney { get; } = server.MaximumMoney;
-    public double MaximumRam { get; } = server.MaximumRam;
-    public int RequiredHackingLevel { get; } = server.RequiredHackingLevel;
     public ObservableCollection<NetworkConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<NetworkConnectorViewModel> Outputs { get; } = [new("Out")];
+
+    public NetworkNodeViewModel(ServerContentDefinition server, Point location)
+    {
+        CurrentLocation = location;
+        Hostname = server.Hostname;
+        MaximumMoney = server.MaximumMoney;
+        StartingMoney = server.StartingMoney;
+        BaseDifficulty = server.BaseDifficulty;
+        MinimumSecurity = server.MinimumSecurity;
+        StartingSecurity = server.StartingSecurity;
+        RequiredHackingLevel = server.RequiredHackingLevel;
+        GrowthParameter = server.GrowthParameter;
+        MaximumRam = server.MaximumRam;
+        HasRootAccess = server.HasRootAccess;
+    }
+
+    public ServerContentDefinition ToDefinition() => new()
+    {
+        Hostname = Hostname,
+        MaximumMoney = MaximumMoney,
+        StartingMoney = StartingMoney,
+        BaseDifficulty = BaseDifficulty,
+        MinimumSecurity = MinimumSecurity,
+        StartingSecurity = StartingSecurity,
+        RequiredHackingLevel = RequiredHackingLevel,
+        GrowthParameter = GrowthParameter,
+        MaximumRam = MaximumRam,
+        HasRootAccess = HasRootAccess
+    };
 }
 
 public sealed partial class NetworkConnectionViewModel(
@@ -56,13 +89,8 @@ public sealed class PendingNetworkConnectionViewModel(NetworkEditorViewModel edi
         new RelayCommand<NetworkConnectorViewModel>(connector => editor.CompleteConnection(connector));
 }
 
-public sealed class NetworkEditorViewModel : ObservableObject
+public sealed partial class NetworkEditorViewModel : ObservableObject
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     private NetworkConnectorViewModel? pendingSource;
 
     public ObservableCollection<NetworkNodeViewModel> Nodes { get; } = [];
@@ -72,17 +100,35 @@ public sealed class NetworkEditorViewModel : ObservableObject
     public ICommand RemoveConnectionCommand { get; }
     public ICommand DeleteSelectedConnectionsCommand { get; }
 
-    public NetworkEditorViewModel(NetworkDefinition definition)
+    [ObservableProperty]
+    private NetworkNodeViewModel? selectedServer;
+
+    public NetworkEditorViewModel(NetworkContentDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
         RemoveConnectionCommand = new RelayCommand<NetworkConnectionViewModel>(RemoveConnection);
         DeleteSelectedConnectionsCommand = new RelayCommand(DeleteSelectedConnections);
+        LoadDefinition(definition);
+    }
+
+    public static NetworkEditorViewModel LoadDefault()
+    {
+        var contentRoot = Path.Combine(AppContext.BaseDirectory, "Content");
+        var project = ContentProjectSerializer.Load(contentRoot);
+        return new NetworkEditorViewModel(project.NetworkDefinition
+            ?? throw new InvalidDataException("The content project does not define a network."));
+    }
+
+    public void LoadDefinition(NetworkContentDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
 
         var rootServer = definition.Servers.FirstOrDefault(server =>
             string.Equals(server.Hostname, "home", StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException("The network definition must contain the home server.");
+
         var graphLayout = NetworkGraphLayout.Create(
             definition.Servers.Select(server =>
                 new NetworkGraphNode(server.Hostname, server.Hostname)).ToArray(),
@@ -91,6 +137,10 @@ public sealed class NetworkEditorViewModel : ObservableObject
             rootServer.Hostname);
         var positions = graphLayout.Nodes.ToDictionary(
             position => position.NodeId, StringComparer.OrdinalIgnoreCase);
+
+        Nodes.Clear();
+        Connections.Clear();
+        SelectedServer = null;
 
         foreach (var server in definition.Servers)
         {
@@ -110,15 +160,15 @@ public sealed class NetworkEditorViewModel : ObservableObject
         }
     }
 
-    public static NetworkEditorViewModel LoadDefault()
+    public NetworkContentDefinition ToDefinition() => new()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
-        var json = File.ReadAllText(path);
-        var definition = JsonSerializer.Deserialize<NetworkDefinition>(json, JsonOptions)
-            ?? throw new InvalidDataException("The initial network file did not contain a network definition.");
-
-        return new NetworkEditorViewModel(definition);
-    }
+        Servers = Nodes.Select(node => node.ToDefinition()).ToList(),
+        Connections = Connections.Select(connection => new ConnectionContentDefinition
+        {
+            From = Nodes.First(node => node.Outputs.Contains(connection.Source)).Hostname,
+            To = Nodes.First(node => node.Inputs.Contains(connection.Target)).Hostname
+        }).ToList()
+    };
 
     internal void StartConnection(NetworkConnectorViewModel? connector)
     {
