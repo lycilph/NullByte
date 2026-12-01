@@ -33,7 +33,8 @@ public sealed class NarrativeContentLoaderTests
                       "hostname": "home",
                       "path": "archive/test.log",
                       "requirement": "required",
-                      "message": "Test message"
+                      "message": "Test message",
+                      "fileContent": "authored file contents"
                     }
                   ]
                 }
@@ -45,6 +46,7 @@ public sealed class NarrativeContentLoaderTests
             Assert.Equal("test.discovery", discovery!.Id);
             Assert.Equal(NarrativeDiscoveryRequirement.Required, discovery.Requirement);
             Assert.Equal("Test message", discovery.Message);
+            Assert.Equal("authored file contents", discovery.FileContent);
         }
         finally
         {
