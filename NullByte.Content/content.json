@@ -2,5 +2,8 @@
   "formatVersion": 1,
   "narrative": {
     "discoveries": "narrative/discoveries.json"
+  },
+  "network": {
+    "definition": "network/network.json"
   }
 }
