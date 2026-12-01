@@ -16,21 +16,36 @@ public sealed class NetworkEditorViewModelTests
     }
 
     [Fact]
+    public void Nodes_ExposeConnectorCollectionsAndKeepAnchorsTracked()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+
+        Assert.All(viewModel.Nodes, node =>
+        {
+            var input = Assert.Single(node.Inputs);
+            var output = Assert.Single(node.Outputs);
+
+            Assert.True(input.IsConnected);
+            Assert.True(output.IsConnected);
+        });
+    }
+
+    [Fact]
     public void PendingConnectionCommands_AddConnectionBetweenOutputAndInput()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
         var home = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "home"));
         var nullServer = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "null"));
+        var output = Assert.Single(home.Outputs);
+        var input = Assert.Single(nullServer.Inputs);
 
-        viewModel.PendingConnection.StartedCommand.Execute(home.Output);
-        viewModel.PendingConnection.CompletedCommand.Execute(nullServer.Input);
+        viewModel.PendingConnection.StartedCommand.Execute(output);
+        viewModel.PendingConnection.CompletedCommand.Execute(input);
 
         Assert.Equal(16, viewModel.Connections.Count);
         Assert.Contains(viewModel.Connections, connection =>
-            ReferenceEquals(connection.Source, home.Output) &&
-            ReferenceEquals(connection.Target, nullServer.Input));
-        Assert.True(home.Output.IsConnected);
-        Assert.True(nullServer.Input.IsConnected);
+            ReferenceEquals(connection.Source, output) &&
+            ReferenceEquals(connection.Target, input));
     }
 
     [Fact]
@@ -38,10 +53,13 @@ public sealed class NetworkEditorViewModelTests
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
         var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        var input = Assert.Single(n00dles.Inputs);
 
-        viewModel.DisconnectConnectorCommand.Execute(n00dles.Input);
+        viewModel.DisconnectConnectorCommand.Execute(input);
 
         Assert.Equal(14, viewModel.Connections.Count);
-        Assert.False(n00dles.Input.IsConnected);
+        Assert.DoesNotContain(viewModel.Connections, connection =>
+            ReferenceEquals(connection.Source, input) || ReferenceEquals(connection.Target, input));
+        Assert.True(input.IsConnected);
     }
 }
