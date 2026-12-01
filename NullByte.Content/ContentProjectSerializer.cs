@@ -54,11 +54,26 @@ public static class ContentProjectSerializer
 
             project.Narrative.Discoveries = NormalizeRelativePath(root, discoveryPath);
             project.NarrativeDefinition = discoveries;
+
+            if (!string.IsNullOrWhiteSpace(project.Network.Definition))
+            {
+                var networkPath = ResolveRelativePath(root, project.Network.Definition);
+                if (!File.Exists(networkPath))
+                    throw new FileNotFoundException("The network definition file could not be found.", networkPath);
+
+                var network = JsonSerializer.Deserialize<NetworkContentDefinition>(File.ReadAllText(networkPath), JsonOptions);
+                if (network is null)
+                    throw new InvalidDataException("Network JSON did not contain a definition.");
+
+                project.Network.Definition = NormalizeRelativePath(root, networkPath);
+                project.NetworkDefinition = network;
+            }
+
             return project;
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"Narrative discoveries JSON is invalid: {ex.Message}", ex);
+            throw new InvalidDataException($"Content project data JSON is invalid: {ex.Message}", ex);
         }
     }
 
@@ -77,6 +92,13 @@ public static class ContentProjectSerializer
 
         File.WriteAllText(Path.Combine(root, "content.json"), JsonSerializer.Serialize(project, JsonOptions));
         File.WriteAllText(discoveryPath, JsonSerializer.Serialize(project.NarrativeDefinition, JsonOptions));
+
+        if (!string.IsNullOrWhiteSpace(project.Network.Definition) && project.NetworkDefinition is not null)
+        {
+            var networkPath = ResolveRelativePath(root, project.Network.Definition);
+            Directory.CreateDirectory(Path.GetDirectoryName(networkPath)!);
+            File.WriteAllText(networkPath, JsonSerializer.Serialize(project.NetworkDefinition, JsonOptions));
+        }
     }
 
     private static string ResolveRelativePath(string root, string relativePath)
