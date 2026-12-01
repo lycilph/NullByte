@@ -10,6 +10,8 @@ This file is a compact map of the repository. It answers **where to look first**
 ```text
 /
 ├── NullByte.slnx            solution (groups projects into virtual src/ and test/ folders)
+├── NullByte.Content/        versioned authored game content
+├── NullByte.ContentEditor/  WPF content authoring application
 ├── NullByte.Core/           game domain and rules
 ├── NullByte.Scripting/      Roslyn pipeline and script runtime
 ├── NullByte.Shell/          session and persistence lifecycle
@@ -28,6 +30,8 @@ The important architectural split is:
 
 | Area | Responsibility |
 |---|---|
+| `NullByte.Content` | Versioned narrative and network content definitions and JSON project serializer |
+| `NullByte.ContentEditor` | WPF MVVM authoring tool for narrative discoveries and the server network |
 | `NullByte.Core` | Game domain, gameplay rules, simulation, VFS, persistence models, scripting API |
 | `NullByte.Scripting` | Roslyn compilation, includes, RAM analysis, script runtime and language services |
 | `NullByte.Shell` | Game session and persistence lifecycle |
