@@ -93,8 +93,8 @@
                             <nodify:NodifyEditor.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:NetworkNodeViewModel}">
                                     <nodify:Node Header="{Binding Hostname}"
-                                                 Input="{Binding Input}"
-                                                 Output="{Binding Output}">
+                                                 Input="{Binding Inputs}"
+                                                 Output="{Binding Outputs}">
                                         <StackPanel Margin="8,4">
                                             <TextBlock Text="{Binding RequiredHackingLevel, StringFormat=Hack level: {0}}" />
                                             <TextBlock Text="{Binding MaximumRam, StringFormat=RAM: {0} GB}" />
