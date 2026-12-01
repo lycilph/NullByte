@@ -36,6 +36,8 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
     [ObservableProperty] private double maximumRam;
     [ObservableProperty] private bool hasRootAccess;
 
+    public bool IsHomeServer => string.Equals(Hostname, "home", StringComparison.OrdinalIgnoreCase);
+
     public ObservableCollection<NetworkConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<NetworkConnectorViewModel> Outputs { get; } = [new("Out")];
 
