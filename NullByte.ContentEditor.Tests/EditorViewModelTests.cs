@@ -9,28 +9,34 @@ public sealed class EditorViewModelTests
     {
         var root = Path.Combine(Path.GetTempPath(), $"nullbyte-editor-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(root, "narrative"));
+        Directory.CreateDirectory(Path.Combine(root, "network"));
 
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"original file body"}]}""");
+
+            File.WriteAllText(Path.Combine(root, "network", "network.json"),
+                """{"servers":[{"hostname":"home","maximumMoney":1000,"startingMoney":1000,"minimumSecurity":1,"baseDifficulty":1,"startingSecurity":1,"requiredHackingLevel":1,"growthParameter":1,"maximumRam":8,"hasRootAccess":true},{"hostname":"project-server","maximumMoney":50000,"startingMoney":25000,"minimumSecurity":1,"baseDifficulty":3,"startingSecurity":3,"requiredHackingLevel":1,"growthParameter":30,"maximumRam":4,"hasRootAccess":false}],"connections":[{"from":"home","to":"project-server"}]}""");
 
             var dialogs = new FakeContentEditorDialogService { SelectedProjectDirectory = root };
             var viewModel = new EditorViewModel(dialogs);
 
             Assert.False(viewModel.SaveCommand.CanExecute(null));
+            Assert.Empty(viewModel.Network.Nodes);
 
             viewModel.OpenProjectCommand.Execute(null);
 
             Assert.Single(viewModel.Discoveries);
+            var projectServer = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "project-server");
+            Assert.DoesNotContain(viewModel.Network.Nodes, node => node.Hostname == "n00dles");
             Assert.True(viewModel.SaveCommand.CanExecute(null));
             Assert.Equal("original file body", viewModel.SelectedDiscovery!.FileContent);
 
             viewModel.SelectedDiscovery.FileContent = "edited file body";
-            var n00dles = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "n00dles");
-            n00dles.MaximumRam = 16;
+            projectServer.MaximumRam = 16;
             viewModel.SaveCommand.Execute(null);
 
             var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
