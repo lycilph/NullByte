@@ -78,14 +78,14 @@ internal sealed class MatrixRainBootScreen : TextWriter
     {
         Write(value);
         Write('\n');
-        RenderIfDue();
+        Render();
         return Task.CompletedTask;
     }
 
     public override Task WriteLineAsync()
     {
         Write('\n');
-        RenderIfDue();
+        Render();
         return Task.CompletedTask;
     }
 
