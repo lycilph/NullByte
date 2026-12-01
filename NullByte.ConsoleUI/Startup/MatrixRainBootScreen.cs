@@ -216,17 +216,10 @@ internal sealed class MatrixRainBootScreen : TextWriter
         console.SetCursorVisible(false);
 
         var consoleTimer = Stopwatch.StartNew();
-        for (var row = 0; row < height; row++)
-        {
-            var text = row < lines.Count ? new string(lines[row]).TrimEnd() : string.Empty;
-            console.WriteRow(
-                row,
-                text,
-                width,
-                TerminalColors.Output,
-                background: background[row]);
-        }
-
+        var textRows = Enumerable.Range(0, height)
+            .Select(row => row < lines.Count ? new string(lines[row]).TrimEnd() : string.Empty)
+            .ToArray();
+        console.WriteFrame(textRows, width, TerminalColors.Output, background);
         consoleTimer.Stop();
         consoleRenderTime += consoleTimer.Elapsed;
         totalRenderTimer.Stop();
