@@ -20,7 +20,9 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
 
     public ObservableCollection<NarrativeDiscoveryDefinition> Discoveries { get; } = [];
 
-    public NetworkEditorViewModel Network { get; } = NetworkEditorViewModel.LoadDefault();
+    // Start with an empty graph. The selected project's network file is the
+    // only source of server definitions shown in the editor.
+    public NetworkEditorViewModel Network { get; } = new();
 
     public IReadOnlyList<string> Requirements { get; } = ["optional", "required"];
 
@@ -33,13 +35,17 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
 
         try
         {
-            project = ContentProjectSerializer.Load(root);
+            var loadedProject = ContentProjectSerializer.Load(root);
+            project = loadedProject;
             Discoveries.Clear();
 
             foreach (var discovery in project.NarrativeDefinition.Discoveries)
                 Discoveries.Add(discovery);
 
-            Network.LoadDefinition(project.NetworkDefinition ?? Network.ToDefinition());
+            if (project.NetworkDefinition is not null)
+                Network.LoadDefinition(project.NetworkDefinition);
+            else
+                Network.Clear();
 
             ProjectPath = root;
             SelectedDiscovery = Discoveries.FirstOrDefault();
@@ -60,11 +66,15 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
             if (project is null || string.IsNullOrWhiteSpace(ProjectPath))
                 return;
 
-            Network.Validate();
             project.NarrativeDefinition.Discoveries = Discoveries.ToList();
-            if (string.IsNullOrWhiteSpace(project.Network.Definition))
-                project.Network.Definition = "network/network.json";
-            project.NetworkDefinition = Network.ToDefinition();
+
+            if (Network.HasDefinition)
+            {
+                Network.Validate();
+                if (string.IsNullOrWhiteSpace(project.Network.Definition))
+                    project.Network.Definition = "network/network.json";
+                project.NetworkDefinition = Network.ToDefinition();
+            }
 
             ContentProjectSerializer.Save(ProjectPath, project);
             Status = $"Saved {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";
