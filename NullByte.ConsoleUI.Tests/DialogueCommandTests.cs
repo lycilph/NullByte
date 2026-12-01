@@ -24,14 +24,16 @@ public sealed class DialogueCommandTests
     public async Task Opening_system_shows_the_fullscreen_dialogue_menu()
     {
         var harness = CreateHarness();
+        harness.Terminal.WriteLine("previous terminal output");
 
         await harness.RunAsync("system");
 
+        Assert.Contains("previous terminal output", harness.Terminal.Lines);
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("SYSTEM CHANNEL"));
         Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("What are you?"));
         Assert.True(harness.Session.Dialogue.IsOpen);
-        Assert.Empty(harness.Terminal.Lines);
+        Assert.Contains("previous terminal output", harness.Terminal.Lines);
     }
 
     [Fact]
@@ -90,6 +92,7 @@ public sealed class DialogueCommandTests
 
         harness.Terminal.Press(ConsoleKey.Escape);
 
+        Assert.Contains("previous terminal output", harness.Terminal.Lines);
         Assert.Null(harness.Terminal.Screen);
         Assert.False(harness.Session.Dialogue.IsOpen);
         Assert.Empty(harness.State.Narrative.CompletedDialogues);

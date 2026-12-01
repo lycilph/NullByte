@@ -8,7 +8,6 @@ public sealed class DialogueController(DialogueService dialogue, IGameTerminal t
 {
     public FullScreenSession Open()
     {
-        terminal.Clear();
         var view = dialogue.Open();
         var selectedIndex = 0;
 

@@ -353,10 +353,8 @@ public sealed class GameHost(
         var player = state.Player;
         var directory = player.CurrentDirectory.Length > 0 ? ":/" + player.CurrentDirectory : "";
 
-        // An open channel to SYSTEM stays open while other commands run, so the prompt says so.
-        var channel = session.Dialogue.IsOpen ? "[SYSTEM] " : "";
         var activity = state.Activity.Current is { } current ? $"[{ActivityFormatter.PromptTag(current)}] " : "";
 
-        return $"{channel}{activity}root@{state.Network.GetServer(player.CurrentServerId).Hostname}{directory} $ ";
+        return $"{activity}root@{state.Network.GetServer(player.CurrentServerId).Hostname}{directory} $ ";
     }
 }
