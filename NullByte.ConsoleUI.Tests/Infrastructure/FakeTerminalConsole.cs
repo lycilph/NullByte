@@ -86,10 +86,7 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
                 ? background.Characters[..usableWidth]
                 : background.Characters.PadRight(usableWidth);
 
-        rows[row] = background is null || inverted
-            ? visibleText
-            : string.Concat(Enumerable.Range(0, usableWidth)
-                .Select(column => visibleText[column] == ' ' ? visibleBackground[column] : visibleText[column]));
+        rows[row] = visibleText;
         backgrounds[row] = inverted ? string.Empty : visibleBackground;
         foregroundColors[row] = color;
         RowsWritten++;
