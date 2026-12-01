@@ -104,7 +104,7 @@ Look in `NullByte.Core/Scripting` for the public API exposed to player scripts:
 - `Persistence/SaveGameSerializer.cs` — serialization.
 - `Persistence/SaveMigration.cs` — migration abstraction.
 - `Persistence/Migrations/` — version-to-version migrations (`VnToVm`); the highest number is the current save version.
-- `Data/initial-network.json` — initial network data.
+- `NullByte.Content/network/network.json` — authored initial network definition; `NetworkContentFactory` maps it to the runtime world model.
 - `Data/activities.json` — activity definitions.
 - `InitialGameStateFactory.cs` — initial world construction.
 
@@ -166,6 +166,12 @@ Look in `NullByte.Scripting/Runtime`:
 - the startup sequence under `Startup/`; it renders boot progress while required compiler and (when enabled) editor language-service warm-ups run, and completes before the interactive terminal takes ownership of the console.
 
 Load/reset/shutdown go through `HostRequestMailbox` (see `ARCHITECTURE.md`, Host lifecycle).
+
+## Content authoring
+
+- `NullByte.Content/` — versioned content project and authored narrative/network JSON definitions.
+- `NullByte.ContentEditor/` — WPF MVVM content editor; Nodify handles server graph interaction and the shared Core graph layout supplies initial placement.
+- `NullByte.ContentEditor.Tests/` and `NullByte.Content.Tests/` — editor and content serialization tests.
 
 ## External editor
 
