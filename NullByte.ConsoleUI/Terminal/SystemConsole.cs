@@ -64,13 +64,10 @@ internal sealed class SystemConsole : ITerminalConsole
         int usableWidth,
         ConsoleColor color,
         bool inverted = false,
-        string? background = null,
-        ConsoleColor backgroundColor = ConsoleColor.DarkGreen)
+        MatrixRainRow? background = null)
     {
         if (text.Length > usableWidth)
             text = text[..usableWidth];
-        if (background is { Length: > 0 } && background.Length > usableWidth)
-            background = background[..usableWidth];
 
         Console.SetCursorPosition(0, row);
         var previousForeground = Console.ForegroundColor;
@@ -93,34 +90,44 @@ internal sealed class SystemConsole : ITerminalConsole
         }
         else
         {
-            // ConsoleColor.DarkGreen is the darkest green in the 16-colour console palette.
-            // Use a slightly dimmer true-colour green for the rain, while retaining the
-            // existing ConsoleColor for all foreground text.
-            var rainColor = backgroundColor == ConsoleColor.DarkGreen
-                ? "\u001b[38;2;0;96;0m"
-                : "\u001b[38;2;0;0;0m";
-
             var column = 0;
             while (column < usableWidth)
             {
                 var foreground = column < text.Length && text[column] != ' ';
-                var start = column;
-                while (column < usableWidth && (column < text.Length && text[column] != ' ') == foreground)
+                var intensity = column < background.Intensities.Length
+                    ? background.Intensities[column]
+                    : (char)0;
+                var start = column++;
+
+                while (column < usableWidth)
+                {
+                    var nextForeground = column < text.Length && text[column] != ' ';
+                    var nextIntensity = column < background.Intensities.Length
+                        ? background.Intensities[column]
+                        : (char)0;
+
+                    if (nextForeground != foreground || (!foreground && nextIntensity != intensity))
+                        break;
+
                     column++;
+                }
 
                 var run = new char[column - start];
                 for (var index = start; index < column; index++)
+                {
                     run[index - start] = foreground
                         ? text[index]
-                        : index < background.Length ? background[index] : ' ';
+                        : index < background.Characters.Length ? background.Characters[index] : ' ';
+                }
 
-                if (foreground)
+                if (foreground || intensity == 0)
                 {
                     Console.ForegroundColor = color;
                 }
                 else
                 {
-                    Console.Write(rainColor);
+                    // True-colour ANSI lets each character in the rain use its own fade level.
+                    Console.Write($"\u001b[38;2;0;{(int)intensity};0m");
                 }
 
                 Console.Write(run);

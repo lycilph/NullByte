@@ -11,7 +11,11 @@ public sealed class MatrixRainTests
         var rows = rain.RenderFrame(60, 20);
 
         Assert.Equal(20, rows.Count);
-        Assert.All(rows, row => Assert.Equal(60, row.Length));
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(60, row.Characters.Length);
+            Assert.Equal(60, row.Intensities.Length);
+        });
     }
 
     [Fact]
@@ -20,27 +24,30 @@ public sealed class MatrixRainTests
         var rain = new MatrixRain(new Random(42));
         var rows = rain.RenderFrame(80, 24);
         var occupiedColumns = Enumerable.Range(0, 80)
-            .Count(column => rows.Any(row => row[column] != ' '));
+            .Count(column => rows.Any(row => row.Characters[column] != ' '));
 
         Assert.InRange(occupiedColumns, 45, 75);
     }
 
     [Fact]
-    public void RenderFrame_fades_trails_behind_the_leading_glyphs()
+    public void RenderFrame_fades_trails_with_progressively_darker_characters()
     {
         var rain = new MatrixRain(new Random(42));
         var rows = rain.RenderFrame(200, 50);
-        var columnsWithFadedTrails = Enumerable.Range(0, 200).Count(column =>
+        var columnsWithGradient = Enumerable.Range(0, 200).Count(column =>
         {
-            var occupiedRows = Enumerable.Range(0, 50)
-                .Where(row => rows[row][column] != ' ')
+            var visible = Enumerable.Range(0, 50)
+                .Where(row => rows[row].Characters[column] != ' ')
+                .Select(row => (Row: row, Intensity: rows[row].Intensities[column]))
                 .ToArray();
 
-            return occupiedRows.Length > 2
-                && occupiedRows[^1] - occupiedRows[0] + 1 > occupiedRows.Length;
+            return visible.Length >= 3
+                && visible.Zip(visible.Skip(1)).All(pair =>
+                    pair.First.Row == pair.Second.Row - 1
+                    && pair.First.Intensity < pair.Second.Intensity);
         });
 
-        Assert.True(columnsWithFadedTrails > 0);
+        Assert.True(columnsWithGradient > 0);
     }
 
     [Fact]
@@ -71,7 +78,11 @@ public sealed class MatrixRainTests
         var resized = rain.RenderFrame(42, 12);
 
         Assert.Equal(12, resized.Count);
-        Assert.All(resized, row => Assert.Equal(42, row.Length));
+        Assert.All(resized, row =>
+        {
+            Assert.Equal(42, row.Characters.Length);
+            Assert.Equal(42, row.Intensities.Length);
+        });
     }
 
     [Theory]

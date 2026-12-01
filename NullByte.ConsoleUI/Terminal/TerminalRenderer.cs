@@ -71,7 +71,7 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
         {
             var contentIndex = top + row - 1;
             var inverted = row > 0 && row < rows.Count - 1 && view.InvertedRows?.Contains(contentIndex) == true;
-            console.WriteRow(row, rows[row], usableWidth, view.Color, inverted, background?[row], TerminalColors.MatrixRain);
+            console.WriteRow(row, rows[row], usableWidth, view.Color, inverted, background?[row]);
         }
     }
 

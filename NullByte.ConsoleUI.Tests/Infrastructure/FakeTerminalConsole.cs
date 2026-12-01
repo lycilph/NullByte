@@ -77,13 +77,14 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
         int usableWidth,
         ConsoleColor color,
         bool inverted = false,
-        string? background = null,
-        ConsoleColor backgroundColor = ConsoleColor.DarkGreen)
+        MatrixRainRow? background = null)
     {
         var visibleText = text.Length > usableWidth ? text[..usableWidth] : text.PadRight(usableWidth);
         var visibleBackground = background is null
             ? string.Empty
-            : background.Length > usableWidth ? background[..usableWidth] : background.PadRight(usableWidth);
+            : background.Characters.Length > usableWidth
+                ? background.Characters[..usableWidth]
+                : background.Characters.PadRight(usableWidth);
 
         rows[row] = background is null || inverted
             ? visibleText

@@ -32,6 +32,5 @@ internal interface ITerminalConsole
         int usableWidth,
         ConsoleColor color,
         bool inverted = false,
-        string? background = null,
-        ConsoleColor backgroundColor = ConsoleColor.DarkGreen);
+        MatrixRainRow? background = null);
 }

@@ -1,23 +1,29 @@
 namespace NullByte.ConsoleUI.Terminal;
 
 /// <summary>
+/// A row of Matrix rain characters and their per-character green intensity.
+/// </summary>
+internal sealed record MatrixRainRow(string Characters, string Intensities);
+
+/// <summary>
 /// Maintains a field of falling character streams. The caller controls the frame cadence.
 /// </summary>
 internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.72)
 {
     private const string Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    private const double TailFade = 0.75;
+    private const int HeadIntensity = 220;
+    private const int TailIntensity = 40;
 
     private readonly Random random = random ?? Random.Shared;
     private readonly int frameStep = Math.Max(1, framesPerStep);
     private readonly double density = Math.Clamp(streamDensity, 0, 1);
     private Column[] columns = [];
-    private string[]? cachedFrame;
+    private MatrixRainRow[]? cachedFrame;
     private int width = -1;
     private int height = -1;
     private int frame;
 
-    public IReadOnlyList<string> RenderFrame(int width, int height)
+    public IReadOnlyList<MatrixRainRow> RenderFrame(int width, int height)
     {
         if (width <= 0 || height <= 0)
             return [];
@@ -66,10 +72,13 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
         cachedFrame = BuildFrame();
     }
 
-    private string[] BuildFrame()
+    private MatrixRainRow[] BuildFrame()
     {
-        var rows = Enumerable.Range(0, height)
+        var characters = Enumerable.Range(0, height)
             .Select(_ => Enumerable.Repeat(' ', width).ToArray())
+            .ToArray();
+        var intensities = Enumerable.Range(0, height)
+            .Select(_ => new char[width])
             .ToArray();
 
         for (var x = 0; x < columns.Length; x++)
@@ -84,14 +93,16 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
                 if (y < 0 || y >= height)
                     continue;
 
-                // Keep the leading glyph crisp and progressively thin the trail behind it.
-                var visibility = 1.0 - TailFade * trail / Math.Max(1, column.Length - 1);
-                if (trail == 0 || random.NextDouble() < visibility)
-                    rows[y][x] = Characters[random.Next(Characters.Length)];
+                var fade = trail / (double)Math.Max(1, column.Length - 1);
+                var intensity = (char)Math.Round(HeadIntensity - (HeadIntensity - TailIntensity) * fade);
+                characters[y][x] = Characters[random.Next(Characters.Length)];
+                intensities[y][x] = intensity;
             }
         }
 
-        return rows.Select(row => new string(row)).ToArray();
+        return Enumerable.Range(0, height)
+            .Select(row => new MatrixRainRow(new string(characters[row]), new string(intensities[row])))
+            .ToArray();
     }
 
     private sealed record Column(bool Active, int Head, int Length);
