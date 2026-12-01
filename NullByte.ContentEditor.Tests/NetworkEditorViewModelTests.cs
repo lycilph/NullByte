@@ -101,7 +101,7 @@ public sealed class NetworkEditorViewModelTests
         n00dles.HasRootAccess = true;
 
         var definition = viewModel.ToDefinition();
-        var savedServer = Assert.Single(definition.Servers.Where(server => server.Hostname == "n00dles"));
+        var savedServer = Assert.Single(definition.Servers, server => server.Hostname == "n00dles");
 
         Assert.Equal(16, savedServer.MaximumRam);
         Assert.Equal(12, savedServer.RequiredHackingLevel);
