@@ -338,4 +338,59 @@ public sealed record BalanceConfig
 
     public int BotnetMaxCores { get; init; } = 16;
     #endregion
+
+    #region Factions and augmentations
+    /// <summary>
+    /// Reputation per second that hacking work for a faction gives when the weighted skill level
+    /// equals <see cref="FactionReputationSkillDivisor"/>. It grows in proportion to the skill level.
+    /// </summary>
+    public double FactionWorkReputationPerSecond { get; init; } = 10.0;
+
+    /// <summary>The skill level at which faction work gives its full base reputation.</summary>
+    public double FactionReputationSkillDivisor { get; init; } = 975.0;
+
+    /// <summary>Reputation from field work, as a share of that from hacking work.</summary>
+    public double FactionFieldWorkFactor { get; init; } = 0.9;
+
+    /// <summary>Reputation from security work, as a share of that from hacking work.</summary>
+    public double FactionSecurityWorkFactor { get; init; } = 0.8;
+
+    /// <summary>Experience per second, per unit of skill weight, that faction work gives.</summary>
+    public double FactionWorkExperiencePerSecond { get; init; } = 1.0;
+
+    /// <summary>Multiplier applied to all reputation earned with factions.</summary>
+    public double FactionReputationMultiplier { get; init; } = 1.0;
+
+    /// <summary>
+    /// Reputation needed to earn the first point of favor with a faction.
+    /// Each further point asks <see cref="FavorReputationGrowth"/> times as much as the one before.
+    /// </summary>
+    public double FavorReputationBase { get; init; } = 500.0;
+
+    public double FavorReputationGrowth { get; init; } = 1.02;
+
+    /// <summary>Every point of favor with a faction raises the reputation earned with it by this share.</summary>
+    public double FavorReputationBonusPerPoint { get; init; } = 0.01;
+
+    /// <summary>The favor with a faction at which it accepts donations.</summary>
+    public double DonationFavorRequirement { get; init; } = 150.0;
+
+    /// <summary>Money a donation has to be for every point of reputation it gives.</summary>
+    public double DonationMoneyPerReputation { get; init; } = 1_000_000.0;
+
+    /// <summary>Multiplier applied to the price of all augmentations.</summary>
+    public double AugmentationPriceMultiplier { get; init; } = 1.0;
+
+    /// <summary>Multiplier applied to the reputation all augmentations ask for.</summary>
+    public double AugmentationReputationMultiplier { get; init; } = 1.0;
+
+    /// <summary>
+    /// Every augmentation bought in a run (and not yet installed) makes the next one
+    /// this many times dearer, so buying them all at once is expensive.
+    /// </summary>
+    public double AugmentationQueuePriceGrowth { get; init; } = 1.9;
+
+    /// <summary>Every level of a repeatable augmentation makes the next one this many times dearer.</summary>
+    public double RepeatableAugmentationCostGrowth { get; init; } = 1.14;
+    #endregion
 }

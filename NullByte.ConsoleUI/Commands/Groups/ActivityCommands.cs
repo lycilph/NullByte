@@ -190,7 +190,7 @@ public sealed class ActivityCommands : ICommandGroup
     }
 
     // What happens after any activity was started: say so, then hold the console or let it run on the side.
-    private async Task BeginAsync(ActivityStartResult result, ActivityMode mode)
+    internal async Task BeginAsync(ActivityStartResult result, ActivityMode mode)
     {
         if (!result.Succeeded)
         {

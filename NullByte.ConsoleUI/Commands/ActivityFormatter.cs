@@ -146,6 +146,7 @@ public static class ActivityFormatter
         ClassActivity => "training",
         JobActivity => "working",
         CrimeActivity => "crime",
+        FactionWorkActivity => "faction",
         _ => "busy"
     };
 }

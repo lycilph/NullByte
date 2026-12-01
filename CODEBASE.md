@@ -48,7 +48,8 @@ Look in `NullByte.Core/Domain` for persistent game concepts:
 - `Server.cs`, `Network.cs` — network/server world model.
 - `VirtualFileSystem.cs`, `VirtualPath.cs`, `PathResolver.cs` — player files, folders and path handling.
 - `Botnet.cs`, `BotnetNode.cs` — botnet state.
-- `Domain/Activities/` — activity state and definitions.
+- `Domain/Activities/` — activity state and definitions (including `FactionWorkActivity`).
+- `Domain/Progression/` — factions, augmentations and the modifiers they give: definitions and catalogs, `FactionState`, `AugmentationState`, `ModifierKind`.
 
 ### Gameplay services
 
@@ -62,13 +63,18 @@ Look in `NullByte.Core/Services` for operations over the domain:
 - `CloudServerService.cs` — cloud-server purchase, upgrade and rename operations.
 - `ProgramService.cs` — player program ownership queries and purchases; definitions live under `Programs/`.
 - `CloudServerOperationResult.cs` — cloud-server operation results.
+- `FactionService.cs` — invitations, joining, faction work and donations.
+- `AugmentationService.cs` — augmentation offers and purchases (bought augmentations are queued).
+- `PrestigeService.cs` — builds the state of the next run when augmentations are installed.
 - `WorkingDirectory.cs` — current-directory/path behavior.
 
 New gameplay rules go here (or in formulas/systems), not in adapters. See `ARCHITECTURE.md`.
 
 ### Formulas
 
-The formula areas contain deterministic calculations for server operations, networking, skills, botnets, activities and crimes.
+The formula areas contain deterministic calculations for server operations, networking, skills, botnets, activities, crimes, favor and augmentation prices (`ProgressionFormulas`).
+
+`PlayerModifiers` (an `IModifierSource`) holds the multipliers the installed augmentations give; `FormulaSet` passes it to the formulas that apply them.
 
 When changing balance, first locate the existing formula rather than embedding a new calculation in a caller.
 
@@ -105,6 +111,7 @@ Look in `NullByte.Core/Scripting` for the public API exposed to player scripts:
 - `Persistence/Migrations/` — version-to-version migrations (`VnToVm`); the highest number is the current save version.
 - `Data/initial-network.json` — initial network data.
 - `Data/activities.json` — activity definitions.
+- `Data/factions.json`, `Data/augmentations.json` — faction and augmentation definitions (`World/ProgressionCatalogLoader.cs` validates them).
 - `InitialGameStateFactory.cs` — initial world construction.
 
 ## Scripting
@@ -212,6 +219,15 @@ The editor crosses into the game through the same services used by the game itse
 4. Activity formulas/data.
 5. `NullByte.Activities` scripting API.
 6. Focused/background tests.
+
+### Factions, augmentations and prestige
+
+1. `Domain/Progression/`, `Domain/Activities/FactionWorkActivity.cs`.
+2. `FactionService.cs`, `AugmentationService.cs`, `PrestigeService.cs`, `Systems/FactionSystem.cs`.
+3. `Formulas/ProgressionFormulas.cs`, `Formulas/PlayerModifiers.cs`, work rates in `ActivityFormulas.cs`.
+4. `Data/factions.json`, `Data/augmentations.json`.
+5. `ConsoleUI/Commands/Groups/FactionCommands.cs`, `AugmentationCommands.cs`; `HostRequest.Install` in `GameHost.cs`.
+6. Persistence: `SaveGame.cs` (`FactionsSave`, `AugmentationsSave`) and `V10ToV11Migration.cs`.
 
 ### Scripts
 

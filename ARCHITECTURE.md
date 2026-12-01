@@ -227,6 +227,14 @@ When a session is replaced:
 - the new session becomes the sole active session;
 - external-editor status is refreshed/notified as appropriate.
 
+## Factions, augmentations and prestige
+
+Factions invite the player when their conditions hold (`FactionService`, checked every few seconds by `FactionSystem`). Faction work is an `Activity` like the others, so it shares the focused/background lifecycle and earns reputation through `ActivitySystem`.
+
+Augmentations are bought from factions and queued (`AugmentationService`). They do nothing until installed. Their effects are multipliers (`ModifierKind`) that `PlayerModifiers` collects once per session and `FormulaSet` hands to the formulas, so no caller applies them itself.
+
+Installing augmentations is the prestige. `PrestigeService` builds the next run's `GameState` from a fresh world plus what carries over: installed augmentations, favor (reputation turned into favor), owned programs, the narrative state and the home-server files. The `install` command builds that state on the game thread and asks the host to replace the session (`HostRequest.Install`); installed augmentations never change inside a running session. Factions and augmentations are data (`factions.json`, `augmentations.json`) validated by `ProgressionCatalogLoader`.
+
 ## Persistence
 
 Persistence is deliberately separate from live runtime objects:

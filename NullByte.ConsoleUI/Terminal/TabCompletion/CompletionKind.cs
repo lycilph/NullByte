@@ -38,5 +38,9 @@ public enum CompletionKind
     /// <summary>Careers offered by companies.</summary>
     Career,
     /// <summary>Crimes.</summary>
-    Crime
+    Crime,
+    /// <summary>Factions.</summary>
+    Faction,
+    /// <summary>Augmentations.</summary>
+    Augmentation
 }

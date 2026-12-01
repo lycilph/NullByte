@@ -67,7 +67,7 @@ public class SaveGameTests
 
     private static SaveGame Capture(GameState state) => SaveGameMapper.Capture(state, GameTime, Processes, SavedAt);
 
-    private static string CurrentVersionGolden => GoldenSaves.V11;
+    private static string CurrentVersionGolden => GoldenSaves.V12;
 
     [Fact]
     public void Version_10_save_migrates_with_no_owned_programs()
@@ -136,6 +136,48 @@ public class SaveGameTests
         Assert.True(restored.State.Narrative.HasChosen("scene.baseline.root", "why"));
         Assert.True(restored.State.Narrative.HasChosen("scene.baseline.why", "understood"));
         Assert.False(restored.State.Narrative.HasChosen("scene.baseline.root", "yes"));
+    }
+
+    [Fact]
+    public void V11_save_migrates_to_empty_factions_and_augmentations()
+    {
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V11));
+
+        Assert.Empty(restored.State.Factions.Joined);
+        Assert.Empty(restored.State.Factions.Invited);
+        Assert.Empty(restored.State.Factions.Reputation);
+        Assert.Empty(restored.State.Factions.Favor);
+        Assert.Empty(restored.State.Augmentations.Installed);
+        Assert.Empty(restored.State.Augmentations.Queued);
+        Assert.Equal(0, restored.State.Augmentations.InstallCount);
+    }
+
+    [Fact]
+    public void V11_save_with_a_backdoor_gains_the_faction_commands()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V11)!.AsObject();
+        save["servers"]!.AsArray()[0]!["hasBackdoor"] = true;
+        var narrative = save["narrative"]!.AsObject();
+
+        new V11ToV12Migration().Migrate(save);
+
+        var capabilities = narrative["unlockedCapabilities"]!.AsArray().Select(node => node!.GetValue<string>()).ToArray();
+        Assert.Contains("factions.inspect", capabilities);
+        Assert.Contains("factions.manage", capabilities);
+        Assert.Contains("augmentations.inspect", capabilities);
+        Assert.Contains("augmentations.purchase", capabilities);
+        Assert.Contains("prestige.install", capabilities);
+        Assert.Contains("tutorial.expansion.first-backdoor", narrative["completedMilestones"]!.AsArray().Select(node => node!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void V11_save_without_a_backdoor_does_not_gain_the_faction_commands()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V11)!.AsObject();
+
+        new V11ToV12Migration().Migrate(save);
+
+        Assert.DoesNotContain("factions.inspect", save["narrative"]!["unlockedCapabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
     }
 
     [Fact]
@@ -326,7 +368,7 @@ public class SaveGameTests
     [Fact]
     public void The_current_golden_file_loads_and_saves_back_unchanged()
     {
-        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V11));
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V12));
 
         var again = Serializer.Serialize(SaveGameMapper.Capture(restored.State, restored.GameTime, restored.Processes, SavedAt));
 

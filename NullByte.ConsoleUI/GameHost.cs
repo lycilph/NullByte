@@ -144,6 +144,10 @@ public sealed class GameHost(
                     await LoadAsync(load.Slot);
                     break;
 
+                case HostRequest.Install install:
+                    await InstallAsync(install);
+                    break;
+
                 default:
                     throw new InvalidOperationException($"Unknown host request: {request.GetType().Name}");
             }
@@ -225,6 +229,42 @@ public sealed class GameHost(
             terminal.SetInputEnabled(true);
         }
     }
+
+    // Installing augmentations replaces the session with one that starts from the state the game thread built for it.
+    private async Task InstallAsync(HostRequest.Install install)
+    {
+        // Typed input would otherwise queue up and run in the new game.
+        terminal.SetInputEnabled(false);
+
+        try
+        {
+            var old = game ?? throw new InvalidOperationException("The game has not been started.");
+
+            await old.Autosave.DisposeAsync();
+            DetachActivityEndedHandler(old);
+            await old.Session.DisposeAsync();
+
+            game = await StartGameAsync(restored: null, nextState: install.NextState, gameTime: install.GameTime);
+
+            // The autosave still holds the run that has just ended, so replace it at once.
+            try
+            {
+                await saveManager.SaveAsync(game.Session, AutosaveService.Slot);
+            }
+            catch (Exception exception)
+            {
+                terminal.WriteLine($"Could not save the new run: {exception.Message}");
+            }
+
+            terminal.WriteLine("Your augmentations are installed. A new run has started.");
+            terminal.WriteLine("Your factions will invite you again once you meet their conditions (factions).");
+        }
+        finally
+        {
+            terminal.SetInputEnabled(true);
+        }
+    }
+
     private async Task LoadAsync(string slot)
     {
         // Typed input would otherwise queue up and run in the new game.
@@ -277,18 +317,30 @@ public sealed class GameHost(
         }
     }
 
-    private async Task<Game> StartGameAsync(RestoredGame? restored, bool freeplay = false)
+    private async Task<Game> StartGameAsync(
+        RestoredGame? restored,
+        bool freeplay = false,
+        GameState? nextState = null,
+        TimeSpan gameTime = default)
     {
-        var options = restored is null
-            ? baseOptions with { NarrativeMode = freeplay ? NarrativeProgressionMode.Freeplay : NarrativeProgressionMode.Tutorial }
-            : baseOptions.WithSave(restored);
+        var options = restored is not null
+            ? baseOptions.WithSave(restored)
+            : nextState is not null
+                ? baseOptions with { State = nextState, InitialGameTime = gameTime }
+                : baseOptions with { NarrativeMode = freeplay ? NarrativeProgressionMode.Freeplay : NarrativeProgressionMode.Tutorial };
         var session = GameSession.Create(options);
 
         var registry = CommandSetup.Create(session, terminal, hostRequests, saveManager, ExternalEditorStatus, settings);
         var dispatcher = new CommandDispatcher(registry, terminal, session.Narrative);
         var messages = new NarrativeMessageQueue(terminal);
         session.Narrative.MessagePublished += messages.Publish;
-        var completion = new CompletionCatalog(registry, session.State, session.Services.Activities.Catalog, saveManager);
+        var completion = new CompletionCatalog(
+            registry,
+            session.State,
+            session.Services.Activities.Catalog,
+            saveManager,
+            session.Services.Factions.Catalog,
+            session.Services.Augmentations.Catalog);
         terminal.SetCompletionProvider(completion);
 
         await session.StartAsync();

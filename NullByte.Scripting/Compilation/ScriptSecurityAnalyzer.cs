@@ -69,6 +69,9 @@ internal static class ScriptSecurityAnalyzer
         ("NullByte.Core.Services.NetworkService", InternalsMessage),
         ("NullByte.Core.Services.BotnetService", InternalsMessage),
         ("NullByte.Core.Services.ActivityService", InternalsMessage),
+        ("NullByte.Core.Services.FactionService", InternalsMessage),
+        ("NullByte.Core.Services.AugmentationService", InternalsMessage),
+        ("NullByte.Core.Services.PrestigeService", InternalsMessage),
         ("NullByte.Core.Services.WorkingDirectory", InternalsMessage),
         ("NullByte.Core.Services.IGameOutput", InternalsMessage)
     ];

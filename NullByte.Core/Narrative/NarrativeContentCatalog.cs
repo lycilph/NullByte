@@ -190,6 +190,16 @@ public sealed class NarrativeContentCatalog
 
             I expected this configuration to remain archived.
             """),
+        new("system.first-backdoor", NarrativeAct.Expansion, "tutorial.expansion.first-backdoor",
+            """
+            Backdoor installed: {hostname}
+
+            The host now answers to this runtime from anywhere. Other parties watch for exactly this. Some of them have begun to reply.
+
+            I did not generate those replies.
+
+            Available commands: factions, faction, augmentations, install
+            """),
         new("system.first-study", NarrativeAct.Understanding, "discovery.activities.first-study",
             """
             Course started: {course}.

@@ -14,7 +14,7 @@ namespace NullByte.Core.Persistence;
 public sealed record SaveGame
 {
     /// <summary>The format version this build writes, and the newest one it can read.</summary>
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     public required int Version { get; init; }
     public required DateTimeOffset SavedAtUtc { get; init; }
@@ -35,6 +35,10 @@ public sealed record SaveGame
     public required IReadOnlyList<ProcessSave> Processes { get; init; }
     /// <summary>Narrative progression and command-access state. Added in version 8; discovered entries in version 9; SYSTEM dialogue in version 10.</summary>
     public required NarrativeSave Narrative { get; init; }
+    /// <summary>The factions: invitations, membership, reputation and favor. Added in version 12.</summary>
+    public required FactionsSave Factions { get; init; }
+    /// <summary>The augmentations installed and bought. Added in version 12.</summary>
+    public required AugmentationsSave Augmentations { get; init; }
 }
 
 public sealed record PlayerSave
@@ -148,8 +152,8 @@ public sealed record ReputationSave
 }
 
 /// <summary>
-/// What the player was doing. Exactly one of <see cref="Class"/>, <see cref="Job"/> and
-/// <see cref="Crime"/> is set. A loaded game resumes the activity in the background, so the
+/// What the player was doing. Exactly one of <see cref="Class"/>, <see cref="Job"/>, <see cref="Crime"/> and
+/// <see cref="Faction"/> is set. A loaded game resumes the activity in the background, so the
 /// mode is not saved.
 /// </summary>
 public sealed record ActivitySave
@@ -164,6 +168,10 @@ public sealed record ActivitySave
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CrimeActivitySave? Crime { get; init; }
+
+    /// <summary>Work for a faction. Added in version 12.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FactionActivitySave? Faction { get; init; }
 }
 
 /// <summary>What the activity has earned so far, so that its summary carries on after a load.</summary>
@@ -199,4 +207,53 @@ public sealed record CrimeActivitySave
     public required bool Repeat { get; init; }
     /// <summary>How far into the current attempt the player was, in game seconds.</summary>
     public required double CycleSeconds { get; init; }
+}
+
+/// <summary>
+/// Work for a faction. The favor is not repeated here: it is the one in <see cref="FactionsSave.Favor"/>.
+/// </summary>
+public sealed record FactionActivitySave
+{
+    public required string Faction { get; init; }
+    /// <summary>The kind of work, by lowercase name: <c>hacking</c>, <c>field</c> or <c>security</c>.</summary>
+    public required string Kind { get; init; }
+}
+
+/// <summary>
+/// The player's standing with the factions. Factions are referred to by name, so a save never depends on
+/// the data for them, only on the names existing.
+/// </summary>
+public sealed record FactionsSave
+{
+    public required IReadOnlyList<string> Invited { get; init; }
+    public required IReadOnlyList<string> Joined { get; init; }
+    /// <summary>Reputation earned in this run.</summary>
+    public required IReadOnlyList<FactionAmountSave> Reputation { get; init; }
+    /// <summary>Favor kept from earlier runs.</summary>
+    public required IReadOnlyList<FactionAmountSave> Favor { get; init; }
+}
+
+public sealed record FactionAmountSave
+{
+    public required string Faction { get; init; }
+    public required double Amount { get; init; }
+}
+
+/// <summary>
+/// The augmentations the player has, by name.
+/// </summary>
+public sealed record AugmentationsSave
+{
+    /// <summary>Augmentations that are installed, with their level (1 unless the augmentation is repeatable).</summary>
+    public required IReadOnlyList<InstalledAugmentationSave> Installed { get; init; }
+    /// <summary>Augmentations bought in this run, in the order they were bought.</summary>
+    public required IReadOnlyList<string> Queued { get; init; }
+    /// <summary>How many times augmentations have been installed.</summary>
+    public required int InstallCount { get; init; }
+}
+
+public sealed record InstalledAugmentationSave
+{
+    public required string Name { get; init; }
+    public required int Level { get; init; }
 }

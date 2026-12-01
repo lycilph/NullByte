@@ -1,5 +1,6 @@
 ﻿using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Progression;
 
 namespace NullByte.Core.Formulas;
 
@@ -13,11 +14,14 @@ namespace NullByte.Core.Formulas;
 public sealed class SkillFormulas
 {
     private readonly BalanceConfig balance;
+    private readonly IModifierSource modifiers;
 
-    public SkillFormulas(BalanceConfig balance)
+    public SkillFormulas(BalanceConfig balance, IModifierSource? modifiers = null)
     {
         this.balance = balance
             ?? throw new ArgumentNullException(nameof(balance));
+
+        this.modifiers = modifiers ?? PlayerModifiers.None;
     }
 
     /// <summary>Calculates the level of a skill from its accumulated experience.</summary>
@@ -71,7 +75,9 @@ public sealed class SkillFormulas
         return experience;
     }
 
-    private double GetMultiplier(SkillKind kind) => kind switch
+    private double GetMultiplier(SkillKind kind) => GetBaseMultiplier(kind) * modifiers.Get(ModifierKinds.SkillLevel(kind));
+
+    private double GetBaseMultiplier(SkillKind kind) => kind switch
     {
         SkillKind.Hacking => balance.HackingSkillMultiplier,
         SkillKind.Strength => balance.StrengthSkillMultiplier,

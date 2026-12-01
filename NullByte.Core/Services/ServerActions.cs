@@ -196,6 +196,7 @@ public sealed class ServerActions
         cancellationToken.ThrowIfCancellationRequested();
 
         server.InstallBackdoor();
+        BackdoorInstalled?.Invoke(server.Hostname);
 
         return new BackdoorResult(
             Succeeded: true,
@@ -204,6 +205,9 @@ public sealed class ServerActions
     }
 
     public event Action<string>? RootAccessGained;
+
+    /// <summary>Raised on the game thread when a backdoor has been installed, with the hostname of the server.</summary>
+    public event Action<string>? BackdoorInstalled;
     public event Action<string, bool>? HackCompleted;
 
     public NukeResult Nuke(string hostname)

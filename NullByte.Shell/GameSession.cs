@@ -1,5 +1,6 @@
 ﻿using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Progression;
 using NullByte.Core.Narrative;
 using NullByte.Core.Narrative.Dialogue;
 using NullByte.Core.Formulas;
@@ -31,6 +32,8 @@ public sealed record GameSessionOptions
     public IRandomSource? Random { get; init; }                                 // tests pass a fixed source
     public INullByteApiFactory? ApiFactory { get; init; }                       // tests pass a fake api factory
     public ActivityCatalog? ActivityCatalog { get; init; }                      // tests pass a small catalog; null = the one that ships with the game
+    public FactionCatalog? FactionCatalog { get; init; }                        // tests pass a small catalog; null = the one that ships with the game
+    public AugmentationCatalog? AugmentationCatalog { get; init; }              // tests pass a small catalog; null = the one that ships with the game
     public IScriptCompiler? ScriptCompiler { get; init; }                       // tests can provide a compiler; null = create the default compiler
 
     public GameSessionOptions WithSave(RestoredGame restored)
@@ -44,7 +47,8 @@ public sealed record GameSessionOptions
             ProcessesToRestart = restored.Processes,
 
             // The restored activity was built from this catalog, so the session should use the same one.
-            ActivityCatalog = restored.ActivityCatalog ?? ActivityCatalog
+            ActivityCatalog = restored.ActivityCatalog ?? ActivityCatalog,
+            FactionCatalog = restored.FactionCatalog ?? FactionCatalog
         };
     }
 }
@@ -57,7 +61,10 @@ public sealed record GameServices(
     ProgramService Programs,
     ScriptService Scripts,
     ActivityService Activities,
-    FormulaSet Formulas);
+    FormulaSet Formulas,
+    FactionService Factions,
+    AugmentationService Augmentations,
+    PrestigeService Prestige);
 
 public sealed class GameSession : IAsyncDisposable
 {
@@ -195,7 +202,13 @@ public sealed class GameSession : IAsyncDisposable
         var state = options.State ?? InitialGameStateFactory.Create(options.NarrativeMode);
         var randomSource = options.Random ?? new SeededRandomSource(Random.Shared.Next());
 
-        var formulas = new FormulaSet(options.Balance);
+        var factionCatalog = options.FactionCatalog ?? ProgressionCatalogFactory.CreateDefaultFactions();
+        var augmentationCatalog = options.AugmentationCatalog ?? ProgressionCatalogFactory.CreateDefaultAugmentations(factionCatalog);
+
+        // Installed augmentations only change when new ones are installed, and that starts a new session,
+        // so the multipliers they give can be worked out once.
+        var modifiers = PlayerModifiers.From(augmentationCatalog, state.Augmentations);
+        var formulas = new FormulaSet(options.Balance, modifiers);
 
         var networkService = new NetworkService(state, scheduler, formulas.Network);
         var serverActions = new ServerActions(state, scheduler, formulas.ServerOperations, formulas.Skills, randomSource);
@@ -223,11 +236,18 @@ public sealed class GameSession : IAsyncDisposable
                 options.Output);
         var scriptService = new ScriptService(state, scriptCompiler, scriptRunner, apiFactory, scriptProcessManager);
 
-        var services = new GameServices(networkService, serverActions, botnetService, cloudServerService, programService, scriptService, activityService, formulas);
+        var factionService = new FactionService(state, factionCatalog, activityService, formulas.Skills, formulas.Progression);
+        var augmentationService = new AugmentationService(state, augmentationCatalog, formulas.Progression);
+        var prestigeService = new PrestigeService(state, formulas.Progression);
+
+        var services = new GameServices(
+            networkService, serverActions, botnetService, cloudServerService, programService, scriptService, activityService, formulas,
+            factionService, augmentationService, prestigeService);
 
         // Systems are updated by the game loop on the game thread; they must be added before it starts.
         gameLoop.AddSystem(new BotnetSystem(state, formulas.Botnet));
         gameLoop.AddSystem(new ActivitySystem(state, formulas.Activities, activityService, randomSource));
+        gameLoop.AddSystem(new FactionSystem(factionService));
 
         scriptService.ProcessFailed += (proc, exception) => options.Output.WriteLine($"Process {proc.Pid} failed: {exception.Message}");
         gameLoop.UnhandledException += exception => options.Output.WriteLine($"Unhandled error on the game thread: {exception.Message}");

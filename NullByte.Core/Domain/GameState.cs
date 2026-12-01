@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using NullByte.Core.Domain.Activities;
+using NullByte.Core.Domain.Progression;
 
 namespace NullByte.Core.Domain;
 
@@ -28,6 +29,8 @@ public sealed class GameState
         Botnet = new Botnet();
         Activity = new ActivityState();
         Employment = new Employment();
+        Factions = new FactionState();
+        Augmentations = new AugmentationState();
         FileSystem = new VirtualFileSystem(network);
         Narrative = new NarrativeState(NarrativeProgressionMode.Tutorial);
     }
@@ -37,6 +40,8 @@ public sealed class GameState
     public Botnet Botnet { get; }
     public ActivityState Activity { get; }
     public Employment Employment { get; }
+    public FactionState Factions { get; }
+    public AugmentationState Augmentations { get; }
     public VirtualFileSystem FileSystem { get; }
     public NarrativeState Narrative { get; }
 }
