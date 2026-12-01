@@ -20,6 +20,8 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
 
     public ObservableCollection<NarrativeDiscoveryDefinition> Discoveries { get; } = [];
 
+    public NetworkEditorViewModel Network { get; } = NetworkEditorViewModel.LoadDefault();
+
     public IReadOnlyList<string> Requirements { get; } = ["optional", "required"];
 
     [RelayCommand]
