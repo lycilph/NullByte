@@ -10,7 +10,11 @@ internal sealed record MatrixRainRow(string Characters, string Intensities);
 /// </summary>
 internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.82)
 {
-    private const string Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    private const string Characters =
+        "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ" +
+        "αβγδεζηθλμπΩΨΣΔ" +
+        "∑∆∇∞≈≠±⌘⌬" +
+        "0123456789";
     private const int HeadIntensity = 160;
     private const int TailIntensity = 40;
     private const int StreamsPerColumn = 3;
