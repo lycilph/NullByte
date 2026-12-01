@@ -6,14 +6,23 @@ public sealed class ContentProjectDefinition
 {
     public int FormatVersion { get; set; }
     public NarrativeContentDefinition Narrative { get; set; } = new();
+    public NetworkContentReference Network { get; set; } = new();
 
     [JsonIgnore]
     public NarrativeDiscoveriesDefinition NarrativeDefinition { get; set; } = new();
+
+    [JsonIgnore]
+    public NetworkContentDefinition? NetworkDefinition { get; set; }
 }
 
 public sealed class NarrativeContentDefinition
 {
     public string Discoveries { get; set; } = string.Empty;
+}
+
+public sealed class NetworkContentReference
+{
+    public string Definition { get; set; } = string.Empty;
 }
 
 public sealed class NarrativeDiscoveryDefinition
