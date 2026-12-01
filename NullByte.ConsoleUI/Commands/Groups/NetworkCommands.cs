@@ -4,6 +4,7 @@ using NullByte.Core.Services;
 using NullByte.Core.Time;
 using NullByte.ConsoleUI.NetworkMap;
 using NullByte.ConsoleUI.Terminal.TabCompletion;
+using NullByte.Core.Programs;
 
 namespace NullByte.ConsoleUI.Commands.Groups;
 
@@ -19,7 +20,7 @@ public sealed class NetworkCommands(IGameClock clock, NetworkService networkServ
                 NetworkAsync)
             {
                 Hotkey = new HotkeyBinding(ConsoleKey.M, ConsoleModifiers.Control),
-                RequiredProgram = NullByte.Core.Programs.ProgramCatalog.NetworkMapId
+                RequiredProgram = ProgramCatalog.NetworkMapId
             });
 
         registry.Register(
