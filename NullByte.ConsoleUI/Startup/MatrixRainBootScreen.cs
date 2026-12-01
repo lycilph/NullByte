@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using NullByte.ConsoleUI.Terminal;
 
@@ -96,14 +97,14 @@ internal sealed class MatrixRainBootScreen : TextWriter
 
     public async Task DelayAsync(TimeSpan duration, CancellationToken cancellationToken)
     {
-        var remaining = duration;
+        var stopwatch = Stopwatch.StartNew();
         var refreshInterval = TimeSpan.FromMilliseconds(80);
 
-        while (remaining > TimeSpan.Zero)
+        while (stopwatch.Elapsed < duration)
         {
+            var remaining = duration - stopwatch.Elapsed;
             var delay = remaining < refreshInterval ? remaining : refreshInterval;
             await Task.Delay(delay, cancellationToken);
-            remaining -= delay;
             Render();
         }
     }
