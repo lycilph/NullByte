@@ -53,6 +53,7 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private int lastWindowWidth = -1;
     private int lastWindowHeight = -1;
     private bool screenInvalidated = true;
+    private int matrixRainFrameCounter;
 
     private int started;
     private volatile bool hasDisposed;
@@ -230,7 +231,22 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         changed |= ProcessKeyboardInput();
         changed |= HasWindowSizeChanged();
 
-        if (changed || screenInvalidated || state.NeedsContinuousRedraw)
+        var matrixRainFrameDue = false;
+        if (state.FullScreen.View?.HasMatrixRainBackground == true)
+        {
+            matrixRainFrameCounter++;
+            if (matrixRainFrameCounter >= 6)
+            {
+                matrixRainFrameCounter = 0;
+                matrixRainFrameDue = true;
+            }
+        }
+        else
+        {
+            matrixRainFrameCounter = 0;
+        }
+
+        if (changed || screenInvalidated || state.NeedsContinuousRedraw || matrixRainFrameDue)
         {
             renderer.Render(state);
             screenInvalidated = false;

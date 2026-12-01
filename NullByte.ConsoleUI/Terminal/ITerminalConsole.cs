@@ -16,24 +16,22 @@ internal interface ITerminalConsole
     int Height { get; }
 
     bool KeyAvailable { get; }
-
-    /// <summary>Reads a key without echoing it.</summary>
     ConsoleKeyInfo ReadKey();
-
-    /// <summary>Prepares the console for the terminal: hides the cursor and clears the screen.</summary>
     void Initialize();
-
-    /// <summary>Puts the console back the way a normal command line expects it.</summary>
     void Restore();
-
     void SetCursorVisible(bool visible);
-
     void SetCursorPosition(int column, int row);
 
     /// <summary>
-    /// Writes one full row: the text clipped to <paramref name="usableWidth"/> and padded with spaces,
-    /// so that whatever was on the row before is overwritten. An inverted row is drawn as a bar:
-    /// the color is the background and the text is dark.
+    /// Writes one full row. When a background is supplied, spaces in the foreground text are transparent
+    /// and reveal the background. Inverted rows remain solid selection bars.
     /// </summary>
-    void WriteRow(int row, string text, int usableWidth, ConsoleColor color, bool inverted = false);
+    void WriteRow(
+        int row,
+        string text,
+        int usableWidth,
+        ConsoleColor color,
+        bool inverted = false,
+        string? background = null,
+        ConsoleColor backgroundColor = ConsoleColor.DarkGreen);
 }

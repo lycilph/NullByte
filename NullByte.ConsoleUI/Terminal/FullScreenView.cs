@@ -11,7 +11,8 @@ public sealed record FullScreenView(
     Func<ConsoleKeyInfo, int, int, FullScreenView?>? KeyHandler = null,
     Action? OnClose = null,
     Func<int, int, FullScreenView>? LayoutFactory = null,
-    ConsoleColor Color = ConsoleColor.Green);
+    ConsoleColor Color = ConsoleColor.Green,
+    bool HasMatrixRainBackground = false);
 
 /// <summary>Represents an active full-screen view. Its completion task finishes when the user closes it.</summary>
 public sealed class FullScreenSession : IDisposable
