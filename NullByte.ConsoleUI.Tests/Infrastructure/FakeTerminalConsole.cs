@@ -27,6 +27,8 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
 
     public int CursorRow { get; private set; }
 
+    public int ClearScreenCalls { get; private set; }
+
     /// <summary>Gets how many rows have been drawn in total.</summary>
     public int RowsWritten { get; private set; }
 
@@ -54,6 +56,13 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
     public ConsoleKeyInfo ReadKey() => keys.Dequeue();
 
     public void Initialize() => Initialized = true;
+
+    public void ClearScreen()
+    {
+        ClearScreenCalls++;
+        rows.Clear();
+        invertedRows.Clear();
+    }
 
     public void Restore() => Restored = true;
 

@@ -10,6 +10,8 @@ namespace NullByte.ConsoleUI.Terminal;
 /// </remarks>
 internal sealed class TerminalRenderer(ITerminalConsole console)
 {
+    private FullScreenView? lastFullScreenView;
+
     public void Render(TerminalState state)
     {
         var width = console.Width;
@@ -17,6 +19,7 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
 
         if (state.ActiveTextEditor is { } textEditor)
         {
+            lastFullScreenView = null;
             RenderTextEditor(textEditor, width, height);
             return;
         }
@@ -26,6 +29,8 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
             RenderFullScreen(state.FullScreen, view, width, height);
             return;
         }
+
+        lastFullScreenView = null;
 
         /*
          * Avoid writing into the console's final physical column.
@@ -68,6 +73,14 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
 
     private void RenderFullScreen(FullScreenController fullScreen, FullScreenView view, int width, int height)
     {
+        // A new view replaces the previous content. Clear the viewport before drawing it so
+        // terminal hosts cannot retain cells from the old highlighted row.
+        if (!ReferenceEquals(lastFullScreenView, view))
+        {
+            console.ClearScreen();
+            lastFullScreenView = view;
+        }
+
         var usableWidth = Math.Max(1, width - 1);
         var rows = FullScreenRenderer.Render(
             view,

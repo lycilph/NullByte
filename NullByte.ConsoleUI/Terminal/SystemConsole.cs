@@ -21,6 +21,8 @@ internal sealed class SystemConsole : ITerminalConsole
         }
     }
 
+    public void ClearScreen() => Console.Clear();
+
     public void Restore()
     {
         try

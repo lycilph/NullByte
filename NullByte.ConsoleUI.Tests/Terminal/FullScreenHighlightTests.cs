@@ -16,6 +16,7 @@ public sealed class FullScreenHighlightTests
             SelectableLines: [0, 1]));
 
         terminal.ProcessFrame();
+        Assert.Equal(1, console.ClearScreenCalls);
         Assert.True(console.IsInverted(1));
 
         console.Press(ConsoleKey.Enter);
@@ -27,6 +28,7 @@ public sealed class FullScreenHighlightTests
         terminal.ProcessFrame();
         await update;
 
+        Assert.Equal(2, console.ClearScreenCalls);
         Assert.Equal("Short replacement", console.Row(1));
         Assert.False(console.IsInverted(1));
         Assert.True(console.IsInverted(2));

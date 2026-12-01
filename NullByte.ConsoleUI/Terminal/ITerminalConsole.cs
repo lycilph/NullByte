@@ -23,6 +23,9 @@ internal interface ITerminalConsole
     /// <summary>Prepares the console for the terminal: hides the cursor and clears the screen.</summary>
     void Initialize();
 
+    /// <summary>Clears the visible console viewport.</summary>
+    void ClearScreen();
+
     /// <summary>Puts the console back the way a normal command line expects it.</summary>
     void Restore();
 
