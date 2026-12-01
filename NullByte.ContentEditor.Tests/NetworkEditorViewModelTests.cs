@@ -109,6 +109,16 @@ public sealed class NetworkEditorViewModelTests
     }
 
     [Fact]
+    public void Validate_UsesRuntimeValidationForServerCharacteristics()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        n00dles.MaximumMoney = 1;
+
+        Assert.Throws<ArgumentOutOfRangeException>(viewModel.Validate);
+    }
+
+    [Fact]
     public void ToDefinition_PreservesConnectionsAfterServerRename()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
