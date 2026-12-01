@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace NullByte.ConsoleUI.Terminal;
 
 /// <summary>
@@ -92,45 +90,54 @@ internal sealed class SystemConsole : ITerminalConsole
         }
         else
         {
-            // Compose the complete row before writing. Changing Console.ForegroundColor and writing
-            // each intensity run separately is particularly expensive in Windows Terminal.
-            var output = new StringBuilder(usableWidth * 12);
-            var activeStyle = -1;
-
-            for (var column = 0; column < usableWidth; column++)
+            var column = 0;
+            while (column < usableWidth)
             {
                 var foreground = column < text.Length && text[column] != ' ';
                 var intensity = column < background.Intensities.Length
                     ? background.Intensities[column]
                     : (char)0;
-                var style = foreground || intensity == 0
-                    ? GetAnsiForegroundCode(color)
-                    : -1 - (int)intensity;
+                var start = column++;
 
-                if (style != activeStyle)
+                while (column < usableWidth)
                 {
-                    output.Append(style >= 0
-                        ? $"\u001b[{style}m"
-                        : $"\u001b[38;2;0;{intensity};0m");
-                    activeStyle = style;
+                    var nextForeground = column < text.Length && text[column] != ' ';
+                    var nextIntensity = column < background.Intensities.Length
+                        ? background.Intensities[column]
+                        : (char)0;
+
+                    if (nextForeground != foreground || (!foreground && nextIntensity != intensity))
+                        break;
+
+                    column++;
                 }
 
-                output.Append(foreground
-                    ? text[column]
-                    : column < background.Characters.Length ? background.Characters[column] : ' ');
-            }
+                var run = new char[column - start];
+                for (var index = start; index < column; index++)
+                {
+                    run[index - start] = foreground
+                        ? text[index]
+                        : index < background.Characters.Length ? background.Characters[index] : ' ';
+                }
 
-            output.Append("\u001b[0m");
-            Console.Write(output);
+                if (foreground || intensity == 0)
+                {
+                    Console.ForegroundColor = color;
+                }
+                else
+                {
+                    // True-colour ANSI lets each character in the rain use its own fade level.
+                    Console.Write($"\u001b[38;2;0;{(int)intensity};0m");
+                }
+
+                Console.Write(run);
+
+                if (!foreground)
+                    Console.ForegroundColor = color;
+            }
         }
 
         Console.ForegroundColor = previousForeground;
         Console.BackgroundColor = previousBackground;
-    }
-
-    private static int GetAnsiForegroundCode(ConsoleColor color)
-    {
-        var value = (int)color;
-        return value < 8 ? 30 + value : 90 + value - 8;
     }
 }
