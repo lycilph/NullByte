@@ -39,7 +39,8 @@ public sealed class SaveMigrator
             new V6ToV7Migration(),
             new V7ToV8Migration(),
             new V8ToV9Migration(),
-            new V9ToV10Migration()
+            new V9ToV10Migration(),
+            new V10ToV11Migration()
         ])
             .ToDictionary(migration => migration.FromVersion);
     }

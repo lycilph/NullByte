@@ -24,6 +24,9 @@ internal static class CommandCapabilityMap
             ["connect"] = "network.connect",
             ["home"] = "network.connect",
             ["network"] = "network.connect",
+            ["darkweb"] = "host.controls",
+            ["darkweb buy"] = "host.controls",
+            ["programs"] = "host.controls",
 
             ["nuke"] = "server.root-access",
             ["backdoor"] = "server.backdoor",

@@ -20,7 +20,7 @@ public static class CommandSetup
         IExternalEditorStatus? externalEditorStatus = null,
         AppSettings? settings = null)
     {
-        var registry = new CommandRegistry(session.State.Narrative);
+        var registry = new CommandRegistry(session.State.Narrative, session.Services.Programs);
         var workingDirectory = new WorkingDirectory(session.State);
         var formulas = session.Services.Formulas;
         var networkMap = new NetworkMapController(session.Services.Network, terminal);
@@ -31,6 +31,7 @@ public static class CommandSetup
             new DebugCommands(session.State.Player, session.Clock, registry, terminal, externalEditorStatus),
             new SystemCommands(registry, terminal, hostRequests, settings, session.Narrative),
             new PlayerCommands(session.State.Player, session.Services.Network, formulas.Skills, terminal),
+            new DarkWebCommands(session.Services.Programs, terminal),
             new NetworkCommands(session.Clock, session.Services.Network, formulas.Network, terminal, networkMap),
             new FileCommands(session.State.FileSystem, session.Services.Network, workingDirectory, session.Narrative, terminal),
             new ScriptCommands(session.Services.Network, session.Services.Scripts, workingDirectory, terminal),

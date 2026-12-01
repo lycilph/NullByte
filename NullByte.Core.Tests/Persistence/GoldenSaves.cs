@@ -1562,6 +1562,20 @@ internal static class GoldenSaves
 }
 """;
 
+    public static string V11
+    {
+        get
+        {
+            var save = V10.Replace("\"version\": 10,", "\"version\": 11,", StringComparison.Ordinal);
+            var discovered = save.IndexOf("\"discoveredServerIds\": [", StringComparison.Ordinal);
+            var endOfDiscovered = save.IndexOf("\n    ]", discovered, StringComparison.Ordinal);
+            if (discovered < 0 || endOfDiscovered < 0)
+                throw new InvalidOperationException("The version 10 golden save has no discovered-server list.");
+
+            return save.Insert(endOfDiscovered + "\n    ]".Length, ",\n    \"ownedProgramIds\": []");
+        }
+    }
+
     public const string V10 = """
 {
   "version": 10,

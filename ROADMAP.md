@@ -76,7 +76,7 @@ The implementation also establishes the narrative coordinator and event-driven p
 ## M14 — Progression and balance
 **Status: ongoing**
 
-Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression.
+Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression. Program acquisition is being introduced here: the first purchasable program unlocks the network map, with port-opening tools and server monitoring as later applications of the same ownership model.
 
 The exact feature set should be shaped by playtesting rather than prematurely locking the implementation.
 

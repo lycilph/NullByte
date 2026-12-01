@@ -7,6 +7,7 @@ namespace NullByte.Core.Domain;
 public sealed class Player
 {
     private readonly HashSet<ServerId> discoveredServerIds = [];
+    private readonly HashSet<string> ownedProgramIds = new(StringComparer.OrdinalIgnoreCase);
 
     public event Action<ServerId>? ServerDiscovered;
 
@@ -29,6 +30,7 @@ public sealed class Player
     public ServerId HomeServerId { get; }
     public ServerId CurrentServerId { get; internal set; }
     public IReadOnlySet<ServerId> DiscoveredServerIds => discoveredServerIds;
+    public IReadOnlySet<string> OwnedProgramIds => ownedProgramIds;
     public string CurrentDirectory { get; internal set; } = "";
     public double Money { get; private set; }
     public PlayerSkills Skills { get; } = new();
@@ -37,6 +39,18 @@ public sealed class Player
         if (!double.IsFinite(amount) || amount < 0)
             throw new ArgumentOutOfRangeException(nameof(amount), "Money must be a finite, non-negative value.");
         Money += amount;
+    }
+
+    public bool HasProgram(string programId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(programId);
+        return ownedProgramIds.Contains(programId);
+    }
+
+    internal bool AddOwnedProgram(string programId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(programId);
+        return ownedProgramIds.Add(programId);
     }
 
     public bool TrySpendMoney(double amount)

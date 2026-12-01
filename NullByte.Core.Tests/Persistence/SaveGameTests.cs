@@ -67,7 +67,28 @@ public class SaveGameTests
 
     private static SaveGame Capture(GameState state) => SaveGameMapper.Capture(state, GameTime, Processes, SavedAt);
 
-    private static string CurrentVersionGolden => GoldenSaves.V10;
+    private static string CurrentVersionGolden => GoldenSaves.V11;
+
+    [Fact]
+    public void Version_10_save_migrates_with_no_owned_programs()
+    {
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V10));
+        Assert.Empty(restored.State.Player.OwnedProgramIds);
+    }
+
+    [Fact]
+    public void Owned_programs_survive_a_save_and_load()
+    {
+        var original = CreateState();
+        original.Player.AddMoney(1_000);
+        var programs = new NullByte.Core.Services.ProgramService(original.Player);
+        Assert.True(programs.Purchase(NullByte.Core.Programs.ProgramCatalog.NetworkMapId).Succeeded);
+
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(Describe(original)));
+
+        Assert.True(restored.State.Player.HasProgram(NullByte.Core.Programs.ProgramCatalog.NetworkMapId));
+        Assert.Equal(Describe(original), Describe(restored.State));
+    }
 
     private static string Describe(GameState state) => Serializer.Serialize(Capture(state));
 
@@ -305,7 +326,7 @@ public class SaveGameTests
     [Fact]
     public void The_current_golden_file_loads_and_saves_back_unchanged()
     {
-        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V10));
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V11));
 
         var again = Serializer.Serialize(SaveGameMapper.Capture(restored.State, restored.GameTime, restored.Processes, SavedAt));
 

@@ -77,7 +77,8 @@ public static class SaveGameMapper
                     .Select(id => state.Network.GetServer(id))
                     .OrderBy(server => server.Hostname, StringComparer.Ordinal)
                     .Select(server => server.Id.ToString())
-                    .ToArray()
+                    .ToArray(),
+                OwnedProgramIds = player.OwnedProgramIds.Order(StringComparer.Ordinal).ToArray()
             },
             Servers = servers.Select(CaptureServer).ToArray(),
 
@@ -269,6 +270,15 @@ public static class SaveGameMapper
         };
 
         RestoreSkills(player.Skills, savedPlayer.Skills, "The player");
+        var ownedPrograms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var programId in savedPlayer.OwnedProgramIds)
+        {
+            if (string.IsNullOrWhiteSpace(programId))
+                throw new InvalidDataException("The player owns a program with an empty ID.");
+            if (!ownedPrograms.Add(programId))
+                throw new InvalidDataException("The player owns the program '" + programId + "' more than once.");
+            player.AddOwnedProgram(programId);
+        }
 
         var state = new GameState(player, network);
         RestoreNarrative(save.Narrative, state.Narrative);

@@ -33,6 +33,8 @@ public sealed class CommandDefinition
     public int MaxArgs { get; init; } = 0; // int.MaxValue for variadic
     /// <summary>Is this a debugging command.</summary>
     public bool Debug { get; init; } = false;
+    /// <summary>Optional program required before this command is available.</summary>
+    public string? RequiredProgram { get; init; }
     /// <summary>Describes tab completion for the command's positional arguments.</summary>
     public IReadOnlyList<ArgumentCompletion> Completions { get; init; } = [];
     /// <summary>Optional keyboard shortcut that dispatches this command.</summary>
