@@ -14,6 +14,11 @@ internal sealed class MatrixRainBootScreen : TextWriter
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(80);
     private readonly Stopwatch renderTimer = Stopwatch.StartNew();
     private readonly List<char[]> lines = [];
+    private readonly bool diagnosticsEnabled = Environment.GetEnvironmentVariable("NULLBYTE_PROFILE_BOOT") == "1";
+    private readonly Stopwatch totalRenderTimer = new();
+    private readonly Stopwatch rainRenderTimer = new();
+    private readonly Stopwatch consoleRenderTimer = new();
+    private int renderCount;
     private bool hasRendered;
     private int width;
     private int height;
@@ -120,6 +125,14 @@ internal sealed class MatrixRainBootScreen : TextWriter
         if (disposing && !disposed)
         {
             disposed = true;
+
+            if (diagnosticsEnabled)
+            {
+                Console.Error.WriteLine(
+                    $"[boot-profile] renders={renderCount}, total-render={totalRenderTimer.Elapsed.TotalMilliseconds:F0}ms, " +
+                    $"rain={rainRenderTimer.Elapsed.TotalMilliseconds:F0}ms, console={consoleRenderTimer.Elapsed.TotalMilliseconds:F0}ms");
+            }
+
             console.Restore();
         }
 
@@ -178,11 +191,22 @@ internal sealed class MatrixRainBootScreen : TextWriter
     private void Render()
     {
         EnsureSize();
+        renderCount++;
+
+        if (diagnosticsEnabled)
+            totalRenderTimer.Start();
+
+        var rainTimer = diagnosticsEnabled ? Stopwatch.StartNew() : null;
         var background = rain.RenderFrame(width, height);
-        hasRendered = true;
-        renderTimer.Restart();
+        if (rainTimer is not null)
+        {
+            rainTimer.Stop();
+            rainRenderTimer += rainTimer.Elapsed;
+        }
+
         console.SetCursorVisible(false);
 
+        var consoleTimer = diagnosticsEnabled ? Stopwatch.StartNew() : null;
         for (var row = 0; row < height; row++)
         {
             var text = row < lines.Count ? new string(lines[row]).TrimEnd() : string.Empty;
@@ -193,5 +217,15 @@ internal sealed class MatrixRainBootScreen : TextWriter
                 TerminalColors.Output,
                 background: background[row]);
         }
+
+        if (consoleTimer is not null)
+        {
+            consoleTimer.Stop();
+            consoleRenderTimer += consoleTimer.Elapsed;
+            totalRenderTimer.Stop();
+        }
+
+        hasRendered = true;
+        renderTimer.Restart();
     }
 }
