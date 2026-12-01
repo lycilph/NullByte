@@ -81,16 +81,21 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <TextBlock Margin="8,4,8,10"
-                               Text="Drag to move servers · Drag from an output connector to an input connector to add a link · Disconnect a connector to remove its links"
+                               Text="Drag to move servers · Drag from an output connector to an input connector to add a link · Click a connection to select it, then press Delete or Backspace to remove it"
                                TextWrapping="Wrap" />
                     <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
                                              Connections="{Binding Network.Connections}"
                                              PendingConnection="{Binding Network.PendingConnection}"
-                                             DisconnectConnectorCommand="{Binding Network.DisconnectConnectorCommand}">
+                                             DisconnectConnectorCommand="{Binding Network.DisconnectConnectorCommand}"
+                                             RemoveConnectionCommand="{Binding Network.RemoveConnectionCommand}">
+                            <nodify:NodifyEditor.InputBindings>
+                                <KeyBinding Key="Delete" Command="{Binding Network.DeleteSelectedConnectionsCommand}" />
+                                <KeyBinding Key="Back" Command="{Binding Network.DeleteSelectedConnectionsCommand}" />
+                            </nodify:NodifyEditor.InputBindings>
                             <nodify:NodifyEditor.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:NetworkNodeViewModel}">
                                     <nodify:Node Header="{Binding Hostname}"
@@ -128,7 +133,9 @@
                             <nodify:NodifyEditor.ConnectionTemplate>
                                 <DataTemplate DataType="{x:Type local:NetworkConnectionViewModel}">
                                     <nodify:LineConnection Source="{Binding Source.Anchor}"
-                                                           Target="{Binding Target.Anchor}" />
+                                                           Target="{Binding Target.Anchor}"
+                                                           nodify:BaseConnection.IsSelectable="True"
+                                                           nodify:BaseConnection.IsSelected="{Binding IsSelected, Mode=TwoWay}" />
                                 </DataTemplate>
                             </nodify:NodifyEditor.ConnectionTemplate>
 
