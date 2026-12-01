@@ -10,7 +10,8 @@ public sealed record FullScreenView(
     IReadOnlySet<int>? InvertedRows = null,
     Func<ConsoleKeyInfo, int, int, FullScreenView?>? KeyHandler = null,
     Action? OnClose = null,
-    Func<int, int, FullScreenView>? LayoutFactory = null);
+    Func<int, int, FullScreenView>? LayoutFactory = null,
+    ConsoleColor Color = ConsoleColor.Green);
 
 /// <summary>Represents an active full-screen view. Its completion task finishes when the user closes it.</summary>
 public sealed class FullScreenSession : IDisposable

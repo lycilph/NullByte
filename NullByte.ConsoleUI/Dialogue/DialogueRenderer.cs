@@ -24,6 +24,7 @@ public static class DialogueRenderer
             InvertedRows: layout.InvertedRows,
             KeyHandler: keyHandler,
             OnClose: onClose,
-            LayoutFactory: layoutFactory);
+            LayoutFactory: layoutFactory,
+            Color: TerminalColors.Narrative);
     }
 }

@@ -1,4 +1,5 @@
 using NullByte.ConsoleUI.Dialogue;
+using NullByte.ConsoleUI.Terminal;
 using NullByte.Core.Narrative.Dialogue;
 
 namespace NullByte.ConsoleUI.Tests.Dialogue;
@@ -48,5 +49,23 @@ public sealed class DialogueLayoutTests
 
         Assert.True(layout.Lines.Count > 4);
         Assert.NotNull(layout.FocusY);
+    }
+
+    [Fact]
+    public void Render_uses_the_narrative_cyan_color()
+    {
+        var view = new DialogueView(DialogueViewKind.Menu, [], [new DialogueChoice(1, "First choice")]);
+
+        var rendered = DialogueRenderer.Render(
+            view,
+            selectedIndex: 0,
+            width: 80,
+            height: 24,
+            keyHandler: (_, _, _) => null,
+            onClose: () => { },
+            layoutFactory: (width, height) => DialogueRenderer.Render(
+                view, 0, width, height, (_, _, _) => null, () => { }, (_, _) => throw new NotImplementedException()));
+
+        Assert.Equal(ConsoleColor.Cyan, rendered.Color);
     }
 }
