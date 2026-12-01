@@ -41,9 +41,10 @@ internal interface ITerminalConsole
         IReadOnlyList<string> textRows,
         int usableWidth,
         ConsoleColor color,
-        IReadOnlyList<MatrixRainRow> backgrounds)
+        IReadOnlyList<MatrixRainRow> backgrounds,
+        IReadOnlySet<int>? invertedRows = null)
     {
         for (var row = 0; row < textRows.Count; row++)
-            WriteRow(row, textRows[row], usableWidth, color, background: backgrounds[row]);
+            WriteRow(row, textRows[row], usableWidth, color, invertedRows?.Contains(row) == true, backgrounds[row]);
     }
 }
