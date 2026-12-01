@@ -16,11 +16,15 @@ public sealed class NarrativeContentLoader
         if (!Enum.TryParse<NarrativeDiscoveryRequirement>(definition.Requirement, true, out var requirement))
             throw new InvalidDataException($"Unknown narrative discovery requirement '{definition.Requirement}' for '{definition.Id}'.");
 
+        if (string.IsNullOrWhiteSpace(definition.FileContent))
+            throw new InvalidDataException($"Narrative discovery '{definition.Id}' must define virtual file content.");
+
         return new NarrativeDiscovery(
             definition.Id,
             definition.Hostname,
             definition.Path,
             requirement,
-            definition.Message);
+            definition.Message,
+            definition.FileContent);
     }
 }
