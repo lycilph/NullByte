@@ -94,7 +94,8 @@
 
                     <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
-                                             SelectedItem="{Binding Network.SelectedServer, Mode=TwoWay}"
+                                             SelectedItems="{Binding Network.SelectedServers}"
+                                             CanSelectMultipleItems="False"
                                              Connections="{Binding Network.Connections}"
                                              PendingConnection="{Binding Network.PendingConnection}"
                                              DisconnectConnectorCommand="{Binding Network.DisconnectConnectorCommand}"
