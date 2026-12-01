@@ -67,11 +67,25 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
         console.SetCursorVisible(false);
         var top = FullScreenRenderer.GetOffsets(view, usableWidth, height, fullScreen.HorizontalOffset, fullScreen.VerticalOffset).Vertical;
 
+        if (background is not null)
+        {
+            var invertedRows = new HashSet<int>();
+            for (var row = 1; row < rows.Count - 1; row++)
+            {
+                var contentIndex = top + row - 1;
+                if (view.InvertedRows?.Contains(contentIndex) == true)
+                    invertedRows.Add(row);
+            }
+
+            console.WriteFrame(rows, usableWidth, view.Color, background, invertedRows);
+            return;
+        }
+
         for (var row = 0; row < rows.Count; row++)
         {
             var contentIndex = top + row - 1;
             var inverted = row > 0 && row < rows.Count - 1 && view.InvertedRows?.Contains(contentIndex) == true;
-            console.WriteRow(row, rows[row], usableWidth, view.Color, inverted, background?[row]);
+            console.WriteRow(row, rows[row], usableWidth, view.Color, inverted);
         }
     }
 
