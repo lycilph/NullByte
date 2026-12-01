@@ -1,42 +1,10 @@
 namespace NullByte.ConsoleUI.Terminal;
 
-/// <summary>
-/// <see cref="ITerminalConsole"/> on top of <see cref="Console"/>.
-/// </summary>
 internal sealed class SystemConsole : ITerminalConsole
 {
-    public int Width
-    {
-        get
-        {
-            try
-            {
-                return Math.Max(2, Console.WindowWidth);
-            }
-            catch
-            {
-                return 80;
-            }
-        }
-    }
-
-    public int Height
-    {
-        get
-        {
-            try
-            {
-                return Math.Max(2, Console.WindowHeight);
-            }
-            catch
-            {
-                return 25;
-            }
-        }
-    }
-
+    public int Width { get { try { return Math.Max(2, Console.WindowWidth); } catch { return 80; } } }
+    public int Height { get { try { return Math.Max(2, Console.WindowHeight); } catch { return 25; } } }
     public bool KeyAvailable => Console.KeyAvailable;
-
     public ConsoleKeyInfo ReadKey() => Console.ReadKey(intercept: true);
 
     public void Initialize()
@@ -49,11 +17,7 @@ internal sealed class SystemConsole : ITerminalConsole
         }
         catch
         {
-            /*
-             * Some hosts do not support cursor manipulation.
-             * Rendering will make another attempt and provide a clearer
-             * exception if the host is fundamentally incompatible.
-             */
+            // Some hosts do not support cursor manipulation; rendering will retry.
         }
     }
 
@@ -61,9 +25,7 @@ internal sealed class SystemConsole : ITerminalConsole
     {
         try
         {
-            var finalRow = Math.Max(0, Height - 1);
-
-            Console.SetCursorPosition(0, finalRow);
+            Console.SetCursorPosition(0, Math.Max(0, Height - 1));
             Console.ForegroundColor = TerminalColors.Output;
             Console.WriteLine();
             Console.CursorVisible = true;
@@ -75,7 +37,6 @@ internal sealed class SystemConsole : ITerminalConsole
     }
 
     public void SetCursorVisible(bool visible) => Console.CursorVisible = visible;
-
     public void SetCursorPosition(int column, int row) => Console.SetCursorPosition(column, row);
 
     public void WriteRow(int row, string text, int usableWidth, ConsoleColor color, bool inverted = false)
@@ -87,24 +48,21 @@ internal sealed class SystemConsole : ITerminalConsole
         var previousForeground = Console.ForegroundColor;
         var previousBackground = Console.BackgroundColor;
 
-        if (inverted)
+        try
         {
-            Console.BackgroundColor = color;
-            Console.ForegroundColor = ConsoleColor.Black;
+            // Set both colors for every row so a row that was inverted in the previous
+            // frame is explicitly returned to the normal background on the next draw.
+            Console.ForegroundColor = inverted ? ConsoleColor.Black : color;
+            Console.BackgroundColor = inverted ? color : previousBackground;
+
+            // Write a complete padded row in one operation, clearing any longer text
+            // (or inverted fill) left behind by the previous frame.
+            Console.Write(text.PadRight(usableWidth));
         }
-        else
+        finally
         {
-            Console.ForegroundColor = color;
+            Console.ForegroundColor = previousForeground;
+            Console.BackgroundColor = previousBackground;
         }
-
-        Console.Write(text);
-
-        var remaining = usableWidth - text.Length;
-
-        if (remaining > 0)
-            Console.Write(new string(' ', remaining));
-
-        Console.ForegroundColor = previousForeground;
-        Console.BackgroundColor = previousBackground;
     }
 }
