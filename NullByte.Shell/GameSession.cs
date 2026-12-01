@@ -54,6 +54,7 @@ public sealed record GameServices(
     ServerActions Actions,
     BotnetService Botnet,
     CloudServerService CloudServers,
+    ProgramService Programs,
     ScriptService Scripts,
     ActivityService Activities,
     FormulaSet Formulas);
@@ -200,6 +201,7 @@ public sealed class GameSession : IAsyncDisposable
         var serverActions = new ServerActions(state, scheduler, formulas.ServerOperations, formulas.Skills, randomSource);
         var botnetService = new BotnetService(state, formulas.Botnet);
         var cloudServerService = new CloudServerService(state, formulas.CloudServers);
+        var programService = new ProgramService(state.Player);
 
         var activityCatalog = options.ActivityCatalog ?? ActivityCatalogFactory.CreateDefault();
         var activityService = new ActivityService(state, activityCatalog, formulas.Activities);
@@ -221,7 +223,7 @@ public sealed class GameSession : IAsyncDisposable
                 options.Output);
         var scriptService = new ScriptService(state, scriptCompiler, scriptRunner, apiFactory, scriptProcessManager);
 
-        var services = new GameServices(networkService, serverActions, botnetService, cloudServerService, scriptService, activityService, formulas);
+        var services = new GameServices(networkService, serverActions, botnetService, cloudServerService, programService, scriptService, activityService, formulas);
 
         // Systems are updated by the game loop on the game thread; they must be added before it starts.
         gameLoop.AddSystem(new BotnetSystem(state, formulas.Botnet));

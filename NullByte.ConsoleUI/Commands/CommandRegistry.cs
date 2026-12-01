@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using NullByte.Core.Services;
 
 namespace NullByte.ConsoleUI.Commands;
 
@@ -7,10 +8,12 @@ public sealed class CommandRegistry
     private readonly Dictionary<string, CommandDefinition> commands = new(StringComparer.OrdinalIgnoreCase);
     private int maxWords = 1;
     private readonly NullByte.Core.Domain.NarrativeState? narrative;
+    private readonly ProgramService? programs;
 
-    public CommandRegistry(NullByte.Core.Domain.NarrativeState? narrative = null)
+    public CommandRegistry(NullByte.Core.Domain.NarrativeState? narrative = null, ProgramService? programs = null)
     {
         this.narrative = narrative;
+        this.programs = programs;
     }
 
     public IReadOnlyCollection<CommandDefinition> Commands =>
@@ -87,14 +90,14 @@ public sealed class CommandRegistry
 
     private bool IsAvailable(CommandDefinition command)
     {
-        if (narrative is null)
-            return true;
-
-        if (command.Debug)
-            return narrative.IsFreeplay;
-
-        var capability = CommandCapabilityMap.GetRequiredCapability(command.Name);
-        return narrative.HasCapability(capability);
+        if (narrative is not null)
+        {
+            if (command.Debug && !narrative.IsFreeplay)
+                return false;
+            if (!command.Debug && !narrative.HasCapability(CommandCapabilityMap.GetRequiredCapability(command.Name)))
+                return false;
+        }
+        return command.RequiredProgram is null || programs?.HasProgram(command.RequiredProgram) == true;
     }
 
     private void RegisterName(string name, CommandDefinition command)

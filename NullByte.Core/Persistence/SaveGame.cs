@@ -14,7 +14,7 @@ namespace NullByte.Core.Persistence;
 public sealed record SaveGame
 {
     /// <summary>The format version this build writes, and the newest one it can read.</summary>
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     public required int Version { get; init; }
     public required DateTimeOffset SavedAtUtc { get; init; }
@@ -48,6 +48,8 @@ public sealed record PlayerSave
     /// </summary>
     public required IReadOnlyDictionary<string, double> Skills { get; init; }
     public required IReadOnlyList<string> DiscoveredServerIds { get; init; }
+    /// <summary>Stable IDs of programs permanently owned by the player. Added in version 11.</summary>
+    public required IReadOnlyList<string> OwnedProgramIds { get; init; }
 }
 
 /// <summary>

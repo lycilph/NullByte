@@ -44,7 +44,7 @@ The important architectural split is:
 Look in `NullByte.Core/Domain` for persistent game concepts:
 
 - `GameState.cs` — root mutable game state.
-- `Player.cs`, `PlayerSkills.cs` — player state and skills.
+- `Player.cs`, `PlayerSkills.cs` — player state, owned program IDs and skills.
 - `Server.cs`, `Network.cs` — network/server world model.
 - `VirtualFileSystem.cs`, `VirtualPath.cs`, `PathResolver.cs` — player files, folders and path handling.
 - `Botnet.cs`, `BotnetNode.cs` — botnet state.
@@ -60,6 +60,7 @@ Look in `NullByte.Core/Services` for operations over the domain:
 - `CrimeAttempt.cs` — crime resolution.
 - `BotnetService.cs` — botnet operations.
 - `CloudServerService.cs` — cloud-server purchase, upgrade and rename operations.
+- `ProgramService.cs` — player program ownership queries and purchases; definitions live under `Programs/`.
 - `CloudServerOperationResult.cs` — cloud-server operation results.
 - `WorkingDirectory.cs` — current-directory/path behavior.
 
@@ -154,7 +155,7 @@ Look in `NullByte.Scripting/Runtime`:
 - `Program.cs` — executable entry point.
 - `GameHost.cs` — runtime composition and session ownership.
 - `HostRequest.cs`, `HostRequestMailbox.cs` — host-level lifecycle requests.
-- command groups for action, activity, botnet, debug, file, network, persistence, player, script and system operations.
+- command groups for action, activity, botnet, dark-web/program acquisition, debug, file, network, persistence, player, script and system operations.
 - `Terminal/` — the console terminal. `ThreadSafeConsoleTerminal` is the thread-safe front and the UI loop; its pieces are `TerminalState` (what the loop owns), `TerminalRequests` (changes posted from other threads), `LineEditor`, `OutputHistory`, `FullScreenController`, `TextEditor` and `TextBuffer` (the nano-style editor behind the `edit` command, run as a mode of the terminal), `TerminalRenderer` and `ITerminalConsole`/`SystemConsole` (the only code that touches `System.Console`). Completion, input history, hotkeys and live panels live beside them. Command hotkeys are declared with command definitions and dispatched through the normal command loop.
 - `Terminal/MatrixRain.cs` — shared Matrix rain animation used by the boot sequence and full-screen terminal views.
 - `NetworkMap/NetworkMapLayout.cs` builds a layered layout of discovered servers; `NetworkMapRenderer.cs` routes and draws orthogonal connections; `NetworkMapController.cs` opens the full-screen map and initially focuses the current server. The `network` command opens or refreshes it, and Ctrl+M invokes that same command.

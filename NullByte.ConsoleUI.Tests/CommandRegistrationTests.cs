@@ -1,5 +1,6 @@
 using NullByte.ConsoleUI.Commands;
 using NullByte.ConsoleUI.Tests.Infrastructure;
+using NullByte.Core.Programs;
 
 namespace NullByte.ConsoleUI.Tests;
 
@@ -33,7 +34,9 @@ public sealed class CommandRegistrationTests
     [Fact]
     public void Network_command_declares_its_global_hotkey()
     {
-        var registry = ConsoleTestSetup.CreateRegistry();
+        var harness = ConsoleTestSetup.CreateHarness(new ConsoleTestOptions { Money = 1_000 });
+        Assert.True(harness.Session.Services.Programs.Purchase(ProgramCatalog.NetworkMapId).Succeeded);
+        var registry = harness.Registry;
 
         Assert.True(registry.TryGet("network", out var command));
         Assert.NotNull(command!.Hotkey);

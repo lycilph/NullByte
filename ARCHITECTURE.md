@@ -333,3 +333,7 @@ Internal references such as network connections, script process hosts and filesy
 Cloud servers are ordinary `Server` instances marked with `IsCloudServer`. `CloudServerService` owns purchase, upgrade and rename operations, while `CloudServerFormulas` owns their configurable pricing and RAM-tier calculations. Console commands and the `nb.Cloud` scripting API delegate to this service rather than implementing cloud-server rules themselves.
 
 Cloud servers start with 8 GB RAM, zero money, minimum security and root access, are immediately discoverable, and connect to the player's home server. Supported RAM tiers are 8, 16, 32, 64, 128 and 256 GB. The design deliberately leaves room for future infrastructure such as CPU cores without implementing them now.
+
+## Player-owned programs
+
+Programs are persistent player-owned capabilities acquired through the in-game dark web. The player stores stable program IDs; the Core program catalog owns definitions and the Core program service owns purchase rules. Program ownership is distinct from narrative progression: a command may require both its narrative capability and a purchased program. Program categories describe feature unlocks, server operations and monitoring, but do not imply dynamic loading or a plugin framework. Program-specific gameplay remains in the relevant Core service rather than in command handlers.

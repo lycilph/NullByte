@@ -183,3 +183,11 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** The old editor suspended the terminal, waited 50 ms for its last frame to finish, then took over `System.Console` on a worker thread with its own key loop and ANSI drawing. That meant two code paths owned the console, the 50 ms wait was a race guard, and none of it could be tested.
 
 **Consequence:** The UI loop stays the only reader of the keyboard and the only writer to the console. The editor is tested with `FakeTerminalConsole`. Shortcut hints are drawn as plain rows (no inverse highlight on the key names), and the header and status rows are inverted bars. Requests still queued when the terminal stops are discarded, so an open or pending editor is canceled instead of leaving the command waiting.
+
+## 17. Programs are persistent player-owned capabilities
+
+**Decision:** Programs are represented by stable IDs owned by the player. A static Core catalog defines available programs, and a Core service handles acquisition. Program ownership is separate from narrative capabilities and may be required alongside narrative progression to access a feature.
+
+**Why:** Programs can unlock interfaces, perform server operations or provide monitoring without forcing all of them into one execution model. Keeping ownership separate also avoids Freeplay's narrative-capability bypass granting every purchased program automatically.
+
+**Consequence:** Do not introduce a generic inventory, dynamic plugin loading or a generic marketplace until concrete gameplay needs justify them. Program-specific operations remain in the relevant Core services.
