@@ -77,17 +77,24 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Server network (prototype)">
-                <Grid>
+            <TabItem Header="Server network">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="330" />
+                    </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBlock Margin="8,4,8,10"
-                               Text="Drag to move servers · Drag from an output connector to an input connector to add a link · Click a connection to select it, then press Delete or Backspace to remove it"
+
+                    <TextBlock Grid.ColumnSpan="2" Margin="0,0,0,10"
+                               Text="Drag servers to arrange the network · Drag from an output connector to an input connector to add a link · Select a connection and press Delete or Backspace to remove it"
                                TextWrapping="Wrap" />
+
                     <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
+                                             SelectedItem="{Binding Network.SelectedServer, Mode=TwoWay}"
                                              Connections="{Binding Network.Connections}"
                                              PendingConnection="{Binding Network.PendingConnection}"
                                              DisconnectConnectorCommand="{Binding Network.DisconnectConnectorCommand}"
@@ -135,7 +142,20 @@
                                     <nodify:LineConnection Source="{Binding Source.Anchor}"
                                                            Target="{Binding Target.Anchor}"
                                                            nodify:BaseConnection.IsSelectable="True"
-                                                           nodify:BaseConnection.IsSelected="{Binding IsSelected, Mode=TwoWay}" />
+                                                           nodify:BaseConnection.IsSelected="{Binding IsSelected, Mode=TwoWay}">
+                                        <nodify:LineConnection.Style>
+                                            <Style TargetType="{x:Type nodify:LineConnection}">
+                                                <Setter Property="Stroke" Value="#64748B" />
+                                                <Setter Property="StrokeThickness" Value="2" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Stroke" Value="#F59E0B" />
+                                                        <Setter Property="StrokeThickness" Value="4" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </nodify:LineConnection.Style>
+                                    </nodify:LineConnection>
                                 </DataTemplate>
                             </nodify:NodifyEditor.ConnectionTemplate>
 
@@ -148,6 +168,45 @@
                             </nodify:NodifyEditor.PendingConnectionTemplate>
                         </nodify:NodifyEditor>
                     </Grid>
+
+                    <ScrollViewer Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Server properties" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                            <TextBlock Text="Select a server in the graph to edit its characteristics."
+                                       TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,12" />
+                            <StackPanel DataContext="{Binding Network.SelectedServer}">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="IsEnabled" Value="True" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Network.SelectedServer, RelativeSource={RelativeSource AncestorType=Window}}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="Hostname" />
+                                <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Maximum money" />
+                                <TextBox Text="{Binding MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Starting money" />
+                                <TextBox Text="{Binding StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Base difficulty" />
+                                <TextBox Text="{Binding BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Minimum security" />
+                                <TextBox Text="{Binding MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Starting security" />
+                                <TextBox Text="{Binding StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Required hacking level" />
+                                <TextBox Text="{Binding RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Growth parameter" />
+                                <TextBox Text="{Binding GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Maximum RAM (GB)" />
+                                <TextBox Text="{Binding MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <CheckBox Content="Has root access" IsChecked="{Binding HasRootAccess}" Margin="0,4,0,8" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </TabItem>
         </TabControl>
