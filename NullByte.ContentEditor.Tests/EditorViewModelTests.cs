@@ -15,7 +15,7 @@ public sealed class EditorViewModelTests
             File.WriteAllText(Path.Combine(root, "content.json"),
                 """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"}}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
-                """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional"}]}""");
+                """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"original file body"}]}""");
 
             var type = typeof(MainWindow).Assembly.GetType("NullByte.ContentEditor.EditorViewModel")!;
             var vm = Activator.CreateInstance(type)!;
@@ -23,10 +23,16 @@ public sealed class EditorViewModelTests
 
             var discoveries = (System.Collections.ICollection)type.GetProperty("Discoveries")!.GetValue(vm)!;
             Assert.Single(discoveries);
+            var discovery = discoveries.Cast<object>().Single();
+            var contentProperty = discovery.GetType().GetProperty("FileContent")!;
+            Assert.Equal("original file body", contentProperty.GetValue(discovery));
+            contentProperty.SetValue(discovery, "edited file body");
 
             type.GetMethod("Save")!.Invoke(vm, []);
 
-            Assert.Contains("test", File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json")));
+            var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
+            Assert.Contains("test", saved);
+            Assert.Contains("edited file body", saved);
         }
         finally
         {
