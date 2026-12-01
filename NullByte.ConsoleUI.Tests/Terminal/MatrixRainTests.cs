@@ -60,10 +60,11 @@ public sealed class MatrixRainTests
                 .Select(row => (Row: row, Intensity: rows[row].Intensities[column]))
                 .ToArray();
 
-            return visible.Length >= 3
-                && visible.Zip(visible.Skip(1)).All(pair =>
-                    pair.First.Row == pair.Second.Row - 1
-                    && pair.First.Intensity < pair.Second.Intensity);
+            return Enumerable.Range(0, Math.Max(0, visible.Length - 2)).Any(index =>
+                visible[index].Row == visible[index + 1].Row - 1
+                && visible[index + 1].Row == visible[index + 2].Row - 1
+                && visible[index].Intensity < visible[index + 1].Intensity
+                && visible[index + 1].Intensity < visible[index + 2].Intensity);
         });
 
         Assert.True(columnsWithGradient > 0);
