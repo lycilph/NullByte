@@ -9,14 +9,31 @@ public sealed class DarkWebCommands(ProgramService programs, IGameOutput output)
 {
     public void Register(CommandRegistry registry)
     {
-        registry.Register(new CommandDefinition("darkweb", "darkweb", "Browse programs available on the dark web.", BrowseAsync));
-        registry.Register(new CommandDefinition("darkweb buy", "darkweb buy <program>", "Purchase a program from the dark web.", BuyAsync)
+        registry.Register(
+            new CommandDefinition(
+                "darkweb", 
+                "darkweb", 
+                "Browse programs available on the dark web.", 
+                BrowseAsync));
+
+        registry.Register(
+            new CommandDefinition(
+                "darkweb buy", 
+                "darkweb buy <program>", 
+                "Purchase a program from the dark web.", 
+                BuyAsync)
         {
             MinArgs = 1,
             MaxArgs = 1,
             Completions = [new ArgumentCompletion { ArgumentIndex = 0, Values = ProgramCatalog.All.Select(program => program.Id).ToArray() }]
         });
-        registry.Register(new CommandDefinition("programs", "programs", "List the programs you own.", ListOwnedAsync));
+
+        registry.Register(
+            new CommandDefinition(
+                "programs", 
+                "programs", 
+                "List the programs you own.", 
+                ListOwnedAsync));
     }
 
     private Task BrowseAsync(IReadOnlyList<string> arguments)
