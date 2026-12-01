@@ -29,12 +29,16 @@ public sealed class EditorViewModelTests
             Assert.Equal("original file body", viewModel.SelectedDiscovery!.FileContent);
 
             viewModel.SelectedDiscovery.FileContent = "edited file body";
+            var n00dles = Assert.Single(viewModel.Network.Nodes.Where(node => node.Hostname == "n00dles"));
+            n00dles.MaximumRam = 16;
             viewModel.SaveCommand.Execute(null);
 
             var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
             Assert.Contains("test", saved);
             Assert.Contains("edited file body", saved);
-            Assert.Contains("Saved 1 narrative discoveries.", viewModel.Status);
+            Assert.Contains("Saved 1 narrative discoveries and", viewModel.Status);
+            var savedNetwork = File.ReadAllText(Path.Combine(root, "network", "network.json"));
+            Assert.Contains("\"maximumRam\": 16", savedNetwork);
             Assert.Empty(dialogs.Errors);
         }
         finally
