@@ -16,8 +16,8 @@ internal sealed class MatrixRainBootScreen : TextWriter
     private readonly List<char[]> lines = [];
     private readonly bool diagnosticsEnabled = Environment.GetEnvironmentVariable("NULLBYTE_PROFILE_BOOT") == "1";
     private readonly Stopwatch totalRenderTimer = new();
-    private readonly Stopwatch rainRenderTimer = new();
-    private readonly Stopwatch consoleRenderTimer = new();
+    private TimeSpan rainRenderTime;
+    private TimeSpan consoleRenderTime;
     private int renderCount;
     private bool hasRendered;
     private int width;
@@ -130,7 +130,7 @@ internal sealed class MatrixRainBootScreen : TextWriter
             {
                 Console.Error.WriteLine(
                     $"[boot-profile] renders={renderCount}, total-render={totalRenderTimer.Elapsed.TotalMilliseconds:F0}ms, " +
-                    $"rain={rainRenderTimer.Elapsed.TotalMilliseconds:F0}ms, console={consoleRenderTimer.Elapsed.TotalMilliseconds:F0}ms");
+                    $"rain={rainRenderTime.TotalMilliseconds:F0}ms, console={consoleRenderTime.TotalMilliseconds:F0}ms");
             }
 
             console.Restore();
@@ -201,7 +201,7 @@ internal sealed class MatrixRainBootScreen : TextWriter
         if (rainTimer is not null)
         {
             rainTimer.Stop();
-            rainRenderTimer += rainTimer.Elapsed;
+            rainRenderTime += rainTimer.Elapsed;
         }
 
         console.SetCursorVisible(false);
@@ -221,7 +221,7 @@ internal sealed class MatrixRainBootScreen : TextWriter
         if (consoleTimer is not null)
         {
             consoleTimer.Stop();
-            consoleRenderTimer += consoleTimer.Elapsed;
+            consoleRenderTime += consoleTimer.Elapsed;
             totalRenderTimer.Stop();
         }
 
