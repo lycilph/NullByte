@@ -13,6 +13,7 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
     private const string Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     private const int HeadIntensity = 220;
     private const int TailIntensity = 40;
+    private const int StreamsPerColumn = 2;
 
     private readonly Random random = random ?? Random.Shared;
     private readonly int frameStep = Math.Max(1, framesPerStep);
@@ -50,8 +51,13 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
         for (var x = 0; x < width; x++)
         {
             var active = random.NextDouble() < density;
-            var length = random.Next(5, 12);
-            columns[x] = new Column(active, random.Next(height), length);
+            var streams = active
+                ? Enumerable.Range(0, StreamsPerColumn)
+                    .Select(_ => new Stream(random.Next(height), random.Next(5, 12)))
+                    .ToArray()
+                : [];
+
+            columns[x] = new Column(streams);
         }
     }
 
@@ -60,13 +66,14 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
         for (var x = 0; x < columns.Length; x++)
         {
             var column = columns[x];
-            if (!column.Active)
-                continue;
-
-            var nextHead = column.Head + 1;
-            columns[x] = nextHead - column.Length >= height
-                ? column with { Head = -random.Next(1, Math.Max(2, height)), Length = random.Next(5, 12) }
-                : column with { Head = nextHead };
+            for (var i = 0; i < column.Streams.Length; i++)
+            {
+                var stream = column.Streams[i];
+                var nextHead = stream.Head + 1;
+                column.Streams[i] = nextHead - stream.Length >= height
+                    ? new Stream(-random.Next(1, Math.Max(2, height)), random.Next(5, 12))
+                    : stream with { Head = nextHead };
+            }
         }
 
         cachedFrame = BuildFrame();
@@ -83,20 +90,19 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
 
         for (var x = 0; x < columns.Length; x++)
         {
-            var column = columns[x];
-            if (!column.Active)
-                continue;
-
-            for (var trail = 0; trail < column.Length; trail++)
+            foreach (var stream in columns[x].Streams)
             {
-                var y = column.Head - trail;
-                if (y < 0 || y >= height)
-                    continue;
+                for (var trail = 0; trail < stream.Length; trail++)
+                {
+                    var y = stream.Head - trail;
+                    if (y < 0 || y >= height)
+                        continue;
 
-                var fade = trail / (double)Math.Max(1, column.Length - 1);
-                var intensity = (char)Math.Round(HeadIntensity - (HeadIntensity - TailIntensity) * fade);
-                characters[y][x] = Characters[random.Next(Characters.Length)];
-                intensities[y][x] = intensity;
+                    var fade = trail / (double)Math.Max(1, stream.Length - 1);
+                    var intensity = (char)Math.Round(HeadIntensity - (HeadIntensity - TailIntensity) * fade);
+                    characters[y][x] = Characters[random.Next(Characters.Length)];
+                    intensities[y][x] = intensity;
+                }
             }
         }
 
@@ -105,5 +111,7 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
             .ToArray();
     }
 
-    private sealed record Column(bool Active, int Head, int Length);
+    private sealed record Column(Stream[] Streams);
+
+    private sealed record Stream(int Head, int Length);
 }
