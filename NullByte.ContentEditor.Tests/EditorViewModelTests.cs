@@ -1,11 +1,11 @@
-using System.Reflection;
+using NullByte.ContentEditor;
 
 namespace NullByte.ContentEditor.Tests;
 
 public sealed class EditorViewModelTests
 {
     [Fact]
-    public void ViewModel_LoadsAndSavesDiscoveries()
+    public void OpenAndSaveCommands_LoadAndPersistDiscoveryFileContent()
     {
         var root = Path.Combine(Path.GetTempPath(), $"nullbyte-editor-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(root, "narrative"));
@@ -17,26 +17,53 @@ public sealed class EditorViewModelTests
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"original file body"}]}""");
 
-            var type = typeof(MainWindow).Assembly.GetType("NullByte.ContentEditor.EditorViewModel")!;
-            var vm = Activator.CreateInstance(type)!;
-            type.GetMethod("Load")!.Invoke(vm, [root]);
+            var dialogs = new FakeContentEditorDialogService { SelectedProjectDirectory = root };
+            var viewModel = new EditorViewModel(dialogs);
 
-            var discoveries = (System.Collections.ICollection)type.GetProperty("Discoveries")!.GetValue(vm)!;
-            Assert.Single(discoveries);
-            var discovery = discoveries.Cast<object>().Single();
-            var contentProperty = discovery.GetType().GetProperty("FileContent")!;
-            Assert.Equal("original file body", contentProperty.GetValue(discovery));
-            contentProperty.SetValue(discovery, "edited file body");
+            Assert.False(viewModel.SaveCommand.CanExecute(null));
 
-            type.GetMethod("Save")!.Invoke(vm, []);
+            viewModel.OpenProjectCommand.Execute(null);
+
+            Assert.Single(viewModel.Discoveries);
+            Assert.True(viewModel.SaveCommand.CanExecute(null));
+            Assert.Equal("original file body", viewModel.SelectedDiscovery!.FileContent);
+
+            viewModel.SelectedDiscovery.FileContent = "edited file body";
+            viewModel.SaveCommand.Execute(null);
 
             var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
             Assert.Contains("test", saved);
             Assert.Contains("edited file body", saved);
+            Assert.Contains("Saved 1 narrative discoveries.", viewModel.Status);
+            Assert.Empty(dialogs.Errors);
         }
         finally
         {
             Directory.Delete(root, true);
         }
+    }
+
+    [Fact]
+    public void OpenProjectCommand_DoesNothingWhenDialogIsCancelled()
+    {
+        var dialogs = new FakeContentEditorDialogService();
+        var viewModel = new EditorViewModel(dialogs);
+
+        viewModel.OpenProjectCommand.Execute(null);
+
+        Assert.Empty(viewModel.Discoveries);
+        Assert.Equal("Open a content project to begin.", viewModel.Status);
+        Assert.Empty(dialogs.Errors);
+    }
+
+    private sealed class FakeContentEditorDialogService : IContentEditorDialogService
+    {
+        public string? SelectedProjectDirectory { get; init; }
+
+        public List<(string Title, string Message)> Errors { get; } = [];
+
+        public string? SelectContentProjectDirectory() => SelectedProjectDirectory;
+
+        public void ShowError(string title, string message) => Errors.Add((title, message));
     }
 }
