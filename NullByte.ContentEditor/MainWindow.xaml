@@ -186,7 +186,17 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <TextBlock Text="Hostname" />
-                                <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHomeServer}" Value="True">
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
                                 <TextBlock Text="Maximum money" />
                                 <TextBox Text="{Binding MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
                                 <TextBlock Text="Starting money" />
