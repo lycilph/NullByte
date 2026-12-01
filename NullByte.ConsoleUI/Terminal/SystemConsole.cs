@@ -62,19 +62,32 @@ internal sealed class SystemConsole : ITerminalConsole
         IReadOnlyList<string> textRows,
         int usableWidth,
         ConsoleColor color,
-        IReadOnlyList<MatrixRainRow> backgrounds)
+        IReadOnlyList<MatrixRainRow> backgrounds,
+        IReadOnlySet<int>? invertedRows = null)
     {
         var frame = new StringBuilder(textRows.Count * (usableWidth + 32));
-        var foregroundColor = color == ConsoleColor.Green ? "\u001b[38;2;0;255;0m" : "\u001b[39m";
+        var foregroundColor = GetAnsiForeground(color);
+        var invertedBackground = GetAnsiBackground(color);
 
         for (var row = 0; row < textRows.Count; row++)
         {
             frame.Append("\u001b[").Append(row + 1).Append(";1H");
 
             var text = textRows[row];
+            if (invertedRows?.Contains(row) == true)
+            {
+                frame.Append("\u001b[30;").Append(invertedBackground).Append('m');
+                for (var column = 0; column < usableWidth; column++)
+                    frame.Append(column < text.Length ? text[column] : ' ');
+
+                frame.Append("\u001b[0m").Append(foregroundColor);
+                continue;
+            }
+
             var background = backgrounds[row];
             var currentForeground = false;
             var currentIntensity = -1;
+            frame.Append(foregroundColor);
 
             for (var column = 0; column < usableWidth; column++)
             {
@@ -101,6 +114,21 @@ internal sealed class SystemConsole : ITerminalConsole
         frame.Append("\u001b[0m");
         Console.Write(frame.ToString());
     }
+
+    private static string GetAnsiForeground(ConsoleColor color)
+        => color switch
+        {
+            ConsoleColor.Green => "\u001b[38;2;0;255;0m",
+            ConsoleColor.Cyan => "\u001b[96m",
+            _ => "\u001b[39m"
+        };
+
+    private static string GetAnsiBackground(ConsoleColor color)
+        => color switch
+        {
+            ConsoleColor.Cyan => "106",
+            _ => "40"
+        };
 
     public void WriteRow(
         int row,
