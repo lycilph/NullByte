@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Content;
 using NullByte.Core.Graph;
+using NullByte.Core.World;
 
 namespace NullByte.ContentEditor;
 
@@ -25,7 +26,9 @@ public sealed partial class NetworkConnectorViewModel(string title) : Observable
 public sealed partial class NetworkNodeViewModel : ObservableObject
 {
     [ObservableProperty] private Point currentLocation;
-    [ObservableProperty] private string hostname = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsHomeServer))]
+    private string hostname = string.Empty;
     [ObservableProperty] private double maximumMoney;
     [ObservableProperty] private double startingMoney;
     [ObservableProperty] private double baseDifficulty;
@@ -160,6 +163,12 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
                 AddConnection(from.Outputs[0], to.Inputs[0]);
             }
         }
+    }
+
+    public void Validate()
+    {
+        var runtimeDefinition = NetworkContentFactory.ToRuntimeDefinition(ToDefinition());
+        _ = new NetworkLoader().Load(runtimeDefinition);
     }
 
     public NetworkContentDefinition ToDefinition() => new()
