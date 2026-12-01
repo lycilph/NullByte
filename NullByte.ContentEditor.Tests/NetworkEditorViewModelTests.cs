@@ -49,6 +49,33 @@ public sealed class NetworkEditorViewModelTests
     }
 
     [Fact]
+    public void DeleteSelectedConnectionsCommand_RemovesOnlySelectedConnections()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var selectedConnection = viewModel.Connections[0];
+        var unselectedConnection = viewModel.Connections[1];
+        selectedConnection.IsSelected = true;
+
+        viewModel.DeleteSelectedConnectionsCommand.Execute(null);
+
+        Assert.Equal(14, viewModel.Connections.Count);
+        Assert.DoesNotContain(selectedConnection, viewModel.Connections);
+        Assert.Contains(unselectedConnection, viewModel.Connections);
+    }
+
+    [Fact]
+    public void RemoveConnectionCommand_RemovesSpecifiedConnection()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var connection = viewModel.Connections[0];
+
+        viewModel.RemoveConnectionCommand.Execute(connection);
+
+        Assert.Equal(14, viewModel.Connections.Count);
+        Assert.DoesNotContain(connection, viewModel.Connections);
+    }
+
+    [Fact]
     public void DisconnectConnectorCommand_RemovesConnectionsAttachedToConnector()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
