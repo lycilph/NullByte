@@ -58,6 +58,50 @@ internal sealed class SystemConsole : ITerminalConsole
     public void SetCursorVisible(bool visible) => Console.CursorVisible = visible;
     public void SetCursorPosition(int column, int row) => Console.SetCursorPosition(column, row);
 
+    public void WriteFrame(
+        IReadOnlyList<string> textRows,
+        int usableWidth,
+        ConsoleColor color,
+        IReadOnlyList<MatrixRainRow> backgrounds)
+    {
+        var frame = new StringBuilder(textRows.Count * (usableWidth + 32));
+        var foregroundColor = color == ConsoleColor.Green ? "\u001b[38;2;0;255;0m" : "\u001b[39m";
+
+        for (var row = 0; row < textRows.Count; row++)
+        {
+            frame.Append("\u001b[").Append(row + 1).Append(";1H");
+
+            var text = textRows[row];
+            var background = backgrounds[row];
+            var currentForeground = false;
+            var currentIntensity = -1;
+
+            for (var column = 0; column < usableWidth; column++)
+            {
+                var isForeground = column < text.Length && text[column] != ' ';
+                var intensity = !isForeground && column < background.Intensities.Length
+                    ? background.Intensities[column]
+                    : (char)0;
+
+                if (isForeground != currentForeground || (!isForeground && intensity != currentIntensity))
+                {
+                    frame.Append(isForeground || intensity == 0
+                        ? foregroundColor
+                        : $"\u001b[38;2;0;{(int)intensity};0m");
+                    currentForeground = isForeground;
+                    currentIntensity = intensity;
+                }
+
+                frame.Append(isForeground
+                    ? text[column]
+                    : column < background.Characters.Length ? background.Characters[column] : ' ');
+            }
+        }
+
+        frame.Append("\u001b[0m");
+        Console.Write(frame.ToString());
+    }
+
     public void WriteRow(
         int row,
         string text,
