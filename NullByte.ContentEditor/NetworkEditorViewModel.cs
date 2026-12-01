@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -39,8 +38,13 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
     [ObservableProperty] private double growthParameter;
     [ObservableProperty] private double maximumRam;
     [ObservableProperty] private bool hasRootAccess;
+    [ObservableProperty] private bool isSelected;
 
     public bool IsHomeServer => string.Equals(Hostname, "home", StringComparison.OrdinalIgnoreCase);
+
+    // Nodify's ItemContainer.IsSelected is bound directly to this property.
+    // This is the selection signal used by the properties panel.
+    internal event Action<NetworkNodeViewModel, bool>? SelectionChanged;
 
     public ObservableCollection<NetworkConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<NetworkConnectorViewModel> Outputs { get; } = [new("Out")];
@@ -59,6 +63,8 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
         MaximumRam = server.MaximumRam;
         HasRootAccess = server.HasRootAccess;
     }
+
+    partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
 
     public ServerContentDefinition ToDefinition() => new()
     {
@@ -100,7 +106,6 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     private NetworkConnectorViewModel? pendingSource;
 
     public ObservableCollection<NetworkNodeViewModel> Nodes { get; } = [];
-    public ObservableCollection<NetworkNodeViewModel> SelectedServers { get; } = [];
     public ObservableCollection<NetworkConnectionViewModel> Connections { get; } = [];
     public PendingNetworkConnectionViewModel PendingConnection { get; }
     public ICommand DisconnectConnectorCommand { get; }
@@ -110,23 +115,41 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     [ObservableProperty]
     private NetworkNodeViewModel? selectedServer;
 
-    public NetworkEditorViewModel(NetworkContentDefinition definition)
+    [ObservableProperty]
+    private bool hasDefinition;
+
+    public NetworkEditorViewModel()
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        SelectedServers.CollectionChanged += OnSelectedServersChanged;
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
         RemoveConnectionCommand = new RelayCommand<NetworkConnectionViewModel>(RemoveConnection);
         DeleteSelectedConnectionsCommand = new RelayCommand(DeleteSelectedConnections);
+    }
+
+    public NetworkEditorViewModel(NetworkContentDefinition definition) : this()
+    {
         LoadDefinition(definition);
     }
 
+    // Kept as an explicit helper for tests and tooling. The editor itself must
+    // only populate the graph from the project selected by the user.
     public static NetworkEditorViewModel LoadDefault()
     {
         var contentRoot = Path.Combine(AppContext.BaseDirectory, "Content");
         var project = ContentProjectSerializer.Load(contentRoot);
         return new NetworkEditorViewModel(project.NetworkDefinition
             ?? throw new InvalidDataException("The content project does not define a network."));
+    }
+
+    public void Clear()
+    {
+        foreach (var node in Nodes)
+            node.SelectionChanged -= OnNodeSelectionChanged;
+
+        SelectedServer = null;
+        Nodes.Clear();
+        Connections.Clear();
+        HasDefinition = false;
     }
 
     public void LoadDefinition(NetworkContentDefinition definition)
@@ -146,16 +169,15 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         var positions = graphLayout.Nodes.ToDictionary(
             position => position.NodeId, StringComparer.OrdinalIgnoreCase);
 
-        SelectedServers.Clear();
-        SelectedServer = null;
-        Nodes.Clear();
-        Connections.Clear();
+        Clear();
 
         foreach (var server in definition.Servers)
         {
             var position = positions[server.Hostname];
             var location = new Point(140 + position.Layer * 320, 100 + position.Track * 190);
-            Nodes.Add(new NetworkNodeViewModel(server, location));
+            var node = new NetworkNodeViewModel(server, location);
+            node.SelectionChanged += OnNodeSelectionChanged;
+            Nodes.Add(node);
         }
 
         var nodesByHostname = Nodes.ToDictionary(node => node.Hostname, StringComparer.OrdinalIgnoreCase);
@@ -167,10 +189,15 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
                 AddConnection(from.Outputs[0], to.Inputs[0]);
             }
         }
+
+        HasDefinition = true;
     }
 
     public void Validate()
     {
+        if (!HasDefinition)
+            throw new InvalidOperationException("Open a content project with a network definition before validating the server network.");
+
         var runtimeDefinition = NetworkContentFactory.ToRuntimeDefinition(ToDefinition());
         _ = new NetworkLoader().Load(runtimeDefinition);
     }
@@ -207,9 +234,12 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         pendingSource = null;
     }
 
-    private void OnSelectedServersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void OnNodeSelectionChanged(NetworkNodeViewModel node, bool isSelected)
     {
-        SelectedServer = SelectedServers.FirstOrDefault();
+        if (isSelected)
+            SelectedServer = node;
+        else if (ReferenceEquals(SelectedServer, node))
+            SelectedServer = null;
     }
 
     private void AddConnection(NetworkConnectorViewModel source, NetworkConnectorViewModel target)
