@@ -17,6 +17,7 @@ namespace NullByte.ConsoleUI.Terminal;
 public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsyncDisposable
 {
     private const int RefreshDelayMilliseconds = 16;
+    private const int MatrixRainRefreshFrames = 5;
 
     /*
      * Multiple background threads may write to this channel.
@@ -235,7 +236,7 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         if (state.FullScreen.View?.HasMatrixRainBackground == true)
         {
             matrixRainFrameCounter++;
-            if (matrixRainFrameCounter >= 6)
+            if (matrixRainFrameCounter >= MatrixRainRefreshFrames)
             {
                 matrixRainFrameCounter = 0;
                 matrixRainFrameDue = true;
