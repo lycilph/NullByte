@@ -31,6 +31,25 @@ public sealed class NetworkEditorViewModelTests
     }
 
     [Fact]
+    public void SelectingNode_UpdatesSelectedServerForPropertiesPanel()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
+
+        viewModel.SelectedServers.Add(n00dles);
+
+        Assert.Same(n00dles, viewModel.SelectedServer);
+
+        n00dles.MaximumRam = 16;
+        var savedServer = Assert.Single(viewModel.ToDefinition().Servers, server => server.Hostname == "n00dles");
+        Assert.Equal(16, savedServer.MaximumRam);
+
+        viewModel.SelectedServers.Remove(n00dles);
+
+        Assert.Null(viewModel.SelectedServer);
+    }
+
+    [Fact]
     public void PendingConnectionCommands_AddConnectionBetweenOutputAndInput()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
