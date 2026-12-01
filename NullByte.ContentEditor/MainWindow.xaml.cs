@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using NullByte.Content;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 
@@ -86,7 +87,7 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
         project = ContentProjectSerializer.Load(root);
         Discoveries.Clear();
 
-        foreach (var discovery in project.GetNarrativeDefinition()!.Discoveries)
+        foreach (var discovery in project.NarrativeDefinition.Discoveries)
             Discoveries.Add(discovery);
 
         ProjectPath = root;
@@ -99,7 +100,7 @@ internal sealed class EditorViewModel : INotifyPropertyChanged
         if (project is null || projectPath is null)
             throw new InvalidOperationException("No content project is open.");
 
-        project.GetNarrativeDefinition()!.Discoveries = Discoveries.ToList();
+        project.NarrativeDefinition.Discoveries = Discoveries.ToList();
         ContentProjectSerializer.Save(projectPath, project);
         Status = $"Saved {Discoveries.Count} narrative discoveries.";
     }

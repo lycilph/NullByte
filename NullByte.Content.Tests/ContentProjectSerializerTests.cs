@@ -21,7 +21,7 @@ public sealed class ContentProjectSerializerTests
 
             Assert.Equal(1, project.FormatVersion);
             Assert.Equal("narrative/discoveries.json", project.Narrative.Discoveries);
-            Assert.Single(project.GetNarrativeDefinition()!.Discoveries);
+            Assert.Single(project.NarrativeDefinition.Discoveries);
         }
         finally
         {
