@@ -39,9 +39,11 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
             foreach (var discovery in project.NarrativeDefinition.Discoveries)
                 Discoveries.Add(discovery);
 
+            Network.LoadDefinition(project.NetworkDefinition ?? Network.ToDefinition());
+
             ProjectPath = root;
             SelectedDiscovery = Discoveries.FirstOrDefault();
-            Status = $"Loaded {Discoveries.Count} narrative discoveries.";
+            Status = $"Loaded {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";
             SaveCommand.NotifyCanExecuteChanged();
         }
         catch (Exception exception)
@@ -59,8 +61,12 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
                 return;
 
             project.NarrativeDefinition.Discoveries = Discoveries.ToList();
+            if (string.IsNullOrWhiteSpace(project.Network.Definition))
+                project.Network.Definition = "network/network.json";
+            project.NetworkDefinition = Network.ToDefinition();
+
             ContentProjectSerializer.Save(ProjectPath, project);
-            Status = $"Saved {Discoveries.Count} narrative discoveries.";
+            Status = $"Saved {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";
         }
         catch (Exception exception)
         {
