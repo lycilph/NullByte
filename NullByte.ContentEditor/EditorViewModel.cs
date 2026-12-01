@@ -60,6 +60,7 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
             if (project is null || string.IsNullOrWhiteSpace(ProjectPath))
                 return;
 
+            Network.Validate();
             project.NarrativeDefinition.Discoveries = Discoveries.ToList();
             if (string.IsNullOrWhiteSpace(project.Network.Definition))
                 project.Network.Definition = "network/network.json";
