@@ -23,6 +23,7 @@ public sealed class NarrativeDiscoveryDefinition
     public string Path { get; set; } = string.Empty;
     public string Requirement { get; set; } = string.Empty;
     public string? Message { get; set; }
+    public string FileContent { get; set; } = string.Empty;
 }
 
 public sealed class NarrativeDiscoveriesDefinition
