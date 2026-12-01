@@ -2,6 +2,7 @@
 using NullByte.ConsoleUI.Configuration;
 using NullByte.ConsoleUI.Terminal;
 using NullByte.ConsoleUI.NetworkMap;
+using NullByte.ConsoleUI.Dialogue;
 using NullByte.Core.Services;
 using NullByte.Editor;
 using NullByte.Shell;
@@ -23,6 +24,7 @@ public static class CommandSetup
         var workingDirectory = new WorkingDirectory(session.State);
         var formulas = session.Services.Formulas;
         var networkMap = new NetworkMapController(session.Services.Network, terminal);
+        var dialogue = new DialogueController(session.Dialogue, terminal);
 
         List<ICommandGroup> groups =
         [
@@ -36,7 +38,7 @@ public static class CommandSetup
             new BotnetCommands(session.State.Botnet, session.Services.Botnet, formulas.Botnet, terminal),
             new CloudCommands(session.Services.CloudServers, terminal),
             new ActivityCommands(session.Services.Activities, session.State.Player, formulas.Skills, terminal),
-            new DialogueCommands(session.Dialogue, terminal)
+            new DialogueCommands(dialogue)
         ];
 
         // Hosts that cannot save (and tests) simply leave these out.

@@ -261,7 +261,7 @@ The journal derives guidance from capabilities already unlocked.
 | Automation | `scripts.execute` | `run <file>`, `mem`, `free`, `ps`, `kill`, `killall` |
 | Expansion | `botnet.inspect` | botnet and activity commands |
 | Cloud servers | `cloud.inspect` | `cloud`, `cloud buy`, `cloud upgrade`, `cloud rename` |
-| SYSTEM channel | `system.dialog` | `system`, `system <number>`, `system close` |
+| SYSTEM channel | `system.dialog` | `system` |
 
 The exact command and scripting API mapping belongs to the command registry and scripting implementation. Update this document when those player-facing capabilities change.
 
@@ -386,11 +386,9 @@ The `system` command opens a channel to SYSTEM. It is unlocked by `system.dialog
 
 | Command | Effect |
 |---|---|
-| `system` | Opens the channel: a numbered menu with pending scenes first, then topics, then finished scenes (marked `replay`). Shows the conversation again if one is under way. |
-| `system <number>` | Picks a menu option or a reply by the number it was shown with. |
-| `system close` (or `system 0`) | Closes the channel. |
+| `system` | Opens the full-screen interactive channel: pending scenes first, then topics, then finished scenes (marked `replay`). |
 
-While the channel is open the prompt carries a `[SYSTEM]` tag, and other commands keep working.
+Use Up/Down to move the highlight, Enter to activate it, or press an option's number (1–9) to activate it immediately. Selection wraps at either end. Escape closes the screen. The terminal returns to its normal command prompt while the dialogue is open only as a full-screen mode; commands are not accepted until it closes.
 
 ### Content model
 
@@ -403,11 +401,12 @@ While the channel is open the prompt carries a `[SYSTEM]` tag, and other command
 
 The constructor rejects content that would break at runtime: duplicate IDs, replies that lead nowhere, nodes nothing can reach, scenes without a notice, topics with one, and conditions that refer to entries, nodes or replies that do not exist. A test checks that the milestones and discoveries the default content refers to exist in `NarrativeContentCatalog`.
 
-`DialogueService` is host-neutral. It hands back lines (spoken by SYSTEM or by the player) and numbered choices, and the host decides how they look. The console adapter is `DialogueCommands`.
+`DialogueService` is host-neutral. It hands back lines (spoken by SYSTEM or by the player) and numbered choices. The console presentation is split into `DialogueController` (interaction), `DialogueLayout` (wrapping and centring) and `DialogueRenderer` (full-screen view construction). The terminal UI loop remains the only keyboard reader and console writer.
 
 ### Rules
 
-- Choices are committed only when a conversation has ended. Closing the channel part way drops the conversation without recording anything, and the scene is still pending and starts again from the top.
+- Choices are committed only when a conversation has ended. Escape closes the channel and drops an unfinished conversation without recording anything; the scene remains pending and starts again from the top when `system` is opened again.
+- The full-screen view centres the complete dialogue composition, highlights the selected option in inverse video, and scrolls vertically when the content does not fit. It does not shrink the text.
 - A finished scene can be read again. The transcript is rebuilt from the authored content and the stored choices.
 - Replies are attitudes (trusting, literal, questioning), not branches of a morality system. No reply has a mechanical effect, and SYSTEM never rewards or punishes a choice.
 - Recorded choices change only what SYSTEM says later. They do not unlock, lock or alter gameplay.
