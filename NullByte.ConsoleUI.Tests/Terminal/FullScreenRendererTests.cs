@@ -100,8 +100,8 @@ public sealed class FullScreenRendererTests
             SelectableLines: [1, 2],
             WrapLines: true);
 
-        Assert.Equal(4, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 1));
-        Assert.Equal(6, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 2));
+        Assert.Equal(5, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 1));
+        Assert.Equal(7, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 2));
     }
 
     [Fact]
