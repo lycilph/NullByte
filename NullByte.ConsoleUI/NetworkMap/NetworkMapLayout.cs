@@ -34,7 +34,7 @@ public sealed record NetworkMapLayout(
         var widths = labels.ToDictionary(pair => pair.Key, pair => pair.Value.Length + 4);
         var graph = NetworkGraphLayout.Create(
             servers.Values.Select(server => new NetworkGraphNode(
-                server.Id.ToString(), server.Hostname)),
+                server.Id.ToString(), server.Hostname)).ToArray(),
             snapshot.Connections.Select(connection => new NetworkGraphConnection(
                 connection.FirstServerId.ToString(), connection.SecondServerId.ToString())).ToArray(),
             snapshot.HomeServerId.ToString());
