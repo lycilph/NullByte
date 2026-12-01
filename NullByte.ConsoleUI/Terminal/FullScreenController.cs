@@ -70,8 +70,9 @@ internal sealed class FullScreenController
         HorizontalOffset = left;
         VerticalOffset = top;
 
-        var maxLeft = Math.Max(0, (view.Lines.Count == 0 ? 0 : view.Lines.Max(line => line.Length)) - usableWidth);
-        var maxTop = Math.Max(0, view.Lines.Count - Math.Max(0, height - 2));
+        var displayLines = FullScreenRenderer.GetDisplayLines(view, usableWidth);
+        var maxLeft = Math.Max(0, (displayLines.Count == 0 ? 0 : displayLines.Max(line => line.Length)) - usableWidth);
+        var maxTop = Math.Max(0, displayLines.Count - Math.Max(0, height - 2));
         var page = Math.Max(1, height - 2);
         var selectableCount = view.SelectableLines?.Count ?? 0;
 
@@ -153,7 +154,8 @@ internal sealed class FullScreenController
     private void SelectOption(int index, int width, int height)
     {
         SelectedOptionIndex = index;
-        var line = view!.SelectableLines![index];
+        var sourceLine = view!.SelectableLines![index];
+        var line = FullScreenRenderer.GetDisplayLineIndex(view, width, sourceLine);
         var (_, top) = FullScreenRenderer.GetOffsets(view, width, height, HorizontalOffset, VerticalOffset);
         var contentHeight = Math.Max(0, height - 2);
 

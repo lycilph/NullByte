@@ -61,7 +61,8 @@ public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal ter
             lines,
             Footer,
             FocusY: lines.Count,
-            SelectableLines: selectableLines);
+            SelectableLines: selectableLines,
+            WrapLines: true);
     }
 
     private static (IReadOnlyList<string> Lines, IReadOnlyList<int> SelectableLines) BuildLines(

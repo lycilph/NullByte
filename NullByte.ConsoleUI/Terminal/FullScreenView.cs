@@ -10,7 +10,8 @@ public sealed record FullScreenView(
     string Footer = "Arrow keys pan · Page Up/Down scroll · Home reset · Esc close",
     int? FocusX = null,
     int? FocusY = null,
-    IReadOnlyList<int>? SelectableLines = null);
+    IReadOnlyList<int>? SelectableLines = null,
+    bool WrapLines = false);
 
 /// <summary>
 /// Represents an active full-screen view. Its completion task finishes when the user closes it.

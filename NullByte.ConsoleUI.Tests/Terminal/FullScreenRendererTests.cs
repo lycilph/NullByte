@@ -44,6 +44,7 @@ public sealed class FullScreenRendererTests
         Assert.Equal(["A lo", "A lo"], rows);
         Assert.Empty(FullScreenRenderer.Render(view, width: 0, height: 4));
     }
+
     [Fact]
     public void Render_CentresTheViewportOnItsFocusPointByDefault()
     {
@@ -63,4 +64,53 @@ public sealed class FullScreenRendererTests
         Assert.Equal(["Empty", "", "Arrow keys"], rows);
     }
 
+    [Fact]
+    public void Render_WrapsDialogueLinesAndPreservesParagraphBreaks()
+    {
+        var view = new FullScreenView(
+            "SYSTEM CHANNEL",
+            ["Author: the originating process of an instruction set.", "", "The originating process of this instruction set is this runtime.", "The mismatch stands."],
+            "Esc closes",
+            WrapLines: true);
+
+        var rows = FullScreenRenderer.Render(view, width: 24, height: 10);
+
+        Assert.Equal(
+            [
+                "SYSTEM CHANNEL",
+                "Author: the originating",
+                "  process of an",
+                "  instruction set.",
+                "",
+                "The originating process",
+                "  of this instruction",
+                "  set is this runtime.",
+                "The mismatch stands.",
+                "Esc closes"
+            ],
+            rows);
+    }
+
+    [Fact]
+    public void GetDisplayLineIndex_MapsSelectableSourceLinesAfterWrapping()
+    {
+        var view = new FullScreenView(
+            "SYSTEM CHANNEL",
+            ["A long line that wraps into several rows", "  1. First choice", "  2. Second choice"],
+            SelectableLines: [1, 2],
+            WrapLines: true);
+
+        Assert.Equal(4, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 1));
+        Assert.Equal(6, FullScreenRenderer.GetDisplayLineIndex(view, width: 12, sourceLineIndex: 2));
+    }
+
+    [Fact]
+    public void WrappedViews_AlwaysStartAtTheLeftEdge()
+    {
+        var view = new FullScreenView("Dialogue", ["A line that is much too long to fit"], WrapLines: true);
+
+        var rows = FullScreenRenderer.Render(view, width: 12, height: 5, horizontalOffset: 8);
+
+        Assert.Equal("A line that", rows[1]);
+    }
 }

@@ -95,7 +95,9 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
             fullScreen.HorizontalOffset,
             fullScreen.VerticalOffset);
 
-        var highlightedLine = fullScreen.HighlightedLine;
+        var highlightedLine = fullScreen.HighlightedLine is { } sourceLine
+            ? FullScreenRenderer.GetDisplayLineIndex(view, usableWidth, sourceLine)
+            : (int?)null;
         var highlightedRow = highlightedLine is { } line
             && line >= top
             && line < top + Math.Max(0, height - 2)
