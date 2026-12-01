@@ -11,10 +11,7 @@ public sealed class DialogueCommands(DialogueController controller) : ICommandGr
             "system",
             "system",
             "Open the interactive channel to SYSTEM.",
-            HandleAsync)
-        {
-            MaxArgs = 0
-        });
+            HandleAsync));
     }
 
     private Task HandleAsync(IReadOnlyList<string> arguments)
