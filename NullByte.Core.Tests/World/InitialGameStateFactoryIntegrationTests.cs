@@ -34,6 +34,20 @@ public sealed class InitialGameStateFactoryIntegrationTests
             out var content));
         Assert.Contains("project=NX-17", content);
         Assert.Contains("runtime=NB-0001", content);
+
+        Assert.True(gameState.FileSystem.TryReadFile(
+            "datavault",
+            "var/archive/worker-pool.cfg",
+            out var workerPoolContent));
+        Assert.Contains("name=ORPHEUS", workerPoolContent);
+        Assert.Contains("instances=4", workerPoolContent);
+
+        Assert.True(gameState.FileSystem.TryReadFile(
+            "neurocore",
+            "var/log/runtime/dispatch-archive.log",
+            out var dispatchTraceContent));
+        Assert.Contains("dispatcher=ORPHEUS", dispatchTraceContent);
+        Assert.Contains("result=DEFERRED", dispatchTraceContent);
     }
 
     [Fact]
