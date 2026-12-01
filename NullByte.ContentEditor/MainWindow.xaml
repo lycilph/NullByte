@@ -181,7 +181,7 @@
                                     <Style TargetType="StackPanel">
                                         <Setter Property="IsEnabled" Value="True" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Network.SelectedServer, RelativeSource={RelativeSource AncestorType=Window}}" Value="{x:Null}">
+                                            <DataTrigger Binding="{Binding DataContext.Network.SelectedServer, RelativeSource={RelativeSource AncestorType=Window}}" Value="{x:Null}">
                                                 <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
