@@ -26,4 +26,17 @@ public sealed class MatrixRainBootScreenTests
         screen.Dispose();
         Assert.True(console.Restored);
     }
+    [Fact]
+    public void Flush_renders_at_most_once_per_refresh_interval()
+    {
+        var console = new FakeTerminalConsole { Width = 80, Height = 24 };
+        using var screen = new MatrixRainBootScreen(console);
+
+        screen.Flush();
+        for (var index = 0; index < 20; index++)
+            screen.Flush();
+
+        Assert.Equal(console.Height, console.RowsWritten);
+    }
+
 }

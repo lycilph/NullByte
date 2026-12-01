@@ -11,7 +11,10 @@ internal sealed class MatrixRainBootScreen : TextWriter
 {
     private readonly ITerminalConsole console;
     private readonly MatrixRain rain;
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(80);
+    private readonly Stopwatch renderTimer = Stopwatch.StartNew();
     private readonly List<char[]> lines = [];
+    private bool hasRendered;
     private int width;
     private int height;
     private int cursorX;
@@ -75,37 +78,40 @@ internal sealed class MatrixRainBootScreen : TextWriter
     {
         Write(value);
         Write('\n');
-        Render();
+        RenderIfDue();
         return Task.CompletedTask;
     }
 
     public override Task WriteLineAsync()
     {
         Write('\n');
-        Render();
+        RenderIfDue();
         return Task.CompletedTask;
     }
 
-    public override void Flush() => Render();
+    public override void Flush() => RenderIfDue();
 
     public override Task FlushAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Render();
+        RenderIfDue();
         return Task.CompletedTask;
     }
 
     public async Task DelayAsync(TimeSpan duration, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        var refreshInterval = TimeSpan.FromMilliseconds(80);
 
         while (stopwatch.Elapsed < duration)
         {
             var remaining = duration - stopwatch.Elapsed;
-            var delay = remaining < refreshInterval ? remaining : refreshInterval;
+            var untilRefresh = RefreshInterval - renderTimer.Elapsed;
+            var delay = untilRefresh > TimeSpan.Zero && untilRefresh < remaining
+                ? untilRefresh
+                : remaining;
+
             await Task.Delay(delay, cancellationToken);
-            Render();
+            RenderIfDue();
         }
     }
 
@@ -161,10 +167,20 @@ internal sealed class MatrixRainBootScreen : TextWriter
         return line;
     }
 
+    private void RenderIfDue()
+    {
+        if (hasRendered && renderTimer.Elapsed < RefreshInterval)
+            return;
+
+        Render();
+    }
+
     private void Render()
     {
         EnsureSize();
         var background = rain.RenderFrame(width, height);
+        hasRendered = true;
+        renderTimer.Restart();
         console.SetCursorVisible(false);
 
         for (var row = 0; row < height; row++)
