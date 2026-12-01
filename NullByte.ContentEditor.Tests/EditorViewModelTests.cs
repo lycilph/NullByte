@@ -29,7 +29,7 @@ public sealed class EditorViewModelTests
             Assert.Equal("original file body", viewModel.SelectedDiscovery!.FileContent);
 
             viewModel.SelectedDiscovery.FileContent = "edited file body";
-            var n00dles = Assert.Single(viewModel.Network.Nodes.Where(node => node.Hostname == "n00dles"));
+            var n00dles = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "n00dles");
             n00dles.MaximumRam = 16;
             viewModel.SaveCommand.Execute(null);
 
