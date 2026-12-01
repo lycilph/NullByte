@@ -85,6 +85,7 @@ public sealed class DialogueCommandTests
     public async Task Escape_closes_the_channel_and_an_unfinished_scene_restarts_from_the_top()
     {
         var harness = CreateHarness();
+        harness.Terminal.WriteLine("previous terminal output");
         harness.State.Narrative.CompleteMilestone(FirstScript);
         await harness.RunAsync("system");
         harness.Terminal.Press('1', ConsoleKey.D1);
