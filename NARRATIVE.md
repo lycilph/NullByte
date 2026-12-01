@@ -271,7 +271,7 @@ Narrative progression is owned by Core and reacts to successful gameplay events.
 
 - `GameState` owns durable `NarrativeState`.
 - `NarrativeCoordinator` translates gameplay events into milestones, capability unlocks and `NarrativeMessage` instances.
-- `NarrativeContentCatalog` owns immutable authored entries and file discoveries, including stable IDs, act metadata, milestone associations and discovery-file mappings.
+- `NarrativeContentCatalog` owns immutable authored entries and file discoveries, including stable IDs, act metadata, milestone associations, discovery-file mappings and the authored virtual-file contents.
 - `NarrativeEntry` renders simple `{placeholder}` values and contains no branching logic.
 - `DialogueCatalog` owns the immutable authored dialogue (topics, scenes and their nodes). `DialogueService` runs the channel and is host-neutral. See section 13.
 - `NarrativeAct` identifies the five high-level story acts. Act metadata is content organization, not a separately persisted progression counter.
@@ -359,7 +359,10 @@ Each discovery has:
 - a hostname;
 - a normalized virtual-file path;
 - an `Optional` or `Required` classification;
-- optional authored narrative text.
+- optional authored narrative text shown when the player reads the file;
+- the actual virtual-file content seeded into the initial world.
+
+The discovery metadata and file body are authored together in `NullByte.Content/narrative/discoveries.json`. `NullByte.ContentEditor` edits both separately: the discovery message is narrative presentation, while the file content is the text the player sees when using `cat`. `InitialGameStateFactory` seeds these authored file bodies through the normal `VirtualFileSystem.WriteFile` path. The content editor does not read or record discoveries as a player action.
 
 The classification is narrative metadata only. It does not unlock or gate gameplay capabilities.
 
@@ -371,7 +374,7 @@ The current catalog contains three optional discoveries:
 | `archive.worker-pool` | `datavault` | `/var/archive/worker-pool.cfg` | Introduces the archived ORPHEUS distributed worker pool and its NX-17 association. |
 | `archive.dispatch-trace` | `neurocore` | `/var/log/runtime/dispatch-archive.log` | Shows ORPHEUS dispatching an NX-17 worker and recording a deferred NB-0001 compatibility check. |
 
-The initial world seeds these files using the normal virtual filesystem/world setup. Reading them is optional and does not unlock capabilities.
+The initial world seeds these files from the content project using the normal virtual filesystem. Reading them is optional and does not unlock capabilities.
 
 Editor previews and internal file reads do not count as player discoveries.
 
@@ -506,7 +509,7 @@ In particular, keep the following synchronized with the implementation:
 - player-facing command guidance;
 - Freeplay behavior;
 - narrative save-version changes;
-- discovery registrations and their authored messages;
+- discovery registrations, their authored messages and the corresponding virtual-file bodies;
 - dialogue topics, scenes, their requirements and the choices later content refers to;
 - event subscriptions and one-time delivery rules;
 - current story content and future-act scope.
