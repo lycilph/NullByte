@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NullByte Content Editor"
         Width="1100"
-        Height="700">
+        Height="800">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -34,6 +34,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="140" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
@@ -56,12 +57,22 @@
                           SelectedItem="{Binding Requirement}"
                           Margin="0,0,0,8" />
 
-                <TextBlock Grid.Row="4" Text="Message" VerticalAlignment="Top" />
+                <TextBlock Grid.Row="4" Text="Discovery message" VerticalAlignment="Top" />
                 <TextBox Grid.Row="4" Grid.Column="1"
                          Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}"
                          AcceptsReturn="True"
                          VerticalScrollBarVisibility="Auto"
                          TextWrapping="Wrap" />
+
+                <TextBlock Grid.Row="5" Text="Virtual file content" VerticalAlignment="Top" />
+                <TextBox Grid.Row="5" Grid.Column="1"
+                         Text="{Binding FileContent, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         AcceptsTab="True"
+                         FontFamily="Consolas"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap" />
             </Grid>
         </Grid>
 
