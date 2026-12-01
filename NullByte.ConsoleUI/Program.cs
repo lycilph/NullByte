@@ -110,8 +110,8 @@ public class Program
 
             if (settings.Startup.ShowBootSequence)
             {
-                Console.Clear();
-                await new BootSequence(Console.Out).RunAsync(warmUp: WarmUpAsync);
+                using var bootScreen = new MatrixRainBootScreen(new SystemConsole());
+                await new BootSequence(bootScreen, bootScreen.DelayAsync).RunAsync(warmUp: WarmUpAsync);
             }
             else
             {

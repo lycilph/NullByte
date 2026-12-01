@@ -159,6 +159,25 @@ public sealed class ThreadSafeConsoleTerminalTests
     }
 
     [Fact]
+    public void AFullScreenMatrixRainView_KeepsInvertedRowsAsSolidSelectionBars()
+    {
+        var view = new FullScreenView(
+            "Dialogue",
+            ["First option", "Selected option"],
+            InvertedRows: new HashSet<int> { 1 },
+            HasMatrixRainBackground: true);
+        terminal.ShowFullScreen(view);
+
+        terminal.ProcessFrame();
+
+        Assert.Equal("First option", console.Row(1));
+        Assert.False(console.IsInverted(1));
+        Assert.Equal("Selected option", console.Row(2));
+        Assert.True(console.IsInverted(2));
+        Assert.Equal(string.Empty, console.BackgroundRow(2));
+    }
+
+    [Fact]
     public async Task AfterDisposal_WritesAreIgnoredAndSessionsCompleteAtOnce()
     {
         await terminal.DisposeAsync();

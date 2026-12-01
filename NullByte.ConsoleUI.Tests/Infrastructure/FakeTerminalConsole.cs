@@ -10,6 +10,8 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
     private readonly Queue<ConsoleKeyInfo> keys = new();
     private readonly Dictionary<int, string> rows = [];
     private readonly HashSet<int> invertedRows = [];
+    private readonly Dictionary<int, string> backgrounds = [];
+    private readonly Dictionary<int, ConsoleColor> foregroundColors = [];
 
     public int Width { get; set; } = 40;
 
@@ -35,6 +37,10 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
 
     /// <summary>Gets whether the row was last drawn as an inverted bar.</summary>
     public bool IsInverted(int row) => invertedRows.Contains(row);
+
+    public string BackgroundRow(int row) => backgrounds.TryGetValue(row, out var text) ? text : string.Empty;
+
+    public ConsoleColor ForegroundColor(int row) => foregroundColors[row];
 
     /// <summary>Queues the characters of a text as typed keys.</summary>
     public void Type(string text)
@@ -65,9 +71,24 @@ internal sealed class FakeTerminalConsole : ITerminalConsole
         CursorRow = row;
     }
 
-    public void WriteRow(int row, string text, int usableWidth, ConsoleColor color, bool inverted = false)
+    public void WriteRow(
+        int row,
+        string text,
+        int usableWidth,
+        ConsoleColor color,
+        bool inverted = false,
+        MatrixRainRow? background = null)
     {
-        rows[row] = text.Length > usableWidth ? text[..usableWidth] : text.PadRight(usableWidth);
+        var visibleText = text.Length > usableWidth ? text[..usableWidth] : text.PadRight(usableWidth);
+        var visibleBackground = background is null
+            ? string.Empty
+            : background.Characters.Length > usableWidth
+                ? background.Characters[..usableWidth]
+                : background.Characters.PadRight(usableWidth);
+
+        rows[row] = visibleText;
+        backgrounds[row] = inverted ? string.Empty : visibleBackground;
+        foregroundColors[row] = color;
         RowsWritten++;
 
         if (inverted)

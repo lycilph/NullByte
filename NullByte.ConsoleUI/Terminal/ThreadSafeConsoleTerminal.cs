@@ -17,6 +17,7 @@ namespace NullByte.ConsoleUI.Terminal;
 public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsyncDisposable
 {
     private const int RefreshDelayMilliseconds = 16;
+    private const int MatrixRainRefreshFrames = 4;
 
     /*
      * Multiple background threads may write to this channel.
@@ -53,6 +54,7 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
     private int lastWindowWidth = -1;
     private int lastWindowHeight = -1;
     private bool screenInvalidated = true;
+    private int matrixRainFrameCounter;
 
     private int started;
     private volatile bool hasDisposed;
@@ -230,7 +232,22 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         changed |= ProcessKeyboardInput();
         changed |= HasWindowSizeChanged();
 
-        if (changed || screenInvalidated || state.NeedsContinuousRedraw)
+        var matrixRainFrameDue = false;
+        if (state.FullScreen.View?.HasMatrixRainBackground == true)
+        {
+            matrixRainFrameCounter++;
+            if (matrixRainFrameCounter >= MatrixRainRefreshFrames)
+            {
+                matrixRainFrameCounter = 0;
+                matrixRainFrameDue = true;
+            }
+        }
+        else
+        {
+            matrixRainFrameCounter = 0;
+        }
+
+        if (changed || screenInvalidated || state.NeedsContinuousRedraw || matrixRainFrameDue)
         {
             renderer.Render(state);
             screenInvalidated = false;

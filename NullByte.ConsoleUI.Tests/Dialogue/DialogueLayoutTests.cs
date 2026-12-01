@@ -66,5 +66,6 @@ public sealed class DialogueLayoutTests
             layoutFactory: (_, _) => new FullScreenView(string.Empty, []));
 
         Assert.Equal(ConsoleColor.Cyan, rendered.Color);
+        Assert.True(rendered.HasMatrixRainBackground);
     }
 }

@@ -25,6 +25,7 @@ public static class DialogueRenderer
             KeyHandler: keyHandler,
             OnClose: onClose,
             LayoutFactory: layoutFactory,
-            Color: TerminalColors.Narrative);
+            Color: TerminalColors.Narrative,
+            HasMatrixRainBackground: true);
     }
 }
