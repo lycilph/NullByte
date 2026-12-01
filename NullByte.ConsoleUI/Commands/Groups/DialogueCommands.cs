@@ -5,7 +5,7 @@ namespace NullByte.ConsoleUI.Commands.Groups;
 
 /// <summary>
 /// The console adapter for SYSTEM's dialogue channel. Dialogue rules and progression remain in Core;
-/// this class accumulates the visible transcript and translates terminal selections into service choices.
+/// this class presents each response and translates terminal selections into service choices.
 /// </summary>
 public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal terminal) : ICommandGroup
 {

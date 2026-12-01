@@ -388,7 +388,7 @@ The `system` command opens a channel to SYSTEM. It is unlocked by `system.dialog
 |---|---|
 | `system` | Opens the full-screen channel. Pending scenes appear first, followed by topics and finished scenes (marked `replay`). |
 
-Use Up/Down to move the highlighted option (the selection wraps at either end), or press 1–9 / 0 to highlight options 1–10. Enter confirms the highlighted option. Escape closes the channel. The fullscreen view owns the terminal and keyboard until it closes; the normal terminal is then restored.
+Use Up/Down to move the highlighted option (the selection wraps at either end), or press 1–9 / 0 to highlight options 1–10. Enter confirms the highlighted option. Each response replaces the previous screen content; the channel does not retain a running on-screen transcript. Escape closes the channel. The fullscreen view owns the terminal and keyboard until it closes; the normal terminal is then restored.
 
 ### Content model
 
