@@ -4,6 +4,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.World;
+using NullByte.Core.Graph;
 using System.Windows;
 using System.Windows.Input;
 
@@ -70,12 +71,23 @@ public sealed class NetworkEditorViewModel : ObservableObject
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
 
-        var count = definition.Servers.Count;
-        for (var index = 0; index < count; index++)
+        var rootServer = definition.Servers.FirstOrDefault(server =>
+            string.Equals(server.Hostname, "home", StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidDataException("The network definition must contain the home server.");
+        var graphLayout = NetworkGraphLayout.Create(
+            definition.Servers.Select(server =>
+                new NetworkGraphNode(server.Hostname, server.Hostname)).ToArray(),
+            definition.Connections.Select(connection =>
+                new NetworkGraphConnection(connection.From, connection.To)).ToArray(),
+            rootServer.Hostname);
+        var positions = graphLayout.Nodes.ToDictionary(
+            position => position.NodeId, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var server in definition.Servers)
         {
-            var angle = 2 * Math.PI * index / count;
-            var location = new Point(500 + Math.Cos(angle) * 420, 350 + Math.Sin(angle) * 260);
-            Nodes.Add(new NetworkNodeViewModel(definition.Servers[index], location));
+            var position = positions[server.Hostname];
+            var location = new Point(140 + position.Layer * 320, 100 + position.Track * 190);
+            Nodes.Add(new NetworkNodeViewModel(server, location));
         }
 
         var nodesByHostname = Nodes.ToDictionary(node => node.Hostname, StringComparer.OrdinalIgnoreCase);
