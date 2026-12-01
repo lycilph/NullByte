@@ -30,6 +30,25 @@ public sealed class MatrixRainTests
     }
 
     [Fact]
+    public void RenderFrame_can_show_multiple_streams_in_the_same_column()
+    {
+        var rain = new MatrixRain(new Random(42));
+        var rows = rain.RenderFrame(80, 50);
+
+        var columnsWithSeparateStreams = Enumerable.Range(0, 80).Count(column =>
+        {
+            var visibleRows = Enumerable.Range(0, 50)
+                .Where(row => rows[row].Characters[column] != ' ')
+                .ToArray();
+
+            return visibleRows.Zip(visibleRows.Skip(1))
+                .Count(pair => pair.Second - pair.First > 1) > 0;
+        });
+
+        Assert.True(columnsWithSeparateStreams > 0);
+    }
+
+    [Fact]
     public void RenderFrame_fades_trails_with_progressively_darker_characters()
     {
         var rain = new MatrixRain(new Random(42));
