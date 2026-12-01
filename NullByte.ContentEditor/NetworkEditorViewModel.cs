@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -99,6 +100,7 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     private NetworkConnectorViewModel? pendingSource;
 
     public ObservableCollection<NetworkNodeViewModel> Nodes { get; } = [];
+    public ObservableCollection<NetworkNodeViewModel> SelectedServers { get; } = [];
     public ObservableCollection<NetworkConnectionViewModel> Connections { get; } = [];
     public PendingNetworkConnectionViewModel PendingConnection { get; }
     public ICommand DisconnectConnectorCommand { get; }
@@ -111,6 +113,7 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     public NetworkEditorViewModel(NetworkContentDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
+        SelectedServers.CollectionChanged += OnSelectedServersChanged;
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
         RemoveConnectionCommand = new RelayCommand<NetworkConnectionViewModel>(RemoveConnection);
@@ -143,9 +146,10 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         var positions = graphLayout.Nodes.ToDictionary(
             position => position.NodeId, StringComparer.OrdinalIgnoreCase);
 
+        SelectedServers.Clear();
+        SelectedServer = null;
         Nodes.Clear();
         Connections.Clear();
-        SelectedServer = null;
 
         foreach (var server in definition.Servers)
         {
@@ -201,6 +205,11 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
 
         AddConnection(pendingSource, target);
         pendingSource = null;
+    }
+
+    private void OnSelectedServersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        SelectedServer = SelectedServers.FirstOrDefault();
     }
 
     private void AddConnection(NetworkConnectorViewModel source, NetworkConnectorViewModel target)
