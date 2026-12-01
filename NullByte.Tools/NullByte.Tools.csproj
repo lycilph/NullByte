@@ -9,14 +9,20 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NullByte.Core\NullByte.Core.csproj" />
-    <ProjectReference Include="..\\NullByte.Scripting\\NullByte.Scripting.csproj" />
+    <ProjectReference Include="..\NullByte.Scripting\NullByte.Scripting.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="..\NullByte.Core\Data\activities.json" Link="Data\activities.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\\NullByte.Core\\Data\\initial-network.json" Link="Data\\initial-network.json">
+    <Content Include="..\NullByte.Content\content.json" Link="Content\content.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\NullByte.Content\narrative\discoveries.json" Link="Content\narrative\discoveries.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\NullByte.Content\network\network.json" Link="Content\network\network.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
