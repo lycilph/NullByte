@@ -14,8 +14,10 @@ public sealed partial class NetworkConnectorViewModel(string title) : Observable
     [ObservableProperty]
     private Point anchor;
 
+    // Nodify uses this flag to keep the connector anchor updated, including
+    // while the connector has no network links.
     [ObservableProperty]
-    private bool isConnected;
+    private bool isConnected = true;
 
     public string Title { get; } = title;
 }
@@ -29,8 +31,8 @@ public sealed partial class NetworkNodeViewModel(ServerDefinition server, Point 
     public double MaximumMoney { get; } = server.MaximumMoney;
     public double MaximumRam { get; } = server.MaximumRam;
     public int RequiredHackingLevel { get; } = server.RequiredHackingLevel;
-    public NetworkConnectorViewModel Input { get; } = new("In");
-    public NetworkConnectorViewModel Output { get; } = new("Out");
+    public ObservableCollection<NetworkConnectorViewModel> Inputs { get; } = [new("In")];
+    public ObservableCollection<NetworkConnectorViewModel> Outputs { get; } = [new("Out")];
 }
 
 public sealed class NetworkConnectionViewModel(NetworkConnectorViewModel source, NetworkConnectorViewModel target)
@@ -82,7 +84,7 @@ public sealed class NetworkEditorViewModel : ObservableObject
             if (nodesByHostname.TryGetValue(connection.From, out var from) &&
                 nodesByHostname.TryGetValue(connection.To, out var to))
             {
-                AddConnection(from.Output, to.Input);
+                AddConnection(from.Outputs[0], to.Inputs[0]);
             }
         }
     }
@@ -108,8 +110,8 @@ public sealed class NetworkEditorViewModel : ObservableObject
             return;
 
         if (ReferenceEquals(pendingSource, target) ||
-            !Nodes.Any(node => ReferenceEquals(node.Output, pendingSource)) ||
-            !Nodes.Any(node => ReferenceEquals(node.Input, target)))
+            !Nodes.Any(node => node.Outputs.Contains(pendingSource)) ||
+            !Nodes.Any(node => node.Inputs.Contains(target)))
         {
             pendingSource = null;
             return;
@@ -126,8 +128,6 @@ public sealed class NetworkEditorViewModel : ObservableObject
             return;
 
         Connections.Add(new NetworkConnectionViewModel(source, target));
-        RefreshConnectionState(source);
-        RefreshConnectionState(target);
     }
 
     private void Disconnect(NetworkConnectorViewModel? connector)
@@ -141,14 +141,6 @@ public sealed class NetworkEditorViewModel : ObservableObject
                      .ToList())
         {
             Connections.Remove(connection);
-            RefreshConnectionState(connection.Source);
-            RefreshConnectionState(connection.Target);
         }
-    }
-
-    private void RefreshConnectionState(NetworkConnectorViewModel connector)
-    {
-        connector.IsConnected = Connections.Any(connection =>
-            ReferenceEquals(connection.Source, connector) || ReferenceEquals(connection.Target, connector));
     }
 }
