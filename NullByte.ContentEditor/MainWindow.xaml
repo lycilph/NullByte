@@ -12,8 +12,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="Open Content Project" Padding="12,6" Click="OpenProject_Click" />
-            <Button Content="Save" Padding="12,6" Margin="8,0,0,0" Click="Save_Click" />
+            <Button Content="Open Content Project" Padding="12,6" Command="{Binding OpenProjectCommand}" />
+            <Button Content="Save" Padding="12,6" Margin="8,0,0,0" Command="{Binding SaveCommand}" />
             <TextBlock Text="{Binding ProjectPath}" Margin="16,6,0,0" />
         </StackPanel>
 
