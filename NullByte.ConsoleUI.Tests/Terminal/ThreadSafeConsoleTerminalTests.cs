@@ -167,6 +167,37 @@ public sealed class ThreadSafeConsoleTerminalTests
     }
 
     [Fact]
+    public async Task KeysQueuedBeforeAFullScreenUpdateAreNotAppliedToTheNewView()
+    {
+        var session = terminal.ShowFullScreen(
+            new FullScreenView("Menu", ["first", "second"], SelectableLines: [0, 1]));
+        terminal.ProcessFrame();
+
+        console.Press(ConsoleKey.Enter);
+        terminal.ProcessFrame();
+        Assert.True(session.Selection.IsCompleted);
+
+        // This key arrives while the old selection has completed but before the
+        // replacement view has been applied by the UI loop.
+        console.Press(ConsoleKey.DownArrow);
+        var update = terminal.UpdateFullScreenAsync(
+            session,
+            new FullScreenView("Menu", ["next first", "next second"], SelectableLines: [0, 1]));
+
+        terminal.ProcessFrame();
+        await update;
+
+        Assert.False(session.Selection.IsCompleted);
+
+        console.Press(ConsoleKey.Enter);
+        terminal.ProcessFrame();
+        Assert.Equal(0, await session.Selection);
+
+        session.Dispose();
+        terminal.ProcessFrame();
+    }
+
+    [Fact]
     public async Task AfterDisposal_WritesAreIgnoredAndSessionsCompleteAtOnce()
     {
         await terminal.DisposeAsync();

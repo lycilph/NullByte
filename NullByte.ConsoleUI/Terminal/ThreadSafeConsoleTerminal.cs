@@ -263,9 +263,23 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         var changed = false;
 
         while (requests.Reader.TryRead(out var request))
+        {
             changed |= request.Apply(state);
 
+            // Keys typed while the previous view was awaiting its update belong to that
+            // transition, not to the newly displayed view. Discard them at the update
+            // boundary so they cannot move or confirm a selection in the next view.
+            if (request is UpdateFullScreenRequest)
+                DiscardPendingKeyboardInput();
+        }
+
         return changed;
+    }
+
+    private void DiscardPendingKeyboardInput()
+    {
+        while (console.KeyAvailable)
+            console.ReadKey();
     }
 
     private bool ProcessKeyboardInput()
