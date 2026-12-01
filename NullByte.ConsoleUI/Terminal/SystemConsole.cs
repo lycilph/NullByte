@@ -93,7 +93,7 @@ internal sealed class SystemConsole : ITerminalConsole
 
             for (var column = 0; column < usableWidth; column++)
             {
-                var isForeground = column < text.Length && text[column] != ' ';
+                var isForeground = column < text.Length;
                 var intensity = !isForeground && column < background.Intensities.Length
                     ? background.Intensities[column]
                     : (char)0;
@@ -167,7 +167,7 @@ internal sealed class SystemConsole : ITerminalConsole
             var column = 0;
             while (column < usableWidth)
             {
-                var foreground = column < text.Length && text[column] != ' ';
+                var foreground = column < text.Length;
                 var intensity = column < background.Intensities.Length
                     ? background.Intensities[column]
                     : (char)0;
@@ -175,7 +175,7 @@ internal sealed class SystemConsole : ITerminalConsole
 
                 while (column < usableWidth)
                 {
-                    var nextForeground = column < text.Length && text[column] != ' ';
+                    var nextForeground = column < text.Length;
                     var nextIntensity = column < background.Intensities.Length
                         ? background.Intensities[column]
                         : (char)0;
