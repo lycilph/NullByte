@@ -8,12 +8,12 @@ internal sealed record MatrixRainRow(string Characters, string Intensities);
 /// <summary>
 /// Maintains a field of falling character streams. The caller controls the frame cadence.
 /// </summary>
-internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.72)
+internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.82)
 {
     private const string Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    private const int HeadIntensity = 220;
+    private const int HeadIntensity = 160;
     private const int TailIntensity = 40;
-    private const int StreamsPerColumn = 2;
+    private const int StreamsPerColumn = 3;
 
     private readonly Random random = random ?? Random.Shared;
     private readonly int frameStep = Math.Max(1, framesPerStep);

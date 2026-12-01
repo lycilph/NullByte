@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace NullByte.ConsoleUI.Terminal;
 
 /// <summary>
