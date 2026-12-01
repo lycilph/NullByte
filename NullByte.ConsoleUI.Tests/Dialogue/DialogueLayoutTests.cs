@@ -63,8 +63,7 @@ public sealed class DialogueLayoutTests
             height: 24,
             keyHandler: (_, _, _) => null,
             onClose: () => { },
-            layoutFactory: (width, height) => DialogueRenderer.Render(
-                view, 0, width, height, (_, _, _) => null, () => { }, (_, _) => throw new NotImplementedException()));
+            layoutFactory: (_, _) => new FullScreenView(string.Empty, []));
 
         Assert.Equal(ConsoleColor.Cyan, rendered.Color);
     }
