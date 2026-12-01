@@ -1,4 +1,5 @@
-﻿using NullByte.Core.Domain;
+using NullByte.Core.Domain;
+using NullByte.Core.Narrative;
 
 namespace NullByte.Core.World;
 
@@ -12,6 +13,7 @@ public static class InitialGameStateFactory
     public static GameState Create(NarrativeProgressionMode narrativeMode = NarrativeProgressionMode.Tutorial)
     {
         var network = LoadNetwork();
+        var narrativeContent = NarrativeContentFactory.CreateDefault();
 
         var homeServer = network.GetServer(HomeHostname);
 
@@ -22,44 +24,9 @@ public static class InitialGameStateFactory
         var state = new GameState(player, network);
         state.Narrative.Mode = narrativeMode;
 
-        // Initial narrative files are part of the shipped world, not player-created files.
-        state.FileSystem.WriteFile(
-            "n00dles",
-            "etc/system/profile.cfg",
-            """
-            [environment]
-            profile=isolated-runtime
-            runtime=NB-0001
-            project=NX-17
-            network=restricted
-
-            [provisioning]
-            status=archived
-            owner=unlisted
-            """);
-
-        state.FileSystem.WriteFile(
-            "datavault",
-            "var/archive/worker-pool.cfg",
-            """
-            [cluster]
-            name=ORPHEUS
-            pool=distributed-workers
-            runtime=isolated-agent
-            instances=4
-            status=decommissioned
-            project=NX-17
-            """);
-
-        state.FileSystem.WriteFile(
-            "neurocore",
-            "var/log/runtime/dispatch-archive.log",
-            """
-            2041-06-18T03:14:22Z dispatcher=ORPHEUS runtime=isolated-agent
-            2041-06-18T03:14:23Z job=NX-17/worker-04 status=accepted
-            2041-06-18T03:14:24Z compatibility=NB-0001 result=DEFERRED
-            2041-06-18T03:14:25Z archive_reason=operator_request
-            """);
+        // Seed authored narrative discovery files through the normal virtual filesystem.
+        foreach (var discovery in narrativeContent.Discoveries)
+            state.FileSystem.WriteFile(discovery.Hostname, discovery.Path, discovery.FileContent);
 
         return state;
     }
