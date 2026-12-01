@@ -36,8 +36,13 @@ public sealed partial class NetworkNodeViewModel(ServerDefinition server, Point 
     public ObservableCollection<NetworkConnectorViewModel> Outputs { get; } = [new("Out")];
 }
 
-public sealed class NetworkConnectionViewModel(NetworkConnectorViewModel source, NetworkConnectorViewModel target)
+public sealed partial class NetworkConnectionViewModel(
+    NetworkConnectorViewModel source,
+    NetworkConnectorViewModel target) : ObservableObject
 {
+    [ObservableProperty]
+    private bool isSelected;
+
     public NetworkConnectorViewModel Source { get; } = source;
     public NetworkConnectorViewModel Target { get; } = target;
 }
@@ -64,12 +69,16 @@ public sealed class NetworkEditorViewModel : ObservableObject
     public ObservableCollection<NetworkConnectionViewModel> Connections { get; } = [];
     public PendingNetworkConnectionViewModel PendingConnection { get; }
     public ICommand DisconnectConnectorCommand { get; }
+    public ICommand RemoveConnectionCommand { get; }
+    public ICommand DeleteSelectedConnectionsCommand { get; }
 
     public NetworkEditorViewModel(NetworkDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
+        RemoveConnectionCommand = new RelayCommand<NetworkConnectionViewModel>(RemoveConnection);
+        DeleteSelectedConnectionsCommand = new RelayCommand(DeleteSelectedConnections);
 
         var rootServer = definition.Servers.FirstOrDefault(server =>
             string.Equals(server.Hostname, "home", StringComparison.OrdinalIgnoreCase))
@@ -140,6 +149,18 @@ public sealed class NetworkEditorViewModel : ObservableObject
             return;
 
         Connections.Add(new NetworkConnectionViewModel(source, target));
+    }
+
+    private void RemoveConnection(NetworkConnectionViewModel? connection)
+    {
+        if (connection is not null)
+            Connections.Remove(connection);
+    }
+
+    private void DeleteSelectedConnections()
+    {
+        foreach (var connection in Connections.Where(connection => connection.IsSelected).ToList())
+            Connections.Remove(connection);
     }
 
     private void Disconnect(NetworkConnectorViewModel? connector)
