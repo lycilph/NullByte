@@ -1,16 +1,16 @@
 namespace NullByte.ConsoleUI.Terminal;
 
 /// <summary>
-/// Maintains a deterministic-in-tests field of falling character streams.
-/// The caller controls the frame cadence; streams advance every few rendered frames.
+/// Maintains a field of falling character streams. The caller controls the frame cadence.
 /// </summary>
-internal sealed class MatrixRain(Random? random = null, int framesPerStep = 6)
+internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.72)
 {
-    private const double StreamDensity = 0.32;
     private const string Characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    private const double TailFade = 0.75;
 
     private readonly Random random = random ?? Random.Shared;
     private readonly int frameStep = Math.Max(1, framesPerStep);
+    private readonly double density = Math.Clamp(streamDensity, 0, 1);
     private Column[] columns = [];
     private string[]? cachedFrame;
     private int width = -1;
@@ -43,8 +43,8 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 6)
 
         for (var x = 0; x < width; x++)
         {
-            var active = random.NextDouble() < StreamDensity;
-            var length = random.Next(4, 10);
+            var active = random.NextDouble() < density;
+            var length = random.Next(5, 12);
             columns[x] = new Column(active, random.Next(height), length);
         }
     }
@@ -59,7 +59,7 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 6)
 
             var nextHead = column.Head + 1;
             columns[x] = nextHead - column.Length >= height
-                ? column with { Head = -random.Next(1, Math.Max(2, height)), Length = random.Next(4, 10) }
+                ? column with { Head = -random.Next(1, Math.Max(2, height)), Length = random.Next(5, 12) }
                 : column with { Head = nextHead };
         }
 
@@ -81,7 +81,12 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 6)
             for (var trail = 0; trail < column.Length; trail++)
             {
                 var y = column.Head - trail;
-                if (y >= 0 && y < height)
+                if (y < 0 || y >= height)
+                    continue;
+
+                // Keep the leading glyph crisp and progressively thin the trail behind it.
+                var visibility = 1.0 - TailFade * trail / Math.Max(1, column.Length - 1);
+                if (trail == 0 || random.NextDouble() < visibility)
                     rows[y][x] = Characters[random.Next(Characters.Length)];
             }
         }

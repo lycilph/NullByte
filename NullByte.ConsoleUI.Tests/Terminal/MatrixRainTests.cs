@@ -15,14 +15,32 @@ public sealed class MatrixRainTests
     }
 
     [Fact]
-    public void RenderFrame_uses_a_moderate_number_of_stream_columns()
+    public void RenderFrame_uses_a_high_number_of_stream_columns()
     {
         var rain = new MatrixRain(new Random(42));
         var rows = rain.RenderFrame(80, 24);
         var occupiedColumns = Enumerable.Range(0, 80)
             .Count(column => rows.Any(row => row[column] != ' '));
 
-        Assert.InRange(occupiedColumns, 15, 40);
+        Assert.InRange(occupiedColumns, 45, 75);
+    }
+
+    [Fact]
+    public void RenderFrame_fades_trails_behind_the_leading_glyphs()
+    {
+        var rain = new MatrixRain(new Random(42));
+        var rows = rain.RenderFrame(200, 50);
+        var columnsWithFadedTrails = Enumerable.Range(0, 200).Count(column =>
+        {
+            var occupiedRows = Enumerable.Range(0, 50)
+                .Where(row => rows[row][column] != ' ')
+                .ToArray();
+
+            return occupiedRows.Length > 2
+                && occupiedRows[^1] - occupiedRows[0] + 1 > occupiedRows.Length;
+        });
+
+        Assert.True(columnsWithFadedTrails > 0);
     }
 
     [Fact]
@@ -36,15 +54,13 @@ public sealed class MatrixRainTests
     }
 
     [Fact]
-    public void RenderFrame_keeps_glyphs_stable_between_stream_steps()
+    public void RenderFrame_advances_streams_on_each_frame_by_default()
     {
         var rain = new MatrixRain(new Random(42));
         var first = rain.RenderFrame(80, 24);
+        var second = rain.RenderFrame(80, 24);
 
-        for (var frame = 0; frame < 4; frame++)
-            Assert.Equal(first, rain.RenderFrame(80, 24));
-
-        Assert.NotEqual(first, rain.RenderFrame(80, 24));
+        Assert.NotEqual(first, second);
     }
 
     [Fact]

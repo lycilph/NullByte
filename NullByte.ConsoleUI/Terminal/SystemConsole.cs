@@ -93,6 +93,13 @@ internal sealed class SystemConsole : ITerminalConsole
         }
         else
         {
+            // ConsoleColor.DarkGreen is the darkest green in the 16-colour console palette.
+            // Use a slightly dimmer true-colour green for the rain, while retaining the
+            // existing ConsoleColor for all foreground text.
+            var rainColor = backgroundColor == ConsoleColor.DarkGreen
+                ? "\u001b[38;2;0;96;0m"
+                : "\u001b[38;2;0;0;0m";
+
             var column = 0;
             while (column < usableWidth)
             {
@@ -107,8 +114,19 @@ internal sealed class SystemConsole : ITerminalConsole
                         ? text[index]
                         : index < background.Length ? background[index] : ' ';
 
-                Console.ForegroundColor = foreground ? color : backgroundColor;
+                if (foreground)
+                {
+                    Console.ForegroundColor = color;
+                }
+                else
+                {
+                    Console.Write(rainColor);
+                }
+
                 Console.Write(run);
+
+                if (!foreground)
+                    Console.ForegroundColor = color;
             }
         }
 
