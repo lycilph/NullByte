@@ -43,7 +43,7 @@ public sealed class DialogueCommandTests
     }
 
     [Fact]
-    public async Task Selecting_a_topic_shows_the_answer_and_marks_it_as_asked()
+    public async Task Selecting_a_topic_replaces_the_menu_with_the_answer()
     {
         var harness = CreateHarness();
         var views = new List<FullScreenView>();
@@ -52,8 +52,9 @@ public sealed class DialogueCommandTests
 
         await harness.RunAsync("system");
 
-        Assert.Contains(views.SelectMany(view => view.Lines),
-            line => line.Contains("I am the supervisory process for this runtime."));
+        var answerView = Assert.Single(views.Skip(1));
+        Assert.Contains(answerView.Lines, line => line.Contains("I am the supervisory process for this runtime."));
+        Assert.DoesNotContain(answerView.Lines, line => line.Contains("What are you?"));
         Assert.Contains("topic.what-are-you", harness.State.Narrative.CompletedDialogues);
         Assert.False(harness.Session.Dialogue.IsOpen);
     }

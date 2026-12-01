@@ -24,10 +24,7 @@ public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal ter
     private async Task HandleAsync(IReadOnlyList<string> arguments)
     {
         var view = dialogue.Open();
-        var transcript = new List<string>();
-
-        AppendLines(transcript, view.Lines);
-        var session = terminal.ShowFullScreen(BuildView(transcript, view));
+        var session = terminal.ShowFullScreen(BuildView(view));
 
         using (session)
         {
@@ -49,30 +46,16 @@ public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal ter
                     return;
                 }
 
-                AppendLines(transcript, view.Lines);
-
-                // Keep the same fullscreen session alive while replacing its content. This avoids
-                // briefly restoring the normal terminal between consecutive dialogue choices.
-                await terminal.UpdateFullScreenAsync(session, BuildView(transcript, view));
+                // Each response replaces the previous screen content. Keep the same fullscreen
+                // session alive so the terminal does not briefly restore the normal view.
+                await terminal.UpdateFullScreenAsync(session, BuildView(view));
             }
         }
     }
 
-    private static void AppendLines(List<string> transcript, IReadOnlyList<DialogueLine> lines)
+    private static FullScreenView BuildView(DialogueView view)
     {
-        foreach (var line in lines)
-        {
-            var prefix = line.Speaker == DialogueSpeaker.Player ? "> " : string.Empty;
-            transcript.AddRange(line.Text.Split('\n').Select(text => prefix + text));
-        }
-
-        if (lines.Count > 0)
-            transcript.Add(string.Empty);
-    }
-
-    private static FullScreenView BuildView(List<string> transcript, DialogueView view)
-    {
-        var (lines, selectableLines) = BuildLines(transcript, view);
+        var (lines, selectableLines) = BuildLines(view);
         return new FullScreenView(
             "SYSTEM CHANNEL",
             lines,
@@ -82,10 +65,15 @@ public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal ter
     }
 
     private static (IReadOnlyList<string> Lines, IReadOnlyList<int> SelectableLines) BuildLines(
-        IReadOnlyList<string> transcript,
         DialogueView view)
     {
-        var lines = transcript.ToList();
+        var lines = view.Lines
+            .SelectMany(line =>
+            {
+                var prefix = line.Speaker == DialogueSpeaker.Player ? "> " : string.Empty;
+                return line.Text.Split('\n').Select(text => prefix + text);
+            })
+            .ToList();
         var selectableLines = new List<int>();
 
         if (view.Kind == DialogueViewKind.Menu && view.Choices.Count == 0)
