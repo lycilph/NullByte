@@ -14,7 +14,7 @@ public sealed class DialogueCatalogTests
     [Fact]
     public void Default_IsValid_AndEveryMilestoneAndDiscoveryItRefersToExists()
     {
-        var narrative = NarrativeContentCatalog.Default;
+        var narrative = NarrativeContentFactory.CreateDefault();
         var milestones = narrative.Entries.Select(entry => entry.MilestoneId).ToHashSet();
         var discoveries = narrative.Discoveries.Select(discovery => discovery.Id).ToHashSet();
 

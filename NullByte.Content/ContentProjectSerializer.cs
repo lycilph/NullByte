@@ -1,0 +1,99 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace NullByte.Content;
+
+public static class ContentProjectSerializer
+{
+    public const int CurrentFormatVersion = 1;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
+
+    public static ContentProjectDefinition Load(string projectDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
+
+        var root = Path.GetFullPath(projectDirectory);
+        var projectPath = Path.Combine(root, "content.json");
+
+        if (!File.Exists(projectPath))
+            throw new FileNotFoundException("The content project file could not be found.", projectPath);
+
+        ContentProjectDefinition? project;
+        try
+        {
+            project = JsonSerializer.Deserialize<ContentProjectDefinition>(File.ReadAllText(projectPath), JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Content project JSON is invalid: {ex.Message}", ex);
+        }
+
+        if (project is null)
+            throw new InvalidDataException("Content project JSON did not contain a project definition.");
+        if (project.FormatVersion != CurrentFormatVersion)
+            throw new InvalidDataException($"Unsupported content format version {project.FormatVersion}. Expected {CurrentFormatVersion}.");
+        if (string.IsNullOrWhiteSpace(project.Narrative.Discoveries))
+            throw new InvalidDataException("The narrative discoveries path cannot be empty.");
+
+        var discoveryPath = ResolveRelativePath(root, project.Narrative.Discoveries);
+        if (!File.Exists(discoveryPath))
+            throw new FileNotFoundException("The narrative discoveries file could not be found.", discoveryPath);
+
+        try
+        {
+            var discoveries = JsonSerializer.Deserialize<NarrativeDiscoveriesDefinition>(File.ReadAllText(discoveryPath), JsonOptions);
+            if (discoveries is null)
+                throw new InvalidDataException("Narrative discoveries JSON did not contain a definition.");
+
+            project.Narrative.Discoveries = NormalizeRelativePath(root, discoveryPath);
+            project.NarrativeDefinition = discoveries;
+            return project;
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"Narrative discoveries JSON is invalid: {ex.Message}", ex);
+        }
+    }
+
+    public static void Save(string projectDirectory, ContentProjectDefinition project)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
+        ArgumentNullException.ThrowIfNull(project);
+
+        if (project.FormatVersion != CurrentFormatVersion)
+            throw new InvalidDataException($"Unsupported content format version {project.FormatVersion}. Expected {CurrentFormatVersion}.");
+
+        var root = Path.GetFullPath(projectDirectory);
+        Directory.CreateDirectory(root);
+        var discoveryPath = ResolveRelativePath(root, project.Narrative.Discoveries);
+        Directory.CreateDirectory(Path.GetDirectoryName(discoveryPath)!);
+
+        File.WriteAllText(Path.Combine(root, "content.json"), JsonSerializer.Serialize(project, JsonOptions));
+        File.WriteAllText(discoveryPath, JsonSerializer.Serialize(project.NarrativeDefinition, JsonOptions));
+    }
+
+    private static string ResolveRelativePath(string root, string relativePath)
+    {
+        if (Path.IsPathRooted(relativePath))
+            throw new InvalidDataException($"Content paths must be relative: '{relativePath}'.");
+
+        var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        var relativeToRoot = Path.GetRelativePath(root, fullPath);
+
+        if (relativeToRoot == ".." ||
+            relativeToRoot.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            throw new InvalidDataException($"Content path escapes the project directory: '{relativePath}'.");
+
+        return fullPath;
+    }
+
+    private static string NormalizeRelativePath(string root, string path)
+        => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+}

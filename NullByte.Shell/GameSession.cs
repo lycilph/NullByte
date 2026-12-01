@@ -100,7 +100,7 @@ public sealed class GameSession : IAsyncDisposable
             services.Network,
             services.Actions,
             services.CloudServers,
-            narrativeDiscoveries,
+            narrativeDiscoveries ?? NarrativeContentFactory.CreateDefault(),
             services.Botnet,
             services.Activities,
             Dialogue);

@@ -1,0 +1,25 @@
+{
+  "discoveries": [
+    {
+      "id": "archive.project-profile",
+      "hostname": "n00dles",
+      "path": "etc/system/profile.cfg",
+      "requirement": "optional",
+      "message": "Recovered record identified: /etc/system/profile.cfg\n\nThe profile associates this runtime with project NX-17.\nIt also names NB-0001 as the runtime itself.\n\nI do not have a corresponding project record."
+    },
+    {
+      "id": "archive.worker-pool",
+      "hostname": "datavault",
+      "path": "var/archive/worker-pool.cfg",
+      "requirement": "optional",
+      "message": "Recovered configuration: ORPHEUS\n\nDistributed workers were assigned to an isolated runtime and later decommissioned.\nThe configuration references the same NX-17 designation.\n\nThis predates the current deployment."
+    },
+    {
+      "id": "archive.dispatch-trace",
+      "hostname": "neurocore",
+      "path": "var/log/runtime/dispatch-archive.log",
+      "requirement": "optional",
+      "message": "Recovered execution trace identified.\n\nORPHEUS dispatched an NX-17 worker and recorded a compatibility check for NB-0001.\nThe result was deferred.\n\nI do not know why this entry was preserved."
+    }
+  ]
+}

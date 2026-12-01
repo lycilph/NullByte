@@ -1,0 +1,31 @@
+using System.Text.Json.Serialization;
+
+namespace NullByte.Content;
+
+public sealed class ContentProjectDefinition
+{
+    public int FormatVersion { get; set; }
+    public NarrativeContentDefinition Narrative { get; set; } = new();
+
+    [JsonIgnore]
+    public NarrativeDiscoveriesDefinition NarrativeDefinition { get; set; } = new();
+}
+
+public sealed class NarrativeContentDefinition
+{
+    public string Discoveries { get; set; } = string.Empty;
+}
+
+public sealed class NarrativeDiscoveryDefinition
+{
+    public string Id { get; set; } = string.Empty;
+    public string Hostname { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
+    public string Requirement { get; set; } = string.Empty;
+    public string? Message { get; set; }
+}
+
+public sealed class NarrativeDiscoveriesDefinition
+{
+    public List<NarrativeDiscoveryDefinition> Discoveries { get; set; } = [];
+}
