@@ -211,6 +211,8 @@ any thread ──> ThreadSafeConsoleTerminal ──(request channel)──> UI l
 - Manual `hack`, `grow`, `weaken` and `backdoor` commands run through the terminal's live-panel mechanism. Ctrl+C requests cooperative cancellation of the active action; it is distinct from stopping the terminal.
 - Cancellation is checked by the Core `ServerActions` operation after its scheduled delay and before applying gameplay effects. A canceled manual action therefore stops without applying its action effects or rewards.
 - The `edit` command opens the nano-style editor through `IGameTerminal.EditTextAsync`. The editor is a mode of the UI loop: while it is open it owns the keyboard (even global hotkeys do not apply) and the whole screen, and the command awaits the text it returns. The task is canceled if the terminal stops first.
+- Interactive full-screen views can expose selectable content rows. The controller owns selection, navigation, number-key shortcuts and confirmation; the renderer highlights the selected row using the terminal's inverted-row support. Static views such as the network map retain their pan/scroll behavior.
+- A command can await a full-screen session without blocking the game thread: the command's async continuation returns through `GameSynchronizationContext`, so game-state access after a selection remains on the game thread. Full-screen input takes priority over global hotkeys.
 - Do not add locks to the terminal state; add a request.
 
 ## Host lifecycle

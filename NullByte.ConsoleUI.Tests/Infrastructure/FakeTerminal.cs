@@ -10,16 +10,20 @@ namespace NullByte.ConsoleUI.Tests.Infrastructure;
 internal sealed class FakeTerminal : IGameTerminal
 {
     private readonly List<string> lines = [];
+    private readonly FullScreenController fullScreen = new();
 
     public CancellationToken StoppingToken => CancellationToken.None;
 
     /// <summary>The panel that is showing right now, or null.</summary>
     public LivePanel? Panel { get; private set; }
 
-    public FullScreenView? Screen { get; private set; }
-    private FullScreenSession? screenSession;
+    public FullScreenView? Screen => fullScreen.View;
+
     private readonly List<Hotkey> globalHotkeys = [];
     private readonly Queue<string> queuedCommands = new();
+    private readonly Queue<ConsoleKey> queuedFullScreenKeys = new();
+
+    public Action<FullScreenView>? FullScreenShown { get; set; }
 
     /// <summary>A snapshot of everything written so far, one entry per row.</summary>
     public IReadOnlyList<string> Lines
@@ -63,14 +67,16 @@ internal sealed class FakeTerminal : IGameTerminal
         return new Scope(this, panel);
     }
 
-    /// <summary>Presses a key the way the terminal would: only a matching hotkey of the showing panel reacts.</summary>
-    /// <returns>Whether a hotkey reacted.</returns>
+    /// <summary>Routes selectable fullscreen views first, then global hotkeys and informational fullscreen views.</summary>
     public bool Press(ConsoleKey key, ConsoleModifiers modifiers = 0)
     {
         var info = new ConsoleKeyInfo('\0', key,
             shift: modifiers.HasFlag(ConsoleModifiers.Shift),
             alt: modifiers.HasFlag(ConsoleModifiers.Alt),
             control: modifiers.HasFlag(ConsoleModifiers.Control));
+
+        if (fullScreen.View?.SelectableLines is { Count: > 0 })
+            return fullScreen.HandleKey(info, 79, 24);
 
         var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
         if (globalHotkey is not null)
@@ -79,20 +85,8 @@ internal sealed class FakeTerminal : IGameTerminal
             return true;
         }
 
-        if (screenSession is not null)
-        {
-            if (key == ConsoleKey.Escape)
-            {
-                var closing = screenSession;
-                screenSession = null;
-                Screen = null;
-                closing.Complete();
-                return true;
-            }
-
-            return key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.UpArrow or ConsoleKey.DownArrow
-                or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
-        }
+        if (fullScreen.IsActive)
+            return fullScreen.HandleKey(info, 79, 24);
 
         var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
         hotkey?.Pressed();
@@ -118,20 +112,39 @@ internal sealed class FakeTerminal : IGameTerminal
         return result;
     }
 
+    /// <summary>Queues keys to be delivered as soon as the next full-screen view is shown.</summary>
+    public void QueueFullScreenKeys(params ConsoleKey[] keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+
+        foreach (var key in keys)
+            queuedFullScreenKeys.Enqueue(key);
+    }
+
     public FullScreenSession ShowFullScreen(FullScreenView view)
     {
-        Screen = view;
         FullScreenSession? session = null;
-        session = new FullScreenSession(() =>
-        {
-            if (ReferenceEquals(screenSession, session))
-            {
-                screenSession = null;
-                Screen = null;
-            }
-        });
-        screenSession = session;
+        session = new FullScreenSession(() => fullScreen.Hide(session!));
+        fullScreen.Show(view, session);
+        FullScreenShown?.Invoke(view);
+
+        // Drive queued input synchronously so command tests do not depend on task scheduling.
+        DrainQueuedFullScreenKeys(session);
+
         return session;
+    }
+
+    public void UpdateFullScreen(FullScreenSession session, FullScreenView view)
+    {
+        fullScreen.Update(session, view);
+        FullScreenShown?.Invoke(view);
+        DrainQueuedFullScreenKeys(session);
+    }
+
+    private void DrainQueuedFullScreenKeys(FullScreenSession session)
+    {
+        while (fullScreen.IsActive && !session.Selection.IsCompleted && queuedFullScreenKeys.TryDequeue(out var key))
+            Press(key);
     }
 
     public void StartProgress(string msg, Func<double> progress) { }

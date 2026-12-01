@@ -75,11 +75,24 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
             height,
             fullScreen.HorizontalOffset,
             fullScreen.VerticalOffset);
+        var (_, top) = FullScreenRenderer.GetOffsets(
+            view,
+            usableWidth,
+            height,
+            fullScreen.HorizontalOffset,
+            fullScreen.VerticalOffset);
+
+        var highlightedLine = fullScreen.HighlightedLine;
+        var highlightedRow = highlightedLine is { } line
+            && line >= top
+            && line < top + Math.Max(0, height - 2)
+                ? line - top + 1
+                : -1;
 
         console.SetCursorVisible(false);
 
         for (var row = 0; row < rows.Count; row++)
-            console.WriteRow(row, rows[row], usableWidth, TerminalColors.Output);
+            console.WriteRow(row, rows[row], usableWidth, TerminalColors.Output, inverted: row == highlightedRow);
     }
 
     private void RenderTextEditor(TextEditor editor, int width, int height)

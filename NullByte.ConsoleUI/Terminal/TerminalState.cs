@@ -55,9 +55,9 @@ internal sealed class TerminalState
     }
 
     /// <summary>
-    /// Routes a key: an open text editor takes everything (not even global hotkeys apply), then global
-    /// hotkeys, then the full-screen view, then (while a command owns the console) the hotkeys of the
-    /// live panel, otherwise the input line.
+    /// Routes a key: an open text editor takes everything. Selectable full-screen views own the keyboard;
+    /// otherwise global hotkeys remain available over informational full-screen views. Then the live-panel
+    /// hotkeys apply while a command owns the console, otherwise the input line receives the key.
     /// Returns whether the screen has to be redrawn.
     /// </summary>
     public bool HandleKey(ConsoleKeyInfo key, int usableWidth, int height)
@@ -73,6 +73,10 @@ internal sealed class TerminalState
             ActiveTextEditor = null;
             return true;
         }
+
+        // Interactive selections must not be interrupted by global shortcuts.
+        if (FullScreen.View?.SelectableLines is { Count: > 0 })
+            return FullScreen.HandleKey(key, usableWidth, height);
 
         if (TryInvokeHotkey(globalHotkeys, key, out var failed))
             return failed;

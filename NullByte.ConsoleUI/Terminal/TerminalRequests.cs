@@ -132,6 +132,11 @@ internal sealed record ShowFullScreenRequest(FullScreenView View, FullScreenSess
     public override void Discard() => Session.Complete();
 }
 
+internal sealed record UpdateFullScreenRequest(FullScreenView View, FullScreenSession Session) : TerminalRequest
+{
+    public override bool Apply(TerminalState state) => state.FullScreen.Update(Session, View);
+}
+
 internal sealed record ShowTextEditorRequest(TextEditor Editor) : TerminalRequest
 {
     public override bool Apply(TerminalState state)

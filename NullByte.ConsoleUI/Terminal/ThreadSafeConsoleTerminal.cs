@@ -148,6 +148,13 @@ public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsy
         return session;
     }
 
+    public void UpdateFullScreen(FullScreenSession session, FullScreenView view)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(view);
+        Post(new UpdateFullScreenRequest(view, session));
+    }
+
     private void HideFullScreen(FullScreenSession session)
     {
         if (!Post(new HideFullScreenRequest(session)))

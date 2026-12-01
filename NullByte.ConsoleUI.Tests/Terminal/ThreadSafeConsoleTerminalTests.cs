@@ -9,22 +9,14 @@ public sealed class ThreadSafeConsoleTerminalTests
 {
     private readonly FakeTerminalConsole console = new() { Width = 40, Height = 6 };
     private readonly ThreadSafeConsoleTerminal terminal;
-
-    // Height 6: rows 0-4 show output, row 5 is the input line.
     private const int InputRow = 5;
 
-    public ThreadSafeConsoleTerminalTests()
-    {
-        terminal = new ThreadSafeConsoleTerminal(console, prompt: "> ");
-    }
+    public ThreadSafeConsoleTerminalTests() => terminal = new ThreadSafeConsoleTerminal(console, prompt: "> ");
 
     private static async Task<List<string>> ReadCommandsAsync(ThreadSafeConsoleTerminal terminal)
     {
         var commands = new List<string>();
-
-        await foreach (var command in terminal.ReadCommandsAsync())
-            commands.Add(command);
-
+        await foreach (var command in terminal.ReadCommandsAsync()) commands.Add(command);
         return commands;
     }
 
@@ -32,9 +24,7 @@ public sealed class ThreadSafeConsoleTerminalTests
     public void ProcessFrame_DrawsOutputAboveTheInputLine()
     {
         terminal.WriteLine("hello");
-
         terminal.ProcessFrame();
-
         Assert.Equal("hello", console.Row(4));
         Assert.Equal(">", console.Row(InputRow));
         Assert.Equal(string.Empty, console.Row(3));
@@ -45,9 +35,7 @@ public sealed class ThreadSafeConsoleTerminalTests
     {
         terminal.ProcessFrame();
         var drawn = console.RowsWritten;
-
         terminal.ProcessFrame();
-
         Assert.Equal(drawn, console.RowsWritten);
     }
 
@@ -55,9 +43,7 @@ public sealed class ThreadSafeConsoleTerminalTests
     public void AMultiLineMessage_BecomesOneLinePerRow()
     {
         terminal.WriteLine("first\nsecond");
-
         terminal.ProcessFrame();
-
         Assert.Equal("first", console.Row(3));
         Assert.Equal("second", console.Row(4));
     }
@@ -67,10 +53,8 @@ public sealed class ThreadSafeConsoleTerminalTests
     {
         console.Type("scan");
         console.Press(ConsoleKey.Enter);
-
         terminal.ProcessFrame();
         await terminal.DisposeAsync();
-
         Assert.Equal("> scan", console.Row(4));
         Assert.Equal(["scan"], await ReadCommandsAsync(terminal));
     }
@@ -80,9 +64,7 @@ public sealed class ThreadSafeConsoleTerminalTests
     {
         terminal.SetInputEnabled(false);
         console.Type("abc");
-
         terminal.ProcessFrame();
-
         Assert.Equal(">", console.Row(InputRow));
     }
 
@@ -90,9 +72,7 @@ public sealed class ThreadSafeConsoleTerminalTests
     public void ThePromptCanBeChanged()
     {
         terminal.SetPrompt("root $ ");
-
         terminal.ProcessFrame();
-
         Assert.Equal("root $", console.Row(InputRow));
     }
 
@@ -104,9 +84,7 @@ public sealed class ThreadSafeConsoleTerminalTests
         terminal.SetCompletionProvider(provider);
         console.Type("s");
         console.Press(ConsoleKey.Tab);
-
         terminal.ProcessFrame();
-
         Assert.Equal("> scan", console.Row(InputRow));
     }
 
@@ -114,17 +92,13 @@ public sealed class ThreadSafeConsoleTerminalTests
     public void ALivePanel_ShowsItsBarAndDetailsUntilItsScopeIsDisposed()
     {
         var panel = new LivePanel("Study", () => 0.5, () => "earned 3", [new Hotkey(ConsoleKey.S, () => { }, "[S] stop")]);
-
         var scope = terminal.ShowLivePanel(panel);
         terminal.ProcessFrame();
-
         Assert.StartsWith("Study... [", console.Row(3));
         Assert.StartsWith("earned 3", console.Row(4));
         Assert.EndsWith("[S] stop", console.Row(4));
-
         scope.Dispose();
         terminal.ProcessFrame();
-
         Assert.DoesNotContain("Study", console.Row(3));
     }
 
@@ -136,51 +110,60 @@ public sealed class ThreadSafeConsoleTerminalTests
         terminal.SetInputEnabled(false);
         terminal.ShowLivePanel(panel);
         console.Press(ConsoleKey.S);
-
         terminal.ProcessFrame();
-
         Assert.True(pressed);
     }
 
     [Fact]
-    public void AFullScreenView_ReplacesTheScreenUntilItIsClosed()
+    public async Task AFullScreenView_ReplacesTheScreenUntilItIsClosed()
     {
         var session = terminal.ShowFullScreen(new FullScreenView("Map", ["home"]));
-
         terminal.ProcessFrame();
         Assert.Equal("Map", console.Row(0));
         Assert.Equal("home", console.Row(1));
-
         console.Press(ConsoleKey.Escape);
         terminal.ProcessFrame();
-
         Assert.True(session.Closed.IsCompleted);
+        Assert.Null(await session.Selection);
         Assert.Equal(">", console.Row(InputRow));
+    }
+
+    [Fact]
+    public async Task ASelectableFullScreenView_InvertsTheSelectedOptionAndMovesTheHighlight()
+    {
+        var session = terminal.ShowFullScreen(new FullScreenView("Menu", ["History", "First", "Second"],
+            "Enter confirm", SelectableLines: [1, 2]));
+        terminal.ProcessFrame();
+        Assert.True(console.IsInverted(2));
+        Assert.False(console.IsInverted(3));
+        console.Press(ConsoleKey.DownArrow);
+        terminal.ProcessFrame();
+        Assert.False(console.IsInverted(2));
+        Assert.True(console.IsInverted(3));
+        console.Press(ConsoleKey.Enter);
+        terminal.ProcessFrame();
+        Assert.Equal(1, await session.Selection);
     }
 
     [Fact]
     public async Task AfterDisposal_WritesAreIgnoredAndSessionsCompleteAtOnce()
     {
         await terminal.DisposeAsync();
-
         terminal.WriteLine("late");
         var session = terminal.ShowFullScreen(new FullScreenView("Map", ["home"]));
         terminal.ProcessFrame();
-
         Assert.Equal(string.Empty, console.Row(4));
         Assert.True(session.Closed.IsCompleted);
+        Assert.Null(await session.Selection);
     }
 
     [Fact]
     public async Task RunAsync_PreparesAndRestoresTheConsoleAndCanOnlyStartOnce()
     {
         var run = terminal.RunAsync(TestContext.Current.CancellationToken);
-
         await Assert.ThrowsAsync<InvalidOperationException>(() => terminal.RunAsync(TestContext.Current.CancellationToken));
-
         terminal.RequestStop();
         await run;
-
         Assert.True(console.Initialized);
         Assert.True(console.Restored);
     }
@@ -188,23 +171,18 @@ public sealed class ThreadSafeConsoleTerminalTests
     [Fact]
     public async Task TheTextEditor_TakesTheScreenAndTheKeyboardAndReturnsTheKeptText()
     {
-        // Wide enough for the header to show the file name.
         console.Width = 80;
         var edited = terminal.EditTextAsync("a.cx", "hello");
-
         console.Press(ConsoleKey.End);
         console.Type("!");
         terminal.ProcessFrame();
-
         Assert.Contains("a.cx", console.Row(0));
         Assert.True(console.IsInverted(0));
         Assert.Equal("hello!", console.Row(1));
         Assert.Contains("Modified", console.Row(0));
-
         console.Keys(ConsoleKey.X, control: true);
         console.Press(ConsoleKey.Y);
         terminal.ProcessFrame();
-
         Assert.Equal("hello!", await edited);
         Assert.Equal(">", console.Row(InputRow));
     }
@@ -216,9 +194,7 @@ public sealed class ThreadSafeConsoleTerminalTests
         terminal.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => pressed = true, Modifiers: ConsoleModifiers.Control));
         _ = terminal.EditTextAsync("a.cx", string.Empty);
         console.Keys(ConsoleKey.M, control: true);
-
         terminal.ProcessFrame();
-
         Assert.False(pressed);
     }
 
@@ -227,10 +203,8 @@ public sealed class ThreadSafeConsoleTerminalTests
     {
         var run = terminal.RunAsync(TestContext.Current.CancellationToken);
         var edited = terminal.EditTextAsync("a.cx", "hello");
-
         terminal.RequestStop();
         await run;
-
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => edited);
     }
 
@@ -238,7 +212,6 @@ public sealed class ThreadSafeConsoleTerminalTests
     public async Task AfterDisposal_TheTextEditorIsCanceledAtOnce()
     {
         await terminal.DisposeAsync();
-
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => terminal.EditTextAsync("a.cx", "hello"));
     }
 

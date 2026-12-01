@@ -386,11 +386,9 @@ The `system` command opens a channel to SYSTEM. It is unlocked by `system.dialog
 
 | Command | Effect |
 |---|---|
-| `system` | Opens the channel: a numbered menu with pending scenes first, then topics, then finished scenes (marked `replay`). Shows the conversation again if one is under way. |
-| `system <number>` | Picks a menu option or a reply by the number it was shown with. |
-| `system close` (or `system 0`) | Closes the channel. |
+| `system` | Opens the full-screen channel. Pending scenes appear first, followed by topics and finished scenes (marked `replay`). |
 
-While the channel is open the prompt carries a `[SYSTEM]` tag, and other commands keep working.
+Use Up/Down to move the highlighted option (the selection wraps at either end), or press 1–9 / 0 to highlight options 1–10. Enter confirms the highlighted option. Escape closes the channel. The fullscreen view owns the terminal and keyboard until it closes; the normal terminal is then restored.
 
 ### Content model
 
