@@ -1,3 +1,5 @@
+using System.Windows;
+
 namespace NullByte.ContentEditor;
 
 public partial class MainWindow : Window
