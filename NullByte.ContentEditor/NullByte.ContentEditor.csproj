@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NullByte.Content\NullByte.Content.csproj" />
     <ProjectReference Include="..\NullByte.Core\NullByte.Core.csproj" />
   </ItemGroup>
