@@ -14,10 +14,6 @@ internal sealed class MatrixRainBootScreen : TextWriter
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(80);
     private readonly Stopwatch renderTimer = Stopwatch.StartNew();
     private readonly List<char[]> lines = [];
-    private readonly Stopwatch totalRenderTimer = new();
-    private TimeSpan rainRenderTime;
-    private TimeSpan consoleRenderTime;
-    private int renderCount;
     private bool hasRendered;
     private int width;
     private int height;
@@ -125,32 +121,9 @@ internal sealed class MatrixRainBootScreen : TextWriter
         {
             disposed = true;
             console.Restore();
-            WriteDiagnostics();
         }
 
         base.Dispose(disposing);
-    }
-
-    private void WriteDiagnostics()
-    {
-        var report =
-            $"[boot-profile] renders={renderCount}, total-render={totalRenderTimer.Elapsed.TotalMilliseconds:F0}ms, " +
-            $"rain={rainRenderTime.TotalMilliseconds:F0}ms, console={consoleRenderTime.TotalMilliseconds:F0}ms";
-
-        var path = Path.Combine(Path.GetTempPath(), "nullbyte-boot-profile.txt");
-
-        try
-        {
-            File.WriteAllText(path, report);
-        }
-        catch (IOException)
-        {
-            Console.Error.WriteLine($"Could not write boot profile to {path}: {report}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"Could not write boot profile to {path}: {report}");
-        }
     }
 
     private void EnsureSize()
@@ -205,25 +178,14 @@ internal sealed class MatrixRainBootScreen : TextWriter
     private void Render()
     {
         EnsureSize();
-        renderCount++;
-        totalRenderTimer.Start();
-
-        var rainTimer = Stopwatch.StartNew();
         var background = rain.RenderFrame(width, height);
-        rainTimer.Stop();
-        rainRenderTime += rainTimer.Elapsed;
 
         console.SetCursorVisible(false);
 
-        var consoleTimer = Stopwatch.StartNew();
         var textRows = Enumerable.Range(0, height)
             .Select(row => row < lines.Count ? new string(lines[row]).TrimEnd() : string.Empty)
             .ToArray();
         console.WriteFrame(textRows, width, TerminalColors.Output, background);
-        consoleTimer.Stop();
-        consoleRenderTime += consoleTimer.Elapsed;
-        totalRenderTimer.Stop();
-
         hasRendered = true;
         renderTimer.Restart();
     }
