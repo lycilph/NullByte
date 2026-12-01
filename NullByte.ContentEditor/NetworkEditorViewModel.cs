@@ -37,18 +37,10 @@ public sealed class NetworkConnectionViewModel(NetworkConnectorViewModel source,
 {
     public NetworkConnectorViewModel Source { get; } = source;
     public NetworkConnectorViewModel Target { get; } = target;
-
-    public void SetConnected(bool connected)
-    {
-        Source.IsConnected = connected;
-        Target.IsConnected = connected;
-    }
 }
 
 public sealed class PendingNetworkConnectionViewModel(NetworkEditorViewModel editor)
 {
-    private NetworkConnectorViewModel? source;
-
     public ICommand StartedCommand { get; } =
         new RelayCommand<NetworkConnectorViewModel>(connector => editor.StartConnection(connector));
 
@@ -56,7 +48,7 @@ public sealed class PendingNetworkConnectionViewModel(NetworkEditorViewModel edi
         new RelayCommand<NetworkConnectorViewModel>(connector => editor.CompleteConnection(connector));
 }
 
-public sealed partial class NetworkEditorViewModel : ObservableObject
+public sealed class NetworkEditorViewModel : ObservableObject
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -133,9 +125,9 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
                 ReferenceEquals(connection.Source, source) && ReferenceEquals(connection.Target, target)))
             return;
 
-        var connection = new NetworkConnectionViewModel(source, target);
-        connection.SetConnected(true);
-        Connections.Add(connection);
+        Connections.Add(new NetworkConnectionViewModel(source, target));
+        RefreshConnectionState(source);
+        RefreshConnectionState(target);
     }
 
     private void Disconnect(NetworkConnectorViewModel? connector)
@@ -149,12 +141,14 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
                      .ToList())
         {
             Connections.Remove(connection);
-            connection.SetConnected(Connections.Any(existing =>
-                ReferenceEquals(existing.Source, connection.Source) ||
-                ReferenceEquals(existing.Target, connection.Source)));
-            connection.SetConnected(Connections.Any(existing =>
-                ReferenceEquals(existing.Source, connection.Target) ||
-                ReferenceEquals(existing.Target, connection.Target)));
+            RefreshConnectionState(connection.Source);
+            RefreshConnectionState(connection.Target);
         }
+    }
+
+    private void RefreshConnectionState(NetworkConnectorViewModel connector)
+    {
+        connector.IsConnected = Connections.Any(connection =>
+            ReferenceEquals(connection.Source, connector) || ReferenceEquals(connection.Target, connector));
     }
 }
