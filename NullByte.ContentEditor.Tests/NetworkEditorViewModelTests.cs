@@ -34,8 +34,8 @@ public sealed class NetworkEditorViewModelTests
     public void PendingConnectionCommands_AddConnectionBetweenOutputAndInput()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
-        var home = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "home"));
-        var nullServer = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "null"));
+        var home = Assert.Single(viewModel.Nodes, node => node.Hostname == "home");
+        var nullServer = Assert.Single(viewModel.Nodes, node => node.Hostname == "null");
         var output = Assert.Single(home.Outputs);
         var input = Assert.Single(nullServer.Inputs);
 
@@ -79,7 +79,7 @@ public sealed class NetworkEditorViewModelTests
     public void DisconnectConnectorCommand_RemovesConnectionsAttachedToConnector()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
-        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
         var input = Assert.Single(n00dles.Inputs);
 
         viewModel.DisconnectConnectorCommand.Execute(input);
@@ -94,7 +94,7 @@ public sealed class NetworkEditorViewModelTests
     public void ServerProperties_AreEditableAndIncludedInSavedDefinition()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
-        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
 
         n00dles.MaximumRam = 16;
         n00dles.RequiredHackingLevel = 12;
@@ -112,7 +112,7 @@ public sealed class NetworkEditorViewModelTests
     public void Validate_UsesRuntimeValidationForServerCharacteristics()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
-        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
         n00dles.MaximumMoney = 1;
 
         Assert.Throws<ArgumentOutOfRangeException>(viewModel.Validate);
@@ -122,7 +122,7 @@ public sealed class NetworkEditorViewModelTests
     public void ToDefinition_PreservesConnectionsAfterServerRename()
     {
         var viewModel = NetworkEditorViewModel.LoadDefault();
-        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
         n00dles.Hostname = "noodles";
 
         var definition = viewModel.ToDefinition();
