@@ -146,6 +146,27 @@ public sealed class ThreadSafeConsoleTerminalTests
     }
 
     [Fact]
+    public async Task UpdatingAFullScreenView_CompletesOnlyAfterTheUiLoopAppliesIt()
+    {
+        var session = terminal.ShowFullScreen(new FullScreenView("Menu", ["first"], SelectableLines: [0]));
+        terminal.ProcessFrame();
+        console.Press(ConsoleKey.Enter);
+        terminal.ProcessFrame();
+        Assert.True(session.Selection.IsCompleted);
+
+        var update = terminal.UpdateFullScreenAsync(
+            session,
+            new FullScreenView("Menu", ["second"], SelectableLines: [0]));
+
+        Assert.False(update.IsCompleted);
+        terminal.ProcessFrame();
+        await update;
+
+        Assert.False(session.Selection.IsCompleted);
+        Assert.Equal("second", console.Row(1));
+    }
+
+    [Fact]
     public async Task AfterDisposal_WritesAreIgnoredAndSessionsCompleteAtOnce()
     {
         await terminal.DisposeAsync();

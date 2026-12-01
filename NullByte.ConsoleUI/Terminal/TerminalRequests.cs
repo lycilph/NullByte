@@ -134,7 +134,18 @@ internal sealed record ShowFullScreenRequest(FullScreenView View, FullScreenSess
 
 internal sealed record UpdateFullScreenRequest(FullScreenView View, FullScreenSession Session) : TerminalRequest
 {
-    public override bool Apply(TerminalState state) => state.FullScreen.Update(Session, View);
+    private readonly TaskCompletionSource applied = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task Applied => applied.Task;
+
+    public override bool Apply(TerminalState state)
+    {
+        var updated = state.FullScreen.Update(Session, View);
+        applied.TrySetResult();
+        return updated;
+    }
+
+    public override void Discard() => applied.TrySetResult();
 }
 
 internal sealed record ShowTextEditorRequest(TextEditor Editor) : TerminalRequest

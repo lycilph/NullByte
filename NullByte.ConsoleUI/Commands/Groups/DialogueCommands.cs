@@ -53,7 +53,7 @@ public sealed class DialogueCommands(DialogueService dialogue, IGameTerminal ter
 
                 // Keep the same fullscreen session alive while replacing its content. This avoids
                 // briefly restoring the normal terminal between consecutive dialogue choices.
-                terminal.UpdateFullScreen(session, BuildView(transcript, view));
+                await terminal.UpdateFullScreenAsync(session, BuildView(transcript, view));
             }
         }
     }

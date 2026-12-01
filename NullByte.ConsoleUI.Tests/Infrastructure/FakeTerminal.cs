@@ -134,11 +134,12 @@ internal sealed class FakeTerminal : IGameTerminal
         return session;
     }
 
-    public void UpdateFullScreen(FullScreenSession session, FullScreenView view)
+    public Task UpdateFullScreenAsync(FullScreenSession session, FullScreenView view)
     {
         fullScreen.Update(session, view);
         FullScreenShown?.Invoke(view);
         DrainQueuedFullScreenKeys(session);
+        return Task.CompletedTask;
     }
 
     private void DrainQueuedFullScreenKeys(FullScreenSession session)
