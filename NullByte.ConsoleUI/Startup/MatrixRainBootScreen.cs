@@ -179,8 +179,6 @@ internal sealed class MatrixRainBootScreen : TextWriter
     {
         EnsureSize();
         var background = rain.RenderFrame(width, height);
-        hasRendered = true;
-        renderTimer.Restart();
         console.SetCursorVisible(false);
 
         for (var row = 0; row < height; row++)
@@ -193,5 +191,8 @@ internal sealed class MatrixRainBootScreen : TextWriter
                 TerminalColors.Output,
                 background: background[row]);
         }
+
+        hasRendered = true;
+        renderTimer.Restart();
     }
 }
