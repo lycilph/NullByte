@@ -10,11 +10,18 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Nodify" Version="7.3.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\NullByte.Content\NullByte.Content.csproj" />
     <ProjectReference Include="..\NullByte.Core\NullByte.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\NullByte.Core\Data\initial-network.json" Link="Data\initial-network.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>
