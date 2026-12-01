@@ -4,58 +4,24 @@ using NullByte.ConsoleUI.Terminal.TabCompletion;
 
 namespace NullByte.ConsoleUI.Tests.Infrastructure;
 
-/// <summary>
-/// The terminal for tests: it records what is written and lets a test press the hotkeys of the live panel.
-/// </summary>
+/// <summary>The terminal for tests: it records output and lets tests drive full-screen input.</summary>
 internal sealed class FakeTerminal : IGameTerminal
 {
     private readonly List<string> lines = [];
-
     public CancellationToken StoppingToken => CancellationToken.None;
-
-    /// <summary>The panel that is showing right now, or null.</summary>
     public LivePanel? Panel { get; private set; }
-
     public FullScreenView? Screen { get; private set; }
     private FullScreenSession? screenSession;
     private readonly List<Hotkey> globalHotkeys = [];
     private readonly Queue<string> queuedCommands = new();
 
-    /// <summary>A snapshot of everything written so far, one entry per row.</summary>
-    public IReadOnlyList<string> Lines
-    {
-        get
-        {
-            lock (lines)
-                return lines.ToArray();
-        }
-    }
+    public IReadOnlyList<string> Lines { get { lock (lines) return lines.ToArray(); } }
+    public string Text { get { lock (lines) return string.Join('\n', lines); } }
 
-    /// <summary>Everything written so far, one line per row.</summary>
-    public string Text
-    {
-        get
-        {
-            lock (lines)
-                return string.Join('\n', lines);
-        }
-    }
-
-    public void WriteLine(string message)
-    {
-        lock (lines)
-            lines.Add(message);
-    }
-
+    public void WriteLine(string message) { lock (lines) lines.Add(message); }
     public void WriteNarrativeLine(string message) => WriteLine(message);
-
     public void WriteLine() => WriteLine(string.Empty);
-
-    public void Clear()
-    {
-        lock (lines)
-            lines.Clear();
-    }
+    public void Clear() { lock (lines) lines.Clear(); }
 
     public IDisposable ShowLivePanel(LivePanel panel)
     {
@@ -63,15 +29,17 @@ internal sealed class FakeTerminal : IGameTerminal
         return new Scope(this, panel);
     }
 
-    /// <summary>Presses a key the way the terminal would: only a matching hotkey of the showing panel reacts.</summary>
-    /// <returns>Whether a hotkey reacted.</returns>
     public bool Press(ConsoleKey key, ConsoleModifiers modifiers = 0)
-    {
-        var info = new ConsoleKeyInfo('\0', key,
-            shift: modifiers.HasFlag(ConsoleModifiers.Shift),
-            alt: modifiers.HasFlag(ConsoleModifiers.Alt),
-            control: modifiers.HasFlag(ConsoleModifiers.Control));
+        => Press(new ConsoleKeyInfo('\0', key,
+            modifiers.HasFlag(ConsoleModifiers.Shift),
+            modifiers.HasFlag(ConsoleModifiers.Alt),
+            modifiers.HasFlag(ConsoleModifiers.Control)));
 
+    public bool Press(char character, ConsoleKey key)
+        => Press(new ConsoleKeyInfo(character, key, false, false, false));
+
+    private bool Press(ConsoleKeyInfo info)
+    {
         var globalHotkey = globalHotkeys.FirstOrDefault(h => h.Matches(info));
         if (globalHotkey is not null)
         {
@@ -79,19 +47,34 @@ internal sealed class FakeTerminal : IGameTerminal
             return true;
         }
 
-        if (screenSession is not null)
+        if (screenSession is not null && Screen is { } screen)
         {
-            if (key == ConsoleKey.Escape)
+            if (screen.KeyHandler is { } handler)
             {
-                var closing = screenSession;
-                screenSession = null;
-                Screen = null;
-                closing.Complete();
+                var updated = handler(info, 80, 24);
+                if (updated is null)
+                {
+                    Screen = null;
+                    screenSession.Complete();
+                    screenSession = null;
+                    screen.OnClose?.Invoke();
+                }
+                else
+                    Screen = updated;
                 return true;
             }
 
-            return key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.UpArrow or ConsoleKey.DownArrow
-                or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
+            if (info.Key == ConsoleKey.Escape)
+            {
+                Screen = null;
+                screenSession.Complete();
+                screenSession = null;
+                screen.OnClose?.Invoke();
+                return true;
+            }
+
+            return info.Key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.UpArrow
+                or ConsoleKey.DownArrow or ConsoleKey.PageUp or ConsoleKey.PageDown or ConsoleKey.Home;
         }
 
         var hotkey = Panel?.Hotkeys.FirstOrDefault(h => h.Matches(info));
@@ -120,6 +103,12 @@ internal sealed class FakeTerminal : IGameTerminal
 
     public FullScreenSession ShowFullScreen(FullScreenView view)
     {
+        if (screenSession is not null)
+        {
+            Screen?.OnClose?.Invoke();
+            screenSession.Complete();
+        }
+
         Screen = view;
         FullScreenSession? session = null;
         session = new FullScreenSession(() =>
@@ -128,6 +117,7 @@ internal sealed class FakeTerminal : IGameTerminal
             {
                 screenSession = null;
                 Screen = null;
+                view.OnClose?.Invoke();
             }
         });
         screenSession = session;
@@ -138,11 +128,7 @@ internal sealed class FakeTerminal : IGameTerminal
     public void StopProgress() { }
     public void SetPrompt(string prompt) { }
     public void SetInputEnabled(bool enabled) { }
-
-    /// <summary>The text <see cref="EditTextAsync"/> hands back, or null to hand back the text it was given.</summary>
     public string? EditorResult { get; set; }
-
-    /// <summary>The file name and text of the last editor that was opened, or null.</summary>
     public (string Filename, string Content)? LastEdit { get; private set; }
 
     public Task<string> EditTextAsync(string filename, string content)

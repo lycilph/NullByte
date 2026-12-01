@@ -21,7 +21,7 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
             return;
         }
 
-        if (state.FullScreen.View is { } view)
+        if (state.FullScreen.GetView(Math.Max(1, width - 1), height) is { } view)
         {
             RenderFullScreen(state.FullScreen, view, width, height);
             return;
@@ -78,8 +78,16 @@ internal sealed class TerminalRenderer(ITerminalConsole console)
 
         console.SetCursorVisible(false);
 
+        var top = FullScreenRenderer.GetOffsets(
+            view, usableWidth, height, fullScreen.HorizontalOffset, fullScreen.VerticalOffset).Vertical;
+
         for (var row = 0; row < rows.Count; row++)
-            console.WriteRow(row, rows[row], usableWidth, TerminalColors.Output);
+        {
+            var contentIndex = top + row - 1;
+            var inverted = row > 0 && row < rows.Count - 1 &&
+                           view.InvertedRows?.Contains(contentIndex) == true;
+            console.WriteRow(row, rows[row], usableWidth, TerminalColors.Output, inverted);
+        }
     }
 
     private void RenderTextEditor(TextEditor editor, int width, int height)

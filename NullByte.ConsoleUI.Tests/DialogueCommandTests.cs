@@ -14,144 +14,99 @@ public sealed class DialogueCommandTests
     public void The_system_command_is_hidden_in_a_tutorial_until_the_first_script()
     {
         var harness = CreateHarness(NarrativeProgressionMode.Tutorial);
-
         Assert.False(harness.Registry.TryGet("system", out _));
-
         harness.Session.Narrative.ScriptStarted();
-
         Assert.True(harness.Registry.TryGet("system", out var command));
         Assert.False(command!.Debug);
     }
 
     [Fact]
-    public async Task Opening_the_channel_shows_the_topics_and_how_to_pick_one()
+    public async Task Opening_system_shows_the_fullscreen_dialogue_menu()
     {
         var harness = CreateHarness();
 
-        var output = await harness.RunAndCaptureAsync("system");
+        await harness.RunAsync("system");
 
-        Assert.Contains("SYSTEM CHANNEL", output);
-        Assert.Contains("  1. What are you?  (new)", output);
-        Assert.Contains("  2. What am I?  (new)", output);
-        Assert.Contains("Pick an option with: system <number>. Leave with: system close", output);
+        Assert.NotNull(harness.Terminal.Screen);
+        Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("SYSTEM CHANNEL"));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("What are you?"));
         Assert.True(harness.Session.Dialogue.IsOpen);
+        Assert.Empty(harness.Terminal.Lines);
     }
 
     [Fact]
-    public async Task Picking_a_topic_prints_the_answer_and_marks_it_as_asked()
+    public async Task Number_key_immediately_selects_an_option_and_updates_the_screen()
     {
         var harness = CreateHarness();
         await harness.RunAsync("system");
 
-        var output = await harness.RunAndCaptureAsync("system 1");
+        Assert.True(harness.Terminal.Press('1', ConsoleKey.D1));
 
-        Assert.Contains(output, line => line.Contains("I am the supervisory process for this runtime."));
-        Assert.Contains("  1. What are you?", output);
-        Assert.DoesNotContain("  1. What are you?  (new)", output);
+        Assert.Contains(harness.Terminal.Screen!.Lines, line =>
+            line.Contains("I am the supervisory process for this runtime."));
+        Assert.Contains(harness.Terminal.Screen.Lines, line => line.Contains("What are you?"));
         Assert.Contains("topic.what-are-you", harness.State.Narrative.CompletedDialogues);
     }
 
     [Fact]
-    public async Task A_scene_is_answered_with_numbers_and_the_replies_are_echoed()
+    public async Task Arrow_keys_move_the_inverse_highlight_and_enter_activates_it()
     {
         var harness = CreateHarness();
-        harness.State.Narrative.CompleteMilestone(FirstScript);
         await harness.RunAsync("system");
+        var first = harness.Terminal.Screen!;
+        Assert.Single(first.InvertedRows!);
 
-        var question = await harness.RunAndCaptureAsync("system 1");
-        Assert.Contains(question, line => line.Contains("Did NB-0001 author this process?"));
-        Assert.Contains("  3. Why does that matter?", question);
-        Assert.Contains("Reply with: system <number>. Leave with: system close (the query stays pending)", question);
+        harness.Terminal.Press(ConsoleKey.DownArrow);
+        var second = harness.Terminal.Screen!;
 
-        var answer = await harness.RunAndCaptureAsync("system 3");
-        Assert.Contains("> Why does that matter?", answer);
-        Assert.Contains(answer, line => line.Contains("Correction. It may not matter."));
+        Assert.NotEqual(first.InvertedRows, second.InvertedRows);
+        harness.Terminal.Press(ConsoleKey.Enter);
 
-        await harness.RunAsync("system 2");
-
-        Assert.Contains("scene.baseline", harness.State.Narrative.CompletedDialogues);
-        Assert.True(harness.State.Narrative.HasChosen("scene.baseline.root", "why"));
+        Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("No task is currently assigned")
+            || line.Contains("You are"));
     }
 
     [Fact]
-    public async Task Closing_the_channel_part_way_leaves_the_scene_pending()
+    public async Task Selection_wraps_from_first_to_last_and_back()
+    {
+        var harness = CreateHarness();
+        await harness.RunAsync("system");
+
+        harness.Terminal.Press(ConsoleKey.UpArrow);
+        var last = harness.Terminal.Screen!.InvertedRows!.Single();
+        harness.Terminal.Press(ConsoleKey.DownArrow);
+
+        Assert.NotEqual(last, harness.Terminal.Screen!.InvertedRows!.Single());
+    }
+
+    [Fact]
+    public async Task Escape_closes_the_channel_and_an_unfinished_scene_restarts_from_the_top()
     {
         var harness = CreateHarness();
         harness.State.Narrative.CompleteMilestone(FirstScript);
         await harness.RunAsync("system");
-        await harness.RunAsync("system 1");
+        harness.Terminal.Press('1', ConsoleKey.D1);
+        Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("Did NB-0001 author"));
 
-        var output = await harness.RunAndCaptureAsync("system close");
+        harness.Terminal.Press(ConsoleKey.Escape);
 
-        Assert.Contains("SYSTEM channel closed.", output);
+        Assert.Null(harness.Terminal.Screen);
         Assert.False(harness.Session.Dialogue.IsOpen);
         Assert.Empty(harness.State.Narrative.CompletedDialogues);
         Assert.Single(harness.Session.Dialogue.GetPendingScenes());
-    }
 
-    [Fact]
-    public async Task Zero_closes_the_channel_too()
-    {
-        var harness = CreateHarness();
         await harness.RunAsync("system");
-
-        await harness.RunAsync("system 0");
-
-        Assert.False(harness.Session.Dialogue.IsOpen);
+        Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("Process baseline"));
+        harness.Terminal.Press('1', ConsoleKey.D1);
+        Assert.Contains(harness.Terminal.Screen!.Lines, line => line.Contains("Did NB-0001 author"));
     }
 
     [Fact]
-    public async Task Picking_before_opening_the_channel_says_so()
+    public async Task System_takes_no_arguments_any_more()
     {
         var harness = CreateHarness();
-
-        var output = await harness.RunAndCaptureAsync("system 1");
-
-        Assert.Contains("The channel is not open. Use 'system' to open it.", output);
-        Assert.Empty(harness.State.Narrative.CompletedDialogues);
-    }
-
-    [Fact]
-    public async Task Closing_a_channel_that_is_not_open_says_so()
-    {
-        var harness = CreateHarness();
-
         var output = await harness.RunAndCaptureAsync("system close");
-
-        Assert.Contains("The channel is not open.", output);
-    }
-
-    [Fact]
-    public async Task A_number_that_is_not_an_option_is_rejected()
-    {
-        var harness = CreateHarness();
-        await harness.RunAsync("system");
-
-        var output = await harness.RunAndCaptureAsync("system 99");
-
-        Assert.Contains("There is no option 99. Use 'system' to see the options again.", output);
-    }
-
-    [Theory]
-    [InlineData("system banana")]
-    [InlineData("system -1")]
-    public async Task Anything_else_prints_the_usage(string commandLine)
-    {
-        var harness = CreateHarness();
-        await harness.RunAsync("system");
-
-        var output = await harness.RunAndCaptureAsync(commandLine);
-
-        Assert.Contains("Usage: system [<number>|close]", output);
-    }
-
-    [Fact]
-    public async Task Too_many_arguments_print_the_usage()
-    {
-        var harness = CreateHarness();
-
-        var output = await harness.RunAndCaptureAsync("system 1 2");
-
-        Assert.Contains("Usage: system [<number>|close]", output);
+        Assert.Contains(output, line => line.Contains("Usage: system"));
+        Assert.False(harness.Session.Dialogue.IsOpen);
     }
 }
