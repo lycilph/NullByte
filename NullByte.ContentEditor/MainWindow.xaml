@@ -94,7 +94,6 @@
 
                     <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
-                                             SelectedItems="{Binding Network.SelectedServers}"
                                              CanSelectMultipleItems="False"
                                              Connections="{Binding Network.Connections}"
                                              PendingConnection="{Binding Network.PendingConnection}"
@@ -133,8 +132,10 @@
                             </nodify:NodifyEditor.ItemTemplate>
 
                             <nodify:NodifyEditor.ItemContainerStyle>
-                                <Style TargetType="{x:Type nodify:ItemContainer}">
+                                <Style TargetType="{x:Type nodify:ItemContainer}"
+                                       BasedOn="{StaticResource {x:Type nodify:ItemContainer}}">
                                     <Setter Property="Location" Value="{Binding CurrentLocation}" />
+                                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                 </Style>
                             </nodify:NodifyEditor.ItemContainerStyle>
 
