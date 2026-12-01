@@ -33,4 +33,17 @@ internal interface ITerminalConsole
         ConsoleColor color,
         bool inverted = false,
         MatrixRainRow? background = null);
+
+    /// <summary>
+    /// Writes a complete frame. Implementations can override this to batch terminal output.
+    /// </summary>
+    void WriteFrame(
+        IReadOnlyList<string> textRows,
+        int usableWidth,
+        ConsoleColor color,
+        IReadOnlyList<MatrixRainRow> backgrounds)
+    {
+        for (var row = 0; row < textRows.Count; row++)
+            WriteRow(row, textRows[row], usableWidth, color, background: backgrounds[row]);
+    }
 }
