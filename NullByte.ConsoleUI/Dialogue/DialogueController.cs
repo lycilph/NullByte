@@ -61,6 +61,7 @@ public sealed class DialogueController(DialogueService dialogue, IGameTerminal t
             return Build(width, height);
         }
 
+        // Initial dimensions are placeholders; the terminal renderer rebuilds the view using the actual size.
         return terminal.ShowFullScreen(Build(80, 24));
     }
 }
