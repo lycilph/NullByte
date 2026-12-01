@@ -17,7 +17,7 @@ namespace NullByte.ConsoleUI.Terminal;
 public sealed class ThreadSafeConsoleTerminal : IGameTerminal, IGameOutput, IAsyncDisposable
 {
     private const int RefreshDelayMilliseconds = 16;
-    private const int MatrixRainRefreshFrames = 5;
+    private const int MatrixRainRefreshFrames = 4;
 
     /*
      * Multiple background threads may write to this channel.
