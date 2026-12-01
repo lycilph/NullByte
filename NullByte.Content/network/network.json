@@ -1,0 +1,210 @@
+﻿{
+  "servers": [
+    {
+      "hostname": "home",
+      "maximumMoney": 1000,
+      "startingMoney": 1000,
+      "minimumSecurity": 1,
+      "baseDifficulty": 1,
+      "startingSecurity": 1,
+      "requiredHackingLevel": 1,
+      "growthParameter": 1,
+      "maximumRam": 8,
+      "hasRootAccess": true
+    },
+    {
+      "hostname": "n00dles",
+      "maximumMoney": 50000,
+      "startingMoney": 25000,
+      "minimumSecurity": 1,
+      "baseDifficulty": 3,
+      "startingSecurity": 3,
+      "requiredHackingLevel": 1,
+      "growthParameter": 30,
+      "maximumRam": 4,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "foodnstuff",
+      "maximumMoney": 100000,
+      "startingMoney": 60000,
+      "minimumSecurity": 2,
+      "baseDifficulty": 5,
+      "startingSecurity": 5,
+      "requiredHackingLevel": 5,
+      "growthParameter": 25,
+      "maximumRam": 8,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "sigma-cosmetics",
+      "maximumMoney": 150000,
+      "startingMoney": 75000,
+      "minimumSecurity": 3,
+      "baseDifficulty": 7,
+      "startingSecurity": 7,
+      "requiredHackingLevel": 10,
+      "growthParameter": 20,
+      "maximumRam": 8,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "joesguns",
+      "maximumMoney": 250000,
+      "startingMoney": 150000,
+      "minimumSecurity": 4,
+      "baseDifficulty": 9,
+      "startingSecurity": 9,
+      "requiredHackingLevel": 15,
+      "growthParameter": 30,
+      "maximumRam": 16,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "harbor",
+      "maximumMoney": 400000,
+      "startingMoney": 200000,
+      "minimumSecurity": 5,
+      "baseDifficulty": 11,
+      "startingSecurity": 11,
+      "requiredHackingLevel": 20,
+      "growthParameter": 22,
+      "maximumRam": 16,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "catalyst",
+      "maximumMoney": 600000,
+      "startingMoney": 300000,
+      "minimumSecurity": 6,
+      "baseDifficulty": 13,
+      "startingSecurity": 13,
+      "requiredHackingLevel": 30,
+      "growthParameter": 25,
+      "maximumRam": 16,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "datavault",
+      "maximumMoney": 900000,
+      "startingMoney": 500000,
+      "minimumSecurity": 8,
+      "baseDifficulty": 16,
+      "startingSecurity": 16,
+      "requiredHackingLevel": 40,
+      "growthParameter": 18,
+      "maximumRam": 32,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "phantom",
+      "maximumMoney": 1250000,
+      "startingMoney": 650000,
+      "minimumSecurity": 10,
+      "baseDifficulty": 20,
+      "startingSecurity": 20,
+      "requiredHackingLevel": 50,
+      "growthParameter": 20,
+      "maximumRam": 32,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "neurocore",
+      "maximumMoney": 1750000,
+      "startingMoney": 900000,
+      "minimumSecurity": 12,
+      "baseDifficulty": 24,
+      "startingSecurity": 24,
+      "requiredHackingLevel": 65,
+      "growthParameter": 17,
+      "maximumRam": 64,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "blackice",
+      "maximumMoney": 2500000,
+      "startingMoney": 1250000,
+      "minimumSecurity": 15,
+      "baseDifficulty": 30,
+      "startingSecurity": 30,
+      "requiredHackingLevel": 80,
+      "growthParameter": 15,
+      "maximumRam": 64,
+      "hasRootAccess": false
+    },
+    {
+      "hostname": "null",
+      "maximumMoney": 4000000,
+      "startingMoney": 2000000,
+      "minimumSecurity": 20,
+      "baseDifficulty": 40,
+      "startingSecurity": 40,
+      "requiredHackingLevel": 100,
+      "growthParameter": 12,
+      "maximumRam": 128,
+      "hasRootAccess": false
+    }
+  ],
+  "connections": [
+    {
+      "from": "home",
+      "to": "n00dles"
+    },
+    {
+      "from": "home",
+      "to": "foodnstuff"
+    },
+    {
+      "from": "n00dles",
+      "to": "sigma-cosmetics"
+    },
+    {
+      "from": "foodnstuff",
+      "to": "joesguns"
+    },
+    {
+      "from": "sigma-cosmetics",
+      "to": "joesguns"
+    },
+    {
+      "from": "sigma-cosmetics",
+      "to": "harbor"
+    },
+    {
+      "from": "joesguns",
+      "to": "catalyst"
+    },
+    {
+      "from": "harbor",
+      "to": "catalyst"
+    },
+    {
+      "from": "harbor",
+      "to": "datavault"
+    },
+    {
+      "from": "catalyst",
+      "to": "phantom"
+    },
+    {
+      "from": "datavault",
+      "to": "phantom"
+    },
+    {
+      "from": "datavault",
+      "to": "neurocore"
+    },
+    {
+      "from": "phantom",
+      "to": "blackice"
+    },
+    {
+      "from": "neurocore",
+      "to": "blackice"
+    },
+    {
+      "from": "blackice",
+      "to": "null"
+    }
+  ]
+}
