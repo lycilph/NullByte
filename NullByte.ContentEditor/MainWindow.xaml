@@ -51,7 +51,12 @@
                         <TextBox Grid.Column="1" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
 
                         <TextBlock Grid.Row="1" Text="Hostname" VerticalAlignment="Center" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                        <ComboBox Grid.Row="1" Grid.Column="1"
+                                  ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Network.Nodes}"
+                                  DisplayMemberPath="Hostname"
+                                  SelectedValuePath="Hostname"
+                                  SelectedValue="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}"
+                                  Margin="0,0,0,8" />
 
                         <TextBlock Grid.Row="2" Text="Path" VerticalAlignment="Center" />
                         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
