@@ -89,4 +89,36 @@ public sealed class NetworkEditorViewModelTests
             ReferenceEquals(connection.Source, input) || ReferenceEquals(connection.Target, input));
         Assert.True(input.IsConnected);
     }
+
+    [Fact]
+    public void ServerProperties_AreEditableAndIncludedInSavedDefinition()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+
+        n00dles.MaximumRam = 16;
+        n00dles.RequiredHackingLevel = 12;
+        n00dles.HasRootAccess = true;
+
+        var definition = viewModel.ToDefinition();
+        var savedServer = Assert.Single(definition.Servers.Where(server => server.Hostname == "n00dles"));
+
+        Assert.Equal(16, savedServer.MaximumRam);
+        Assert.Equal(12, savedServer.RequiredHackingLevel);
+        Assert.True(savedServer.HasRootAccess);
+    }
+
+    [Fact]
+    public void ToDefinition_PreservesConnectionsAfterServerRename()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var n00dles = Assert.Single(viewModel.Nodes.Where(node => node.Hostname == "n00dles"));
+        n00dles.Hostname = "noodles";
+
+        var definition = viewModel.ToDefinition();
+
+        Assert.Contains(definition.Servers, server => server.Hostname == "noodles");
+        Assert.Contains(definition.Connections, connection =>
+            connection.From == "home" && connection.To == "noodles");
+    }
 }
