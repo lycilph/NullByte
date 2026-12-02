@@ -86,13 +86,14 @@ public sealed class NetworkEditorViewModelTests
         var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
         n00dles.IsSelected = true;
 
+        var originalConnectionCount = viewModel.Connections.Count;
         var attachedConnectionCount = viewModel.Connections.Count(connection =>
             n00dles.Inputs.Contains(connection.Target) || n00dles.Outputs.Contains(connection.Source));
         viewModel.RemoveServerCommand.Execute(null);
 
         Assert.DoesNotContain(n00dles, viewModel.Nodes);
         Assert.Null(viewModel.SelectedServer);
-        Assert.Equal(15 - attachedConnectionCount, viewModel.Connections.Count);
+        Assert.Equal(originalConnectionCount - attachedConnectionCount, viewModel.Connections.Count);
         Assert.Equal(2, attachedConnectionCount);
         Assert.DoesNotContain(viewModel.Connections, connection =>
             ReferenceEquals(connection.Source, n00dles.Outputs[0]) ||
