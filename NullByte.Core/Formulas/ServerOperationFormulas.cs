@@ -1,5 +1,6 @@
 ﻿using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Progression;
 
 namespace NullByte.Core.Formulas;
 
@@ -13,9 +14,12 @@ public sealed class ServerOperationFormulas
 {
     private readonly BalanceConfig balance;
     private readonly SkillFormulas skills;
+    private readonly IModifierSource modifiers;
 
-    public ServerOperationFormulas(BalanceConfig balance, SkillFormulas skills)
+    public ServerOperationFormulas(BalanceConfig balance, SkillFormulas skills, IModifierSource? modifiers = null)
     {
+        this.modifiers = modifiers ?? PlayerModifiers.None;
+
         this.balance = balance
             ?? throw new ArgumentNullException(nameof(balance));
 
@@ -50,6 +54,7 @@ public sealed class ServerOperationFormulas
             skillChance
             * difficultyMultiplier
             * balance.HackingChanceMultiplier
+            * modifiers.Get(ModifierKind.HackingChance)
             * balance.HackingIntelligenceBonus;
 
         return Math.Clamp(chance, 0.0, 1.0);
@@ -77,6 +82,7 @@ public sealed class ServerOperationFormulas
             difficultyMultiplier
             * skillMultiplier
             * balance.HackingMoneyMultiplier
+            * modifiers.Get(ModifierKind.HackingMoney)
             / balance.HackBalanceFactor;
 
         return Math.Clamp(percent, 0.0, 1.0);
@@ -114,7 +120,7 @@ public sealed class ServerOperationFormulas
 
         var seconds =
             balance.HackTimeMultiplier * skillFactor
-            / (balance.HackingSpeedMultiplier * balance.HackingIntelligenceBonus);
+            / (balance.HackingSpeedMultiplier * modifiers.Get(ModifierKind.HackingSpeed) * balance.HackingIntelligenceBonus);
 
         return TimeSpan.FromSeconds(seconds);
     }
@@ -176,6 +182,7 @@ public sealed class ServerOperationFormulas
             adjustedGrowthLog
             * growthPercentage
             * balance.ServerGrowthMultiplier
+            * modifiers.Get(ModifierKind.HackingGrow)
             * coreBonus
             * threads;
 
@@ -263,6 +270,7 @@ public sealed class ServerOperationFormulas
 
         return experiencePerThread
                * balance.HackingExperienceMultiplier
+               * modifiers.Get(ModifierKind.HackingExperience)
                * threads;
     }
 

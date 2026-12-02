@@ -1,6 +1,9 @@
 ﻿using NullByte.Core.Domain;
 using NullByte.Core.Formulas;
+using NullByte.Core.Configuration;
+using NullByte.Core.Domain.Progression;
 using NullByte.Core.Scripting.Activities;
+using NullByte.Core.Scripting.Progression;
 using NullByte.Core.Services;
 using NullByte.Core.Time;
 
@@ -38,7 +41,9 @@ public sealed class NullByteApi : INullByteApi
         IGameOutput output,
         ServerId processHostServerId,
         int processThreads = 1,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        FactionService? factionService = null,
+        AugmentationService? augmentationService = null)
     {
         ArgumentNullException.ThrowIfNull(gameState);
         ArgumentNullException.ThrowIfNull(scheduler);
@@ -69,12 +74,22 @@ public sealed class NullByteApi : INullByteApi
         Cloud = new NullByteCloudApi(cloudServerService, gameState.Narrative);
         Activities = new NullByteActivitiesApi(gameState, activityService, skillFormulas, cancellationToken);
         Player = new NullBytePlayerApi(gameState.Player, skillFormulas, gameState.Narrative);
+
+        // Callers that have no factions (most tests) get empty ones, so the sub-APIs always exist and just report nothing.
+        var progressionFormulas = new Formulas.ProgressionFormulas(new BalanceConfig());
+        factionService ??= new FactionService(gameState, FactionCatalog.Empty, activityService, skillFormulas, progressionFormulas);
+        augmentationService ??= new AugmentationService(gameState, AugmentationCatalog.Empty, progressionFormulas);
+
+        Factions = new NullByteFactionsApi(factionService, gameState.Narrative);
+        Augmentations = new NullByteAugmentationsApi(augmentationService, gameState.Narrative);
     }
 
     public INullByteFilesApi Files { get; }
     public INullByteBotnetApi Botnet { get; }
     public INullByteCloudApi Cloud { get; }
     public INullByteActivitiesApi Activities { get; }
+    public INullByteFactionsApi Factions { get; }
+    public INullByteAugmentationsApi Augmentations { get; }
     public INullBytePlayerApi Player { get; }
 
     public void Print(object? value) { Require("scripts.execute"); output.WriteLine(value?.ToString() ?? string.Empty); }

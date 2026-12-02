@@ -85,11 +85,15 @@ public sealed class ActivitySystem : ISimulationSystem
         foreach (var (skill, amount) in experience)
             player.Skills.AddExperience(skill, amount);
 
-        // Reputation is earned with the company the player works for.
+        // Reputation is earned with the company or the faction the player works for.
         var reputation = rates.ReputationPerSecond * seconds;
 
         if (reputation > 0 && activity is JobActivity working)
             gameState.Employment.AddReputation(working.Company.Name, reputation);
+
+        // Work for a faction earns reputation with that faction.
+        if (reputation > 0 && activity is FactionWorkActivity factionWork)
+            gameState.Factions.AddReputation(factionWork.Faction.Name, reputation);
 
         activity.RecordProgress(delta, money, experience, reputation);
 

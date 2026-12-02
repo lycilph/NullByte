@@ -1,5 +1,6 @@
 ﻿using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
+using NullByte.Core.Domain.Progression;
 
 namespace NullByte.Core.Formulas;
 
@@ -12,12 +13,17 @@ namespace NullByte.Core.Formulas;
 public sealed class BotnetFormulas
 {
     private readonly BalanceConfig balance;
+    private readonly IModifierSource modifiers;
 
-    public BotnetFormulas(BalanceConfig balance)
+    public BotnetFormulas(BalanceConfig balance, IModifierSource? modifiers = null)
     {
         this.balance = balance
             ?? throw new ArgumentNullException(nameof(balance));
+
+        this.modifiers = modifiers ?? PlayerModifiers.None;
     }
+
+    private double PurchaseCostFactor => balance.BotnetPurchaseCostMultiplier * modifiers.Get(ModifierKind.BotnetCost);
 
     /// <summary>
     /// Calculates the money per second produced by a node.
@@ -45,7 +51,7 @@ public sealed class BotnetFormulas
         var ramFactor = Math.Pow(balance.BotnetRamProductionBase, ram - 1);
         var coreFactor = (cores + 5) / 6.0;
 
-        return levelFactor * ramFactor * coreFactor * balance.BotnetProductionMultiplier;
+        return levelFactor * ramFactor * coreFactor * balance.BotnetProductionMultiplier * modifiers.Get(ModifierKind.BotnetProduction);
     }
 
     /// <summary>
@@ -74,7 +80,7 @@ public sealed class BotnetFormulas
 
         return balance.BotnetNodeBaseCost
             * Math.Pow(balance.BotnetNodeCostGrowth, existingNodeCount)
-            * balance.BotnetPurchaseCostMultiplier;
+            * PurchaseCostFactor;
     }
 
     /// <summary>
@@ -87,7 +93,7 @@ public sealed class BotnetFormulas
 
         return balance.BotnetLevelBaseCost
             * Math.Pow(balance.BotnetLevelCostGrowth, currentLevel - 1)
-            * balance.BotnetPurchaseCostMultiplier;
+            * PurchaseCostFactor;
     }
 
     /// <summary>
@@ -102,7 +108,7 @@ public sealed class BotnetFormulas
 
         return currentRam
             * balance.BotnetRamBaseCost * Math.Pow(balance.BotnetRamCostGrowth, upgradesSoFar)
-            * balance.BotnetPurchaseCostMultiplier;
+            * PurchaseCostFactor;
     }
 
     /// <summary>
@@ -115,7 +121,7 @@ public sealed class BotnetFormulas
 
         return balance.BotnetCoreBaseCost
             * Math.Pow(balance.BotnetCoreCostGrowth, currentCores - 1)
-            * balance.BotnetPurchaseCostMultiplier;
+            * PurchaseCostFactor;
     }
 
     /// <summary>

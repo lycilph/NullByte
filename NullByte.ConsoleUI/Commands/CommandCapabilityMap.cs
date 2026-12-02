@@ -64,6 +64,16 @@ internal static class CommandCapabilityMap
 
             ["system"] = "system.dialog",
 
+            ["factions"] = "factions.inspect",
+            ["faction info"] = "factions.inspect",
+            ["faction join"] = "factions.manage",
+            ["faction work"] = "factions.manage",
+            ["faction donate"] = "factions.manage",
+
+            ["augmentations"] = "augmentations.inspect",
+            ["augmentations buy"] = "augmentations.purchase",
+            ["install"] = "prestige.install",
+
             ["study"] = "activities.learn",
             ["train"] = "activities.learn",
             ["work"] = "activities.work",
