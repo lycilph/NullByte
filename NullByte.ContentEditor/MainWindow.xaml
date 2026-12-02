@@ -245,6 +245,7 @@
 <Button Content="Add program" Command="{Binding Progression.AddProgramCommand}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Add system" Command="{Binding Progression.AddSystemCommand}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Remove selected node" Command="{Binding Progression.RemoveNodeCommand}" IsEnabled="{Binding Progression.CanRemoveSelectedNode}" Margin="6,0,0,0" Padding="9,4"/>
+<Button Content="Arrange" Command="{Binding Progression.ArrangeCommand}" Margin="6,0,0,0" Padding="9,4"/>
 
 </StackPanel><TextBlock Text="Gameplay milestones → narrative events and capabilities → systems · Programs can unlock systems · Select a node to inspect or edit" Margin="12,5,0,0" TextWrapping="Wrap"/></DockPanel>
 <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="330"/></Grid.ColumnDefinitions>
