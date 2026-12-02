@@ -4,12 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- existing properties -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <!-- not every public member is documented -->
   </PropertyGroup>
-  
+
   <ItemGroup>
     <None Remove="Data\activities.json" />
     <None Remove="Data\initial-network.json" />
@@ -21,7 +19,13 @@
     <Content Include="Data\activities.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Data\initial-network.json">
+    <Content Include="..\NullByte.Content\content.json" Link="Content\content.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\NullByte.Content\narrative\discoveries.json" Link="Content\narrative\discoveries.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\NullByte.Content\network\network.json" Link="Content\network\network.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Data\factions.json">
@@ -31,9 +35,13 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
-  
+
   <ItemGroup>
-	  <InternalsVisibleTo Include="NullByte.Core.Tests" />
-	  <InternalsVisibleTo Include="NullByte.ConsoleUI.Tests" />
+    <ProjectReference Include="..\NullByte.Content\NullByte.Content.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NullByte.Core.Tests" />
+    <InternalsVisibleTo Include="NullByte.ConsoleUI.Tests" />
   </ItemGroup>
 </Project>

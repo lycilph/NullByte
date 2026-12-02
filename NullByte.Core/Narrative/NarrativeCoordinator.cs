@@ -47,7 +47,7 @@ public sealed class NarrativeCoordinator : IDisposable
         this.network = network;
         this.actions = actions;
         this.cloudServers = cloudServers;
-        this.content = content ?? NarrativeContentCatalog.Default;
+        this.content = content ?? NarrativeContentFactory.CreateDefault();
         this.botnet = botnet;
         this.activities = activities;
         this.dialogue = dialogue;

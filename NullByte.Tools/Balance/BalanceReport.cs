@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using NullByte.Core.Configuration;
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
@@ -122,12 +121,7 @@ public static class BalanceReport
         output.AppendLine("Expected income from sequential hack -> grow -> weaken cycles:");
         output.AppendLine($"{"Server",-16} {"Level",5} {"Hack T",6} {"Hack %",8} {"Chance",8} {"Grow T",7} {"Weak T",7} {"Expected/s",12} {"XP/s",9}");
 
-        var networkPath = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
-        var json = File.ReadAllText(networkPath);
-        var definition = JsonSerializer.Deserialize<NetworkDefinition>(
-            json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? throw new InvalidDataException("Initial network data could not be loaded.");
+        var definition = NetworkContentFactory.LoadDefaultDefinition();
 
         var normalizedDefinition = definition with
         {
@@ -169,12 +163,7 @@ public static class BalanceReport
         output.AppendLine("SCRIPT EXECUTION CAPACITY");
         output.AppendLine("-------------------------");
 
-        var networkPath = Path.Combine(AppContext.BaseDirectory, "Data", "initial-network.json");
-        var json = File.ReadAllText(networkPath);
-        var definition = JsonSerializer.Deserialize<NetworkDefinition>(
-            json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? throw new InvalidDataException("Initial network data could not be loaded.");
+        var definition = NetworkContentFactory.LoadDefaultDefinition();
         var network = new NetworkLoader().Load(definition);
 
         // These representative scripts are compiled by the production compiler so the report

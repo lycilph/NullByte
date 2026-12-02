@@ -10,6 +10,8 @@ This file is a compact map of the repository. It answers **where to look first**
 ```text
 /
 ├── NullByte.slnx            solution (groups projects into virtual src/ and test/ folders)
+├── NullByte.Content/        versioned authored game content
+├── NullByte.ContentEditor/  WPF content authoring application
 ├── NullByte.Core/           game domain and rules
 ├── NullByte.Scripting/      Roslyn pipeline and script runtime
 ├── NullByte.Shell/          session and persistence lifecycle
@@ -28,6 +30,8 @@ The important architectural split is:
 
 | Area | Responsibility |
 |---|---|
+| `NullByte.Content` | Versioned narrative and network content definitions and JSON project serializer |
+| `NullByte.ContentEditor` | WPF MVVM authoring tool for narrative discoveries and the server network |
 | `NullByte.Core` | Game domain, gameplay rules, simulation, VFS, persistence models, scripting API |
 | `NullByte.Scripting` | Roslyn compilation, includes, RAM analysis, script runtime and language services |
 | `NullByte.Shell` | Game session and persistence lifecycle |
@@ -57,6 +61,7 @@ Look in `NullByte.Core/Services` for operations over the domain:
 
 - `ServerActions.cs` — Core implementations of `hack`, `grow`, `weaken` and `backdoor` actions.
 - `NetworkService.cs` — network operations.
+- `Graph/NetworkGraphLayout.cs` — UI-independent BFS layering, barycentre crossing reduction and track assignment shared by network visualizations.
 - `ActivityService.cs` — activity lifecycle and attempts.
 - `CrimeAttempt.cs` — crime resolution.
 - `BotnetService.cs` — botnet operations.
@@ -110,7 +115,7 @@ Look in `NullByte.Core/Scripting` for the public API exposed to player scripts:
 - `Persistence/SaveGameSerializer.cs` — serialization.
 - `Persistence/SaveMigration.cs` — migration abstraction.
 - `Persistence/Migrations/` — version-to-version migrations (`VnToVm`); the highest number is the current save version.
-- `Data/initial-network.json` — initial network data.
+- `NullByte.Content/network/network.json` — authored initial network definition; `NetworkContentFactory` maps it to the runtime world model.
 - `Data/activities.json` — activity definitions.
 - `Data/factions.json`, `Data/augmentations.json` — faction and augmentation definitions (`World/ProgressionCatalogLoader.cs` validates them).
 - `InitialGameStateFactory.cs` — initial world construction.
@@ -166,13 +171,19 @@ Look in `NullByte.Scripting/Runtime`:
 - command groups for action, activity, botnet, dark-web/program acquisition, debug, file, network, persistence, player, script and system operations.
 - `Terminal/` — the console terminal. `ThreadSafeConsoleTerminal` is the thread-safe front and the UI loop; its pieces are `TerminalState` (what the loop owns), `TerminalRequests` (changes posted from other threads), `LineEditor`, `OutputHistory`, `FullScreenController`, `TextEditor` and `TextBuffer` (the nano-style editor behind the `edit` command, run as a mode of the terminal), `TerminalRenderer` and `ITerminalConsole`/`SystemConsole` (the only code that touches `System.Console`). Completion, input history, hotkeys and live panels live beside them. Command hotkeys are declared with command definitions and dispatched through the normal command loop.
 - `Terminal/MatrixRain.cs` — shared Matrix rain animation used by the boot sequence and full-screen terminal views.
-- `NetworkMap/NetworkMapLayout.cs` builds a layered layout of discovered servers; `NetworkMapRenderer.cs` routes and draws orthogonal connections; `NetworkMapController.cs` opens the full-screen map and initially focuses the current server. The `network` command opens or refreshes it, and Ctrl+M invokes that same command.
+- `NetworkMap/NetworkMapLayout.cs` adapts the shared Core graph layout to console character-cell geometry; `NetworkMapRenderer.cs` routes and draws orthogonal connections; `NetworkMapController.cs` opens the full-screen map and initially focuses the current server. The `network` command opens or refreshes it, and Ctrl+M invokes that same command.
 - `Dialogue/DialogueController.cs` owns the interactive SYSTEM channel; `DialogueLayout.cs` wraps and centres the conversation as one block; `DialogueRenderer.cs` builds the full-screen view with the selected option highlighted. The `system` command opens it; arrows move the selection, Enter or 1–9 activate it, and Escape closes it.
 - configuration under `Configuration/`.
 - `Startup/MatrixRainBootScreen.cs` renders boot-sequence text over the Matrix rain background.
 - the startup sequence under `Startup/`; it renders boot progress while required compiler and (when enabled) editor language-service warm-ups run, and completes before the interactive terminal takes ownership of the console.
 
 Load/reset/shutdown go through `HostRequestMailbox` (see `ARCHITECTURE.md`, Host lifecycle).
+
+## Content authoring
+
+- `NullByte.Content/` — versioned content project and authored narrative/network JSON definitions.
+- `NullByte.ContentEditor/` — WPF MVVM content editor; Nodify handles server graph interaction and the shared Core graph layout supplies initial placement.
+- `NullByte.ContentEditor.Tests/` and `NullByte.Content.Tests/` — editor and content serialization tests.
 
 ## External editor
 

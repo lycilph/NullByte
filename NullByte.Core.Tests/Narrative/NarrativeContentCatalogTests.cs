@@ -7,12 +7,12 @@ public sealed class NarrativeContentCatalogTests
     [Fact]
     public void Default_ContainsFirstRecoveredDiscovery()
     {
-        Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("N00DLES", "/etc/system/profile.cfg", out var discovery));
+        Assert.True(NarrativeContentFactory.CreateDefault().TryGetDiscovery("N00DLES", "/etc/system/profile.cfg", out var discovery));
         Assert.Equal("archive.project-profile", discovery!.Id);
         Assert.Equal(NarrativeDiscoveryRequirement.Optional, discovery.Requirement);
-        Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("datavault", "var/archive/worker-pool.cfg", out var workerPool));
+        Assert.True(NarrativeContentFactory.CreateDefault().TryGetDiscovery("datavault", "var/archive/worker-pool.cfg", out var workerPool));
         Assert.Equal("archive.worker-pool", workerPool!.Id);
-        Assert.True(NarrativeContentCatalog.Default.TryGetDiscovery("neurocore", "var/log/runtime/dispatch-archive.log", out var dispatchTrace));
+        Assert.True(NarrativeContentFactory.CreateDefault().TryGetDiscovery("neurocore", "var/log/runtime/dispatch-archive.log", out var dispatchTrace));
         Assert.Equal("archive.dispatch-trace", dispatchTrace!.Id);
         Assert.NotEqual(workerPool.Hostname, dispatchTrace.Hostname);
     }

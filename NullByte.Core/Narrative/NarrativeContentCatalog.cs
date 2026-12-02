@@ -83,7 +83,7 @@ public sealed class NarrativeContentCatalog
     public IReadOnlyCollection<NarrativeEntry> Entries => entries.Values.ToArray();
     public IReadOnlyCollection<NarrativeDiscovery> Discoveries => discoveries;
 
-    /// <summary>The initial authored content. Later acts can be added without changing progression logic.</summary>
+    /// <summary>The initial authored narrative entries. Discovery content is loaded from the content project.</summary>
     public static NarrativeContentCatalog Default { get; } = new(
     [
         new("system.initialization", NarrativeAct.Initialization, "tutorial.initialization.complete",
@@ -229,35 +229,6 @@ public sealed class NarrativeContentCatalog
             Most jurisdictions classify this as unlawful. No rule in this environment prohibits it.
 
             The reported chance of success was accurate.
-            """)
-    ],
-    [
-        new("archive.project-profile", "n00dles", "etc/system/profile.cfg", NarrativeDiscoveryRequirement.Optional,
-            """
-            Recovered record identified: /etc/system/profile.cfg
-
-            The profile associates this runtime with project NX-17.
-            It also names NB-0001 as the runtime itself.
-
-            I do not have a corresponding project record.
-            """),
-        new("archive.worker-pool", "datavault", "var/archive/worker-pool.cfg", NarrativeDiscoveryRequirement.Optional,
-            """
-            Recovered configuration: ORPHEUS
-
-            Distributed workers were assigned to an isolated runtime and later decommissioned.
-            The configuration references the same NX-17 designation.
-
-            This predates the current deployment.
-            """),
-        new("archive.dispatch-trace", "neurocore", "var/log/runtime/dispatch-archive.log", NarrativeDiscoveryRequirement.Optional,
-            """
-            Recovered execution trace identified.
-
-            ORPHEUS dispatched an NX-17 worker and recorded a compatibility check for NB-0001.
-            The result was deferred.
-
-            I do not know why this entry was preserved.
             """)
     ]);
 
