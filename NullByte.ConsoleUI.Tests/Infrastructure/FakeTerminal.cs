@@ -7,6 +7,7 @@ namespace NullByte.ConsoleUI.Tests.Infrastructure;
 /// <summary>The terminal for tests: it records output and lets tests drive full-screen input.</summary>
 internal sealed class FakeTerminal : IGameTerminal
 {
+    private const ConsoleModifiers SignificantHotkeyModifiers = ConsoleModifiers.Control | ConsoleModifiers.Alt;
     private readonly List<string> lines = [];
     public CancellationToken StoppingToken => CancellationToken.None;
     public LivePanel? Panel { get; private set; }
@@ -16,7 +17,7 @@ internal sealed class FakeTerminal : IGameTerminal
     private readonly Queue<string> queuedCommands = new();
 
     public IReadOnlyList<string> Lines { get { lock (lines) return lines.ToArray(); } }
-    public string Text { get { lock (lines) return string.Join('\n', lines); } }
+    public string Text { get { lock (lines) return string.Join('\\n', lines); } }
 
     public void WriteLine(string message) { lock (lines) lines.Add(message); }
     public void WriteNarrativeLine(string message) => WriteLine(message);
@@ -30,7 +31,7 @@ internal sealed class FakeTerminal : IGameTerminal
     }
 
     public bool Press(ConsoleKey key, ConsoleModifiers modifiers = 0)
-        => Press(new ConsoleKeyInfo('\0', key,
+        => Press(new ConsoleKeyInfo('\\0', key,
             modifiers.HasFlag(ConsoleModifiers.Shift),
             modifiers.HasFlag(ConsoleModifiers.Alt),
             modifiers.HasFlag(ConsoleModifiers.Control)));
@@ -85,6 +86,10 @@ internal sealed class FakeTerminal : IGameTerminal
     public void RegisterGlobalHotkey(Hotkey hotkey)
     {
         ArgumentNullException.ThrowIfNull(hotkey);
+        globalHotkeys.RemoveAll(existing =>
+            existing.Key == hotkey.Key &&
+            (existing.Modifiers & SignificantHotkeyModifiers) ==
+            (hotkey.Modifiers & SignificantHotkeyModifiers));
         globalHotkeys.Add(hotkey);
     }
 
