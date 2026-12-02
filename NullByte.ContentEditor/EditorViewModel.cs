@@ -125,6 +125,7 @@ public partial class EditorViewModel : ObservableObject
 
             ContentProjectSerializer.Save(ProjectPath, project);
             IsDirty = false;
+            SaveCommand.NotifyCanExecuteChanged();
             Status = $"Saved {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";
         }
         catch (Exception exception)
