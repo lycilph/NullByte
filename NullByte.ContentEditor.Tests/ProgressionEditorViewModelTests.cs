@@ -10,9 +10,9 @@ public sealed class ProgressionEditorViewModelTests
     [Fact]
     public void LoadDefinition_UsesFixedSemanticColumns()
     {
-        var narrative = NarrativeContentCatalog.Default.Entries.First();
+        var narrative = new NarrativeEntry("test.event", NarrativeAct.Initialization, "test.milestone", "Test event");
         var viewModel = new ProgressionEditorViewModel();
-        viewModel.LoadDefinition(CreateDefinition(narrative.Id));
+        viewModel.LoadDefinition(CreateDefinition(narrative.Id), [narrative]);
 
         Assert.Equal(new Point(140, 100), Assert.Single(viewModel.Nodes, node => node.Id == "milestone").CurrentLocation);
         Assert.Equal(1040, Assert.Single(viewModel.Nodes, node => node.Id == "capability").CurrentLocation.X);
@@ -25,7 +25,7 @@ public sealed class ProgressionEditorViewModelTests
     [Fact]
     public void SelectingNode_HighlightsDirectlyConnectedNodes()
     {
-        var narrative = NarrativeContentCatalog.Default.Entries.First();
+        var narrative = new NarrativeEntry("test.event", NarrativeAct.Initialization, "test.milestone", "Test event");
         var viewModel = new ProgressionEditorViewModel();
         viewModel.LoadDefinition(CreateDefinition(narrative.Id));
 
@@ -56,7 +56,7 @@ public sealed class ProgressionEditorViewModelTests
     public void ArrangeCommand_RecalculatesPositionsAfterManualMovement()
     {
         var viewModel = new ProgressionEditorViewModel();
-        viewModel.LoadDefinition(CreateDefinition());
+        viewModel.LoadDefinition(CreateDefinition(), []);
         var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
         milestone.CurrentLocation = new Point(999, 888);
 

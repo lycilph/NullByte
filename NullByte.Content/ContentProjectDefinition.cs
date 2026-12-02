@@ -13,6 +13,9 @@ public sealed class ContentProjectDefinition
     public NarrativeDiscoveriesDefinition NarrativeDefinition { get; set; } = new();
 
     [JsonIgnore]
+    public NarrativeEventsDefinition NarrativeEventsDefinition { get; set; } = new();
+
+    [JsonIgnore]
     public NetworkContentDefinition? NetworkDefinition { get; set; }
 
     [JsonIgnore]
@@ -22,6 +25,7 @@ public sealed class ContentProjectDefinition
 public sealed class NarrativeContentDefinition
 {
     public string Discoveries { get; set; } = string.Empty;
+    public string Events { get; set; } = string.Empty;
 }
 
 public sealed class NetworkContentReference
@@ -47,4 +51,17 @@ public sealed class NarrativeDiscoveryDefinition
 public sealed class NarrativeDiscoveriesDefinition
 {
     public List<NarrativeDiscoveryDefinition> Discoveries { get; set; } = [];
+}
+
+public sealed class NarrativeEventDefinition
+{
+    public string Id { get; set; } = string.Empty;
+    public string Act { get; set; } = string.Empty;
+    public string MilestoneId { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+}
+
+public sealed class NarrativeEventsDefinition
+{
+    public List<NarrativeEventDefinition> Events { get; set; } = [];
 }

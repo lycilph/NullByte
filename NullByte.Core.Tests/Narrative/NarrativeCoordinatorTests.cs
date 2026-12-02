@@ -92,8 +92,8 @@ public sealed class NarrativeCoordinatorTests
                 }
             ]
         };
-        var progression = new ProgressionRuntimeCatalog(definition, NarrativeContentCatalog.Default.Entries);
-        var content = new NarrativeContentCatalog(NarrativeContentCatalog.Default.Entries, progression: progression);
+        var progression = new ProgressionRuntimeCatalog(definition, NarrativeContentFactory.CreateDefault().Entries);
+        var content = new NarrativeContentCatalog(NarrativeContentFactory.CreateDefault().Entries, progression: progression);
         var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
         var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService, content);
 

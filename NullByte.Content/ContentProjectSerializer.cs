@@ -42,12 +42,21 @@ public static class ContentProjectSerializer
         if (string.IsNullOrWhiteSpace(project.Narrative.Discoveries))
             throw new InvalidDataException("The narrative discoveries path cannot be empty.");
 
+        if (string.IsNullOrWhiteSpace(project.Narrative.Events))
+            throw new InvalidDataException("The narrative events path cannot be empty. Add an events file to the content project; events are not supplied by the runtime.");
         var discoveryPath = ResolveRelativePath(root, project.Narrative.Discoveries);
+        var eventsPath = ResolveRelativePath(root, project.Narrative.Events);
         if (!File.Exists(discoveryPath))
             throw new FileNotFoundException("The narrative discoveries file could not be found.", discoveryPath);
 
+        if (!File.Exists(eventsPath))
+            throw new FileNotFoundException("The narrative events file could not be found. Add the referenced events.json file to the content project; no default events are available.", eventsPath);
         try
         {
+            var events = JsonSerializer.Deserialize<NarrativeEventsDefinition>(File.ReadAllText(eventsPath), JsonOptions);
+            if (events is null) throw new InvalidDataException("Narrative events JSON did not contain a definition.");
+            project.Narrative.Events = NormalizeRelativePath(root, eventsPath);
+            project.NarrativeEventsDefinition = events;
             var discoveries = JsonSerializer.Deserialize<NarrativeDiscoveriesDefinition>(File.ReadAllText(discoveryPath), JsonOptions);
             if (discoveries is null)
                 throw new InvalidDataException("Narrative discoveries JSON did not contain a definition.");

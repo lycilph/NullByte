@@ -143,6 +143,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     private bool suppressChanges;
     private int newNodeNumber;
     private ProgressionConnectorViewModel? pendingSource;
+    private IReadOnlyCollection<NarrativeEntry> narrativeEntries = [];
 
     public ObservableCollection<ProgressionNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<ProgressionConnectionViewModel> Connections { get; } = [];
@@ -228,9 +229,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 
-    public void LoadDefinition(ProgressionContentDefinition definition)
+    public void LoadDefinition(ProgressionContentDefinition definition, IEnumerable<NarrativeEntry>? entries = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
+        narrativeEntries = (entries ?? []).ToArray();
         suppressChanges = true;
         try
         {
@@ -239,7 +241,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
             AddNodes(definition.Milestones.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))));
-            AddNodes(NarrativeContentCatalog.Default.Entries.Select(item =>
+            AddNodes(narrativeEntries.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))), includeInRelationships: false);
             AddNodes(definition.Capabilities.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))));
@@ -290,7 +292,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     {
         var definition = ToDefinition();
         ProgressionContentValidator.Validate(definition);
-        _ = new ProgressionRuntimeCatalog(definition, NarrativeContentCatalog.Default.Entries);
+        _ = new ProgressionRuntimeCatalog(definition, narrativeEntries);
     }
 
     [RelayCommand] private void AddMilestone() => AddNode(ProgressionNodeType.Milestone);

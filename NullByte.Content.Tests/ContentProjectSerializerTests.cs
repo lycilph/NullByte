@@ -18,6 +18,7 @@ public sealed class ContentProjectSerializerTests
             Assert.Equal(1, project.FormatVersion);
             Assert.Equal("narrative/discoveries.json", project.Narrative.Discoveries);
             Assert.Single(project.NarrativeDefinition.Discoveries);
+            Assert.Empty(project.NarrativeEventsDefinition.Events);
             Assert.Null(project.NetworkDefinition);
             Assert.Null(project.ProgressionDefinition);
         }
@@ -226,6 +227,7 @@ public sealed class ContentProjectSerializerTests
             $$"""{"formatVersion":1,"narrative":{"discoveries":"{{discoveriesPath}}"}{{additionalProperties}}}""");
         File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
             """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional"}]}""");
+        File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");
     }
 
     private const string ValidProgressionJson = """
