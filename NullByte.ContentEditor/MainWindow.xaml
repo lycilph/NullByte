@@ -93,14 +93,15 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="Add server" Command="{Binding Network.AddServerCommand}" Padding="10,4" />
-                        <Button Content="Remove selected server" Command="{Binding Network.RemoveServerCommand}" Margin="8,0,0,0" Padding="10,4" />
+                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Add server" Command="{Binding Network.AddServerCommand}" Padding="10,4" />
+                            <Button Content="Remove selected server" Command="{Binding Network.RemoveServerCommand}" Margin="8,0,0,0" Padding="10,4" />
+                        </StackPanel>
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="Drag servers to arrange the network · Drag from an output connector to an input connector to add a link · Select a connection and press Delete or Backspace to remove it"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
-
-                    <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,38,0,10"
-                               Text="Drag servers to arrange the network · Drag from an output connector to an input connector to add a link · Select a connection and press Delete or Backspace to remove it"
-                               TextWrapping="Wrap" />
 
                     <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
