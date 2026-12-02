@@ -28,7 +28,7 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
             {
                 MinArgs = 1,
                 MaxArgs = 1,
-                Completions = [new ArgumentCompletion { ArgumentIndex = 0, Values = [.. PortCatalog.All.Select(port => port.Id), "all"] }]
+                Completions = [new ArgumentCompletion { ArgumentIndex = 0, Kind = CompletionKind.Port }]
             });
 
         registry.Register(
