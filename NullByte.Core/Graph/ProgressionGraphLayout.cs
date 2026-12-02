@@ -2,13 +2,16 @@ namespace NullByte.Core.Graph;
 
 public sealed record ProgressionGraphNode(string Id, int Column, string SortKey);
 public sealed record ProgressionGraphConnection(string FromNodeId, string ToNodeId);
-public sealed record ProgressionGraphPosition(string NodeId, int Column, int Track);
+public sealed record ProgressionGraphPosition(string NodeId, int Column, double Track);
 public sealed record ProgressionGraphLayoutResult(IReadOnlyList<ProgressionGraphPosition> Nodes);
 
-/// <summary>Arranges progression nodes in fixed semantic columns and reduces edge crossings.</summary>
+/// <summary>Arranges progression nodes in fixed semantic columns, reducing crossings and connection lengths.</summary>
 public static class ProgressionGraphLayout
 {
     private const int SweepCount = 8;
+    private const int PositionIterations = 64;
+    private const double InitialPositionWeight = 0.15;
+    private const double MinimumTrackSpacing = 1;
 
     public static ProgressionGraphLayoutResult Create(
         IReadOnlyList<ProgressionGraphNode> nodes,
@@ -51,10 +54,18 @@ public static class ProgressionGraphLayout
                     .Select(node => node.Id)
                     .ToList());
 
-        MinimiseCrossings(columns, edges, nodeById);
+        var neighbors = nodes.ToDictionary(node => node.Id, _ => new List<string>(), StringComparer.Ordinal);
+        foreach (var edge in edges)
+        {
+            neighbors[edge.FromNodeId].Add(edge.ToNodeId);
+            neighbors[edge.ToNodeId].Add(edge.FromNodeId);
+        }
 
-        var positions = columns.SelectMany(pair => pair.Value.Select((id, track) =>
-                new ProgressionGraphPosition(id, pair.Key, track)))
+        MinimiseCrossings(columns, edges, nodeById, neighbors);
+        var tracks = MinimiseConnectionLengths(columns, neighbors);
+
+        var positions = columns.SelectMany(pair => pair.Value.Select(id =>
+                new ProgressionGraphPosition(id, pair.Key, tracks[id])))
             .ToArray();
         return new ProgressionGraphLayoutResult(positions);
     }
@@ -62,17 +73,11 @@ public static class ProgressionGraphLayout
     private static void MinimiseCrossings(
         IDictionary<int, List<string>> columns,
         IReadOnlyList<ProgressionGraphConnection> edges,
-        IReadOnlyDictionary<string, ProgressionGraphNode> nodes)
+        IReadOnlyDictionary<string, ProgressionGraphNode> nodes,
+        IReadOnlyDictionary<string, List<string>> neighbors)
     {
         if (columns.Count < 2 || edges.Count == 0)
             return;
-
-        var neighbors = nodes.Keys.ToDictionary(id => id, _ => new List<string>(), StringComparer.Ordinal);
-        foreach (var edge in edges)
-        {
-            neighbors[edge.FromNodeId].Add(edge.ToNodeId);
-            neighbors[edge.ToNodeId].Add(edge.FromNodeId);
-        }
 
         var columnByNode = nodes.Values.ToDictionary(node => node.Id, node => node.Column, StringComparer.Ordinal);
         var anchors = FindComponentAnchors(nodes.Keys, neighbors, columnByNode);
@@ -84,6 +89,91 @@ public static class ProgressionGraphLayout
                 SortByBarycentre(column, columns, neighbors, columnByNode, anchors);
             foreach (var column in columnNumbers.Reverse())
                 SortByBarycentre(column, columns, neighbors, columnByNode, anchors);
+        }
+    }
+
+    private static Dictionary<string, double> MinimiseConnectionLengths(
+        IReadOnlyDictionary<int, List<string>> columns,
+        IReadOnlyDictionary<string, List<string>> neighbors)
+    {
+        var tracks = columns.SelectMany(pair => pair.Value.Select((id, index) => (id, index)))
+            .ToDictionary(item => item.id, item => (double)item.index, StringComparer.Ordinal);
+        if (neighbors.Values.All(items => items.Count == 0))
+            return tracks;
+
+        var initialTracks = new Dictionary<string, double>(tracks, StringComparer.Ordinal);
+        var anchorId = columns.OrderBy(pair => pair.Key).First().Value[0];
+        var orderedColumns = columns.Keys.Order().ToArray();
+
+        for (var iteration = 0; iteration < PositionIterations; iteration++)
+        {
+            foreach (var column in orderedColumns)
+                UpdateColumn(column, columns, neighbors, tracks, initialTracks, anchorId);
+            foreach (var column in orderedColumns.Reverse())
+                UpdateColumn(column, columns, neighbors, tracks, initialTracks, anchorId);
+        }
+
+        return tracks;
+    }
+
+    private static void UpdateColumn(
+        int column,
+        IReadOnlyDictionary<int, List<string>> columns,
+        IReadOnlyDictionary<string, List<string>> neighbors,
+        IDictionary<string, double> tracks,
+        IReadOnlyDictionary<string, double> initialTracks,
+        string anchorId)
+    {
+        var ids = columns[column];
+        var desired = new double[ids.Count];
+
+        for (var index = 0; index < ids.Count; index++)
+        {
+            var id = ids[index];
+            if (id == anchorId)
+            {
+                desired[index] = 0;
+                continue;
+            }
+
+            var linked = neighbors[id];
+            if (linked.Count == 0)
+            {
+                desired[index] = initialTracks[id];
+                continue;
+            }
+
+            desired[index] = (linked.Sum(neighbor => tracks[neighbor]) +
+                              initialTracks[id] * InitialPositionWeight) /
+                             (linked.Count + InitialPositionWeight);
+        }
+
+        var anchorAtStart = ids.Count > 0 && ids[0] == anchorId;
+        var firstMovableIndex = anchorAtStart ? 1 : 0;
+        if (anchorAtStart)
+            tracks[anchorId] = 0;
+
+        var blocks = new List<(int Start, int End, double Sum, int Count)>();
+        for (var index = firstMovableIndex; index < ids.Count; index++)
+        {
+            blocks.Add((index, index, desired[index] - index, 1));
+            while (blocks.Count >= 2)
+            {
+                var left = blocks[^2];
+                var right = blocks[^1];
+                if (left.Sum / left.Count <= right.Sum / right.Count)
+                    break;
+
+                blocks[^2] = (left.Start, right.End, left.Sum + right.Sum, left.Count + right.Count);
+                blocks.RemoveAt(blocks.Count - 1);
+            }
+        }
+
+        foreach (var block in blocks)
+        {
+            var adjustedTrack = Math.Max(0, block.Sum / block.Count);
+            for (var index = block.Start; index <= block.End; index++)
+                tracks[ids[index]] = adjustedTrack + index * MinimumTrackSpacing;
         }
     }
 
