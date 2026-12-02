@@ -35,9 +35,10 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     public ProgressionNodeType Type { get; }
     public string TypeLabel => Type == ProgressionNodeType.NarrativeEvent ? "Narrative event" : Type.ToString();
     public string Header => $"{TypeLabel}: {Name}";
+    public string NodeDescription => Type == ProgressionNodeType.NarrativeEvent ? string.Empty : Description;
     public bool IsAuthoredReadOnly => Type == ProgressionNodeType.NarrativeEvent;
     public Brush NodeBackground => Type == ProgressionNodeType.NarrativeEvent
-        ? new SolidColorBrush(Color.FromRgb(54, 74, 105))
+        ? new SolidColorBrush(Color.FromRgb(91, 61, 125))
         : new SolidColorBrush(Color.FromRgb(45, 55, 68));
     public ObservableCollection<ProgressionConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<ProgressionConnectorViewModel> Outputs { get; } = [new("Out")];
@@ -77,6 +78,7 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
 
     partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
     partial void OnNameChanged(string value) => OnPropertyChanged(nameof(Header));
+    partial void OnDescriptionChanged(string value) => OnPropertyChanged(nameof(NodeDescription));
 
     public object ToDefinition() => Type switch
     {
