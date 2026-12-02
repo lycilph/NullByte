@@ -1,5 +1,6 @@
 using NullByte.ConsoleUI.Tests.Infrastructure;
 using NullByte.Core.Domain;
+using NullByte.Core.Narrative;
 using NullByte.Core.Programs;
 
 namespace NullByte.ConsoleUI.Tests.Commands;
@@ -74,6 +75,32 @@ public sealed class NetworkMapCommandTests
         await harness.DispatchQueuedCommandsAsync();
         Assert.NotNull(harness.Terminal.Screen);
         Assert.Contains("NETWORK MAP", harness.Terminal.Screen.Title);
+    }
+
+    [Fact]
+    public async Task GlobalCtrlM_UsesTheNewCommandRegistryAfterSessionReplacement()
+    {
+        var terminal = new FakeTerminal();
+        var tutorial = ConsoleTestSetup.CreateHarness(new ConsoleTestOptions
+        {
+            Terminal = terminal,
+            ProgressionMode = NarrativeProgressionMode.Tutorial
+        });
+        Assert.False(tutorial.Registry.TryGet("network", out _));
+
+        var freeplay = ConsoleTestSetup.CreateHarness(new ConsoleTestOptions
+        {
+            Terminal = terminal,
+            ProgressionMode = NarrativeProgressionMode.Freeplay
+        });
+        Assert.True(freeplay.Session.Services.Programs.Purchase(ProgramCatalog.NetworkMapId).Succeeded);
+        Assert.True(freeplay.Registry.TryGet("network", out _));
+
+        Assert.True(terminal.Press(ConsoleKey.M, ConsoleModifiers.Control));
+        await freeplay.DispatchQueuedCommandsAsync();
+
+        Assert.NotNull(terminal.Screen);
+        Assert.Contains("NETWORK MAP", terminal.Screen.Title);
     }
 
     [Fact]
