@@ -54,7 +54,7 @@ public sealed class PlayerStateEditorViewModelTests
             Assert.Contains("network-map", saved.Player.OwnedProgramIds);
             Assert.Contains("player.profile", saved.Narrative.UnlockedCapabilities);
             Assert.All(viewModel.Capabilities, capability => Assert.Contains(capability.Id, saved.Narrative.UnlockedCapabilities));
-            Assert.Equal(original.Servers, saved.Servers);
+            AssertServersEqual(original.Servers, saved.Servers);
             Assert.Equal(original.Files, saved.Files);
             Assert.Equal(original.Connections, saved.Connections);
             Assert.False(viewModel.IsDirty);
@@ -115,6 +115,22 @@ public sealed class PlayerStateEditorViewModelTests
         {
             if (File.Exists(originalPath)) File.Delete(originalPath);
             if (File.Exists(copyPath)) File.Delete(copyPath);
+        }
+    }
+
+    private static void AssertServersEqual(IReadOnlyList<ServerSave> expected, IReadOnlyList<ServerSave> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+
+        for (var i = 0; i < expected.Count; i++)
+        {
+            // ServerSave record equality does not compare collection properties by contents.
+            // Reuse the actual collections for the record comparison, then compare their contents separately.
+            var expectedServer = expected[i];
+            var actualServer = actual[i];
+            Assert.Equal(expectedServer with { Ports = actualServer.Ports, OpenPorts = actualServer.OpenPorts }, actualServer);
+            Assert.Equal(expectedServer.Ports, actualServer.Ports);
+            Assert.Equal(expectedServer.OpenPorts, actualServer.OpenPorts);
         }
     }
 
