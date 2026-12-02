@@ -182,7 +182,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     public ProgressionContentDefinition ToDefinition()
     {
         var result = new ProgressionContentDefinition();
-        foreach (var node in Nodes)
+        foreach (var node in Nodes.Where(node => node.Type != ProgressionNodeType.NarrativeEvent))
         {
             switch (node.ToDefinition())
             {
