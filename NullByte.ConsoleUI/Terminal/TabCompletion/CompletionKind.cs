@@ -42,5 +42,7 @@ public enum CompletionKind
     /// <summary>Factions.</summary>
     Faction,
     /// <summary>Augmentations.</summary>
-    Augmentation
+    Augmentation,
+    /// <summary>Network ports that can be opened, plus the all keyword.</summary>
+    Port
 }

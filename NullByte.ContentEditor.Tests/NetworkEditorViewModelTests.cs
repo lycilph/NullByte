@@ -197,16 +197,22 @@ public sealed class NetworkEditorViewModelTests
         var viewModel = NetworkEditorViewModel.LoadDefault();
         var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
 
+        var sigma = Assert.Single(viewModel.Nodes, node => node.Hostname == "sigma-cosmetics");
         n00dles.MaximumRam = 16;
         n00dles.RequiredHackingLevel = 12;
         n00dles.HasRootAccess = true;
+        sigma.Ports = "ssh, ftp";
+        sigma.RequiredPorts = 2;
 
         var definition = viewModel.ToDefinition();
         var savedServer = Assert.Single(definition.Servers, server => server.Hostname == "n00dles");
+        var savedSigma = Assert.Single(definition.Servers, server => server.Hostname == "sigma-cosmetics");
 
         Assert.Equal(16, savedServer.MaximumRam);
         Assert.Equal(12, savedServer.RequiredHackingLevel);
         Assert.True(savedServer.HasRootAccess);
+        Assert.Equal(new[] { "ssh", "ftp" }, savedSigma.Ports);
+        Assert.Equal(2, savedSigma.RequiredPorts);
     }
 
     [Fact]

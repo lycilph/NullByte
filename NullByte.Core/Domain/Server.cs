@@ -11,6 +11,7 @@ public sealed class Server
     private double money;
     private double security;
     private double usedRam;
+    private readonly List<string> openPorts;
 
     public Server(
         string hostname,
@@ -25,7 +26,10 @@ public sealed class Server
         bool hasRootAccess = false,
         bool hasBackdoor = false,
         ServerId? id = null,
-        bool isCloudServer = false)
+        bool isCloudServer = false,
+        IEnumerable<string>? ports = null,
+        int requiredPorts = 0,
+        IEnumerable<string>? openPorts = null)
     {
         if (string.IsNullOrWhiteSpace(hostname))
             throw new ArgumentException("Host name cannot be empty.", nameof(hostname));
@@ -45,6 +49,29 @@ public sealed class Server
             throw new ArgumentOutOfRangeException(nameof(growthParameter), "Growth parameter must be finite and non-negative.");
         if (!double.IsFinite(maximumRam) || maximumRam < 0)
             throw new ArgumentOutOfRangeException(nameof(maximumRam), "Maximum RAM must be finite and non-negative.");
+
+        var exposedPorts = new List<string>();
+        foreach (var port in ports ?? Array.Empty<string>())
+        {
+            if (string.IsNullOrWhiteSpace(port))
+                throw new ArgumentException("A port ID cannot be empty.", nameof(ports));
+            if (exposedPorts.Contains(port, StringComparer.OrdinalIgnoreCase))
+                throw new ArgumentException($"The port '{port}' is listed more than once.", nameof(ports));
+            exposedPorts.Add(port);
+        }
+
+        if (requiredPorts < 0 || requiredPorts > exposedPorts.Count)
+            throw new ArgumentOutOfRangeException(nameof(requiredPorts), "Required ports must be between zero and the number of ports the server exposes.");
+
+        var alreadyOpen = new List<string>();
+        foreach (var port in openPorts ?? Array.Empty<string>())
+        {
+            var exposed = exposedPorts.FirstOrDefault(p => string.Equals(p, port, StringComparison.OrdinalIgnoreCase));
+            if (exposed is null)
+                throw new ArgumentException($"The open port '{port}' is not one the server exposes.", nameof(openPorts));
+            if (!alreadyOpen.Contains(exposed))
+                alreadyOpen.Add(exposed);
+        }
 
         Id = id ?? ServerId.New();
         if (Id.Value == Guid.Empty)
@@ -68,6 +95,10 @@ public sealed class Server
 
         HasRootAccess = hasRootAccess;
         HasBackdoor = hasBackdoor;
+
+        Ports = exposedPorts;
+        RequiredPorts = requiredPorts;
+        this.openPorts = alreadyOpen;
     }
 
     /// <summary>
@@ -90,6 +121,27 @@ public sealed class Server
     /// Whether the player has installed a backdoor, which lets them connect directly to this server from anywhere.
     /// </summary>
     public bool HasBackdoor { get; private set; }
+
+    /// <summary>The IDs of the ports this server exposes, in a fixed order. See <c>PortCatalog</c>.</summary>
+    public IReadOnlyList<string> Ports { get; }
+
+    /// <summary>How many of the exposed ports must be open before the server can be nuked.</summary>
+    public int RequiredPorts { get; }
+
+    /// <summary>The exposed ports that are open now, in the order of <see cref="Ports"/>.</summary>
+    public IReadOnlyList<string> OpenPorts => Ports.Where(IsPortOpen).ToArray();
+
+    public int OpenPortCount => openPorts.Count;
+
+    /// <summary>Whether enough ports are open to nuke the server.</summary>
+    public bool HasEnoughOpenPorts => openPorts.Count >= RequiredPorts;
+
+    public bool HasPort(string portId)
+        => Ports.Any(port => string.Equals(port, portId, StringComparison.OrdinalIgnoreCase));
+
+    public bool IsPortOpen(string portId)
+        => openPorts.Any(port => string.Equals(port, portId, StringComparison.OrdinalIgnoreCase));
+
     public double MaximumRam { get; private set; }
     public double UsedRam => usedRam;
     public double AvailableRam => MaximumRam - usedRam;
@@ -119,6 +171,19 @@ public sealed class Server
             return false;
 
         GrantRootAccess();
+        return true;
+    }
+
+    /// <summary>Opens one of the exposed ports. Returns false if the server has no such port or it is already open.</summary>
+    internal bool OpenPort(string portId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(portId);
+
+        var exposed = Ports.FirstOrDefault(port => string.Equals(port, portId, StringComparison.OrdinalIgnoreCase));
+        if (exposed is null || openPorts.Contains(exposed))
+            return false;
+
+        openPorts.Add(exposed);
         return true;
     }
 

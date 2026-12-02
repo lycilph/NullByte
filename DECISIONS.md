@@ -207,3 +207,11 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** It follows decision 8 and reuses session replacement for reset and load, instead of resetting live objects in place.
 
 **Consequence:** Company reputation is not turned into favor; only faction reputation is. BitNodes and source files are not implemented.
+
+## 25. Ports are server data opened by purchased programs; nuking needs enough of them open
+
+**Decision:** A server has a fixed set of exposed ports and a count of ports that must be open before `nuke` works. Each port kind is opened by its own dark-web program (`brute-ssh`, `ftp-crack`, `relay-smtp`, `http-worm`, `sql-inject`). The count is what matters, so a server that exposes more ports than it requires can be opened with whichever programs the player has. Opening a port is instant and needs no hacking level. Open ports are persisted on the server (save version 13).
+
+**Why:** It gives the dark-web programs a purpose and paces the network without new activities or timers. Keeping the rule in `ServerActions` follows decision 17 (program-specific operations stay in Core services) and keeps console and scripts consistent.
+
+**Consequence:** `Server.TryGainRootAccess` still checks only the hacking level; the port rule lives in `ServerActions.Nuke`, so simulations that call `TryGainRootAccess` directly do not model ports. Prices and per-server ports are starting values to be playtested.

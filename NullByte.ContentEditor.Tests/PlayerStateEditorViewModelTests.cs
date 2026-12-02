@@ -8,6 +8,16 @@ namespace NullByte.ContentEditor.Tests;
 public sealed class PlayerStateEditorViewModelTests
 {
     [Fact]
+    public void Constructor_Shows_skill_rows_until_a_save_is_opened()
+    {
+        var viewModel = new PlayerStateEditorViewModel(new FakeDialogs());
+
+        Assert.False(viewModel.HasSaveGame);
+        Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
+        Assert.All(viewModel.Skills, skill => Assert.Equal(0, skill.Experience));
+    }
+
+    [Fact]
     public void Load_edit_and_save_changes_only_player_state()
     {
         var path = Path.Combine(Path.GetTempPath(), $"nullbyte-player-state-{Guid.NewGuid():N}.json");
@@ -22,6 +32,7 @@ public sealed class PlayerStateEditorViewModelTests
             viewModel.OpenSaveGameCommand.Execute(null);
 
             Assert.False(viewModel.IsDirty);
+            Assert.True(viewModel.HasSaveGame);
             Assert.Equal(original.Player.Money, viewModel.Money);
             Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
 
@@ -54,7 +65,7 @@ public sealed class PlayerStateEditorViewModelTests
             Assert.Contains("network-map", saved.Player.OwnedProgramIds);
             Assert.Contains("player.profile", saved.Narrative.UnlockedCapabilities);
             Assert.All(viewModel.Capabilities, capability => Assert.Contains(capability.Id, saved.Narrative.UnlockedCapabilities));
-            Assert.Equal(original.Servers, saved.Servers);
+            AssertServersEqual(original.Servers, saved.Servers);
             Assert.Equal(original.Files, saved.Files);
             Assert.Equal(original.Connections, saved.Connections);
             Assert.False(viewModel.IsDirty);
@@ -65,6 +76,45 @@ public sealed class PlayerStateEditorViewModelTests
             if (File.Exists(path))
                 File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void Reload_reads_the_selected_file_and_discards_unsaved_editor_changes()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"nullbyte-player-reload-{Guid.NewGuid():N}.json");
+        try
+        {
+            var serializer = new SaveGameSerializer();
+            var original = CreateSave();
+            File.WriteAllText(path, serializer.Serialize(original));
+            var viewModel = new PlayerStateEditorViewModel(new FakeDialogs { SelectedFile = path });
+            viewModel.OpenSaveGameCommand.Execute(null);
+
+            viewModel.Money = 123_456;
+            Assert.True(viewModel.IsDirty);
+
+            var updated = original with { Player = original.Player with { Money = 789_000 } };
+            File.WriteAllText(path, serializer.Serialize(updated));
+
+            viewModel.ReloadCommand.Execute(null);
+
+            Assert.Equal(789_000, viewModel.Money);
+            Assert.False(viewModel.IsDirty);
+            Assert.Equal(path, viewModel.SavePath);
+            Assert.Equal($"Loaded {Path.GetFileName(path)}.", viewModel.Status);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Reload_is_disabled_when_no_save_file_has_been_selected()
+    {
+        var viewModel = new PlayerStateEditorViewModel(new FakeDialogs());
+
+        Assert.False(viewModel.ReloadCommand.CanExecute(null));
     }
 
     [Fact]
@@ -80,7 +130,8 @@ public sealed class PlayerStateEditorViewModelTests
             viewModel.OpenSaveGameCommand.Execute(null);
 
             Assert.Null(viewModel.SavePath);
-            Assert.Empty(viewModel.Skills);
+            Assert.False(viewModel.HasSaveGame);
+            Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
             Assert.NotEmpty(dialogs.Errors);
         }
         finally
@@ -115,6 +166,22 @@ public sealed class PlayerStateEditorViewModelTests
         {
             if (File.Exists(originalPath)) File.Delete(originalPath);
             if (File.Exists(copyPath)) File.Delete(copyPath);
+        }
+    }
+
+    private static void AssertServersEqual(IReadOnlyList<ServerSave> expected, IReadOnlyList<ServerSave> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+
+        for (var i = 0; i < expected.Count; i++)
+        {
+            // ServerSave record equality does not compare collection properties by contents.
+            // Reuse the actual collections for the record comparison, then compare their contents separately.
+            var expectedServer = expected[i];
+            var actualServer = actual[i];
+            Assert.Equal(expectedServer with { Ports = actualServer.Ports, OpenPorts = actualServer.OpenPorts }, actualServer);
+            Assert.Equal(expectedServer.Ports, actualServer.Ports);
+            Assert.Equal(expectedServer.OpenPorts, actualServer.OpenPorts);
         }
     }
 

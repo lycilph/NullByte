@@ -13,7 +13,12 @@ public sealed record NetworkAnalyzeResult(
     double MinimumSecurity,
     double Growth,
     double UsedRam,
-    double MaximumRam)
+    double MaximumRam,
+    int RequiredPorts,
+    IReadOnlyList<PortStatus> Ports)
 {
-    public static NetworkAnalyzeResult Failed(string msg) => new(false, msg, "", false, false, 0, 0, 0, 0, 0, 0, 0, 0);
+    /// <summary>How many of the server's ports are open.</summary>
+    public int OpenPortCount => Ports.Count(port => port.IsOpen);
+
+    public static NetworkAnalyzeResult Failed(string msg) => new(false, msg, "", false, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, []);
 }

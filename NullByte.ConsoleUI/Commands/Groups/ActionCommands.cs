@@ -1,6 +1,8 @@
 ﻿using NullByte.ConsoleUI.Terminal;
 using NullByte.Core.Domain;
+using NullByte.ConsoleUI.Terminal.TabCompletion;
 using NullByte.Core.Formulas;
+using NullByte.Core.Programs;
 using NullByte.Core.Services;
 using NullByte.Core.Time;
 
@@ -16,6 +18,18 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
                 "nuke",
                 "Gain root access to current server.",
                 NukeAsync));
+
+        registry.Register(
+            new CommandDefinition(
+                "openport",
+                "openport <port|all>",
+                "Open a port on the current server, using the matching program from the dark web.",
+                OpenPortAsync)
+            {
+                MinArgs = 1,
+                MaxArgs = 1,
+                Completions = [new ArgumentCompletion { ArgumentIndex = 0, Kind = CompletionKind.Port }]
+            });
 
         registry.Register(
             new CommandDefinition(
@@ -57,6 +71,44 @@ public sealed class ActionCommands(Player player, IGameClock clock, ServerOperat
 
         return Task.CompletedTask;
     }
+
+    private Task OpenPortAsync(IReadOnlyList<string> arguments)
+    {
+        var server = networkService.GetCurrentServer();
+
+        if (string.Equals(arguments[0], "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var opened = serverActions.OpenAvailablePorts(server.Hostname);
+
+            foreach (var result in opened)
+                terminal.WriteLine($"Opened the {PortName(result.Port)} port on {server.Hostname}.");
+
+            var missing = server.Ports
+                .Where(id => !server.IsPortOpen(id))
+                .Select(PortName)
+                .ToArray();
+
+            if (opened.Count == 0 && server.Ports.Count == 0)
+                terminal.WriteLine($"{server.Hostname} exposes no ports.");
+            else if (opened.Count == 0 && missing.Length == 0)
+                terminal.WriteLine($"Every port on {server.Hostname} is already open.");
+            else if (missing.Length > 0)
+                terminal.WriteLine($"Still closed (no program for them): {string.Join(", ", missing)}.");
+
+            return Task.CompletedTask;
+        }
+
+        var single = serverActions.OpenPort(server.Hostname, arguments[0]);
+
+        terminal.WriteLine(single.Succeeded
+            ? $"Opened the {PortName(single.Port)} port on {server.Hostname}."
+            : single.FailureMessage);
+
+        return Task.CompletedTask;
+    }
+
+    private static string PortName(string portId)
+        => PortCatalog.TryGet(portId, out var port) && port is not null ? port.Name : portId;
 
     private async Task BackdoorAsync(IReadOnlyList<string> arguments)
     {

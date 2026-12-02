@@ -17,7 +17,7 @@ public sealed class ProgramServiceTests
     {
         var (_, service) = Create();
         Assert.Empty(service.GetOwnedPrograms());
-        Assert.Single(service.GetAvailablePrograms());
+        Assert.Equal(ProgramCatalog.All.Count, service.GetAvailablePrograms().Count);
         Assert.False(service.HasProgram(ProgramCatalog.NetworkMapId));
     }
 

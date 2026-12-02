@@ -109,3 +109,26 @@ public sealed record NukeResult(
     public static NukeResult Success() => new(true, "");
     public static NukeResult Failed(string msg) => new(false, msg);
 }
+/// <summary>
+/// Describes the outcome of opening a port on a server.
+/// </summary>
+/// <param name="Succeeded"></param>
+/// <param name="FailureMessage"></param>
+/// <param name="Port">The ID of the port that was asked for.</param>
+public sealed record OpenPortResult(
+    bool Succeeded,
+    string FailureMessage,
+    string Port)
+{
+    public static OpenPortResult Success(string port) => new(true, "", port);
+    public static OpenPortResult Failed(string port, string msg) => new(false, msg, port);
+}
+
+/// <summary>
+/// One port a server exposes, and whether it is open.
+/// </summary>
+/// <param name="Id">The stable port ID, for example <c>ssh</c>.</param>
+/// <param name="Name">The display name, for example <c>SSH</c>.</param>
+/// <param name="Number">The conventional port number.</param>
+/// <param name="IsOpen">Whether the port has been opened.</param>
+public sealed record PortStatus(string Id, string Name, int Number, bool IsOpen);

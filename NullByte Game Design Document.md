@@ -224,9 +224,9 @@ Each API method has a RAM cost declared with an attribute (for example `[RamCost
 | Group | Methods / properties |
 | --- | --- |
 | Actions | `Hack`, `Grow`, `Weaken`, `Sleep` |
-| Info | `GetServerMoneyAvailable`, `GetServerMaxMoney`, `GetServerSecurityLevel`, `GetServerMinSecurityLevel`, `GetServerRequiredHackingLevel`, `GetServerMaxRam`, `GetServerUsedRam`, `HasRootAccess` |
+| Info | `GetServerMoneyAvailable`, `GetServerMaxMoney`, `GetServerSecurityLevel`, `GetServerMinSecurityLevel`, `GetServerRequiredHackingLevel`, `GetServerNumPortsRequired`, `GetServerPorts`, `GetServerMaxRam`, `GetServerUsedRam`, `HasRootAccess` |
 | Player | `Player.Money`; `Player.Skills.<skill>.Experience` and `Player.Skills.<skill>.Level` for Hacking, Strength, Defense, Dexterity, Agility and Charisma |
-| Network | `Scan`, `Nuke` |
+| Network | `Scan`, `Nuke`, `OpenPort` |
 | Scripts | `Run`, `Exec`, `Kill`, `Ps`, `Scp`, `ScriptRunning`, `GetScriptRam` |
 | Files | `Files.List`, `Files.Delete`, `Files.Move`, `Files.Copy` (paths relative to the server root; `List` returns every file on the server) |
 | Botnet | `Botnet.NumNodes`, `PurchaseNode`, `UpgradeLevel`, `UpgradeRam`, `UpgradeCore`, cost getters |

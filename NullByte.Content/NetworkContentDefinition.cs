@@ -18,6 +18,12 @@ public sealed class ServerContentDefinition
     public double GrowthParameter { get; set; }
     public double MaximumRam { get; set; }
     public bool HasRootAccess { get; set; }
+
+    /// <summary>The IDs of the ports this server exposes.</summary>
+    public List<string> Ports { get; set; } = [];
+
+    /// <summary>How many exposed ports must be open before the server can be nuked.</summary>
+    public int RequiredPorts { get; set; }
 }
 
 public sealed class ConnectionContentDefinition

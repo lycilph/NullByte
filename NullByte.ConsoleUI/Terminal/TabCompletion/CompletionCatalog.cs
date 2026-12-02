@@ -2,6 +2,7 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Domain.Progression;
+using NullByte.Core.Programs;
 using NullByte.Shell.Persistence;
 
 namespace NullByte.ConsoleUI.Terminal.TabCompletion;
@@ -131,7 +132,8 @@ public sealed class CompletionCatalog : ICompletionProvider
             [CompletionKind.Career] = activityCatalog.Companies.SelectMany(c => c.Careers).Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             [CompletionKind.Crime] = activityCatalog.Crimes.Select(c => c.Name).ToArray(),
             [CompletionKind.Faction] = factionCatalog.Factions.Select(f => f.Name).ToArray(),
-            [CompletionKind.Augmentation] = augmentationCatalog.Augmentations.Select(a => a.Name).ToArray()
+            [CompletionKind.Augmentation] = augmentationCatalog.Augmentations.Select(a => a.Name).ToArray(),
+            [CompletionKind.Port] = PortCatalog.All.Select(port => port.Id).Append("all").ToArray()
         };
 
         snapshot = new CompletionSnapshot(commands, values, player.CurrentDirectory);

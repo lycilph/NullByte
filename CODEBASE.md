@@ -59,14 +59,14 @@ Look in `NullByte.Core/Domain` for persistent game concepts:
 
 Look in `NullByte.Core/Services` for operations over the domain:
 
-- `ServerActions.cs` — Core implementations of `hack`, `grow`, `weaken` and `backdoor` actions.
+- `ServerActions.cs` — Core implementations of `hack`, `grow`, `weaken` and `backdoor` actions, and of `nuke` and opening ports (`OpenPort`).
 - `NetworkService.cs` — network operations.
 - `Graph/NetworkGraphLayout.cs` — UI-independent BFS layering, barycentre crossing reduction and track assignment shared by network visualizations.
 - `ActivityService.cs` — activity lifecycle and attempts.
 - `CrimeAttempt.cs` — crime resolution.
 - `BotnetService.cs` — botnet operations.
 - `CloudServerService.cs` — cloud-server purchase, upgrade and rename operations.
-- `ProgramService.cs` — player program ownership queries and purchases; definitions live under `Programs/`.
+- `ProgramService.cs` — player program ownership queries and purchases; definitions live under `Programs/` (`ProgramCatalog`, and `PortCatalog` for the ports the port programs open).
 - `CloudServerOperationResult.cs` — cloud-server operation results.
 - `FactionService.cs` — invitations, joining, faction work and donations.
 - `AugmentationService.cs` — augmentation offers and purchases (bought augmentations are queued).
@@ -214,6 +214,14 @@ The editor crosses into the game through the same services used by the game itse
 - `completion.ts`, `hover.ts`, `signature.ts`, `definition.ts` — language features.
 
 ## Where to look by feature
+
+### Nuke and ports
+
+1. `Domain/Server.cs` (`Ports`, `RequiredPorts`, open ports), `Programs/PortCatalog.cs`, `Programs/ProgramCatalog.cs`.
+2. `Services/ServerActions.cs` (`Nuke`, `OpenPort`, `OpenAvailablePorts`); script API `OpenPort`, `GetServerPorts`, `GetServerNumPortsRequired`.
+3. `Data/initial-network.json` (per-server ports), `World/NetworkLoader.cs`.
+4. `ConsoleUI/Commands/Groups/ActionCommands.cs` (`openport`), `NetworkCommands.cs` (`analyze` lists ports).
+5. Persistence: `ServerSave` ports fields and `V12ToV13Migration.cs`.
 
 ### Hack / grow / weaken / backdoor
 

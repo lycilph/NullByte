@@ -67,7 +67,81 @@ public class SaveGameTests
 
     private static SaveGame Capture(GameState state) => SaveGameMapper.Capture(state, GameTime, Processes, SavedAt);
 
-    private static string CurrentVersionGolden => GoldenSaves.V12;
+    private static string CurrentVersionGolden => GoldenSaves.V13;
+
+    [Fact]
+    public void V12_save_migrates_to_servers_without_ports()
+    {
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V12));
+
+        foreach (var server in restored.State.Network.Servers)
+        {
+            Assert.Empty(server.Ports);
+            Assert.Equal(0, server.RequiredPorts);
+        }
+    }
+
+    [Fact]
+    public void V12_save_gives_shipped_servers_their_ports()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V12)!.AsObject();
+        var server = FindServer(save, "foodnstuff");
+        server["hostname"] = "harbor";
+
+        new V12ToV13Migration().Migrate(save);
+
+        Assert.Equal(new[] { "ssh", "ftp" }, server["ports"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Equal(2, server["requiredPorts"]!.GetValue<int>());
+        Assert.Empty(server["openPorts"]!.AsArray());
+    }
+
+    [Fact]
+    public void V12_save_with_a_rooted_shipped_server_has_its_ports_open()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V12)!.AsObject();
+        var server = FindServer(save, "n00dles");
+        server["hostname"] = "harbor";
+        Assert.True(server["hasRootAccess"]!.GetValue<bool>());
+
+        new V12ToV13Migration().Migrate(save);
+
+        Assert.Equal(new[] { "ssh", "ftp" }, server["openPorts"]!.AsArray().Select(node => node!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Server_ports_survive_a_save_and_load()
+    {
+        var state = CreateState();
+        var network = state.Network;
+        var withPorts = new Server("harbor", 1_000, 1_000, 5, 1, 5, 1, 1, 8,
+            ports: ["ssh", "ftp", "http"], requiredPorts: 2, openPorts: ["ftp"]);
+        network.AddServer(withPorts);
+        network.Connect("home", "harbor");
+
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(Describe(state)));
+
+        var server = restored.State.Network.GetServer("harbor");
+        Assert.Equal(new[] { "ssh", "ftp", "http" }, server.Ports);
+        Assert.Equal(2, server.RequiredPorts);
+        Assert.Equal(new[] { "ftp" }, server.OpenPorts);
+        Assert.Equal(Describe(state), Describe(restored.State));
+    }
+
+    [Fact]
+    public void A_save_with_an_unknown_port_is_rejected()
+    {
+        var save = JsonNode.Parse(GoldenSaves.V13)!.AsObject();
+        var server = FindServer(save, "foodnstuff");
+        server["ports"] = new JsonArray("telnet");
+        server["requiredPorts"] = 1;
+
+        Assert.Throws<SaveFormatException>(() => SaveGameMapper.Restore(Serializer.Deserialize(save.ToJsonString())));
+    }
+
+    private static JsonObject FindServer(JsonObject save, string hostname)
+        => save["servers"]!.AsArray()
+            .Select(node => node!.AsObject())
+            .Single(server => server["hostname"]!.GetValue<string>() == hostname);
 
     [Fact]
     public void Version_10_save_migrates_with_no_owned_programs()
@@ -368,7 +442,7 @@ public class SaveGameTests
     [Fact]
     public void The_current_golden_file_loads_and_saves_back_unchanged()
     {
-        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V12));
+        var restored = SaveGameMapper.Restore(Serializer.Deserialize(GoldenSaves.V13));
 
         var again = Serializer.Serialize(SaveGameMapper.Capture(restored.State, restored.GameTime, restored.Processes, SavedAt));
 

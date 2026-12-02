@@ -4,6 +4,7 @@ using NullByte.ConsoleUI.Tests.Infrastructure;
 using NullByte.Core.Domain;
 using NullByte.Core.Formulas;
 using NullByte.Core.Persistence;
+using NullByte.Core.Programs;
 using NullByte.Core.Services;
 using NullByte.Core.Time;
 using NullByte.Core.World;
@@ -86,6 +87,19 @@ public sealed class CompletionCatalogTests
 
         Assert.NotEmpty(companies.Candidates);
         Assert.NotEmpty(careers.Candidates);
+    }
+
+    [Fact]
+    public void Openport_OffersAvailablePortsAndAll()
+    {
+        var fixture = CreateFixture();
+        fixture.Catalog.Refresh();
+
+        var result = fixture.Catalog.Complete("openport ", 9);
+
+        Assert.Equal(
+            PortCatalog.All.Select(port => port.Id).Append("all").OrderBy(value => value, StringComparer.OrdinalIgnoreCase),
+            result.Candidates);
     }
 
     [Fact]

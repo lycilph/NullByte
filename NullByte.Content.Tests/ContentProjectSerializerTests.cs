@@ -39,17 +39,22 @@ public sealed class ContentProjectSerializerTests
                 ,"network":{"definition":"network/network.json"}
                 """);
             File.WriteAllText(Path.Combine(root, "network", "network.json"),
-                """{"servers":[{"hostname":"home","maximumMoney":1000,"startingMoney":1000,"baseDifficulty":1,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":1,"growthParameter":1,"maximumRam":8,"hasRootAccess":true}],"connections":[]}""");
+                """{"servers":[{"hostname":"home","maximumMoney":1000,"startingMoney":1000,"baseDifficulty":1,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":1,"growthParameter":1,"maximumRam":8,"hasRootAccess":true,"ports":["ssh","http"],"requiredPorts":1}],"connections":[]}""");
 
             var project = ContentProjectSerializer.Load(root);
             Assert.NotNull(project.NetworkDefinition);
             Assert.Single(project.NetworkDefinition.Servers);
+            Assert.Equal(new[] { "ssh", "http" }, project.NetworkDefinition.Servers[0].Ports);
+            Assert.Equal(1, project.NetworkDefinition.Servers[0].RequiredPorts);
 
             project.NetworkDefinition.Servers[0].MaximumRam = 16;
             ContentProjectSerializer.Save(root, project);
 
             var reloaded = ContentProjectSerializer.Load(root);
-            Assert.Equal(16, Assert.Single(reloaded.NetworkDefinition!.Servers).MaximumRam);
+            var server = Assert.Single(reloaded.NetworkDefinition!.Servers);
+            Assert.Equal(16, server.MaximumRam);
+            Assert.Equal(new[] { "ssh", "http" }, server.Ports);
+            Assert.Equal(1, server.RequiredPorts);
         }
         finally
         {

@@ -98,12 +98,15 @@ public sealed class NullByteApi : INullByteApi
     public Task<GrowResult> Grow(string hostname = "") { Require("server.operations"); return serverActions.GrowAsync(GetTargetHostname(hostname), processThreads, cancellationToken); }
     public Task<WeakenResult> Weaken(string hostname = "") { Require("server.operations"); return serverActions.WeakenAsync(GetTargetHostname(hostname), processThreads, cancellationToken); }
     public NukeResult Nuke(string hostname = "") { Require("server.root-access"); return serverActions.Nuke(GetTargetHostname(hostname)); }
+    public OpenPortResult OpenPort(string port, string hostname = "") { Require("server.root-access"); return serverActions.OpenPort(GetTargetHostname(hostname), port); }
     public IReadOnlyList<string> Scan(string hostname = "") { Require("network.scan"); return networkService.Scan(GetTargetHostname(hostname)).Select(s => s.Hostname).ToList(); }
     public double GetServerMoneyAvailable(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).Money; }
     public double GetServerMaxMoney(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).MaximumMoney; }
     public double GetServerSecurityLevel(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).Security; }
     public double GetServerMinSecurityLevel(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).MinimumSecurity; }
     public int GetServerRequiredHackingLevel(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).RequiredHackingLevel; }
+    public int GetServerNumPortsRequired(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).RequiredPorts; }
+    public IReadOnlyList<PortStatus> GetServerPorts(string hostname = "") { Require("network.inspect"); return NetworkService.DescribePorts(GetServer(GetTargetHostname(hostname))); }
     public double GetServerMaxRam(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).MaximumRam; }
     public double GetServerUsedRam(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).UsedRam; }
     public bool HasRootAccess(string hostname = "") { Require("network.inspect"); return GetServer(GetTargetHostname(hostname)).HasRootAccess; }

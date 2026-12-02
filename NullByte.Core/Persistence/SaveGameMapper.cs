@@ -1,6 +1,7 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Domain.Progression;
+using NullByte.Core.Programs;
 using NullByte.Core.World;
 
 namespace NullByte.Core.Persistence;
@@ -248,7 +249,10 @@ public static class SaveGameMapper
         MaximumRam = server.MaximumRam,
         HasRootAccess = server.HasRootAccess,
         HasBackdoor = server.HasBackdoor,
-        IsCloudServer = server.IsCloudServer
+        IsCloudServer = server.IsCloudServer,
+        Ports = server.Ports.ToArray(),
+        RequiredPorts = server.RequiredPorts,
+        OpenPorts = server.OpenPorts.ToArray()
     };
 
     /// <param name="save">The save to restore.</param>
@@ -303,7 +307,10 @@ public static class SaveGameMapper
                 hasRootAccess: server.HasRootAccess,
                 id: serverId,
                 hasBackdoor: server.HasBackdoor,
-                isCloudServer: server.IsCloudServer));
+                isCloudServer: server.IsCloudServer,
+                ports: ValidPorts(server),
+                requiredPorts: server.RequiredPorts,
+                openPorts: server.OpenPorts));
         }
 
         foreach (var connection in save.Connections)
@@ -730,6 +737,17 @@ public static class SaveGameMapper
         }
 
         return new ActivityProgress(saved.Elapsed, saved.NetMoney, experience, saved.ReputationGained, saved.Attempts, saved.Successes);
+    }
+
+    private static IReadOnlyList<string> ValidPorts(ServerSave server)
+    {
+        foreach (var port in server.Ports)
+        {
+            if (string.IsNullOrWhiteSpace(port) || !PortCatalog.TryGet(port, out _))
+                throw new InvalidDataException($"The server '{server.Hostname}' exposes an unknown port '{port}'.");
+        }
+
+        return server.Ports;
     }
 
     private static Server RequireServer(Network network, ServerId serverId, string what)

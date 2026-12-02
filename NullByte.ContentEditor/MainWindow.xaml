@@ -123,6 +123,8 @@
                                             <TextBlock Text="{Binding RequiredHackingLevel, StringFormat=Hack level: {0}}" />
                                             <TextBlock Text="{Binding MaximumRam, StringFormat=RAM: {0} GB}" />
                                             <TextBlock Text="{Binding MaximumMoney, StringFormat=Max money: {0:N0}}" />
+                                            <TextBlock Text="{Binding Ports, StringFormat=Ports: {0}}" />
+                                            <TextBlock Text="{Binding RequiredPorts, StringFormat=Ports required: {0}}" />
                                         </StackPanel>
                                         <nodify:Node.InputConnectorTemplate>
                                             <DataTemplate DataType="{x:Type local:NetworkConnectorViewModel}">
@@ -227,6 +229,10 @@
                                 <TextBlock Text="Maximum RAM (GB)" />
                                 <TextBox Text="{Binding MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
                                 <CheckBox Content="Has root access" IsChecked="{Binding HasRootAccess}" Margin="0,4,0,8" />
+                                <TextBlock Text="Exposed ports (comma-separated IDs)" />
+                                <TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                <TextBlock Text="Required open ports" />
+                                <TextBox Text="{Binding RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
@@ -304,6 +310,7 @@ PendingConnection="{Binding Progression.PendingConnection}">
                     <DockPanel Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                             <Button Content="Open save game" Command="{Binding OpenSaveGameCommand}" Padding="10,4" />
+                            <Button Content="Reload" Command="{Binding ReloadCommand}" Margin="8,0,0,0" Padding="10,4" />
                             <Button Content="Save" Command="{Binding SaveCommand}" Margin="8,0,0,0" Padding="10,4" />
                             <Button Content="Save As" Command="{Binding SaveAsCommand}" Margin="8,0,0,0" Padding="10,4" />
                         </StackPanel>
@@ -324,7 +331,20 @@ PendingConnection="{Binding Progression.PendingConnection}">
                             <TextBlock Text="Progression" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
                             <TextBlock Text="Edit experience directly, or set a target level to add the experience needed to reach it."
                                        TextWrapping="Wrap" Margin="0,0,0,8" />
-                            <ItemsControl ItemsSource="{Binding Skills}">
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Text="Experience" FontWeight="SemiBold" Margin="0,0,8,4" />
+                                <TextBlock Grid.Column="2" Text="Current level" FontWeight="SemiBold" Margin="0,0,8,4" />
+                                <TextBlock Grid.Column="3" Text="Target level" FontWeight="SemiBold" Margin="0,0,8,4" />
+                            </Grid>
+                            <TextBlock Text="Open a save game to enable editing." Foreground="Gray" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Skills}" IsEnabled="{Binding HasSaveGame}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid Margin="0,2,0,2">

@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using NullByte.Core.Domain;
+using NullByte.Core.Programs;
 
 namespace NullByte.Core.World;
 
@@ -60,6 +61,12 @@ public sealed class NetworkLoader
     {
         ArgumentNullException.ThrowIfNull(definition);
 
+        foreach (var port in definition.Ports ?? Array.Empty<string>())
+        {
+            if (string.IsNullOrWhiteSpace(port) || !PortCatalog.TryGet(port, out _))
+                throw new InvalidDataException($"Server '{definition.Hostname}' exposes an unknown port '{port}'.");
+        }
+
         return new Server(
             hostname: definition.Hostname,
             maximumMoney: definition.MaximumMoney,
@@ -70,7 +77,9 @@ public sealed class NetworkLoader
             requiredHackingLevel: definition.RequiredHackingLevel,
             growthParameter: definition.GrowthParameter,
             maximumRam: definition.MaximumRam,
-            hasRootAccess: definition.HasRootAccess);
+            hasRootAccess: definition.HasRootAccess,
+            ports: definition.Ports,
+            requiredPorts: definition.RequiredPorts);
     }
 
     private static void Connect(Network network, ConnectionDefinition definition)

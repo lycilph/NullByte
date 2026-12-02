@@ -21,7 +21,10 @@ internal static class TestServers
         double growthParameter = 0,
         double maximumRam = 8,
         bool hasRootAccess = false,
-        bool hasBackdoor = false)
+        bool hasBackdoor = false,
+        IEnumerable<string>? ports = null,
+        int requiredPorts = 0,
+        IEnumerable<string>? openPorts = null)
         => new(
             hostname,
             maximumMoney,
@@ -33,7 +36,10 @@ internal static class TestServers
             growthParameter,
             maximumRam,
             hasRootAccess,
-            hasBackdoor);
+            hasBackdoor,
+            ports: ports,
+            requiredPorts: requiredPorts,
+            openPorts: openPorts);
 
     /// <summary>The player's home server: rooted, with no money to steal.</summary>
     public static Server Home(string hostname = HomeHostname) => Create(hostname, hasRootAccess: true);

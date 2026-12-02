@@ -29,6 +29,7 @@ internal static class CommandCapabilityMap
             ["programs"] = "host.controls",
 
             ["nuke"] = "server.root-access",
+            ["openport"] = "server.root-access",
             ["backdoor"] = "server.backdoor",
             ["hack"] = "server.operations",
             ["grow"] = "server.operations",

@@ -347,3 +347,7 @@ Cloud servers start with 8 GB RAM, zero money, minimum security and root access,
 ## Player-owned programs
 
 Programs are persistent player-owned capabilities acquired through the in-game dark web. The player stores stable program IDs; the Core program catalog owns definitions and the Core program service owns purchase rules. Program ownership is distinct from narrative progression: a command may require both its narrative capability and a purchased program. Program categories describe feature unlocks, server operations and monitoring, but do not imply dynamic loading or a plugin framework. Program-specific gameplay remains in the relevant Core service rather than in command handlers.
+
+### Ports
+
+Servers expose a fixed set of ports (`Server.Ports`, IDs from `PortCatalog`: `ssh`, `ftp`, `smtp`, `http`, `sql`) and need a number of them open (`Server.RequiredPorts`) before they can be nuked. Each port is opened by its own program, bought on the dark web like the network map. The programs are prerequisites, not executables: `ServerActions.OpenPort` checks ownership and opens the port, and `ServerActions.Nuke` checks hacking level and then open ports. Which ports are open is server state, saved with the server (save version 13) and reset by installing augmentations, while the programs carry over. Console (`openport`), scripts (`nb.OpenPort`) and `analyze` all go through these Core members.
