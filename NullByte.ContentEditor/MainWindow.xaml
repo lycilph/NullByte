@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:nodify="https://miroiu.github.io/nodify"
         xmlns:local="clr-namespace:NullByte.ContentEditor"
-        Title="NullByte Content Editor"
+        Title="{Binding WindowTitle}"
         Width="1200"
         Height="750"
         WindowStartupLocation="CenterScreen">
@@ -93,49 +93,23 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.ColumnSpan="2" Margin="0,0,0,10"
-                               Text="Drag servers to arrange the network · Drag from an output connector to an input connector to add a link · Select a connection and press Delete or Backspace to remove it"
-                               TextWrapping="Wrap" />
+                    <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="Add Server"
+                                Padding="12,6"
+                                Command="{Binding Network.AddServerCommand}" />
+                        <Button Content="Remove Server"
+                                Padding="12,6"
+                                Margin="8,0,0,0"
+                                Command="{Binding Network.RemoveServerCommand}" />
+                    </StackPanel>
 
-                    <Grid Grid.Row="1" Background="{StaticResource NodifyEditor.BackgroundBrush}">
+                    <Grid Grid.Row="1" Grid.Column="0">
                         <nodify:NodifyEditor ItemsSource="{Binding Network.Nodes}"
                                              CanSelectMultipleItems="False"
                                              Connections="{Binding Network.Connections}"
                                              PendingConnection="{Binding Network.PendingConnection}"
                                              DisconnectConnectorCommand="{Binding Network.DisconnectConnectorCommand}"
                                              RemoveConnectionCommand="{Binding Network.RemoveConnectionCommand}">
-                            <nodify:NodifyEditor.InputBindings>
-                                <KeyBinding Key="Delete" Command="{Binding Network.DeleteSelectedConnectionsCommand}" />
-                                <KeyBinding Key="Back" Command="{Binding Network.DeleteSelectedConnectionsCommand}" />
-                            </nodify:NodifyEditor.InputBindings>
-                            <nodify:NodifyEditor.ItemTemplate>
-                                <DataTemplate DataType="{x:Type local:NetworkNodeViewModel}">
-                                    <nodify:Node Header="{Binding Hostname}"
-                                                 Input="{Binding Inputs}"
-                                                 Output="{Binding Outputs}">
-                                        <StackPanel Margin="8,4">
-                                            <TextBlock Text="{Binding RequiredHackingLevel, StringFormat=Hack level: {0}}" />
-                                            <TextBlock Text="{Binding MaximumRam, StringFormat=RAM: {0} GB}" />
-                                            <TextBlock Text="{Binding MaximumMoney, StringFormat=Max money: {0:N0}}" />
-                                        </StackPanel>
-                                        <nodify:Node.InputConnectorTemplate>
-                                            <DataTemplate DataType="{x:Type local:NetworkConnectorViewModel}">
-                                                <nodify:NodeInput Header="{Binding Title}"
-                                                                  IsConnected="{Binding IsConnected}"
-                                                                  Anchor="{Binding Anchor, Mode=OneWayToSource}" />
-                                            </DataTemplate>
-                                        </nodify:Node.InputConnectorTemplate>
-                                        <nodify:Node.OutputConnectorTemplate>
-                                            <DataTemplate DataType="{x:Type local:NetworkConnectorViewModel}">
-                                                <nodify:NodeOutput Header="{Binding Title}"
-                                                                   IsConnected="{Binding IsConnected}"
-                                                                   Anchor="{Binding Anchor, Mode=OneWayToSource}" />
-                                            </DataTemplate>
-                                        </nodify:Node.OutputConnectorTemplate>
-                                    </nodify:Node>
-                                </DataTemplate>
-                            </nodify:NodifyEditor.ItemTemplate>
-
                             <nodify:NodifyEditor.ItemContainerStyle>
                                 <Style TargetType="{x:Type nodify:ItemContainer}"
                                        BasedOn="{StaticResource {x:Type nodify:ItemContainer}}">
@@ -144,11 +118,18 @@
                                 </Style>
                             </nodify:NodifyEditor.ItemContainerStyle>
 
+                            <nodify:NodifyEditor.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:NetworkNodeViewModel}">
+                                    <nodify:Node Header="{Binding Hostname}"
+                                                 Input="{Binding Inputs}"
+                                                 Output="{Binding Outputs}" />
+                                </DataTemplate>
+                            </nodify:NodifyEditor.ItemTemplate>
+
                             <nodify:NodifyEditor.ConnectionTemplate>
                                 <DataTemplate DataType="{x:Type local:NetworkConnectionViewModel}">
-                                    <nodify:LineConnection Source="{Binding Source.Anchor}"
-                                                           Target="{Binding Target.Anchor}"
-                                                           nodify:BaseConnection.IsSelectable="True"
+                                    <nodify:LineConnection Source="{Binding Source}"
+                                                           Target="{Binding Target}"
                                                            nodify:BaseConnection.IsSelected="{Binding IsSelected, Mode=TwoWay}">
                                         <nodify:LineConnection.Style>
                                             <Style TargetType="{x:Type nodify:LineConnection}">
@@ -190,37 +171,37 @@
                                                 <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Text="Hostname" />
-                                <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsHomeServer}" Value="True">
-                                                    <Setter Property="IsEnabled" Value="False" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBox.Style>
-                                </TextBox>
-                                <TextBlock Text="Maximum money" />
-                                <TextBox Text="{Binding MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Starting money" />
-                                <TextBox Text="{Binding StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Base difficulty" />
-                                <TextBox Text="{Binding BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Minimum security" />
-                                <TextBox Text="{Binding MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Starting security" />
-                                <TextBox Text="{Binding StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Required hacking level" />
-                                <TextBox Text="{Binding RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Growth parameter" />
-                                <TextBox Text="{Binding GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <TextBlock Text="Maximum RAM (GB)" />
-                                <TextBox Text="{Binding MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
-                                <CheckBox Content="Has root access" IsChecked="{Binding HasRootAccess}" Margin="0,4,0,8" />
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Hostname" />
+                                    <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8">
+                                        <TextBox.Style>
+                                            <Style TargetType="TextBox">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHomeServer}" Value="True">
+                                                        <Setter Property="IsEnabled" Value="False" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBox.Style>
+                                    </TextBox>
+                                    <TextBlock Text="Maximum money" />
+                                    <TextBox Text="{Binding MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Starting money" />
+                                    <TextBox Text="{Binding StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Base difficulty" />
+                                    <TextBox Text="{Binding BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Minimum security" />
+                                    <TextBox Text="{Binding MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Starting security" />
+                                    <TextBox Text="{Binding StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Required hacking level" />
+                                    <TextBox Text="{Binding RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Growth parameter" />
+                                    <TextBox Text="{Binding GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <TextBlock Text="Maximum RAM (GB)" />
+                                    <TextBox Text="{Binding MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
+                                    <CheckBox Content="Has root access" IsChecked="{Binding HasRootAccess}" Margin="0,4,0,8" />
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
