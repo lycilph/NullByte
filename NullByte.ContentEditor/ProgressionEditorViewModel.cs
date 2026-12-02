@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Content;
@@ -34,6 +36,9 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     public string TypeLabel => Type == ProgressionNodeType.NarrativeEvent ? "Narrative event" : Type.ToString();
     public string Header => $"{TypeLabel}: {Name}";
     public bool IsAuthoredReadOnly => Type == ProgressionNodeType.NarrativeEvent;
+    public Brush NodeBackground => Type == ProgressionNodeType.NarrativeEvent
+        ? new SolidColorBrush(Color.FromRgb(54, 74, 105))
+        : new SolidColorBrush(Color.FromRgb(45, 55, 68));
     public ObservableCollection<ProgressionConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<ProgressionConnectorViewModel> Outputs { get; } = [new("Out")];
     internal event Action<ProgressionNodeViewModel, bool>? SelectionChanged;
@@ -102,24 +107,42 @@ public sealed partial class ProgressionRelationshipViewModel : ObservableObject
     public ProgressionRelationshipDefinition ToDefinition() => new() { From = From, To = To, Kind = Kind };
 }
 
-public sealed class ProgressionConnectionViewModel(
+public sealed partial class ProgressionConnectionViewModel(
     ProgressionConnectorViewModel source,
-    ProgressionConnectorViewModel target)
+    ProgressionConnectorViewModel target,
+    ProgressionRelationshipViewModel? relationship = null) : ObservableObject
 {
+    [ObservableProperty] private bool isSelected;
     public ProgressionConnectorViewModel Source { get; } = source;
     public ProgressionConnectorViewModel Target { get; } = target;
+    public ProgressionRelationshipViewModel? Relationship { get; } = relationship;
+    public bool IsSelectable => Relationship is not null;
+}
+
+public sealed class PendingProgressionConnectionViewModel(ProgressionEditorViewModel editor)
+{
+    public ICommand StartedCommand { get; } =
+        new RelayCommand<ProgressionConnectorViewModel>(connector => editor.StartConnection(connector));
+
+    public ICommand CompletedCommand { get; } =
+        new RelayCommand<ProgressionConnectorViewModel>(connector => editor.CompleteConnection(connector));
 }
 
 public sealed partial class ProgressionEditorViewModel : ObservableObject
 {
     private bool suppressChanges;
     private int newNodeNumber;
+    private ProgressionConnectorViewModel? pendingSource;
 
     public ObservableCollection<ProgressionNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<ProgressionConnectionViewModel> Connections { get; } = [];
     public ObservableCollection<ProgressionRelationshipViewModel> Relationships { get; } = [];
     public ObservableCollection<string> NodeIds { get; } = [];
     public IReadOnlyList<ProgressionRelationshipKind> RelationshipKinds { get; } = Enum.GetValues<ProgressionRelationshipKind>();
+    public PendingProgressionConnectionViewModel PendingConnection { get; }
+    public ICommand DisconnectConnectorCommand { get; }
+    public ICommand RemoveConnectionCommand { get; }
+    public ICommand DeleteSelectedConnectionsCommand { get; }
 
     [ObservableProperty] private ProgressionNodeViewModel? selectedNode;
     [ObservableProperty] private ProgressionRelationshipViewModel? selectedRelationship;
@@ -130,6 +153,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
     public ProgressionEditorViewModel()
     {
+        PendingConnection = new PendingProgressionConnectionViewModel(this);
+        DisconnectConnectorCommand = new RelayCommand<ProgressionConnectorViewModel>(Disconnect);
+        RemoveConnectionCommand = new RelayCommand<ProgressionConnectionViewModel>(RemoveConnection);
+        DeleteSelectedConnectionsCommand = new RelayCommand(DeleteSelectedConnections);
         PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(SelectedRelationship))
@@ -208,23 +235,51 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     [RelayCommand] private void AddProgram() => AddNode(ProgressionNodeType.Program);
     [RelayCommand] private void AddSystem() => AddNode(ProgressionNodeType.System);
 
-    [RelayCommand]
-    private void AddRelationship()
+    internal void StartConnection(ProgressionConnectorViewModel? connector) => pendingSource = connector;
+
+    internal void CompleteConnection(ProgressionConnectorViewModel? target)
     {
-        var source = Nodes.FirstOrDefault(node => node.Type == ProgressionNodeType.Milestone);
-        var target = Nodes.FirstOrDefault(node => node.Type == ProgressionNodeType.Capability);
-        if (source is null || target is null)
+        var source = pendingSource;
+        pendingSource = null;
+        if (source is null || target is null || ReferenceEquals(source, target))
+            return;
+
+        var sourceNode = Nodes.FirstOrDefault(node => node.Outputs.Contains(source));
+        var targetNode = Nodes.FirstOrDefault(node => node.Inputs.Contains(target));
+        if (sourceNode is null || targetNode is null || !TryGetRelationshipKind(sourceNode.Type, targetNode.Type, out var kind))
+            return;
+
+        if (Relationships.Any(item => item.From == sourceNode.Id && item.To == targetNode.Id && item.Kind == kind))
             return;
 
         var relationship = new ProgressionRelationshipViewModel
         {
-            From = source.Id, To = target.Id, Kind = ProgressionRelationshipKind.Grants
+            From = sourceNode.Id, To = targetNode.Id, Kind = kind
         };
         relationship.PropertyChanged += OnRelationshipChanged;
         Relationships.Add(relationship);
         SelectedRelationship = relationship;
         RefreshGraph();
         NotifyChanged();
+    }
+
+    private static bool TryGetRelationshipKind(ProgressionNodeType from, ProgressionNodeType to, out ProgressionRelationshipKind kind)
+    {
+        if (from == ProgressionNodeType.Milestone && to == ProgressionNodeType.Capability)
+            kind = ProgressionRelationshipKind.Grants;
+        else if (from == ProgressionNodeType.Capability && to == ProgressionNodeType.Program)
+            kind = ProgressionRelationshipKind.Requires;
+        else if (from == ProgressionNodeType.Program && to == ProgressionNodeType.System)
+            kind = ProgressionRelationshipKind.Unlocks;
+        else if (from == ProgressionNodeType.Capability && to == ProgressionNodeType.System)
+            kind = ProgressionRelationshipKind.Uses;
+        else
+        {
+            kind = default;
+            return false;
+        }
+
+        return true;
     }
 
     [RelayCommand]
@@ -248,18 +303,6 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         }
 
         SelectedNode = Nodes.FirstOrDefault();
-        SelectedRelationship = Relationships.FirstOrDefault();
-        RefreshGraph();
-        NotifyChanged();
-    }
-    [RelayCommand]
-    private void RemoveRelationship()
-    {
-        if (SelectedRelationship is null)
-            return;
-
-        SelectedRelationship.PropertyChanged -= OnRelationshipChanged;
-        Relationships.Remove(SelectedRelationship);
         SelectedRelationship = Relationships.FirstOrDefault();
         RefreshGraph();
         NotifyChanged();
@@ -351,6 +394,43 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         NotifyChanged();
     }
 
+    private void RemoveConnection(ProgressionConnectionViewModel? connection)
+    {
+        if (connection?.Relationship is null)
+            return;
+        RemoveRelationship(connection.Relationship);
+    }
+
+    private void DeleteSelectedConnections()
+    {
+        var selected = Connections.Where(connection => connection.IsSelected && connection.Relationship is not null)
+            .Select(connection => connection.Relationship!).ToList();
+        foreach (var relationship in selected)
+            RemoveRelationship(relationship);
+    }
+
+    private void RemoveRelationship(ProgressionRelationshipViewModel relationship)
+    {
+        relationship.PropertyChanged -= OnRelationshipChanged;
+        Relationships.Remove(relationship);
+        if (ReferenceEquals(SelectedRelationship, relationship))
+            SelectedRelationship = null;
+        RefreshGraph();
+        NotifyChanged();
+    }
+
+    private void Disconnect(ProgressionConnectorViewModel? connector)
+    {
+        if (connector is null)
+            return;
+        var connections = Connections.Where(connection =>
+            ReferenceEquals(connection.Source, connector) || ReferenceEquals(connection.Target, connector))
+            .Where(connection => connection.Relationship is not null)
+            .Select(connection => connection.Relationship!).ToList();
+        foreach (var relationship in connections)
+            RemoveRelationship(relationship);
+    }
+
     private void RefreshGraph()
     {
         Connections.Clear();
@@ -366,7 +446,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             var source = Nodes.FirstOrDefault(node => node.Id == relationship.From);
             var target = Nodes.FirstOrDefault(node => node.Id == relationship.To);
             if (source is not null && target is not null)
-                Connections.Add(new ProgressionConnectionViewModel(source.Outputs[0], target.Inputs[0]));
+                Connections.Add(new ProgressionConnectionViewModel(source.Outputs[0], target.Inputs[0], relationship));
         }
     }
 
