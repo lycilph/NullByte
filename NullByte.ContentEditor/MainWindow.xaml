@@ -203,7 +203,6 @@
                                     <TextBox Text="{Binding MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8" />
                                     <CheckBox Content="Has root access" IsChecked="{Binding HasRootAccess}" Margin="0,4,0,8" />
                                 </StackPanel>
-                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
