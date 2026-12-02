@@ -1,5 +1,6 @@
 ﻿using NullByte.Core.Domain;
 using NullByte.Core.Formulas;
+using NullByte.Core.Programs;
 using NullByte.Core.Randomness;
 using NullByte.Core.Time;
 
@@ -210,6 +211,9 @@ public sealed class ServerActions
     public event Action<string>? BackdoorInstalled;
     public event Action<string, bool>? HackCompleted;
 
+    /// <summary>Raised on the game thread when a port has been opened, with the hostname and the port ID.</summary>
+    public event Action<string, string>? PortOpened;
+
     public NukeResult Nuke(string hostname)
     {
         var server = ResolveTarget(hostname);
@@ -219,12 +223,61 @@ public sealed class ServerActions
         if (server.HasRootAccess)
             return NukeResult.Failed($"Nuke failed: You already have root access to {hostname}");
 
-        if (!server.TryGainRootAccess(hackingLevel))
+        if (hackingLevel < server.RequiredHackingLevel)
             return NukeResult.Failed($"Nuke failed: hacking level too low (required {server.RequiredHackingLevel}, yours {hackingLevel}).");
+
+        if (!server.HasEnoughOpenPorts)
+            return NukeResult.Failed($"Nuke failed: not enough open ports (required {server.RequiredPorts}, open {server.OpenPortCount}).");
+
+        server.TryGainRootAccess(hackingLevel);
 
         RootAccessGained?.Invoke(server.Hostname);
         return NukeResult.Success();
     }
+
+    /// <summary>
+    /// Opens one of a server's ports. The player must own the program for that port; nothing else is required.
+    /// </summary>
+    public OpenPortResult OpenPort(string hostname, string portId)
+    {
+        var server = ResolveTarget(hostname);
+
+        if (string.IsNullOrWhiteSpace(portId))
+            return OpenPortResult.Failed("", "A port is required.");
+
+        if (!PortCatalog.TryGet(portId, out var port) || port is null)
+            return OpenPortResult.Failed(portId, $"Unknown port: {portId}");
+
+        if (!server.HasPort(port.Id))
+            return OpenPortResult.Failed(port.Id, $"{server.Hostname} has no {port.Name} port.");
+
+        if (server.IsPortOpen(port.Id))
+            return OpenPortResult.Failed(port.Id, $"The {port.Name} port on {server.Hostname} is already open.");
+
+        if (!gameState.Player.HasProgram(port.ProgramId))
+            return OpenPortResult.Failed(port.Id, $"You need {ProgramName(port.ProgramId)} to open the {port.Name} port (see 'darkweb').");
+
+        server.OpenPort(port.Id);
+        PortOpened?.Invoke(server.Hostname, port.Id);
+        return OpenPortResult.Success(port.Id);
+    }
+
+    /// <summary>
+    /// Opens every closed port on a server that the player has the program for. Ports without a program are left alone.
+    /// </summary>
+    public IReadOnlyList<OpenPortResult> OpenAvailablePorts(string hostname)
+    {
+        var server = ResolveTarget(hostname);
+
+        return server.Ports
+            .Where(id => !server.IsPortOpen(id))
+            .Select(id => OpenPort(server.Hostname, id))
+            .Where(result => result.Succeeded)
+            .ToArray();
+    }
+
+    private static string ProgramName(string programId)
+        => ProgramCatalog.TryGet(programId, out var program) && program is not null ? program.Name : programId;
 
     private Server ResolveTarget(string hostname)
     {

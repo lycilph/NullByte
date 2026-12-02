@@ -1,5 +1,6 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Formulas;
+using NullByte.Core.Programs;
 using NullByte.Core.Time;
 
 namespace NullByte.Core.Services;
@@ -146,11 +147,25 @@ public sealed class NetworkService
             server.MinimumSecurity,
             server.GrowthParameter,
             server.UsedRam,
-            server.MaximumRam);
+            server.MaximumRam,
+            server.RequiredPorts,
+            DescribePorts(server));
 
         ServerAnalyzed?.Invoke(server.Hostname);
         return result;
     }
+
+    /// <summary>
+    /// Describes the ports a server exposes and which of them are open.
+    /// </summary>
+    internal static IReadOnlyList<PortStatus> DescribePorts(Server server)
+        => server.Ports
+            .Select(id =>
+            {
+                PortCatalog.TryGet(id, out var definition);
+                return new PortStatus(id, definition?.Name ?? id, definition?.Number ?? 0, server.IsPortOpen(id));
+            })
+            .ToArray();
 
     /// <summary>
     /// Attempts to connect the player to a discovered server that is directly

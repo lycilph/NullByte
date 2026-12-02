@@ -42,6 +42,13 @@ public interface INullByteApi
     [RamCost(0.05)]
     NukeResult Nuke(string hostname = "");
 
+    /// <summary>
+    /// Opens a port on a server. The port is one of <c>ssh</c>, <c>ftp</c>, <c>smtp</c>, <c>http</c> and <c>sql</c>,
+    /// and you need the matching program from the dark web.
+    /// </summary>
+    [RamCost(0.05)]
+    OpenPortResult OpenPort(string port, string hostname = "");
+
     /// <summary>Scan the network and returns the neighbors of a server.</summary>
     [RamCost(0.2)]
     IReadOnlyList<string> Scan(string hostname = "");
@@ -65,6 +72,14 @@ public interface INullByteApi
     /// <summary>Gets the required hacking level of a server.</summary>
     [RamCost(0.1)]
     int GetServerRequiredHackingLevel(string hostname = "");
+
+    /// <summary>Gets how many ports must be open before a server can be nuked.</summary>
+    [RamCost(0.1)]
+    int GetServerNumPortsRequired(string hostname = "");
+
+    /// <summary>Gets the ports a server exposes and whether each of them is open.</summary>
+    [RamCost(0.1)]
+    IReadOnlyList<PortStatus> GetServerPorts(string hostname = "");
 
     /// <summary>Gets the maximum ram of a server.</summary>
     [RamCost(0.1)]

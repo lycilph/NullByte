@@ -14,7 +14,7 @@ namespace NullByte.Core.Persistence;
 public sealed record SaveGame
 {
     /// <summary>The format version this build writes, and the newest one it can read.</summary>
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     public required int Version { get; init; }
     public required DateTimeOffset SavedAtUtc { get; init; }
@@ -78,6 +78,12 @@ public sealed record ServerSave
     public required bool HasBackdoor { get; init; }
     /// <summary>Whether this is a player-owned cloud server. Added in version 7.</summary>
     public required bool IsCloudServer { get; init; }
+    /// <summary>The IDs of the ports the server exposes. Added in version 13.</summary>
+    public required IReadOnlyList<string> Ports { get; init; }
+    /// <summary>How many ports must be open before the server can be nuked. Added in version 13.</summary>
+    public required int RequiredPorts { get; init; }
+    /// <summary>The exposed ports that are open. Added in version 13.</summary>
+    public required IReadOnlyList<string> OpenPorts { get; init; }
 }
 
 /// <summary>

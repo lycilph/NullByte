@@ -76,7 +76,7 @@ The implementation also establishes the narrative coordinator and event-driven p
 ## M14 — Progression and balance
 **Status: ongoing**
 
-Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression. Program acquisition is being introduced here: the first purchasable program unlocks the network map, with port-opening tools and server monitoring as later applications of the same ownership model.
+Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression. Program acquisition is being introduced here: the first purchasable program unlocks the network map, with server monitoring as a later application of the same ownership model. Port-opening programs and per-server ports (needed before a server can be nuked) are implemented; their prices and the ports on each server still need playtesting.
 
 The exact feature set should be shaped by playtesting rather than prematurely locking the implementation.
 
@@ -96,7 +96,6 @@ These are ideas rather than committed milestones:
 - WPF/AvalonEdit in-game editor;
 - larger and more varied networks;
 - additional infrastructure beyond the implemented cloud servers;
-- port-opening/network-access mechanics;
 - home infrastructure;
 - factions;
 - augmentations;

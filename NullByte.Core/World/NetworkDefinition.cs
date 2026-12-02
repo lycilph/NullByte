@@ -24,6 +24,12 @@ public sealed record ServerDefinition
     public required double GrowthParameter { get; init; }
     public required double MaximumRam { get; init; }
     public bool HasRootAccess { get; init; }
+
+    /// <summary>The IDs of the ports the server exposes (see <c>PortCatalog</c>). Empty if it exposes none.</summary>
+    public IReadOnlyList<string> Ports { get; init; } = [];
+
+    /// <summary>How many of the ports must be open before the server can be nuked.</summary>
+    public int RequiredPorts { get; init; }
 }
 
 /// <summary>
