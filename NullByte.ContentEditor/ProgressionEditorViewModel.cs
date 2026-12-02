@@ -138,6 +138,7 @@ public sealed class PendingProgressionConnectionViewModel(ProgressionEditorViewM
 public sealed partial class ProgressionEditorViewModel : ObservableObject
 {
     private const double ColumnSpacing = 420;
+    private const double TrackSpacing = 155;
     private bool suppressChanges;
     private int newNodeNumber;
     private ProgressionConnectorViewModel? pendingSource;
@@ -201,7 +202,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         foreach (var position in layout.Nodes)
         {
             var node = Nodes.First(item => item.Id == position.NodeId);
-            node.CurrentLocation = new Point(140 + position.Column * ColumnSpacing, 100 + position.Track * 155);
+            node.CurrentLocation = new Point(140 + position.Column * ColumnSpacing, 100 + position.Track * TrackSpacing);
         }
     }
 
@@ -376,7 +377,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         do { id = $"{type.ToString().ToLowerInvariant()}.new-{++newNodeNumber}"; }
         while (Nodes.Any(node => node.Id == id));
 
-        var y = Nodes.Count == 0 ? 100 : Nodes.Max(node => node.CurrentLocation.Y) + 155;
+        var y = Nodes.Count == 0 ? 100 : Nodes.Max(node => node.CurrentLocation.Y) + TrackSpacing;
         var location = new Point(140 + GetColumn(type) * ColumnSpacing, y);
         ProgressionNodeViewModel node = type switch
         {
