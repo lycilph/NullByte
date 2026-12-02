@@ -138,7 +138,7 @@ public sealed class PendingProgressionConnectionViewModel(ProgressionEditorViewM
 
 public sealed partial class ProgressionEditorViewModel : ObservableObject
 {
-    private const double ColumnSpacing = 420;
+    private const double ColumnSpacing = 450;
     private const double TrackSpacing = 155;
     private bool suppressChanges;
     private int newNodeNumber;
