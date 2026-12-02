@@ -115,9 +115,10 @@ public sealed class EditorViewModelTests
             viewModel.OpenProjectCommand.Execute(null);
 
             viewModel.SelectedDiscovery!.FileContent = "changed";
+            var home = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "home");
+            home.MaximumMoney = 1;
             Assert.True(viewModel.IsDirty);
 
-            File.Delete(Path.Combine(root, "content.json"));
             viewModel.SaveCommand.Execute(null);
 
             Assert.True(viewModel.IsDirty);
