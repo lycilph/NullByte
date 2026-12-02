@@ -370,8 +370,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         var x = type switch
         {
             ProgressionNodeType.Milestone => 140,
-            ProgressionNodeType.Capability => 460,
-            ProgressionNodeType.Program => 780,
+            ProgressionNodeType.Capability or ProgressionNodeType.Program => 780,
             _ => 1100
         };
         var location = new Point(x, y);

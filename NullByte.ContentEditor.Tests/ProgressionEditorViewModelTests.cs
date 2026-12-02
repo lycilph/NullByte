@@ -8,17 +8,17 @@ namespace NullByte.ContentEditor.Tests;
 public sealed class ProgressionEditorViewModelTests
 {
     [Fact]
-    public void LoadDefinition_ArrangesNodesByProgressionRelationships()
+    public void LoadDefinition_UsesFixedSemanticColumns()
     {
         var narrative = NarrativeContentCatalog.Default.Entries.First();
         var viewModel = new ProgressionEditorViewModel();
         viewModel.LoadDefinition(CreateDefinition(narrative.Id));
 
         Assert.Equal(new Point(140, 100), Assert.Single(viewModel.Nodes, node => node.Id == "milestone").CurrentLocation);
-        Assert.Equal(new Point(460, 100), Assert.Single(viewModel.Nodes, node => node.Id == "capability").CurrentLocation);
-        Assert.Equal(new Point(780, 100), Assert.Single(viewModel.Nodes, node => node.Id == "program").CurrentLocation);
-        Assert.Equal(new Point(1100, 100), Assert.Single(viewModel.Nodes, node => node.Id == "system").CurrentLocation);
-        Assert.Equal(140, Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id).CurrentLocation.X);
+        Assert.Equal(780, Assert.Single(viewModel.Nodes, node => node.Id == "capability").CurrentLocation.X);
+        Assert.Equal(780, Assert.Single(viewModel.Nodes, node => node.Id == "program").CurrentLocation.X);
+        Assert.Equal(1100, Assert.Single(viewModel.Nodes, node => node.Id == "system").CurrentLocation.X);
+        Assert.Equal(460, Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id).CurrentLocation.X);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class ProgressionEditorViewModelTests
         Assert.All(viewModel.Nodes.Where(node => positions.ContainsKey(node.Id)),
             node => Assert.Equal(positions[node.Id], node.CurrentLocation));
         var added = Assert.Single(viewModel.Nodes, node => node.Name == "New capability");
-        Assert.Equal(460, added.CurrentLocation.X);
+        Assert.Equal(780, added.CurrentLocation.X);
         Assert.True(added.CurrentLocation.Y > positions.Values.Max(point => point.Y));
     }
 

@@ -1,24 +1,14 @@
 namespace NullByte.Core.Graph;
 
-/// <summary>A progression node supplied to the progression-specific layout.</summary>
-public sealed record ProgressionGraphNode(string Id, string SortKey);
-
-/// <summary>A directed progression relationship. Secondary edges affect ordering, not layers.</summary>
-public sealed record ProgressionGraphConnection(string FromNodeId, string ToNodeId, bool AffectsLayering = true);
-
-/// <summary>The logical layer and vertical track assigned to a progression node.</summary>
-public sealed record ProgressionGraphPosition(string NodeId, int Layer, int Track);
-
-/// <summary>The result of arranging a directed progression graph.</summary>
+public sealed record ProgressionGraphNode(string Id, int Column, string SortKey);
+public sealed record ProgressionGraphConnection(string FromNodeId, string ToNodeId);
+public sealed record ProgressionGraphPosition(string NodeId, int Column, int Track);
 public sealed record ProgressionGraphLayoutResult(IReadOnlyList<ProgressionGraphPosition> Nodes);
 
-/// <summary>
-/// Arranges progression as a left-to-right directed acyclic graph. Primary progression
-/// relationships determine layers; secondary relationships only help order nodes.
-/// </summary>
+/// <summary>Arranges progression nodes in fixed semantic columns and reduces edge crossings.</summary>
 public static class ProgressionGraphLayout
 {
-    private const int SweepCount = 4;
+    private const int SweepCount = 8;
 
     public static ProgressionGraphLayoutResult Create(
         IReadOnlyList<ProgressionGraphNode> nodes,
@@ -33,83 +23,48 @@ public static class ProgressionGraphLayout
             ArgumentNullException.ThrowIfNull(node);
             ArgumentException.ThrowIfNullOrWhiteSpace(node.Id);
             ArgumentNullException.ThrowIfNull(node.SortKey);
+            if (node.Column < 0)
+                throw new ArgumentOutOfRangeException(nameof(nodes), $"Node '{node.Id}' has a negative column.");
             if (!nodeById.TryAdd(node.Id, node))
                 throw new ArgumentException($"Duplicate progression node id '{node.Id}'.", nameof(nodes));
         }
 
         var edges = connections
-            .Where(edge => edge is not null && !string.IsNullOrWhiteSpace(edge.FromNodeId) &&
-                           !string.IsNullOrWhiteSpace(edge.ToNodeId) && edge.FromNodeId != edge.ToNodeId &&
-                           nodeById.ContainsKey(edge.FromNodeId) && nodeById.ContainsKey(edge.ToNodeId))
+            .Where(edge => edge is not null &&
+                           !string.IsNullOrWhiteSpace(edge.FromNodeId) &&
+                           !string.IsNullOrWhiteSpace(edge.ToNodeId) &&
+                           edge.FromNodeId != edge.ToNodeId &&
+                           nodeById.ContainsKey(edge.FromNodeId) &&
+                           nodeById.ContainsKey(edge.ToNodeId))
             .Distinct()
-            .OrderBy(edge => nodeById[edge.FromNodeId].SortKey, StringComparer.Ordinal)
-            .ThenBy(edge => nodeById[edge.ToNodeId].SortKey, StringComparer.Ordinal)
-            .ThenBy(edge => edge.FromNodeId, StringComparer.Ordinal)
+            .OrderBy(edge => edge.FromNodeId, StringComparer.Ordinal)
             .ThenBy(edge => edge.ToNodeId, StringComparer.Ordinal)
             .ToArray();
 
-        var primaryEdges = edges.Where(edge => edge.AffectsLayering).ToArray();
-        var outgoing = nodeById.Keys.ToDictionary(id => id, _ => new List<string>(), StringComparer.Ordinal);
-        var indegree = nodeById.Keys.ToDictionary(id => id, _ => 0, StringComparer.Ordinal);
-        foreach (var edge in primaryEdges)
-        {
-            outgoing[edge.FromNodeId].Add(edge.ToNodeId);
-            indegree[edge.ToNodeId]++;
-        }
+        var columns = nodeById.Values
+            .GroupBy(node => node.Column)
+            .OrderBy(group => group.Key)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderBy(node => node.SortKey, StringComparer.Ordinal)
+                    .ThenBy(node => node.Id, StringComparer.Ordinal)
+                    .Select(node => node.Id)
+                    .ToList());
 
-        var comparer = Comparer<string>.Create((left, right) =>
-        {
-            var bySortKey = StringComparer.Ordinal.Compare(nodeById[left].SortKey, nodeById[right].SortKey);
-            return bySortKey != 0 ? bySortKey : StringComparer.Ordinal.Compare(left, right);
-        });
-        var ready = new SortedSet<string>(comparer);
-        foreach (var (id, count) in indegree)
-            if (count == 0)
-                ready.Add(id);
+        MinimiseCrossings(columns, edges, nodeById);
 
-        var layers = nodeById.Keys.ToDictionary(id => id, _ => 0, StringComparer.Ordinal);
-        var topologicalOrder = new List<string>(nodeById.Count);
-        while (ready.Count > 0)
-        {
-            var current = ready.Min!;
-            ready.Remove(current);
-            topologicalOrder.Add(current);
-            foreach (var target in outgoing[current])
-            {
-                layers[target] = Math.Max(layers[target], layers[current] + 1);
-                indegree[target]--;
-                if (indegree[target] == 0)
-                    ready.Add(target);
-            }
-        }
-
-        // Invalid cyclic content should still produce a stable, usable arrangement.
-        // Nodes in a cycle remain grouped after all acyclic predecessors have been placed.
-        if (topologicalOrder.Count != nodeById.Count)
-        {
-            var placed = topologicalOrder.ToHashSet(StringComparer.Ordinal);
-            var fallbackLayer = placed.Count == 0 ? 0 : layers.Values.Max() + 1;
-            foreach (var id in nodeById.Keys.Where(id => !placed.Contains(id)).OrderBy(id => nodeById[id].SortKey, StringComparer.Ordinal).ThenBy(id => id, StringComparer.Ordinal))
-                layers[id] = fallbackLayer;
-        }
-
-        var orderedLayers = nodeById.Keys.GroupBy(id => layers[id]).OrderBy(group => group.Key)
-            .ToDictionary(group => group.Key, group => group.OrderBy(id => nodeById[id].SortKey, StringComparer.Ordinal)
-                .ThenBy(id => id, StringComparer.Ordinal).ToList());
-        MinimiseCrossings(orderedLayers, edges, nodeById);
-
-        var positions = orderedLayers.SelectMany(pair => pair.Value.Select((id, track) =>
+        var positions = columns.SelectMany(pair => pair.Value.Select((id, track) =>
                 new ProgressionGraphPosition(id, pair.Key, track)))
             .ToArray();
         return new ProgressionGraphLayoutResult(positions);
     }
 
     private static void MinimiseCrossings(
-        IDictionary<int, List<string>> layers,
+        IDictionary<int, List<string>> columns,
         IReadOnlyList<ProgressionGraphConnection> edges,
         IReadOnlyDictionary<string, ProgressionGraphNode> nodes)
     {
-        if (layers.Count < 2)
+        if (columns.Count < 2 || edges.Count == 0)
             return;
 
         var neighbors = nodes.Keys.ToDictionary(id => id, _ => new List<string>(), StringComparer.Ordinal);
@@ -119,40 +74,99 @@ public static class ProgressionGraphLayout
             neighbors[edge.ToNodeId].Add(edge.FromNodeId);
         }
 
-        var maxLayer = layers.Keys.Max();
+        var columnByNode = nodes.Values.ToDictionary(node => node.Id, node => node.Column, StringComparer.Ordinal);
+        var anchors = FindComponentAnchors(nodes.Keys, neighbors, columnByNode);
+        var columnNumbers = columns.Keys.Order().ToArray();
+
         for (var sweep = 0; sweep < SweepCount; sweep++)
         {
-            for (var layer = 1; layer <= maxLayer; layer++)
-                SortByBarycentre(layer, layer - 1, layers, neighbors, nodes);
-            for (var layer = maxLayer - 1; layer >= 0; layer--)
-                SortByBarycentre(layer, layer + 1, layers, neighbors, nodes);
+            foreach (var column in columnNumbers)
+                SortByBarycentre(column, columns, neighbors, columnByNode, anchors);
+            foreach (var column in columnNumbers.Reverse())
+                SortByBarycentre(column, columns, neighbors, columnByNode, anchors);
         }
     }
 
-    private static void SortByBarycentre(
-        int layer,
-        int referenceLayer,
-        IDictionary<int, List<string>> layers,
+    private static HashSet<string> FindComponentAnchors(
+        IEnumerable<string> nodeIds,
         IReadOnlyDictionary<string, List<string>> neighbors,
-        IReadOnlyDictionary<string, ProgressionGraphNode> nodes)
+        IReadOnlyDictionary<string, int> columnByNode)
     {
-        if (!layers.TryGetValue(layer, out var current) || !layers.TryGetValue(referenceLayer, out var reference))
+        var anchors = new HashSet<string>(StringComparer.Ordinal);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var start in nodeIds.OrderBy(id => id, StringComparer.Ordinal))
+        {
+            if (!visited.Add(start))
+                continue;
+
+            var component = new List<string>();
+            var pending = new Queue<string>();
+            pending.Enqueue(start);
+            while (pending.TryDequeue(out var current))
+            {
+                component.Add(current);
+                foreach (var neighbor in neighbors[current])
+                    if (visited.Add(neighbor))
+                        pending.Enqueue(neighbor);
+            }
+
+            var firstColumn = component.Min(id => columnByNode[id]);
+            foreach (var id in component.Where(id => columnByNode[id] == firstColumn))
+                anchors.Add(id);
+        }
+
+        return anchors;
+    }
+
+    private static void SortByBarycentre(
+        int column,
+        IDictionary<int, List<string>> columns,
+        IReadOnlyDictionary<string, List<string>> neighbors,
+        IReadOnlyDictionary<string, int> columnByNode,
+        IReadOnlySet<string> anchors)
+    {
+        var current = columns[column];
+        if (current.Count < 2 || current.All(anchors.Contains))
             return;
 
-        var referencePositions = reference.Select((id, index) => (id, index))
-            .ToDictionary(pair => pair.id, pair => pair.index, StringComparer.Ordinal);
+        var positions = columns.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Select((id, index) => (id, index))
+                .ToDictionary(item => item.id, item => item.index, StringComparer.Ordinal));
         var originalPositions = current.Select((id, index) => (id, index))
-            .ToDictionary(pair => pair.id, pair => pair.index, StringComparer.Ordinal);
-        layers[layer] = current.Select(id =>
+            .ToDictionary(item => item.id, item => item.index, StringComparer.Ordinal);
+
+        var movableSlots = current.Select((id, index) => (id, index))
+            .Where(item => !anchors.Contains(item.id))
+            .Select(item => item.index)
+            .ToArray();
+        var movableNodes = current.Where(id => !anchors.Contains(id))
+            .Select(id =>
             {
-                var positions = neighbors[id].Where(referencePositions.ContainsKey)
-                    .Select(neighbor => referencePositions[neighbor]).ToArray();
-                return (Id: id, Score: positions.Length == 0 ? originalPositions[id] : positions.Average(), Original: originalPositions[id]);
+                var linkedPositions = neighbors[id]
+                    .Where(neighbor => columnByNode[neighbor] != column)
+                    .Select(neighbor =>
+                    {
+                        var neighborColumn = columnByNode[neighbor];
+                        var count = columns[neighborColumn].Count;
+                        return count <= 1 ? 0d : (double)positions[neighborColumn][neighbor] / (count - 1);
+                    })
+                    .ToArray();
+
+                var score = linkedPositions.Length == 0
+                    ? (current.Count <= 1 ? 0d : (double)originalPositions[id] / (current.Count - 1))
+                    : linkedPositions.Average();
+                return (Id: id, Score: score, Original: originalPositions[id]);
             })
             .OrderBy(item => item.Score)
             .ThenBy(item => item.Original)
-            .ThenBy(item => nodes[item.Id].SortKey, StringComparer.Ordinal)
-            .ThenBy(item => item.Id, StringComparer.Ordinal)
-            .Select(item => item.Id).ToList();
+            .Select(item => item.Id)
+            .ToArray();
+
+        var reordered = current.ToArray();
+        for (var index = 0; index < movableSlots.Length; index++)
+            reordered[movableSlots[index]] = movableNodes[index];
+        columns[column] = reordered.ToList();
     }
 }
