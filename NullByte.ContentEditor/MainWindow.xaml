@@ -260,8 +260,14 @@ PendingConnection="{Binding Progression.PendingConnection}">
 <nodify:NodifyEditor.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionNodeViewModel}"><nodify:Node Header="{Binding Header}" Input="{Binding Inputs}" Output="{Binding Outputs}"><Border Background="{Binding NodeBackground}" CornerRadius="5" Padding="8" Margin="2">
 <Border.Style><Style TargetType="{x:Type Border}">
 <Setter Property="Opacity" Value="1"/>
+<Setter Property="BorderBrush" Value="Transparent"/>
+<Setter Property="BorderThickness" Value="0"/>
 <Style.Triggers>
-<DataTrigger Binding="{Binding IsConnectedToSelected}" Value="True"><Setter Property="Opacity" Value="0.72"/></DataTrigger>
+<DataTrigger Binding="{Binding IsConnectedToSelected}" Value="True">
+<Setter Property="Opacity" Value="0.9"/>
+<Setter Property="BorderBrush" Value="#94A3B8"/>
+<Setter Property="BorderThickness" Value="2"/>
+</DataTrigger>
 </Style.Triggers>
 </Style></Border.Style>
 <StackPanel Width="190"><TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="10" Foreground="White" TextWrapping="Wrap"/><TextBlock Text="{Binding NodeDescription}" Foreground="White" TextWrapping="Wrap" MaxHeight="54"/></StackPanel></Border>
