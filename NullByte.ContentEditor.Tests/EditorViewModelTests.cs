@@ -49,7 +49,7 @@ public sealed class EditorViewModelTests
             var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
             Assert.Contains("test", saved);
             Assert.Contains("edited file body", saved);
-            Assert.Contains("Saved 1 narrative discoveries and", viewModel.Status);
+            Assert.Contains("Saved 1 narrative discoveries, 2 servers and", viewModel.Status);
             var savedNetwork = File.ReadAllText(Path.Combine(root, "network", "network.json"));
             Assert.Contains("\"maximumRam\": 16", savedNetwork);
             Assert.False(viewModel.IsDirty);
