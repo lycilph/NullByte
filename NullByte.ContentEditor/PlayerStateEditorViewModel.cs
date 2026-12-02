@@ -57,7 +57,8 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
 
         // Keep the skill editor visible before a save is opened; editing remains disabled
         // until there is an actual save game to modify.
-        var formulas = CreateSkillFormulas();
+        var initialState = InitialGameStateFactory.Create(NarrativeProgressionMode.Tutorial);
+        var formulas = CreateSkillFormulas(initialState.Augmentations);
         foreach (var kind in Enum.GetValues<SkillKind>())
         {
             var skill = new SkillEditorViewModel(kind, 0, formulas);
@@ -66,11 +67,11 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
         }
     }
 
-    private static SkillFormulas CreateSkillFormulas()
+    private static SkillFormulas CreateSkillFormulas(AugmentationState state)
     {
         var factions = ProgressionCatalogFactory.CreateDefaultFactions();
         var augmentations = ProgressionCatalogFactory.CreateDefaultAugmentations(factions);
-        return new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(augmentations, augmentations));
+        return new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(augmentations, state));
     }
 
     [RelayCommand]
@@ -84,9 +85,7 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
         {
             var loaded = serializer.Deserialize(File.ReadAllText(path));
             var restored = SaveGameMapper.Restore(loaded);
-            var formulas = new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(
-                ProgressionCatalogFactory.CreateDefaultAugmentations(ProgressionCatalogFactory.CreateDefaultFactions()),
-                restored.State.Augmentations));
+            var formulas = CreateSkillFormulas(restored.State.Augmentations);
 
             suppressChanges = true;
             save = loaded;
