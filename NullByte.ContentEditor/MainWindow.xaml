@@ -171,7 +171,8 @@
                                                 <Setter Property="IsEnabled" Value="False" />
                                             </DataTrigger>
                                         </Style.Triggers>
-                                    </StackPanel.Style>
+                                    </Style>
+                                </StackPanel.Style>
                                     <TextBlock Text="Hostname" />
                                     <TextBox Text="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8">
                                         <TextBox.Style>
