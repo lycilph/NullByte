@@ -80,6 +80,23 @@ public sealed class AugmentationService
         return offers;
     }
 
+    /// <summary>Gets what an augmentation costs the player now, whoever sells it.</summary>
+    public double GetPrice(AugmentationDefinition augmentation)
+    {
+        ArgumentNullException.ThrowIfNull(augmentation);
+
+        return progression.CalculateAugmentationPrice(
+            augmentation, gameState.Augmentations.Queued.Count, OwnedLevels(augmentation));
+    }
+
+    /// <summary>Gets the reputation with the selling faction that an augmentation asks for now.</summary>
+    public double GetReputationRequirement(AugmentationDefinition augmentation)
+    {
+        ArgumentNullException.ThrowIfNull(augmentation);
+
+        return progression.CalculateAugmentationReputation(augmentation, OwnedLevels(augmentation));
+    }
+
     /// <summary>Buys an augmentation from a faction the player has joined.</summary>
     /// <param name="augmentationName">The augmentation to buy.</param>
     /// <param name="factionName">The faction to buy it from. Without one, the joined faction with the most reputation that sells it.</param>
@@ -147,12 +164,10 @@ public sealed class AugmentationService
 
     private AugmentationOffer CreateOffer(AugmentationDefinition augmentation, string faction)
     {
-        var queued = gameState.Augmentations.Queued.Count;
-        var ownedLevels = gameState.Augmentations.GetInstalledLevel(augmentation.Name)
-            + gameState.Augmentations.GetQueuedCount(augmentation.Name);
+        var ownedLevels = OwnedLevels(augmentation);
 
-        var price = progression.CalculateAugmentationPrice(augmentation, queued, ownedLevels);
-        var reputation = progression.CalculateAugmentationReputation(augmentation, ownedLevels);
+        var price = GetPrice(augmentation);
+        var reputation = GetReputationRequirement(augmentation);
 
         var availability =
             !augmentation.Repeatable && ownedLevels > 0 ? AugmentationAvailability.AlreadyOwned
@@ -163,6 +178,10 @@ public sealed class AugmentationService
 
         return new AugmentationOffer(augmentation, faction, price, reputation, availability);
     }
+
+    private int OwnedLevels(AugmentationDefinition augmentation)
+        => gameState.Augmentations.GetInstalledLevel(augmentation.Name)
+           + gameState.Augmentations.GetQueuedCount(augmentation.Name);
 
     private bool HasOrQueued(string augmentation)
         => gameState.Augmentations.IsInstalled(augmentation) || gameState.Augmentations.GetQueuedCount(augmentation) > 0;

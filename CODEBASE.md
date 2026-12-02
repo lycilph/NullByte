@@ -98,6 +98,7 @@ Look in `NullByte.Core/Scripting` for the public API exposed to player scripts:
 - file and botnet APIs
 - activity APIs
 - cloud-server APIs (`INullByteCloudApi`, `NullByteCloudApi`) and their result/info DTOs
+- read-only faction and augmentation APIs (`nb.Factions`, `nb.Augmentations`: `INullByteFactionsApi`, `INullByteAugmentationsApi`, `Scripting/Progression/`)
 - `IScript.cs`, `IScriptOperations.cs`
 - process information/state
 - `RamCostAttribute.cs`
@@ -227,7 +228,7 @@ The editor crosses into the game through the same services used by the game itse
 3. `Formulas/ProgressionFormulas.cs`, `Formulas/PlayerModifiers.cs`, work rates in `ActivityFormulas.cs`.
 4. `Data/factions.json`, `Data/augmentations.json`.
 5. `ConsoleUI/Commands/Groups/FactionCommands.cs`, `AugmentationCommands.cs`; `HostRequest.Install` in `GameHost.cs`.
-6. Persistence: `SaveGame.cs` (`FactionsSave`, `AugmentationsSave`) and `V10ToV11Migration.cs`.
+6. Persistence: `SaveGame.cs` (`FactionsSave`, `AugmentationsSave`) and `V11ToV12Migration.cs`.
 
 ### Scripts
 
@@ -270,4 +271,4 @@ For a normal change, the useful working set is:
 4. The corresponding tests.
 5. `DECISIONS.md` if an architectural choice is involved.
 
-Avoid loading the entire repository or a full Repomix dump unless a cross-cutting investigation genuinely requires it.
+Avoid loading the entire repository unless a cross-cutting investigation genuinely requires it.

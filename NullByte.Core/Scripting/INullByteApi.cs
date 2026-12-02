@@ -1,4 +1,5 @@
 ﻿using NullByte.Core.Scripting.Activities;
+using NullByte.Core.Scripting.Progression;
 using NullByte.Core.Services;
 
 namespace NullByte.Core.Scripting;
@@ -13,6 +14,8 @@ public interface INullByteApi
     INullByteBotnetApi Botnet { get; }
     INullByteCloudApi Cloud { get; }
     INullByteActivitiesApi Activities { get; }
+    INullByteFactionsApi Factions { get; }
+    INullByteAugmentationsApi Augmentations { get; }
     INullBytePlayerApi Player { get; }
 
     /// <summary>Writes a line to the script's output.</summary>

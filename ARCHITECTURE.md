@@ -233,6 +233,8 @@ Factions invite the player when their conditions hold (`FactionService`, checked
 
 Augmentations are bought from factions and queued (`AugmentationService`). They do nothing until installed. Their effects are multipliers (`ModifierKind`) that `PlayerModifiers` collects once per session and `FormulaSet` hands to the formulas, so no caller applies them itself.
 
+Scripts can read this state through the read-only `nb.Factions` and `nb.Augmentations` APIs (gated by `factions.inspect` and `augmentations.inspect`). Joining, working, donating, buying and installing stay in the console: installing ends every script, and the player should decide it.
+
 Installing augmentations is the prestige. `PrestigeService` builds the next run's `GameState` from a fresh world plus what carries over: installed augmentations, favor (reputation turned into favor), owned programs, the narrative state and the home-server files. The `install` command builds that state on the game thread and asks the host to replace the session (`HostRequest.Install`); installed augmentations never change inside a running session. Factions and augmentations are data (`factions.json`, `augmentations.json`) validated by `ProgressionCatalogLoader`.
 
 ## Persistence

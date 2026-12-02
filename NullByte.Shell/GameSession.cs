@@ -218,6 +218,8 @@ public sealed class GameSession : IAsyncDisposable
 
         var activityCatalog = options.ActivityCatalog ?? ActivityCatalogFactory.CreateDefault();
         var activityService = new ActivityService(state, activityCatalog, formulas.Activities);
+        var factionService = new FactionService(state, factionCatalog, activityService, formulas.Skills, formulas.Progression);
+        var augmentationService = new AugmentationService(state, augmentationCatalog, formulas.Progression);
 
         var scriptCompiler = options.ScriptCompiler ?? new ScriptCompiler();
         var scriptLoader = new ScriptAssemblyLoader();
@@ -233,11 +235,11 @@ public sealed class GameSession : IAsyncDisposable
                 serverActions,
                 activityService,
                 formulas,
-                options.Output);
+                options.Output,
+                factionService,
+                augmentationService);
         var scriptService = new ScriptService(state, scriptCompiler, scriptRunner, apiFactory, scriptProcessManager);
 
-        var factionService = new FactionService(state, factionCatalog, activityService, formulas.Skills, formulas.Progression);
-        var augmentationService = new AugmentationService(state, augmentationCatalog, formulas.Progression);
         var prestigeService = new PrestigeService(state, formulas.Progression);
 
         var services = new GameServices(

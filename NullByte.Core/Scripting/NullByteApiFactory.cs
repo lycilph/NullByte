@@ -14,7 +14,9 @@ public sealed class NullByteApiFactory(
     ServerActions serverActions,
     ActivityService activityService,
     FormulaSet formulas,
-    IGameOutput output) : INullByteApiFactory
+    IGameOutput output,
+    FactionService? factionService = null,
+    AugmentationService? augmentationService = null) : INullByteApiFactory
 {
     public INullByteApi Create(IScriptOperations scriptOperations, ServerId processHostServerId, int threads, CancellationToken cancellationToken)
     {
@@ -32,6 +34,8 @@ public sealed class NullByteApiFactory(
             output,
             processHostServerId,
             threads,
-            cancellationToken);
+            cancellationToken,
+            factionService,
+            augmentationService);
     }
 }
