@@ -40,7 +40,11 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
         ? string.Empty
         : SavePath + (IsDirty ? "*" : string.Empty);
 
-    partial void OnSavePathChanged(string? value) => OnPropertyChanged(nameof(SavePathDisplay));
+    partial void OnSavePathChanged(string? value)
+    {
+        OnPropertyChanged(nameof(SavePathDisplay));
+        ReloadCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(SavePathDisplay));
 
@@ -78,67 +82,79 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
     private void OpenSaveGame()
     {
         var path = dialogs.SelectSaveGameFile();
-        if (path is null)
-            return;
+        if (path is not null)
+            LoadSaveGame(path);
+    }
 
-        try
-        {
-            var loaded = serializer.Deserialize(File.ReadAllText(path));
-            var restored = SaveGameMapper.Restore(loaded);
-            var formulas = CreateSkillFormulas(restored.State.Augmentations);
+    [RelayCommand(CanExecute = nameof(CanReload))]
+    private void Reload()
+    {
+        if (!string.IsNullOrWhiteSpace(SavePath))
+            LoadSaveGame(SavePath);
+    }
 
-            suppressChanges = true;
-            save = loaded;
-            SavePath = path;
-            Money = loaded.Player.Money;
-            Skills.Clear();
-            foreach (var kind in Enum.GetValues<SkillKind>())
+    private bool CanReload() => !string.IsNullOrWhiteSpace(SavePath);
+
+    private void LoadSaveGame(string path)
+    {
+            try
             {
-                var key = kind.ToString().ToLowerInvariant();
-                loaded.Player.Skills.TryGetValue(key, out var experience);
-                var skill = new SkillEditorViewModel(kind, experience, formulas);
-                skill.Changed += OnChildChanged;
-                Skills.Add(skill);
+                var loaded = serializer.Deserialize(File.ReadAllText(path));
+                var restored = SaveGameMapper.Restore(loaded);
+                var formulas = CreateSkillFormulas(restored.State.Augmentations);
+    
+                suppressChanges = true;
+                save = loaded;
+                SavePath = path;
+                Money = loaded.Player.Money;
+                Skills.Clear();
+                foreach (var kind in Enum.GetValues<SkillKind>())
+                {
+                    var key = kind.ToString().ToLowerInvariant();
+                    loaded.Player.Skills.TryGetValue(key, out var experience);
+                    var skill = new SkillEditorViewModel(kind, experience, formulas);
+                    skill.Changed += OnChildChanged;
+                    Skills.Add(skill);
+                }
+                HasSaveGame = true;
+    
+                Programs.Clear();
+                var programIds = ProgramCatalog.All.Select(program => program.Id)
+                    .Union(loaded.Player.OwnedProgramIds, StringComparer.OrdinalIgnoreCase)
+                    .Order(StringComparer.OrdinalIgnoreCase);
+                foreach (var id in programIds)
+                {
+                    ProgramCatalog.TryGet(id, out var definition);
+                    var item = new ProgramEditorViewModel(id, definition?.Name ?? id, loaded.Player.OwnedProgramIds.Contains(id, StringComparer.OrdinalIgnoreCase));
+                    item.Changed += OnChildChanged;
+                    Programs.Add(item);
+                }
+    
+                Capabilities.Clear();
+                var capabilityIds = KnownCapabilities
+                    .Union(loaded.Narrative.UnlockedCapabilities, StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal);
+                foreach (var id in capabilityIds)
+                {
+                    var item = new CapabilityEditorViewModel(id, loaded.Narrative.UnlockedCapabilities.Contains(id, StringComparer.Ordinal));
+                    item.Changed += OnChildChanged;
+                    Capabilities.Add(item);
+                }
+    
+                OnPropertyChanged(nameof(AreAllCapabilitiesUnlocked));
+                OnPropertyChanged(nameof(CapabilityToggleButtonText));
+                IsDirty = false;
+                Status = $"Loaded {Path.GetFileName(path)}.";
             }
-            HasSaveGame = true;
-
-            Programs.Clear();
-            var programIds = ProgramCatalog.All.Select(program => program.Id)
-                .Union(loaded.Player.OwnedProgramIds, StringComparer.OrdinalIgnoreCase)
-                .Order(StringComparer.OrdinalIgnoreCase);
-            foreach (var id in programIds)
+            catch (Exception exception)
             {
-                ProgramCatalog.TryGet(id, out var definition);
-                var item = new ProgramEditorViewModel(id, definition?.Name ?? id, loaded.Player.OwnedProgramIds.Contains(id, StringComparer.OrdinalIgnoreCase));
-                item.Changed += OnChildChanged;
-                Programs.Add(item);
+                dialogs.ShowError("Could not open save game", exception.Message);
             }
-
-            Capabilities.Clear();
-            var capabilityIds = KnownCapabilities
-                .Union(loaded.Narrative.UnlockedCapabilities, StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal);
-            foreach (var id in capabilityIds)
+            finally
             {
-                var item = new CapabilityEditorViewModel(id, loaded.Narrative.UnlockedCapabilities.Contains(id, StringComparer.Ordinal));
-                item.Changed += OnChildChanged;
-                Capabilities.Add(item);
+                suppressChanges = false;
+                SaveCommand.NotifyCanExecuteChanged();
             }
-
-            OnPropertyChanged(nameof(AreAllCapabilitiesUnlocked));
-            OnPropertyChanged(nameof(CapabilityToggleButtonText));
-            IsDirty = false;
-            Status = $"Loaded {Path.GetFileName(path)}.";
-        }
-        catch (Exception exception)
-        {
-            dialogs.ShowError("Could not open save game", exception.Message);
-        }
-        finally
-        {
-            suppressChanges = false;
-            SaveCommand.NotifyCanExecuteChanged();
-        }
     }
 
     [RelayCommand]
