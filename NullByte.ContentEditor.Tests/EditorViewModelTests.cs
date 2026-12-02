@@ -87,6 +87,26 @@ public sealed class EditorViewModelTests
 
             Assert.True(viewModel.IsDirty);
             Assert.True(viewModel.SaveCommand.CanExecute(null));
+            viewModel.SaveCommand.Execute(null);
+            Assert.False(viewModel.IsDirty);
+
+            var addedServer = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "server-1");
+            addedServer.MaximumRam = 16;
+            Assert.True(viewModel.IsDirty);
+            viewModel.SaveCommand.Execute(null);
+            Assert.False(viewModel.IsDirty);
+
+            var home = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "home");
+            viewModel.Network.PendingConnection.StartedCommand.Execute(home.Outputs[0]);
+            viewModel.Network.PendingConnection.CompletedCommand.Execute(addedServer.Inputs[0]);
+            Assert.True(viewModel.IsDirty);
+            viewModel.SaveCommand.Execute(null);
+            Assert.False(viewModel.IsDirty);
+
+            addedServer.IsSelected = true;
+            viewModel.Network.RemoveServerCommand.Execute(null);
+            Assert.True(viewModel.IsDirty);
+            Assert.DoesNotContain(addedServer, viewModel.Network.Nodes);
         }
         finally
         {
