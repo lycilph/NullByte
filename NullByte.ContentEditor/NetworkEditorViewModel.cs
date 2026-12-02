@@ -36,6 +36,8 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
     [ObservableProperty] private double growthParameter;
     [ObservableProperty] private double maximumRam;
     [ObservableProperty] private bool hasRootAccess;
+    [ObservableProperty] private string ports = string.Empty;
+    [ObservableProperty] private int requiredPorts;
     [ObservableProperty] private bool isSelected;
 
     public bool IsHomeServer => string.Equals(Hostname, "home", StringComparison.OrdinalIgnoreCase);
@@ -58,6 +60,8 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
         GrowthParameter = server.GrowthParameter;
         MaximumRam = server.MaximumRam;
         HasRootAccess = server.HasRootAccess;
+        Ports = string.Join(", ", server.Ports);
+        RequiredPorts = server.RequiredPorts;
     }
 
     partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
@@ -73,7 +77,11 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
         RequiredHackingLevel = RequiredHackingLevel,
         GrowthParameter = GrowthParameter,
         MaximumRam = MaximumRam,
-        HasRootAccess = HasRootAccess
+        HasRootAccess = HasRootAccess,
+        Ports = Ports
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList(),
+        RequiredPorts = RequiredPorts
     };
 }
 
