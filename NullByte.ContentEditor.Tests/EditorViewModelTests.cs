@@ -32,10 +32,17 @@ public sealed class EditorViewModelTests
             Assert.Single(viewModel.Discoveries);
             var projectServer = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "project-server");
             Assert.DoesNotContain(viewModel.Network.Nodes, node => node.Hostname == "n00dles");
-            Assert.True(viewModel.SaveCommand.CanExecute(null));
+            Assert.False(viewModel.IsDirty);
+            Assert.False(viewModel.SaveCommand.CanExecute(null));
             Assert.Equal("original file body", viewModel.SelectedDiscovery!.FileContent);
+            Assert.Equal("NullByte Content Editor", viewModel.WindowTitle);
 
             viewModel.SelectedDiscovery.FileContent = "edited file body";
+            Assert.True(viewModel.IsDirty);
+            Assert.True(viewModel.SaveCommand.CanExecute(null));
+            Assert.Equal("Modified", viewModel.Status);
+            Assert.Equal("NullByte Content Editor *", viewModel.WindowTitle);
+
             projectServer.MaximumRam = 16;
             viewModel.SaveCommand.Execute(null);
 
@@ -45,7 +52,78 @@ public sealed class EditorViewModelTests
             Assert.Contains("Saved 1 narrative discoveries and", viewModel.Status);
             var savedNetwork = File.ReadAllText(Path.Combine(root, "network", "network.json"));
             Assert.Contains("\"maximumRam\": 16", savedNetwork);
+            Assert.False(viewModel.IsDirty);
+            Assert.False(viewModel.SaveCommand.CanExecute(null));
+            Assert.Equal("NullByte Content Editor", viewModel.WindowTitle);
             Assert.Empty(dialogs.Errors);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void NetworkChanges_MarkEditorDirty()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"nullbyte-editor-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(root, "narrative"));
+        Directory.CreateDirectory(Path.Combine(root, "network"));
+
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "content.json"),
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+            File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
+                """{"discoveries":[]}""");
+            File.WriteAllText(Path.Combine(root, "network", "network.json"),
+                """{"servers":[{"hostname":"home","maximumMoney":1000,"startingMoney":1000,"minimumSecurity":1,"baseDifficulty":1,"startingSecurity":1,"requiredHackingLevel":1,"growthParameter":1,"maximumRam":8,"hasRootAccess":true}],"connections":[]}""");
+
+            var dialogs = new FakeContentEditorDialogService { SelectedProjectDirectory = root };
+            var viewModel = new EditorViewModel(dialogs);
+            viewModel.OpenProjectCommand.Execute(null);
+
+            viewModel.Network.AddServerCommand.Execute(null);
+
+            Assert.True(viewModel.IsDirty);
+            Assert.True(viewModel.SaveCommand.CanExecute(null));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void SaveFailure_LeavesEditorDirty()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"nullbyte-editor-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(root, "narrative"));
+        Directory.CreateDirectory(Path.Combine(root, "network"));
+
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "content.json"),
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+            File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
+                """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"body"}]}""");
+            File.WriteAllText(Path.Combine(root, "network", "network.json"),
+                """{"servers":[{"hostname":"home","maximumMoney":1000,"startingMoney":1000,"minimumSecurity":1,"baseDifficulty":1,"startingSecurity":1,"requiredHackingLevel":1,"growthParameter":1,"maximumRam":8,"hasRootAccess":true}],"connections":[]}""");
+
+            var dialogs = new FakeContentEditorDialogService { SelectedProjectDirectory = root };
+            var viewModel = new EditorViewModel(dialogs);
+            viewModel.OpenProjectCommand.Execute(null);
+
+            viewModel.SelectedDiscovery!.FileContent = "changed";
+            var home = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "home");
+            home.MaximumMoney = 1;
+            Assert.True(viewModel.IsDirty);
+
+            viewModel.SaveCommand.Execute(null);
+
+            Assert.True(viewModel.IsDirty);
+            Assert.True(viewModel.SaveCommand.CanExecute(null));
+            Assert.NotEmpty(dialogs.Errors);
         }
         finally
         {
