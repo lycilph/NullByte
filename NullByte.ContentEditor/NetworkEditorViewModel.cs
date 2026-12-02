@@ -144,6 +144,7 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
 
     public void Clear()
     {
+        pendingSource = null;
         suppressChanges = true;
         try
         {
