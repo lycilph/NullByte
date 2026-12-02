@@ -394,6 +394,17 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         NotifyChanged();
     }
 
+    private void OnConnectionPropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(ProgressionConnectionViewModel.IsSelected) ||
+            sender is not ProgressionConnectionViewModel { IsSelected: true, Relationship: not null } connection)
+            return;
+
+        foreach (var other in Connections.Where(item => !ReferenceEquals(item, connection)))
+            other.IsSelected = false;
+        SelectedRelationship = connection.Relationship;
+    }
+
     private void RemoveConnection(ProgressionConnectionViewModel? connection)
     {
         if (connection?.Relationship is null)
@@ -446,7 +457,11 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             var source = Nodes.FirstOrDefault(node => node.Id == relationship.From);
             var target = Nodes.FirstOrDefault(node => node.Id == relationship.To);
             if (source is not null && target is not null)
-                Connections.Add(new ProgressionConnectionViewModel(source.Outputs[0], target.Inputs[0], relationship));
+            {
+                var connection = new ProgressionConnectionViewModel(source.Outputs[0], target.Inputs[0], relationship);
+                connection.PropertyChanged += OnConnectionPropertyChanged;
+                Connections.Add(connection);
+            }
         }
     }
 
