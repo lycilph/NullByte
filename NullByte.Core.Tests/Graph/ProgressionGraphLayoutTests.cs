@@ -62,6 +62,48 @@ public sealed class ProgressionGraphLayoutTests
     }
 
     [Fact]
+    public void Create_LeavesVerticalGapsWhenTheyShortenConnections()
+    {
+        var result = ProgressionGraphLayout.Create(
+            [
+                new("source-a", 0, "a"), new("source-b", 0, "b"),
+                new("source-c", 0, "c"), new("source-d", 0, "d"),
+                new("target-a", 1, "a"), new("target-middle", 1, "b"), new("target-d", 1, "c")
+            ],
+            [
+                new("source-a", "target-a"),
+                new("source-d", "target-d")
+            ]);
+        var positions = result.Nodes.ToDictionary(item => item.NodeId);
+
+        Assert.Equal(0, positions["target-a"].Track);
+        Assert.Equal(3, positions["target-d"].Track);
+        Assert.True(positions["target-d"].Track - positions["target-middle"].Track > 1);
+    }
+
+    [Fact]
+    public void Create_MaintainsMinimumSpacingBetweenNodesInEachColumn()
+    {
+        var result = ProgressionGraphLayout.Create(
+            [
+                new("source-a", 0, "a"), new("source-b", 0, "b"), new("source-c", 0, "c"),
+                new("target-a", 1, "a"), new("target-b", 1, "b"), new("target-c", 1, "c")
+            ],
+            [
+                new("source-a", "target-c"),
+                new("source-b", "target-b"),
+                new("source-c", "target-a")
+            ]);
+
+        foreach (var column in result.Nodes.GroupBy(item => item.Column))
+        {
+            var tracks = column.Select(item => item.Track).Order().ToArray();
+            for (var index = 1; index < tracks.Length; index++)
+                Assert.True(tracks[index] - tracks[index - 1] >= 1);
+        }
+    }
+
+    [Fact]
     public void Create_IsDeterministicAndKeepsDisconnectedNodes()
     {
         var nodes = new[]
