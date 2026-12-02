@@ -15,10 +15,10 @@ public sealed class ProgressionEditorViewModelTests
         viewModel.LoadDefinition(CreateDefinition(narrative.Id));
 
         Assert.Equal(new Point(140, 100), Assert.Single(viewModel.Nodes, node => node.Id == "milestone").CurrentLocation);
-        Assert.Equal(780, Assert.Single(viewModel.Nodes, node => node.Id == "capability").CurrentLocation.X);
-        Assert.Equal(780, Assert.Single(viewModel.Nodes, node => node.Id == "program").CurrentLocation.X);
-        Assert.Equal(1100, Assert.Single(viewModel.Nodes, node => node.Id == "system").CurrentLocation.X);
-        Assert.Equal(460, Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id).CurrentLocation.X);
+        Assert.Equal(980, Assert.Single(viewModel.Nodes, node => node.Id == "capability").CurrentLocation.X);
+        Assert.Equal(980, Assert.Single(viewModel.Nodes, node => node.Id == "program").CurrentLocation.X);
+        Assert.Equal(1400, Assert.Single(viewModel.Nodes, node => node.Id == "system").CurrentLocation.X);
+        Assert.Equal(560, Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id).CurrentLocation.X);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class ProgressionEditorViewModelTests
         Assert.All(viewModel.Nodes.Where(node => positions.ContainsKey(node.Id)),
             node => Assert.Equal(positions[node.Id], node.CurrentLocation));
         var added = Assert.Single(viewModel.Nodes, node => node.Name == "New capability");
-        Assert.Equal(780, added.CurrentLocation.X);
+        Assert.Equal(980, added.CurrentLocation.X);
         Assert.True(added.CurrentLocation.Y > positions.Values.Max(point => point.Y));
     }
 
