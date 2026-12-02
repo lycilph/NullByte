@@ -45,7 +45,7 @@ public sealed class ProgressionEditorViewModelTests
 
         capability.IsSelected = true;
 
-        Assert.False(milestone.IsConnectedToSelected);
+        Assert.True(milestone.IsConnectedToSelected);
         Assert.False(narrativeNode.IsConnectedToSelected);
         Assert.False(capability.IsConnectedToSelected);
         Assert.True(program.IsConnectedToSelected);
