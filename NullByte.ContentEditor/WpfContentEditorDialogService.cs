@@ -20,6 +20,33 @@ internal sealed class WpfContentEditorDialogService : IContentEditorDialogServic
             : null;
     }
 
+    public string? SelectSaveGameFile()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "NullByte save games (*.json)|*.json|All files (*.*)|*.*",
+            Title = "Open NullByte Save Game",
+            CheckFileExists = true
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public string? SelectSaveGameSavePath(string? currentPath)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "NullByte save games (*.json)|*.json",
+            Title = "Save NullByte Game",
+            FileName = string.IsNullOrWhiteSpace(currentPath) ? "save.json" : Path.GetFileName(currentPath),
+            InitialDirectory = string.IsNullOrWhiteSpace(currentPath) ? null : Path.GetDirectoryName(currentPath),
+            DefaultExt = ".json",
+            AddExtension = true
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
     public void ShowError(string title, string message)
     {
         MessageBox.Show(title + Environment.NewLine + Environment.NewLine + message,

@@ -232,6 +232,82 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+            <TabItem Header="Player state">
+                <Grid Margin="8" DataContext="{Binding PlayerState}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Button Content="Open save game" Command="{Binding OpenSaveGameCommand}" Padding="10,4" />
+                            <Button Content="Save" Command="{Binding SaveCommand}" Margin="8,0,0,0" Padding="10,4" />
+                            <Button Content="Save As" Command="{Binding SaveAsCommand}" Margin="8,0,0,0" Padding="10,4" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding SavePathDisplay}" Margin="16,5,0,0" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Economy" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="220" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Money" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding Money, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+
+                            <TextBlock Text="Progression" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <TextBlock Text="Edit experience directly, or set a target level to add the experience needed to reach it."
+                                       TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Skills}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2,0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="1" Text="{Binding Experience, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding CurrentLevel, StringFormat=Level: {0}}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="3" Text="{Binding TargetLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                                            <Button Grid.Column="4" Content="Set level" Command="{Binding SetTargetLevelCommand}" Padding="8,3" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Owned programs" FontSize="18" FontWeight="SemiBold" Margin="0,18,0,8" />
+                            <ItemsControl ItemsSource="{Binding Programs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsOwned, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+                                <TextBlock Text="Unlocked capabilities" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Button Content="{Binding CapabilityToggleButtonText}" Command="{Binding UnlockAllCapabilitiesCommand}" Margin="10,0,0,0" Padding="8,3" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Capabilities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Id}" IsChecked="{Binding IsUnlocked, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="0,10,0,0" />
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="0,12,0,0" />

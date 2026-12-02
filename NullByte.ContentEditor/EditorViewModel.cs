@@ -50,6 +50,8 @@ public partial class EditorViewModel : ObservableObject
 
     public NetworkEditorViewModel Network { get; } = new();
 
+    public PlayerStateEditorViewModel PlayerState { get; }
+
     public IReadOnlyList<string> Requirements { get; } = ["optional", "required"];
 
     public string WindowTitle => IsDirty ? "NullByte Content Editor *" : "NullByte Content Editor";
@@ -58,6 +60,7 @@ public partial class EditorViewModel : ObservableObject
     {
         this.dialogs = dialogs;
         Network.Changed += OnNetworkChanged;
+        PlayerState = new PlayerStateEditorViewModel(dialogs);
     }
 
     [RelayCommand]
