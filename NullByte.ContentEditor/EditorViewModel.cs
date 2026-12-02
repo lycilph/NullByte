@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -70,8 +71,13 @@ public partial class EditorViewModel : ObservableObject
     private void OpenProject()
     {
         var root = dialogs.SelectContentProjectDirectory();
-        if (root is null)
-            return;
+        if (root is not null)
+            LoadProject(root);
+    }
+
+    public void LoadProject(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
         try
         {
@@ -97,7 +103,7 @@ public partial class EditorViewModel : ObservableObject
 
             Progression.LoadDefinition(project.ProgressionDefinition ?? new ProgressionContentDefinition());
 
-            ProjectPath = root;
+            ProjectPath = Path.GetFullPath(root);
             SelectedDiscovery = Discoveries.FirstOrDefault();
             IsDirty = false;
             Status = $"Loaded {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";

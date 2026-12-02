@@ -7,6 +7,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new EditorViewModel(new WpfContentEditorDialogService());
+        var viewModel = new EditorViewModel(new WpfContentEditorDialogService());
+        DataContext = viewModel;
+
+        var defaultProjectDirectory = DefaultContentProjectLocator.FindDefaultProjectDirectory(AppContext.BaseDirectory);
+        if (defaultProjectDirectory is not null)
+            viewModel.LoadProject(defaultProjectDirectory);
     }
 }

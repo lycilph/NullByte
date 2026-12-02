@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Content;
 using NullByte.Core.Narrative;
+using NullByte.Core.Graph;
 
 namespace NullByte.ContentEditor;
 
@@ -30,6 +31,7 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     [ObservableProperty] private string narrativeMilestoneId = string.Empty;
     [ObservableProperty] private Point currentLocation;
     [ObservableProperty] private bool isSelected;
+    [ObservableProperty] private bool isConnectedToSelected;
 
     public string Id { get; }
     public ProgressionNodeType Type { get; }
@@ -136,6 +138,8 @@ public sealed class PendingProgressionConnectionViewModel(ProgressionEditorViewM
 
 public sealed partial class ProgressionEditorViewModel : ObservableObject
 {
+    private const double ColumnSpacing = 450;
+    private const double TrackSpacing = 155;
     private bool suppressChanges;
     private int newNodeNumber;
     private ProgressionConnectorViewModel? pendingSource;
@@ -179,6 +183,51 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         };
     }
 
+    [RelayCommand]
+    private void Arrange()
+    {
+        ArrangeGraph();
+    }
+
+    public void ArrangeGraph()
+    {
+        var milestoneSortOrders = Nodes.Where(node => node.Type == ProgressionNodeType.Milestone)
+            .ToDictionary(node => node.Id, node => node.SortOrder, StringComparer.Ordinal);
+        var nodes = Nodes.Select(node => new ProgressionGraphNode(
+            node.Id, GetColumn(node.Type), GetSortKey(node, milestoneSortOrders))).ToArray();
+        var connections = Relationships.Select(item => new ProgressionGraphConnection(item.From, item.To))
+            .Concat(Nodes.Where(node => node.Type == ProgressionNodeType.Milestone && !string.IsNullOrWhiteSpace(node.NarrativeEntryId))
+                .Select(node => new ProgressionGraphConnection(node.Id, node.NarrativeEntryId)))
+            .ToArray();
+        var layout = ProgressionGraphLayout.Create(nodes, connections);
+        foreach (var position in layout.Nodes)
+        {
+            var node = Nodes.First(item => item.Id == position.NodeId);
+            node.CurrentLocation = new Point(140 + position.Column * ColumnSpacing, 100 + position.Track * TrackSpacing);
+        }
+    }
+
+    private static string GetSortKey(
+        ProgressionNodeViewModel node,
+        IReadOnlyDictionary<string, int> milestoneSortOrders) => node.Type switch
+        {
+            ProgressionNodeType.Milestone => $"0|{node.SortOrder:D8}|{node.Id}|0",
+            ProgressionNodeType.NarrativeEvent =>
+                $"0|{(milestoneSortOrders.TryGetValue(node.NarrativeMilestoneId, out var order) ? order : int.MaxValue):D8}|{node.NarrativeMilestoneId}|1|{node.Id}",
+            ProgressionNodeType.Capability => $"0|{node.Name}|{node.Id}",
+            ProgressionNodeType.Program => $"1|{node.Name}|{node.Id}",
+            _ => $"0|{node.Name}|{node.Id}"
+        };
+
+    private static int GetColumn(ProgressionNodeType type) => type switch
+    {
+        ProgressionNodeType.Milestone => 0,
+        ProgressionNodeType.NarrativeEvent => 1,
+        ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
+        ProgressionNodeType.System => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+    };
+
     public void LoadDefinition(ProgressionContentDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -188,16 +237,16 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             DetachAll();
             Nodes.Clear(); Relationships.Clear(); Connections.Clear(); NodeIds.Clear();
 
-            AddNodes(definition.Milestones.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(100, 80 + index * 155))));
-            AddNodes(NarrativeContentCatalog.Default.Entries.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(440, 80 + index * 155))), includeInRelationships: false);
-            AddNodes(definition.Capabilities.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(780, 80 + index * 115))));
-            AddNodes(definition.Programs.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(1120, 80 + index * 155))));
-            AddNodes(definition.Systems.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(1460, 80 + index * 125))));
+            AddNodes(definition.Milestones.Select(item =>
+                new ProgressionNodeViewModel(item, new Point(0, 0))));
+            AddNodes(NarrativeContentCatalog.Default.Entries.Select(item =>
+                new ProgressionNodeViewModel(item, new Point(0, 0))), includeInRelationships: false);
+            AddNodes(definition.Capabilities.Select(item =>
+                new ProgressionNodeViewModel(item, new Point(0, 0))));
+            AddNodes(definition.Programs.Select(item =>
+                new ProgressionNodeViewModel(item, new Point(0, 0))));
+            AddNodes(definition.Systems.Select(item =>
+                new ProgressionNodeViewModel(item, new Point(0, 0))));
 
             foreach (var item in definition.Relationships)
             {
@@ -211,9 +260,11 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
                 Relationships.Add(relationship);
             }
 
+            ArrangeGraph();
             RefreshGraph();
             SelectedNode = Nodes.FirstOrDefault();
             SelectedRelationship = Relationships.FirstOrDefault();
+            RefreshSelectionHighlights();
         }
         finally { suppressChanges = false; }
     }
@@ -328,15 +379,8 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         do { id = $"{type.ToString().ToLowerInvariant()}.new-{++newNodeNumber}"; }
         while (Nodes.Any(node => node.Id == id));
 
-        var y = 80 + Nodes.Count(node => node.Type == type) * 145;
-        var x = type switch
-        {
-            ProgressionNodeType.Milestone => 100,
-            ProgressionNodeType.Capability => 780,
-            ProgressionNodeType.Program => 1120,
-            _ => 1460
-        };
-        var location = new Point(x, y);
+        var y = Nodes.Count == 0 ? 100 : Nodes.Max(node => node.CurrentLocation.Y) + TrackSpacing;
+        var location = new Point(140 + GetColumn(type) * ColumnSpacing, y);
         ProgressionNodeViewModel node = type switch
         {
             ProgressionNodeType.Milestone => new(new ProgressionMilestoneDefinition
@@ -380,14 +424,36 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     {
         if (selected)
         {
+            // Set the new selection first so deselecting the previous node cannot clear it.
+            SelectedNode = node;
             foreach (var other in Nodes.Where(item => !ReferenceEquals(item, node)))
                 other.IsSelected = false;
-            SelectedNode = node;
         }
         else if (ReferenceEquals(SelectedNode, node))
         {
             SelectedNode = null;
         }
+
+        RefreshSelectionHighlights();
+    }
+
+    private void RefreshSelectionHighlights()
+    {
+        var selected = SelectedNode;
+        foreach (var node in Nodes)
+            node.IsConnectedToSelected = selected is not null && !ReferenceEquals(node, selected) && AreConnected(selected, node);
+    }
+
+    private bool AreConnected(ProgressionNodeViewModel first, ProgressionNodeViewModel second)
+    {
+        if (first.Type == ProgressionNodeType.Milestone && first.NarrativeEntryId == second.Id)
+            return true;
+        if (second.Type == ProgressionNodeType.Milestone && second.NarrativeEntryId == first.Id)
+            return true;
+
+        return Relationships.Any(relationship =>
+            (relationship.From == first.Id && relationship.To == second.Id) ||
+            (relationship.From == second.Id && relationship.To == first.Id));
     }
 
     private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -396,7 +462,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             return;
 
         if (args.PropertyName == nameof(ProgressionNodeViewModel.NarrativeEntryId))
+        {
             RefreshGraph();
+            RefreshSelectionHighlights();
+        }
         NotifyChanged();
     }
 
@@ -405,6 +474,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         if (suppressChanges)
             return;
         RefreshGraph();
+        RefreshSelectionHighlights();
         NotifyChanged();
     }
 
