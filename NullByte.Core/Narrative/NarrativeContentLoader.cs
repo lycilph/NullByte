@@ -7,8 +7,13 @@ public sealed class NarrativeContentLoader
     public NarrativeContentCatalog Load(string projectDirectory)
     {
         var project = ContentProjectSerializer.Load(projectDirectory);
+        var entries = NarrativeContentCatalog.Default.Entries;
         var discoveries = project.NarrativeDefinition.Discoveries.Select(CreateDiscovery);
-        return new NarrativeContentCatalog(NarrativeContentCatalog.Default.Entries, discoveries);
+        var progression = project.ProgressionDefinition is null
+            ? null
+            : new ProgressionRuntimeCatalog(project.ProgressionDefinition, entries);
+
+        return new NarrativeContentCatalog(entries, discoveries, progression);
     }
 
     private static NarrativeDiscovery CreateDiscovery(NarrativeDiscoveryDefinition definition)
