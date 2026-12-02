@@ -1,3 +1,4 @@
+using NullByte.Content;
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
 using NullByte.Core.Formulas;
@@ -60,6 +61,47 @@ public sealed class NarrativeCoordinatorTests
         Assert.True(world.State.Narrative.HasCapability("host.controls"));
         Assert.Single(messages);
         Assert.Equal("system.host-controls", messages[0].Id);
+    }
+
+    [Fact]
+    public void StatusUsed_UsesAuthoredCapabilityRelationships()
+    {
+        var definition = new ProgressionContentDefinition
+        {
+            Capabilities =
+            [
+                new ProgressionCapabilityDefinition { Id = "host.controls" },
+                new ProgressionCapabilityDefinition { Id = "network.scan" }
+            ],
+            Milestones =
+            [
+                new ProgressionMilestoneDefinition
+                {
+                    Id = "tutorial.status.used",
+                    GameplayEventId = "player.status-used",
+                    NarrativeEntryId = "system.host-controls"
+                }
+            ],
+            Relationships =
+            [
+                new ProgressionRelationshipDefinition
+                {
+                    From = "tutorial.status.used",
+                    To = "host.controls",
+                    Kind = ProgressionRelationshipKind.Grants
+                }
+            ]
+        };
+        var progression = new ProgressionRuntimeCatalog(definition, NarrativeContentCatalog.Default.Entries);
+        var content = new NarrativeContentCatalog(NarrativeContentCatalog.Default.Entries, progression: progression);
+        var world = CoreTestSetup.CreateWorld(new CoreTestOptions { ProgressionMode = NarrativeProgressionMode.Tutorial });
+        var coordinator = new NarrativeCoordinator(world.State, world.NetworkService, world.ServerActions, world.CloudServerService, content);
+
+        coordinator.StatusUsed();
+
+        Assert.True(world.State.Narrative.HasCapability("host.controls"));
+        Assert.False(world.State.Narrative.HasCapability("network.scan"));
+        Assert.Contains("tutorial.status.used", world.State.Narrative.CompletedMilestones);
     }
 
     [Fact]

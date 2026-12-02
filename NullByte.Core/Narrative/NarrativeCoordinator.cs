@@ -119,7 +119,7 @@ public sealed class NarrativeCoordinator : IDisposable
             return;
 
         if (!state.Narrative.CompletedMilestones.Contains("tutorial.initialization.complete"))
-            Complete("system.initialization", null, "player.inspect");
+            Complete("game.initialized", null);
 
         // A game that is loaded may have scenes that became available in an earlier session, or before this version.
         AnnounceScenes();
@@ -159,7 +159,7 @@ public sealed class NarrativeCoordinator : IDisposable
 
     public void StatusUsed()
     {
-        Complete("system.host-controls", null, "host.controls", "network.scan", "player.profile");
+        Complete("player.status-used", null);
     }
 
     private void OnServersDiscovered(IReadOnlyList<string> hostnames)
@@ -167,34 +167,30 @@ public sealed class NarrativeCoordinator : IDisposable
         if (hostnames.Count == 0)
             return;
 
-        Complete("system.network-discovered", new Dictionary<string, string>
+        Complete("network.servers-discovered", new Dictionary<string, string>
         {
             ["hostnames"] = string.Join(", ", hostnames)
-        }, "network.analyze");
+        });
     }
 
     private void OnServerAnalyzed(string hostname)
     {
-        Complete("system.network-analyzed", new Dictionary<string, string> { ["hostname"] = hostname },
-            "network.connect", "network.inspect");
+        Complete("network.server-analyzed", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnServerConnected(string hostname)
     {
-        Complete("system.network-connected", new Dictionary<string, string> { ["hostname"] = hostname },
-            "server.root-access");
+        Complete("network.server-connected", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnRootAccessGained(string hostname)
     {
-        Complete("system.root-access", new Dictionary<string, string> { ["hostname"] = hostname },
-            "server.operations", "server.backdoor");
+        Complete("server.root-access-gained", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnBackdoorInstalled(string hostname)
     {
-        Complete("system.first-backdoor", new Dictionary<string, string> { ["hostname"] = hostname },
-            FactionCapabilities);
+        Complete("server.backdoor-installed", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     /// <summary>What the first backdoor unlocks. Saves that already have one are given the same by the save migration.</summary>
@@ -205,17 +201,15 @@ public sealed class NarrativeCoordinator : IDisposable
 
     public void ScriptStarted()
     {
-        Complete("system.first-script", null,
-            "scripts.inspect", "scripts.control", "botnet.inspect", "botnet.purchase", "botnet.upgrade",
-            "activities.learn", "activities.work", "activities.crime", "activities.manage", "system.dialog");
+        Complete("script.started", null);
     }
 
     private void OnBotnetNodePurchased(int nodeIndex)
     {
-        Complete("system.first-botnet-node", new Dictionary<string, string>
+        Complete("botnet.node-purchased", new Dictionary<string, string>
         {
             ["node"] = (nodeIndex + 1).ToString(CultureInfo.InvariantCulture)
-        }, "cloud.inspect", "cloud.purchase", "cloud.manage");
+        });
     }
 
     private void OnActivityStarted(Activity activity)
@@ -223,15 +217,15 @@ public sealed class NarrativeCoordinator : IDisposable
         switch (activity)
         {
             case ClassActivity { Course.Kind: FacilityKind.University } course:
-                Complete("system.first-study", new Dictionary<string, string> { ["course"] = course.Course.Name });
+                Complete("activity.university-started", new Dictionary<string, string> { ["course"] = course.Course.Name });
                 break;
 
             case ClassActivity { Course.Kind: FacilityKind.Gym } course:
-                Complete("system.first-training", new Dictionary<string, string> { ["course"] = course.Course.Name });
+                Complete("activity.gym-started", new Dictionary<string, string> { ["course"] = course.Course.Name });
                 break;
 
             case JobActivity job:
-                Complete("system.first-work", new Dictionary<string, string>
+                Complete("activity.job-started", new Dictionary<string, string>
                 {
                     ["company"] = job.Company.Name,
                     ["career"] = job.Career.Name
@@ -246,12 +240,12 @@ public sealed class NarrativeCoordinator : IDisposable
         if (!attempt.Succeeded)
             return;
 
-        Complete("system.first-crime", new Dictionary<string, string> { ["crime"] = attempt.Activity.Crime.Name });
+        Complete("activity.crime-succeeded", new Dictionary<string, string> { ["crime"] = attempt.Activity.Crime.Name });
     }
 
     private void OnCloudServerPurchased(string hostname)
     {
-        Complete("system.cloud-expansion", new Dictionary<string, string> { ["hostname"] = hostname });
+        Complete("cloud.server-purchased", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnHackCompleted(string hostname, bool succeeded)
@@ -259,8 +253,7 @@ public sealed class NarrativeCoordinator : IDisposable
         if (!succeeded)
             return;
 
-        Complete("system.first-external-action", new Dictionary<string, string> { ["hostname"] = hostname },
-            "files.navigation", "files.read", "files.manage");
+        Complete("server.hack-succeeded", new Dictionary<string, string> { ["hostname"] = hostname });
     }
 
     private void OnFileSystemChanged(FileChange change)
@@ -268,11 +261,11 @@ public sealed class NarrativeCoordinator : IDisposable
         if (change.Kind != FileChangeKind.Created || change.IsDirectory)
             return;
 
-        Complete("system.first-file-created", new Dictionary<string, string>
+        Complete("filesystem.file-created", new Dictionary<string, string>
         {
             ["hostname"] = change.Hostname,
             ["filename"] = change.Filename
-        }, "scripts.execute");
+        });
     }
 
     private void Publish(NarrativeMessage message)
@@ -295,22 +288,25 @@ public sealed class NarrativeCoordinator : IDisposable
         }
     }
 
-    private void Complete(string entryId, IReadOnlyDictionary<string, string>? values, params string[] capabilities)
+    private void Complete(string gameplayEventId, IReadOnlyDictionary<string, string>? values)
     {
         if (state.Narrative.IsFreeplay)
             return;
 
-        var entry = content.GetRequired(entryId);
-        if (state.Narrative.CompletedMilestones.Contains(entry.MilestoneId))
+        var progression = content.Progression
+            ?? throw new InvalidOperationException("The narrative content catalog does not include progression definitions.");
+        var milestone = progression.GetRequiredForEvent(gameplayEventId);
+
+        if (state.Narrative.CompletedMilestones.Contains(milestone.Id))
             return;
 
-        foreach (var capability in capabilities)
+        foreach (var capability in milestone.GrantedCapabilities)
             state.Narrative.UnlockCapability(capability);
 
-        state.Narrative.CompleteMilestone(entry.MilestoneId);
+        state.Narrative.CompleteMilestone(milestone.Id);
 
-        if (state.Narrative.DeliverMessage(entry.Id))
-            Publish(new NarrativeMessage(entry.Id, entry.Render(values)));
+        if (state.Narrative.DeliverMessage(milestone.Entry.Id))
+            Publish(new NarrativeMessage(milestone.Entry.Id, milestone.Entry.Render(values)));
 
         AnnounceScenes();
     }

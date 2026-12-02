@@ -50,6 +50,8 @@ public partial class EditorViewModel : ObservableObject
 
     public NetworkEditorViewModel Network { get; } = new();
 
+    public ProgressionEditorViewModel Progression { get; } = new();
+
     public PlayerStateEditorViewModel PlayerState { get; }
 
     public IReadOnlyList<string> Requirements { get; } = ["optional", "required"];
@@ -60,6 +62,7 @@ public partial class EditorViewModel : ObservableObject
     {
         this.dialogs = dialogs;
         Network.Changed += OnNetworkChanged;
+        Progression.Changed += OnProgressionChanged;
         PlayerState = new PlayerStateEditorViewModel(dialogs);
     }
 
@@ -92,6 +95,8 @@ public partial class EditorViewModel : ObservableObject
             else
                 Network.Clear();
 
+            Progression.LoadDefinition(project.ProgressionDefinition ?? new ProgressionContentDefinition());
+
             ProjectPath = root;
             SelectedDiscovery = Discoveries.FirstOrDefault();
             IsDirty = false;
@@ -117,6 +122,8 @@ public partial class EditorViewModel : ObservableObject
                 return;
 
             project.NarrativeDefinition.Discoveries = Discoveries.Select(discovery => discovery.ToDefinition()).ToList();
+            Progression.Validate();
+            project.ProgressionDefinition = Progression.ToDefinition();
 
             if (Network.HasDefinition)
             {
@@ -129,7 +136,7 @@ public partial class EditorViewModel : ObservableObject
             ContentProjectSerializer.Save(ProjectPath, project);
             IsDirty = false;
             SaveCommand.NotifyCanExecuteChanged();
-            Status = $"Saved {Discoveries.Count} narrative discoveries and {Network.Nodes.Count} servers.";
+            Status = $"Saved {Discoveries.Count} narrative discoveries, {Network.Nodes.Count} servers and {Progression.Nodes.Count} progression nodes.";
         }
         catch (Exception exception)
         {
@@ -140,6 +147,8 @@ public partial class EditorViewModel : ObservableObject
     private bool CanSave() => project is not null && !string.IsNullOrWhiteSpace(ProjectPath) && IsDirty;
 
     private void OnNetworkChanged(object? sender, EventArgs e) => MarkDirty();
+
+    private void OnProgressionChanged(object? sender, EventArgs e) => MarkDirty();
 
     private void OnDiscoveryPropertyChanged(object? sender, PropertyChangedEventArgs e) => MarkDirty();
 

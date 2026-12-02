@@ -28,6 +28,9 @@
     <Content Include="..\NullByte.Content\network\network.json" Link="Content\network\network.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\NullByte.Content\progression\progression.json" Link="Content\progression\progression.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Data\factions.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
