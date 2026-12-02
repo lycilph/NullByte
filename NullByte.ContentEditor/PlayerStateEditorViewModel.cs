@@ -33,6 +33,7 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
     [ObservableProperty] private string? savePath;
     [ObservableProperty] private double money;
     [ObservableProperty] private bool isDirty;
+    [ObservableProperty] private bool hasSaveGame;
     [ObservableProperty] private string status = "Open a save game to edit player state.";
 
     public string SavePathDisplay => string.IsNullOrWhiteSpace(SavePath)
@@ -51,7 +52,26 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
     public ObservableCollection<CapabilityEditorViewModel> Capabilities { get; } = [];
 
     public PlayerStateEditorViewModel(IContentEditorDialogService dialogs)
-        => this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+    {
+        this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+
+        // Keep the skill editor visible before a save is opened; editing remains disabled
+        // until there is an actual save game to modify.
+        var formulas = CreateSkillFormulas();
+        foreach (var kind in Enum.GetValues<SkillKind>())
+        {
+            var skill = new SkillEditorViewModel(kind, 0, formulas);
+            skill.Changed += OnChildChanged;
+            Skills.Add(skill);
+        }
+    }
+
+    private static SkillFormulas CreateSkillFormulas()
+    {
+        var factions = ProgressionCatalogFactory.CreateDefaultFactions();
+        var augmentations = ProgressionCatalogFactory.CreateDefaultAugmentations(factions);
+        return new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(augmentations, augmentations));
+    }
 
     [RelayCommand]
     private void OpenSaveGame()
@@ -64,9 +84,9 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
         {
             var loaded = serializer.Deserialize(File.ReadAllText(path));
             var restored = SaveGameMapper.Restore(loaded);
-            var factions = ProgressionCatalogFactory.CreateDefaultFactions();
-            var augmentations = ProgressionCatalogFactory.CreateDefaultAugmentations(factions);
-            var formulas = new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(augmentations, restored.State.Augmentations));
+            var formulas = new SkillFormulas(new BalanceConfig(), PlayerModifiers.From(
+                ProgressionCatalogFactory.CreateDefaultAugmentations(ProgressionCatalogFactory.CreateDefaultFactions()),
+                restored.State.Augmentations));
 
             suppressChanges = true;
             save = loaded;
@@ -81,6 +101,7 @@ public sealed partial class PlayerStateEditorViewModel : ObservableObject
                 skill.Changed += OnChildChanged;
                 Skills.Add(skill);
             }
+            HasSaveGame = true;
 
             Programs.Clear();
             var programIds = ProgramCatalog.All.Select(program => program.Id)
