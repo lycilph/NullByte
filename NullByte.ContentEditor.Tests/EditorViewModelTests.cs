@@ -172,6 +172,10 @@ public sealed class EditorViewModelTests
 
         public string? SelectContentProjectDirectory() => SelectedProjectDirectory;
 
+        public string? SelectSaveGameFile() => null;
+
+        public string? SelectSaveGameSavePath(string? currentPath) => null;
+
         public void ShowError(string title, string message) => Errors.Add((title, message));
     }
 }
