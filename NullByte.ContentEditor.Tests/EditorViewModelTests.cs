@@ -1,5 +1,3 @@
-using NullByte.ContentEditor;
-
 namespace NullByte.ContentEditor.Tests;
 
 public sealed class EditorViewModelTests

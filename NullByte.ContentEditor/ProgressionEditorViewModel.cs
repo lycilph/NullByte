@@ -85,8 +85,12 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
         ProgressionNodeType.Capability => new ProgressionCapabilityDefinition { Id = Id, Name = Name, Description = Description },
         ProgressionNodeType.Milestone => new ProgressionMilestoneDefinition
         {
-            Id = Id, Name = Name, Description = Description, GameplayEventId = GameplayEventId,
-            NarrativeEntryId = NarrativeEntryId, SortOrder = SortOrder
+            Id = Id,
+            Name = Name,
+            Description = Description,
+            GameplayEventId = GameplayEventId,
+            NarrativeEntryId = NarrativeEntryId,
+            SortOrder = SortOrder
         },
         ProgressionNodeType.Program => new ProgressionProgramDefinition { Id = Id, Name = Name, Description = Description, Price = Price },
         ProgressionNodeType.System => new ProgressionSystemDefinition { Id = Id, Name = Name, Description = Description },
@@ -199,7 +203,9 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             {
                 var relationship = new ProgressionRelationshipViewModel
                 {
-                    From = item.From, To = item.To, Kind = item.Kind
+                    From = item.From,
+                    To = item.To,
+                    Kind = item.Kind
                 };
                 relationship.PropertyChanged += OnRelationshipChanged;
                 Relationships.Add(relationship);
@@ -260,7 +266,9 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
         var relationship = new ProgressionRelationshipViewModel
         {
-            From = sourceNode.Id, To = targetNode.Id, Kind = kind
+            From = sourceNode.Id,
+            To = targetNode.Id,
+            Kind = kind
         };
         relationship.PropertyChanged += OnRelationshipChanged;
         Relationships.Add(relationship);
@@ -332,7 +340,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         ProgressionNodeViewModel node = type switch
         {
             ProgressionNodeType.Milestone => new(new ProgressionMilestoneDefinition
-                { Id = id, Name = "New milestone", GameplayEventId = "", NarrativeEntryId = "" }, location),
+            { Id = id, Name = "New milestone", GameplayEventId = "", NarrativeEntryId = "" }, location),
             ProgressionNodeType.Capability => new(new ProgressionCapabilityDefinition { Id = id, Name = "New capability" }, location),
             ProgressionNodeType.Program => new(new ProgressionProgramDefinition { Id = id, Name = "New program" }, location),
             _ => new(new ProgressionSystemDefinition { Id = id, Name = "New system" }, location)
