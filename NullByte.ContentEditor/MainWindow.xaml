@@ -310,6 +310,7 @@ PendingConnection="{Binding Progression.PendingConnection}">
                     <DockPanel Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                             <Button Content="Open save game" Command="{Binding OpenSaveGameCommand}" Padding="10,4" />
+                            <Button Content="Reload" Command="{Binding ReloadCommand}" Margin="8,0,0,0" Padding="10,4" />
                             <Button Content="Save" Command="{Binding SaveCommand}" Margin="8,0,0,0" Padding="10,4" />
                             <Button Content="Save As" Command="{Binding SaveAsCommand}" Margin="8,0,0,0" Padding="10,4" />
                         </StackPanel>
