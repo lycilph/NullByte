@@ -250,7 +250,7 @@ PendingConnection="{Binding Progression.PendingConnection}">
 <KeyBinding Key="Delete" Command="{Binding Progression.DeleteSelectedConnectionsCommand}"/>
 <KeyBinding Key="Back" Command="{Binding Progression.DeleteSelectedConnectionsCommand}"/>
 </nodify:NodifyEditor.InputBindings>
-<nodify:NodifyEditor.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionNodeViewModel}"><nodify:Node Header="{Binding Header}" Input="{Binding Inputs}" Output="{Binding Outputs}"><Border Background="{Binding NodeBackground}" CornerRadius="5" Padding="8" Margin="2"><StackPanel Width="190"><TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="10" Foreground="White" TextWrapping="Wrap"/><TextBlock Text="{Binding Description}" Foreground="White" TextWrapping="Wrap" MaxHeight="54"/></StackPanel></Border>
+<nodify:NodifyEditor.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionNodeViewModel}"><nodify:Node Header="{Binding Header}" Input="{Binding Inputs}" Output="{Binding Outputs}"><Border Background="{Binding NodeBackground}" CornerRadius="5" Padding="8" Margin="2"><StackPanel Width="190"><TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="10" Foreground="White" TextWrapping="Wrap"/><TextBlock Text="{Binding NodeDescription}" Foreground="White" TextWrapping="Wrap" MaxHeight="54"/></StackPanel></Border>
 <nodify:Node.InputConnectorTemplate><DataTemplate DataType="{x:Type local:ProgressionConnectorViewModel}"><nodify:NodeInput Header="{Binding Title}" IsConnected="{Binding IsConnected}" Anchor="{Binding Anchor, Mode=OneWayToSource}"/></DataTemplate></nodify:Node.InputConnectorTemplate>
 <nodify:Node.OutputConnectorTemplate><DataTemplate DataType="{x:Type local:ProgressionConnectorViewModel}"><nodify:NodeOutput Header="{Binding Title}" IsConnected="{Binding IsConnected}" Anchor="{Binding Anchor, Mode=OneWayToSource}"/></DataTemplate></nodify:Node.OutputConnectorTemplate>
 </nodify:Node></DataTemplate></nodify:NodifyEditor.ItemTemplate>
@@ -258,7 +258,10 @@ PendingConnection="{Binding Progression.PendingConnection}">
 <nodify:NodifyEditor.ConnectionTemplate><DataTemplate DataType="{x:Type local:ProgressionConnectionViewModel}"><nodify:LineConnection Source="{Binding Source.Anchor}" Target="{Binding Target.Anchor}" nodify:BaseConnection.IsSelectable="{Binding IsSelectable}" nodify:BaseConnection.IsSelected="{Binding IsSelected, Mode=TwoWay}">
 <nodify:LineConnection.Style><Style TargetType="{x:Type nodify:LineConnection}">
 <Setter Property="Stroke" Value="#64748B"/><Setter Property="StrokeThickness" Value="2"/>
-<Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Stroke" Value="#F59E0B"/><Setter Property="StrokeThickness" Value="4"/></DataTrigger></Style.Triggers>
+<Style.Triggers>
+<DataTrigger Binding="{Binding Relationship}" Value="{x:Null}"><Setter Property="Stroke" Value="#A78BFA"/><Setter Property="StrokeDashArray" Value="4,2"/></DataTrigger>
+<DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Stroke" Value="#F59E0B"/><Setter Property="StrokeThickness" Value="4"/></DataTrigger>
+</Style.Triggers>
 </Style></nodify:LineConnection.Style></nodify:LineConnection></DataTemplate></nodify:NodifyEditor.ConnectionTemplate>
 <nodify:NodifyEditor.PendingConnectionTemplate>
 <DataTemplate DataType="{x:Type local:PendingProgressionConnectionViewModel}">
