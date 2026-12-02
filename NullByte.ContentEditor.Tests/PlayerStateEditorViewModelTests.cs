@@ -79,6 +79,45 @@ public sealed class PlayerStateEditorViewModelTests
     }
 
     [Fact]
+    public void Reload_reads_the_selected_file_and_discards_unsaved_editor_changes()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"nullbyte-player-reload-{Guid.NewGuid():N}.json");
+        try
+        {
+            var serializer = new SaveGameSerializer();
+            var original = CreateSave();
+            File.WriteAllText(path, serializer.Serialize(original));
+            var viewModel = new PlayerStateEditorViewModel(new FakeDialogs { SelectedFile = path });
+            viewModel.OpenSaveGameCommand.Execute(null);
+
+            viewModel.Money = 123_456;
+            Assert.True(viewModel.IsDirty);
+
+            var updated = original with { Player = original.Player with { Money = 789_000 } };
+            File.WriteAllText(path, serializer.Serialize(updated));
+
+            viewModel.ReloadCommand.Execute(null);
+
+            Assert.Equal(789_000, viewModel.Money);
+            Assert.False(viewModel.IsDirty);
+            Assert.Equal(path, viewModel.SavePath);
+            Assert.Empty(viewModel.Status.Where(char.IsControl));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Reload_is_disabled_when_no_save_file_has_been_selected()
+    {
+        var viewModel = new PlayerStateEditorViewModel(new FakeDialogs());
+
+        Assert.False(viewModel.ReloadCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Invalid_save_does_not_replace_the_current_editor_state()
     {
         var path = Path.Combine(Path.GetTempPath(), $"nullbyte-player-state-{Guid.NewGuid():N}.json");
