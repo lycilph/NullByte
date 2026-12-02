@@ -5,5 +5,8 @@
   },
   "network": {
     "definition": "network/network.json"
+  },
+  "progression": {
+    "definition": "progression/progression.json"
   }
 }

@@ -69,6 +69,21 @@ public static class ContentProjectSerializer
                 project.NetworkDefinition = network;
             }
 
+            if (!string.IsNullOrWhiteSpace(project.Progression.Definition))
+            {
+                var progressionPath = ResolveRelativePath(root, project.Progression.Definition);
+                if (!File.Exists(progressionPath))
+                    throw new FileNotFoundException("The progression definition file could not be found.", progressionPath);
+
+                var progression = JsonSerializer.Deserialize<ProgressionContentDefinition>(File.ReadAllText(progressionPath), JsonOptions);
+                if (progression is null)
+                    throw new InvalidDataException("Progression JSON did not contain a definition.");
+
+                ProgressionContentValidator.Validate(progression);
+                project.Progression.Definition = NormalizeRelativePath(root, progressionPath);
+                project.ProgressionDefinition = progression;
+            }
+
             return project;
         }
         catch (JsonException ex)
@@ -85,6 +100,9 @@ public static class ContentProjectSerializer
         if (project.FormatVersion != CurrentFormatVersion)
             throw new InvalidDataException($"Unsupported content format version {project.FormatVersion}. Expected {CurrentFormatVersion}.");
 
+        if (project.ProgressionDefinition is not null)
+            ProgressionContentValidator.Validate(project.ProgressionDefinition);
+
         var root = Path.GetFullPath(projectDirectory);
         Directory.CreateDirectory(root);
         var discoveryPath = ResolveRelativePath(root, project.Narrative.Discoveries);
@@ -98,6 +116,13 @@ public static class ContentProjectSerializer
             var networkPath = ResolveRelativePath(root, project.Network.Definition);
             Directory.CreateDirectory(Path.GetDirectoryName(networkPath)!);
             File.WriteAllText(networkPath, JsonSerializer.Serialize(project.NetworkDefinition, JsonOptions));
+        }
+
+        if (!string.IsNullOrWhiteSpace(project.Progression.Definition) && project.ProgressionDefinition is not null)
+        {
+            var progressionPath = ResolveRelativePath(root, project.Progression.Definition);
+            Directory.CreateDirectory(Path.GetDirectoryName(progressionPath)!);
+            File.WriteAllText(progressionPath, JsonSerializer.Serialize(project.ProgressionDefinition, JsonOptions));
         }
     }
 

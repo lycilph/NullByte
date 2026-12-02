@@ -14,7 +14,8 @@ public sealed class NarrativeContentCatalog
 
     public NarrativeContentCatalog(
         IEnumerable<NarrativeEntry> entries,
-        IEnumerable<NarrativeDiscovery>? discoveries = null)
+        IEnumerable<NarrativeDiscovery>? discoveries = null,
+        ProgressionRuntimeCatalog? progression = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
 
@@ -63,6 +64,7 @@ public sealed class NarrativeContentCatalog
         this.entries = byId;
         discoveriesByFile = byFile;
         this.discoveries = discoveryList;
+        Progression = progression;
     }
 
     public NarrativeEntry GetRequired(string id)
@@ -82,6 +84,7 @@ public sealed class NarrativeContentCatalog
 
     public IReadOnlyCollection<NarrativeEntry> Entries => entries.Values.ToArray();
     public IReadOnlyCollection<NarrativeDiscovery> Discoveries => discoveries;
+    public ProgressionRuntimeCatalog? Progression { get; }
 
     /// <summary>The initial authored narrative entries. Discovery content is loaded from the content project.</summary>
     public static NarrativeContentCatalog Default { get; } = new(

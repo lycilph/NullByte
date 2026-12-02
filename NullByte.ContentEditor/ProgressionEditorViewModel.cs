@@ -1,0 +1,349 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Content;
+using NullByte.Core.Narrative;
+
+namespace NullByte.ContentEditor;
+
+public sealed partial class ProgressionConnectorViewModel(string title) : ObservableObject
+{
+    [ObservableProperty] private Point anchor;
+    [ObservableProperty] private bool isConnected = true;
+    public string Title { get; } = title;
+}
+
+public sealed partial class ProgressionNodeViewModel : ObservableObject
+{
+    [ObservableProperty] private string name = string.Empty;
+    [ObservableProperty] private string description = string.Empty;
+    [ObservableProperty] private string gameplayEventId = string.Empty;
+    [ObservableProperty] private string narrativeEntryId = string.Empty;
+    [ObservableProperty] private int sortOrder;
+    [ObservableProperty] private double price;
+    [ObservableProperty] private Point currentLocation;
+    [ObservableProperty] private bool isSelected;
+
+    public string Id { get; }
+    public ProgressionNodeType Type { get; }
+    public string TypeLabel => Type.ToString();
+    public string Header => $"{TypeLabel}: {Name}";
+    public ObservableCollection<ProgressionConnectorViewModel> Inputs { get; } = [new("In")];
+    public ObservableCollection<ProgressionConnectorViewModel> Outputs { get; } = [new("Out")];
+    internal event Action<ProgressionNodeViewModel, bool>? SelectionChanged;
+
+    public ProgressionNodeViewModel(ProgressionCapabilityDefinition item, Point location)
+    {
+        Id = item.Id; Type = ProgressionNodeType.Capability; CurrentLocation = location;
+        Name = item.Name; Description = item.Description;
+    }
+
+    public ProgressionNodeViewModel(ProgressionMilestoneDefinition item, Point location)
+    {
+        Id = item.Id; Type = ProgressionNodeType.Milestone; CurrentLocation = location;
+        Name = item.Name; Description = item.Description; GameplayEventId = item.GameplayEventId;
+        NarrativeEntryId = item.NarrativeEntryId; SortOrder = item.SortOrder;
+    }
+
+    public ProgressionNodeViewModel(ProgressionProgramDefinition item, Point location)
+    {
+        Id = item.Id; Type = ProgressionNodeType.Program; CurrentLocation = location;
+        Name = item.Name; Description = item.Description; Price = item.Price;
+    }
+
+    public ProgressionNodeViewModel(ProgressionSystemDefinition item, Point location)
+    {
+        Id = item.Id; Type = ProgressionNodeType.System; CurrentLocation = location;
+        Name = item.Name; Description = item.Description;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
+    partial void OnNameChanged(string value) => OnPropertyChanged(nameof(Header));
+
+    public object ToDefinition() => Type switch
+    {
+        ProgressionNodeType.Capability => new ProgressionCapabilityDefinition { Id = Id, Name = Name, Description = Description },
+        ProgressionNodeType.Milestone => new ProgressionMilestoneDefinition
+        {
+            Id = Id, Name = Name, Description = Description, GameplayEventId = GameplayEventId,
+            NarrativeEntryId = NarrativeEntryId, SortOrder = SortOrder
+        },
+        ProgressionNodeType.Program => new ProgressionProgramDefinition { Id = Id, Name = Name, Description = Description, Price = Price },
+        ProgressionNodeType.System => new ProgressionSystemDefinition { Id = Id, Name = Name, Description = Description },
+        _ => throw new InvalidOperationException($"Unsupported progression node type '{Type}'.")
+    };
+}
+
+public enum ProgressionNodeType { Milestone, Capability, Program, System }
+
+public sealed partial class ProgressionRelationshipViewModel : ObservableObject
+{
+    [ObservableProperty] private string from = string.Empty;
+    [ObservableProperty] private string to = string.Empty;
+    [ObservableProperty] private ProgressionRelationshipKind kind;
+    public string Summary => $"{From} — {Kind} → {To}";
+    partial void OnFromChanged(string value) => OnPropertyChanged(nameof(Summary));
+    partial void OnToChanged(string value) => OnPropertyChanged(nameof(Summary));
+    partial void OnKindChanged(ProgressionRelationshipKind value) => OnPropertyChanged(nameof(Summary));
+
+    public ProgressionRelationshipDefinition ToDefinition() => new() { From = From, To = To, Kind = Kind };
+}
+
+public sealed class ProgressionConnectionViewModel(
+    ProgressionConnectorViewModel source,
+    ProgressionConnectorViewModel target)
+{
+    public ProgressionConnectorViewModel Source { get; } = source;
+    public ProgressionConnectorViewModel Target { get; } = target;
+}
+
+public sealed partial class ProgressionEditorViewModel : ObservableObject
+{
+    private bool suppressChanges;
+    private int newNodeNumber;
+
+    public ObservableCollection<ProgressionNodeViewModel> Nodes { get; } = [];
+    public ObservableCollection<ProgressionConnectionViewModel> Connections { get; } = [];
+    public ObservableCollection<ProgressionRelationshipViewModel> Relationships { get; } = [];
+    public ObservableCollection<string> NodeIds { get; } = [];
+    public IReadOnlyList<ProgressionRelationshipKind> RelationshipKinds { get; } = Enum.GetValues<ProgressionRelationshipKind>();
+
+    [ObservableProperty] private ProgressionNodeViewModel? selectedNode;
+    [ObservableProperty] private ProgressionRelationshipViewModel? selectedRelationship;
+    public bool HasSelectedRelationship => SelectedRelationship is not null;
+    public bool HasSelectedNode => SelectedNode is not null;
+    public event EventHandler? Changed;
+
+    public ProgressionEditorViewModel()
+    {
+        PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SelectedRelationship))
+                OnPropertyChanged(nameof(HasSelectedRelationship));
+            if (args.PropertyName == nameof(SelectedNode))
+                OnPropertyChanged(nameof(HasSelectedNode));
+        };
+    }
+
+    public void LoadDefinition(ProgressionContentDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        suppressChanges = true;
+        try
+        {
+            DetachAll();
+            Nodes.Clear(); Relationships.Clear(); Connections.Clear(); NodeIds.Clear();
+
+            AddNodes(definition.Milestones.Select((item, index) =>
+                new ProgressionNodeViewModel(item, new Point(100, 80 + index * 155))));
+            AddNodes(definition.Capabilities.Select((item, index) =>
+                new ProgressionNodeViewModel(item, new Point(440, 80 + index * 115))));
+            AddNodes(definition.Programs.Select((item, index) =>
+                new ProgressionNodeViewModel(item, new Point(780, 80 + index * 155))));
+            AddNodes(definition.Systems.Select((item, index) =>
+                new ProgressionNodeViewModel(item, new Point(1120, 80 + index * 125))));
+
+            foreach (var item in definition.Relationships)
+            {
+                var relationship = new ProgressionRelationshipViewModel
+                {
+                    From = item.From, To = item.To, Kind = item.Kind
+                };
+                relationship.PropertyChanged += OnRelationshipChanged;
+                Relationships.Add(relationship);
+            }
+
+            RefreshGraph();
+            SelectedNode = Nodes.FirstOrDefault();
+            SelectedRelationship = Relationships.FirstOrDefault();
+        }
+        finally { suppressChanges = false; }
+    }
+
+    public ProgressionContentDefinition ToDefinition()
+    {
+        var result = new ProgressionContentDefinition();
+        foreach (var node in Nodes)
+        {
+            switch (node.ToDefinition())
+            {
+                case ProgressionCapabilityDefinition item: result.Capabilities.Add(item); break;
+                case ProgressionMilestoneDefinition item: result.Milestones.Add(item); break;
+                case ProgressionProgramDefinition item: result.Programs.Add(item); break;
+                case ProgressionSystemDefinition item: result.Systems.Add(item); break;
+            }
+        }
+        result.Relationships = Relationships.Select(item => item.ToDefinition()).ToList();
+        return result;
+    }
+
+    public void Validate()
+    {
+        var definition = ToDefinition();
+        ProgressionContentValidator.Validate(definition);
+        _ = new ProgressionRuntimeCatalog(definition, NarrativeContentCatalog.Default.Entries);
+    }
+
+    [RelayCommand] private void AddMilestone() => AddNode(ProgressionNodeType.Milestone);
+    [RelayCommand] private void AddCapability() => AddNode(ProgressionNodeType.Capability);
+    [RelayCommand] private void AddProgram() => AddNode(ProgressionNodeType.Program);
+    [RelayCommand] private void AddSystem() => AddNode(ProgressionNodeType.System);
+
+    [RelayCommand]
+    private void AddRelationship()
+    {
+        var source = Nodes.FirstOrDefault(node => node.Type == ProgressionNodeType.Milestone);
+        var target = Nodes.FirstOrDefault(node => node.Type == ProgressionNodeType.Capability);
+        if (source is null || target is null)
+            return;
+
+        var relationship = new ProgressionRelationshipViewModel
+        {
+            From = source.Id, To = target.Id, Kind = ProgressionRelationshipKind.Grants
+        };
+        relationship.PropertyChanged += OnRelationshipChanged;
+        Relationships.Add(relationship);
+        SelectedRelationship = relationship;
+        RefreshGraph();
+        NotifyChanged();
+    }
+
+    [RelayCommand]
+    private void RemoveNode()
+    {
+        if (SelectedNode is null)
+            return;
+
+        var removedId = SelectedNode.Id;
+        SelectedNode.SelectionChanged -= OnNodeSelectionChanged;
+        SelectedNode.PropertyChanged -= OnNodePropertyChanged;
+        Nodes.Remove(SelectedNode);
+        NodeIds.Remove(removedId);
+
+        foreach (var relationship in Relationships
+                     .Where(item => item.From == removedId || item.To == removedId)
+                     .ToList())
+        {
+            relationship.PropertyChanged -= OnRelationshipChanged;
+            Relationships.Remove(relationship);
+        }
+
+        SelectedNode = Nodes.FirstOrDefault();
+        SelectedRelationship = Relationships.FirstOrDefault();
+        RefreshGraph();
+        NotifyChanged();
+    }
+    [RelayCommand]
+    private void RemoveRelationship()
+    {
+        if (SelectedRelationship is null)
+            return;
+
+        SelectedRelationship.PropertyChanged -= OnRelationshipChanged;
+        Relationships.Remove(SelectedRelationship);
+        SelectedRelationship = Relationships.FirstOrDefault();
+        RefreshGraph();
+        NotifyChanged();
+    }
+
+    private void AddNode(ProgressionNodeType type)
+    {
+        string id;
+        do { id = $"{type.ToString().ToLowerInvariant()}.new-{++newNodeNumber}"; }
+        while (Nodes.Any(node => node.Id == id));
+
+        var y = 80 + Nodes.Count(node => node.Type == type) * 145;
+        var x = type switch
+        {
+            ProgressionNodeType.Milestone => 100,
+            ProgressionNodeType.Capability => 440,
+            ProgressionNodeType.Program => 780,
+            _ => 1120
+        };
+        var location = new Point(x, y);
+        ProgressionNodeViewModel node = type switch
+        {
+            ProgressionNodeType.Milestone => new(new ProgressionMilestoneDefinition
+                { Id = id, Name = "New milestone", GameplayEventId = "", NarrativeEntryId = "" }, location),
+            ProgressionNodeType.Capability => new(new ProgressionCapabilityDefinition { Id = id, Name = "New capability" }, location),
+            ProgressionNodeType.Program => new(new ProgressionProgramDefinition { Id = id, Name = "New program" }, location),
+            _ => new(new ProgressionSystemDefinition { Id = id, Name = "New system" }, location)
+        };
+        AddNode(node);
+        SelectedNode = node;
+        NotifyChanged();
+    }
+
+    private void AddNodes(IEnumerable<ProgressionNodeViewModel> nodes)
+    {
+        foreach (var node in nodes)
+            AddNode(node);
+    }
+
+    private void AddNode(ProgressionNodeViewModel node)
+    {
+        node.SelectionChanged += OnNodeSelectionChanged;
+        node.PropertyChanged += OnNodePropertyChanged;
+        Nodes.Add(node);
+        NodeIds.Add(node.Id);
+    }
+
+    private void DetachAll()
+    {
+        foreach (var node in Nodes)
+        {
+            node.SelectionChanged -= OnNodeSelectionChanged;
+            node.PropertyChanged -= OnNodePropertyChanged;
+        }
+        foreach (var relationship in Relationships)
+            relationship.PropertyChanged -= OnRelationshipChanged;
+    }
+
+    private void OnNodeSelectionChanged(ProgressionNodeViewModel node, bool selected)
+    {
+        if (selected)
+        {
+            foreach (var other in Nodes.Where(item => !ReferenceEquals(item, node)))
+                other.IsSelected = false;
+            SelectedNode = node;
+        }
+        else if (ReferenceEquals(SelectedNode, node))
+        {
+            SelectedNode = null;
+        }
+    }
+
+    private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (!suppressChanges && args.PropertyName is not (nameof(ProgressionNodeViewModel.IsSelected) or nameof(ProgressionNodeViewModel.CurrentLocation)))
+            NotifyChanged();
+    }
+
+    private void OnRelationshipChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (suppressChanges)
+            return;
+        RefreshGraph();
+        NotifyChanged();
+    }
+
+    private void RefreshGraph()
+    {
+        Connections.Clear();
+        foreach (var relationship in Relationships)
+        {
+            var source = Nodes.FirstOrDefault(node => node.Id == relationship.From);
+            var target = Nodes.FirstOrDefault(node => node.Id == relationship.To);
+            if (source is not null && target is not null)
+                Connections.Add(new ProgressionConnectionViewModel(source.Outputs[0], target.Inputs[0]));
+        }
+    }
+
+    private void NotifyChanged()
+    {
+        if (!suppressChanges)
+            Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
