@@ -91,7 +91,8 @@ public sealed class NetworkMapCommandTests
         var freeplay = ConsoleTestSetup.CreateHarness(new ConsoleTestOptions
         {
             Terminal = terminal,
-            ProgressionMode = NarrativeProgressionMode.Freeplay
+            ProgressionMode = NarrativeProgressionMode.Freeplay,
+            Money = 1_000
         });
         Assert.True(freeplay.Session.Services.Programs.Purchase(ProgramCatalog.NetworkMapId).Succeeded);
         Assert.True(freeplay.Registry.TryGet("network", out _));
