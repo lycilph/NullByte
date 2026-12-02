@@ -22,6 +22,7 @@ public sealed class PlayerStateEditorViewModelTests
             viewModel.OpenSaveGameCommand.Execute(null);
 
             Assert.False(viewModel.IsDirty);
+            Assert.True(viewModel.HasSaveGame);
             Assert.Equal(original.Player.Money, viewModel.Money);
             Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
 
@@ -80,7 +81,8 @@ public sealed class PlayerStateEditorViewModelTests
             viewModel.OpenSaveGameCommand.Execute(null);
 
             Assert.Null(viewModel.SavePath);
-            Assert.Empty(viewModel.Skills);
+            Assert.False(viewModel.HasSaveGame);
+            Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
             Assert.NotEmpty(dialogs.Errors);
         }
         finally
