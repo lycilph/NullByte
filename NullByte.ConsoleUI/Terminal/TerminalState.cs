@@ -12,6 +12,7 @@ namespace NullByte.ConsoleUI.Terminal;
 /// </remarks>
 internal sealed class TerminalState
 {
+    private const ConsoleModifiers SignificantHotkeyModifiers = ConsoleModifiers.Control | ConsoleModifiers.Alt;
     private readonly List<Hotkey> globalHotkeys = [];
 
     public TerminalState(
@@ -50,8 +51,16 @@ internal sealed class TerminalState
 
     public void RegisterGlobalHotkey(Hotkey hotkey)
     {
-        if (!globalHotkeys.Contains(hotkey))
-            globalHotkeys.Add(hotkey);
+        ArgumentNullException.ThrowIfNull(hotkey);
+
+        // A terminal can outlive a game session. Replace the previous callback for this
+        // gesture so it cannot keep dispatching through a command registry from an old session.
+        globalHotkeys.RemoveAll(existing =>
+            existing.Key == hotkey.Key &&
+            (existing.Modifiers & SignificantHotkeyModifiers) ==
+            (hotkey.Modifiers & SignificantHotkeyModifiers));
+
+        globalHotkeys.Add(hotkey);
     }
 
     /// <summary>
