@@ -53,7 +53,7 @@ public sealed class PrestigeServiceTests
         Assert.Empty(next.Factions.Invited);
         Assert.Empty(next.Factions.Reputation);
         Assert.Empty(next.Employment.Jobs);
-        Assert.Empty(next.FileSystem.ListFiles("n00dles").Where(file => file == "left-behind.txt"));
+        Assert.DoesNotContain(next.FileSystem.ListFiles("n00dles"), file => file == "left-behind.txt");
     }
 
     [Fact]
