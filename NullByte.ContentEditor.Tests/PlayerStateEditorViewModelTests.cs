@@ -8,6 +8,16 @@ namespace NullByte.ContentEditor.Tests;
 public sealed class PlayerStateEditorViewModelTests
 {
     [Fact]
+    public void Constructor_Shows_skill_rows_until_a_save_is_opened()
+    {
+        var viewModel = new PlayerStateEditorViewModel(new FakeDialogs());
+
+        Assert.False(viewModel.HasSaveGame);
+        Assert.Equal(Enum.GetValues<SkillKind>().Length, viewModel.Skills.Count);
+        Assert.All(viewModel.Skills, skill => Assert.Equal(0, skill.Experience));
+    }
+
+    [Fact]
     public void Load_edit_and_save_changes_only_player_state()
     {
         var path = Path.Combine(Path.GetTempPath(), $"nullbyte-player-state-{Guid.NewGuid():N}.json");
