@@ -190,17 +190,17 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     {
         var milestoneSortOrders = Nodes.Where(node => node.Type == ProgressionNodeType.Milestone)
             .ToDictionary(node => node.Id, node => node.SortOrder, StringComparer.Ordinal);
-        var nodes = Nodes.Select(node => new ProgressionGraphNode(node.Id, GetSortKey(node, milestoneSortOrders))).ToArray();
-        var connections = Relationships.Select(item => new ProgressionGraphConnection(
-                item.From, item.To, item.Kind != ProgressionRelationshipKind.Uses))
+        var nodes = Nodes.Select(node => new ProgressionGraphNode(
+            node.Id, GetColumn(node.Type), GetSortKey(node, milestoneSortOrders))).ToArray();
+        var connections = Relationships.Select(item => new ProgressionGraphConnection(item.From, item.To))
             .Concat(Nodes.Where(node => node.Type == ProgressionNodeType.Milestone && !string.IsNullOrWhiteSpace(node.NarrativeEntryId))
-                .Select(node => new ProgressionGraphConnection(node.Id, node.NarrativeEntryId, false)))
+                .Select(node => new ProgressionGraphConnection(node.Id, node.NarrativeEntryId)))
             .ToArray();
         var layout = ProgressionGraphLayout.Create(nodes, connections);
         foreach (var position in layout.Nodes)
         {
             var node = Nodes.First(item => item.Id == position.NodeId);
-            node.CurrentLocation = new Point(140 + position.Layer * 320, 100 + position.Track * 155);
+            node.CurrentLocation = new Point(140 + position.Column * 320, 100 + position.Track * 155);
         }
     }
 
@@ -211,9 +211,18 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         ProgressionNodeType.Milestone => $"0|{node.SortOrder:D8}|{node.Id}|0",
         ProgressionNodeType.NarrativeEvent =>
             $"0|{(milestoneSortOrders.TryGetValue(node.NarrativeMilestoneId, out var order) ? order : int.MaxValue):D8}|{node.NarrativeMilestoneId}|1|{node.Id}",
-        ProgressionNodeType.Capability => $"1|{node.Name}|{node.Id}",
-        ProgressionNodeType.Program => $"2|{node.Name}|{node.Id}",
-        _ => $"3|{node.Name}|{node.Id}"
+        ProgressionNodeType.Capability => $"0|{node.Name}|{node.Id}",
+        ProgressionNodeType.Program => $"1|{node.Name}|{node.Id}",
+        _ => $"0|{node.Name}|{node.Id}"
+    };
+
+    private static int GetColumn(ProgressionNodeType type) => type switch
+    {
+        ProgressionNodeType.Milestone => 0,
+        ProgressionNodeType.NarrativeEvent => 1,
+        ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
+        ProgressionNodeType.System => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 
     public void LoadDefinition(ProgressionContentDefinition definition)
