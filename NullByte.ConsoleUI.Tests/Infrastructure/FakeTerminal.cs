@@ -7,6 +7,7 @@ namespace NullByte.ConsoleUI.Tests.Infrastructure;
 /// <summary>The terminal for tests: it records output and lets tests drive full-screen input.</summary>
 internal sealed class FakeTerminal : IGameTerminal
 {
+    private const ConsoleModifiers SignificantHotkeyModifiers = ConsoleModifiers.Control | ConsoleModifiers.Alt;
     private readonly List<string> lines = [];
     public CancellationToken StoppingToken => CancellationToken.None;
     public LivePanel? Panel { get; private set; }
@@ -85,6 +86,10 @@ internal sealed class FakeTerminal : IGameTerminal
     public void RegisterGlobalHotkey(Hotkey hotkey)
     {
         ArgumentNullException.ThrowIfNull(hotkey);
+        globalHotkeys.RemoveAll(existing =>
+            existing.Key == hotkey.Key &&
+            (existing.Modifiers & SignificantHotkeyModifiers) ==
+            (hotkey.Modifiers & SignificantHotkeyModifiers));
         globalHotkeys.Add(hotkey);
     }
 

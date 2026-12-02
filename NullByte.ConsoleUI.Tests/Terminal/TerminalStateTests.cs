@@ -38,6 +38,20 @@ public sealed class TerminalStateTests
     }
 
     [Fact]
+    public void RegisteringAHotkeyAgain_ReplacesItsPreviousCallback()
+    {
+        var oldCallbackCount = 0;
+        var newCallbackCount = 0;
+        state.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => oldCallbackCount++, Modifiers: ConsoleModifiers.Control));
+        state.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => newCallbackCount++, Modifiers: ConsoleModifiers.Control));
+
+        Handle(new ConsoleKeyInfo('\0', ConsoleKey.M, false, false, true));
+
+        Assert.Equal(0, oldCallbackCount);
+        Assert.Equal(1, newCallbackCount);
+    }
+
+    [Fact]
     public void PanelHotkey_OnlyWorksWhileACommandOwnsTheConsole()
     {
         var pressed = 0;
