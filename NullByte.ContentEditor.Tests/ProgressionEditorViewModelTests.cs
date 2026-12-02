@@ -21,6 +21,37 @@ public sealed class ProgressionEditorViewModelTests
         Assert.Equal(560, Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id).CurrentLocation.X);
     }
 
+
+    [Fact]
+    public void SelectingNode_HighlightsDirectlyConnectedNodes()
+    {
+        var narrative = NarrativeContentCatalog.Default.Entries.First();
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition(narrative.Id));
+
+        var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
+        var capability = Assert.Single(viewModel.Nodes, node => node.Id == "capability");
+        var program = Assert.Single(viewModel.Nodes, node => node.Id == "program");
+        var system = Assert.Single(viewModel.Nodes, node => node.Id == "system");
+        var narrativeNode = Assert.Single(viewModel.Nodes, node => node.Id == narrative.Id);
+
+        milestone.IsSelected = true;
+
+        Assert.False(milestone.IsConnectedToSelected);
+        Assert.True(capability.IsConnectedToSelected);
+        Assert.True(narrativeNode.IsConnectedToSelected);
+        Assert.False(program.IsConnectedToSelected);
+        Assert.False(system.IsConnectedToSelected);
+
+        capability.IsSelected = true;
+
+        Assert.False(milestone.IsConnectedToSelected);
+        Assert.False(narrativeNode.IsConnectedToSelected);
+        Assert.False(capability.IsConnectedToSelected);
+        Assert.True(program.IsConnectedToSelected);
+        Assert.True(system.IsConnectedToSelected);
+    }
+
     [Fact]
     public void ArrangeCommand_RecalculatesPositionsAfterManualMovement()
     {
