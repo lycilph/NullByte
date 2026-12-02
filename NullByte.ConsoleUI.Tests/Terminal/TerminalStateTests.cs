@@ -6,7 +6,7 @@ public sealed class TerminalStateTests
 {
     private readonly TerminalState state = new("> ", 100, 20, null, _ => { });
 
-    private static ConsoleKeyInfo Key(ConsoleKey key, char character = '\\0') => new(character, key, false, false, false);
+    private static ConsoleKeyInfo Key(ConsoleKey key, char character = '\0') => new(character, key, false, false, false);
 
     private bool Handle(ConsoleKeyInfo key) => state.HandleKey(key, 39, 10);
 
@@ -45,7 +45,7 @@ public sealed class TerminalStateTests
         state.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => oldCallbackCount++, Modifiers: ConsoleModifiers.Control));
         state.RegisterGlobalHotkey(new Hotkey(ConsoleKey.M, () => newCallbackCount++, Modifiers: ConsoleModifiers.Control));
 
-        Handle(new ConsoleKeyInfo('\\0', ConsoleKey.M, false, false, true));
+        Handle(new ConsoleKeyInfo('\0', ConsoleKey.M, false, false, true));
 
         Assert.Equal(0, oldCallbackCount);
         Assert.Equal(1, newCallbackCount);
