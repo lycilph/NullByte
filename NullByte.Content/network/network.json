@@ -10,7 +10,9 @@
       "requiredHackingLevel": 1,
       "growthParameter": 1,
       "maximumRam": 8,
-      "hasRootAccess": true
+      "hasRootAccess": true,
+      "ports": [],
+      "requiredPorts": 0
     },
     {
       "hostname": "n00dles",
@@ -22,7 +24,9 @@
       "requiredHackingLevel": 1,
       "growthParameter": 30,
       "maximumRam": 4,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
     },
     {
       "hostname": "foodnstuff",
@@ -34,7 +38,9 @@
       "requiredHackingLevel": 5,
       "growthParameter": 25,
       "maximumRam": 8,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
     },
     {
       "hostname": "sigma-cosmetics",
@@ -46,7 +52,9 @@
       "requiredHackingLevel": 10,
       "growthParameter": 20,
       "maximumRam": 8,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh" ],
+      "requiredPorts": 1
     },
     {
       "hostname": "joesguns",
@@ -58,7 +66,9 @@
       "requiredHackingLevel": 15,
       "growthParameter": 30,
       "maximumRam": 16,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "http" ],
+      "requiredPorts": 1
     },
     {
       "hostname": "harbor",
@@ -70,7 +80,9 @@
       "requiredHackingLevel": 20,
       "growthParameter": 22,
       "maximumRam": 16,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "ftp" ],
+      "requiredPorts": 2
     },
     {
       "hostname": "catalyst",
@@ -82,7 +94,9 @@
       "requiredHackingLevel": 30,
       "growthParameter": 25,
       "maximumRam": 16,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ftp", "smtp", "http" ],
+      "requiredPorts": 2
     },
     {
       "hostname": "datavault",
@@ -94,7 +108,9 @@
       "requiredHackingLevel": 40,
       "growthParameter": 18,
       "maximumRam": 32,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "smtp", "sql" ],
+      "requiredPorts": 2
     },
     {
       "hostname": "phantom",
@@ -106,7 +122,9 @@
       "requiredHackingLevel": 50,
       "growthParameter": 20,
       "maximumRam": 32,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "ftp", "smtp" ],
+      "requiredPorts": 3
     },
     {
       "hostname": "neurocore",
@@ -118,7 +136,9 @@
       "requiredHackingLevel": 65,
       "growthParameter": 17,
       "maximumRam": 64,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ftp", "smtp", "http", "sql" ],
+      "requiredPorts": 3
     },
     {
       "hostname": "blackice",
@@ -130,7 +150,9 @@
       "requiredHackingLevel": 80,
       "growthParameter": 15,
       "maximumRam": 64,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "ftp", "http", "sql" ],
+      "requiredPorts": 4
     },
     {
       "hostname": "null",
@@ -142,7 +164,9 @@
       "requiredHackingLevel": 100,
       "growthParameter": 12,
       "maximumRam": 128,
-      "hasRootAccess": false
+      "hasRootAccess": false,
+      "ports": [ "ssh", "ftp", "smtp", "http", "sql" ],
+      "requiredPorts": 5
     }
   ],
   "connections": [
