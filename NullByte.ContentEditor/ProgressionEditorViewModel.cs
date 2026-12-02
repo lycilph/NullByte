@@ -207,23 +207,23 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     private static string GetSortKey(
         ProgressionNodeViewModel node,
         IReadOnlyDictionary<string, int> milestoneSortOrders) => node.Type switch
-    {
-        ProgressionNodeType.Milestone => $"0|{node.SortOrder:D8}|{node.Id}|0",
-        ProgressionNodeType.NarrativeEvent =>
-            $"0|{(milestoneSortOrders.TryGetValue(node.NarrativeMilestoneId, out var order) ? order : int.MaxValue):D8}|{node.NarrativeMilestoneId}|1|{node.Id}",
-        ProgressionNodeType.Capability => $"0|{node.Name}|{node.Id}",
-        ProgressionNodeType.Program => $"1|{node.Name}|{node.Id}",
-        _ => $"0|{node.Name}|{node.Id}"
-    };
+        {
+            ProgressionNodeType.Milestone => $"0|{node.SortOrder:D8}|{node.Id}|0",
+            ProgressionNodeType.NarrativeEvent =>
+                $"0|{(milestoneSortOrders.TryGetValue(node.NarrativeMilestoneId, out var order) ? order : int.MaxValue):D8}|{node.NarrativeMilestoneId}|1|{node.Id}",
+            ProgressionNodeType.Capability => $"0|{node.Name}|{node.Id}",
+            ProgressionNodeType.Program => $"1|{node.Name}|{node.Id}",
+            _ => $"0|{node.Name}|{node.Id}"
+        };
 
     private static int GetColumn(ProgressionNodeType type) => type switch
-    {
-        ProgressionNodeType.Milestone => 0,
-        ProgressionNodeType.NarrativeEvent => 1,
-        ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
-        ProgressionNodeType.System => 3,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-    };
+        {
+            ProgressionNodeType.Milestone => 0,
+            ProgressionNodeType.NarrativeEvent => 1,
+            ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
+            ProgressionNodeType.System => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
 
     public void LoadDefinition(ProgressionContentDefinition definition)
     {
