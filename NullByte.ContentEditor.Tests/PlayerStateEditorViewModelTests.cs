@@ -101,7 +101,7 @@ public sealed class PlayerStateEditorViewModelTests
             Assert.Equal(789_000, viewModel.Money);
             Assert.False(viewModel.IsDirty);
             Assert.Equal(path, viewModel.SavePath);
-            Assert.Empty(viewModel.Status.Where(char.IsControl));
+            Assert.Equal($"Loaded {Path.GetFileName(path)}.", viewModel.Status);
         }
         finally
         {
