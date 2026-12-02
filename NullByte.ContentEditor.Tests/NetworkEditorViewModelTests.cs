@@ -1,3 +1,4 @@
+using NullByte.Content;
 using NullByte.ContentEditor;
 
 namespace NullByte.ContentEditor.Tests;
@@ -47,6 +48,86 @@ public sealed class NetworkEditorViewModelTests
         n00dles.IsSelected = false;
 
         Assert.Null(viewModel.SelectedServer);
+    }
+
+    [Fact]
+    public void AddServerCommand_AddsValidServerAndSelectsIt()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+
+        viewModel.AddServerCommand.Execute(null);
+
+        var server = Assert.Single(viewModel.Nodes, node => node.Hostname == "server-1");
+        Assert.Same(server, viewModel.SelectedServer);
+        Assert.True(server.IsSelected);
+        Assert.DoesNotContain(viewModel.Connections, connection =>
+            ReferenceEquals(connection.Source, server.Outputs[0]) ||
+            ReferenceEquals(connection.Target, server.Inputs[0]));
+
+        viewModel.Validate();
+    }
+
+    [Fact]
+    public void AddServerCommand_CreatesUniqueHostnames()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+
+        viewModel.AddServerCommand.Execute(null);
+        viewModel.AddServerCommand.Execute(null);
+
+        Assert.Contains(viewModel.Nodes, node => node.Hostname == "server-1");
+        Assert.Contains(viewModel.Nodes, node => node.Hostname == "server-2");
+    }
+
+    [Fact]
+    public void RemoveServerCommand_RemovesSelectedServerAndAttachedConnections()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var n00dles = Assert.Single(viewModel.Nodes, node => node.Hostname == "n00dles");
+        n00dles.IsSelected = true;
+
+        var attachedConnectionCount = viewModel.Connections.Count(connection =>
+            n00dles.Inputs.Contains(connection.Target) || n00dles.Outputs.Contains(connection.Source));
+        viewModel.RemoveServerCommand.Execute(null);
+
+        Assert.DoesNotContain(n00dles, viewModel.Nodes);
+        Assert.Null(viewModel.SelectedServer);
+        Assert.Equal(15 - attachedConnectionCount, viewModel.Connections.Count);
+        Assert.Equal(2, attachedConnectionCount);
+        Assert.DoesNotContain(viewModel.Connections, connection =>
+            ReferenceEquals(connection.Source, n00dles.Outputs[0]) ||
+            ReferenceEquals(connection.Target, n00dles.Inputs[0]));
+    }
+
+    [Fact]
+    public void RemoveServerCommand_CannotRemoveHome()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+        var home = Assert.Single(viewModel.Nodes, node => node.Hostname == "home");
+        home.IsSelected = true;
+
+        Assert.False(viewModel.RemoveServerCommand.CanExecute(null));
+
+        viewModel.RemoveServerCommand.Execute(null);
+
+        Assert.Contains(home, viewModel.Nodes);
+        Assert.Equal(15, viewModel.Connections.Count);
+    }
+
+    [Fact]
+    public void ToDefinition_IncludesAddedServerAndExcludesRemovedServer()
+    {
+        var viewModel = NetworkEditorViewModel.LoadDefault();
+
+        viewModel.AddServerCommand.Execute(null);
+        var added = Assert.Single(viewModel.Nodes, node => node.Hostname == "server-1");
+        added.IsSelected = true;
+        viewModel.RemoveServerCommand.Execute(null);
+
+        var definition = viewModel.ToDefinition();
+
+        Assert.DoesNotContain(definition.Servers, server => server.Hostname == "server-1");
+        Assert.Contains(definition.Servers, server => server.Hostname == "home");
     }
 
     [Fact]
