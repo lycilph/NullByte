@@ -31,6 +31,7 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     [ObservableProperty] private string narrativeMilestoneId = string.Empty;
     [ObservableProperty] private Point currentLocation;
     [ObservableProperty] private bool isSelected;
+    [ObservableProperty] private bool isConnectedToSelected;
 
     public string Id { get; }
     public ProgressionNodeType Type { get; }
@@ -263,6 +264,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             RefreshGraph();
             SelectedNode = Nodes.FirstOrDefault();
             SelectedRelationship = Relationships.FirstOrDefault();
+            RefreshSelectionHighlights();
         }
         finally { suppressChanges = false; }
     }
@@ -430,6 +432,27 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         {
             SelectedNode = null;
         }
+
+        RefreshSelectionHighlights();
+    }
+
+    private void RefreshSelectionHighlights()
+    {
+        var selected = SelectedNode;
+        foreach (var node in Nodes)
+            node.IsConnectedToSelected = selected is not null && !ReferenceEquals(node, selected) && AreConnected(selected, node);
+    }
+
+    private bool AreConnected(ProgressionNodeViewModel first, ProgressionNodeViewModel second)
+    {
+        if (first.Type == ProgressionNodeType.Milestone && first.NarrativeEntryId == second.Id)
+            return true;
+        if (second.Type == ProgressionNodeType.Milestone && second.NarrativeEntryId == first.Id)
+            return true;
+
+        return Relationships.Any(relationship =>
+            (relationship.From == first.Id && relationship.To == second.Id) ||
+            (relationship.From == second.Id && relationship.To == first.Id));
     }
 
     private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -438,7 +461,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             return;
 
         if (args.PropertyName == nameof(ProgressionNodeViewModel.NarrativeEntryId))
+        {
             RefreshGraph();
+            RefreshSelectionHighlights();
+        }
         NotifyChanged();
     }
 
@@ -447,6 +473,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         if (suppressChanges)
             return;
         RefreshGraph();
+        RefreshSelectionHighlights();
         NotifyChanged();
     }
 
