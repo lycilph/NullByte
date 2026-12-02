@@ -58,7 +58,8 @@ public sealed class ProgressionEditorViewModelTests
         var positions = viewModel.Nodes.ToDictionary(node => node.Id, node => node.CurrentLocation);
         var capability = Assert.Single(viewModel.Nodes, node => node.Id == "capability");
         capability.Name = "Renamed capability";
-        var relationship = Assert.Single(viewModel.Relationships, item => item.From == "capability");
+        var relationship = Assert.Single(viewModel.Relationships,
+            item => item.From == "capability" && item.To == "program");
         relationship.Kind = ProgressionRelationshipKind.Uses;
 
         Assert.All(viewModel.Nodes, node => Assert.Equal(positions[node.Id], node.CurrentLocation));
