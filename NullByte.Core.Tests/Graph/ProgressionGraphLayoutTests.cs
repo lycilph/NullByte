@@ -78,7 +78,6 @@ public sealed class ProgressionGraphLayoutTests
 
         Assert.Equal(0, positions["target-a"].Track);
         Assert.True(positions["target-d"].Track - positions["target-middle"].Track > 1);
-        Assert.True(positions["target-d"].Track - positions["target-middle"].Track > 1);
     }
 
     [Fact]
