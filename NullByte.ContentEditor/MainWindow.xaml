@@ -254,7 +254,7 @@
 <TextBlock Text="Node properties" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
 <StackPanel DataContext="{Binding Progression.SelectedNode}" IsEnabled="{Binding DataContext.Progression.HasSelectedNode, RelativeSource={RelativeSource AncestorType=Window}}">
 <TextBlock Text="Type"/><TextBlock Text="{Binding TypeLabel}" FontWeight="SemiBold" Margin="0,2,0,8"/>
-<TextBlock Text="Stable ID"/><TextBox Text="{Binding Id}" IsReadOnly="True" Margin="0,2,0,8"/>
+<TextBlock Text="Stable ID"/><TextBox Text="{Binding Id, Mode=OneWay}" IsReadOnly="True" Margin="0,2,0,8"/>
 <TextBlock Text="Name"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
 <TextBlock Text="Description"/><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,2,0,8"/>
 <TextBlock Text="Gameplay event ID (milestones)"/><TextBox Text="{Binding GameplayEventId, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
