@@ -32,6 +32,7 @@ public sealed class NarrativeContentCatalogTests
             "tutorial.files.first-created",
             "tutorial.expansion.first-script",
             "tutorial.expansion.first-botnet-node",
+            "tutorial.expansion.first-backdoor",
             "tutorial.expansion.first-cloud-server",
             "discovery.activities.first-study",
             "discovery.activities.first-training",

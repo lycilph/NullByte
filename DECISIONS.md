@@ -191,3 +191,19 @@ The rules themselves are stated in `ARCHITECTURE.md`; this file records why they
 **Why:** Programs can unlock interfaces, perform server operations or provide monitoring without forcing all of them into one execution model. Keeping ownership separate also avoids Freeplay's narrative-capability bypass granting every purchased program automatically.
 
 **Consequence:** Do not introduce a generic inventory, dynamic plugin loading or a generic marketplace until concrete gameplay needs justify them. Program-specific operations remain in the relevant Core services.
+
+## 23. Augmentations are multipliers collected once per session
+
+**Decision:** Installed augmentations change the game only through `ModifierKind` multipliers. `PlayerModifiers` is built when a session starts and given to `FormulaSet`; formulas apply it next to the balance multipliers. Queued (bought) augmentations have no effect.
+
+**Why:** Installing augmentations replaces the session, so the multipliers cannot change while a game runs. Collecting them once keeps formulas free of player state and keeps the effect of an augmentation in one place.
+
+**Consequence:** A new effect is a new `ModifierKind`, applied in the formula that owns the calculation, and data in `augmentations.json`.
+
+## 24. Installing augmentations replaces the session through the host
+
+**Decision:** `install --confirm` builds the next run's `GameState` on the game thread (`PrestigeService.CreateNextState`) and sends it to the host in `HostRequest.Install`. The host disposes the old session, starts a new one from that state and saves it at once. Carried over: installed augmentations, favor, narrative state, owned programs and home files. Everything else starts over.
+
+**Why:** It follows decision 8 and reuses session replacement for reset and load, instead of resetting live objects in place.
+
+**Consequence:** Company reputation is not turned into favor; only faction reputation is. BitNodes and source files are not implemented.

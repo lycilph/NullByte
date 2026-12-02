@@ -65,10 +65,15 @@ internal static class ScriptSecurityAnalyzer
         ("NullByte.Core.Scripting.NullByteFilesApi", InternalsMessage),
         ("NullByte.Core.Scripting.NullByteBotnetApi", InternalsMessage),
         ("NullByte.Core.Scripting.NullByteActivitiesApi", InternalsMessage),
+        ("NullByte.Core.Scripting.NullByteFactionsApi", InternalsMessage),
+        ("NullByte.Core.Scripting.NullByteAugmentationsApi", InternalsMessage),
         ("NullByte.Core.Services.ServerActions", InternalsMessage),
         ("NullByte.Core.Services.NetworkService", InternalsMessage),
         ("NullByte.Core.Services.BotnetService", InternalsMessage),
         ("NullByte.Core.Services.ActivityService", InternalsMessage),
+        ("NullByte.Core.Services.FactionService", InternalsMessage),
+        ("NullByte.Core.Services.AugmentationService", InternalsMessage),
+        ("NullByte.Core.Services.PrestigeService", InternalsMessage),
         ("NullByte.Core.Services.WorkingDirectory", InternalsMessage),
         ("NullByte.Core.Services.IGameOutput", InternalsMessage)
     ];

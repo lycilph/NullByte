@@ -55,6 +55,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerAnalyzed += OnServerAnalyzed;
         network.ServerConnected += OnServerConnected;
         actions.RootAccessGained += OnRootAccessGained;
+        actions.BackdoorInstalled += OnBackdoorInstalled;
         actions.HackCompleted += OnHackCompleted;
         cloudServers.ServerPurchased += OnCloudServerPurchased;
         state.FileSystem.Changed += OnFileSystemChanged;
@@ -97,6 +98,7 @@ public sealed class NarrativeCoordinator : IDisposable
         network.ServerAnalyzed -= OnServerAnalyzed;
         network.ServerConnected -= OnServerConnected;
         actions.RootAccessGained -= OnRootAccessGained;
+        actions.BackdoorInstalled -= OnBackdoorInstalled;
         actions.HackCompleted -= OnHackCompleted;
         cloudServers.ServerPurchased -= OnCloudServerPurchased;
         state.FileSystem.Changed -= OnFileSystemChanged;
@@ -143,6 +145,7 @@ public sealed class NarrativeCoordinator : IDisposable
         AddIfAvailable(messages, "journal.scripts", "AUTOMATION\nCreate a script with edit, then run <file> to start it. Use ps to inspect processes and kill to stop them.\nAvailable commands: run <file>, mem, free, ps, kill, killall", "scripts.execute");
         AddIfAvailable(messages, "journal.expansion", "EXPANSION\nYour operational profile now includes distributed resources and optional human systems. Use help to explore the commands that are currently available.\nAvailable commands: botnet, botnet buy, botnet upgrade, study, train, work, crime, stop, focus, activity", "botnet.inspect");
         AddIfAvailable(messages, "journal.cloud", "CLOUD SERVERS\nCloud servers are extra servers you own, with RAM for your scripts. Use cloud to list them.\nAvailable commands: cloud, cloud buy, cloud upgrade, cloud rename", "cloud.inspect");
+        AddIfAvailable(messages, "journal.factions", "FACTIONS\nFactions invite you once you meet their conditions. Use factions to see who has, join one, then work for it to earn reputation. Reputation buys augmentations; installing them starts a new run but keeps them.\nAvailable commands: factions, faction, augmentations, install", "factions.inspect");
         AddIfAvailable(messages, "journal.system", "SYSTEM CHANNEL\nUse system to open a channel to SYSTEM and put questions to it. Pick an option with system <number>. Close the channel with system close.\nAvailable command: system", "system.dialog");
 
         return messages;
@@ -187,6 +190,18 @@ public sealed class NarrativeCoordinator : IDisposable
         Complete("system.root-access", new Dictionary<string, string> { ["hostname"] = hostname },
             "server.operations", "server.backdoor");
     }
+
+    private void OnBackdoorInstalled(string hostname)
+    {
+        Complete("system.first-backdoor", new Dictionary<string, string> { ["hostname"] = hostname },
+            FactionCapabilities);
+    }
+
+    /// <summary>What the first backdoor unlocks. Saves that already have one are given the same by the save migration.</summary>
+    internal static readonly string[] FactionCapabilities =
+    [
+        "factions.inspect", "factions.manage", "augmentations.inspect", "augmentations.purchase", "prestige.install"
+    ];
 
     public void ScriptStarted()
     {

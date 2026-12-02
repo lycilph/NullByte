@@ -1,0 +1,183 @@
+{
+  "_comment": "Augmentations. 'effects' are multipliers: 1.1 is ten percent more, 0.9 on botnetCost is a ten percent discount. 'factions' sell it; a repeatable augmentation is sold by every faction, lists none, and gets dearer and stronger every time. Prices rise 1.9 times for every augmentation bought in the same run.",
+  "augmentations": [
+    {
+      "name": "synaptic-bridge",
+      "description": "Links the runtime's task queue to a faster path. Everything that thinks about networks thinks slightly more.",
+      "factions": [ "ghostline" ],
+      "basePrice": 60000, "baseReputation": 250,
+      "effects": { "hackingSkill": 1.08 }
+    },
+    {
+      "name": "neural-overclock",
+      "description": "Runs hacking routines hotter. Operations finish sooner and slip through more often.",
+      "factions": [ "ghostline" ],
+      "basePrice": 90000, "baseReputation": 400,
+      "effects": { "hackingSpeed": 1.05, "hackingChance": 1.10 }
+    },
+    {
+      "name": "cache-optimizer",
+      "description": "Reorders what a hack takes, so more of it is worth taking.",
+      "factions": [ "ghostline" ],
+      "basePrice": 120000, "baseReputation": 600,
+      "prerequisites": [ "neural-overclock" ],
+      "effects": { "hackingMoney": 1.10 }
+    },
+    {
+      "name": "wetware-compiler",
+      "description": "Turns every operation into practice.",
+      "factions": [ "ghostline", "nightwatch" ],
+      "basePrice": 150000, "baseReputation": 800,
+      "effects": { "hackingExperience": 1.20 }
+    },
+    {
+      "name": "packet-sniffer",
+      "description": "Reads a host's habits before touching it.",
+      "factions": [ "nightwatch", "blackice-circle" ],
+      "basePrice": 180000, "baseReputation": 900,
+      "effects": { "hackingChance": 1.12, "hackingSpeed": 1.05 }
+    },
+    {
+      "name": "ghost-protocol",
+      "description": "Grows what it leaves behind, and leaves more behind.",
+      "factions": [ "nightwatch" ],
+      "basePrice": 250000, "baseReputation": 1200,
+      "effects": { "hackingMoney": 1.12, "hackingGrow": 1.10 }
+    },
+    {
+      "name": "datawave-cortex",
+      "description": "A second layer of pattern matching under the first.",
+      "factions": [ "nightwatch" ],
+      "basePrice": 400000, "baseReputation": 1500,
+      "prerequisites": [ "synaptic-bridge" ],
+      "effects": { "hackingSkill": 1.10, "hackingExperience": 1.10 }
+    },
+    {
+      "name": "node-amplifier",
+      "description": "Botnet nodes run closer to what their hardware can really do, and cost less to extend.",
+      "factions": [ "nightwatch", "blackice-circle" ],
+      "basePrice": 500000, "baseReputation": 1500,
+      "effects": { "botnetProduction": 1.15, "botnetCost": 0.9 }
+    },
+    {
+      "name": "ice-breaker-array",
+      "description": "Purpose-built for hosts that were meant to be unbreakable.",
+      "factions": [ "blackice-circle" ],
+      "basePrice": 700000, "baseReputation": 2000,
+      "effects": { "hackingSkill": 1.12, "hackingChance": 1.08 }
+    },
+    {
+      "name": "quantum-lattice",
+      "description": "Holds several attempts open at once and keeps the best.",
+      "factions": [ "blackice-circle" ],
+      "basePrice": 1200000, "baseReputation": 3000,
+      "prerequisites": [ "ice-breaker-array" ],
+      "effects": { "hackingMoney": 1.15, "hackingSpeed": 1.10 }
+    },
+    {
+      "name": "blackice-core",
+      "description": "A piece of the thing the circle lives in, now yours.",
+      "factions": [ "blackice-circle" ],
+      "basePrice": 2000000, "baseReputation": 4500,
+      "prerequisites": [ "datawave-cortex" ],
+      "effects": { "hackingSkill": 1.15, "hackingGrow": 1.15, "botnetProduction": 1.10 }
+    },
+    {
+      "name": "root-of-roots",
+      "description": "Every faction hears you a little better.",
+      "factions": [ "null-order" ],
+      "basePrice": 3000000, "baseReputation": 3000,
+      "effects": { "factionReputation": 1.25 }
+    },
+    {
+      "name": "void-compiler",
+      "description": "Compiles intent. The operation has already finished when it starts.",
+      "factions": [ "null-order" ],
+      "basePrice": 4000000, "baseReputation": 5000,
+      "prerequisites": [ "quantum-lattice" ],
+      "effects": { "hackingSpeed": 1.20, "hackingChance": 1.15 }
+    },
+    {
+      "name": "null-singularity",
+      "description": "There is nothing between you and the host. There never was.",
+      "factions": [ "null-order" ],
+      "basePrice": 6000000, "baseReputation": 6000,
+      "prerequisites": [ "blackice-core" ],
+      "effects": { "hackingSkill": 1.25, "hackingExperience": 1.30, "hackingMoney": 1.20 }
+    },
+    {
+      "name": "reflex-lattice",
+      "description": "Faster hands, steadier feet.",
+      "factions": [ "redline" ],
+      "basePrice": 120000, "baseReputation": 600,
+      "effects": { "dexteritySkill": 1.12, "agilitySkill": 1.12 }
+    },
+    {
+      "name": "dermal-plating",
+      "description": "Skin that does not mind.",
+      "factions": [ "redline" ],
+      "basePrice": 150000, "baseReputation": 700,
+      "effects": { "defenseSkill": 1.15, "strengthSkill": 1.10 }
+    },
+    {
+      "name": "muscle-weave",
+      "description": "Strength where it counts and the nerve to use it.",
+      "factions": [ "redline" ],
+      "basePrice": 200000, "baseReputation": 900,
+      "effects": { "strengthSkill": 1.15, "crimeSuccess": 1.10 }
+    },
+    {
+      "name": "street-instinct",
+      "description": "Knowing which door is open before trying it.",
+      "factions": [ "redline" ],
+      "basePrice": 350000, "baseReputation": 1500,
+      "effects": { "crimeMoney": 1.20, "crimeSuccess": 1.15 }
+    },
+    {
+      "name": "combat-exp-array",
+      "description": "Every bruise teaches something.",
+      "factions": [ "redline" ],
+      "basePrice": 450000, "baseReputation": 1800,
+      "prerequisites": [ "reflex-lattice" ],
+      "effects": { "strengthExperience": 1.20, "defenseExperience": 1.20, "dexterityExperience": 1.20, "agilityExperience": 1.20 }
+    },
+    {
+      "name": "silver-tongue",
+      "description": "The right words arrive a moment before they are needed.",
+      "factions": [ "ironclad-guild" ],
+      "basePrice": 100000, "baseReputation": 500,
+      "effects": { "charismaSkill": 1.15, "charismaExperience": 1.20 }
+    },
+    {
+      "name": "career-uplink",
+      "description": "A direct line to whoever decides on promotions.",
+      "factions": [ "ironclad-guild" ],
+      "basePrice": 250000, "baseReputation": 900,
+      "effects": { "jobSalary": 1.20, "jobReputation": 1.20 }
+    },
+    {
+      "name": "executive-presence",
+      "description": "People remember having met you.",
+      "factions": [ "meridian-cartel" ],
+      "basePrice": 300000, "baseReputation": 1000,
+      "effects": { "charismaSkill": 1.12, "jobReputation": 1.25, "factionReputation": 1.10 }
+    },
+    {
+      "name": "boardroom-ledger",
+      "description": "Every favor owed, written down and priced.",
+      "factions": [ "meridian-cartel" ],
+      "basePrice": 600000, "baseReputation": 2000,
+      "effects": { "jobSalary": 1.30, "factionReputation": 1.15 }
+    },
+    {
+      "name": "neuroflux-governor",
+      "description": "A regulator that never settles. Every level improves nearly everything a little, and the next one costs more.",
+      "basePrice": 250000, "baseReputation": 500,
+      "repeatable": true,
+      "effects": {
+        "hackingSkill": 1.01, "strengthSkill": 1.01, "defenseSkill": 1.01, "dexteritySkill": 1.01, "agilitySkill": 1.01, "charismaSkill": 1.01,
+        "hackingExperience": 1.01, "factionReputation": 1.01
+      }
+    }
+  ]
+}

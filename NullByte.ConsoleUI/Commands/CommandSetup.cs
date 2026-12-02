@@ -25,6 +25,7 @@ public static class CommandSetup
         var formulas = session.Services.Formulas;
         var networkMap = new NetworkMapController(session.Services.Network, terminal);
         var dialogue = new DialogueController(session.Dialogue, terminal);
+        var activityCommands = new ActivityCommands(session.Services.Activities, session.State.Player, formulas.Skills, terminal);
 
         List<ICommandGroup> groups =
         [
@@ -38,7 +39,15 @@ public static class CommandSetup
             new ActionCommands(session.State.Player, session.Clock, formulas.ServerOperations, session.Services.Actions, session.Services.Network, terminal),
             new BotnetCommands(session.State.Botnet, session.Services.Botnet, formulas.Botnet, terminal),
             new CloudCommands(session.Services.CloudServers, terminal),
-            new ActivityCommands(session.Services.Activities, session.State.Player, formulas.Skills, terminal),
+            activityCommands,
+            new FactionCommands(session.Services.Factions, session.Services.Augmentations, activityCommands, terminal),
+            new AugmentationCommands(
+                session.Services.Augmentations,
+                session.Services.Factions,
+                session.Services.Prestige,
+                session.Clock,
+                hostRequests,
+                terminal),
             new DialogueCommands(dialogue)
         ];
 

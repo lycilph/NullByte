@@ -80,6 +80,8 @@ Planned work around progression, economy and balancing the available activities 
 
 The exact feature set should be shaped by playtesting rather than prematurely locking the implementation.
 
+Implemented so far: factions (invitations, work, favor, donations), augmentations and the install-augmentations prestige loop. The data in `factions.json` and `augmentations.json` still needs playtesting, as does the pace of reputation.
+
 ## M15 — First playable release
 **Status: Planned**
 

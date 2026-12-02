@@ -10,6 +10,9 @@
 
   <ItemGroup>
     <None Remove="Data\activities.json" />
+    <None Remove="Data\initial-network.json" />
+    <None Remove="Data\factions.json" />
+    <None Remove="Data\augmentations.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +26,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="..\NullByte.Content\network\network.json" Link="Content\network\network.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Data\factions.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Data\augmentations.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

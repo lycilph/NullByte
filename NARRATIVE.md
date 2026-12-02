@@ -220,6 +220,7 @@ The following is the current implemented sequence.
 | First work | A job starts successfully | None | SYSTEM observes that a reputation record now exists outside this environment. |
 | First crime | An attempt at a crime **succeeds** | None | SYSTEM states the facts plainly. A failed attempt does not count. |
 | Two activity milestones | Any two of the four above | None | SYSTEM announces a pending query (scene `objective`). |
+| First backdoor installed | A backdoor is installed on a server | `factions.inspect`, `factions.manage`, `augmentations.inspect`, `augmentations.purchase`, `prestige.install` | SYSTEM notes that other parties have begun to reply. Factions, augmentations and `install` become available. Saves that already have a backdoor get this when migrated to version 12. |
 
 Important distinctions:
 

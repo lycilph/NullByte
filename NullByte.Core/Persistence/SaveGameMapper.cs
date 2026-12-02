@@ -1,5 +1,6 @@
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
+using NullByte.Core.Domain.Progression;
 using NullByte.Core.World;
 
 namespace NullByte.Core.Persistence;
@@ -22,11 +23,17 @@ public sealed record RestoredGame(GameState State, TimeSpan GameTime, IReadOnlyL
     /// The activity catalog that the restored activity was built from. A session started from this game should use the same one.
     /// </summary>
     public ActivityCatalog? ActivityCatalog { get; init; }
+
+    /// <summary>
+    /// The faction catalog that the restored faction work was built from. A session started from this game should use the same one.
+    /// </summary>
+    public FactionCatalog? FactionCatalog { get; init; }
 }
 
 /// <summary>
 /// Converts between the live domain model and <see cref="SaveGame"/>.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0305:Simplify collection initialization", Justification = "Unwanted simplification suggestions")]
 public static class SaveGameMapper
 {
     /// <summary>
@@ -106,6 +113,8 @@ public static class SaveGameMapper
             Files = files,
             Directories = directories,
             Processes = processes.ToArray(),
+            Factions = CaptureFactions(state.Factions),
+            Augmentations = CaptureAugmentations(state.Augmentations),
             Narrative = new NarrativeSave
             {
                 Mode = state.Narrative.Mode,
@@ -145,6 +154,30 @@ public static class SaveGameMapper
             .ToArray()
     };
 
+    private static FactionsSave CaptureFactions(FactionState factions) => new()
+    {
+        Invited = factions.Invited.Order(StringComparer.Ordinal).ToArray(),
+        Joined = factions.Joined.Order(StringComparer.Ordinal).ToArray(),
+        Reputation = factions.Reputation
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new FactionAmountSave { Faction = entry.Key, Amount = entry.Value })
+            .ToArray(),
+        Favor = factions.Favor
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new FactionAmountSave { Faction = entry.Key, Amount = entry.Value })
+            .ToArray()
+    };
+
+    private static AugmentationsSave CaptureAugmentations(AugmentationState augmentations) => new()
+    {
+        Installed = augmentations.Installed
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new InstalledAugmentationSave { Name = entry.Key, Level = entry.Value })
+            .ToArray(),
+        Queued = augmentations.Queued.ToArray(),
+        InstallCount = augmentations.InstallCount
+    };
+
     private static ActivitySave? CaptureActivity(Activity? activity)
     {
         if (activity is null)
@@ -173,6 +206,15 @@ public static class SaveGameMapper
             {
                 Progress = saved,
                 Job = new JobActivitySave { Company = jobActivity.Company.Name, Career = jobActivity.Career.Name }
+            },
+            FactionWorkActivity factionWork => new ActivitySave
+            {
+                Progress = saved,
+                Faction = new FactionActivitySave
+                {
+                    Faction = factionWork.Faction.Name,
+                    Kind = factionWork.Kind.ToString().ToLowerInvariant()
+                }
             },
             CrimeActivity crimeActivity => new ActivitySave
             {
@@ -214,13 +256,19 @@ public static class SaveGameMapper
     /// The activity catalog that the names in the save are looked up in. If omitted, the one that ships
     /// with the game. Names that are not in it are left out and reported in <see cref="RestoredGame.Warnings"/>.
     /// </param>
-    public static RestoredGame Restore(SaveGame save, ActivityCatalog? catalog = null)
+    /// <param name="factionCatalog">
+    /// The faction catalog that faction work in the save is looked up in. If omitted, the one that ships with the game.
+    /// </param>
+    public static RestoredGame Restore(SaveGame save, ActivityCatalog? catalog = null, FactionCatalog? factionCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(save);
 
         try
         {
-            return RestoreCore(save, catalog ?? ActivityCatalogFactory.CreateDefault());
+            return RestoreCore(
+                save,
+                catalog ?? ActivityCatalogFactory.CreateDefault(),
+                factionCatalog ?? ProgressionCatalogFactory.CreateDefaultFactions());
         }
         catch (Exception exception) when (exception is ArgumentException
                                               or FormatException
@@ -232,7 +280,7 @@ public static class SaveGameMapper
         }
     }
 
-    private static RestoredGame RestoreCore(SaveGame save, ActivityCatalog catalog)
+    private static RestoredGame RestoreCore(SaveGame save, ActivityCatalog catalog, FactionCatalog factionCatalog)
     {
         if (save.GameTime < TimeSpan.Zero)
             throw new InvalidDataException("The game time is negative.");
@@ -317,13 +365,107 @@ public static class SaveGameMapper
         var warnings = new List<string>();
 
         RestoreEmployment(save.Employment, state.Employment, catalog, warnings);
-        state.Activity.Current = RestoreActivity(save, state, catalog, warnings);
+        RestoreFactions(save.Factions, state.Factions);
+        RestoreAugmentations(save.Augmentations, state.Augmentations);
+        state.Activity.Current = RestoreActivity(save, state, catalog, factionCatalog, warnings);
 
         return new RestoredGame(state, save.GameTime, save.Processes.ToArray())
         {
             Warnings = warnings,
-            ActivityCatalog = catalog
+            ActivityCatalog = catalog,
+            FactionCatalog = factionCatalog
         };
+    }
+
+    private static void RestoreFactions(FactionsSave saved, FactionState factions)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+
+        // Kept even for a faction the game no longer has: it is the player's, and harmless.
+        var joined = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in saved.Joined)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new InvalidDataException("A joined faction has no name.");
+
+            if (!joined.Add(name))
+                throw new InvalidDataException($"The faction '{name}' is joined more than once.");
+
+            factions.Join(name);
+        }
+
+        var invited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in saved.Invited)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new InvalidDataException("An invitation has no faction.");
+
+            if (!invited.Add(name))
+                throw new InvalidDataException($"The invitation from '{name}' is listed more than once.");
+
+            if (joined.Contains(name))
+                throw new InvalidDataException($"The faction '{name}' is both joined and an invitation.");
+
+            factions.Invite(name);
+        }
+
+        var reputed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in saved.Reputation)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Faction))
+                throw new InvalidDataException("A faction reputation entry has no faction.");
+
+            if (!reputed.Add(entry.Faction))
+                throw new InvalidDataException($"The reputation with '{entry.Faction}' is listed more than once.");
+
+            factions.AddReputation(entry.Faction, entry.Amount);
+        }
+
+        var favored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in saved.Favor)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Faction))
+                throw new InvalidDataException("A faction favor entry has no faction.");
+
+            if (!favored.Add(entry.Faction))
+                throw new InvalidDataException($"The favor with '{entry.Faction}' is listed more than once.");
+
+            factions.SetFavor(entry.Faction, entry.Amount);
+        }
+    }
+
+    private static void RestoreAugmentations(AugmentationsSave saved, AugmentationState augmentations)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+
+        if (saved.InstallCount < 0)
+            throw new InvalidDataException("The number of installs is negative.");
+
+        var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in saved.Installed)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Name))
+                throw new InvalidDataException("An installed augmentation has no name.");
+
+            if (!installed.Add(entry.Name))
+                throw new InvalidDataException($"The augmentation '{entry.Name}' is installed more than once.");
+
+            if (entry.Level < 1)
+                throw new InvalidDataException($"The augmentation '{entry.Name}' is installed at a level below one.");
+
+            augmentations.SetInstalled(entry.Name, entry.Level);
+        }
+
+        if (saved.Queued.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidDataException("A bought augmentation has no name.");
+
+        augmentations.RestoreQueued(saved.Queued);
+        augmentations.InstallCount = saved.InstallCount;
     }
 
     private static void RestoreNarrative(NarrativeSave saved, NarrativeState narrative)
@@ -456,17 +598,17 @@ public static class SaveGameMapper
         }
     }
 
-    private static Activity? RestoreActivity(SaveGame save, GameState state, ActivityCatalog catalog, List<string> warnings)
+    private static Activity? RestoreActivity(SaveGame save, GameState state, ActivityCatalog catalog, FactionCatalog factionCatalog, List<string> warnings)
     {
         var saved = save.Activity;
 
         if (saved is null)
             return null;
 
-        var kinds = (saved.Class is null ? 0 : 1) + (saved.Job is null ? 0 : 1) + (saved.Crime is null ? 0 : 1);
+        var kinds = (saved.Class is null ? 0 : 1) + (saved.Job is null ? 0 : 1) + (saved.Crime is null ? 0 : 1) + (saved.Faction is null ? 0 : 1);
 
         if (kinds != 1)
-            throw new InvalidDataException("The saved activity must be exactly one of a class, a job or a crime.");
+            throw new InvalidDataException("The saved activity must be exactly one of a class, a job, a crime or faction work.");
 
         var progress = RestoreProgress(saved.Progress);
 
@@ -477,12 +619,31 @@ public static class SaveGameMapper
             activity = RestoreClass(classSave, catalog, warnings);
         else if (saved.Job is { } jobSave)
             activity = RestoreJob(jobSave, save, state, catalog, warnings);
+        else if (saved.Faction is { } factionSave)
+            activity = RestoreFactionWork(factionSave, state, factionCatalog, warnings);
         else
             activity = RestoreCrime(saved.Crime!, catalog, warnings);
 
         activity?.RestoreProgress(progress);
 
         return activity;
+    }
+
+    private static Activity? RestoreFactionWork(FactionActivitySave saved, GameState state, FactionCatalog catalog, List<string> warnings)
+    {
+        if (!Enum.TryParse<FactionWorkKind>(saved.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
+            throw new InvalidDataException($"The saved faction work has an unknown kind '{saved.Kind}'.");
+
+        if (!catalog.TryGet(saved.Faction, out var faction))
+            return NotResumed($"The faction '{saved.Faction}' no longer exists, so you were not resumed working for it.", warnings);
+
+        if (!state.Factions.IsJoined(faction.Name))
+            throw new InvalidDataException($"The saved faction work is for '{faction.Name}', which the save does not have as joined.");
+
+        if (!faction.WorkKinds.Contains(kind))
+            return NotResumed($"{faction.Name} no longer has {saved.Kind} work, so you were not resumed doing it.", warnings);
+
+        return new FactionWorkActivity(faction, kind, state.Factions.GetFavor(faction.Name), ActivityMode.Background);
     }
 
     private static Activity? RestoreClass(ClassActivitySave saved, ActivityCatalog catalog, List<string> warnings)

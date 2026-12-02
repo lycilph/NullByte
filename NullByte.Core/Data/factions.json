@@ -1,0 +1,54 @@
+{
+  "_comment": "Factions. A faction invites the player once every condition under 'requirements' holds at the same time. 'enemies' can not be joined together with it. 'work' lists the kinds of work members can do for reputation: hacking, field, security. Names are lowercase slugs.",
+  "factions": [
+    {
+      "name": "ghostline",
+      "description": "A loose network of runtimes that trade in access. It admires anyone who gets into phantom unseen.",
+      "requirements": { "hackingLevel": 50, "backdooredServers": [ "phantom" ] },
+      "work": [ "hacking", "field" ]
+    },
+    {
+      "name": "nightwatch",
+      "description": "Former network auditors who watch the watchers. They take an interest in neurocore.",
+      "requirements": { "hackingLevel": 65, "backdooredServers": [ "neurocore" ] },
+      "enemies": [ "redline" ],
+      "work": [ "hacking", "field" ]
+    },
+    {
+      "name": "blackice-circle",
+      "description": "A closed circle of operators who learned to live inside blackice. They want proof that you can too.",
+      "requirements": { "hackingLevel": 80, "backdooredServers": [ "blackice" ] },
+      "work": [ "hacking", "field", "security" ]
+    },
+    {
+      "name": "null-order",
+      "description": "They claim the null host was never built, only found. Membership asks for a record of earlier runs.",
+      "requirements": { "hackingLevel": 100, "backdooredServers": [ "null" ], "money": 2000000, "installedAugmentations": 4 },
+      "work": [ "hacking" ]
+    },
+    {
+      "name": "redline",
+      "description": "Couriers, breakers and bodyguards. They deal in people who can take a hit and be gone before the alarm.",
+      "requirements": {
+        "money": 100000,
+        "skillLevels": { "strength": 30, "defense": 30, "dexterity": 30, "agility": 30 }
+      },
+      "enemies": [ "nightwatch" ],
+      "work": [ "field", "security" ]
+    },
+    {
+      "name": "ironclad-guild",
+      "description": "Ironclad Systems' inner circle. It rewards people who keep the company's servers, and secrets, in order.",
+      "requirements": { "companyReputation": { "ironclad-systems": 4000 } },
+      "enemies": [ "meridian-cartel" ],
+      "work": [ "hacking", "field", "security" ]
+    },
+    {
+      "name": "meridian-cartel",
+      "description": "Meridian Dynamics' executives, and those who want to be. It prefers people who are good at being in the room.",
+      "requirements": { "companyReputation": { "meridian-dynamics": 4000 } },
+      "enemies": [ "ironclad-guild" ],
+      "work": [ "hacking", "field", "security" ]
+    }
+  ]
+}

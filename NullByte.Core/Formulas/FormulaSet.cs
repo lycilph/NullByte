@@ -11,16 +11,21 @@ namespace NullByte.Core.Formulas;
 /// </summary>
 public sealed class FormulaSet
 {
-    public FormulaSet(BalanceConfig balance)
+    /// <param name="balance">The balance configuration all formulas share.</param>
+    /// <param name="modifiers">What the player's augmentations change. Omit it for a player without any.</param>
+    public FormulaSet(BalanceConfig balance, IModifierSource? modifiers = null)
     {
         ArgumentNullException.ThrowIfNull(balance);
 
-        Skills = new SkillFormulas(balance);
-        ServerOperations = new ServerOperationFormulas(balance, Skills);
-        Botnet = new BotnetFormulas(balance);
+        modifiers ??= PlayerModifiers.None;
+
+        Skills = new SkillFormulas(balance, modifiers);
+        ServerOperations = new ServerOperationFormulas(balance, Skills, modifiers);
+        Botnet = new BotnetFormulas(balance, modifiers);
         CloudServers = new CloudServerFormulas(balance);
         Network = new NetworkFormulas(balance);
-        Activities = new ActivityFormulas(balance);
+        Activities = new ActivityFormulas(balance, modifiers);
+        Progression = new ProgressionFormulas(balance, modifiers);
     }
 
     public SkillFormulas Skills { get; }
@@ -34,4 +39,6 @@ public sealed class FormulaSet
     public NetworkFormulas Network { get; }
 
     public ActivityFormulas Activities { get; }
+
+    public ProgressionFormulas Progression { get; }
 }

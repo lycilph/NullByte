@@ -239,6 +239,22 @@ public sealed class ActivityService
         return new ActivityStartResult(true, string.Empty, activity);
     }
 
+    /// <summary>
+    /// Starts an activity that another service has built and checked. Fails if the player is busy.
+    /// </summary>
+    internal ActivityStartResult Begin(Activity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        if (Current is { } running)
+            return ActivityStartResult.Failed($"You are already busy: {running.Description}. Stop that first.");
+
+        gameState.Activity.Current = activity;
+        ActivityStarted?.Invoke(activity);
+
+        return new ActivityStartResult(true, string.Empty, activity);
+    }
+
     /// <summary>Gets the chance that the player's next attempt at a crime succeeds, as they are now.</summary>
     public double GetCrimeChance(Crime crime) => formulas.CalculateCrimeSuccessChance(crime, gameState.Player.Skills);
 

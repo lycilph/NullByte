@@ -1,6 +1,7 @@
 ﻿using NullByte.ConsoleUI.Commands;
 using NullByte.Core.Domain;
 using NullByte.Core.Domain.Activities;
+using NullByte.Core.Domain.Progression;
 using NullByte.Shell.Persistence;
 
 namespace NullByte.ConsoleUI.Terminal.TabCompletion;
@@ -19,10 +20,18 @@ public sealed class CompletionCatalog : ICompletionProvider
     private readonly GameState gameState;
     private readonly ActivityCatalog activityCatalog;
     private readonly SaveManager saveManager;
+    private readonly FactionCatalog factionCatalog;
+    private readonly AugmentationCatalog augmentationCatalog;
 
     private volatile CompletionSnapshot snapshot = CompletionSnapshot.Empty;
 
-    public CompletionCatalog(CommandRegistry registry, GameState gameState, ActivityCatalog activityCatalog, SaveManager saveManager)
+    public CompletionCatalog(
+        CommandRegistry registry,
+        GameState gameState,
+        ActivityCatalog activityCatalog,
+        SaveManager saveManager,
+        FactionCatalog? factionCatalog = null,
+        AugmentationCatalog? augmentationCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(gameState);
@@ -33,6 +42,8 @@ public sealed class CompletionCatalog : ICompletionProvider
         this.gameState = gameState;
         this.activityCatalog = activityCatalog;
         this.saveManager = saveManager;
+        this.factionCatalog = factionCatalog ?? FactionCatalog.Empty;
+        this.augmentationCatalog = augmentationCatalog ?? AugmentationCatalog.Empty;
     }
 
     /// <summary>
@@ -118,7 +129,9 @@ public sealed class CompletionCatalog : ICompletionProvider
             [CompletionKind.Gym] = activityCatalog.Facilities.Where(f => f.Kind == FacilityKind.Gym).Select(f => f.Name).ToArray(),
             [CompletionKind.Company] = activityCatalog.Companies.Select(c => c.Name).ToArray(),
             [CompletionKind.Career] = activityCatalog.Companies.SelectMany(c => c.Careers).Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-            [CompletionKind.Crime] = activityCatalog.Crimes.Select(c => c.Name).ToArray()
+            [CompletionKind.Crime] = activityCatalog.Crimes.Select(c => c.Name).ToArray(),
+            [CompletionKind.Faction] = factionCatalog.Factions.Select(f => f.Name).ToArray(),
+            [CompletionKind.Augmentation] = augmentationCatalog.Augmentations.Select(a => a.Name).ToArray()
         };
 
         snapshot = new CompletionSnapshot(commands, values, player.CurrentDirectory);
