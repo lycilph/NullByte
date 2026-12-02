@@ -23,13 +23,17 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     [ObservableProperty] private string narrativeEntryId = string.Empty;
     [ObservableProperty] private int sortOrder;
     [ObservableProperty] private double price;
+    [ObservableProperty] private string narrativeText = string.Empty;
+    [ObservableProperty] private string narrativeAct = string.Empty;
+    [ObservableProperty] private string narrativeMilestoneId = string.Empty;
     [ObservableProperty] private Point currentLocation;
     [ObservableProperty] private bool isSelected;
 
     public string Id { get; }
     public ProgressionNodeType Type { get; }
-    public string TypeLabel => Type.ToString();
+    public string TypeLabel => Type == ProgressionNodeType.NarrativeEvent ? "Narrative event" : Type.ToString();
     public string Header => $"{TypeLabel}: {Name}";
+    public bool IsAuthoredReadOnly => Type == ProgressionNodeType.NarrativeEvent;
     public ObservableCollection<ProgressionConnectorViewModel> Inputs { get; } = [new("In")];
     public ObservableCollection<ProgressionConnectorViewModel> Outputs { get; } = [new("Out")];
     internal event Action<ProgressionNodeViewModel, bool>? SelectionChanged;
@@ -59,6 +63,13 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
         Name = item.Name; Description = item.Description;
     }
 
+    public ProgressionNodeViewModel(NarrativeEntry item, Point location)
+    {
+        Id = item.Id; Type = ProgressionNodeType.NarrativeEvent; CurrentLocation = location;
+        Name = item.Id; Description = item.Text; NarrativeText = item.Text;
+        NarrativeAct = item.Act.ToString(); NarrativeMilestoneId = item.MilestoneId;
+    }
+
     partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
     partial void OnNameChanged(string value) => OnPropertyChanged(nameof(Header));
 
@@ -76,7 +87,7 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     };
 }
 
-public enum ProgressionNodeType { Milestone, Capability, Program, System }
+public enum ProgressionNodeType { Milestone, NarrativeEvent, Capability, Program, System }
 
 public sealed partial class ProgressionRelationshipViewModel : ObservableObject
 {
@@ -114,6 +125,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     [ObservableProperty] private ProgressionRelationshipViewModel? selectedRelationship;
     public bool HasSelectedRelationship => SelectedRelationship is not null;
     public bool HasSelectedNode => SelectedNode is not null;
+    public bool CanRemoveSelectedNode => SelectedNode is not null && SelectedNode.Type != ProgressionNodeType.NarrativeEvent;
     public event EventHandler? Changed;
 
     public ProgressionEditorViewModel()
@@ -123,7 +135,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             if (args.PropertyName == nameof(SelectedRelationship))
                 OnPropertyChanged(nameof(HasSelectedRelationship));
             if (args.PropertyName == nameof(SelectedNode))
+            {
                 OnPropertyChanged(nameof(HasSelectedNode));
+                OnPropertyChanged(nameof(CanRemoveSelectedNode));
+            }
         };
     }
 
@@ -138,12 +153,14 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
             AddNodes(definition.Milestones.Select((item, index) =>
                 new ProgressionNodeViewModel(item, new Point(100, 80 + index * 155))));
+            AddNodes(NarrativeContentCatalog.Default.Entries.Select((item, index) =>
+                new ProgressionNodeViewModel(item, new Point(440, 80 + index * 155))), includeInRelationships: false);
             AddNodes(definition.Capabilities.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(440, 80 + index * 115))));
+                new ProgressionNodeViewModel(item, new Point(780, 80 + index * 115))));
             AddNodes(definition.Programs.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(780, 80 + index * 155))));
+                new ProgressionNodeViewModel(item, new Point(1120, 80 + index * 155))));
             AddNodes(definition.Systems.Select((item, index) =>
-                new ProgressionNodeViewModel(item, new Point(1120, 80 + index * 125))));
+                new ProgressionNodeViewModel(item, new Point(1460, 80 + index * 125))));
 
             foreach (var item in definition.Relationships)
             {
@@ -213,7 +230,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     [RelayCommand]
     private void RemoveNode()
     {
-        if (SelectedNode is null)
+        if (SelectedNode is null || SelectedNode.Type == ProgressionNodeType.NarrativeEvent)
             return;
 
         var removedId = SelectedNode.Id;
@@ -258,9 +275,9 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         var x = type switch
         {
             ProgressionNodeType.Milestone => 100,
-            ProgressionNodeType.Capability => 440,
-            ProgressionNodeType.Program => 780,
-            _ => 1120
+            ProgressionNodeType.Capability => 780,
+            ProgressionNodeType.Program => 1120,
+            _ => 1460
         };
         var location = new Point(x, y);
         ProgressionNodeViewModel node = type switch
@@ -276,18 +293,19 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         NotifyChanged();
     }
 
-    private void AddNodes(IEnumerable<ProgressionNodeViewModel> nodes)
+    private void AddNodes(IEnumerable<ProgressionNodeViewModel> nodes, bool includeInRelationships = true)
     {
         foreach (var node in nodes)
-            AddNode(node);
+            AddNode(node, includeInRelationships);
     }
 
-    private void AddNode(ProgressionNodeViewModel node)
+    private void AddNode(ProgressionNodeViewModel node, bool includeInRelationships = true)
     {
         node.SelectionChanged += OnNodeSelectionChanged;
         node.PropertyChanged += OnNodePropertyChanged;
         Nodes.Add(node);
-        NodeIds.Add(node.Id);
+        if (includeInRelationships)
+            NodeIds.Add(node.Id);
     }
 
     private void DetachAll()
@@ -317,8 +335,12 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
     private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (!suppressChanges && args.PropertyName is not (nameof(ProgressionNodeViewModel.IsSelected) or nameof(ProgressionNodeViewModel.CurrentLocation)))
-            NotifyChanged();
+        if (suppressChanges || args.PropertyName is nameof(ProgressionNodeViewModel.IsSelected) or nameof(ProgressionNodeViewModel.CurrentLocation))
+            return;
+
+        if (args.PropertyName == nameof(ProgressionNodeViewModel.NarrativeEntryId))
+            RefreshGraph();
+        NotifyChanged();
     }
 
     private void OnRelationshipChanged(object? sender, PropertyChangedEventArgs args)
@@ -332,6 +354,13 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     private void RefreshGraph()
     {
         Connections.Clear();
+        foreach (var milestone in Nodes.Where(node => node.Type == ProgressionNodeType.Milestone))
+        {
+            var narrative = Nodes.FirstOrDefault(node => node.Type == ProgressionNodeType.NarrativeEvent && node.Id == milestone.NarrativeEntryId);
+            if (narrative is not null)
+                Connections.Add(new ProgressionConnectionViewModel(milestone.Outputs[0], narrative.Inputs[0]));
+        }
+
         foreach (var relationship in Relationships)
         {
             var source = Nodes.FirstOrDefault(node => node.Id == relationship.From);
