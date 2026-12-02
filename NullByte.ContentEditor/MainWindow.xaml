@@ -238,9 +238,9 @@
 <Button Content="Add capability" Command="{Binding Progression.AddCapabilityCommand}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Add program" Command="{Binding Progression.AddProgramCommand}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Add system" Command="{Binding Progression.AddSystemCommand}" Margin="6,0,0,0" Padding="9,4"/>
-<Button Content="Add relationship" Command="{Binding Progression.AddRelationshipCommand}" Margin="14,0,0,0" Padding="9,4"/><Button Content="Remove selected node" Command="{Binding Progression.RemoveNodeCommand}" IsEnabled="{Binding Progression.HasSelectedNode}" Margin="6,0,0,0" Padding="9,4"/>
+<Button Content="Add relationship" Command="{Binding Progression.AddRelationshipCommand}" Margin="14,0,0,0" Padding="9,4"/><Button Content="Remove selected node" Command="{Binding Progression.RemoveNodeCommand}" IsEnabled="{Binding Progression.CanRemoveSelectedNode}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Remove relationship" Command="{Binding Progression.RemoveRelationshipCommand}" IsEnabled="{Binding Progression.HasSelectedRelationship}" Margin="6,0,0,0" Padding="9,4"/>
-</StackPanel><TextBlock Text="Milestones → capabilities → systems · Programs can unlock systems · Select a node to edit" Margin="12,5,0,0" TextWrapping="Wrap"/></DockPanel>
+</StackPanel><TextBlock Text="Gameplay milestones → narrative events and capabilities → systems · Programs can unlock systems · Select a node to inspect or edit" Margin="12,5,0,0" TextWrapping="Wrap"/></DockPanel>
 <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="330"/></Grid.ColumnDefinitions>
 <Grid Background="{StaticResource NodifyEditor.BackgroundBrush}"><nodify:NodifyEditor ItemsSource="{Binding Progression.Nodes}" CanSelectMultipleItems="False" Connections="{Binding Progression.Connections}">
 <nodify:NodifyEditor.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionNodeViewModel}"><nodify:Node Header="{Binding Header}" Input="{Binding Inputs}" Output="{Binding Outputs}"><StackPanel Margin="8,4" Width="190"><TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="10" Foreground="Gray" TextWrapping="Wrap"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="54"/></StackPanel>
@@ -255,12 +255,18 @@
 <StackPanel DataContext="{Binding Progression.SelectedNode}" IsEnabled="{Binding DataContext.Progression.HasSelectedNode, RelativeSource={RelativeSource AncestorType=Window}}">
 <TextBlock Text="Type"/><TextBlock Text="{Binding TypeLabel}" FontWeight="SemiBold" Margin="0,2,0,8"/>
 <TextBlock Text="Stable ID"/><TextBox Text="{Binding Id, Mode=OneWay}" IsReadOnly="True" Margin="0,2,0,8"/>
-<TextBlock Text="Name"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
-<TextBlock Text="Description"/><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,2,0,8"/>
-<TextBlock Text="Gameplay event ID (milestones)"/><TextBox Text="{Binding GameplayEventId, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
-<TextBlock Text="Narrative entry ID (milestones)"/><TextBox Text="{Binding NarrativeEntryId, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
-<TextBlock Text="Sort order (milestones)"/><TextBox Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
-<TextBlock Text="Price (programs)"/><TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>
+<TextBlock Text="Name"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" Margin="0,2,0,8"/>
+<TextBlock Text="Description"/><TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,2,0,8"/>
+<TextBlock Text="Gameplay event ID (milestones)"/><TextBox Text="{Binding GameplayEventId, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" Margin="0,2,0,8"/>
+<TextBlock Text="Narrative entry ID (milestones)"/><TextBox Text="{Binding NarrativeEntryId, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" Margin="0,2,0,8"/>
+<TextBlock Text="Sort order (milestones)"/><TextBox Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" Margin="0,2,0,8"/>
+<TextBlock Text="Price (programs)"/><TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsAuthoredReadOnly}" Margin="0,2,0,8"/>
+<StackPanel Margin="0,8,0,0">
+<StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Type}" Value="{x:Static local:ProgressionNodeType.NarrativeEvent}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+<TextBlock Text="Narrative act"/><TextBox Text="{Binding NarrativeAct, Mode=OneWay}" IsReadOnly="True" Margin="0,2,0,8"/>
+<TextBlock Text="Associated milestone"/><TextBox Text="{Binding NarrativeMilestoneId, Mode=OneWay}" IsReadOnly="True" Margin="0,2,0,8"/>
+<TextBlock Text="Narrative text"/><TextBox Text="{Binding NarrativeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,2,0,8"/>
+</StackPanel>
 </StackPanel><Separator Margin="0,12"/>
 <TextBlock Text="Relationships" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
 <ListBox ItemsSource="{Binding Progression.Relationships}" SelectedItem="{Binding Progression.SelectedRelationship}" DisplayMemberPath="Summary" MinHeight="130"/>
