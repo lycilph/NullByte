@@ -1,3 +1,4 @@
+using System.IO;
 namespace NullByte.ContentEditor;
 
 public static class DefaultContentProjectLocator
