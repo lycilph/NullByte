@@ -160,7 +160,11 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(SelectedRelationship))
+            {
                 OnPropertyChanged(nameof(HasSelectedRelationship));
+                foreach (var connection in Connections.Where(item => item.Relationship is not null))
+                    connection.IsSelected = ReferenceEquals(connection.Relationship, SelectedRelationship);
+            }
             if (args.PropertyName == nameof(SelectedNode))
             {
                 OnPropertyChanged(nameof(HasSelectedNode));
