@@ -34,7 +34,9 @@ public static class NetworkContentFactory
                 RequiredHackingLevel = server.RequiredHackingLevel,
                 GrowthParameter = server.GrowthParameter,
                 MaximumRam = server.MaximumRam,
-                HasRootAccess = server.HasRootAccess
+                HasRootAccess = server.HasRootAccess,
+                Ports = server.Ports,
+                RequiredPorts = server.RequiredPorts
             }).ToArray(),
             Connections = definition.Connections.Select(connection => new ConnectionDefinition
             {
