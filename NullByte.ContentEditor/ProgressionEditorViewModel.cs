@@ -217,13 +217,13 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         };
 
     private static int GetColumn(ProgressionNodeType type) => type switch
-        {
-            ProgressionNodeType.Milestone => 0,
-            ProgressionNodeType.NarrativeEvent => 1,
-            ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
-            ProgressionNodeType.System => 3,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
+    {
+        ProgressionNodeType.Milestone => 0,
+        ProgressionNodeType.NarrativeEvent => 1,
+        ProgressionNodeType.Capability or ProgressionNodeType.Program => 2,
+        ProgressionNodeType.System => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+    };
 
     public void LoadDefinition(ProgressionContentDefinition definition)
     {
