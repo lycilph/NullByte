@@ -424,9 +424,10 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     {
         if (selected)
         {
+            // Set the new selection first so deselecting the previous node cannot clear it.
+            SelectedNode = node;
             foreach (var other in Nodes.Where(item => !ReferenceEquals(item, node)))
                 other.IsSelected = false;
-            SelectedNode = node;
         }
         else if (ReferenceEquals(SelectedNode, node))
         {
