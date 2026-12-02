@@ -26,8 +26,9 @@ public sealed partial class NarrativeDiscoveryViewModel(NarrativeDiscoveryDefini
     };
 }
 
-public partial class EditorViewModel(IContentEditorDialogService dialogs) : ObservableObject
+public partial class EditorViewModel : ObservableObject
 {
+    private readonly IContentEditorDialogService dialogs;
     private ContentProjectDefinition? project;
     private bool suppressChanges;
 
@@ -53,17 +54,10 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
 
     public string WindowTitle => IsDirty ? "NullByte Content Editor *" : "NullByte Content Editor";
 
-    public EditorViewModel(IContentEditorDialogService dialogs) : this(dialogs, true)
-    {
-    }
-
-    private EditorViewModel(IContentEditorDialogService dialogs, bool subscribe)
+    public EditorViewModel(IContentEditorDialogService dialogs)
     {
         this.dialogs = dialogs;
-        if (subscribe)
-        {
-            Network.Changed += OnNetworkChanged;
-        }
+        Network.Changed += OnNetworkChanged;
     }
 
     [RelayCommand]
@@ -78,6 +72,9 @@ public partial class EditorViewModel(IContentEditorDialogService dialogs) : Obse
             suppressChanges = true;
             var loadedProject = ContentProjectSerializer.Load(root);
             project = loadedProject;
+
+            foreach (var discovery in Discoveries)
+                discovery.PropertyChanged -= OnDiscoveryPropertyChanged;
             Discoveries.Clear();
 
             foreach (var discovery in project.NarrativeDefinition.Discoveries)
