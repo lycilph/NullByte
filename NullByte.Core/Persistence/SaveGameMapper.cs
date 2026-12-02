@@ -33,6 +33,7 @@ public sealed record RestoredGame(GameState State, TimeSpan GameTime, IReadOnlyL
 /// <summary>
 /// Converts between the live domain model and <see cref="SaveGame"/>.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0305:Simplify collection initialization", Justification = "Unwanted simplification suggestions")]
 public static class SaveGameMapper
 {
     /// <summary>

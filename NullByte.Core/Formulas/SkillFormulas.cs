@@ -11,18 +11,10 @@ namespace NullByte.Core.Formulas;
 /// All skills share one curve and differ only in their multiplier
 /// (see <see cref="BalanceConfig"/>). This class holds no game state.
 /// </remarks>
-public sealed class SkillFormulas
+public sealed class SkillFormulas(BalanceConfig balance, IModifierSource? modifiers = null)
 {
-    private readonly BalanceConfig balance;
-    private readonly IModifierSource modifiers;
-
-    public SkillFormulas(BalanceConfig balance, IModifierSource? modifiers = null)
-    {
-        this.balance = balance
-            ?? throw new ArgumentNullException(nameof(balance));
-
-        this.modifiers = modifiers ?? PlayerModifiers.None;
-    }
+    private readonly BalanceConfig balance = balance ?? throw new ArgumentNullException(nameof(balance));
+    private readonly IModifierSource modifiers = modifiers ?? PlayerModifiers.None;
 
     /// <summary>Calculates the level of a skill from its accumulated experience.</summary>
     public int CalculateLevel(SkillKind kind, double experience)
