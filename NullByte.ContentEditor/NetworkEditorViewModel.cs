@@ -15,8 +15,6 @@ public sealed partial class NetworkConnectorViewModel(string title) : Observable
     [ObservableProperty]
     private Point anchor;
 
-    // Nodify uses this flag to keep the connector anchor updated, including
-    // while the connector has no network links.
     [ObservableProperty]
     private bool isConnected = true;
 
@@ -42,8 +40,6 @@ public sealed partial class NetworkNodeViewModel : ObservableObject
 
     public bool IsHomeServer => string.Equals(Hostname, "home", StringComparison.OrdinalIgnoreCase);
 
-    // Nodify's ItemContainer.IsSelected is bound directly to this property.
-    // This is the selection signal used by the properties panel.
     internal event Action<NetworkNodeViewModel, bool>? SelectionChanged;
 
     public ObservableCollection<NetworkConnectorViewModel> Inputs { get; } = [new("In")];
@@ -104,6 +100,7 @@ public sealed class PendingNetworkConnectionViewModel(NetworkEditorViewModel edi
 public sealed partial class NetworkEditorViewModel : ObservableObject
 {
     private NetworkConnectorViewModel? pendingSource;
+    private bool suppressChanges;
 
     public ObservableCollection<NetworkNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<NetworkConnectionViewModel> Connections { get; } = [];
@@ -111,6 +108,8 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     public ICommand DisconnectConnectorCommand { get; }
     public ICommand RemoveConnectionCommand { get; }
     public ICommand DeleteSelectedConnectionsCommand { get; }
+    public IRelayCommand AddServerCommand { get; }
+    public IRelayCommand RemoveServerCommand { get; }
 
     [ObservableProperty]
     private NetworkNodeViewModel? selectedServer;
@@ -118,12 +117,16 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
     [ObservableProperty]
     private bool hasDefinition;
 
+    public event EventHandler? Changed;
+
     public NetworkEditorViewModel()
     {
         PendingConnection = new PendingNetworkConnectionViewModel(this);
         DisconnectConnectorCommand = new RelayCommand<NetworkConnectorViewModel>(Disconnect);
         RemoveConnectionCommand = new RelayCommand<NetworkConnectionViewModel>(RemoveConnection);
         DeleteSelectedConnectionsCommand = new RelayCommand(DeleteSelectedConnections);
+        AddServerCommand = new RelayCommand(AddServer, () => HasDefinition);
+        RemoveServerCommand = new RelayCommand(RemoveServer, () => SelectedServer is not null && !SelectedServer.IsHomeServer);
     }
 
     public NetworkEditorViewModel(NetworkContentDefinition definition) : this()
@@ -131,8 +134,6 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         LoadDefinition(definition);
     }
 
-    // Kept as an explicit helper for tests and tooling. The editor itself must
-    // only populate the graph from the project selected by the user.
     public static NetworkEditorViewModel LoadDefault()
     {
         var contentRoot = Path.Combine(AppContext.BaseDirectory, "Content");
@@ -143,13 +144,26 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
 
     public void Clear()
     {
-        foreach (var node in Nodes)
-            node.SelectionChanged -= OnNodeSelectionChanged;
+        suppressChanges = true;
+        try
+        {
+            foreach (var node in Nodes)
+            {
+                node.SelectionChanged -= OnNodeSelectionChanged;
+                node.PropertyChanged -= OnNodePropertyChanged;
+            }
 
-        SelectedServer = null;
-        Nodes.Clear();
-        Connections.Clear();
-        HasDefinition = false;
+            SelectedServer = null;
+            Nodes.Clear();
+            Connections.Clear();
+            HasDefinition = false;
+        }
+        finally
+        {
+            suppressChanges = false;
+        }
+
+        NotifyCommandStates();
     }
 
     public void LoadDefinition(NetworkContentDefinition definition)
@@ -171,26 +185,37 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
 
         Clear();
 
-        foreach (var server in definition.Servers)
+        suppressChanges = true;
+        try
         {
-            var position = positions[server.Hostname];
-            var location = new Point(140 + position.Layer * 320, 100 + position.Track * 190);
-            var node = new NetworkNodeViewModel(server, location);
-            node.SelectionChanged += OnNodeSelectionChanged;
-            Nodes.Add(node);
-        }
-
-        var nodesByHostname = Nodes.ToDictionary(node => node.Hostname, StringComparer.OrdinalIgnoreCase);
-        foreach (var connection in definition.Connections)
-        {
-            if (nodesByHostname.TryGetValue(connection.From, out var from) &&
-                nodesByHostname.TryGetValue(connection.To, out var to))
+            foreach (var server in definition.Servers)
             {
-                AddConnection(from.Outputs[0], to.Inputs[0]);
+                var position = positions[server.Hostname];
+                var location = new Point(140 + position.Layer * 320, 100 + position.Track * 190);
+                var node = new NetworkNodeViewModel(server, location);
+                node.SelectionChanged += OnNodeSelectionChanged;
+                node.PropertyChanged += OnNodePropertyChanged;
+                Nodes.Add(node);
             }
+
+            var nodesByHostname = Nodes.ToDictionary(node => node.Hostname, StringComparer.OrdinalIgnoreCase);
+            foreach (var connection in definition.Connections)
+            {
+                if (nodesByHostname.TryGetValue(connection.From, out var from) &&
+                    nodesByHostname.TryGetValue(connection.To, out var to))
+                {
+                    AddConnection(from.Outputs[0], to.Inputs[0]);
+                }
+            }
+
+            HasDefinition = true;
+        }
+        finally
+        {
+            suppressChanges = false;
         }
 
-        HasDefinition = true;
+        NotifyCommandStates();
     }
 
     public void Validate()
@@ -212,10 +237,7 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         }).ToList()
     };
 
-    internal void StartConnection(NetworkConnectorViewModel? connector)
-    {
-        pendingSource = connector;
-    }
+    internal void StartConnection(NetworkConnectorViewModel? connector) => pendingSource = connector;
 
     internal void CompleteConnection(NetworkConnectorViewModel? target)
     {
@@ -234,12 +256,90 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         pendingSource = null;
     }
 
+    private void AddServer()
+    {
+        if (!HasDefinition)
+            return;
+
+        var hostname = CreateUniqueHostname();
+        var index = Nodes.Count;
+        var definition = new ServerContentDefinition
+        {
+            Hostname = hostname,
+            MaximumMoney = 0,
+            StartingMoney = 0,
+            BaseDifficulty = 1,
+            MinimumSecurity = 1,
+            StartingSecurity = 1,
+            RequiredHackingLevel = 1,
+            GrowthParameter = 1,
+            MaximumRam = 8,
+            HasRootAccess = false
+        };
+        var node = new NetworkNodeViewModel(definition, new Point(140 + (index % 3) * 320, 100 + (index / 3) * 190));
+        node.SelectionChanged += OnNodeSelectionChanged;
+        node.PropertyChanged += OnNodePropertyChanged;
+        Nodes.Add(node);
+        SelectServer(node);
+        NotifyChanged();
+    }
+
+    private void RemoveServer()
+    {
+        var node = SelectedServer;
+        if (node is null || node.IsHomeServer)
+            return;
+
+        foreach (var connection in Connections.Where(connection =>
+                     node.Inputs.Contains(connection.Target) || node.Outputs.Contains(connection.Source)).ToList())
+        {
+            Connections.Remove(connection);
+        }
+
+        node.SelectionChanged -= OnNodeSelectionChanged;
+        node.PropertyChanged -= OnNodePropertyChanged;
+        node.IsSelected = false;
+        Nodes.Remove(node);
+        SelectedServer = null;
+        NotifyCommandStates();
+        NotifyChanged();
+    }
+
+    private string CreateUniqueHostname()
+    {
+        var index = 1;
+        while (Nodes.Any(node => string.Equals(node.Hostname, $"server-{index}", StringComparison.OrdinalIgnoreCase)))
+            index++;
+
+        return $"server-{index}";
+    }
+
+    private void SelectServer(NetworkNodeViewModel node)
+    {
+        foreach (var existing in Nodes.Where(existing => !ReferenceEquals(existing, node)))
+            existing.IsSelected = false;
+
+        node.IsSelected = true;
+        SelectedServer = node;
+    }
+
     private void OnNodeSelectionChanged(NetworkNodeViewModel node, bool isSelected)
     {
         if (isSelected)
             SelectedServer = node;
         else if (ReferenceEquals(SelectedServer, node))
             SelectedServer = null;
+
+        NotifyCommandStates();
+    }
+
+    private void OnNodePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (suppressChanges || e.PropertyName is nameof(NetworkNodeViewModel.CurrentLocation) or nameof(NetworkNodeViewModel.IsSelected))
+            return;
+
+        NotifyChanged();
+        NotifyCommandStates();
     }
 
     private void AddConnection(NetworkConnectorViewModel source, NetworkConnectorViewModel target)
@@ -249,18 +349,23 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
             return;
 
         Connections.Add(new NetworkConnectionViewModel(source, target));
+        NotifyChanged();
     }
 
     private void RemoveConnection(NetworkConnectionViewModel? connection)
     {
-        if (connection is not null)
-            Connections.Remove(connection);
+        if (connection is not null && Connections.Remove(connection))
+            NotifyChanged();
     }
 
     private void DeleteSelectedConnections()
     {
+        var removed = false;
         foreach (var connection in Connections.Where(connection => connection.IsSelected).ToList())
-            Connections.Remove(connection);
+            removed |= Connections.Remove(connection);
+
+        if (removed)
+            NotifyChanged();
     }
 
     private void Disconnect(NetworkConnectorViewModel? connector)
@@ -268,12 +373,28 @@ public sealed partial class NetworkEditorViewModel : ObservableObject
         if (connector is null)
             return;
 
+        var removed = false;
         foreach (var connection in Connections
                      .Where(connection => ReferenceEquals(connection.Source, connector) ||
                                           ReferenceEquals(connection.Target, connector))
                      .ToList())
         {
-            Connections.Remove(connection);
+            removed |= Connections.Remove(connection);
         }
+
+        if (removed)
+            NotifyChanged();
+    }
+
+    private void NotifyChanged()
+    {
+        if (!suppressChanges)
+            Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void NotifyCommandStates()
+    {
+        AddServerCommand.NotifyCanExecuteChanged();
+        RemoveServerCommand.NotifyCanExecuteChanged();
     }
 }
