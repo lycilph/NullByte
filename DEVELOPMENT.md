@@ -57,7 +57,7 @@ It is preserved from the previous game implementation. It is not currently integ
 - Keep game rules out of WPF. Future gameplay behavior belongs in Domain and is invoked through Core.
 - Keep filesystem, serialization and external integrations out of Domain and presentation.
 - Prefer small, explicit classes over speculative abstractions.
-- Keep project dependencies aligned with the rules documented in `ARCHITECTURE.md`; `Architecture.Tests` enforces the current layer boundaries.
+- Keep project dependencies aligned with the rules documented in `ARCHITECTURE.md`; `Architecture.Tests` enforces the current layer boundaries using [ArchUnitNET](https://github.com/TNG/ArchUnitNET).
 
 ### Test naming
 
