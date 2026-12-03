@@ -12,6 +12,7 @@ This document records the agreed direction for rebuilding NullByte around a WPF 
 - Prefer a deliberately designed architecture over mechanically porting the old project structure.
 - Build in small, testable increments, with explicit acceptance criteria for each step.
 - Preserve useful design material and authored content even when the old implementation projects are removed.
+- Treat game content definitions as a first-class architectural concern, separate from live game state and runtime behaviour.
 
 ## 2. Branch strategy
 
@@ -45,14 +46,9 @@ Remove the legacy runtime projects and their tests from the solution and working
 - `NullByte.Tools`
 - Their corresponding test projects
 
-Also keep the legacy content implementation and editor out of the initial solution:
+Keep the old content implementation and editor source out of the cleaned baseline. The existing `NullByte.Content` code is a reference for the redesigned project, not something to carry forward wholesale. The new `NullByte.Content` project will be created early as part of the target architecture. Keep `NullByte.ContentEditor` and its tests out of the initial solution; preserve the editor source for a later redesign against the new content model.
 
-- `NullByte.Content`
-- `NullByte.ContentEditor`
-- `NullByte.Content.Tests`
-- `NullByte.ContentEditor.Tests`
-
-This does not mean discarding their useful work. Preserve authored JSON content (network, progression, narrative discoveries and narrative events) as data/reference material, separate from the old loaders, serializers and Core dependencies. Preserve the content editor source as a reference for a later redesign against the new content model.
+Preserve authored JSON content (network, progression, narrative discoveries and narrative events) as data/reference material, separate from old loaders, serializers and Core dependencies. Reintroduce and adapt this data through the new content model.
 
 ### 3.3 Documentation and build cleanup
 
@@ -79,22 +75,41 @@ The initial project set is intentionally small:
 | `NullByte` | WPF executable, presentation, views, view models, navigation and composition root |
 | `NullByte.Application` | Use cases, application lifecycle, orchestration and application-facing state |
 | `NullByte.Domain` | Game state, entities, rules, domain services and simulation |
+| `NullByte.Content` | Game content definitions, schema types, validation and content-specific contracts; independent of live runtime state |
 | `NullByte.ScriptApi` | Small, stable public contract exposed to scripts; no dependency on Domain, WPF or Infrastructure |
 | `NullByte.Infrastructure` | Persistence, filesystem, content loading and external integrations |
 
-Add projects only when their responsibilities and dependency boundaries are clear. A separate content editor and scripting runtime can be introduced later.
+The core projects above are intentional architectural boundaries. A separate content editor and scripting runtime can be introduced later.
 
 ### 4.1 Dependency direction
 
 - WPF (`NullByte`) calls application use cases.
-- Application depends on Domain and defines ports/contracts for external capabilities.
-- Domain has no dependency on WPF, Infrastructure, persistence technology or scripting runtime.
-- Infrastructure implements contracts defined by inner layers and is composed at application startup.
+- Application depends on Domain and on the content-definition types it needs to coordinate game setup; it defines ports/contracts for external capabilities.
+- Domain owns live game state and rules. It should not depend on WPF, Infrastructure, persistence technology or the scripting runtime. Keep it independent of content-file formats; translate content definitions into runtime state through explicit factories/mapping at the application boundary.
+- Content is a definition model, not a second runtime model. It must not depend on Domain, Application, WPF or Infrastructure. This keeps authored content and validation usable by tools without loading the game runtime.
+- Infrastructure implements application-facing loading and persistence contracts, uses Content types to deserialize and validate authored content, and is composed at application startup.
 - The script runtime, when introduced, references `NullByte.ScriptApi`, not Domain or the WPF application.
 
 The WPF layer should not mutate domain entities directly. It should request actions through application-facing operations and display view-model projections.
 
-### 4.2 Script API assembly — establish upfront
+### 4.2 Content assembly — establish upfront
+
+A dedicated `NullByte.Content` assembly is an early architectural foundation. Establish it during the initial architecture setup rather than introducing content definitions as part of the runtime domain model or postponing the project until the editor is rebuilt.
+
+Its responsibility is to represent authored game content independently of a running game. It should contain:
+
+- Strongly typed definitions for content such as network/server configuration, progression, narrative discoveries and narrative events.
+- Content schema/version information and content-specific validation rules.
+- Immutable or otherwise safely shareable definition types and small supporting value types.
+- Contracts/types needed to represent a loaded content set, where those are genuinely content concerns.
+
+It should not contain live player/server state, gameplay execution logic, WPF/editor view models, filesystem access or persistence of a running save game. It must not reference Domain or Application. In particular, avoid making runtime entities double as JSON/content DTOs. The application boundary should translate definitions into runtime objects through explicit creation/mapping logic.
+
+`NullByte.Infrastructure` will own the mechanics of locating and reading content files and deserializing them into `NullByte.Content` types. Validation of the content's structure and internal consistency belongs with the content model; Infrastructure reports loading and I/O failures. The future content editor should reference `NullByte.Content` (and its validation facilities), not Domain or the game host.
+
+The existing content project is a useful reference for the value of this separation, but its implementation should be reviewed and redesigned rather than copied blindly.
+
+### 4.3 Script API assembly — establish upfront
 
 A dedicated `NullByte.ScriptApi` assembly is an early architectural foundation, not a later scripting detail. Establish its project and dependency rules during the initial architecture setup, before implementing the scripting runtime.
 
@@ -136,15 +151,17 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** a functioning WPF shell with no game-runtime dependency.
 
-### M2 — Architectural contracts and ScriptApi boundary
+### M2 — Architectural contracts, Content and ScriptApi boundaries
 
 - Create `NullByte.Domain` and `NullByte.Application` with minimal initial structure.
+- Create `NullByte.Content` as a standalone content-definition and validation assembly.
+- Define the initial content model from the existing authored data, without carrying forward legacy Core dependencies.
 - Create `NullByte.ScriptApi` as a small, dependency-light assembly.
-- Document and test project-reference rules.
-- Define how application adapters will implement script-facing contracts.
-- Do not implement the full scripting runtime yet.
+- Document and test project-reference rules for all architectural assemblies.
+- Define how application adapters will implement script-facing contracts and translate content definitions into runtime state.
+- Do not implement the full scripting runtime or content editor yet.
 
-**Outcome:** the core dependency boundaries, including the script-facing assembly boundary, are established before gameplay and scripting implementation expand.
+**Outcome:** the core dependency boundaries, including separate content and script-facing assemblies, are established before gameplay, content tooling and scripting implementation expand.
 
 ### M3 — Domain foundation
 
@@ -170,9 +187,10 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Define a versioned save format independent of live runtime object graphs.
 - Implement save, load, migrations and storage.
 - Add tests for round-trip behaviour and invalid/old save data.
-- Introduce content loading only when the new content format is sufficiently defined.
+- Implement content-file loading into `NullByte.Content` definitions, including clear diagnostics for malformed or incompatible content.
+- Keep content loading separate from save-game persistence; they have different versioning and lifecycle concerns.
 
-**Outcome:** a game can be saved, closed and restored reliably.
+**Outcome:** a game can be saved, closed and restored reliably, and authored content can be loaded independently of runtime state.
 
 ### M6 — First playable WPF slice
 
@@ -203,15 +221,15 @@ Reconsider and implement capabilities in coherent slices. A preliminary order is
 
 The sequence may change as playtesting identifies what is needed for a coherent game. Reimplement behaviour selectively; do not port old Core structures by default.
 
-### M8 — Content pipeline and editor
+### M8 — Content authoring pipeline and editor
 
-- Establish the new content schema and validation rules.
+- Extend the `NullByte.Content` definitions and validation rules as gameplay/content requirements become clearer.
 - Move preserved authored data into the new format as appropriate.
-- Rebuild the dedicated content editor against the new content model.
+- Rebuild the dedicated content editor against `NullByte.Content`.
 - Keep content authoring separate from live game-state editing.
 - Add round-trip, validation and compatibility tests.
 
-**Outcome:** content can be authored and validated without depending on the old Core assembly.
+**Outcome:** content can be authored and validated through reusable content types without depending on the game runtime.
 
 ### M9 — Scripting runtime
 
@@ -249,10 +267,11 @@ The sequence may change as playtesting identifies what is needed for a coherent 
 4. **Explicit state ownership.** Avoid competing copies of mutable game state.
 5. **Deterministic simulation tests.** Control time and randomness.
 6. **Persistence is a separate model.** Do not make live runtime objects the permanent save format.
-7. **Narrow script surface.** Scripts see ScriptApi contracts, not internal application or domain objects.
-8. **Security is designed, not assumed.** Assembly separation helps define the boundary but does not itself provide sandboxing.
-9. **Avoid premature abstraction.** Add projects and interfaces to enforce meaningful boundaries, not simply to follow a template.
-10. **Review each migration.** Existing behaviour is a reference; the new design is not obligated to preserve old implementation choices.
+7. **Separate content from runtime state.** Authored definitions, validation and loading contracts belong in Content; live game state and rules belong in Domain.
+8. **Narrow script surface.** Scripts see ScriptApi contracts, not internal application or domain objects.
+9. **Security is designed, not assumed.** Assembly separation helps define the boundary but does not itself provide sandboxing.
+10. **Avoid premature abstraction.** Add projects and interfaces to enforce meaningful boundaries, not simply to follow a template.
+11. **Review each migration.** Existing behaviour is a reference; the new design is not obligated to preserve old implementation choices.
 
 ## 7. Working agreement
 
