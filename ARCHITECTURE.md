@@ -52,6 +52,18 @@ This is a responsibility map, not a complete project-reference diagram. Actual r
 - Infrastructure implements application-facing ports and handles external mechanisms such as files, serialization and storage.
 - The future scripting runtime references ScriptApi rather than Domain or WPF.
 
+The current compile-time dependency rules are enforced in `Architecture.Tests`:
+
+| Layer | Forbidden dependencies | Allowed direction represented by the rules |
+|---|---|---|
+| Presentation (`NullByte`) | Domain, Content, ScriptApi | May depend on Core |
+| Core | Presentation, Content | May depend on Domain |
+| Domain | Presentation, Core, Content, ScriptApi | No dependencies on the other current application layers |
+| Content | Presentation, Core, Domain, ScriptApi | Independent authored-content model |
+| ScriptApi | Presentation, Core, Domain, Content | Independent public script contract |
+
+These are intentionally negative rules: they prevent dependencies in the wrong direction without requiring projects to reference every layer they are permitted to use. Infrastructure is not yet a project, so its future dependency rules will be added when that boundary is introduced.
+
 The WPF layer should not mutate domain entities directly. It should invoke application operations and display view-model projections.
 
 ## WPF presentation

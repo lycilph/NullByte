@@ -23,30 +23,53 @@ public class LayerTests : BaseTest
         Types().That().ResideInAssembly(ScriptApiAssembly).As("Script API layer");
 
     [Fact]
-    public void Check_DomainLayer_DoesNotDependOnCoreLayer()
+    public void Check_PresentationLayer_DoesNotDependOnInternalLayers()
     {
-        Types().That().Are(DomainLayer).Should()
-            .NotDependOnAny(CoreLayer)
-            .Check(Architecture);
+        CheckLayerDoesNotDependOn(PresentationLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(PresentationLayer, ContentLayer);
+        CheckLayerDoesNotDependOn(PresentationLayer, ScriptApiLayer);
+    }
+
+    [Fact]
+    public void Check_CoreLayer_DoesNotDependOnPresentationOrContentLayers()
+    {
+        CheckLayerDoesNotDependOn(CoreLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(CoreLayer, ContentLayer);
+    }
+
+    [Fact]
+    public void Check_DomainLayer_DoesNotDependOnInternalLayers()
+    {
+        CheckLayerDoesNotDependOn(DomainLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(DomainLayer, CoreLayer);
+        CheckLayerDoesNotDependOn(DomainLayer, ContentLayer);
+        CheckLayerDoesNotDependOn(DomainLayer, ScriptApiLayer);
+    }
+
+    [Fact]
+    public void Check_ContentLayer_DoesNotDependOnInternalLayers()
+    {
+        CheckLayerDoesNotDependOn(ContentLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ContentLayer, CoreLayer);
+        CheckLayerDoesNotDependOn(ContentLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(ContentLayer, ScriptApiLayer);
     }
 
     [Fact]
     public void Check_ScriptApiLayer_DoesNotDependOnInternalLayers()
     {
-        Types().That().Are(ScriptApiLayer).Should()
-            .NotDependOnAny(CoreLayer)
-            .Check(Architecture);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, CoreLayer);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, ContentLayer);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, PresentationLayer);
+    }
 
-        Types().That().Are(ScriptApiLayer).Should()
-            .NotDependOnAny(DomainLayer)
-            .Check(Architecture);
-
-        Types().That().Are(ScriptApiLayer).Should()
-            .NotDependOnAny(ContentLayer)
-            .Check(Architecture);
-
-        Types().That().Are(ScriptApiLayer).Should()
-            .NotDependOnAny(PresentationLayer)
+    private static void CheckLayerDoesNotDependOn(
+        IObjectProvider<IType> layer,
+        IObjectProvider<IType> dependency)
+    {
+        Types().That().Are(layer).Should()
+            .NotDependOnAny(dependency)
             .Check(Architecture);
     }
 }
