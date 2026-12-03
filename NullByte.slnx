@@ -13,7 +13,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="NullByte/NullByte.csproj" />
-    <Project Path="NullByte.Application/NullByte.Application.csproj" />
+    <Project Path="NullByte.Core/NullByte.Core.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="NullByte.Tests/NullByte.Tests.csproj" Id="e040603e-6949-4ed8-850f-403dbd8b520c" />
