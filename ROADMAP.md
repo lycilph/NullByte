@@ -18,20 +18,35 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** a clean, runnable WPF starting point.
 
 ## M1 — WPF application foundation
-**Status: Next**
+**Status: Completed**
 
-- Establish the application shell, main window and navigation.
-- Set MVVM conventions and view/view-model composition.
-- Establish styles, themes and resource dictionaries.
-- Define view-model and navigation lifetimes.
-- Establish startup, shutdown and error handling.
-- Add dependency injection only where it improves explicit, testable composition.
+- Established the application shell, main window and navigation.
+- Established MVVM view/view-model composition.
+- Established shared styles, themes and resource dictionaries.
+- Defined view-model and navigation lifetimes.
+- Established application startup, shutdown and error handling.
+- Added dependency injection where it improves explicit, testable composition.
+- Established the initial visual identity, including the themed window chrome and main application layout.
 
 **Outcome:** a functioning WPF shell with a clear presentation structure and no game-runtime dependency.
 
+## M1.5 — Application settings and terminal foundation
+**Status: Completed**
+
+- Added the Settings page and main-menu navigation.
+- Added persistent Light/Dark theme selection with immediate application-wide updates.
+- Established the initial `NullByte.Core` application-layer project and terminal boundary.
+- Added the central terminal surface with transcript, prompt and compact terminal presentation.
+- Added Enter-to-submit command input and application-owned terminal session state.
+- Added the initial command dispatcher with `help`, `clear` and unknown-command feedback.
+- Added tests covering settings persistence, terminal behavior, command dispatch and the terminal view-model path.
+- Documented the resulting application/Core boundary and current codebase structure.
+
+**Outcome:** the application has a usable terminal foundation and persistent theme/settings support, while remaining independent of the game runtime.
+
 ## M2 — Architectural contracts, Content and ScriptApi
 
-- Create minimal Domain and Application projects.
+- Create minimal Domain and application architecture beyond the initial Core slice.
 - Create standalone Content definitions and validation.
 - Define the initial content model from preserved authored data.
 - Create the narrow ScriptApi assembly.
