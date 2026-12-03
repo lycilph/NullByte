@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell and the first small Application-layer slice: an application-owned terminal session. It does not yet contain a game domain, game runtime, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell and the first small application-layer slice in `NullByte.Core`: an application-owned terminal session. It does not yet contain a game domain, game runtime, persistence implementation or scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -11,13 +11,13 @@ This document describes the intended architecture and the rules to follow as tho
 | Project | Responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation, views, view models, navigation and composition root |
-| `NullByte.Application` | Use cases, application lifecycle, orchestration and application-facing state |
+| `NullByte.Core` | Use cases, application lifecycle, orchestration and application-facing state |
 | `NullByte.Domain` | Game state, entities, rules, domain services and simulation |
 | `NullByte.Content` | Authored game-content definitions, schema/version information and content validation |
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Application` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
+The current solution contains `NullByte`, `NullByte.Core` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
 
 ## Dependency direction
 
@@ -29,7 +29,7 @@ The intended dependency direction is:
                  └──────────┬──────────┘
                             │
                  ┌──────────▼──────────┐
-                 │ NullByte.Application│
+                 │ NullByte.Core│
                  └──────┬────────┬─────┘
                         │        │
               ┌─────────▼─┐   ┌──▼────────────────┐
@@ -70,11 +70,11 @@ When simulation is introduced, define a clear ownership/threading model before a
 
 ## Application layer
 
-Application coordinates player-facing use cases and the lifecycle of a game session. It translates between presentation requests and domain operations, and exposes application-facing state suitable for presentation.
+The Core project coordinates player-facing use cases and the lifecycle of a game session. It translates between presentation requests and domain operations, and exposes application-facing state suitable for presentation.
 
-The initial `NullByte.Application.Terminal` slice demonstrates this boundary: `TerminalSession` owns the terminal prompt and transcript, while `ITerminalSession` exposes the session contract and output notifications. The WPF view model projects those entries into presentation-specific line models and does not seed or own the transcript. Command parsing and execution are deliberately not part of this initial slice.
+The initial `NullByte.Core.Terminal` slice demonstrates this boundary: `TerminalSession` owns the terminal prompt and transcript, while `ITerminalSession` exposes the session contract and output notifications. The WPF view model projects those entries into presentation-specific line models and does not seed or own the transcript. Command parsing and execution are deliberately not part of this initial slice.
 
-Application should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
+Core should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
 
 ## Content model and loading
 
