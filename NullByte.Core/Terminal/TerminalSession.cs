@@ -5,8 +5,10 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Owns the terminal transcript and coordinates submitted commands.
 /// </summary>
-public sealed class TerminalSession(ITerminalCommandDispatcher commandDispatcher) : ITerminalSession
+public sealed class TerminalSession : ITerminalSession
 {
+    private readonly ITerminalCommandDispatcher commandDispatcher;
+
     private readonly List<TerminalOutputEntry> output =
     [
         new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.Narrative),
@@ -17,7 +19,15 @@ public sealed class TerminalSession(ITerminalCommandDispatcher commandDispatcher
         new("Status")
     ];
 
-    private readonly ReadOnlyCollection<TerminalOutputEntry> readOnlyOutput = output.AsReadOnly();
+    private readonly ReadOnlyCollection<TerminalOutputEntry> readOnlyOutput;
+
+    public TerminalSession(ITerminalCommandDispatcher commandDispatcher)
+    {
+        ArgumentNullException.ThrowIfNull(commandDispatcher);
+
+        this.commandDispatcher = commandDispatcher;
+        readOnlyOutput = output.AsReadOnly();
+    }
 
     public string Prompt => "root@nullbyte:~$";
 
