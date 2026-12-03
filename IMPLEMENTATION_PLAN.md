@@ -151,16 +151,19 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** a functioning WPF shell with no game-runtime dependency.
 
-### M1.5 — Application settings
+### M1.5 — Application settings and terminal foundation
 
 - Add a Settings page reachable from a Settings item at the bottom of the main menu, using a Lucide cog icon.
 - Introduce an application theme setting with Light and Dark options; retain the green accent as part of the NullByte visual identity.
 - Make theme changes apply immediately across the application, including MahApps.Metro window chrome and shared application styles.
 - Persist the selected theme in a small user-level settings file and restore it during startup. Default to Dark when no usable preference exists.
 - Keep theme selection and persistence behind application-owned services; the view model must not manipulate WPF resource dictionaries directly.
-- Add tests for default settings, persistence round-trips and invalid settings-file fallback.
+- Establish the central terminal surface in the main view, using the Version0_8 console as a visual reference rather than a code dependency.
+- Use a compact monospace presentation, green terminal output, a distinct narrative/system text treatment, a session header, scrollable output history and a command prompt.
+- Keep command execution, command history, completion, progress panels and full-screen terminal modes out of this presentation foundation; these will be connected as the game runtime is introduced.
+- Add tests for default settings, persistence round-trips, invalid settings-file fallback and the initial terminal view-model state.
 
-**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. This milestone deliberately does not introduce a general-purpose settings framework.
+**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area now has the visual foundation of the NullByte terminal, ready for later connection to the game runtime. This milestone deliberately does not introduce a general-purpose settings framework.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
