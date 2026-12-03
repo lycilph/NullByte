@@ -15,7 +15,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── App.xaml.cs          composition root and startup code
 │   ├── Views/               WPF views and code-behind
 │   └── ViewModels/          MVVM presentation projections
-├── NullByte.Application/    application-facing state and use cases
+├── NullByte.Core/    application-facing state and use cases
 │   └── Terminal/            terminal session contract and implementation
 ├── NullByte.Tests/          .NET test project
 ├── NullByte.vscode/         separately maintained VS Code extension
@@ -34,10 +34,10 @@ The current solution contains three projects:
 | Project | Current responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
-| `NullByte.Application` | Application-owned terminal session state and its contract |
+| `NullByte.Core` | Application-owned terminal session state and its contract |
 | `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
-The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Application` targets `net11.0` and has no WPF dependency.
+The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
 There is not yet a game runtime or domain model in this development line. Domain, Content, ScriptApi and Infrastructure remain planned architecture boundaries described in `IMPLEMENTATION_PLAN.md`.
 
@@ -73,7 +73,7 @@ These are presentation models for the shell. `MainTerminalViewModel` projects th
 
 ## Application layer
 
-`NullByte.Application/Terminal` contains the first application-owned capability:
+`NullByte.Core/Terminal` contains the first application-owned capability:
 
 - `ITerminalSession.cs` — terminal session contract, transcript snapshot and output notification.
 - `TerminalSession.cs` — initial prompt and transcript, plus transcript updates.
