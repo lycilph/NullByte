@@ -172,19 +172,26 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1 and M1.5 are complete. The WPF shell, theme/settings infrastructure and initial interactive terminal boundary have been implemented and documented. M2 is the next planned milestone.
+**Completion note:** M1 and M1.5 are complete. The WPF shell, theme/settings infrastructure and initial interactive terminal boundary have been implemented and documented. M2 is now complete; M3 is the next planned milestone.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
-- Create `NullByte.Domain` with minimal initial structure; `NullByte.Core` is introduced earlier in M1.5 as the first vertical-slice boundary.
-- Create `NullByte.Content` as a standalone content-definition and validation assembly.
-- Define the initial content model from the existing authored data, without carrying forward legacy Core dependencies.
-- Create `NullByte.ScriptApi` as a small, dependency-light assembly.
-- Document and test project-reference rules for all architectural assemblies.
-- Define how application adapters will implement script-facing contracts and translate content definitions into runtime state.
-- Do not implement the full scripting runtime or content editor yet.
+**Status: Completed**
 
-**Outcome:** the core dependency boundaries, including separate content and script-facing assemblies, are established before gameplay, content tooling and scripting implementation expand.
+- Establish `NullByte.Domain`, `NullByte.Content` and `NullByte.ScriptApi` as separate architectural projects, with no unnecessary project dependencies.
+- Add the initial network content definitions for servers and undirected connections. Keep this first content slice deliberately limited to the network.
+- Add intrinsic network validation for required and unique hostnames, server values, ports, valid connection endpoints, self-connections and duplicate undirected connections.
+- Add focused `NullByte.Content.Tests` coverage for the network validator.
+- Establish the minimal, dependency-free `IScriptApi` marker contract without designing script operations before the scripting runtime has concrete use cases.
+- Define and automate the current project dependency restrictions across Presentation, Core, Domain, Content and ScriptApi in `Architecture.Tests`.
+- Document the test naming convention `MethodName_StateUnderTest_ExpectedBehavior` and the project-local `Infrastructure/` convention; reorganize existing test setup accordingly.
+- Update the architecture, codebase, development and roadmap documentation to reflect the implemented boundaries and current scope.
+
+**Scope clarification:** M2 establishes architectural boundaries; it does not introduce gameplay/runtime behavior. Content currently models only network, server and connection definitions. Progression and narrative definitions, content schema/versioning, content loading, serialization and mapping into runtime state remain future work. The Domain project remains an architectural boundary rather than a game model. ScriptApi remains a marker contract rather than a functional scripting API.
+
+**Verification:** the solution's CI workflow is green for the completed M2 changes.
+
+**Outcome:** the initial architectural boundaries are established and guarded by automated tests, providing a stable foundation for the Domain model in M3.
 
 ### M3 — Domain foundation
 
