@@ -5,30 +5,16 @@
     <File Path="CODEBASE.md" />
     <File Path="DECISIONS.md" />
     <File Path="DEVELOPMENT.md" />
+    <File Path="IMPLEMENTATION_PLAN.md" />
     <File Path="NARRATIVE.md" />
     <File Path="NullByte Game Design Document.md" />
     <File Path="README.md" />
     <File Path="ROADMAP.md" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="NullByte.ConsoleUI/NullByte.ConsoleUI.csproj" Id="cdcac8a8-11b5-4852-8078-0f43ce7d1fc4" />
-    <Project Path="NullByte.Content/NullByte.Content.csproj" />
-    <Project Path="NullByte.ContentEditor/NullByte.ContentEditor.csproj" />
-    <Project Path="NullByte.Core/NullByte.Core.csproj" Id="9d3e2a10-9d38-4a80-9e80-55ea93597222" />
-    <Project Path="NullByte.Editor/NullByte.Editor.csproj" Id="a0362c54-24c8-432c-a8ae-2c0e00a1c605" />
-    <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" Id="666299ba-9386-4ac0-b82a-9c37f1b73ce6" />
-    <Project Path="NullByte.Shell/NullByte.Shell.csproj" />
-    <Project Path="NullByte.Tools/NullByte.Tools.csproj" />
     <Project Path="NullByte/NullByte.csproj" />
   </Folder>
-  <Folder Name="/test/">
-    <Project Path="NullByte.ConsoleUI.Tests/NullByte.ConsoleUI.Tests.csproj" Id="4c10974c-2e82-467e-9f3c-4c9c90807b0d" />
-    <Project Path="NullByte.Content.Tests/NullByte.Content.Tests.csproj" />
-    <Project Path="NullByte.ContentEditor.Tests/NullByte.ContentEditor.Tests.csproj" />
-    <Project Path="NullByte.Core.Tests/NullByte.Core.Tests.csproj" Id="3c692650-63b2-4dd8-85c7-47ee14ee95d2" />
-    <Project Path="NullByte.Editor.Tests/NullByte.Editor.Tests.csproj" Id="7c33e0e5-08c0-4eb4-8c71-db4842ced24d" />
-    <Project Path="NullByte.Scripting.Tests/NullByte.Scripting.Tests.csproj" Id="93564e8e-454e-4ca2-819a-c65ac0dae67a" />
-    <Project Path="NullByte.Shell.Tests/NullByte.Shell.Tests.csproj" Id="432f58a7-89b6-4633-82ca-3bfd55655b62" />
-    <Project Path="NullByte.Tools.Tests/NullByte.Tools.Tests.csproj" />
+  <Folder Name="/Test/">
+    <Project Path="NullByte.Tests/NullByte.Tests.csproj" Id="e040603e-6949-4ed8-850f-403dbd8b520c" />
   </Folder>
 </Solution>
