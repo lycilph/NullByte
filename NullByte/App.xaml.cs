@@ -33,7 +33,11 @@ public partial class App : Application
         // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
         // Apply the saved theme from a later Loaded handler so its caption buttons
         // receive the initial theme update as well.
-        shell.Loaded += (_, _) => themeService.Apply(settingsStore.Load().Theme);
+        shell.Loaded += (_, _) =>
+        {
+            themeService.SetWindow(shell);
+            themeService.Apply(settingsStore.Load().Theme);
+        };
         shell.Show();
     }
 
