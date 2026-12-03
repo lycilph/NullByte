@@ -99,7 +99,7 @@ Keep authored-content loading separate from save-game persistence. They have dif
 
 `NullByte.ScriptApi` is a narrow public contract for player scripts. It may contain script-facing interfaces, DTOs, value types, enums, result types and required metadata. It must not expose internal Domain entities, application services, WPF types, Infrastructure types or arbitrary host objects.
 
-The future application adapter implements these contracts and translates calls into application/domain operations. The scripting runtime should compile against ScriptApi and explicitly approved framework references, not Domain.
+The assembly currently contains only the empty `IScriptApi` marker interface. This establishes the public contract boundary without guessing at script operations before the scripting runtime and its first use cases are designed. The future application adapter will implement the contract and translate calls into application/domain operations. The scripting runtime should compile against ScriptApi and explicitly approved framework references, not Domain.
 
 **Security qualification:** a separate assembly creates a useful compile-time/API boundary; it is not a security sandbox. Runtime restrictions, host-object exposure, resource limits and failure containment require separate design and tests. In-process .NET code must not be treated as safe for determined attackers merely because its API assembly is small.
 

@@ -17,7 +17,12 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   └── ViewModels/          MVVM presentation projections
 ├── NullByte.Core/           application-facing state and use cases
 │   └── Terminal/            terminal session and command dispatch
-├── NullByte.Tests/          .NET test project
+├── NullByte.Domain/         dependency-free domain boundary
+├── NullByte.Content/        authored network definitions and validation
+├── NullByte.ScriptApi/      script-facing contract boundary
+├── Architecture.Tests/      architectural dependency rules
+├── NullByte.Content.Tests/  content validation tests
+├── NullByte.Tests/          application and presentation tests
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
 ├── wiki/                    wiki source/reference documents
@@ -35,11 +40,16 @@ The current solution contains the following projects:
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
 | `NullByte.Core` | Application-owned terminal session and command dispatch |
-| `NullByte.Domain` | Dependency-free domain boundary; no game model yet |\n| `NullByte.Content` | Authored network definitions and intrinsic network validation |\n| `NullByte.ScriptApi` | Dependency-free script API boundary; no script contracts yet |\n| `Architecture.Tests` | Architectural dependency rules |\n| `NullByte.Content.Tests` | Network content validation tests |\n| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
+| `NullByte.Domain` | Dependency-free domain boundary; no game model yet |
+| `NullByte.Content` | Authored network definitions and intrinsic network validation |
+| `NullByte.ScriptApi` | Dependency-free script API boundary with the `IScriptApi` marker contract |
+| `Architecture.Tests` | Architectural dependency rules |
+| `NullByte.Content.Tests` | Network content validation tests |
+| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
-There is not yet a game runtime or domain model in this development line. Domain and ScriptApi exist as empty architectural boundaries. Content currently contains only the network/server/connection definition model and its intrinsic validator. Progression, narrative, Infrastructure and content loading remain future work.
+There is not yet a game runtime or domain model in this development line. Domain remains an empty architectural boundary. Content currently contains only the network/server/connection definition model and its intrinsic validator. ScriptApi currently contains only `IScriptApi`; progression, narrative, Infrastructure and content loading remain future work.
 
 ## WPF application
 
@@ -84,9 +94,13 @@ These are presentation models for the shell. `MainTerminalViewModel` projects th
 
 The project targets plain .NET and has no WPF dependency. The initial command set is intentionally independent of the future game runtime.
 
+## Script API
+
+`NullByte.ScriptApi/IScriptApi.cs` defines the empty public marker contract for the future player-script API. It intentionally exposes no operations yet; those will be introduced when concrete script use cases and the runtime are designed. The assembly must remain independent of Domain, Core, Content and WPF.
+
 ## Tests
 
-`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. `NullByte.Content.Tests` covers network content validation without referencing WPF or Domain. `Architecture.Tests` checks architectural dependency rules. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. `NullByte.Content.Tests` covers network content validation without referencing WPF or Domain. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
 
 ## VS Code extension
 

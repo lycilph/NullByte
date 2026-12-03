@@ -7,9 +7,13 @@
 The .NET solution currently contains:
 
 - `NullByte` — WPF application targeting `net11.0-windows`.
-- `NullByte.Tests` — test project targeting `net11.0-windows`.
+- `NullByte.Core` — application-layer project targeting `net11.0`.
+- `NullByte.Domain` — dependency-free domain boundary.
+- `NullByte.Content` — authored content definitions and validation.
+- `NullByte.ScriptApi` — dependency-free script-facing contract boundary.
+- `NullByte.Tests` — WPF/application test project.
 - `Architecture.Tests` — automated architecture tests.
-- `NullByte.Content.Tests` — tests for authored content.
+- `NullByte.Content.Tests` — content model and validation tests.
 
 The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
@@ -31,8 +35,6 @@ dotnet format NullByte.slnx --verify-no-changes --severity warn
 ```
 
 The CI workflow runs on Windows for the WPF/.NET solution. It restores, verifies formatting, builds in Release and runs the solution's tests. It also builds/tests the VS Code extension on Linux.
-
-**Known CI toolchain mismatch:** the current WPF and test projects target .NET 11, while `.github/workflows/ci.yml` explicitly installs .NET 10. Update the workflow to install a compatible .NET 11 SDK before relying on the hosted .NET build. Keep the SDK installed locally aligned with the project target frameworks.
 
 ## VS Code extension
 

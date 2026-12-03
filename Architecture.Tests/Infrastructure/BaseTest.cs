@@ -1,6 +1,8 @@
-﻿using ArchUnitNET.Loader;
+using ArchUnitNET.Loader;
+using NullByte.Content.Network;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.ScriptApi;
 using NullByte.Views;
 using System.Reflection;
 
@@ -11,11 +13,15 @@ public abstract class BaseTest
     protected static readonly Assembly PresentationAssembly = typeof(ShellWindow).Assembly;
     protected static readonly Assembly CoreAssembly = typeof(ITerminalSession).Assembly;
     protected static readonly Assembly DomainAssembly = typeof(IDomain).Assembly;
+    protected static readonly Assembly ContentAssembly = typeof(NetworkContentDefinition).Assembly;
+    protected static readonly Assembly ScriptApiAssembly = typeof(IScriptApi).Assembly;
 
     protected static readonly ArchUnitNET.Domain.Architecture Architecture = new ArchLoader()
         .LoadAssemblies(
             PresentationAssembly,
             CoreAssembly,
-            DomainAssembly)
+            DomainAssembly,
+            ContentAssembly,
+            ScriptApiAssembly)
         .Build();
 }

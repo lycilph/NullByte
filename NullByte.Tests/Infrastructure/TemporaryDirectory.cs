@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace NullByte.Tests.Infrastructure;
 
 public sealed class TemporaryDirectory : IDisposable
