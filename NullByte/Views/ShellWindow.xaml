@@ -8,7 +8,7 @@
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
                  mc:Ignorable="d"
-                 Title="NullByte"
+                 Title="An Incremental by Ly Cilph"
                  TitleCharacterCasing="Normal"
                  TitleForeground="{StaticResource PrimaryTextBrush}"
                  WindowTitleBrush="{StaticResource PanelBackgroundBrush}"
@@ -26,7 +26,7 @@
                                           Height="16"
                                           Margin="0,0,8,0"
                                           Foreground="{StaticResource AccentBrush}" />
-                <TextBlock Text="NULLBYTE"
+                <TextBlock Text="NullByte"
                            VerticalAlignment="Center"
                            Foreground="{StaticResource PrimaryTextBrush}"
                            FontWeight="SemiBold"
