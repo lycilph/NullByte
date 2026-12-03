@@ -42,13 +42,13 @@ public partial class App : Application
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ShellViewModel>();
-        
+
         services.AddTransient<MainViewModel>();
         services.AddTransient<MainMenuViewModel>();
         services.AddTransient<MainTerminalViewModel>();
         services.AddTransient<MainStatsViewModel>();
         services.AddTransient<ShellWindow>();
-        
+
         return services.BuildServiceProvider();
     }
 
