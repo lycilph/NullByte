@@ -14,6 +14,9 @@
   <Folder Name="/src/">
     <Project Path="NullByte/NullByte.csproj" />
     <Project Path="NullByte.Core/NullByte.Core.csproj" />
+    <Project Path="NullByte.Content/NullByte.Content.csproj" />
+    <Project Path="NullByte.Domain/NullByte.Domain.csproj" />
+    <Project Path="NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="NullByte.Tests/NullByte.Tests.csproj" Id="e040603e-6949-4ed8-850f-403dbd8b520c" />
