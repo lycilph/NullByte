@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests` and `NullByte.Tests`. Domain and ScriptApi are currently dependency-free boundary projects; Content currently contains the first network-definition slice.
 
 ## Dependency direction
 
@@ -83,7 +83,7 @@ This is deliberately a small command path, not the game runtime. New game comman
 
 ## Content model and loading
 
-`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries and narrative events. It owns content schema/version information and content-specific validation.
+`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries and narrative events. The initial network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. Progression, narrative, content schema/versioning and loading are not implemented yet.
 
 Content definitions are not live game entities and must not double as save-game models. The application boundary maps definitions into runtime state. Infrastructure locates and reads files and deserializes them into Content types; it reports I/O and loading failures. The content model owns validation of structure and internal consistency.
 
@@ -111,7 +111,7 @@ Future editor/game communication should cross an explicit application-facing pro
 
 ## Testing
 
-The current test project is `NullByte.Tests`. As architectural projects are added, create focused test projects where useful and test behavior at the layer that owns it.
+Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, and `NullByte.Content.Tests` covers pure content validation. Keep content tests independent of WPF and runtime projects.
 
 Prefer deterministic tests, explicit seams and small integration tests at boundaries. Test project-reference rules so architectural constraints remain enforceable.
 

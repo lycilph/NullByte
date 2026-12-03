@@ -29,17 +29,17 @@ The `src/` and `Test/` folders shown in the solution are virtual solution folder
 
 ## .NET solution
 
-The current solution contains three projects:
+The current solution contains the following projects:
 
 | Project | Current responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
 | `NullByte.Core` | Application-owned terminal session and command dispatch |
-| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
+| `NullByte.Domain` | Dependency-free domain boundary; no game model yet |\n| `NullByte.Content` | Authored network definitions and intrinsic network validation |\n| `NullByte.ScriptApi` | Dependency-free script API boundary; no script contracts yet |\n| `Architecture.Tests` | Architectural dependency rules |\n| `NullByte.Content.Tests` | Network content validation tests |\n| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
-There is not yet a game runtime or domain model in this development line. Domain, Content, ScriptApi and Infrastructure remain planned architecture boundaries described in `IMPLEMENTATION_PLAN.md`.
+There is not yet a game runtime or domain model in this development line. Domain and ScriptApi exist as empty architectural boundaries. Content currently contains only the network/server/connection definition model and its intrinsic validator. Progression, narrative, Infrastructure and content loading remain future work.
 
 ## WPF application
 
@@ -86,7 +86,7 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 ## Tests
 
-`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. `NullByte.Content.Tests` covers network content validation without referencing WPF or Domain. `Architecture.Tests` checks architectural dependency rules. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
 
 ## VS Code extension
 
