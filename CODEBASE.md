@@ -15,7 +15,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── App.xaml.cs          composition root and startup code
 │   ├── Views/               WPF views and code-behind
 │   └── ViewModels/          MVVM presentation projections
-├── NullByte.Core/    application-facing state and use cases
+├── NullByte.Core/           application-facing state and use cases
 │   └── Terminal/            terminal session contract and implementation
 ├── NullByte.Tests/          .NET test project
 ├── NullByte.vscode/         separately maintained VS Code extension
@@ -121,7 +121,7 @@ Build and test it separately from the .NET solution; see `DEVELOPMENT.md`.
 
 ### Future gameplay or architecture work
 
-Start with `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md`. Do not assume the previous Core/ConsoleUI organization remains the target design.
+Start with `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md`. Do not assume the previous legacy Core/ConsoleUI organization remains the target design.
 
 ## Context-loading rule
 
