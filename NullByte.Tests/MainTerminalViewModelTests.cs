@@ -1,4 +1,4 @@
-using NullByte.Application.Terminal;
+using NullByte.Core.Terminal;
 using NullByte.ViewModels;
 
 namespace NullByte.Tests;
