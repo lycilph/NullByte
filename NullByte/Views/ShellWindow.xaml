@@ -1,15 +1,38 @@
-﻿<Window x:Class="NullByte.Views.ShellWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:NullByte" 
-        xmlns:viewmodels="clr-namespace:NullByte.ViewModels" 
-        d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
-        mc:Ignorable="d"
-        Title="NullByte - An Incremental Game by Ly Cilph"
-        Height="800" 
-        Width="1200"
-        WindowStartupLocation="CenterScreen">
-    <ContentControl Content="{Binding Current}"/>
-</Window>
+<mah:MetroWindow x:Class="NullByte.Views.ShellWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:viewmodels="clr-namespace:NullByte.ViewModels"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
+                 mc:Ignorable="d"
+                 Title="An Incremental by Ly Cilph"
+                 TitleCharacterCasing="Normal"
+                 TitleForeground="{StaticResource PrimaryTextBrush}"
+                 WindowTitleBrush="{StaticResource PanelBackgroundBrush}"
+                 Height="800" Width="1200"
+                 MinHeight="600" MinWidth="900"
+                 ResizeMode="CanResize"
+                 WindowStartupLocation="CenterScreen"
+                 BorderBrush="{StaticResource PanelBorderBrush}"
+                 BorderThickness="1">
+    <mah:MetroWindow.LeftWindowCommands>
+        <mah:WindowCommands>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,12,0">
+                <iconPacks:PackIconLucide Kind="Binary"
+                                          Width="16"
+                                          Height="16"
+                                          Margin="0,0,8,0"
+                                          Foreground="{StaticResource AccentBrush}" />
+                <TextBlock Text="NullByte"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource PrimaryTextBrush}"
+                           FontWeight="SemiBold"
+                           FontSize="12" />
+            </StackPanel>
+        </mah:WindowCommands>
+    </mah:MetroWindow.LeftWindowCommands>
+    <ContentControl Content="{Binding Current}" />
+</mah:MetroWindow>
