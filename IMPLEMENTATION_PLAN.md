@@ -151,6 +151,17 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** a functioning WPF shell with no game-runtime dependency.
 
+### M1.5 — Application settings
+
+- Add a Settings page reachable from a Settings item at the bottom of the main menu, using a Lucide cog icon.
+- Introduce an application theme setting with Light and Dark options; retain the green accent as part of the NullByte visual identity.
+- Make theme changes apply immediately across the application, including MahApps.Metro window chrome and shared application styles.
+- Persist the selected theme in a small user-level settings file and restore it during startup. Default to Dark when no usable preference exists.
+- Keep theme selection and persistence behind application-owned services; the view model must not manipulate WPF resource dictionaries directly.
+- Add tests for default settings, persistence round-trips and invalid settings-file fallback.
+
+**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. This milestone deliberately does not introduce a general-purpose settings framework.
+
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
 - Create `NullByte.Domain` and `NullByte.Application` with minimal initial structure.
