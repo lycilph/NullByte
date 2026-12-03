@@ -160,14 +160,16 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Keep theme selection and persistence behind application-owned services; the view model must not manipulate WPF resource dictionaries directly.
 - Establish the central terminal surface in the main view, using the Version0_8 console as a visual reference rather than a code dependency.
 - Use a compact monospace presentation, green terminal output, a distinct narrative/system text treatment, a session header, scrollable output history and a command prompt.
-- Keep command execution, command history, completion, progress panels and full-screen terminal modes out of this presentation foundation; these will be connected as the game runtime is introduced.
-- Add tests for default settings, persistence round-trips, invalid settings-file fallback and the initial terminal view-model state.
+- Introduce the first minimal `NullByte.Application` project and place terminal session state there, not in the WPF view model.
+- Let the application-owned terminal session expose its prompt, transcript and semantic output entries; keep the view model as a bindable projection of that state.
+- Keep command parsing/execution, command history, completion, progress panels and full-screen terminal modes out of this foundation; these can be added as application use cases when the game runtime is introduced.
+- Add tests for default settings, persistence round-trips, invalid settings-file fallback, terminal session behavior and the view-model projection.
 
-**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area now has the visual foundation of the NullByte terminal, ready for later connection to the game runtime. This milestone deliberately does not introduce a general-purpose settings framework.
+**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the first application-owned session demonstrates the agreed separation between WPF presentation and application state. The terminal is not yet connected to a game runtime or command executor. This milestone deliberately does not introduce a general-purpose settings framework.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
-- Create `NullByte.Domain` and `NullByte.Application` with minimal initial structure.
+- Create `NullByte.Domain` with minimal initial structure; `NullByte.Application` is introduced earlier in M1.5 as the first vertical-slice boundary.
 - Create `NullByte.Content` as a standalone content-definition and validation assembly.
 - Define the initial content model from the existing authored data, without carrying forward legacy Core dependencies.
 - Create `NullByte.ScriptApi` as a small, dependency-light assembly.
@@ -188,6 +190,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M4 — Application layer and lifecycle
 
+- Extend the Application layer beyond the initial M1.5 terminal-session slice.
 - Implement new-game creation, reset, pause/resume and simulation advancement.
 - Define application use cases for player actions.
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
