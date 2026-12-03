@@ -1,4 +1,5 @@
 using NullByte.Content.Network;
+using NullByte.Content.Tests.Infrastructure;
 
 namespace NullByte.Content.Tests;
 
@@ -7,9 +8,9 @@ public sealed class NetworkContentValidatorTests
     private readonly NetworkContentValidator _validator = new();
 
     [Fact]
-    public void ValidNetwork_HasNoErrors()
+    public void Validate_ValidNetwork_ReturnsNoErrors()
     {
-        var network = CreateNetwork();
+        var network = NetworkContentFactory.CreateNetwork();
 
         var errors = _validator.Validate(network);
 
@@ -17,14 +18,14 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void DuplicateHostnames_AreRejectedIgnoringCase()
+    public void Validate_DuplicateHostnamesIgnoringCase_ReturnsDuplicateError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
             Servers =
             [
-                CreateServer("home"),
-                CreateServer("HOME")
+                NetworkContentFactory.CreateServer("home"),
+                NetworkContentFactory.CreateServer("HOME")
             ],
             Connections = []
         };
@@ -35,11 +36,11 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void StartingMoneyAboveMaximum_IsRejected()
+    public void Validate_StartingMoneyAboveMaximum_ReturnsRangeError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
-            Servers = [CreateServer("home") with { MaximumMoney = 100, StartingMoney = 101 }],
+            Servers = [NetworkContentFactory.CreateServer("home") with { MaximumMoney = 100, StartingMoney = 101 }],
             Connections = []
         };
 
@@ -49,11 +50,11 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void RequiredPortsAboveExposedPortCount_AreRejected()
+    public void Validate_RequiredPortsAboveExposedPortCount_ReturnsValidationError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
-            Servers = [CreateServer("home") with { Ports = ["ssh"], RequiredPorts = 2 }],
+            Servers = [NetworkContentFactory.CreateServer("home") with { Ports = ["ssh"], RequiredPorts = 2 }],
             Connections = []
         };
 
@@ -63,9 +64,9 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void ConnectionToUnknownServer_IsRejected()
+    public void Validate_ConnectionToUnknownServer_ReturnsUnknownEndpointError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
             Connections = [new ConnectionContentDefinition { From = "home", To = "missing" }]
         };
@@ -76,9 +77,9 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void SelfConnection_IsRejected()
+    public void Validate_SelfConnection_ReturnsSelfConnectionError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
             Connections = [new ConnectionContentDefinition { From = "home", To = "home" }]
         };
@@ -89,9 +90,9 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void ReverseOfExistingConnection_IsRejectedAsDuplicate()
+    public void Validate_ReverseOfExistingUndirectedConnection_ReturnsDuplicateError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
             Connections =
             [
@@ -106,11 +107,11 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
-    public void DuplicatePorts_AreRejectedIgnoringCase()
+    public void Validate_DuplicatePortsIgnoringCase_ReturnsDuplicateError()
     {
-        var network = CreateNetwork() with
+        var network = NetworkContentFactory.CreateNetwork() with
         {
-            Servers = [CreateServer("home") with { Ports = ["ssh", "SSH"] }],
+            Servers = [NetworkContentFactory.CreateServer("home") with { Ports = ["ssh", "SSH"] }],
             Connections = []
         };
 
@@ -118,25 +119,4 @@ public sealed class NetworkContentValidatorTests
 
         Assert.Contains(errors, error => error.Code == "server.port.duplicate");
     }
-
-    private static NetworkContentDefinition CreateNetwork() => new()
-    {
-        Servers = [CreateServer("home"), CreateServer("n00dles")],
-        Connections = [new ConnectionContentDefinition { From = "home", To = "n00dles" }]
-    };
-
-    private static ServerContentDefinition CreateServer(string hostname) => new()
-    {
-        Hostname = hostname,
-        MaximumMoney = 100,
-        StartingMoney = 50,
-        BaseDifficulty = 1,
-        MinimumSecurity = 1,
-        StartingSecurity = 1,
-        RequiredHackingLevel = 0,
-        GrowthParameter = 1,
-        MaximumRam = 8,
-        Ports = [],
-        RequiredPorts = 0
-    };
 }

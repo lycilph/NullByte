@@ -4,7 +4,7 @@ using NullByte.Domain;
 using NullByte.Views;
 using System.Reflection;
 
-namespace Architecture.Tests;
+namespace Architecture.Tests.Infrastructure;
 
 public abstract class BaseTest
 {

@@ -1,4 +1,5 @@
-﻿using ArchUnitNET.Domain;
+﻿using Architecture.Tests.Infrastructure;
+using ArchUnitNET.Domain;
 using ArchUnitNET.xUnitV3;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -13,7 +14,7 @@ public class LayerTests : BaseTest
         Types().That().ResideInAssembly(CoreAssembly).As("Core layer");
 
     [Fact]
-    public void DomainLayer_ShouldNotDependOn_CoreLayer()
+    public void Check_DomainLayer_DoesNotDependOnCoreLayer()
     {
         Types().That().Are(DomainLayer).Should()
             .NotDependOnAny(CoreLayer)
