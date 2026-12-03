@@ -8,7 +8,7 @@ public sealed class MainTerminalViewModelTests
     [Fact]
     public void Projects_application_session_into_presentation_state()
     {
-        var session = new TerminalSession();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session);
 
         Assert.Equal("root@nullbyte:~$", viewModel.Prompt);
@@ -25,7 +25,7 @@ public sealed class MainTerminalViewModelTests
     [Fact]
     public void Reflects_output_added_to_application_session()
     {
-        var session = new TerminalSession();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session);
 
         session.AppendOutput(new TerminalOutputEntry("New system message", TerminalOutputKind.System));
@@ -33,4 +33,34 @@ public sealed class MainTerminalViewModelTests
         Assert.Equal("New system message", viewModel.OutputLines[^1].Text);
         Assert.Equal(TerminalLineKind.System, viewModel.OutputLines[^1].Kind);
     }
+
+    [Fact]
+    public void Submits_command_and_clears_input()
+    {
+        var session = CreateSession();
+        var viewModel = new MainTerminalViewModel(session)
+        {
+            CommandInput = "help"
+        };
+
+        viewModel.SubmitCommandCommand.Execute(null);
+
+        Assert.Equal(string.Empty, viewModel.CommandInput);
+        Assert.Contains(viewModel.OutputLines, line => line.Text == "root@nullbyte:~$ help");
+        Assert.Contains(viewModel.OutputLines, line => line.Text == "Available commands:");
+    }
+
+    [Fact]
+    public void Reflects_cleared_application_transcript()
+    {
+        var session = CreateSession();
+        var viewModel = new MainTerminalViewModel(session);
+
+        session.SubmitCommand("clear");
+
+        Assert.Empty(viewModel.OutputLines);
+    }
+
+    private static TerminalSession CreateSession() =>
+        new(new TerminalCommandDispatcher());
 }
