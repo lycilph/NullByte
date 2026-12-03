@@ -26,6 +26,9 @@
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Command">
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
@@ -91,12 +94,23 @@
                            FontSize="13"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center" />
-                <Border Width="8"
-                        Height="16"
-                        Background="{DynamicResource AccentBrush}"
-                        Margin="8,0,0,0"
-                        VerticalAlignment="Center"
-                        Opacity="0.9" />
+                <TextBox x:Name="CommandInput"
+                         Text="{Binding CommandInput, UpdateSourceTrigger=PropertyChanged}"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         Foreground="{DynamicResource PrimaryTextBrush}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         CaretBrush="{DynamicResource AccentBrush}"
+                         SelectionBrush="{DynamicResource AccentBrush}"
+                         MinWidth="120"
+                         VerticalContentAlignment="Center"
+                         Padding="8,0,0,0">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter"
+                                    Command="{Binding SubmitCommandCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
             </StackPanel>
         </Border>
     </Grid>
