@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using NullByte.Application.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels;
@@ -50,6 +51,8 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
 
+        services.AddSingleton<TerminalSession>();
+        services.AddSingleton<ITerminalSession>(provider => provider.GetRequiredService<TerminalSession>());
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
