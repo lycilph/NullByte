@@ -13,7 +13,6 @@
             <TextBlock Text="{Binding Text}"
                        FontFamily="Consolas"
                        FontSize="13"
-                       Foreground="{DynamicResource AccentBrush}"
                        TextWrapping="Wrap"
                        Margin="0,1">
                 <TextBlock.Style>
