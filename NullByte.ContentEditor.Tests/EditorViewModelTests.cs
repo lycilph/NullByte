@@ -77,7 +77,7 @@ public sealed class EditorViewModelTests
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json","events":"narrative/events.json"},"network":{"definition":"network/network.json"}}""");
             File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[]}""");
@@ -129,7 +129,7 @@ public sealed class EditorViewModelTests
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json","events":"narrative/events.json"},"network":{"definition":"network/network.json"}}""");
             File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"body"}]}""");

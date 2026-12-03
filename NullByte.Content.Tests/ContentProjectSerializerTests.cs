@@ -224,7 +224,7 @@ public sealed class ContentProjectSerializerTests
     private static void WriteBaseProject(string root, string additionalProperties = "", string discoveriesPath = "narrative/discoveries.json")
     {
         File.WriteAllText(Path.Combine(root, "content.json"),
-            $$"""{"formatVersion":1,"narrative":{"discoveries":"{{discoveriesPath}}"}{{additionalProperties}}}""");
+            $$"""{"formatVersion":1,"narrative":{"discoveries":"{{discoveriesPath}}","events":"narrative/events.json"}{{additionalProperties}}}""");
         File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
             """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional"}]}""");
         File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");

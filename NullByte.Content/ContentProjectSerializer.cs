@@ -112,13 +112,21 @@ public static class ContentProjectSerializer
         if (project.ProgressionDefinition is not null)
             ProgressionContentValidator.Validate(project.ProgressionDefinition);
 
+        if (string.IsNullOrWhiteSpace(project.Narrative.Discoveries))
+            throw new InvalidDataException("The narrative discoveries path cannot be empty.");
+        if (string.IsNullOrWhiteSpace(project.Narrative.Events))
+            throw new InvalidDataException("The narrative events path cannot be empty.");
+
         var root = Path.GetFullPath(projectDirectory);
         Directory.CreateDirectory(root);
         var discoveryPath = ResolveRelativePath(root, project.Narrative.Discoveries);
+        var eventsPath = ResolveRelativePath(root, project.Narrative.Events);
         Directory.CreateDirectory(Path.GetDirectoryName(discoveryPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(eventsPath)!);
 
         File.WriteAllText(Path.Combine(root, "content.json"), JsonSerializer.Serialize(project, JsonOptions));
         File.WriteAllText(discoveryPath, JsonSerializer.Serialize(project.NarrativeDefinition, JsonOptions));
+        File.WriteAllText(eventsPath, JsonSerializer.Serialize(project.NarrativeEventsDefinition, JsonOptions));
 
         if (!string.IsNullOrWhiteSpace(project.Network.Definition) && project.NetworkDefinition is not null)
         {
