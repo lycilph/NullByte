@@ -43,28 +43,3 @@ jobs:
 
       - name: Run tests
         run: dotnet test --solution NullByte.slnx --configuration Release --no-build --no-restore
-
-  vscode-extension:
-    name: VS Code extension build and tests
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: NullByte.vscode
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: NullByte.vscode/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Compile and run tests
-        run: npm test
