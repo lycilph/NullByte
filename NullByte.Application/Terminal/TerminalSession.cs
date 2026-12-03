@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace NullByte.Application.Terminal;
+namespace NullByte.Core.Terminal;
 
 public sealed class TerminalSession : ITerminalSession
 {
