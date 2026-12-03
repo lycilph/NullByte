@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using NullByte.Navigation;
+using NullByte.Services;
 using NullByte.ViewModels;
 using NullByte.Views;
 
@@ -21,6 +22,11 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         services = ConfigureServices();
+
+        var settingsStore = services.GetRequiredService<ISettingsStore>();
+        var themeService = services.GetRequiredService<IThemeService>();
+        themeService.Apply(settingsStore.Load().Theme);
+
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow = shell;
@@ -41,12 +47,15 @@ public partial class App : Application
         var services = new ServiceCollection();
 
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+        services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ShellViewModel>();
 
         services.AddTransient<MainViewModel>();
         services.AddTransient<MainMenuViewModel>();
         services.AddTransient<MainTerminalViewModel>();
         services.AddTransient<MainStatsViewModel>();
+        services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 
         return services.BuildServiceProvider();

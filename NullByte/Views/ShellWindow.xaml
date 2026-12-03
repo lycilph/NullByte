@@ -10,13 +10,14 @@
                  mc:Ignorable="d"
                  Title="An Incremental by Ly Cilph"
                  TitleCharacterCasing="Normal"
-                 TitleForeground="{StaticResource PrimaryTextBrush}"
-                 WindowTitleBrush="{StaticResource PanelBackgroundBrush}"
+                 TitleForeground="{DynamicResource PrimaryTextBrush}"
+                 WindowTitleBrush="{DynamicResource PanelBackgroundBrush}"
+                 OverrideDefaultWindowCommandsBrush="{DynamicResource PanelBackgroundBrush}"
                  Height="800" Width="1200"
                  MinHeight="600" MinWidth="900"
                  ResizeMode="CanResize"
                  WindowStartupLocation="CenterScreen"
-                 BorderBrush="{StaticResource PanelBorderBrush}"
+                 BorderBrush="{DynamicResource PanelBorderBrush}"
                  BorderThickness="1">
     <mah:MetroWindow.LeftWindowCommands>
         <mah:WindowCommands>
@@ -25,10 +26,10 @@
                                           Width="16"
                                           Height="16"
                                           Margin="0,0,8,0"
-                                          Foreground="{StaticResource AccentBrush}" />
+                                          Foreground="{DynamicResource AccentBrush}" />
                 <TextBlock Text="NullByte"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource PrimaryTextBrush}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
                            FontWeight="SemiBold"
                            FontSize="12" />
             </StackPanel>

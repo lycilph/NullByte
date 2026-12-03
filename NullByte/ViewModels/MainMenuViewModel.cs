@@ -12,4 +12,7 @@ public partial class MainMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<MainViewModel>();
+
+    [RelayCommand]
+    private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();
 }
