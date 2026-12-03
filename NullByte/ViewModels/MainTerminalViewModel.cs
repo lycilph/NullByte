@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using NullByte.Application.Terminal;
+using NullByte.Core.Terminal;
 
 namespace NullByte.ViewModels;
 
