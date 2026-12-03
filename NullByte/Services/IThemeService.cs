@@ -1,5 +1,3 @@
-using System.Windows;
-
 namespace NullByte.Services;
 
 public interface IThemeService

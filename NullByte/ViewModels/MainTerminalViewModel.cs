@@ -28,7 +28,7 @@ public partial class MainTerminalViewModel : ObservableObject
     public string Prompt => session.Prompt;
 
     [ObservableProperty]
-    private string commandInput = string.Empty;
+    public partial string CommandInput { get; set; } = string.Empty;
 
     [RelayCommand]
     private void SubmitCommand()
