@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Content;
 using NullByte.Core.Narrative;
 namespace NullByte.ContentEditor;
+
 public sealed partial class NarrativeDiscoveryViewModel(NarrativeDiscoveryDefinition definition) : ObservableObject
 {
     [ObservableProperty] private string id = definition.Id;
@@ -56,7 +57,8 @@ public partial class EditorViewModel : ObservableObject
         Progression.Changed += OnProgressionChanged;
         PlayerState = new PlayerStateEditorViewModel(dialogs);
     }
-    [RelayCommand] private void OpenProject()
+    [RelayCommand]
+    private void OpenProject()
     {
         var root = dialogs.SelectContentProjectDirectory();
         if (root is not null) LoadProject(root);

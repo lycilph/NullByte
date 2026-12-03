@@ -1,5 +1,6 @@
 using NullByte.Content;
 namespace NullByte.Core.Narrative;
+
 public sealed class NarrativeContentLoader
 {
     public NarrativeContentCatalog Load(string projectDirectory)
