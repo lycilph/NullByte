@@ -10,12 +10,14 @@ This file maps the repository as it exists on the new WPF development line. It i
 /
 ├── .github/workflows/       CI and wiki workflows
 ├── NullByte.slnx            solution
-├── NullByte/                WPF application
+├── NullByte/                WPF application and presentation
 │   ├── App.xaml             WPF application resources/startup
-│   ├── App.xaml.cs          application startup code
+│   ├── App.xaml.cs          composition root and startup code
 │   ├── Views/               WPF views and code-behind
-│   └── ViewModels/          MVVM presentation state and commands
-├── NullByte.Tests/          current .NET test project
+│   └── ViewModels/          MVVM presentation projections
+├── NullByte.Application/    application-facing state and use cases
+│   └── Terminal/            terminal session contract and implementation
+├── NullByte.Tests/          .NET test project
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
 ├── wiki/                    wiki source/reference documents
@@ -27,16 +29,17 @@ The `src/` and `Test/` folders shown in the solution are virtual solution folder
 
 ## .NET solution
 
-The current solution contains two projects:
+The current solution contains three projects:
 
 | Project | Current responsibility |
 |---|---|
-| `NullByte` | WPF executable and presentation shell |
-| `NullByte.Tests` | Initial test project |
+| `NullByte` | WPF executable, presentation and composition root |
+| `NullByte.Application` | Application-owned terminal session state and its contract |
+| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
-The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. The current test project targets `net11.0`.
+The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Application` targets `net11.0` and has no WPF dependency.
 
-There is not yet a game runtime or domain model in this development line. Projects such as Application, Domain, Content, ScriptApi and Infrastructure are target architecture boundaries described in `IMPLEMENTATION_PLAN.md`; they have not yet been created.
+There is not yet a game runtime or domain model in this development line. Domain, Content, ScriptApi and Infrastructure remain planned architecture boundaries described in `IMPLEMENTATION_PLAN.md`.
 
 ## WPF application
 
@@ -66,11 +69,21 @@ Look in `NullByte/ViewModels`:
 - `MainStatsViewModel.cs`
 - `MainTerminalViewModel.cs`
 
-These are presentation models for the shell. They do not yet represent a connected game session or domain state.
+These are presentation models for the shell. `MainTerminalViewModel` projects the application-owned terminal session into bindable line models; the transcript and prompt are not initialized in the view model. The session is not yet connected to a game runtime.
+
+## Application layer
+
+`NullByte.Application/Terminal` contains the first application-owned capability:
+
+- `ITerminalSession.cs` — terminal session contract, transcript snapshot and output notification.
+- `TerminalSession.cs` — initial prompt and transcript, plus transcript updates.
+- `TerminalOutputEntry.cs` — presentation-independent output text and semantic kind.
+
+The project targets plain .NET and has no WPF dependency. It does not yet parse or execute commands.
 
 ## Tests
 
-`NullByte.Tests` is the only test project in the solution. It is currently a starter project; add meaningful tests as shell behavior and view-model logic are implemented. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
+`NullByte.Tests` covers the application terminal session and its projection into the WPF view model. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
 
 ## VS Code extension
 
