@@ -9,7 +9,7 @@ using NullByte.Views;
 
 namespace NullByte;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private IServiceProvider? services;
 
@@ -53,6 +53,7 @@ public partial class App : Application
 
         services.AddSingleton<TerminalSession>();
         services.AddSingleton<ITerminalSession>(provider => provider.GetRequiredService<TerminalSession>());
+
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
