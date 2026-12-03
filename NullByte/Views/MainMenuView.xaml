@@ -4,11 +4,21 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              d:DataContext="{d:DesignInstance Type=viewmodels:MainMenuViewModel}"
              mc:Ignorable="d">
     <StackPanel Margin="16">
         <TextBlock Text="NULLBYTE" Style="{StaticResource HeadingTextStyle}" />
         <TextBlock Text="Workspace" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,20" />
-        <Button Content="Workspace" Command="{Binding ShowWorkspaceCommand}" Style="{StaticResource NavigationButtonStyle}" />
+        <Button Command="{Binding ShowWorkspaceCommand}" Style="{StaticResource NavigationButtonStyle}">
+            <StackPanel Orientation="Horizontal">
+                <iconPacks:PackIconLucide Kind="Binary"
+                                          Width="16"
+                                          Height="16"
+                                          Margin="0,0,8,0"
+                                          Foreground="{StaticResource AccentBrush}" />
+                <TextBlock Text="Workspace" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
     </StackPanel>
 </UserControl>
