@@ -51,6 +51,7 @@ public partial class App : System.Windows.Application
     {
         var services = new ServiceCollection();
 
+        services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
