@@ -5,20 +5,20 @@ namespace NullByte.ViewModels;
 
 public partial class ShellViewModel : ObservableObject
 {
-    private readonly INavigationService _navigation;
+    private readonly INavigationService navigation;
 
     [ObservableProperty]
     private object? _current;
 
     public ShellViewModel(INavigationService navigation)
     {
-        _navigation = navigation;
-        _navigation.CurrentViewModelChanged += OnCurrentViewModelChanged;
-        _navigation.NavigateTo<MainViewModel>();
+        this.navigation = navigation;
+        this.navigation.CurrentViewModelChanged += OnCurrentViewModelChanged;
+        this.navigation.NavigateTo<MainViewModel>();
     }
 
     private void OnCurrentViewModelChanged(object? sender, EventArgs e)
     {
-        Current = _navigation.CurrentViewModel;
+        Current = navigation.CurrentViewModel;
     }
 }

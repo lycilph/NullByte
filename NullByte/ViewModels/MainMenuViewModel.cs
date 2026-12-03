@@ -6,10 +6,10 @@ namespace NullByte.ViewModels;
 
 public partial class MainMenuViewModel : ObservableObject
 {
-    private readonly INavigationService _navigation;
+    private readonly INavigationService navigation;
 
-    public MainMenuViewModel(INavigationService navigation) => _navigation = navigation;
+    public MainMenuViewModel(INavigationService navigation) => this.navigation = navigation;
 
     [RelayCommand]
-    private void ShowWorkspace() => _navigation.NavigateTo<MainViewModel>();
+    private void ShowWorkspace() => navigation.NavigateTo<MainViewModel>();
 }

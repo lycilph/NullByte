@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using NullByte.Navigation;
 using NullByte.ViewModels;
@@ -8,7 +9,7 @@ namespace NullByte;
 
 public partial class App : Application
 {
-    private IServiceProvider? _services;
+    private IServiceProvider? services;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -19,9 +20,9 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
-        _services = ConfigureServices();
-        var shell = _services.GetRequiredService<ShellWindow>();
-        shell.DataContext = _services.GetRequiredService<ShellViewModel>();
+        services = ConfigureServices();
+        var shell = services.GetRequiredService<ShellWindow>();
+        shell.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow = shell;
         shell.Show();
     }
@@ -31,7 +32,7 @@ public partial class App : Application
         DispatcherUnhandledException -= OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
-        (_services as IDisposable)?.Dispose();
+        (services as IDisposable)?.Dispose();
         base.OnExit(e);
     }
 
@@ -51,7 +52,7 @@ public partial class App : Application
         return services.BuildServiceProvider();
     }
 
-    private static void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         HandleUnhandledException(e.Exception);
         e.Handled = true;
