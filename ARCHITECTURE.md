@@ -29,7 +29,7 @@ The intended dependency direction is:
                  └──────────┬──────────┘
                             │
                  ┌──────────▼──────────┐
-                 │ NullByte.Core│
+                 │    NullByte.Core     │
                  └──────┬────────┬─────┘
                         │        │
               ┌─────────▼─┐   ┌──▼────────────────┐
