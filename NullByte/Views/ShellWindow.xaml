@@ -12,7 +12,7 @@
                  TitleCharacterCasing="Normal"
                  TitleForeground="{DynamicResource PrimaryTextBrush}"
                  WindowTitleBrush="{DynamicResource PanelBackgroundBrush}"
-                 OverrideDefaultWindowCommandsBrush="{DynamicResource PrimaryTextBrush}"
+                 OverrideDefaultWindowCommandsBrush="{DynamicResource PanelBackgroundBrush}"
                  Height="800" Width="1200"
                  MinHeight="600" MinWidth="900"
                  ResizeMode="CanResize"
