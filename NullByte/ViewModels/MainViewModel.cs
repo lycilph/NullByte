@@ -1,15 +1,17 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NullByte.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
-    [ObservableProperty]
-    public partial ObservableObject Menu { get; set; } = new MainMenuViewModel();
+    [ObservableProperty] private MainMenuViewModel _menu;
+    [ObservableProperty] private MainStatsViewModel _stats;
+    [ObservableProperty] private MainTerminalViewModel _terminal;
 
-    [ObservableProperty]
-    public partial ObservableObject Stats { get; set; } = new MainStatsViewModel();
-
-    [ObservableProperty]
-    public partial ObservableObject Terminal { get; set; } = new MainTerminalViewModel();
+    public MainViewModel(MainMenuViewModel menu, MainTerminalViewModel terminal, MainStatsViewModel stats)
+    {
+        _menu = menu;
+        _terminal = terminal;
+        _stats = stats;
+    }
 }
