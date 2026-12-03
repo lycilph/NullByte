@@ -83,7 +83,7 @@ The core projects above are intentional architectural boundaries. A separate con
 ### 4.1 Dependency direction
 
 - WPF (`NullByte`) calls application use cases.
-- Application depends on Domain and on the content-definition types it needs to coordinate game setup; it defines ports/contracts for external capabilities.
+- Core depends on Domain and on the content-definition types it needs to coordinate game setup; it defines ports/contracts for external capabilities.
 - Domain owns live game state and rules. It should not depend on WPF, Infrastructure, persistence technology or the scripting runtime. Keep it independent of content-file formats; translate content definitions into runtime state through explicit factories/mapping at the application boundary.
 - Content is a definition model, not a second runtime model. It must not depend on Domain, Application, WPF or Infrastructure. This keeps authored content and validation usable by tools without loading the game runtime.
 - Infrastructure implements application-facing loading and persistence contracts, uses Content types to deserialize and validate authored content, and is composed at application startup.
@@ -102,7 +102,7 @@ Its responsibility is to represent authored game content independently of a runn
 - Immutable or otherwise safely shareable definition types and small supporting value types.
 - Contracts/types needed to represent a loaded content set, where those are genuinely content concerns.
 
-It should not contain live player/server state, gameplay execution logic, WPF/editor view models, filesystem access or persistence of a running save game. It must not reference Domain or Application. In particular, avoid making runtime entities double as JSON/content DTOs. The application boundary should translate definitions into runtime objects through explicit creation/mapping logic.
+It should not contain live player/server state, gameplay execution logic, WPF/editor view models, filesystem access or persistence of a running save game. It must not reference Domain or Core. In particular, avoid making runtime entities double as JSON/content DTOs. The application boundary should translate definitions into runtime objects through explicit creation/mapping logic.
 
 `NullByte.Infrastructure` will own the mechanics of locating and reading content files and deserializing them into `NullByte.Content` types. Validation of the content's structure and internal consistency belongs with the content model; Infrastructure reports loading and I/O failures. The future content editor should reference `NullByte.Content` (and its validation facilities), not Domain or the game host.
 
@@ -161,10 +161,12 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Use a compact monospace presentation, green terminal output, a distinct narrative/system text treatment, a session header, scrollable output history and a command prompt.
 - Introduce the first minimal `NullByte.Core` project and place terminal session state there, not in the WPF view model.
 - Let the application-owned terminal session expose its prompt, transcript and semantic output entries; keep the view model as a bindable projection of that state.
-- Keep command parsing/execution, command history, completion, progress panels and full-screen terminal modes out of this foundation; these can be added as application use cases when the game runtime is introduced.
-- Add tests for default settings, persistence round-trips, invalid settings-file fallback, terminal session behavior and the view-model projection.
+- Add an input field with Enter-to-submit and route submissions through the view model to the Core-owned terminal session.
+- Introduce a small command-dispatch contract and initial `help` and `clear` commands, with explicit feedback for unknown commands. This demonstrates the application boundary; it is not the game command system.
+- Keep command history, tab completion, asynchronous execution, game-state access, progress panels and full-screen terminal modes out of this slice.
+- Add tests for default settings, persistence round-trips, invalid settings-file fallback, terminal session behavior, command dispatch, transcript clearing and the view-model input path.
 
-**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the first application-owned session demonstrates the agreed separation between WPF presentation and application state. The terminal is not yet connected to a game runtime or command executor. This milestone deliberately does not introduce a general-purpose settings framework.
+**Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -189,7 +191,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M4 — Application layer and lifecycle
 
-- Extend the Application layer beyond the initial M1.5 terminal-session slice.
+- Extend `NullByte.Core` beyond the initial M1.5 terminal-session and command-dispatch slice.
 - Implement new-game creation, reset, pause/resume and simulation advancement.
 - Define application use cases for player actions.
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
