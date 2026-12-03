@@ -26,7 +26,7 @@ public partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<AppTheme> ThemeOptions { get; } = Enum.GetValues<AppTheme>();
 
     [ObservableProperty]
-    private AppTheme selectedTheme;
+    public partial AppTheme SelectedTheme { get; set; }
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<MainViewModel>();

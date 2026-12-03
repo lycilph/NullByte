@@ -1,23 +1,15 @@
+using System.IO;
 using System.Text.Json;
 
 namespace NullByte.Services;
 
 public sealed class JsonSettingsStore : ISettingsStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true
-    };
+    private static readonly JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
 
     private readonly string filePath;
 
-    public JsonSettingsStore()
-        : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "NullByte",
-            "settings.json"))
-    {
-    }
+    public JsonSettingsStore() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NullByte", "settings.json")) { }
 
     public JsonSettingsStore(string filePath)
     {
@@ -31,7 +23,7 @@ public sealed class JsonSettingsStore : ISettingsStore
 
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(filePath), JsonOptions)
+            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(filePath), jsonOptions)
                 ?? new AppSettings();
         }
         catch (JsonException)
@@ -50,7 +42,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        var json = JsonSerializer.Serialize(settings, JsonOptions);
+        var json = JsonSerializer.Serialize(settings, jsonOptions);
         File.WriteAllText(filePath, json);
     }
 }
