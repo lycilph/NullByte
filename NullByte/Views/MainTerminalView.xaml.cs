@@ -2,9 +2,9 @@
 
 namespace NullByte.Views;
 
-public partial class MainTerminalViewModel : UserControl
+public partial class MainTerminalView : UserControl
 {
-    public MainTerminalViewModel()
+    public MainTerminalView()
     {
         InitializeComponent();
     }

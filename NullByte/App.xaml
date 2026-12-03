@@ -14,7 +14,7 @@
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type vm:MainTerminalViewModel}">
-                <v:MainTerminalViewModel/>
+                <v:MainTerminalView/>
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type vm:MainStatsViewModel}">
