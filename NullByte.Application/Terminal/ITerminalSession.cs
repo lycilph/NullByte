@@ -7,4 +7,6 @@ public interface ITerminalSession
     IReadOnlyList<TerminalOutputEntry> Output { get; }
 
     event Action<TerminalOutputEntry>? OutputAdded;
+
+    void AppendOutput(TerminalOutputEntry entry);
 }
