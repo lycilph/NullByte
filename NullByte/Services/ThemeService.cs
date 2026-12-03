@@ -8,10 +8,7 @@ public sealed class ThemeService : IThemeService
     private const string PaletteDictionaryMarker = "Resources/Themes/";
     private readonly Application application;
 
-    public ThemeService()
-        : this(Application.Current)
-    {
-    }
+    public ThemeService() : this(Application.Current) { }
 
     public ThemeService(Application application)
     {
@@ -21,13 +18,15 @@ public sealed class ThemeService : IThemeService
 
     public AppTheme CurrentTheme { get; private set; }
 
+
     public void Apply(AppTheme theme)
     {
         theme = theme == AppTheme.Light ? AppTheme.Light : AppTheme.Dark;
 
         var themeName = theme == AppTheme.Light ? "Light.Green" : "Dark.Green";
-        ThemeManager.Current.ChangeTheme(application, themeName);
         ReplacePaletteDictionary(theme);
+
+        ThemeManager.Current.ChangeTheme(application, themeName);
         CurrentTheme = theme;
     }
 

@@ -17,4 +17,8 @@
     <Resource Include="Resources/nullbyte.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
+  </ItemGroup>
+
 </Project>

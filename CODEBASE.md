@@ -10,12 +10,14 @@ This file maps the repository as it exists on the new WPF development line. It i
 /
 ├── .github/workflows/       CI and wiki workflows
 ├── NullByte.slnx            solution
-├── NullByte/                WPF application
+├── NullByte/                WPF application and presentation
 │   ├── App.xaml             WPF application resources/startup
-│   ├── App.xaml.cs          application startup code
+│   ├── App.xaml.cs          composition root and startup code
 │   ├── Views/               WPF views and code-behind
-│   └── ViewModels/          MVVM presentation state and commands
-├── NullByte.Tests/          current .NET test project
+│   └── ViewModels/          MVVM presentation projections
+├── NullByte.Core/           application-facing state and use cases
+│   └── Terminal/            terminal session and command dispatch
+├── NullByte.Tests/          .NET test project
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
 ├── wiki/                    wiki source/reference documents
@@ -27,16 +29,17 @@ The `src/` and `Test/` folders shown in the solution are virtual solution folder
 
 ## .NET solution
 
-The current solution contains two projects:
+The current solution contains three projects:
 
 | Project | Current responsibility |
 |---|---|
-| `NullByte` | WPF executable and presentation shell |
-| `NullByte.Tests` | Initial test project |
+| `NullByte` | WPF executable, presentation and composition root |
+| `NullByte.Core` | Application-owned terminal session and command dispatch |
+| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
-The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. The current test project targets `net11.0`.
+The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
-There is not yet a game runtime or domain model in this development line. Projects such as Application, Domain, Content, ScriptApi and Infrastructure are target architecture boundaries described in `IMPLEMENTATION_PLAN.md`; they have not yet been created.
+There is not yet a game runtime or domain model in this development line. Domain, Content, ScriptApi and Infrastructure remain planned architecture boundaries described in `IMPLEMENTATION_PLAN.md`.
 
 ## WPF application
 
@@ -54,7 +57,7 @@ Look in `NullByte/Views` for the WPF views:
 - `MainView.xaml` and code-behind — main view composition.
 - `MainMenuView.xaml` — menu presentation.
 - `MainStatsView.xaml` — stats presentation.
-- `MainTerminalViewModel.xaml` — terminal-related view (check the filename when navigating; it currently uses a ViewModel suffix).
+- `MainTerminalView.xaml` and code-behind — terminal transcript and command input.
 
 ### View models
 
@@ -66,11 +69,24 @@ Look in `NullByte/ViewModels`:
 - `MainStatsViewModel.cs`
 - `MainTerminalViewModel.cs`
 
-These are presentation models for the shell. They do not yet represent a connected game session or domain state.
+These are presentation models for the shell. `MainTerminalViewModel` projects the application-owned terminal session into bindable line models and forwards submitted input; it does not own the transcript or command dispatch.
+
+## Application layer
+
+`NullByte.Core/Terminal` contains the first application-owned capability:
+
+- `ITerminalSession.cs` — terminal session contract, transcript notifications and command submission.
+- `TerminalSession.cs` — prompt/transcript ownership and command coordination.
+- `TerminalOutputEntry.cs` — presentation-independent output text and semantic kind.
+- `ITerminalCommandDispatcher.cs` — command dispatch contract.
+- `TerminalCommandDispatcher.cs` — initial `help`, `clear` and unknown-command behavior.
+- `TerminalCommandResult.cs` — dispatch result, including transcript-clear behavior.
+
+The project targets plain .NET and has no WPF dependency. The initial command set is intentionally independent of the future game runtime.
 
 ## Tests
 
-`NullByte.Tests` is the only test project in the solution. It is currently a starter project; add meaningful tests as shell behavior and view-model logic are implemented. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
 
 ## VS Code extension
 
@@ -108,7 +124,7 @@ Build and test it separately from the .NET solution; see `DEVELOPMENT.md`.
 
 ### Future gameplay or architecture work
 
-Start with `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md`. Do not assume the previous Core/ConsoleUI organization remains the target design.
+Start with `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md`. Do not assume the previous legacy Core/ConsoleUI organization remains the target design.
 
 ## Context-loading rule
 

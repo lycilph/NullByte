@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository is deliberately a small presentation shell; it does not yet contain a game domain, application runtime, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell and the first small application-layer slice in `NullByte.Core`: an application-owned terminal session with a small command-dispatch path. It does not yet contain a game domain, game runtime, persistence implementation or scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -11,13 +11,13 @@ This document describes the intended architecture and the rules to follow as tho
 | Project | Responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation, views, view models, navigation and composition root |
-| `NullByte.Application` | Use cases, application lifecycle, orchestration and application-facing state |
+| `NullByte.Core` | Use cases, application lifecycle, orchestration and application-facing state |
 | `NullByte.Domain` | Game state, entities, rules, domain services and simulation |
 | `NullByte.Content` | Authored game-content definitions, schema/version information and content validation |
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains only `NullByte` and `NullByte.Tests`. The other projects are planned boundaries, not existing projects.
+The current solution contains `NullByte`, `NullByte.Core` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
 
 ## Dependency direction
 
@@ -29,7 +29,7 @@ The intended dependency direction is:
                  └──────────┬──────────┘
                             │
                  ┌──────────▼──────────┐
-                 │ NullByte.Application│
+                 │    NullByte.Core     │
                  └──────┬────────┬─────┘
                         │        │
               ┌─────────▼─┐   ┌──▼────────────────┐
@@ -46,9 +46,9 @@ The intended dependency direction is:
 This is a responsibility map, not a complete project-reference diagram. Actual references should be kept explicit and tested as projects are added.
 
 - WPF calls application use cases; it does not own game rules.
-- Application coordinates use cases and defines ports for external capabilities.
+- Core coordinates use cases and defines ports for external capabilities.
 - Domain owns live game state and rules. It must not depend on WPF, Infrastructure, persistence technology or the scripting runtime.
-- Content represents authored definitions, not live runtime objects. It must not depend on Domain, Application, WPF or Infrastructure.
+- Content represents authored definitions, not live runtime objects. It must not depend on Domain, Core, WPF or Infrastructure.
 - Infrastructure implements application-facing ports and handles external mechanisms such as files, serialization and storage.
 - The future scripting runtime references ScriptApi rather than Domain or WPF.
 
@@ -58,7 +58,7 @@ The WPF layer should not mutate domain entities directly. It should invoke appli
 
 The WPF project is the executable host and presentation layer. Views define presentation; view models expose presentation state and commands. Keep game rules and persistence out of views and view models.
 
-The existing shell uses CommunityToolkit.Mvvm. Continue using MVVM where it makes state and interactions testable, while avoiding unnecessary abstractions for simple presentation behavior.
+The existing shell uses CommunityToolkit.Mvvm. Continue using MVVM where it makes state and interactions testable, while avoiding unnecessary abstractions for simple presentation behavior. View models should project application state into bindable presentation state; they should not own session behavior or game rules.
 
 Application startup and dependency composition belong at the host boundary. As the application layer is introduced, keep composition explicit and avoid allowing view models to construct infrastructure or domain services directly.
 
@@ -68,11 +68,18 @@ The future Domain project owns live game concepts, invariants and gameplay rules
 
 When simulation is introduced, define a clear ownership/threading model before allowing asynchronous UI interactions. Do not introduce locks as a substitute for explicit ownership. Time and randomness should be controllable so simulation behavior can be tested deterministically.
 
-## Application layer
+## Core application layer
 
-Application coordinates player-facing use cases and the lifecycle of a game session. It translates between presentation requests and domain operations, and exposes application-facing state suitable for presentation.
+The Core project coordinates player-facing use cases and the lifecycle of a game session. It translates between presentation requests and domain operations, and exposes application-facing state suitable for presentation.
 
-It should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
+The initial `NullByte.Core.Terminal` slice demonstrates this boundary:
+
+- `TerminalSession` owns the terminal prompt and transcript, accepts submitted commands and coordinates dispatch.
+- `ITerminalSession` exposes the session contract, transcript notifications and command-submission operation.
+- `ITerminalCommandDispatcher` separates command dispatch from session state; the initial dispatcher supports `help`, `clear` and unknown-command feedback.
+- The WPF view model projects output entries into presentation-specific line models and forwards input submission. It does not own command behavior or transcript state.
+
+This is deliberately a small command path, not the game runtime. New game commands should be introduced as application use cases when the relevant domain capabilities exist. Core should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
 
 ## Content model and loading
 
@@ -126,7 +133,7 @@ Stop and reconsider when:
 
 1. **Presentation is not gameplay.** WPF displays state and invokes use cases.
 2. **Domain owns rules.** Keep gameplay independent of WPF.
-3. **Application coordinates.** Use cases form the boundary between presentation and domain.
+3. **Core coordinates.** Use cases form the boundary between presentation and domain.
 4. **Content is not runtime state.** Authored definitions remain independently reusable.
 5. **Infrastructure handles mechanisms.** Files, serialization and external integrations stay outside Domain.
 6. **Persistence is explicit and versioned.**

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using NullByte.Core.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels;
@@ -8,7 +9,7 @@ using NullByte.Views;
 
 namespace NullByte;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private IServiceProvider? services;
 
@@ -25,11 +26,15 @@ public partial class App : Application
 
         var settingsStore = services.GetRequiredService<ISettingsStore>();
         var themeService = services.GetRequiredService<IThemeService>();
-        themeService.Apply(settingsStore.Load().Theme);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow = shell;
+
+        // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
+        // Apply the saved theme from a later Loaded handler so its caption buttons
+        // receive the initial theme update as well.
+        shell.Loaded += (_, _) => themeService.Apply(settingsStore.Load().Theme);
         shell.Show();
     }
 
@@ -46,6 +51,8 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
 
+        services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
+        services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();

@@ -8,14 +8,25 @@
              mc:Ignorable="d">
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
         <StackPanel Margin="32" MaxWidth="720" HorizontalAlignment="Left">
-            <Button Content="Back to workspace" Command="{Binding ShowWorkspaceCommand}" HorizontalAlignment="Left" Margin="0,0,0,20" Style="{StaticResource NavigationButtonStyle}" />
-            <TextBlock Text="Settings" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,8" />
-            <TextBlock Text="Configure the application." Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,28" />
+            <Button Content="Back to workspace" 
+                    Command="{Binding ShowWorkspaceCommand}" 
+                    HorizontalAlignment="Left" 
+                    Margin="0,0,0,20" 
+                    Style="{StaticResource NavigationButtonStyle}" />
+            <TextBlock Text="Settings" 
+                       Style="{StaticResource TitleTextStyle}" 
+                       Margin="0,0,0,8" />
+            <TextBlock Text="Configure the application." 
+                       Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,28" />
 
             <Border Style="{StaticResource PanelBorderStyle}" Padding="20">
                 <StackPanel>
-                    <TextBlock Text="Appearance" Style="{StaticResource HeadingTextStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="Choose the application colour theme." Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,16" />
+                    <TextBlock Text="Appearance" 
+                               Style="{StaticResource HeadingTextStyle}" 
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Choose the application colour theme." 
+                               Style="{StaticResource SecondaryTextStyle}" 
+                               Margin="0,0,0,16" />
                     <ComboBox Width="180"
                               HorizontalAlignment="Left"
                               ItemsSource="{Binding ThemeOptions}"

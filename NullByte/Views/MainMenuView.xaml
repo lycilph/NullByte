@@ -23,7 +23,7 @@
                                               Width="16"
                                               Height="16"
                                               Margin="0,0,8,0"
-                                              Foreground="{DynamicResource AccentBrush}" />
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Workspace" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -35,7 +35,7 @@
                                           Width="16"
                                           Height="16"
                                           Margin="0,0,8,0"
-                                          Foreground="{DynamicResource AccentBrush}" />
+                                          Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                 <TextBlock Text="Settings" VerticalAlignment="Center" />
             </StackPanel>
         </Button>

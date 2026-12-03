@@ -8,7 +8,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly INavigationService navigation;
 
     [ObservableProperty]
-    private object? _current;
+    public partial object? Current { get; set; }
 
     public ShellViewModel(INavigationService navigation)
     {

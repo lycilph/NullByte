@@ -7,4 +7,6 @@
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#91A99A" />
     <SolidColorBrush x:Key="AccentBrush" Color="#4ADE80" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#6EE7A0" />
+    <SolidColorBrush x:Key="NavigationHoverBrush" Color="#223B30" />
+    <SolidColorBrush x:Key="NavigationPressedBrush" Color="#2B493A" />
 </ResourceDictionary>
