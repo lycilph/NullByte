@@ -73,7 +73,7 @@ The initial project set is intentionally small:
 | Project | Responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation, views, view models, navigation and composition root |
-| `NullByte.Application` | Use cases, application lifecycle, orchestration and application-facing state |
+| `NullByte.Core` | Use cases, application lifecycle, orchestration and application-facing state |
 | `NullByte.Domain` | Game state, entities, rules, domain services and simulation |
 | `NullByte.Content` | Game content definitions, schema types, validation and content-specific contracts; independent of live runtime state |
 | `NullByte.ScriptApi` | Small, stable public contract exposed to scripts; no dependency on Domain, WPF or Infrastructure |
@@ -160,7 +160,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Keep theme selection and persistence behind application-owned services; the view model must not manipulate WPF resource dictionaries directly.
 - Establish the central terminal surface in the main view, using the Version0_8 console as a visual reference rather than a code dependency.
 - Use a compact monospace presentation, green terminal output, a distinct narrative/system text treatment, a session header, scrollable output history and a command prompt.
-- Introduce the first minimal `NullByte.Application` project and place terminal session state there, not in the WPF view model.
+- Introduce the first minimal `NullByte.Core` project and place terminal session state there, not in the WPF view model.
 - Let the application-owned terminal session expose its prompt, transcript and semantic output entries; keep the view model as a bindable projection of that state.
 - Keep command parsing/execution, command history, completion, progress panels and full-screen terminal modes out of this foundation; these can be added as application use cases when the game runtime is introduced.
 - Add tests for default settings, persistence round-trips, invalid settings-file fallback, terminal session behavior and the view-model projection.
@@ -169,7 +169,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
-- Create `NullByte.Domain` with minimal initial structure; `NullByte.Application` is introduced earlier in M1.5 as the first vertical-slice boundary.
+- Create `NullByte.Domain` with minimal initial structure; `NullByte.Core` is introduced earlier in M1.5 as the first vertical-slice boundary.
 - Create `NullByte.Content` as a standalone content-definition and validation assembly.
 - Define the initial content model from the existing authored data, without carrying forward legacy Core dependencies.
 - Create `NullByte.ScriptApi` as a small, dependency-light assembly.
