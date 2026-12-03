@@ -26,8 +26,9 @@ public sealed class ProgressionEditorViewModelTests
     [Fact]
     public void LoadDefinition_BuildsInitialListGroupedByNodeType()
     {
+        var narrative = new NarrativeEntry("test.event", NarrativeAct.Initialization, "test.milestone", "Test event");
         var viewModel = new ProgressionEditorViewModel();
-        viewModel.LoadDefinition(CreateDefinition());
+        viewModel.LoadDefinition(CreateDefinition(narrative.Id), [narrative]);
 
         var root = Assert.Single(viewModel.ListColumns);
         Assert.Equal("All progression", root.Title);
