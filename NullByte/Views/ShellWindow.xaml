@@ -12,7 +12,6 @@
                  TitleCharacterCasing="Normal"
                  TitleForeground="{StaticResource PrimaryTextBrush}"
                  WindowTitleBrush="{StaticResource PanelBackgroundBrush}"
-                 Icon="/Resources/nullbyte.ico"
                  Height="800" Width="1200"
                  MinHeight="600" MinWidth="900"
                  ResizeMode="CanResize"
