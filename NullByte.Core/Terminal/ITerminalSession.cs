@@ -8,5 +8,9 @@ public interface ITerminalSession
 
     event Action<TerminalOutputEntry>? OutputAdded;
 
+    event Action? OutputCleared;
+
+    void SubmitCommand(string command);
+
     void AppendOutput(TerminalOutputEntry entry);
 }
