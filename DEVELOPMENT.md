@@ -7,7 +7,9 @@
 The .NET solution currently contains:
 
 - `NullByte` — WPF application targeting `net11.0-windows`.
-- `NullByte.Tests` — test project targeting `net11.0`.
+- `NullByte.Tests` — test project targeting `net11.0-windows`.
+- `Architecture.Tests` — automated architecture tests.
+- `NullByte.Content.Tests` — tests for authored content.
 
 The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
@@ -50,10 +52,35 @@ It is preserved from the previous game implementation. It is not currently integ
 - Nullable reference types and implicit usings are enabled in the .NET projects.
 - Use CommunityToolkit.Mvvm for view-model notifications and commands where appropriate.
 - Keep views focused on presentation and bindings; put presentation state and interaction commands in view models.
-- Keep game rules out of WPF. Future gameplay behavior belongs in Domain and is invoked through Application.
+- Keep game rules out of WPF. Future gameplay behavior belongs in Domain and is invoked through Core.
 - Keep filesystem, serialization and external integrations out of Domain and presentation.
 - Prefer small, explicit classes over speculative abstractions.
-- Name tests for the behavior they verify; keep shared setup in a test project's `Infrastructure/` folder when it becomes useful.
+
+### Test naming
+
+Use the following convention for test method names:
+
+```text
+MethodName_StateUnderTest_ExpectedBehavior
+```
+
+Use PascalCase for each segment and separate the three segments with underscores. The name should describe the operation, the relevant condition or state, and the observable expected result. For example:
+
+```csharp
+Load_FileDoesNotExist_ReturnsDarkThemeByDefault
+Validate_ValidNetwork_ReturnsNoErrors
+```
+
+Avoid names that merely restate implementation details or use vague expected outcomes.
+
+### Test project infrastructure
+
+Every test project must have an `Infrastructure/` folder for reusable test setup and support code. This can include test harnesses, fixtures, builders, test-data factories, and shared fakes or mocks.
+
+- Keep infrastructure scoped to its test project; do not introduce a shared test utility project without a demonstrated cross-project need.
+- Keep one-off setup and helpers in the test class that uses them. Move code into `Infrastructure/` when it is shared by multiple test classes or represents a reusable testing concept.
+- Infrastructure contains setup/support code, not test cases or assertions.
+- Keep test cases focused on the behavior under test; infrastructure should simplify setup without obscuring the scenario.
 
 ## Before changing code
 
