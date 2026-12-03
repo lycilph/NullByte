@@ -6,5 +6,6 @@ public enum TerminalOutputKind
 {
     Output,
     System,
-    Narrative
+    Narrative,
+    Command
 }
