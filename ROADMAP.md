@@ -5,7 +5,7 @@ This roadmap tracks the new WPF implementation. The previous console game's mile
 The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Milestones are outcomes, not fixed estimates.
 
 ## M0 — Repository reset
-<badge>Completed</badge>
+**Status: Completed**
 
 - Preserved `Version0_8` as the previous release/reference baseline.
 - Cleaned the new development line of the legacy runtime projects and their tests.
@@ -18,7 +18,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** a clean, runnable WPF starting point.
 
 ## M1 — WPF application foundation
-<badge color="info">Next</badge>
+**Status: Next**
 
 - Establish the application shell, main window and navigation.
 - Set MVVM conventions and view/view-model composition.
