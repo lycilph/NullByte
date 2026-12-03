@@ -29,12 +29,12 @@ public partial class App : Application
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow = shell;
-        shell.Show();
 
-        // Apply the saved theme after the MetroWindow has been created and shown.
-        // MahApps needs the window to exist so its window-specific chrome (including
-        // the caption buttons) receives the initial theme as well as app resources.
-        themeService.Apply(settingsStore.Load().Theme);
+        // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
+        // Apply the saved theme from a later Loaded handler so its caption buttons
+        // receive the initial theme update as well.
+        shell.Loaded += (_, _) => themeService.Apply(settingsStore.Load().Theme);
+        shell.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
