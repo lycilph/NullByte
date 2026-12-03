@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests` and `NullByte.Tests`. Domain and ScriptApi are currently dependency-free boundary projects; Content currently contains the first network-definition slice.
 
 ## Dependency direction
 
@@ -52,6 +52,18 @@ This is a responsibility map, not a complete project-reference diagram. Actual r
 - Infrastructure implements application-facing ports and handles external mechanisms such as files, serialization and storage.
 - The future scripting runtime references ScriptApi rather than Domain or WPF.
 
+The current compile-time dependency rules are enforced in `Architecture.Tests`:
+
+| Layer | Forbidden dependencies | Allowed direction represented by the rules |
+|---|---|---|
+| Presentation (`NullByte`) | Domain, Content, ScriptApi | May depend on Core |
+| Core | Presentation, Content | May depend on Domain |
+| Domain | Presentation, Core, Content, ScriptApi | No dependencies on the other current application layers |
+| Content | Presentation, Core, Domain, ScriptApi | Independent authored-content model |
+| ScriptApi | Presentation, Core, Domain, Content | Independent public script contract |
+
+These are intentionally negative rules: they prevent dependencies in the wrong direction without requiring projects to reference every layer they are permitted to use. Infrastructure is not yet a project, so its future dependency rules will be added when that boundary is introduced.
+
 The WPF layer should not mutate domain entities directly. It should invoke application operations and display view-model projections.
 
 ## WPF presentation
@@ -83,7 +95,7 @@ This is deliberately a small command path, not the game runtime. New game comman
 
 ## Content model and loading
 
-`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries and narrative events. It owns content schema/version information and content-specific validation.
+`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries and narrative events. The initial network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. Progression, narrative, content schema/versioning and loading are not implemented yet.
 
 Content definitions are not live game entities and must not double as save-game models. The application boundary maps definitions into runtime state. Infrastructure locates and reads files and deserializes them into Content types; it reports I/O and loading failures. The content model owns validation of structure and internal consistency.
 
@@ -99,7 +111,7 @@ Keep authored-content loading separate from save-game persistence. They have dif
 
 `NullByte.ScriptApi` is a narrow public contract for player scripts. It may contain script-facing interfaces, DTOs, value types, enums, result types and required metadata. It must not expose internal Domain entities, application services, WPF types, Infrastructure types or arbitrary host objects.
 
-The future application adapter implements these contracts and translates calls into application/domain operations. The scripting runtime should compile against ScriptApi and explicitly approved framework references, not Domain.
+The assembly currently contains only the empty `IScriptApi` marker interface. This establishes the public contract boundary without guessing at script operations before the scripting runtime and its first use cases are designed. The future application adapter will implement the contract and translate calls into application/domain operations. The scripting runtime should compile against ScriptApi and explicitly approved framework references, not Domain.
 
 **Security qualification:** a separate assembly creates a useful compile-time/API boundary; it is not a security sandbox. Runtime restrictions, host-object exposure, resource limits and failure containment require separate design and tests. In-process .NET code must not be treated as safe for determined attackers merely because its API assembly is small.
 
@@ -111,7 +123,9 @@ Future editor/game communication should cross an explicit application-facing pro
 
 ## Testing
 
-The current test project is `NullByte.Tests`. As architectural projects are added, create focused test projects where useful and test behavior at the layer that owns it.
+Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, and `NullByte.Content.Tests` covers pure content validation. `Architecture.Tests` uses the [ArchUnitNET](https://github.com/TNG/ArchUnitNET) framework to express and verify compile-time dependency rules between assemblies. Keep content tests independent of WPF and runtime projects.
+
+Every test project has an `Infrastructure/` folder for project-local reusable setup such as harnesses, fixtures, builders, factories and fakes. Keep one-off setup in the test class; infrastructure should contain support code, not assertions or test cases. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`; see `DEVELOPMENT.md` for the detailed convention.
 
 Prefer deterministic tests, explicit seams and small integration tests at boundaries. Test project-reference rules so architectural constraints remain enforceable.
 

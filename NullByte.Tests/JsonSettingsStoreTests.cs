@@ -1,12 +1,13 @@
 using System.IO;
 using NullByte.Services;
+using NullByte.Tests.Infrastructure;
 
 namespace NullByte.Tests;
 
 public sealed class JsonSettingsStoreTests
 {
     [Fact]
-    public void Load_WhenFileDoesNotExist_ReturnsDarkThemeByDefault()
+    public void Load_FileDoesNotExist_ReturnsDarkThemeByDefault()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
@@ -17,7 +18,7 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Fact]
-    public void Save_ThenLoad_PreservesSelectedTheme()
+    public void SaveThenLoad_SelectedThemeIsLight_PreservesSelectedTheme()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
@@ -28,7 +29,7 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Fact]
-    public void Load_WhenFileContainsInvalidJson_ReturnsDarkThemeByDefault()
+    public void Load_FileContainsInvalidJson_ReturnsDarkThemeByDefault()
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
@@ -38,25 +39,5 @@ public sealed class JsonSettingsStoreTests
         var store = new JsonSettingsStore(path);
 
         Assert.Equal(AppTheme.Dark, store.Load().Theme);
-    }
-
-    private sealed class TemporaryDirectory : IDisposable
-    {
-        public TemporaryDirectory()
-        {
-            Path = System.IO.Path.Combine(
-                System.IO.Path.GetTempPath(),
-                "NullByte.Tests",
-                Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(Path);
-        }
-
-        public string Path { get; }
-
-        public void Dispose()
-        {
-            if (Directory.Exists(Path))
-                Directory.Delete(Path, recursive: true);
-        }
     }
 }

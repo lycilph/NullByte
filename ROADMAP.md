@@ -10,7 +10,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 - Preserved `Version0_8` as the previous release/reference baseline.
 - Cleaned the new development line of the legacy runtime projects and their tests.
 - Kept the WPF application as the initial executable project and retained a starter test project.
-- Brought the selected WPF shell foundation into the new line.
+- Brought the selected WPF shell foundation into the new development line.
 - Retained the VS Code extension separately, outside the .NET solution.
 - Established the initial build/CI baseline.
 - Updated the implementation plan and repository documentation.
@@ -45,12 +45,16 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** the application has a usable terminal foundation and persistent theme/settings support, while remaining independent of the game runtime.
 
 ## M2 — Architectural contracts, Content and ScriptApi
+**Status: Completed**
 
-- Create minimal Domain and application architecture beyond the initial Core slice.
-- Create standalone Content definitions and validation.
-- Define the initial content model from preserved authored data.
-- Create the narrow ScriptApi assembly.
-- Document and test project-reference rules.
+- Established `NullByte.Domain`, `NullByte.Content` and `NullByte.ScriptApi` as separate architectural projects.
+- Added the initial authored network content model for servers and undirected connections, with intrinsic validation and focused tests.
+- Documented the test infrastructure and `MethodName_StateUnderTest_ExpectedBehavior` test naming conventions, and reorganized existing test setup into project-local `Infrastructure/` folders.
+- Added the dependency-free `IScriptApi` marker contract.
+- Added architecture tests enforcing the agreed dependency restrictions across Presentation, Core, Domain, Content and ScriptApi.
+- Updated architecture, codebase, development and roadmap documentation; verified the complete solution through green CI.
+
+**Outcome:** the initial architectural boundaries and their automated checks are in place. Content currently covers only network/server/connection definitions; broader content, loading, runtime mapping and scripting behavior remain future work.
 
 ## M3 — Domain foundation
 
