@@ -23,6 +23,8 @@ public sealed class ThemeService : IThemeService
 
     public void Apply(AppTheme theme)
     {
+        theme = theme == AppTheme.Light ? AppTheme.Light : AppTheme.Dark;
+
         var themeName = theme == AppTheme.Light ? "Light.Green" : "Dark.Green";
         ThemeManager.Current.ChangeTheme(application, themeName);
         ReplacePaletteDictionary(theme);
@@ -39,17 +41,18 @@ public sealed class ThemeService : IThemeService
         {
             Source = new Uri(
                 theme == AppTheme.Light
-                    ? "Resources/Themes/Light.xaml"
-                    : "Resources/Themes/Dark.xaml",
-                UriKind.Relative)
+                    ? "pack://application:,,,/NullByte;component/Resources/Themes/Light.xaml"
+                    : "pack://application:,,,/NullByte;component/Resources/Themes/Dark.xaml",
+                UriKind.Absolute)
         };
 
         if (existing is null)
-            dictionaries.Add(palette);
-        else
         {
-            var index = dictionaries.IndexOf(existing);
-            dictionaries[index] = palette;
+            dictionaries.Add(palette);
+            return;
         }
+
+        var index = dictionaries.IndexOf(existing);
+        dictionaries[index] = palette;
     }
 }
