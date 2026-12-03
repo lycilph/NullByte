@@ -17,7 +17,6 @@
                  MinHeight="600" MinWidth="900"
                  ResizeMode="CanResize"
                  WindowStartupLocation="CenterScreen"
-                 GlowColor="#293B30"
                  BorderBrush="{StaticResource PanelBorderBrush}"
                  BorderThickness="1">
     <mah:MetroWindow.LeftWindowCommands>
