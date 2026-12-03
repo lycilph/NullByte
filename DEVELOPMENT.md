@@ -30,7 +30,7 @@ dotnet format NullByte.slnx --verify-no-changes --severity warn
 
 The CI workflow runs on Windows for the WPF/.NET solution. It restores, verifies formatting, builds in Release and runs the solution's tests. It also builds/tests the VS Code extension on Linux.
 
-**Toolchain note:** keep the SDK installed locally aligned with the version configured by the CI workflow and the target frameworks in the project files. If either changes, update this guide and CI together.
+**Known CI toolchain mismatch:** the current WPF and test projects target .NET 11, while `.github/workflows/ci.yml` explicitly installs .NET 10. Update the workflow to install a compatible .NET 11 SDK before relying on the hosted .NET build. Keep the SDK installed locally aligned with the project target frameworks.
 
 ## VS Code extension
 
