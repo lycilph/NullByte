@@ -29,12 +29,19 @@ public sealed class ThemeService : IThemeService
         theme = theme == AppTheme.Light ? AppTheme.Light : AppTheme.Dark;
 
         var themeName = theme == AppTheme.Light ? "Light.Green" : "Dark.Green";
-        ThemeManager.Current.ChangeTheme(application, themeName);
         ReplacePaletteDictionary(theme);
+
+        // Once the shell exists, scope MahApps' theme to that window only.
+        // Before then, use the application scope as a fallback.
         if (window is not null)
         {
             ThemeManager.Current.ChangeTheme(window, themeName);
         }
+        else
+        {
+            ThemeManager.Current.ChangeTheme(application, themeName);
+        }
+
         CurrentTheme = theme;
     }
 
