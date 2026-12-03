@@ -272,7 +272,7 @@ Narrative progression is owned by Core and reacts to successful gameplay events.
 
 - `GameState` owns durable `NarrativeState`.
 - `NarrativeCoordinator` translates gameplay events into milestones, capability unlocks and `NarrativeMessage` instances.
-- `NarrativeContentCatalog` owns immutable authored entries and file discoveries, including stable IDs, act metadata, milestone associations, discovery-file mappings and the authored virtual-file contents.
+- `NarrativeContentCatalog` owns immutable authored events and file discoveries. Gameplay events are loaded from `NullByte.Content/narrative/events.json`; discovery-file mappings and virtual-file bodies are loaded from `NullByte.Content/narrative/discoveries.json`. Neither event nor discovery definitions are embedded as runtime defaults.
 - `NarrativeEntry` renders simple `{placeholder}` values and contains no branching logic.
 - `DialogueCatalog` owns the immutable authored dialogue (topics, scenes and their nodes). `DialogueService` runs the channel and is host-neutral. See section 13.
 - `NarrativeAct` identifies the five high-level story acts. Act metadata is content organization, not a separately persisted progression counter.
@@ -363,7 +363,7 @@ Each discovery has:
 - optional authored narrative text shown when the player reads the file;
 - the actual virtual-file content seeded into the initial world.
 
-The discovery metadata and file body are authored together in `NullByte.Content/narrative/discoveries.json`. `NullByte.ContentEditor` edits both separately: the discovery message is narrative presentation, while the file content is the text the player sees when using `cat`. `InitialGameStateFactory` seeds these authored file bodies through the normal `VirtualFileSystem.WriteFile` path. The content editor does not read or record discoveries as a player action.
+Gameplay event definitions are authored in `NullByte.Content/narrative/events.json`, referenced by `narrative.events` in `content.json`. The content editor exposes these under Narrative → Events. This file is the sole source of narrative event text, act and milestone associations; a missing reference or file is a load error, not a reason to fall back to embedded defaults.\n\nThe discovery metadata and file body are authored together in `NullByte.Content/narrative/discoveries.json`. `NullByte.ContentEditor` edits both separately: the discovery message is narrative presentation, while the file content is the text the player sees when using `cat`. `InitialGameStateFactory` seeds these authored file bodies through the normal `VirtualFileSystem.WriteFile` path. The content editor does not read or record discoveries as a player action.
 
 The classification is narrative metadata only. It does not unlock or gate gameplay capabilities.
 
@@ -462,7 +462,7 @@ The implementation should preserve these invariants:
 - Successful player-facing `cat` records a matching discovery exactly once and leaves the file readable.
 - Discovery messages are published once in Tutorial mode and are suppressed in Freeplay.
 - Editor/internal file reads do not record discoveries.
-- The default content catalog has unique content and milestone IDs, and every implemented coordinator trigger resolves to authored content.
+- The loaded content catalog has unique content and milestone IDs, and every implemented coordinator trigger resolves to an authored event in the project events file.
 - Runtime placeholder values are rendered without mutating authored catalog content.
 - Narrative output is host-neutral and does not own gameplay state.
 - The first botnet node unlocks cloud servers and the first script does not.
@@ -510,7 +510,7 @@ In particular, keep the following synchronized with the implementation:
 - player-facing command guidance;
 - Freeplay behavior;
 - narrative save-version changes;
-- discovery registrations, their authored messages and the corresponding virtual-file bodies;
+- narrative event definitions and discovery registrations, their authored messages and corresponding virtual-file bodies;
 - dialogue topics, scenes, their requirements and the choices later content refers to;
 - event subscriptions and one-time delivery rules;
 - current story content and future-act scope.

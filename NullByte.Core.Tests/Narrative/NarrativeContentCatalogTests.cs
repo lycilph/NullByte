@@ -18,7 +18,7 @@ public sealed class NarrativeContentCatalogTests
     }
 
     [Fact]
-    public void Default_ContainsEveryImplementedTutorialMilestone()
+    public void ContentProject_ContainsEveryImplementedTutorialMilestone()
     {
         var expected = new[]
         {
@@ -40,7 +40,7 @@ public sealed class NarrativeContentCatalogTests
             "discovery.activities.first-crime"
         };
 
-        Assert.Equal(expected.Order(), NarrativeContentCatalog.Default.Entries.Select(entry => entry.MilestoneId).Order());
+        Assert.Equal(expected.Order(), NarrativeContentFactory.CreateDefault().Entries.Select(entry => entry.MilestoneId).Order());
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class NarrativeContentCatalogTests
     [Fact]
     public void GetRequired_ThrowsForUnknownEntry()
     {
-        Assert.Throws<KeyNotFoundException>(() => NarrativeContentCatalog.Default.GetRequired("missing"));
+        Assert.Throws<KeyNotFoundException>(() => new NarrativeContentCatalog([new NarrativeEntry("known", NarrativeAct.Initialization, "known.milestone", "Known")]).GetRequired("missing"));
     }
 
     [Fact]

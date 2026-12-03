@@ -33,7 +33,7 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
     [ObservableProperty] private bool isSelected;
     [ObservableProperty] private bool isConnectedToSelected;
 
-    public string Id { get; }
+    public string Id { get; private set; }
     public ProgressionNodeType Type { get; }
     public string TypeLabel => Type == ProgressionNodeType.NarrativeEvent ? "Narrative event" : Type.ToString();
     public string Header => $"{TypeLabel}: {Name}";
@@ -76,6 +76,20 @@ public sealed partial class ProgressionNodeViewModel : ObservableObject
         Id = item.Id; Type = ProgressionNodeType.NarrativeEvent; CurrentLocation = location;
         Name = item.Id; Description = item.Text; NarrativeText = item.Text;
         NarrativeAct = item.Act.ToString(); NarrativeMilestoneId = item.MilestoneId;
+    }
+
+    public void UpdateNarrativeEntry(NarrativeEntry item)
+    {
+        if (Type != ProgressionNodeType.NarrativeEvent)
+            throw new InvalidOperationException("Only narrative event nodes can be updated from narrative content.");
+
+        Id = item.Id;
+        OnPropertyChanged(nameof(Id));
+        Name = item.Id;
+        Description = item.Text;
+        NarrativeText = item.Text;
+        NarrativeAct = item.Act.ToString();
+        NarrativeMilestoneId = item.MilestoneId;
     }
 
     partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this, value);
@@ -143,6 +157,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
     private bool suppressChanges;
     private int newNodeNumber;
     private ProgressionConnectorViewModel? pendingSource;
+    private IReadOnlyCollection<NarrativeEntry> narrativeEntries = [];
 
     public ObservableCollection<ProgressionNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<ProgressionConnectionViewModel> Connections { get; } = [];
@@ -240,9 +255,11 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 
-    public void LoadDefinition(ProgressionContentDefinition definition)
+    public void LoadDefinition(ProgressionContentDefinition definition, IEnumerable<NarrativeEntry>? entries = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
+        narrativeEntries = (entries ?? []).ToArray();
+        _ = new NarrativeContentCatalog(narrativeEntries);
         suppressChanges = true;
         try
         {
@@ -251,7 +268,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
             AddNodes(definition.Milestones.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))));
-            AddNodes(NarrativeContentCatalog.Default.Entries.Select(item =>
+            AddNodes(narrativeEntries.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))), includeInRelationships: false);
             AddNodes(definition.Capabilities.Select(item =>
                 new ProgressionNodeViewModel(item, new Point(0, 0))));
@@ -299,11 +316,36 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         return result;
     }
 
+    public void UpdateNarrativeEntries(IEnumerable<NarrativeEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        var updated = entries.ToArray();
+        _ = new NarrativeContentCatalog(updated);
+
+        var nodes = Nodes.Where(node => node.Type == ProgressionNodeType.NarrativeEvent).ToArray();
+        if (nodes.Length != updated.Length)
+            throw new InvalidOperationException("The number of narrative events cannot change while the progression editor is open.");
+
+        suppressChanges = true;
+        try
+        {
+            narrativeEntries = updated;
+            for (var index = 0; index < nodes.Length; index++)
+                nodes[index].UpdateNarrativeEntry(updated[index]);
+            RefreshGraph();
+            RefreshSelectionHighlights();
+        }
+        finally
+        {
+            suppressChanges = false;
+        }
+    }
+
     public void Validate()
     {
         var definition = ToDefinition();
         ProgressionContentValidator.Validate(definition);
-        _ = new ProgressionRuntimeCatalog(definition, NarrativeContentCatalog.Default.Entries);
+        _ = new ProgressionRuntimeCatalog(definition, narrativeEntries);
     }
 
     [RelayCommand] private void AddMilestone() => AddNode(ProgressionNodeType.Milestone);

@@ -21,65 +21,85 @@
         </StackPanel>
 
         <TabControl Grid.Row="1">
-            <TabItem Header="Narrative discoveries">
-                <Grid Margin="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="300" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <ListBox ItemsSource="{Binding Discoveries}"
-                             SelectedItem="{Binding SelectedDiscovery}"
-                             DisplayMemberPath="Id"
-                             Margin="0,0,12,0" />
-
-                    <Grid Grid.Column="1" DataContext="{Binding SelectedDiscovery}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="140" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Text="ID" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
-
-                        <TextBlock Grid.Row="1" Text="Hostname" VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="1" Grid.Column="1"
-                                  ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Network.Nodes}"
-                                  DisplayMemberPath="Hostname"
-                                  SelectedValuePath="Hostname"
-                                  SelectedValue="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}"
-                                  Margin="0,0,0,8" />
-
-                        <TextBlock Grid.Row="2" Text="Path" VerticalAlignment="Center" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
-
-                        <TextBlock Grid.Row="3" Text="Requirement" VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="3" Grid.Column="1"
-                                  ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Requirements}"
-                                  SelectedItem="{Binding Requirement}"
-                                  Margin="0,0,0,8" />
-
-                        <TextBlock Grid.Row="4" Text="Discovery message" VerticalAlignment="Top" />
-                        <TextBox Grid.Row="4" Grid.Column="1"
-                                 Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
-
-                        <TextBlock Grid.Row="5" Text="Virtual file content" VerticalAlignment="Top" />
-                        <TextBox Grid.Row="5" Grid.Column="1"
-                                 Text="{Binding FileContent, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas"
-                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                 TextWrapping="NoWrap" />
-                    </Grid>
-                </Grid>
+            <TabItem Header="Narrative">
+                <TabControl Margin="4">
+                    <TabItem Header="Discoveries">
+                        <Grid Margin="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="300" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                        
+                                            <ListBox ItemsSource="{Binding Discoveries}"
+                                                     SelectedItem="{Binding SelectedDiscovery}"
+                                                     DisplayMemberPath="Id"
+                                                     Margin="0,0,12,0" />
+                        
+                                            <Grid Grid.Column="1" DataContext="{Binding SelectedDiscovery}">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="140" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                        
+                                                <TextBlock Text="ID" VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="1" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                        
+                                                <TextBlock Grid.Row="1" Text="Hostname" VerticalAlignment="Center" />
+                                                <ComboBox Grid.Row="1" Grid.Column="1"
+                                                          ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Network.Nodes}"
+                                                          DisplayMemberPath="Hostname"
+                                                          SelectedValuePath="Hostname"
+                                                          SelectedValue="{Binding Hostname, UpdateSourceTrigger=PropertyChanged}"
+                                                          Margin="0,0,0,8" />
+                        
+                                                <TextBlock Grid.Row="2" Text="Path" VerticalAlignment="Center" />
+                                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+                        
+                                                <TextBlock Grid.Row="3" Text="Requirement" VerticalAlignment="Center" />
+                                                <ComboBox Grid.Row="3" Grid.Column="1"
+                                                          ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Requirements}"
+                                                          SelectedItem="{Binding Requirement}"
+                                                          Margin="0,0,0,8" />
+                        
+                                                <TextBlock Grid.Row="4" Text="Discovery message" VerticalAlignment="Top" />
+                                                <TextBox Grid.Row="4" Grid.Column="1"
+                                                         Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}"
+                                                         AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
+                        
+                                                <TextBlock Grid.Row="5" Text="Virtual file content" VerticalAlignment="Top" />
+                                                <TextBox Grid.Row="5" Grid.Column="1"
+                                                         Text="{Binding FileContent, UpdateSourceTrigger=PropertyChanged}"
+                                                         AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas"
+                                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                                         TextWrapping="NoWrap" />
+                                            </Grid>
+                                        </Grid>
+                    </TabItem>
+                    <TabItem Header="Events">
+                        <Grid Margin="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <ListBox ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" DisplayMemberPath="Id" Margin="0,0,12,0"/>
+                            <Grid Grid.Column="1" DataContext="{Binding SelectedEvent}">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="ID" VerticalAlignment="Center"/><TextBox Grid.Column="1" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                                <TextBlock Grid.Row="1" Text="Act" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext.Acts}" SelectedItem="{Binding Act, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                                <TextBlock Grid.Row="2" Text="Milestone ID" VerticalAlignment="Center"/><TextBox Grid.Row="2" Grid.Column="1" Text="{Binding MilestoneId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                                <TextBlock Grid.Row="3" Text="Narrative text" VerticalAlignment="Top"/>
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
             </TabItem>
 
             <TabItem Header="Server network">

@@ -12,7 +12,8 @@ public sealed class EditorViewModelTests
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json","events":"narrative/events.json"},"network":{"definition":"network/network.json"}}""");
+            File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[{"id":"test.event","act":"initialization","milestoneId":"test.milestone","text":"original event text"}]}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"original file body"}]}""");
 
@@ -28,6 +29,8 @@ public sealed class EditorViewModelTests
             viewModel.OpenProjectCommand.Execute(null);
 
             Assert.Single(viewModel.Discoveries);
+            Assert.Single(viewModel.Events);
+            Assert.Equal("original event text", viewModel.SelectedEvent!.Text);
             var projectServer = Assert.Single(viewModel.Network.Nodes, node => node.Hostname == "project-server");
             Assert.DoesNotContain(viewModel.Network.Nodes, node => node.Hostname == "n00dles");
             Assert.False(viewModel.IsDirty);
@@ -36,6 +39,7 @@ public sealed class EditorViewModelTests
             Assert.Equal("NullByte Content Editor", viewModel.WindowTitle);
 
             viewModel.SelectedDiscovery.FileContent = "edited file body";
+            viewModel.SelectedEvent.Text = "edited event text";
             Assert.True(viewModel.IsDirty);
             Assert.True(viewModel.SaveCommand.CanExecute(null));
             Assert.Equal("Modified", viewModel.Status);
@@ -44,10 +48,12 @@ public sealed class EditorViewModelTests
             projectServer.MaximumRam = 16;
             viewModel.SaveCommand.Execute(null);
 
+            var savedEvents = File.ReadAllText(Path.Combine(root, "narrative", "events.json"));
+            Assert.Contains("edited event text", savedEvents);
             var saved = File.ReadAllText(Path.Combine(root, "narrative", "discoveries.json"));
             Assert.Contains("test", saved);
             Assert.Contains("edited file body", saved);
-            Assert.Contains("Saved 1 narrative discoveries, 2 servers and", viewModel.Status);
+            Assert.Contains("Saved 1 narrative events, 1 discoveries, 2 servers and", viewModel.Status);
             var savedNetwork = File.ReadAllText(Path.Combine(root, "network", "network.json"));
             Assert.Contains("\"maximumRam\": 16", savedNetwork);
             Assert.False(viewModel.IsDirty);
@@ -71,7 +77,8 @@ public sealed class EditorViewModelTests
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json","events":"narrative/events.json"},"network":{"definition":"network/network.json"}}""");
+            File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[]}""");
             File.WriteAllText(Path.Combine(root, "network", "network.json"),
@@ -122,7 +129,8 @@ public sealed class EditorViewModelTests
         try
         {
             File.WriteAllText(Path.Combine(root, "content.json"),
-                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json"},"network":{"definition":"network/network.json"}}""");
+                """{"formatVersion":1,"narrative":{"discoveries":"narrative/discoveries.json","events":"narrative/events.json"},"network":{"definition":"network/network.json"}}""");
+            File.WriteAllText(Path.Combine(root, "narrative", "events.json"), """{"events":[]}""");
             File.WriteAllText(Path.Combine(root, "narrative", "discoveries.json"),
                 """{"discoveries":[{"id":"test","hostname":"home","path":"test.log","requirement":"optional","fileContent":"body"}]}""");
             File.WriteAllText(Path.Combine(root, "network", "network.json"),
