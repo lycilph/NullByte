@@ -141,6 +141,8 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M1 — WPF application foundation
 
+**Status: Completed**
+
 - Establish the application shell, main window and navigation.
 - Set MVVM conventions and view/view-model composition.
 - Establish styles, themes and resource dictionaries.
@@ -151,6 +153,8 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 **Outcome:** a functioning WPF shell with no game-runtime dependency.
 
 ### M1.5 — Application settings and terminal foundation
+
+**Status: Completed**
 
 - Add a Settings page reachable from a Settings item at the bottom of the main menu, using a Lucide cog icon.
 - Introduce an application theme setting with Light and Dark options; retain the green accent as part of the NullByte visual identity.
@@ -167,6 +171,8 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Add tests for default settings, persistence round-trips, invalid settings-file fallback, terminal session behavior, command dispatch, transcript clearing and the view-model input path.
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
+
+**Completion note:** M1 and M1.5 are complete. The WPF shell, theme/settings infrastructure and initial interactive terminal boundary have been implemented and documented. M2 is the next planned milestone.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
