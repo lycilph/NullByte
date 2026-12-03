@@ -4,11 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels"
-             xmlns:services="clr-namespace:NullByte.Services"
              d:DataContext="{d:DesignInstance Type=viewmodels:SettingsViewModel}"
              mc:Ignorable="d">
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
-        <StackPanel Margin="32" MaxWidth="720" HorizontalAlignment="Left">\n            <Button Content="Back to workspace" Command="{Binding ShowWorkspaceCommand}" HorizontalAlignment="Left" Margin="0,0,0,20" Style="{StaticResource NavigationButtonStyle}" />
+        <StackPanel Margin="32" MaxWidth="720" HorizontalAlignment="Left">
+            <Button Content="Back to workspace" Command="{Binding ShowWorkspaceCommand}" HorizontalAlignment="Left" Margin="0,0,0,20" Style="{StaticResource NavigationButtonStyle}" />
             <TextBlock Text="Settings" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,8" />
             <TextBlock Text="Configure the application." Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,28" />
 
