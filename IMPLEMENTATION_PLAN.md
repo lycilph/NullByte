@@ -39,7 +39,6 @@ At the time this plan was drafted, `Version0_8` and `master` pointed to the same
 Remove the legacy runtime projects and their tests from the solution and working tree:
 
 - `NullByte.ConsoleUI`
-- `NullByte.Core`
 - `NullByte.Scripting`
 - `NullByte.Shell`
 - `NullByte.Editor`
