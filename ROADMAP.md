@@ -45,14 +45,16 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** the application has a usable terminal foundation and persistent theme/settings support, while remaining independent of the game runtime.
 
 ## M2 — Architectural contracts, Content and ScriptApi
-**Status: In progress**
+**Status: Completed**
 
 - Established `NullByte.Domain`, `NullByte.Content` and `NullByte.ScriptApi` as separate architectural projects.
 - Added the initial authored network content model for servers and undirected connections, with intrinsic validation and focused tests.
-- Documented the test infrastructure and test naming conventions, and reorganized existing test setup accordingly.
-- Added the dependency-free `IScriptApi` marker contract and an architecture rule preventing ScriptApi from depending on internal application, domain, content or presentation layers.
+- Documented the test infrastructure and `MethodName_StateUnderTest_ExpectedBehavior` test naming conventions, and reorganized existing test setup into project-local `Infrastructure/` folders.
+- Added the dependency-free `IScriptApi` marker contract.
+- Added architecture tests enforcing the agreed dependency restrictions across Presentation, Core, Domain, Content and ScriptApi.
+- Updated architecture, codebase, development and roadmap documentation; verified the complete solution through green CI.
 
-**Outcome:** the core dependency boundaries, including separate content and script-facing assemblies, are established before gameplay, content tooling and scripting implementation expand.
+**Outcome:** the initial architectural boundaries and their automated checks are in place. Content currently covers only network/server/connection definitions; broader content, loading, runtime mapping and scripting behavior remain future work.
 
 ## M3 — Domain foundation
 
