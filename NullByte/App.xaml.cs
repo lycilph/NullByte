@@ -51,9 +51,7 @@ public partial class App : System.Windows.Application
     {
         var services = new ServiceCollection();
 
-        services.AddSingleton<TerminalSession>();
-        services.AddSingleton<ITerminalSession>(provider => provider.GetRequiredService<TerminalSession>());
-
+        services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
