@@ -16,7 +16,9 @@ public partial class MainTerminalViewModel : ObservableObject
             new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalLineKind.Narrative),
             new("Terminal session initialized.", TerminalLineKind.System),
             new(""),
-            new("Type 'help' to see available commands when the game runtime is connected.", TerminalLineKind.System)
+            new("Type 'help' to see available commands when the game runtime is connected.", TerminalLineKind.System),
+            new(""),
+            new("Status", TerminalLineKind.Output)
         ];
     }
 
