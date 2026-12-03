@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository is deliberately a small presentation shell; it does not yet contain a game domain, application runtime, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell and the first small Application-layer slice: an application-owned terminal session. It does not yet contain a game domain, game runtime, persistence implementation or scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains only `NullByte` and `NullByte.Tests`. The other projects are planned boundaries, not existing projects.
+The current solution contains `NullByte`, `NullByte.Application` and `NullByte.Tests`. Domain, Content, ScriptApi and Infrastructure remain planned boundaries.
 
 ## Dependency direction
 
@@ -58,7 +58,7 @@ The WPF layer should not mutate domain entities directly. It should invoke appli
 
 The WPF project is the executable host and presentation layer. Views define presentation; view models expose presentation state and commands. Keep game rules and persistence out of views and view models.
 
-The existing shell uses CommunityToolkit.Mvvm. Continue using MVVM where it makes state and interactions testable, while avoiding unnecessary abstractions for simple presentation behavior.
+The existing shell uses CommunityToolkit.Mvvm. Continue using MVVM where it makes state and interactions testable, while avoiding unnecessary abstractions for simple presentation behavior. View models should project application state into bindable presentation state; they should not own session behavior or game rules.
 
 Application startup and dependency composition belong at the host boundary. As the application layer is introduced, keep composition explicit and avoid allowing view models to construct infrastructure or domain services directly.
 
@@ -72,7 +72,9 @@ When simulation is introduced, define a clear ownership/threading model before a
 
 Application coordinates player-facing use cases and the lifecycle of a game session. It translates between presentation requests and domain operations, and exposes application-facing state suitable for presentation.
 
-It should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
+The initial `NullByte.Application.Terminal` slice demonstrates this boundary: `TerminalSession` owns the terminal prompt and transcript, while `ITerminalSession` exposes the session contract and output notifications. The WPF view model projects those entries into presentation-specific line models and does not seed or own the transcript. Command parsing and execution are deliberately not part of this initial slice.
+
+Application should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
 
 ## Content model and loading
 
