@@ -34,7 +34,19 @@ public class LayerTests : BaseTest
     public void Check_ScriptApiLayer_DoesNotDependOnInternalLayers()
     {
         Types().That().Are(ScriptApiLayer).Should()
-            .NotDependOnAny(CoreLayer, DomainLayer, ContentLayer, PresentationLayer)
+            .NotDependOnAny(CoreLayer)
+            .Check(Architecture);
+
+        Types().That().Are(ScriptApiLayer).Should()
+            .NotDependOnAny(DomainLayer)
+            .Check(Architecture);
+
+        Types().That().Are(ScriptApiLayer).Should()
+            .NotDependOnAny(ContentLayer)
+            .Check(Architecture);
+
+        Types().That().Are(ScriptApiLayer).Should()
+            .NotDependOnAny(PresentationLayer)
             .Check(Architecture);
     }
 }
