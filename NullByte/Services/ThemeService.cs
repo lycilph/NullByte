@@ -7,12 +7,8 @@ public sealed class ThemeService : IThemeService
 {
     private const string PaletteDictionaryMarker = "Resources/Themes/";
     private readonly Application application;
-    private Window? window;
 
-    public ThemeService()
-        : this(Application.Current)
-    {
-    }
+    public ThemeService() : this(Application.Current) { }
 
     public ThemeService(Application application)
     {
@@ -22,7 +18,6 @@ public sealed class ThemeService : IThemeService
 
     public AppTheme CurrentTheme { get; private set; }
 
-    public void SetWindow(Window window) => this.window = window;
 
     public void Apply(AppTheme theme)
     {
@@ -31,17 +26,7 @@ public sealed class ThemeService : IThemeService
         var themeName = theme == AppTheme.Light ? "Light.Green" : "Dark.Green";
         ReplacePaletteDictionary(theme);
 
-        // Once the shell exists, scope MahApps' theme to that window only.
-        // Before then, use the application scope as a fallback.
-        if (window is not null)
-        {
-            ThemeManager.Current.ChangeTheme(window, themeName);
-        }
-        else
-        {
-            ThemeManager.Current.ChangeTheme(application, themeName);
-        }
-
+        ThemeManager.Current.ChangeTheme(application, themeName);
         CurrentTheme = theme;
     }
 
