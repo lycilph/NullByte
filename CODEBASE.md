@@ -16,7 +16,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── Views/               WPF views and code-behind
 │   └── ViewModels/          MVVM presentation projections
 ├── NullByte.Core/           application-facing state and use cases
-│   └── Terminal/            terminal session contract and implementation
+│   └── Terminal/            terminal session and command dispatch
 ├── NullByte.Tests/          .NET test project
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
@@ -34,7 +34,7 @@ The current solution contains three projects:
 | Project | Current responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
-| `NullByte.Core` | Application-owned terminal session state and its contract |
+| `NullByte.Core` | Application-owned terminal session and command dispatch |
 | `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
@@ -57,7 +57,7 @@ Look in `NullByte/Views` for the WPF views:
 - `MainView.xaml` and code-behind — main view composition.
 - `MainMenuView.xaml` — menu presentation.
 - `MainStatsView.xaml` — stats presentation.
-- `MainTerminalViewModel.xaml` — terminal-related view (check the filename when navigating; it currently uses a ViewModel suffix).
+- `MainTerminalView.xaml` and code-behind — terminal transcript and command input.
 
 ### View models
 
@@ -69,21 +69,24 @@ Look in `NullByte/ViewModels`:
 - `MainStatsViewModel.cs`
 - `MainTerminalViewModel.cs`
 
-These are presentation models for the shell. `MainTerminalViewModel` projects the application-owned terminal session into bindable line models; the transcript and prompt are not initialized in the view model. The session is not yet connected to a game runtime.
+These are presentation models for the shell. `MainTerminalViewModel` projects the application-owned terminal session into bindable line models and forwards submitted input; it does not own the transcript or command dispatch.
 
 ## Application layer
 
 `NullByte.Core/Terminal` contains the first application-owned capability:
 
-- `ITerminalSession.cs` — terminal session contract, transcript snapshot and output notification.
-- `TerminalSession.cs` — initial prompt and transcript, plus transcript updates.
+- `ITerminalSession.cs` — terminal session contract, transcript notifications and command submission.
+- `TerminalSession.cs` — prompt/transcript ownership and command coordination.
 - `TerminalOutputEntry.cs` — presentation-independent output text and semantic kind.
+- `ITerminalCommandDispatcher.cs` — command dispatch contract.
+- `TerminalCommandDispatcher.cs` — initial `help`, `clear` and unknown-command behavior.
+- `TerminalCommandResult.cs` — dispatch result, including transcript-clear behavior.
 
-The project targets plain .NET and has no WPF dependency. It does not yet parse or execute commands.
+The project targets plain .NET and has no WPF dependency. The initial command set is intentionally independent of the future game runtime.
 
 ## Tests
 
-`NullByte.Tests` covers the application terminal session and its projection into the WPF view model. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. Keep test helpers in a dedicated `Infrastructure/` folder when shared setup emerges.
 
 ## VS Code extension
 
