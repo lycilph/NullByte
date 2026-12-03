@@ -156,7 +156,14 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
 
     [ObservableProperty] private ProgressionNodeViewModel? selectedNode;
     [ObservableProperty] private ProgressionRelationshipViewModel? selectedRelationship;
+
+    [ObservableProperty] private bool isGraphView = true;
+    private bool suppressListNavigation;
+    private readonly List<ProgressionNodeViewModel> listSelectionPath = [];
+
+    public ObservableCollection<ProgressionListColumnViewModel> ListColumns { get; } = [];
     public bool HasSelectedRelationship => SelectedRelationship is not null;
+    public bool IsListView => !IsGraphView;
     public bool HasSelectedNode => SelectedNode is not null;
     public bool CanRemoveSelectedNode => SelectedNode is not null && SelectedNode.Type != ProgressionNodeType.NarrativeEvent;
     public event EventHandler? Changed;
@@ -175,6 +182,8 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
                 foreach (var connection in Connections.Where(item => item.Relationship is not null))
                     connection.IsSelected = ReferenceEquals(connection.Relationship, SelectedRelationship);
             }
+            if (args.PropertyName == nameof(IsGraphView))
+                OnPropertyChanged(nameof(IsListView));
             if (args.PropertyName == nameof(SelectedNode))
             {
                 OnPropertyChanged(nameof(HasSelectedNode));
@@ -182,6 +191,9 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             }
         };
     }
+
+    [RelayCommand] private void ShowGraphView() => IsGraphView = true;
+    [RelayCommand] private void ShowListView() => IsGraphView = false;
 
     [RelayCommand]
     private void Arrange()
@@ -265,6 +277,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             SelectedNode = Nodes.FirstOrDefault();
             SelectedRelationship = Relationships.FirstOrDefault();
             RefreshSelectionHighlights();
+            BuildInitialList();
         }
         finally { suppressChanges = false; }
     }
@@ -325,6 +338,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         Relationships.Add(relationship);
         SelectedRelationship = relationship;
         RefreshGraph();
+        RebuildListFromSelection();
         NotifyChanged();
     }
 
@@ -370,6 +384,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         SelectedNode = Nodes.FirstOrDefault();
         SelectedRelationship = Relationships.FirstOrDefault();
         RefreshGraph();
+        RebuildListFromSelection();
         NotifyChanged();
     }
 
@@ -390,7 +405,8 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             _ => new(new ProgressionSystemDefinition { Id = id, Name = "New system" }, location)
         };
         AddNode(node);
-        SelectedNode = node;
+        node.IsSelected = true;
+        RebuildListFromSelection();
         NotifyChanged();
     }
 
@@ -435,6 +451,8 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         }
 
         RefreshSelectionHighlights();
+        if (selected && !suppressListNavigation)
+            RebuildListFromSelection();
     }
 
     private void RefreshSelectionHighlights()
@@ -465,6 +483,11 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         {
             RefreshGraph();
             RefreshSelectionHighlights();
+            RebuildListFromSelection();
+        }
+        else if (args.PropertyName == nameof(ProgressionNodeViewModel.Name))
+        {
+            RebuildListFromSelection();
         }
         NotifyChanged();
     }
@@ -475,6 +498,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             return;
         RefreshGraph();
         RefreshSelectionHighlights();
+        RebuildListFromSelection();
         NotifyChanged();
     }
 
@@ -511,6 +535,7 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
         if (ReferenceEquals(SelectedRelationship, relationship))
             SelectedRelationship = null;
         RefreshGraph();
+        RebuildListFromSelection();
         NotifyChanged();
     }
 
@@ -524,6 +549,131 @@ public sealed partial class ProgressionEditorViewModel : ObservableObject
             .Select(connection => connection.Relationship!).ToList();
         foreach (var relationship in connections)
             RemoveRelationship(relationship);
+    }
+
+    public void SelectListNode(int columnIndex, ProgressionNodeViewModel node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (columnIndex < 0 || columnIndex >= ListColumns.Count || !Nodes.Contains(node) ||
+            !ListColumns[columnIndex].Groups.Any(group => group.Nodes.Contains(node)))
+            return;
+
+        while (ListColumns.Count > columnIndex + 1)
+            ListColumns.RemoveAt(ListColumns.Count - 1);
+
+        if (listSelectionPath.Count > columnIndex)
+            listSelectionPath.RemoveRange(columnIndex, listSelectionPath.Count - columnIndex);
+        listSelectionPath.Add(node);
+
+        suppressListNavigation = true;
+        try
+        {
+            if (node.IsSelected)
+                SelectedNode = node;
+            else
+                node.IsSelected = true;
+
+            foreach (var other in Nodes.Where(item => !ReferenceEquals(item, node)))
+                other.IsSelected = false;
+        }
+        finally
+        {
+            suppressListNavigation = false;
+        }
+
+        RefreshSelectionHighlights();
+        AppendDependentColumn(node, columnIndex + 1);
+    }
+
+    private void BuildInitialList()
+    {
+        ListColumns.Clear();
+        var groups = Enum.GetValues<ProgressionNodeType>()
+            .Select(type => new ProgressionListGroupViewModel(
+                type switch
+                {
+                    ProgressionNodeType.Milestone => "Milestones",
+                    ProgressionNodeType.NarrativeEvent => "Narrative events",
+                    ProgressionNodeType.Capability => "Capabilities",
+                    ProgressionNodeType.Program => "Programs",
+                    ProgressionNodeType.System => "Systems",
+                    _ => type.ToString()
+                },
+                Nodes.Where(node => node.Type == type)
+                    .OrderBy(node => node.Name, StringComparer.CurrentCultureIgnoreCase),
+                node => SelectListNode(0, node)))
+            .Where(group => group.Nodes.Count > 0)
+            .ToArray();
+
+        ListColumns.Add(new ProgressionListColumnViewModel("All progression", groups));
+    }
+
+    private void RebuildListFromSelection()
+    {
+        // A selection made in the graph view has no list path to preserve.
+        if (SelectedNode is not null &&
+            (listSelectionPath.Count == 0 || !ReferenceEquals(listSelectionPath[^1], SelectedNode)))
+        {
+            listSelectionPath.Clear();
+            listSelectionPath.Add(SelectedNode);
+        }
+
+        var path = listSelectionPath.ToArray();
+        BuildInitialList();
+        listSelectionPath.Clear();
+
+        for (var index = 0; index < path.Length; index++)
+        {
+            var node = path[index];
+            if (index == 0)
+            {
+                if (!ListColumns[0].Groups.Any(group => group.Nodes.Contains(node)))
+                    break;
+            }
+            else
+            {
+                AppendDependentColumn(path[index - 1], index);
+                if (!ListColumns[index].Groups.Any(group => group.Nodes.Contains(node)))
+                {
+                    ListColumns.RemoveAt(index);
+                    break;
+                }
+            }
+
+            listSelectionPath.Add(node);
+        }
+
+        if (listSelectionPath.Count > 0)
+            AppendDependentColumn(listSelectionPath[^1], listSelectionPath.Count);
+    }
+
+    private void AppendDependentColumn(ProgressionNodeViewModel source, int columnIndex)
+    {
+        var dependentIds = Relationships
+            .Where(relationship => relationship.From == source.Id)
+            .Select(relationship => relationship.To)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (source.Type == ProgressionNodeType.Milestone &&
+            !string.IsNullOrWhiteSpace(source.NarrativeEntryId))
+            dependentIds.Add(source.NarrativeEntryId);
+
+        var ancestors = listSelectionPath
+            .Take(columnIndex)
+            .Select(node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var dependents = Nodes
+            .Where(node => dependentIds.Contains(node.Id) && !ancestors.Contains(node.Id))
+            .OrderBy(node => node.Type)
+            .ThenBy(node => node.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+
+        var group = new ProgressionListGroupViewModel(
+            string.Empty,
+            dependents,
+            node => SelectListNode(columnIndex, node));
+        ListColumns.Add(new ProgressionListColumnViewModel($"Depends on {source.Name}", [group]));
     }
 
     private void RefreshGraph()
