@@ -1,4 +1,4 @@
-namespace NullByte.Application.Terminal;
+namespace NullByte.Core.Terminal;
 
 public interface ITerminalSession
 {
