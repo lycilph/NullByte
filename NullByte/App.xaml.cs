@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
-using NullByte.Application.Terminal;
+using NullByte.Core.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels;
