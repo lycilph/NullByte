@@ -5,7 +5,7 @@ namespace NullByte.Services;
 
 public sealed class ThemeService : IThemeService
 {
-    private const string PaletteDictionaryMarker = "/Resources/Themes/";
+    private const string PaletteDictionaryMarker = "Resources/Themes/";
     private readonly Application application;
 
     public ThemeService()
