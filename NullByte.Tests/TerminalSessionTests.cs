@@ -1,14 +1,13 @@
 using NullByte.Core.Terminal;
-using NullByte.Tests.Infrastructure;
 
 namespace NullByte.Tests;
 
 public sealed class TerminalSessionTests
 {
     [Fact]
-    public void Construct_NewSession_StartsWithInitialTranscript()
+    public void Starts_with_initial_terminal_transcript()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
 
         Assert.Equal("root@nullbyte:~$", session.Prompt);
         Assert.Collection(
@@ -22,9 +21,9 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public void AppendOutput_NewEntry_NotifiesSubscribersAndUpdatesTranscript()
+    public void Appending_output_updates_transcript_and_notifies_subscribers()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         TerminalOutputEntry? notifiedEntry = null;
         session.OutputAdded += entry => notifiedEntry = entry;
         var entryToAppend = new TerminalOutputEntry("Connected", TerminalOutputKind.System);
@@ -36,9 +35,9 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public void SubmitCommand_HelpCommand_AppendsCommandAndHelpOutput()
+    public void Submitting_help_appends_command_and_help_output()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
 
         session.SubmitCommand("help");
 
@@ -50,9 +49,9 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public void SubmitCommand_ClearCommand_ClearsTranscriptAndNotifiesSubscribers()
+    public void Submitting_clear_clears_transcript_and_notifies_subscribers()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var wasCleared = false;
         session.OutputCleared += () => wasCleared = true;
 
@@ -63,9 +62,9 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public void SubmitCommand_UnknownCommand_ReturnsHelpfulFeedback()
+    public void Submitting_unknown_command_returns_helpful_feedback()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
 
         session.SubmitCommand("nonsense");
 
@@ -75,13 +74,16 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public void SubmitCommand_BlankCommand_DoesNotChangeTranscript()
+    public void Blank_commands_are_ignored()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var initialOutputCount = session.Output.Count;
 
         session.SubmitCommand("   ");
 
         Assert.Equal(initialOutputCount, session.Output.Count);
     }
+
+    private static TerminalSession CreateSession() =>
+        new(new TerminalCommandDispatcher());
 }

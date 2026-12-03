@@ -1,5 +1,4 @@
 using NullByte.Core.Terminal;
-using NullByte.Tests.Infrastructure;
 using NullByte.ViewModels;
 
 namespace NullByte.Tests;
@@ -7,9 +6,9 @@ namespace NullByte.Tests;
 public sealed class MainTerminalViewModelTests
 {
     [Fact]
-    public void Construct_ApplicationSessionIsNew_ProjectsTranscriptIntoPresentationState()
+    public void Projects_application_session_into_presentation_state()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session);
 
         Assert.Equal("root@nullbyte:~$", viewModel.Prompt);
@@ -24,9 +23,9 @@ public sealed class MainTerminalViewModelTests
     }
 
     [Fact]
-    public void AppendOutput_NewSystemMessage_ReflectsItInPresentationState()
+    public void Reflects_output_added_to_application_session()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session);
 
         session.AppendOutput(new TerminalOutputEntry("New system message", TerminalOutputKind.System));
@@ -36,9 +35,9 @@ public sealed class MainTerminalViewModelTests
     }
 
     [Fact]
-    public void SubmitCommand_HelpCommand_ClearsInputAndDisplaysHelp()
+    public void Submits_command_and_clears_input()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session)
         {
             CommandInput = "help"
@@ -52,13 +51,16 @@ public sealed class MainTerminalViewModelTests
     }
 
     [Fact]
-    public void SubmitCommand_ClearCommand_ReflectsClearedTranscript()
+    public void Reflects_cleared_application_transcript()
     {
-        var session = TerminalSessionFactory.Create();
+        var session = CreateSession();
         var viewModel = new MainTerminalViewModel(session);
 
         session.SubmitCommand("clear");
 
         Assert.Empty(viewModel.OutputLines);
     }
+
+    private static TerminalSession CreateSession() =>
+        new(new TerminalCommandDispatcher());
 }

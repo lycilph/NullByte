@@ -113,8 +113,6 @@ Future editor/game communication should cross an explicit application-facing pro
 
 Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, and `NullByte.Content.Tests` covers pure content validation. Keep content tests independent of WPF and runtime projects.
 
-Every test project has an `Infrastructure/` folder for project-local reusable setup such as harnesses, fixtures, builders, factories and fakes. Keep one-off setup in the test class; infrastructure should contain support code, not assertions or test cases. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`; see `DEVELOPMENT.md` for the detailed convention.
-
 Prefer deterministic tests, explicit seams and small integration tests at boundaries. Test project-reference rules so architectural constraints remain enforceable.
 
 ## Architectural warning signs
