@@ -15,6 +15,8 @@ public sealed class MainTerminalViewModelTests
             line => Assert.Equal(TerminalLineKind.Narrative, line.Kind),
             line => Assert.Equal(TerminalLineKind.System, line.Kind),
             line => Assert.Equal(string.Empty, line.Text),
-            line => Assert.Contains("help", line.Text));
+            line => Assert.Contains("help", line.Text),
+            line => Assert.Equal(string.Empty, line.Text),
+            line => Assert.Equal(TerminalLineKind.Output, line.Kind));
     }
 }
