@@ -1,6 +1,0 @@
-.vscode/**
-.gitignore
-src/**
-tsconfig.json
-**/*.map
-*.vsix
