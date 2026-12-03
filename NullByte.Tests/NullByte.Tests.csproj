@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../NullByte/NullByte.csproj" />
-    <ProjectReference Include="../NullByte.Application/NullByte.Application.csproj" />
+    <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
