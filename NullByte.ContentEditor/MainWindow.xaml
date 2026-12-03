@@ -266,10 +266,14 @@
 <Button Content="Add system" Command="{Binding Progression.AddSystemCommand}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Remove selected node" Command="{Binding Progression.RemoveNodeCommand}" IsEnabled="{Binding Progression.CanRemoveSelectedNode}" Margin="6,0,0,0" Padding="9,4"/>
 <Button Content="Arrange" Command="{Binding Progression.ArrangeCommand}" Margin="6,0,0,0" Padding="9,4"/>
+<Button Content="Graph" Command="{Binding Progression.ShowGraphViewCommand}" Margin="12,0,0,0" Padding="9,4"/>
+<Button Content="List" Command="{Binding Progression.ShowListViewCommand}" Margin="6,0,0,0" Padding="9,4"/>
 
 </StackPanel><TextBlock Text="Gameplay milestones → narrative events and capabilities → systems · Programs can unlock systems · Select a node to inspect or edit" Margin="12,5,0,0" TextWrapping="Wrap"/></DockPanel>
 <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="330"/></Grid.ColumnDefinitions>
-<Grid Background="{StaticResource NodifyEditor.BackgroundBrush}"><nodify:NodifyEditor ItemsSource="{Binding Progression.Nodes}" CanSelectMultipleItems="False" Connections="{Binding Progression.Connections}"
+<Grid Background="{StaticResource NodifyEditor.BackgroundBrush}">
+<Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding Progression.IsGraphView}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+<nodify:NodifyEditor ItemsSource="{Binding Progression.Nodes}" CanSelectMultipleItems="False" Connections="{Binding Progression.Connections}"
 DisconnectConnectorCommand="{Binding Progression.DisconnectConnectorCommand}"
 RemoveConnectionCommand="{Binding Progression.RemoveConnectionCommand}"
 PendingConnection="{Binding Progression.PendingConnection}">
@@ -298,6 +302,37 @@ PendingConnection="{Binding Progression.PendingConnection}">
 </DataTemplate>
 </nodify:NodifyEditor.PendingConnectionTemplate>
 </nodify:NodifyEditor></Grid>
+<Grid Grid.Column="0">
+<Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Progression.IsListView}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+<ItemsControl ItemsSource="{Binding Progression.ListColumns}">
+<ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+<ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionListColumnViewModel}">
+<Border BorderBrush="#475569" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,10,0" MinWidth="220" MaxWidth="280">
+<StackPanel>
+<TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+<ItemsControl ItemsSource="{Binding Groups}">
+<ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionListGroupViewModel}">
+<StackPanel Margin="0,0,0,8">
+<TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="Gray" Margin="0,2,0,4"/>
+<ItemsControl ItemsSource="{Binding Nodes}">
+<ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type local:ProgressionNodeViewModel}">
+<Button Command="{Binding DataContext.SelectNodeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+CommandParameter="{Binding}" HorizontalContentAlignment="Stretch" Padding="7,5" Margin="0,1">
+<Button.Style><Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="#334155"/><Setter Property="BorderBrush" Value="#94A3B8"/></DataTrigger></Style.Triggers></Style></Button.Style>
+<StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding TypeLabel}" FontSize="10" Foreground="Gray"/></StackPanel>
+</Button>
+</DataTemplate></ItemsControl.ItemTemplate>
+</ItemsControl>
+</StackPanel>
+</DataTemplate></ItemsControl.ItemTemplate>
+</ItemsControl>
+</StackPanel>
+</Border>
+</DataTemplate></ItemsControl.ItemTemplate>
+</ItemsControl>
+</ScrollViewer>
+</Grid>
 <ScrollViewer Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Auto"><StackPanel>
 <TextBlock Text="Node properties" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
 <StackPanel DataContext="{Binding Progression.SelectedNode}" IsEnabled="{Binding DataContext.Progression.HasSelectedNode, RelativeSource={RelativeSource AncestorType=Window}}">

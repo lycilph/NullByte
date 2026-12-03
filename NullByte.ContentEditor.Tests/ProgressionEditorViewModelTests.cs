@@ -22,6 +22,124 @@ public sealed class ProgressionEditorViewModelTests
     }
 
 
+
+    [Fact]
+    public void LoadDefinition_BuildsInitialListGroupedByNodeType()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+
+        var root = Assert.Single(viewModel.ListColumns);
+        Assert.Equal("All progression", root.Title);
+        Assert.Equal(
+            new[] { "Milestones", "Narrative events", "Capabilities", "Programs", "Systems" },
+            root.Groups.Select(group => group.Title));
+        Assert.Equal("milestone", Assert.Single(root.Groups[0].Nodes).Id);
+        Assert.NotEmpty(root.Groups[1].Nodes);
+    }
+
+    [Fact]
+    public void SelectingListNode_ShowsOnlyDirectDependentsAndImplicitNarrativeAssociation()
+    {
+        var narrative = NarrativeContentCatalog.Default.Entries.First();
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition(narrative.Id));
+
+        var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
+        viewModel.SelectListNode(0, milestone);
+
+        Assert.Equal(2, viewModel.ListColumns.Count);
+        Assert.Equal(new[] { "capability", narrative.Id },
+            viewModel.ListColumns[1].Groups.Single().Nodes.Select(node => node.Id).Order().ToArray());
+        Assert.Same(milestone, viewModel.SelectedNode);
+    }
+
+    [Fact]
+    public void SelectingDependentNode_ShowsOnlyItsDirectDependents()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+        var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
+        var capability = Assert.Single(viewModel.Nodes, node => node.Id == "capability");
+        var program = Assert.Single(viewModel.Nodes, node => node.Id == "program");
+
+        viewModel.SelectListNode(0, milestone);
+        viewModel.SelectListNode(1, capability);
+
+        Assert.Equal(3, viewModel.ListColumns.Count);
+        Assert.Equal(new[] { "program", "system" },
+            viewModel.ListColumns[2].Groups.Single().Nodes.Select(node => node.Id).Order().ToArray());
+
+        viewModel.SelectListNode(2, program);
+        Assert.Equal(4, viewModel.ListColumns.Count);
+        Assert.Equal("system", Assert.Single(viewModel.ListColumns[3].Groups.Single().Nodes).Id);
+    }
+
+    [Fact]
+    public void EditingRelationship_RebuildsDependentsForSelectedNode()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+        var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
+        var capability = Assert.Single(viewModel.Nodes, node => node.Id == "capability");
+
+        viewModel.SelectListNode(0, milestone);
+        viewModel.SelectListNode(1, capability);
+
+        var relationship = Assert.Single(viewModel.Relationships,
+            item => item.From == "capability" && item.To == "program");
+        relationship.To = "milestone";
+
+        Assert.Equal(new[] { "system" },
+            viewModel.ListColumns[2].Groups.Single().Nodes.Select(node => node.Id).ToArray());
+    }
+
+    [Fact]
+    public void SelectingEarlierListNode_ReplacesAllColumnsToItsRight()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+        var milestone = Assert.Single(viewModel.Nodes, node => node.Id == "milestone");
+        var capability = Assert.Single(viewModel.Nodes, node => node.Id == "capability");
+        var program = Assert.Single(viewModel.Nodes, node => node.Id == "program");
+
+        viewModel.SelectListNode(0, milestone);
+        viewModel.SelectListNode(1, capability);
+        viewModel.SelectListNode(2, program);
+        viewModel.SelectListNode(0, milestone);
+
+        Assert.Equal(2, viewModel.ListColumns.Count);
+        Assert.Same(milestone, viewModel.SelectedNode);
+    }
+
+    [Fact]
+    public void SelectingTerminalNode_ShowsAnEmptyDependentColumn()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+        var system = Assert.Single(viewModel.Nodes, node => node.Id == "system");
+
+        viewModel.SelectListNode(0, system);
+
+        Assert.Equal(2, viewModel.ListColumns.Count);
+        Assert.Empty(viewModel.ListColumns[1].Groups.Single().Nodes);
+    }
+
+    [Fact]
+    public void AddNodeCommand_UpdatesListAndSelectsNewNode()
+    {
+        var viewModel = new ProgressionEditorViewModel();
+        viewModel.LoadDefinition(CreateDefinition());
+
+        viewModel.AddCapabilityCommand.Execute(null);
+
+        var added = Assert.Single(viewModel.Nodes, node => node.Name == "New capability");
+        Assert.Same(added, viewModel.SelectedNode);
+        Assert.True(added.IsSelected);
+        Assert.Contains(added, viewModel.ListColumns[0].Groups
+            .Single(group => group.Title == "Capabilities").Nodes);
+    }
+
     [Fact]
     public void SelectingNode_HighlightsDirectlyConnectedNodes()
     {
