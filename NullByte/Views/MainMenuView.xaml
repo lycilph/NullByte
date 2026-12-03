@@ -24,7 +24,7 @@
                                               Height="16"
                                               Margin="0,0,8,0"
                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    <TextBlock Text="Workspace" VerticalAlignment="Center" Style="{StaticResource NavigationLinkTextStyle}" />
+                    <TextBlock Text="Workspace" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
         </StackPanel>
@@ -35,8 +35,8 @@
                                           Width="16"
                                           Height="16"
                                           Margin="0,0,8,0"
-                                          Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="Settings" VerticalAlignment="Center" Style="{StaticResource NavigationLinkTextStyle}" />
+                                          Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                <TextBlock Text="Settings" VerticalAlignment="Center" />
             </StackPanel>
         </Button>
     </Grid>
