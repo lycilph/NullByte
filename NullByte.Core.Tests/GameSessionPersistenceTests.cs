@@ -41,8 +41,8 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
-        Assert.Equal(snapshot.Servers, restored.Servers);
-        Assert.Equal(snapshot.Connections, restored.Connections);
+        Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
+        Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         timeProvider.Advance(TimeSpan.FromSeconds(2));
         var afterAdvance = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
         Assert.Equal(TimeSpan.FromSeconds(38), afterAdvance.ElapsedGameTime);
@@ -61,7 +61,12 @@ public sealed class GameSessionPersistenceTests
             () => session.RestoreSaveSnapshotAsync(invalid, TestContext.Current.CancellationToken));
 
         var after = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(before, after);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(before.PlayerMoney, after.PlayerMoney);
+        Assert.Equal(before.ElapsedGameTime, after.ElapsedGameTime);
+        Assert.Equal(before.SpeedMultiplier, after.SpeedMultiplier);
+        Assert.Equal(before.Servers.ToArray(), after.Servers.ToArray());
+        Assert.Equal(before.Connections.ToArray(), after.Connections.ToArray());
     }
 
     private sealed class GameSaveSnapshotMapperProxy
