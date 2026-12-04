@@ -106,7 +106,17 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
         var invocationId = Interlocked.Increment(ref nextInvocationId);
-        pendingInvocations[invocationId] = exception => completion.TrySetException(exception);
+        pendingInvocations[invocationId] = exception =>
+        {
+            if (exception is OperationCanceledException canceled)
+            {
+                completion.TrySetCanceled(canceled.CancellationToken);
+            }
+            else
+            {
+                completion.TrySetException(exception);
+            }
+        };
 
         try
         {
