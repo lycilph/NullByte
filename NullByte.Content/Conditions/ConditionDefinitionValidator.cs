@@ -1,0 +1,82 @@
+namespace NullByte.Content.Conditions;
+
+/// <summary>
+/// Validates the structure and required references of a condition definition.
+/// Cross-content reference checks and context-specific condition policies are performed
+/// when the owning content definitions are introduced.
+/// </summary>
+public sealed class ConditionDefinitionValidator
+{
+    public IReadOnlyList<ConditionValidationError> Validate(ConditionDefinition? condition)
+    {
+        List<ConditionValidationError> errors = [];
+
+        if (condition is null)
+        {
+            Add("condition.required", "$", "Condition is required.");
+            return errors;
+        }
+
+        ValidateCondition(condition, "$");
+        return errors;
+
+        void ValidateCondition(ConditionDefinition? current, string path)
+        {
+            switch (current)
+            {
+                case null:
+                    Add("condition.required", path, "Condition is required.");
+                    break;
+
+                case AllOfConditionDefinition allOf:
+                    ValidateChildren(allOf.Conditions, path);
+                    break;
+
+                case AnyOfConditionDefinition anyOf:
+                    ValidateChildren(anyOf.Conditions, path);
+                    break;
+
+                case NotConditionDefinition not:
+                    ValidateCondition(not.Condition, $"{path}.condition");
+                    break;
+
+                case CapabilityAvailableConditionDefinition capability:
+                    ValidateRequiredId(capability.CapabilityId, $"{path}.capabilityId");
+                    break;
+
+                case MilestoneCompletedConditionDefinition milestone:
+                    ValidateRequiredId(milestone.MilestoneId, $"{path}.milestoneId");
+                    break;
+
+                default:
+                    Add("condition.type.unsupported", path, $"Condition type '{current.GetType().Name}' is not supported.");
+                    break;
+            }
+        }
+
+        void ValidateChildren(IReadOnlyList<ConditionDefinition?> children, string path)
+        {
+            if (children.Count == 0)
+            {
+                Add("condition.children.required", $"{path}.conditions", "At least one child condition is required.");
+                return;
+            }
+
+            for (var index = 0; index < children.Count; index++)
+            {
+                ValidateCondition(children[index], $"{path}.conditions[{index}]");
+            }
+        }
+
+        void ValidateRequiredId(string id, string path)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                Add("condition.reference.required", path, "Reference identifier is required.");
+            }
+        }
+
+        void Add(string code, string path, string message) =>
+            errors.Add(new ConditionValidationError(code, path, message));
+    }
+}

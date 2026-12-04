@@ -1,0 +1,140 @@
+using System.Text.Json;
+using NullByte.Content.Conditions;
+using NullByte.Content.Tests.Infrastructure;
+
+namespace NullByte.Content.Tests;
+
+public sealed class ConditionDefinitionValidatorTests
+{
+    private readonly ConditionDefinitionValidator _validator = new();
+
+    [Fact]
+    public void Validate_ValidCapabilityCondition_ReturnsNoErrors()
+    {
+        var condition = ConditionDefinitionFactory.CreateCapabilityAvailable();
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ValidMilestoneCondition_ReturnsNoErrors()
+    {
+        var condition = ConditionDefinitionFactory.CreateMilestoneCompleted();
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ValidNestedComposition_ReturnsNoErrors()
+    {
+        var condition = ConditionDefinitionFactory.CreateAllOf(
+            ConditionDefinitionFactory.CreateCapabilityAvailable(),
+            new NotConditionDefinition
+            {
+                Condition = ConditionDefinitionFactory.CreateAnyOf(
+                    ConditionDefinitionFactory.CreateMilestoneCompleted(),
+                    ConditionDefinitionFactory.CreateCapabilityAvailable("programs.install"))
+            });
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_EmptyAllOf_ReturnsChildrenRequiredError()
+    {
+        var condition = new AllOfConditionDefinition();
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error => error.Code == "condition.children.required");
+    }
+
+    [Fact]
+    public void Validate_EmptyAnyOf_ReturnsChildrenRequiredError()
+    {
+        var condition = new AnyOfConditionDefinition();
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error => error.Code == "condition.children.required");
+    }
+
+    [Fact]
+    public void Validate_NullChild_ReturnsConditionRequiredError()
+    {
+        var condition = ConditionDefinitionFactory.CreateAllOf(
+            ConditionDefinitionFactory.CreateCapabilityAvailable(),
+            null);
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.required" &&
+            error.Path == "$.conditions[1]");
+    }
+
+    [Fact]
+    public void Validate_NotWithoutChild_ReturnsConditionRequiredError()
+    {
+        var condition = new NotConditionDefinition();
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.required" &&
+            error.Path == "$.condition");
+    }
+
+    [Fact]
+    public void Validate_MissingCapabilityId_ReturnsReferenceRequiredError()
+    {
+        var condition = ConditionDefinitionFactory.CreateCapabilityAvailable(" ");
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.reference.required" &&
+            error.Path == "$.capabilityId");
+    }
+
+    [Fact]
+    public void Validate_MissingMilestoneId_ReturnsReferenceRequiredError()
+    {
+        var condition = ConditionDefinitionFactory.CreateMilestoneCompleted("");
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.reference.required" &&
+            error.Path == "$.milestoneId");
+    }
+
+    [Fact]
+    public void Validate_NullRoot_ReturnsConditionRequiredError()
+    {
+        var errors = _validator.Validate(null);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.required" &&
+            error.Path == "$");
+    }
+
+    [Fact]
+    public void Serialize_ConditionTree_PreservesPolymorphicTypes()
+    {
+        ConditionDefinition condition = ConditionDefinitionFactory.CreateAllOf(
+            ConditionDefinitionFactory.CreateCapabilityAvailable(),
+            ConditionDefinitionFactory.CreateMilestoneCompleted());
+
+        var json = JsonSerializer.Serialize<ConditionDefinition>(condition);
+        var deserialized = JsonSerializer.Deserialize<ConditionDefinition>(json);
+
+        Assert.Equal(condition, deserialized);
+    }
+}
