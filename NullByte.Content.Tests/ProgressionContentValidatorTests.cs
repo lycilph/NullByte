@@ -215,6 +215,38 @@ public sealed class ProgressionContentValidatorTests
     }
 
     [Fact]
+    public void Validate_NullDefinitionCollections_ReturnsCollectionRequiredErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities = null,
+            Systems = null,
+            Milestones = null
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "capabilities");
+        Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "systems");
+        Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "milestones");
+    }
+
+    [Fact]
+    public void Validate_NullSystemCapabilityCollection_ReturnsCollectionRequiredError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Systems = [ProgressionContentFactory.CreateSystem() with { CapabilityIds = null }]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.collection.required" &&
+            error.Path == "systems[0].capabilityIds");
+    }
+
+    [Fact]
     public void Validate_NullProgression_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => _validator.Validate(null!));
