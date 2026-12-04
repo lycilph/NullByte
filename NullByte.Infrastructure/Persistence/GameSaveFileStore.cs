@@ -8,7 +8,7 @@ namespace NullByte.Infrastructure.Persistence;
 /// Writes are staged in the destination directory and moved into place only after
 /// the complete document has been flushed and closed.
 /// </summary>
-public sealed class GameSaveFileStore
+public sealed class GameSaveFileStore : IGameSaveStore
 {
     private const string SaveFileName = "save.json";
 
