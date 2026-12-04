@@ -176,7 +176,9 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         try
         {
             pending.Cancellation.Token.ThrowIfCancellationRequested();
-            completion.TrySetResult(await callback(pending.Cancellation.Token));
+            var result = await callback(pending.Cancellation.Token);
+            pending.Cancellation.Token.ThrowIfCancellationRequested();
+            completion.TrySetResult(result);
         }
         catch (OperationCanceledException exception)
         {
