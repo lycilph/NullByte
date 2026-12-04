@@ -8,4 +8,5 @@ public sealed record ProgressionContentDefinition
     public IReadOnlyList<CapabilityDefinition?>? Capabilities { get; init; } = [];
     public IReadOnlyList<SystemDefinition?>? Systems { get; init; } = [];
     public IReadOnlyList<MilestoneDefinition?>? Milestones { get; init; } = [];
+    public IReadOnlyList<ProgramDefinition?>? Programs { get; init; } = [];
 }
