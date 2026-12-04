@@ -65,7 +65,9 @@ These are authored definitions only. There is no runtime evaluator, gameplay fac
 ### Startup and shared resources
 
 - `App.xaml` — application resource dictionary merge order.
-- `App.xaml.cs` — application startup and dependency-injection composition root.
+- `App.xaml.cs` — application startup and dependency-injection composition root, including the optional startup sequence.
+- `Views/Startup/StartupWindow.xaml` and its code-behind — startup splash presentation and digital-rain animation.
+- `ViewModels/Startup/StartupViewModel.cs` — ordered, testable boot-message sequence.
 - `Resources/Themes/` — theme-specific brush definitions.
 - `Resources/Styles/` — shared button, panel and typography styles.
 - `Resources/Templates/ViewTemplates.xaml` — implicit view-model-to-view mappings.
@@ -77,7 +79,7 @@ Views and view models use separate top-level folders with matching feature subfo
 
 - `Views/Shell/` and `ViewModels/Shell/` — application shell and current-view host.
 - `Views/Workspace/` and `ViewModels/Workspace/` — workspace composition, menu, terminal and stats.
-- `Views/Settings/` and `ViewModels/Settings/` — settings presentation.
+- `Views/Settings/` and `ViewModels/Settings/` — settings presentation, including the startup-animation preference.
 
 See `WPF_CONVENTIONS.md` for folder, namespace, resource, template and responsibility conventions.
 
