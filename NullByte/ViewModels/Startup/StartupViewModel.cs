@@ -38,7 +38,7 @@ public partial class StartupViewModel : ObservableObject
         }
 
         CurrentStatus = "[ OK ] SYSTEM READY";
-        await delay(TimeSpan.FromMilliseconds(450));
+        await delay(TimeSpan.FromMilliseconds(2000));
         IsComplete = true;
     }
 }
