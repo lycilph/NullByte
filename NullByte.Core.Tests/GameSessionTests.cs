@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
@@ -11,8 +11,7 @@ public sealed class GameSessionTests
     public async Task StartNewGameAsync_WhenStarted_CreatesInitialGameState()
     {
         var timeProvider = new ManualTimeProvider();
-        using var loggerFactory = LoggerFactory.Create(_ => { });
-        using var session = new GameSession(timeProvider, loggerFactory);
+        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
 
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
