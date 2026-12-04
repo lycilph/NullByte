@@ -1,6 +1,5 @@
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
-using NullByte.Domain.ValueObjects;
 
 namespace NullByte.Domain.Tests.Infrastructure;
 
@@ -14,11 +13,11 @@ internal static class DomainFactory
         new(
             new ServerId(id ?? Guid.NewGuid()),
             hostname,
-            new Money(money),
-            new Money(maximumMoney),
+            money,
+            maximumMoney,
             minimumSecurity: 1,
             security: 1,
             ramGb: 8);
 
-    public static Player CreatePlayer(decimal money = 1_000) => new(new Money(money));
+    public static Player CreatePlayer(decimal money = 1_000) => new(money);
 }
