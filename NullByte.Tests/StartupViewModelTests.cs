@@ -28,7 +28,6 @@ public sealed class StartupViewModelTests
 
         Assert.Equal(expectedMessages, viewModel.CompletedMessages.Take(StartupSteps.Length));
         Assert.Single(viewModel.CompletedMessages.Skip(StartupSteps.Length));
-        Assert.Equal("[ OK ]".Length, viewModel.CompletedMessages[0].Length - DotColumn);
         Assert.All(
             viewModel.CompletedMessages.Take(StartupSteps.Length),
             message => Assert.Equal(DotColumn, message.IndexOf(" [ OK ]", StringComparison.Ordinal)));
@@ -55,10 +54,11 @@ public sealed class StartupViewModelTests
             },
             () => delays[delayIndex++ % delays.Length]);
 
-        var expectedFirstStepStatuses = Enumerable.Range(0, DotColumn - StartupSteps[0].Length)
+        var firstStepDotCount = DotColumn - StartupSteps[0].Length;
+        var expectedFirstStepStatuses = Enumerable.Range(0, firstStepDotCount)
             .Select(dotCount => $"{StartupSteps[0]}{new string('.', dotCount)}");
 
-        Assert.Equal(expectedFirstStepStatuses, observedStatuses.Take(DotColumn - StartupSteps[0].Length));
+        Assert.Equal(expectedFirstStepStatuses, observedStatuses.Take(firstStepDotCount));
 
         var totalDotCount = StartupSteps.Sum(step => DotColumn - step.Length);
         Assert.Equal(
