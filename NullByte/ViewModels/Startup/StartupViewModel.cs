@@ -5,7 +5,7 @@ namespace NullByte.ViewModels.Startup;
 
 public partial class StartupViewModel : ObservableObject
 {
-    private const int DotCount = 10;
+    private const int DotCount = 20;
     private const int MessageColumnWidth = 22;
 
     private static readonly string[] StartupSteps =
@@ -29,7 +29,7 @@ public partial class StartupViewModel : ObservableObject
         Func<int>? nextDelayMilliseconds = null)
     {
         delay ??= Task.Delay;
-        nextDelayMilliseconds ??= () => Random.Shared.Next(80, 221);
+        nextDelayMilliseconds ??= () => Random.Shared.Next(40, 110);
 
         foreach (var step in StartupSteps)
         {
@@ -47,7 +47,8 @@ public partial class StartupViewModel : ObservableObject
             CurrentStatus = string.Empty;
         }
 
-        CurrentStatus = "[ OK ] SYSTEM READY";
+        CompletedMessages.Add("");
+        CurrentStatus = "SYSTEM READY";
         await delay(TimeSpan.FromMilliseconds(2000));
         IsComplete = true;
     }
