@@ -52,7 +52,7 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
         {
             var streams = random.NextDouble() < density
                 ? Enumerable.Range(0, StreamsPerColumn)
-                    .Select(_ => new Stream(random.Next(height), random.Next(5, 12)))
+                    .Select(_ => new Stream(random.Next(-height, height), random.Next(5, 12)))
                     .ToArray()
                 : Array.Empty<Stream>();
 
