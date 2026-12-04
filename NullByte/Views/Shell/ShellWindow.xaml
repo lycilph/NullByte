@@ -35,5 +35,5 @@
             </StackPanel>
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
-    <ContentControl Content="{Binding Current}" />
+    <ContentControl x:Name="ContentHost" Content="{Binding Current}" />
 </mah:MetroWindow>

@@ -180,6 +180,8 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Add a Settings page reachable from a Settings item at the bottom of the main menu, using a Lucide cog icon.
 - Introduce an application theme setting with Light and Dark options; retain the green accent as part of the NullByte visual identity.
 - Make theme changes apply immediately across the application, including MahApps.Metro window chrome and shared application styles.
+- Show a short WPF startup sequence by default, combining the legacy boot-message sequence and NullByte identity with a restrained animated digital-rain backdrop. Keep the sequence presentation-only and independently test its ordered status progression.
+- Persist a user setting to skip the startup animation; when disabled, show the main shell directly.
 - Persist the selected theme in a small user-level settings file and restore it during startup. Default to Dark when no usable preference exists.
 - Keep theme selection and persistence behind application-owned services; the view model must not manipulate WPF resource dictionaries directly.
 - Establish the central terminal surface in the main view, using the Version0_8 console as a visual reference rather than a code dependency.

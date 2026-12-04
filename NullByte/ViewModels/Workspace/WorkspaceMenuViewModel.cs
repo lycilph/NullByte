@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Navigation;
 using NullByte.ViewModels.Settings;
+using NullByte.ViewModels.Startup;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -16,4 +17,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();
+
+    [RelayCommand]
+    private void ReplayStartup() => navigation.NavigateTo<StartupViewModel>();
 }

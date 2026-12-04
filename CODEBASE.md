@@ -65,7 +65,12 @@ These are authored definitions only. There is no runtime evaluator, gameplay fac
 ### Startup and shared resources
 
 - `App.xaml` — application resource dictionary merge order.
-- `App.xaml.cs` — application startup and dependency-injection composition root.
+- `App.xaml.cs` — composition root, saved-theme application and shell startup.
+- `Views/Startup/StartupView.xaml` and its code-behind — full-content startup page hosted by the shell.
+- `Views/Startup/MatrixRain.cs` and `MatrixRainSurface.cs` — legacy Matrix rain stream simulation and WPF rendering surface.
+- `ViewModels/Startup/StartupViewModel.cs` — ordered, testable boot-message sequence.
+- `ViewModels/Shell/ShellViewModel.cs` — selects the initial startup/workspace page and signals startup completion.
+- `Views/Shell/ShellWindow.xaml.cs` — fades the startup page out, switches to the workspace and fades it in.
 - `Resources/Themes/` — theme-specific brush definitions.
 - `Resources/Styles/` — shared button, panel and typography styles.
 - `Resources/Templates/ViewTemplates.xaml` — implicit view-model-to-view mappings.
@@ -76,8 +81,9 @@ These are authored definitions only. There is no runtime evaluator, gameplay fac
 Views and view models use separate top-level folders with matching feature subfolders:
 
 - `Views/Shell/` and `ViewModels/Shell/` — application shell and current-view host.
+- `Views/Startup/` and `ViewModels/Startup/` — startup page, Matrix rain and boot sequence.
 - `Views/Workspace/` and `ViewModels/Workspace/` — workspace composition, menu, terminal and stats.
-- `Views/Settings/` and `ViewModels/Settings/` — settings presentation.
+- `Views/Settings/` and `ViewModels/Settings/` — settings presentation, including the startup-animation preference.
 
 See `WPF_CONVENTIONS.md` for folder, namespace, resource, template and responsibility conventions.
 
@@ -102,13 +108,11 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 ## Tests
 
-`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. It also covers shell startup routing and the startup-completion handoff. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
 `NullByte.vscode/` is retained outside the .NET solution. It is not currently connected to the new WPF application. Its source includes the extension activation, protocol client, virtual filesystem, commands and language features from the previous integration. Treat it as a preserved reference until a new application-level integration contract is designed.
-
-Build and test it separately from the .NET solution; see `DEVELOPMENT.md`.
 
 ## Design and reference material
 
@@ -128,8 +132,8 @@ Build and test it separately from the .NET solution; see `DEVELOPMENT.md`.
 ### Presentation behavior
 
 1. Relevant view model.
-2. Bound view and command bindings.
-3. Tests in `NullByte.Tests` (add focused tests as behavior becomes non-trivial).
+2. Bound view and view-model tests.
+3. Shell code-behind for WPF-only transitions.
 
 ### Build, formatting or CI
 

@@ -6,6 +6,7 @@ using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
+using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
 
@@ -28,15 +29,16 @@ public partial class App : System.Windows.Application
 
         var settingsStore = services.GetRequiredService<ISettingsStore>();
         var themeService = services.GetRequiredService<IThemeService>();
+        var settings = settingsStore.Load();
+        themeService.Apply(settings.Theme);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow = shell;
 
         // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
-        // Apply the saved theme from a later Loaded handler so its caption buttons
-        // receive the initial theme update as well.
-        shell.Loaded += (_, _) => themeService.Apply(settingsStore.Load().Theme);
+        // Reapply the saved theme after loading so its caption buttons receive the initial update.
+        shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
     }
 
@@ -60,6 +62,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ShellViewModel>();
 
+        services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<TerminalViewModel>();
