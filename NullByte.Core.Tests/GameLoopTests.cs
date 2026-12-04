@@ -25,8 +25,8 @@ public sealed class GameLoopTests
         Assert.Equal(0, loop.Update());
         Assert.Equal(5, executedSteps.Count);
         Assert.All(executedSteps, step => Assert.Equal(TimeSpan.FromMilliseconds(50), step));
-        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Warning));
-        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Information));
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Information);
     }
 
     [Fact]
@@ -55,11 +55,11 @@ public sealed class GameLoopTests
         timeProvider.Advance(TimeSpan.FromMilliseconds(50));
 
         Assert.Equal(1, loop.Update());
-        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Warning));
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains("20", logger.Entries.Single(entry => entry.Level == LogLevel.Warning).Message);
 
         Assert.Equal(0, loop.Update());
-        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Information));
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Information);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class GameLoopTests
 
         Assert.Throws<InvalidOperationException>(() => loop.Update());
 
-        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Error));
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Error);
         Assert.IsType<InvalidOperationException>(logger.Entries.Single(entry => entry.Level == LogLevel.Error).Exception);
 
         shouldThrow = false;
