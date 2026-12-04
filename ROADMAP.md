@@ -77,10 +77,11 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 - Use 50 ms fixed simulation steps with an elapsed-time accumulator that retains pending steps and fractional remainder until consumed.
 - Run a 16 ms scheduler with a five-step per-update limit; preserve excess backlog for later updates rather than dropping game time.
 - Exclude paused and offline time; do not perform catch-up for time spent paused or while the application is closed.
-- Keep simulation ownership explicit and UI interactions behind the application boundary.
+- Give mutable game state a single owner on a dedicated Core game thread; marshal asynchronous UI/script work through `IGameThread.InvokeAsync` and a custom `GameSynchronizationContext`.
+- Schedule asynchronous delays against game time and resume awaiting work on the game thread.
 - Implement game lifecycle operations and connect the loop to actual Domain simulation.
 
-The clock (including speed control), accumulator and Core scheduler loop are implemented on `feature/m4-game-loop-foundation`. Game lifecycle integration and actual simulation remain.
+The clock, accumulator, fixed-step runner, dedicated game thread, synchronization context, game-time delay scheduler and structured diagnostics are implemented on `feature/m4-game-loop-foundation`. Game lifecycle integration, WPF hosting and actual Domain simulation remain.
 
 ## M5 — Persistence and Infrastructure
 
