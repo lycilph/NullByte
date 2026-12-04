@@ -186,7 +186,7 @@ public sealed class GameSession : IGameSession, IDisposable
             return;
 
         gameLoop = null;
-        await loop.DisposeAsync();
+        await loop.DisposeAsync().ConfigureAwait(false);
         gameClock = null;
         gameState = null;
     }
