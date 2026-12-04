@@ -8,7 +8,7 @@ The .NET solution currently contains:
 
 - `NullByte` — WPF application targeting `net11.0-windows`.
 - `NullByte.Core` — application-layer project targeting `net11.0`.
-- `NullByte.Domain` — dependency-free domain boundary.
+- `NullByte.Domain` — dependency-free runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — dependency-free script-facing contract boundary.
 - `NullByte.Tests` — WPF/application test project.
