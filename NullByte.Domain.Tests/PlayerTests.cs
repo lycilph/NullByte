@@ -1,3 +1,4 @@
+using NullByte.Domain.Players;
 using NullByte.Domain.Tests.Infrastructure;
 
 namespace NullByte.Domain.Tests;
@@ -7,7 +8,7 @@ public sealed class PlayerTests
     [Fact]
     public void Constructor_NegativeMoney_ThrowsArgumentOutOfRangeException()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Players.Player(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Player(-1));
     }
 
     [Fact]
