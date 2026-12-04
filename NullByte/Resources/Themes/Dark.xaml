@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#0D1210" />
     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#151D18" />
+    <SolidColorBrush x:Key="StartupPanelBackgroundBrush" Color="#B3000804" />
     <SolidColorBrush x:Key="PanelBorderBrush" Color="#293B30" />
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="#E3EEE6" />
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#91A99A" />
