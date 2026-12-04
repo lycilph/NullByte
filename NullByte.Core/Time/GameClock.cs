@@ -15,7 +15,7 @@ public enum GameClockState
 /// </summary>
 /// <remarks>
 /// The clock measures time only. It does not advance or mutate game state.
-/// All operations are expected to be called by the owning application thread.
+/// Once bound, all reads and mutations must be performed by the owning game thread.
 /// </remarks>
 public sealed class GameClock
 {
@@ -120,7 +120,7 @@ public sealed class GameClock
         }
 
         CommitElapsedTime();
-        State = GameClockState.Paused;
+        state = GameClockState.Paused;
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public sealed class GameClock
         }
 
         startedAtTimestamp = timeProvider.GetTimestamp();
-        State = GameClockState.Running;
+        state = GameClockState.Running;
     }
 
     /// <summary>
@@ -149,7 +149,7 @@ public sealed class GameClock
             CommitElapsedTime();
         }
 
-        State = GameClockState.Stopped;
+        state = GameClockState.Stopped;
     }
 
     /// <summary>
@@ -160,7 +160,7 @@ public sealed class GameClock
     {
         VerifyAccess();
         accumulatedElapsed = TimeSpan.Zero;
-        State = GameClockState.Stopped;
+        state = GameClockState.Stopped;
     }
 
     private void CommitElapsedTime()
