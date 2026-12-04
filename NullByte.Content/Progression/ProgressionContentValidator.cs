@@ -22,6 +22,7 @@ public sealed class ProgressionContentValidator
         var capabilities = progression.Capabilities ?? [];
         var systems = progression.Systems ?? [];
         var milestones = progression.Milestones ?? [];
+        var programs = progression.Programs ?? [];
 
         Register(progression.Capabilities, "capability", "capabilities", capabilityIds,
             capability => capability.Id, capability => capability.Name);
@@ -29,6 +30,8 @@ public sealed class ProgressionContentValidator
             system => system.Id, system => system.Name);
         Register(progression.Milestones, "milestone", "milestones", milestoneIds,
             milestone => milestone.Id, milestone => milestone.Name);
+        Register(progression.Programs, "program", "programs", null,
+            program => program.Id, program => program.Name);
 
         for (var index = 0; index < capabilities.Count; index++)
         {
@@ -37,12 +40,7 @@ public sealed class ProgressionContentValidator
                 continue;
 
             var conditionPath = $"capabilities[{index}].unlockCondition";
-            foreach (var error in _conditionValidator.Validate(condition))
-            {
-                Add(error.Code, CombinePath(conditionPath, error.Path), error.Message);
-            }
-
-            ValidateCapabilityConditionReferences(condition, conditionPath);
+            ValidateCondition(condition, conditionPath, allowCapabilityConditions: false);
         }
 
         for (var index = 0; index < milestones.Count; index++)
@@ -65,24 +63,36 @@ public sealed class ProgressionContentValidator
                 continue;
             }
 
-            HashSet<string> systemCapabilityIds = new(StringComparer.Ordinal);
-            for (var capabilityIndex = 0; capabilityIndex < system.CapabilityIds.Count; capabilityIndex++)
+            ValidateCapabilityReferences(
+                system.CapabilityIds,
+                $"systems[{index}].capabilityIds",
+                requireAtLeastOne: false);
+        }
+
+        for (var index = 0; index < programs.Count; index++)
+        {
+            var program = programs[index];
+            if (program is null)
+                continue;
+
+            if (program.Price < 0)
+                Add("progression.program.price.invalid", $"programs[{index}].price", "Program price cannot be negative.");
+
+            if (program.GrantedCapabilityIds is null)
             {
-                var capabilityId = system.CapabilityIds[capabilityIndex];
-                var path = $"systems[{index}].capabilityIds[{capabilityIndex}]";
-
-                if (string.IsNullOrWhiteSpace(capabilityId))
-                {
-                    Add("progression.reference.required", path, "Capability identifier is required.");
-                    continue;
-                }
-
-                if (!systemCapabilityIds.Add(capabilityId))
-                    Add("progression.reference.duplicate", path, $"Capability '{capabilityId}' is listed more than once.");
-
-                if (!capabilityIds.Contains(capabilityId))
-                    Add("progression.capability.unknown", path, $"Capability '{capabilityId}' does not exist.");
+                Add("progression.collection.required", $"programs[{index}].grantedCapabilityIds",
+                    "Granted capability collection is required.");
             }
+            else
+            {
+                ValidateCapabilityReferences(
+                    program.GrantedCapabilityIds,
+                    $"programs[{index}].grantedCapabilityIds",
+                    requireAtLeastOne: true);
+            }
+
+            if (program.PurchaseCondition is { } purchaseCondition)
+                ValidateCondition(purchaseCondition, $"programs[{index}].purchaseCondition", allowCapabilityConditions: true);
         }
 
         return errors;
@@ -131,8 +141,42 @@ public sealed class ProgressionContentValidator
             }
         }
 
-        void ValidateCapabilityConditionReferences(ConditionDefinition condition, string path)
+        void ValidateCapabilityReferences(
+            IReadOnlyList<string?> references,
+            string path,
+            bool requireAtLeastOne)
         {
+            if (requireAtLeastOne && references.Count == 0)
+            {
+                Add("progression.capability.grant.required", path, "A program must grant at least one capability.");
+                return;
+            }
+
+            HashSet<string> seen = new(StringComparer.Ordinal);
+            for (var index = 0; index < references.Count; index++)
+            {
+                var capabilityId = references[index];
+                var referencePath = $"{path}[{index}]";
+
+                if (string.IsNullOrWhiteSpace(capabilityId))
+                {
+                    Add("progression.reference.required", referencePath, "Capability identifier is required.");
+                    continue;
+                }
+
+                if (!seen.Add(capabilityId))
+                    Add("progression.reference.duplicate", referencePath, $"Capability '{capabilityId}' is listed more than once.");
+
+                if (!capabilityIds.Contains(capabilityId))
+                    Add("progression.capability.unknown", referencePath, $"Capability '{capabilityId}' does not exist.");
+            }
+        }
+
+        void ValidateCondition(ConditionDefinition condition, string path, bool allowCapabilityConditions)
+        {
+            foreach (var error in _conditionValidator.Validate(condition))
+                Add(error.Code, CombinePath(path, error.Path), error.Message);
+
             switch (condition)
             {
                 case MilestoneCompletedConditionDefinition milestone:
@@ -143,16 +187,24 @@ public sealed class ProgressionContentValidator
                     }
                     break;
 
-                case CapabilityAvailableConditionDefinition:
-                    Add("progression.condition.type.notAllowed", path,
-                        "Capability availability conditions cannot depend on other capabilities.");
+                case CapabilityAvailableConditionDefinition capability:
+                    if (!allowCapabilityConditions)
+                    {
+                        Add("progression.condition.type.notAllowed", path,
+                            "Capability availability conditions cannot be used to unlock other capabilities.");
+                    }
+                    else if (!capabilityIds.Contains(capability.CapabilityId))
+                    {
+                        Add("progression.capability.unknown", $"{path}.capabilityId",
+                            $"Capability '{capability.CapabilityId}' does not exist.");
+                    }
                     break;
 
                 case AllOfConditionDefinition { Conditions: { } allOfConditions }:
                     for (var index = 0; index < allOfConditions.Count; index++)
                     {
                         if (allOfConditions[index] is { } child)
-                            ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
+                            ValidateCondition(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
                     }
                     break;
 
@@ -160,12 +212,12 @@ public sealed class ProgressionContentValidator
                     for (var index = 0; index < anyOfConditions.Count; index++)
                     {
                         if (anyOfConditions[index] is { } child)
-                            ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
+                            ValidateCondition(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
                     }
                     break;
 
                 case NotConditionDefinition { Condition: { } child }:
-                    ValidateCapabilityConditionReferences(child, $"{path}.condition");
+                    ValidateCondition(child, $"{path}.condition", allowCapabilityConditions);
                     break;
             }
         }
