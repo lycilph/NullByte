@@ -40,7 +40,8 @@ public sealed class ProgressionContentValidator
                 continue;
 
             var conditionPath = $"capabilities[{index}].unlockCondition";
-            ValidateCondition(condition, conditionPath, allowCapabilityConditions: false);
+            ValidateConditionStructure(condition, conditionPath);
+            ValidateConditionReferences(condition, conditionPath, allowCapabilityConditions: false);
         }
 
         for (var index = 0; index < milestones.Count; index++)
@@ -92,7 +93,11 @@ public sealed class ProgressionContentValidator
             }
 
             if (program.PurchaseCondition is { } purchaseCondition)
-                ValidateCondition(purchaseCondition, $"programs[{index}].purchaseCondition", allowCapabilityConditions: true);
+            {
+                var conditionPath = $"programs[{index}].purchaseCondition";
+                ValidateConditionStructure(purchaseCondition, conditionPath);
+                ValidateConditionReferences(purchaseCondition, conditionPath, allowCapabilityConditions: true);
+            }
         }
 
         return errors;
@@ -172,11 +177,14 @@ public sealed class ProgressionContentValidator
             }
         }
 
-        void ValidateCondition(ConditionDefinition condition, string path, bool allowCapabilityConditions)
+        void ValidateConditionStructure(ConditionDefinition condition, string path)
         {
             foreach (var error in _conditionValidator.Validate(condition))
                 Add(error.Code, CombinePath(path, error.Path), error.Message);
+        }
 
+        void ValidateConditionReferences(ConditionDefinition condition, string path, bool allowCapabilityConditions)
+        {
             switch (condition)
             {
                 case MilestoneCompletedConditionDefinition milestone:
@@ -204,7 +212,7 @@ public sealed class ProgressionContentValidator
                     for (var index = 0; index < allOfConditions.Count; index++)
                     {
                         if (allOfConditions[index] is { } child)
-                            ValidateCondition(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
                     }
                     break;
 
