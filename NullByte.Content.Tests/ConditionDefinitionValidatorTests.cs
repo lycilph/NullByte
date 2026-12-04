@@ -134,7 +134,8 @@ public sealed class ConditionDefinitionValidatorTests
 
         var json = JsonSerializer.Serialize<ConditionDefinition>(condition);
         var deserialized = JsonSerializer.Deserialize<ConditionDefinition>(json);
+        var roundTrippedJson = JsonSerializer.Serialize<ConditionDefinition>(deserialized);
 
-        Assert.Equal(condition, deserialized);
+        Assert.Equal(json, roundTrippedJson);
     }
 }
