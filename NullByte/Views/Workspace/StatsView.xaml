@@ -7,7 +7,23 @@
              d:DataContext="{d:DesignInstance Type=viewmodels:StatsViewModel}"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-        <TextBlock Text="Stats" FontSize="48" />
-    </Grid>
+    <StackPanel>
+        <TextBlock Text="OVERVIEW" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,24" />
+
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="MONEY" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+            <TextBlock Text="{Binding MoneyDisplay}"
+                       Foreground="{DynamicResource AccentBrush}"
+                       FontSize="26"
+                       FontWeight="SemiBold" />
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Text="SERVERS" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+            <TextBlock Text="{Binding ServerCount, StringFormat={}{0:N0}}"
+                       Foreground="{DynamicResource PrimaryTextBrush}"
+                       FontSize="26"
+                       FontWeight="SemiBold" />
+        </StackPanel>
+    </StackPanel>
 </UserControl>
