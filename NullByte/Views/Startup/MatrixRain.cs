@@ -4,7 +4,7 @@ namespace NullByte.Views.Startup;
 /// Maintains the falling character streams used by the legacy NullByte Matrix rain.
 /// The caller controls the frame cadence and rendering surface.
 /// </summary>
-internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.82)
+internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, double streamDensity = 0.92)
 {
     private const string Characters =
         "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ" +
@@ -13,7 +13,7 @@ internal sealed class MatrixRain(Random? random = null, int framesPerStep = 1, d
         "0123456789";
     private const int HeadIntensity = 160;
     private const int TailIntensity = 40;
-    private const int StreamsPerColumn = 3;
+    private const int StreamsPerColumn = 5;
 
     private readonly Random random = random ?? Random.Shared;
     private readonly int frameStep = Math.Max(1, framesPerStep);
