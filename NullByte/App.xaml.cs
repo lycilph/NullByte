@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NullByte.Core.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
@@ -54,6 +55,12 @@ public partial class App : System.Windows.Application
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
+
+        services.AddLogging(builder =>
+        {
+            builder.SetMinimumLevel(LogLevel.Debug);
+            builder.AddDebug();
+        });
 
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();

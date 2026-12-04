@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
 
@@ -11,7 +12,8 @@ public sealed class GameLoopTests
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
         var executedSteps = new List<TimeSpan>();
-        var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2);
+        var logger = new TestLogger<GameLoop>();
+        var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2, logger: logger);
         clock.Start();
         loop.Update();
 
@@ -23,6 +25,41 @@ public sealed class GameLoopTests
         Assert.Equal(0, loop.Update());
         Assert.Equal(5, executedSteps.Count);
         Assert.All(executedSteps, step => Assert.Equal(TimeSpan.FromMilliseconds(50), step));
+        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Warning));
+        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Information));
+    }
+
+    [Fact]
+    public void Update_ProcessingExceedsSchedulerInterval_LogsOverrunAndRecovery()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var logger = new TestLogger<GameLoop>();
+        var simulateSlowUpdate = true;
+        var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            _ =>
+            {
+                if (simulateSlowUpdate)
+                {
+                    timeProvider.Advance(TimeSpan.FromMilliseconds(20));
+                    simulateSlowUpdate = false;
+                }
+            },
+            timeProvider,
+            updateInterval: TimeSpan.FromMilliseconds(16),
+            logger: logger);
+        clock.Start();
+        loop.Update();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(1, loop.Update());
+        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Warning));
+        Assert.Contains("20", logger.Entries.Single(entry => entry.Level == LogLevel.Warning).Message);
+
+        Assert.Equal(0, loop.Update());
+        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Information));
     }
 
     [Fact]
@@ -79,10 +116,11 @@ public sealed class GameLoopTests
     }
 
     [Fact]
-    public void Update_SimulationThrows_DoesNotConsumeFailedStep()
+    public void Update_SimulationThrows_DoesNotConsumeFailedStepAndLogsError()
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
+        var logger = new TestLogger<GameLoop>();
         var shouldThrow = true;
         var executedSteps = new List<TimeSpan>();
         var loop = new GameLoop(
@@ -96,12 +134,16 @@ public sealed class GameLoopTests
                 }
 
                 executedSteps.Add(step);
-            });
+            },
+            logger: logger);
         clock.Start();
         loop.Update();
         timeProvider.Advance(TimeSpan.FromMilliseconds(50));
 
         Assert.Throws<InvalidOperationException>(() => loop.Update());
+
+        Assert.Single(logger.Entries.Where(entry => entry.Level == LogLevel.Error));
+        Assert.IsType<InvalidOperationException>(logger.Entries.Single(entry => entry.Level == LogLevel.Error).Exception);
 
         shouldThrow = false;
 
@@ -151,11 +193,13 @@ public sealed class GameLoopTests
         GameClock clock,
         TimeProvider timeProvider,
         List<TimeSpan> executedSteps,
-        int maxStepsPerUpdate = 5) =>
+        int maxStepsPerUpdate = 5,
+        TestLogger<GameLoop>? logger = null) =>
         new(
             clock,
             new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
             executedSteps.Add,
             timeProvider,
-            maxStepsPerUpdate: maxStepsPerUpdate);
+            maxStepsPerUpdate: maxStepsPerUpdate,
+            logger: logger);
 }

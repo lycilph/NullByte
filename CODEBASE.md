@@ -114,9 +114,13 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 - `GameClock.cs` — measures elapsed game time using `TimeProvider`, with stopped, running and paused states and an adjustable `SpeedMultiplier` (default 1.0; zero freezes game-time advancement). Speed changes apply prospectively without losing elapsed time. It excludes time spent paused and does not advance game state.
 - `FixedTimestepAccumulator.cs` — accumulates elapsed game time, exposes the number of complete pending steps and fractional remainder, and consumes complete steps only when requested. This allows catch-up work to be bounded without dropping backlog.
-- `GameLoop.cs` — runs a periodic scheduler (16 ms by default), invokes a synchronous simulation callback with the fixed duration (50 ms by default), and limits each update to five steps. Remaining backlog is preserved for subsequent updates. It serializes callback execution, excludes paused time through `GameClock`, and propagates simulation failures.
+- `GameLoop.cs` — runs a periodic scheduler (16 ms by default), invokes a synchronous simulation callback with the fixed duration (50 ms by default), and limits each update to five steps. Remaining backlog is preserved for subsequent updates. It serializes callback execution, excludes paused time through `GameClock`, and propagates simulation failures. Structured logging reports backlog/slow-update transitions, recovery and callback failures.
 
-The scheduler is implemented, but game lifecycle use cases and actual Domain simulation are not yet connected. The fixed-step and catch-up policy is documented in `ARCHITECTURE.md` and `DECISIONS.md`.
+The scheduler is implemented, but game lifecycle use cases and actual Domain simulation are not yet connected. The fixed-step, catch-up and logging policies are documented in `ARCHITECTURE.md` and `DECISIONS.md`.
+
+### Logging
+
+Core depends only on Microsoft.Extensions.Logging.Abstractions; it does not select or own a logging provider. The WPF composition root configures the Debug provider at Debug level, which writes to the Visual Studio Output window during development. Game-loop warnings are emitted when complete steps remain pending or an update takes longer than its scheduler interval. A warning is emitted when the loop first falls behind, followed by an informational recovery message when it catches up. Simulation and scheduler failures are logged with their exceptions and rethrown. Routine updates are not logged individually.
 
 ## Script API
 

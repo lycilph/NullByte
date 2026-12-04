@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace NullByte.Core.Time;
 
 /// <summary>
@@ -21,8 +24,10 @@ public sealed class GameLoop
     private readonly Action<TimeSpan> advanceSimulation;
     private readonly TimeProvider timeProvider;
     private readonly TimeSpan updateInterval;
+    private readonly ILogger<GameLoop> logger;
     private TimeSpan lastObservedElapsed;
     private bool hasObservedElapsed;
+    private bool isDegraded;
     private int isRunning;
     private int isUpdating;
 
@@ -32,7 +37,8 @@ public sealed class GameLoop
         Action<TimeSpan> advanceSimulation,
         TimeProvider? timeProvider = null,
         TimeSpan? updateInterval = null,
-        int maxStepsPerUpdate = 5)
+        int maxStepsPerUpdate = 5,
+        ILogger<GameLoop>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(accumulator);
@@ -54,6 +60,7 @@ public sealed class GameLoop
         this.advanceSimulation = advanceSimulation;
         this.timeProvider = timeProvider ?? TimeProvider.System;
         this.updateInterval = interval;
+        this.logger = logger ?? NullLogger<GameLoop>.Instance;
         MaxStepsPerUpdate = maxStepsPerUpdate;
     }
 
@@ -77,16 +84,43 @@ public sealed class GameLoop
         try
         {
             InitializeSamplingBaseline();
+            logger.LogDebug(
+                "Game loop scheduler started. Update interval: {UpdateIntervalMs} ms; fixed step: {FixedStepMs} ms; maximum steps per update: {MaxStepsPerUpdate}.",
+                updateInterval.TotalMilliseconds,
+                accumulator.FixedStep.TotalMilliseconds,
+                MaxStepsPerUpdate);
 
             using var timer = new PeriodicTimer(updateInterval, timeProvider);
-            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            while (true)
             {
+                bool hasNextTick;
+                try
+                {
+                    hasNextTick = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    logger.LogDebug("Game loop scheduler cancellation requested.");
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogError(exception, "Game loop scheduler failed while waiting for its next update.");
+                    throw;
+                }
+
+                if (!hasNextTick)
+                {
+                    break;
+                }
+
                 ProcessUpdate();
             }
         }
         finally
         {
             Volatile.Write(ref isRunning, 0);
+            logger.LogDebug("Game loop scheduler stopped.");
         }
     }
 
@@ -110,6 +144,9 @@ public sealed class GameLoop
         {
             throw new InvalidOperationException("Game loop updates must not run concurrently.");
         }
+
+        var updateStartedAt = timeProvider.GetTimestamp();
+        var stepsExecuted = 0;
 
         try
         {
@@ -143,14 +180,52 @@ public sealed class GameLoop
                 // Consume only after successful simulation so a failure does not discard this step.
                 advanceSimulation(accumulator.FixedStep);
                 accumulator.ConsumeSteps(1);
+                stepsExecuted++;
             }
 
-            return stepsToRun;
+            var updateDuration = timeProvider.GetElapsedTime(updateStartedAt);
+            ReportUpdateHealth(stepsExecuted, updateDuration);
+            return stepsExecuted;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Game loop update failed after executing {StepsExecuted} steps. {PendingSteps} complete steps remain pending.",
+                stepsExecuted,
+                accumulator.AvailableSteps);
+            throw;
         }
         finally
         {
             Volatile.Write(ref isUpdating, 0);
         }
+    }
+
+    private void ReportUpdateHealth(int stepsExecuted, TimeSpan updateDuration)
+    {
+        var pendingSteps = accumulator.AvailableSteps;
+        var hasBacklog = pendingSteps > 0;
+        var exceededUpdateBudget = updateDuration > updateInterval;
+        var degraded = hasBacklog || exceededUpdateBudget;
+
+        if (degraded && !isDegraded)
+        {
+            logger.LogWarning(
+                "Game loop is falling behind. {PendingSteps} complete steps are pending after executing {StepsExecuted} steps; update processing took {UpdateDurationMs} ms against a {UpdateIntervalMs} ms interval.",
+                pendingSteps,
+                stepsExecuted,
+                updateDuration.TotalMilliseconds,
+                updateInterval.TotalMilliseconds);
+        }
+        else if (!degraded && isDegraded)
+        {
+            logger.LogInformation(
+                "Game loop has recovered and is keeping up. Update processing took {UpdateDurationMs} ms; no complete steps remain pending.",
+                updateDuration.TotalMilliseconds);
+        }
+
+        isDegraded = degraded;
     }
 
     private void InitializeSamplingBaseline()

@@ -76,6 +76,14 @@ This file records decisions that shape the new implementation. The current archi
 
 **Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The initial fixed step is 50 ms, the scheduler interval is 16 ms, and no more than five steps execute in one scheduler update. If the loop falls behind, it retains the complete backlog and works through it in later updates rather than discarding simulation time. This can temporarily increase simulation lag, but keeps progression deterministic. A simulation failure faults the loop and does not consume the failed step.
 
+### 10. Use structured logging abstractions in Core
+
+**Decision:** Core uses Microsoft.Extensions.Logging abstractions and never configures a provider. The executable host configures providers. Recurring game-loop updates do not emit routine informational messages; the loop logs transitions into and out of a degraded state, including pending-step count and update duration, and logs failures with their exceptions.
+
+**Why:** Logging should expose operational problems without coupling application logic to a particular output mechanism or flooding logs during normal operation.
+
+**Consequence:** The WPF host currently configures the Debug provider for development output. Persistent file logging, retention policy and broader application/lifecycle diagnostics can be introduced when their requirements are clearer.
+
 ## Legacy decisions — retained for historical reference only
 
 The following decisions describe the previous console implementation. They are not automatically requirements for the WPF rebuild. Revisit each only if the new design has a concrete need for it.
