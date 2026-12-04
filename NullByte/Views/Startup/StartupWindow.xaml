@@ -11,9 +11,8 @@
     <Border BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="1"
             Background="{DynamicResource WindowBackgroundBrush}">
-        <Grid ClipToBounds="True">
-            <Canvas x:Name="RainCanvas" IsHitTestVisible="False" Opacity="0.48" />
-            <Rectangle Fill="{DynamicResource WindowBackgroundBrush}" Opacity="0.62" />
+        <Grid x:Name="RootGrid" ClipToBounds="True">
+            <Rectangle Fill="{DynamicResource WindowBackgroundBrush}" Opacity="0.28" />
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Width="620">
@@ -29,7 +28,7 @@
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,8,0,42" />
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
+                <Border Background="#B3000804"
                         BorderBrush="{DynamicResource PanelBorderBrush}"
                         BorderThickness="1"
                         Padding="24">
