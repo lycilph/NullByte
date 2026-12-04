@@ -85,9 +85,9 @@ The core projects above are intentional architectural boundaries. A separate con
 ### 4.1 Dependency direction
 
 - WPF (`NullByte`) calls application use cases.
-- Core depends on Domain and on the content-definition types it needs to coordinate game setup; it defines ports/contracts for external capabilities.
+- Core depends on Domain and defines ports/contracts for external capabilities. Core must not reference Content; Infrastructure maps validated content definitions into runtime representations owned by Core.
 - Domain owns live game state and rules. It should not depend on WPF, Infrastructure, persistence technology or the scripting runtime. Keep it independent of content-file formats; translate content definitions into runtime state through explicit factories/mapping at the application boundary.
-- Content is a definition model, not a second runtime model. It must not depend on Domain, Application, WPF or Infrastructure. This keeps authored content and validation usable by tools without loading the game runtime.
+- Content is a definition model, not a second runtime model. It must not depend on Domain, Core, WPF or Infrastructure. This keeps authored content and validation usable by tools without loading the game runtime.
 - Infrastructure implements application-facing loading and persistence contracts, uses Content types to deserialize and validate authored content, and is composed at application startup.
 - The script runtime, when introduced, references `NullByte.ScriptApi`, not Domain or the WPF application.
 
@@ -109,6 +109,25 @@ It should not contain live player/server state, gameplay execution logic, WPF/ed
 `NullByte.Infrastructure` will own the mechanics of locating and reading content files and deserializing them into `NullByte.Content` types. Validation of the content's structure and internal consistency belongs with the content model; Infrastructure reports loading and I/O failures. The future content editor should reference `NullByte.Content` (and its validation facilities), not Domain or the game host.
 
 The existing content project is a useful reference for the value of this separation, but its implementation should be reviewed and redesigned rather than copied blindly.
+
+
+### 4.4 Progression and narrative content
+
+Progression and narrative are authored in NullByte.Content, independently of live game state. Content definitions include milestones, capabilities, systems, programs, messages, discoveries, dialogue entries/nodes/replies and a shared typed condition model. Conditions are composable but context-restricted: each definition type declares which condition forms it accepts. This is a deliberately small declarative model, not a general-purpose scripting language or quest engine.
+
+The dependency rule from Section 4.1 is important here: neither Domain nor Core references Content. Infrastructure loads and validates Content, then maps it into runtime representations owned by the application boundary. Core evaluates those runtime representations against Domain/application state. This keeps the established architecture tests meaningful and prevents authored-content types from leaking into gameplay state.
+
+Gameplay/application code publishes typed **facts** after successful outcomes. Facts describe occurrences, not persistent state. Their vocabulary and payload schemas are declared centrally; each fact carries only the fields needed by content matching and message placeholders. Content maps facts to milestones and narrative consequences. Facts themselves are not stored as an event log; durable consequences such as completed milestone IDs, owned program IDs, discoveries read, dialogue completion/choices and message delivery are persisted as appropriate. Do not introduce a generic event bus.
+
+Milestones are initially fact-triggered, with optional payload matching. Defer condition-triggered milestones until a concrete use case requires them. Shared conditions still support aggregate availability for capabilities and narrative/dialogue. Capability availability is derived from milestone/program state. Programs remain owned tools, and for the initial design their effects are expressed through capability grants; commands and gameplay mechanics check capabilities, not program ownership directly. Systems group capabilities, and any capability map is a derived read model. Command requirements and command lists come from the command registry rather than duplicated authored lists.
+
+Core processes facts through focused progression and narrative components. Newly eligible messages and scene notices are presentation-neutral delivery items. They are queued while the triggering command runs and presented only after that command completes, preserving command output ordering. A message is not considered delivered merely because it became eligible; delivery acknowledgement belongs at the host/presentation boundary. The precise retry and lifecycle behavior is to be designed with the application lifecycle.
+
+Discoveries are independent narrative definitions and may be associated with virtual files. Only the relevant successful player interaction records a discovery. Dialogue remains graph-based; choices are persisted only when a conversation completes, and interrupted conversations do not commit incomplete choices.
+
+Authored content carries an explicit format version and uses ordered, tested migrations when the schema changes. This is separate from save-game versioning and migration. Follow the versioned migration approach used for legacy save games: migrate supported older content versions explicitly to the current schema, preserve stable IDs where possible, and provide explicit mappings for intentional ID changes.
+
+Freeplay semantics remain undecided beyond keeping game-mode policy out of the condition evaluator. Prestige persistence is also undecided and must be investigated when prestige is designed. Fact-processing threading/ownership and detailed delivery retry semantics are deferred to the runtime lifecycle design.
 
 ### 4.3 Script API assembly — establish upfront
 
@@ -248,7 +267,7 @@ Reconsider and implement capabilities in coherent slices. A preliminary order is
 2. Economy and upgrades.
 3. Programs and tools.
 4. Activities (jobs, university, gym and crimes).
-5. Narrative and progression.
+5. Narrative and progression (using the authored fact/condition/content model described in Section 4.4).
 6. Cloud servers.
 7. Factions, augmentations and prestige.
 
@@ -260,7 +279,7 @@ The sequence may change as playtesting identifies what is needed for a coherent 
 - Move preserved authored data into the new format as appropriate.
 - Rebuild the dedicated content editor against `NullByte.Content`.
 - Keep content authoring separate from live game-state editing.
-- Add round-trip, validation and compatibility tests.
+- Add round-trip, validation and compatibility tests, including explicit content-format migration tests.
 
 **Outcome:** content can be authored and validated through reusable content types without depending on the game runtime.
 
