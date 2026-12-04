@@ -6,8 +6,10 @@ using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
+using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
+using NullByte.Views.Startup;
 
 namespace NullByte;
 
@@ -15,7 +17,7 @@ public partial class App : System.Windows.Application
 {
     private IServiceProvider? services;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -28,6 +30,7 @@ public partial class App : System.Windows.Application
 
         var settingsStore = services.GetRequiredService<ISettingsStore>();
         var themeService = services.GetRequiredService<IThemeService>();
+        var settings = settingsStore.Load();
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -36,7 +39,28 @@ public partial class App : System.Windows.Application
         // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
         // Apply the saved theme from a later Loaded handler so its caption buttons
         // receive the initial theme update as well.
-        shell.Loaded += (_, _) => themeService.Apply(settingsStore.Load().Theme);
+        shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
+
+        if (settings.ShowStartupAnimation)
+        {
+            themeService.Apply(settings.Theme);
+
+            var startupWindow = new StartupWindow
+            {
+                DataContext = new StartupViewModel()
+            };
+            startupWindow.Show();
+
+            try
+            {
+                await ((StartupViewModel)startupWindow.DataContext).RunAsync();
+            }
+            finally
+            {
+                startupWindow.Close();
+            }
+        }
+
         shell.Show();
     }
 
