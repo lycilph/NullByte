@@ -18,7 +18,7 @@ public sealed class StatsViewModelTests
             1));
         var viewModel = new StatsViewModel(session);
 
-        await viewModel.LoadAsync();
+        await viewModel.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("$1,234.5", viewModel.MoneyDisplay);
         Assert.Equal(7, viewModel.ServerCount);
