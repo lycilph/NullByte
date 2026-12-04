@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. There is not yet a game lifecycle, simulation loop, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. There is not yet an integrated game lifecycle or simulation loop, persistence implementation or scripting runtime. M4 has started with a Core-owned monotonic game clock and fixed-timestep accumulator; these timing primitives do not yet execute simulation.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -87,6 +87,14 @@ Money balances are non-negative `decimal` properties on `Player` and `Server`. `
 Time-dependent operations should receive time as an explicit input, as `GameState` does for its creation timestamp. Avoid a wall-clock dependency in Domain. No random gameplay behavior exists in this milestone, so a random-source abstraction is deferred until a concrete operation needs it; deterministic tests should supply explicit inputs or a controlled source at that point.
 
 When simulation is introduced, define a clear ownership/threading model before allowing asynchronous UI interactions. Do not introduce locks as a substitute for explicit ownership.
+
+### Game time and fixed-step simulation
+
+Game time is measured in `NullByte.Core` using a monotonic `TimeProvider`; Domain must never read the system clock. `GameClock` has stopped, running and paused states. Starting begins a new elapsed-time interval, pausing freezes elapsed game time, resuming establishes a new monotonic baseline, and stopping retains the accumulated elapsed time. Time spent paused or while the application is closed is not added to game time; offline progression is not currently supported.
+
+Simulation uses a fixed timestep. `FixedTimestepAccumulator` converts elapsed game time into a count of complete fixed steps and retains the fractional remainder for the next update. The component does not execute simulation or own game state. The eventual Core game loop will own scheduling and lifecycle coordination, then invoke Domain simulation with an explicit fixed duration for each step. This keeps clock measurement, scheduling and game rules separate and allows deterministic tests without sleeping.
+
+The timing components are not themselves the game loop: scheduling policy, maximum catch-up work per update, simulation execution and lifecycle integration remain to be designed and implemented. The loop must define how it handles long-running stalls without silently dropping simulation time or allowing unbounded work.
 
 ## Core application layer
 
