@@ -4,12 +4,14 @@ namespace NullByte.Core.Time;
 /// Accumulates elapsed time and reports how many fixed simulation steps are ready.
 /// </summary>
 /// <remarks>
-/// The caller is responsible for executing the returned number of simulation steps,
-/// each using <see cref="FixedStep"/>. Any fractional remainder is retained for the
-/// next update.
+/// Complete steps remain available until explicitly consumed. This allows the game loop
+/// to limit work per update without discarding elapsed simulation time. The fractional
+/// remainder is retained automatically.
 /// </remarks>
 public sealed class FixedTimestepAccumulator
 {
+    private long accumulatedTicks;
+
     public FixedTimestepAccumulator(TimeSpan fixedStep)
     {
         if (fixedStep <= TimeSpan.Zero)
@@ -22,10 +24,12 @@ public sealed class FixedTimestepAccumulator
 
     public TimeSpan FixedStep { get; }
 
-    public TimeSpan Remainder { get; private set; }
+    public long AvailableSteps => accumulatedTicks / FixedStep.Ticks;
+
+    public TimeSpan Remainder => TimeSpan.FromTicks(accumulatedTicks % FixedStep.Ticks);
 
     /// <summary>
-    /// Adds elapsed game time and returns the number of complete fixed steps now available.
+    /// Adds elapsed game time and returns the total number of complete fixed steps available.
     /// </summary>
     public long AddElapsed(TimeSpan elapsed)
     {
@@ -34,17 +38,25 @@ public sealed class FixedTimestepAccumulator
             throw new ArgumentOutOfRangeException(nameof(elapsed), "Elapsed time cannot be negative.");
         }
 
-        var accumulatedTicks = checked(Remainder.Ticks + elapsed.Ticks);
-        var stepTicks = FixedStep.Ticks;
-        var availableSteps = accumulatedTicks / stepTicks;
+        accumulatedTicks = checked(accumulatedTicks + elapsed.Ticks);
+        return AvailableSteps;
+    }
 
-        Remainder = TimeSpan.FromTicks(accumulatedTicks % stepTicks);
+    /// <summary>
+    /// Consumes the requested number of complete steps, preserving any unconsumed backlog.
+    /// </summary>
+    public void ConsumeSteps(long steps)
+    {
+        if (steps < 0 || steps > AvailableSteps)
+        {
+            throw new ArgumentOutOfRangeException(nameof(steps), "The number of steps must be available to consume.");
+        }
 
-        return availableSteps;
+        accumulatedTicks -= checked(steps * FixedStep.Ticks);
     }
 
     public void Reset()
     {
-        Remainder = TimeSpan.Zero;
+        accumulatedTicks = 0;
     }
 }
