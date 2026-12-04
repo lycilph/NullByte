@@ -220,12 +220,12 @@ public sealed class ProgressionContentValidator
                     for (var index = 0; index < anyOfConditions.Count; index++)
                     {
                         if (anyOfConditions[index] is { } child)
-                            ValidateCondition(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
                     }
                     break;
 
                 case NotConditionDefinition { Condition: { } child }:
-                    ValidateCondition(child, $"{path}.condition", allowCapabilityConditions);
+                    ValidateConditionReferences(child, $"{path}.condition", allowCapabilityConditions);
                     break;
             }
         }
