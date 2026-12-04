@@ -17,6 +17,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── ViewModels/          feature-organized MVVM presentation projections
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
+├── NullByte.Infrastructure/ filesystem, persistence and content-loading adapters
 │   ├── GameSessions/        game-session lifecycle, simulation coordination, initial state factory and snapshots
 │   ├── Simulation/          dedicated game thread, invocation API and game-time scheduler
 │   ├── Threading/           game-thread synchronization context
@@ -33,6 +34,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 ├── Architecture.Tests/      architectural dependency rules
 ├── NullByte.Content.Tests/  content validation tests
 ├── NullByte.Core.Tests/          application-layer tests (no WPF)
+├── NullByte.Infrastructure.Tests/ infrastructure adapter tests (no WPF)
 ├── NullByte.Presentation.Tests/  WPF presentation and integration tests
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
@@ -51,6 +53,7 @@ The current solution contains the following projects:
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
 | `NullByte.Core` | Application-owned terminal session, game-session lifecycle, command dispatch and game-time primitives |
+| `NullByte.Infrastructure` | Infrastructure adapters; currently an architectural boundary with no persistence or content-loading behavior yet |
 | `NullByte.Domain` | Dependency-free runtime domain model: `GameState`, `Player`, `Networking.Network`, `Server` and `ServerId` |
 | `NullByte.Domain.Tests` | Domain invariants, ownership and state-transition tests |
 | `NullByte.Content` | Authored network and progression definitions, condition model and validation |
@@ -58,6 +61,7 @@ The current solution contains the following projects:
 | `Architecture.Tests` | Architectural dependency rules |
 | `NullByte.Content.Tests` | Network, condition and progression content validation tests |
 | `NullByte.Core.Tests` | Application behavior and time primitives; no WPF dependency |
+| `NullByte.Infrastructure.Tests` | Infrastructure assembly boundary and adapter behavior; no WPF dependency |
 | `NullByte.Presentation.Tests` | WPF presentation behavior and integration with Core |
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
@@ -68,7 +72,7 @@ M3 introduces the first runtime domain model. `GameState` owns one `Player` and 
 - A shared condition-definition tree with AllOf, AnyOf and Not composition, plus capability-available and milestone-completed leaves.
 - Progression definitions for capabilities, systems, fact-triggered milestones and programs, with structural and cross-reference validation. Condition rules are restricted by use case: capability unlocks can depend on completed milestones, while program purchase conditions can also check capability availability.
 
-These are authored definitions only. There is no runtime evaluator, gameplay fact publisher or progression execution, and the fact vocabulary has deliberately not been invented before gameplay operations exist. Program ownership and effective capabilities are runtime concerns and are not implemented here. ScriptApi currently contains only `IScriptApi`; narrative definitions, Infrastructure, content loading, serialization and schema migration remain future work.
+These are authored definitions only. There is no runtime evaluator, gameplay fact publisher or progression execution, and the fact vocabulary has deliberately not been invented before gameplay operations exist. Program ownership and effective capabilities are runtime concerns and are not implemented here. ScriptApi currently contains only `IScriptApi`; Infrastructure is now established as a separate project, but content loading, serialization and schema migration remain future work.
 
 ## WPF application
 
@@ -135,7 +139,7 @@ Core depends only on Microsoft.Extensions.Logging.Abstractions; it does not sele
 
 ## Tests
 
-`NullByte.Core.Tests` covers terminal-session behavior, game-session creation/reset/pause/resume/speed/shutdown, `GameClock` lifecycle and speed-multiplier behavior, fixed-timestep accumulation/backlog consumption, fixed-step scheduling, `GameSynchronizationContext` batching/thread verification, and dedicated game-thread invocation plus game-time delay continuations. The fixed-step runner tests are in `FixedStepSimulationTests.cs`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Core.Tests` covers terminal-session behavior, game-session creation/reset/pause/resume/speed/shutdown, `GameClock` lifecycle and speed-multiplier behavior, fixed-timestep accumulation/backlog consumption, fixed-step scheduling, `GameSynchronizationContext` batching/thread verification, and dedicated game-thread invocation plus game-time delay continuations. The fixed-step runner tests are in `FixedStepSimulationTests.cs`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi remains independent and Infrastructure does not depend on Presentation, Domain or ScriptApi; Core and Domain must not depend on Infrastructure. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
