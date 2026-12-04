@@ -22,7 +22,7 @@ public partial class StartupWindow : Window
         {
             var column = new TextBlock
             {
-                Text = string.Join(Environment.NewLine, Enumerable.Repeat(BinaryCharacters, 18)),
+                Text = string.Join(Environment.NewLine, Enumerable.Range(0, 28).Select(_ => BinaryCharacters[random.Next(BinaryCharacters.Length)])),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = random.Next(11, 17),
                 LineHeight = 19,
