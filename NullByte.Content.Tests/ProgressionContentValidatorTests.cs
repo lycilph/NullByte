@@ -215,6 +215,162 @@ public sealed class ProgressionContentValidatorTests
     }
 
     [Fact]
+    public void Validate_ProgramWithCapabilityGrant_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram()]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ProgramWithPurchaseCondition_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs =
+            [
+                ProgressionContentFactory.CreateProgram() with
+                {
+                    PurchaseCondition = new AllOfConditionDefinition
+                    {
+                        Conditions =
+                        [
+                            new CapabilityAvailableConditionDefinition { CapabilityId = "network.scan" },
+                            new MilestoneCompletedConditionDefinition { MilestoneId = "tutorial.scan" }
+                        ]
+                    }
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ProgramWithNegativePrice_ReturnsInvalidPriceError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram() with { Price = -1 }]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.program.price.invalid" &&
+            error.Path == "programs[0].price");
+    }
+
+    [Fact]
+    public void Validate_ProgramWithoutCapabilityGrants_ReturnsGrantRequiredError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram() with { GrantedCapabilityIds = [] }]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.capability.grant.required" &&
+            error.Path == "programs[0].grantedCapabilityIds");
+    }
+
+    [Fact]
+    public void Validate_ProgramWithUnknownCapabilityGrant_ReturnsUnknownCapabilityError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram("program.unknown", "missing")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.capability.unknown" &&
+            error.Path == "programs[0].grantedCapabilityIds[0]");
+    }
+
+    [Fact]
+    public void Validate_ProgramWithDuplicateCapabilityGrant_ReturnsDuplicateReferenceError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram("program.duplicate", "network.scan", "network.scan")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.reference.duplicate" &&
+            error.Path == "programs[0].grantedCapabilityIds[1]");
+    }
+
+    [Fact]
+    public void Validate_ProgramWithUnknownPurchaseConditionCapability_ReturnsUnknownCapabilityError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs =
+            [
+                ProgressionContentFactory.CreateProgram() with
+                {
+                    PurchaseCondition = new CapabilityAvailableConditionDefinition { CapabilityId = "missing" }
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.capability.unknown" &&
+            error.Path == "programs[0].purchaseCondition.capabilityId");
+    }
+
+    [Fact]
+    public void Validate_ProgramWithUnknownPurchaseConditionMilestone_ReturnsUnknownMilestoneError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs =
+            [
+                ProgressionContentFactory.CreateProgram() with
+                {
+                    PurchaseCondition = new MilestoneCompletedConditionDefinition { MilestoneId = "missing" }
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.milestone.unknown" &&
+            error.Path == "programs[0].purchaseCondition.milestoneId");
+    }
+
+    [Fact]
+    public void Validate_ProgramIdDuplicatingCapabilityId_ReturnsDuplicateIdError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram("network.scan")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.id.duplicate" &&
+            error.Path == "programs[0].id");
+    }
+
+    [Fact]
     public void Validate_NullDefinitionCollections_ReturnsCollectionRequiredErrors()
     {
         var progression = ProgressionContentFactory.CreateProgression() with
