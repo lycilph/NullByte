@@ -8,12 +8,13 @@ The .NET solution currently contains:
 
 - `NullByte` — WPF application targeting `net11.0-windows`.
 - `NullByte.Core` — application-layer project targeting `net11.0`.
-- `NullByte.Domain` — dependency-free domain boundary.
+- `NullByte.Domain` — dependency-free runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — dependency-free script-facing contract boundary.
 - `NullByte.Tests` — WPF/application test project.
 - `Architecture.Tests` — automated architecture tests.
 - `NullByte.Content.Tests` — content model and validation tests.
+- `NullByte.Domain.Tests` — dependency-free domain model tests.
 
 The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 

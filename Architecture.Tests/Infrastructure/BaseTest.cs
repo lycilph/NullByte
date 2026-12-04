@@ -12,7 +12,7 @@ public abstract class BaseTest
 {
     protected static readonly Assembly PresentationAssembly = typeof(ShellWindow).Assembly;
     protected static readonly Assembly CoreAssembly = typeof(ITerminalSession).Assembly;
-    protected static readonly Assembly DomainAssembly = typeof(IDomain).Assembly;
+    protected static readonly Assembly DomainAssembly = typeof(GameState).Assembly;
     protected static readonly Assembly ContentAssembly = typeof(NetworkContentDefinition).Assembly;
     protected static readonly Assembly ScriptApiAssembly = typeof(IScriptApi).Assembly;
 

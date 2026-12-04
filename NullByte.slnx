@@ -22,6 +22,7 @@
   <Folder Name="/Test/">
     <Project Path="Architecture.Tests/Architecture.Tests.csproj" Id="37dc5b66-da7c-4307-a6b7-4af910fe8264" />
     <Project Path="NullByte.Content.Tests/NullByte.Content.Tests.csproj" />
+    <Project Path="NullByte.Domain.Tests/NullByte.Domain.Tests.csproj" />
     <Project Path="NullByte.Tests/NullByte.Tests.csproj" Id="e040603e-6949-4ed8-850f-403dbd8b520c" />
   </Folder>
 </Solution>
