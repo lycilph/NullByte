@@ -21,9 +21,9 @@ public sealed class GameSynchronizationContextTests
             }, null);
 
             Assert.Equal(1, context.DrainBatch());
-            Assert.Equal([1], calls);
+            Assert.Equal(new[] { 1 }, calls);
             Assert.Equal(1, context.DrainBatch());
-            Assert.Equal([1, 2], calls);
+            Assert.Equal(new[] { 1, 2 }, calls);
         }
         finally
         {
