@@ -54,9 +54,9 @@ public sealed class ConditionDefinitionValidator
             }
         }
 
-        void ValidateChildren(IReadOnlyList<ConditionDefinition?> children, string path)
+        void ValidateChildren(IReadOnlyList<ConditionDefinition?>? children, string path)
         {
-            if (children.Count == 0)
+            if (children is null || children.Count == 0)
             {
                 Add("condition.children.required", $"{path}.conditions", "At least one child condition is required.");
                 return;
