@@ -23,24 +23,23 @@ public partial class ShellViewModel : ObservableObject
         this.navigation.CurrentViewModelChanged += OnCurrentViewModelChanged;
 
         if (settingsStore.Load().ShowStartupAnimation)
-        {
             this.navigation.NavigateTo<StartupViewModel>();
-            startupViewModel = this.navigation.CurrentViewModel as StartupViewModel;
-
-            if (startupViewModel is not null)
-                startupViewModel.PropertyChanged += OnStartupViewModelPropertyChanged;
-        }
         else
-        {
             this.navigation.NavigateTo<WorkspaceViewModel>();
-        }
     }
 
     public void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     private void OnCurrentViewModelChanged(object? sender, EventArgs e)
     {
+        if (startupViewModel is not null)
+            startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
+
         Current = navigation.CurrentViewModel;
+        startupViewModel = Current as StartupViewModel;
+
+        if (startupViewModel is not null)
+            startupViewModel.PropertyChanged += OnStartupViewModelPropertyChanged;
     }
 
     private void OnStartupViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -33,6 +33,22 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public async Task NavigatingToStartupAfterConstruction_RaisesStartupCompleted()
+    {
+        var startupViewModel = new StartupViewModel();
+        var navigation = new FakeNavigationService(startupViewModel);
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false));
+        var startupCompletedCount = 0;
+        shell.StartupCompleted += (_, _) => startupCompletedCount++;
+
+        navigation.NavigateTo<StartupViewModel>();
+        await startupViewModel.RunAsync(_ => Task.CompletedTask);
+
+        Assert.Same(startupViewModel, shell.Current);
+        Assert.Equal(1, startupCompletedCount);
+    }
+
+    [Fact]
     public void Constructor_WhenStartupAnimationDisabled_ShowsWorkspaceImmediately()
     {
         var navigation = new FakeNavigationService(new StartupViewModel());
