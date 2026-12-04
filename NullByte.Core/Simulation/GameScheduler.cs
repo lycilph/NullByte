@@ -14,6 +14,7 @@ public sealed class GameScheduler
     private readonly Action verifyGameThread;
     private readonly PriorityQueue<ScheduledDelay, (long DueTicks, long Sequence)> delays = new();
     private long nextSequence;
+    private bool isCompleted;
 
     public GameScheduler(GameClock clock, Action verifyGameThread)
     {
@@ -33,6 +34,7 @@ public sealed class GameScheduler
     public Task DelayAsync(TimeSpan duration, CancellationToken cancellationToken = default)
     {
         verifyGameThread();
+        ObjectDisposedException.ThrowIf(isCompleted, this);
 
         if (duration < TimeSpan.Zero)
         {
@@ -53,6 +55,7 @@ public sealed class GameScheduler
     public int Update()
     {
         verifyGameThread();
+        ObjectDisposedException.ThrowIf(isCompleted, this);
 
         var now = clock.Elapsed;
         var processed = 0;
@@ -79,6 +82,28 @@ public sealed class GameScheduler
         }
 
         return processed;
+    }
+
+    /// <summary>
+    /// Cancels all outstanding delays and prevents new delays from being scheduled.
+    /// Must be called by the owning game thread.
+    /// </summary>
+    public void Complete()
+    {
+        verifyGameThread();
+
+        if (isCompleted)
+        {
+            return;
+        }
+
+        isCompleted = true;
+
+        while (delays.TryDequeue(out var delay, out _))
+        {
+            delay.TryCancel();
+            delay.Dispose();
+        }
     }
 
     private static TimeSpan AddWithSaturation(TimeSpan left, TimeSpan right)
@@ -122,6 +147,8 @@ public sealed class GameScheduler
         public bool IsCompleted => completion.Task.IsCompleted;
 
         public void TryComplete() => completion.TrySetResult();
+
+        public void TryCancel() => completion.TrySetCanceled();
 
         public void Dispose() => registration.Dispose();
     }
