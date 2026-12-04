@@ -77,6 +77,18 @@ public sealed class MatrixRainTests
         Assert.NotEqual(first, second);
     }
 
+    [Fact]
+    public void RenderFrame_HandlesResizing()
+    {
+        var rain = new MatrixRain(new Random(42));
+        _ = rain.RenderFrame(80, 24);
+
+        var resized = rain.RenderFrame(42, 12);
+
+        Assert.Equal(12, resized.Count);
+        Assert.All(resized, row => Assert.Equal(42, row.Length));
+    }
+
     [Theory]
     [InlineData(0, 10)]
     [InlineData(10, 0)]
