@@ -221,10 +221,10 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 **Status: Implemented on `feature/m3-domain-foundation`; verification pending.**
 
 - Introduce `GameState` as the aggregate root owning one `Player` and one `Network`.
-- Keep the player's balance as a `Money` property on `Player`, with explicit credit and spend operations; use a non-negative decimal `Money` value type.
+- Keep the player's balance as a non-negative `decimal` property on `Player`, with `AddMoney` and `TrySubtract` operations. Do not introduce a money value object.
 - Introduce `Server` runtime state with immutable `ServerId`, mutable hostname, money limits, security, RAM and root-access state.
 - Make `Network` own servers, hostname lookup/uniqueness and symmetric undirected connections. Keep IDs separate from hostnames.
-- Add `NullByte.Domain.Tests` for value-object arithmetic, player operations, server invariants, network operations and aggregate ownership.
+- Add `NullByte.Domain.Tests` for player balance operations, server invariants, network operations and aggregate ownership.
 - Keep Domain independent of WPF, Core, Content, ScriptApi and persistence.
 - Pass time-dependent values explicitly (the game-state creation timestamp is supplied by its caller) rather than reading the system clock inside Domain. Defer a random-source abstraction until an actual random gameplay operation exists; no randomness is needed by this foundation.
 - Do not introduce additional player resource types until a concrete gameplay requirement establishes their meaning and invariants.
