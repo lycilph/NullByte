@@ -1,6 +1,6 @@
 using NullByte.Views.Startup;
 
-namespace NullByte.Tests;
+namespace NullByte.Presentation.Tests;
 
 public sealed class MatrixRainTests
 {

@@ -61,7 +61,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** the initial architectural boundaries and their automated checks are in place. Content now has network and progression definition foundations, but no runtime progression behavior, gameplay fact vocabulary, content loading, serialization, schema migration or runtime mapping. Narrative definitions and scripting behavior remain future work.
 
 ## M3 — Domain foundation
-**Status: Implemented and verified on `feature/m3-domain-foundation`**
+**Status: Completed and merged to `master`**
 
 - Added the `GameState` aggregate root owning a `Player` and `Network`.
 - Added decimal money balances and player-owned `AddMoney` / `TrySubtractMoney` operations.
@@ -71,8 +71,17 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 - Used explicit time inputs rather than a Domain wall-clock dependency; deferred random-source abstraction until random gameplay behavior exists.
 
 ## M4 — Application layer and lifecycle
+**Status: In progress**
 
-Implement game creation, lifecycle operations and application use cases. Keep UI interactions behind the application boundary.
+- Establish a monotonic game clock with stopped, running and paused states, plus an adjustable game-speed multiplier (default 1.0; zero freezes game-time advancement).
+- Use 50 ms fixed simulation steps with an elapsed-time accumulator that retains pending steps and fractional remainder until consumed.
+- Run a 16 ms scheduler with a five-step per-update limit; preserve excess backlog for later updates rather than dropping game time.
+- Exclude paused and offline time; do not perform catch-up for time spent paused or while the application is closed.
+- Give mutable game state a single owner on a dedicated Core game thread; marshal asynchronous UI/script work through `IGameThread.InvokeAsync` and a custom `GameSynchronizationContext`.
+- Schedule asynchronous delays against game time and resume awaiting work on the game thread.
+- Implement game lifecycle operations and connect the loop to actual Domain simulation.
+
+The clock, accumulator, fixed-step runner, dedicated game thread, synchronization context, game-time delay scheduler and structured diagnostics are implemented on `feature/m4-game-loop-foundation`. Game lifecycle integration, WPF hosting and actual Domain simulation remain.
 
 ## M5 — Persistence and Infrastructure
 

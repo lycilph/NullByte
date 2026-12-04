@@ -195,7 +195,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1, M1.5 and M2 are complete. M3 implementation is now underway on its own feature branch.
+**Completion note:** M1, M1.5, M2 and M3 are complete and merged to `master`. M4 is now underway on `feature/m4-game-loop-foundation`.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -218,7 +218,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M3 — Domain foundation
 
-**Status: Implemented and verified on `feature/m3-domain-foundation`.**
+**Status: Completed and merged to `master`.**
 
 - Introduce `GameState` as the aggregate root owning one `Player` and one `Network`.
 - Keep the player's balance as a non-negative `decimal` property on `Player`, with `AddMoney` and `TrySubtractMoney` operations. Do not introduce a money value object.
@@ -233,11 +233,21 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M4 — Application layer and lifecycle
 
+**Status: In progress**
+
 - Extend `NullByte.Core` beyond the initial M1.5 terminal-session and command-dispatch slice.
+- Establish the game-time foundation using a monotonic `TimeProvider` source. The clock tracks elapsed game time and supports stopped, running and paused states; paused time is excluded. Its `SpeedMultiplier` defaults to `1.0`, allows zero to freeze game-time advancement, and applies changes prospectively without losing elapsed time; negative and non-finite values are rejected.
+- Use a fixed simulation timestep. Accumulate elapsed game time, expose the number of complete steps available, and retain the fractional remainder between updates.
+- Keep clock measurement and timestep accumulation separate from simulation execution. The application loop will coordinate lifecycle and invoke Domain simulation with an explicit fixed duration.
+- Do not catch up time spent paused or while the application is closed. Offline progression is not part of this milestone unless explicitly designed later.
 - Implement new-game creation, reset, pause/resume and simulation advancement.
 - Define application use cases for player actions.
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
-- Define the lifecycle and threading model explicitly before adding asynchronous UI/game interactions.
+- Give mutable game state one owner on a dedicated Core game thread. Install a custom synchronization context and drain a bounded callback batch on each tick so asynchronous operations can resume on the owner thread without starving simulation.
+- Expose asynchronous cross-thread invocation through `IGameThread`; do not provide blocking cross-thread dispatch. Stateful APIs must verify game-thread access, especially after code opts out of context capture with `ConfigureAwait(false)`.
+- Provide a game-time delay scheduler for asynchronous scripts. Async work yields cooperatively; CPU-bound scripts still block the game thread and will need execution budgets/cancellation.
+
+**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator`, `FixedStepSimulation`, and the dedicated `Simulation.GameLoop` are in place. The game loop owns a background thread, installs `GameSynchronizationContext`, exposes `IGameThread.InvokeAsync`, and pumps a game-time delay scheduler. Tests cover fixed-step backlog, thread affinity, asynchronous continuations, batching and shutdown. The loop preserves backlog and excludes paused time. Game-state lifecycle use cases, WPF hosting and actual Domain simulation remain to be implemented.
 
 **Outcome:** the game can be created and controlled without the UI depending on internal domain objects.
 

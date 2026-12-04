@@ -1,6 +1,6 @@
 using NullByte.ViewModels.Startup;
 
-namespace NullByte.Tests;
+namespace NullByte.Presentation.Tests;
 
 public sealed class StartupViewModelTests
 {

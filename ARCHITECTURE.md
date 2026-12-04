@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. There is not yet a game lifecycle, simulation loop, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. M4 now includes Core-owned game-time measurement, fixed-step accumulation and a scheduler loop. Game lifecycle integration and actual gameplay simulation are not yet implemented; neither are persistence or the scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests` and `NullByte.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests`, `NullByte.Core.Tests` and `NullByte.Presentation.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
 
 ## Dependency direction
 
@@ -86,7 +86,19 @@ Money balances are non-negative `decimal` properties on `Player` and `Server`. `
 
 Time-dependent operations should receive time as an explicit input, as `GameState` does for its creation timestamp. Avoid a wall-clock dependency in Domain. No random gameplay behavior exists in this milestone, so a random-source abstraction is deferred until a concrete operation needs it; deterministic tests should supply explicit inputs or a controlled source at that point.
 
-When simulation is introduced, define a clear ownership/threading model before allowing asynchronous UI interactions. Do not introduce locks as a substitute for explicit ownership.
+**Mutable game state has one owner: a dedicated Core game thread.** The game thread owns the live Domain state, fixed-step simulation, game-time scheduler and queued script continuations. WPF and other background threads interact through asynchronous Core invocation APIs; they receive presentation-safe snapshots rather than references to mutable Domain objects. Domain remains unaware of threads and receives explicit time-step inputs. Do not introduce locks as a substitute for explicit ownership.
+
+Core installs a custom `GameSynchronizationContext` on the dedicated thread. Asynchronous operations started through `IGameThread.InvokeAsync` capture this context, so their continuations return to the game thread after `await` (including `Task.Yield`). The context accepts posts from any thread, but only its owner drains a bounded batch each tick. Blocking cross-thread `Send` is unsupported. APIs that access live game state must verify game-thread access or marshal through the invocation contract. Code using `ConfigureAwait(false)` can leave the game thread and must not then access live state.
+
+This model supports asynchronous scripts that yield while waiting for game-time delays or other asynchronous operations. `async` does not make CPU-bound script code parallel: a script that does not yield blocks the game thread. Script execution will therefore need cancellation and execution/instruction budgets before untrusted or runaway scripts are supported.
+
+### Game time and fixed-step simulation
+
+Game time is measured in `NullByte.Core` using a monotonic `TimeProvider`; Domain must never read the system clock. `GameClock` has stopped, running and paused states. Starting begins a new elapsed-time interval, pausing freezes elapsed game time, resuming establishes a new monotonic baseline, and stopping retains the accumulated elapsed time. Its `SpeedMultiplier` defaults to `1.0` and scales game-time advancement relative to real time. Zero freezes game-time advancement while the clock remains running; negative and non-finite values are rejected. Changing speed commits elapsed time at the previous rate before applying the new rate, so no time is lost or retroactively rescaled. The multiplier is retained across start/reset operations. Time spent explicitly paused or while the application is closed is not added to game time; offline progression is not currently supported.
+
+Simulation uses a fixed timestep. `FixedTimestepAccumulator` converts elapsed game time into a count of complete fixed steps and retains the fractional remainder for the next update. `FixedStepSimulation` executes bounded catch-up work and invokes the synchronous simulation callback with an explicit fixed duration for each step. The dedicated `Simulation.GameLoop` owns the OS thread, installs and pumps the synchronization context, updates the game-time scheduler and runs fixed-step simulation sequentially.
+
+The game thread ticks approximately every 16 ms (or sooner when queued work signals it), executes at most five 50 ms simulation steps per update, and retains any remaining complete steps for later updates. The game-time `GameScheduler` completes delays using elapsed game time; awaiting operations resume through the synchronization context on a later drain batch. Structured logging reports sustained backlog, slow updates, recovery and failures. Normal updates do not produce routine informational log entries. The WPF composition root currently configures the Debug logging provider; persistent file logging and lifecycle logging remain future work. The threading and timing foundation is implemented, but game lifecycle integration and actual Domain simulation remain outstanding.
 
 ## Core application layer
 
@@ -158,7 +170,7 @@ The following are intentionally not settled by this architecture:
 
 - Freeplay semantics beyond the general requirement that game-mode policy remains outside the condition evaluator.
 - Whether prestige resets, preserves or transforms narrative/progression state. Investigate this when prestige is designed.
-- The detailed fact-processing thread/ownership mechanism. It must serialize state changes deterministically, but should follow the lifecycle and threading model established for the game runtime.
+- The detailed fact-processing pipeline and its ordering/retry semantics. State-changing fact processing must execute on the game thread, but its application-level orchestration is deferred until the relevant gameplay operations exist.
 - The exact presentation acknowledgement/retry policy for queued messages.
 
 ## Persistence
@@ -183,7 +195,7 @@ Future editor/game communication should cross an explicit application-facing pro
 
 ## Testing
 
-Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, `NullByte.Content.Tests` covers pure content validation, and `NullByte.Domain.Tests` covers domain invariants and state transitions. `Architecture.Tests` uses the [ArchUnitNET](https://github.com/TNG/ArchUnitNET) framework to express and verify compile-time dependency rules between assemblies. Keep content tests independent of WPF and runtime projects.
+Tests are split by responsibility: `NullByte.Core.Tests` covers application-layer behavior and time primitives without WPF, `NullByte.Presentation.Tests` covers WPF presentation and its integration with Core, `Architecture.Tests` enforces project boundaries, `NullByte.Content.Tests` covers pure content validation, and `NullByte.Domain.Tests` covers domain invariants and state transitions. `Architecture.Tests` uses the [ArchUnitNET](https://github.com/TNG/ArchUnitNET) framework to express and verify compile-time dependency rules between assemblies. Keep content tests independent of WPF and runtime projects.
 
 Every test project has an `Infrastructure/` folder for project-local reusable setup such as harnesses, fixtures, builders, factories and fakes. Keep one-off setup in the test class; infrastructure should contain support code, not assertions or test cases. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`; see `DEVELOPMENT.md` for the detailed convention.
 

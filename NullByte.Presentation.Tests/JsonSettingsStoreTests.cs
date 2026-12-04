@@ -1,8 +1,8 @@
 using System.IO;
 using NullByte.Services;
-using NullByte.Tests.Infrastructure;
+using NullByte.Presentation.Tests.Infrastructure;
 
-namespace NullByte.Tests;
+namespace NullByte.Presentation.Tests;
 
 public sealed class JsonSettingsStoreTests
 {

@@ -4,7 +4,7 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 
-namespace NullByte.Tests;
+namespace NullByte.Presentation.Tests;
 
 public sealed class ShellViewModelTests
 {

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace NullByte.Tests.Infrastructure;
+namespace NullByte.Presentation.Tests.Infrastructure;
 
 public sealed class TemporaryDirectory : IDisposable
 {
@@ -8,7 +8,7 @@ public sealed class TemporaryDirectory : IDisposable
     {
         Path = System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),
-            "NullByte.Tests",
+            "NullByte.Presentation.Tests",
             Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path);
     }

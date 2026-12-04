@@ -11,7 +11,8 @@ The .NET solution currently contains:
 - `NullByte.Domain` — dependency-free runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — dependency-free script-facing contract boundary.
-- `NullByte.Tests` — WPF/application test project.
+- `NullByte.Core.Tests` — application-layer tests, targeting plain `net11.0` and referencing Core only.
+- `NullByte.Presentation.Tests` — WPF presentation and integration tests, targeting `net11.0-windows`.
 - `Architecture.Tests` — automated architecture tests.
 - `NullByte.Content.Tests` — content model and validation tests.
 - `NullByte.Domain.Tests` — dependency-free domain model tests.
@@ -59,6 +60,7 @@ It is preserved from the previous game implementation. It is not currently integ
 - Keep game rules out of WPF. Future gameplay behavior belongs in Domain and is invoked through Core.
 - Keep filesystem, serialization and external integrations out of Domain and presentation.
 - Prefer small, explicit classes over speculative abstractions.
+- Use Microsoft.Extensions.Logging for application/Core diagnostics. Core should depend on logging abstractions only; providers are configured by the executable host. Prefer structured fields over interpolated message strings, and avoid per-update informational logging in recurring loops.
 - Keep project dependencies aligned with the rules documented in `ARCHITECTURE.md`; `Architecture.Tests` enforces the current layer boundaries using [ArchUnitNET](https://github.com/TNG/ArchUnitNET).
 
 ### Test naming

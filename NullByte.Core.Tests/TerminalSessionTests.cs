@@ -1,7 +1,7 @@
 using NullByte.Core.Terminal;
-using NullByte.Tests.Infrastructure;
+using NullByte.Core.Tests.Infrastructure;
 
-namespace NullByte.Tests;
+namespace NullByte.Core.Tests;
 
 public sealed class TerminalSessionTests
 {

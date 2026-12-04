@@ -1,10 +1,10 @@
 using System.IO;
 using NullByte.Navigation;
 using NullByte.Services;
-using NullByte.Tests.Infrastructure;
+using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.ViewModels.Settings;
 
-namespace NullByte.Tests;
+namespace NullByte.Presentation.Tests;
 
 public sealed class SettingsViewModelTests
 {
