@@ -18,7 +18,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
 │   └── Terminal/            terminal session and command dispatch
-├── NullByte.Domain/         game state, player, networking and money model
+├── NullByte.Domain/         game state, player and networking model
 │   └── Networking/          Network, Server and ServerId
 ├── NullByte.Domain.Tests/   domain invariant and state-transition tests
 ├── NullByte.Content/        authored network and progression definitions/validation
@@ -45,7 +45,7 @@ The current solution contains the following projects:
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
 | `NullByte.Core` | Application-owned terminal session and command dispatch |
-| `NullByte.Domain` | Dependency-free runtime domain model: `GameState`, `Player`, `Networking.Network`, `Server`, `ServerId` and `Money` |
+| `NullByte.Domain` | Dependency-free runtime domain model: `GameState`, `Player`, `Networking.Network`, `Server` and `ServerId` |
 | `NullByte.Domain.Tests` | Domain invariants, ownership and state-transition tests |
 | `NullByte.Content` | Authored network and progression definitions, condition model and validation |
 | `NullByte.ScriptApi` | Dependency-free script API boundary with the `IScriptApi` marker contract |
@@ -55,7 +55,7 @@ The current solution contains the following projects:
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
-M3 introduces the first runtime domain model. `GameState` owns one `Player` and one `Network`; `Player` owns the player's `Money` balance; `Networking.Network` owns servers and undirected connections. `ServerId` is immutable and separate from the mutable hostname, with `Networking.Network` maintaining hostname lookup and uniqueness. Server runtime state currently includes money/maximum money, security, RAM and root access. This is a domain foundation only: no game lifecycle, simulation loop, content-to-runtime mapping or persistence exists. Content currently contains:
+M3 introduces the first runtime domain model. `GameState` owns one `Player` and one `Network`; `Player` owns the player's decimal `Money` balance; `Networking.Network` owns servers and undirected connections. `ServerId` is immutable and separate from the mutable hostname, with `Networking.Network` maintaining hostname lookup and uniqueness. Server runtime state currently includes decimal money/maximum money, security, RAM and root access. This is a domain foundation only: no game lifecycle, simulation loop, content-to-runtime mapping or persistence exists. Content currently contains:
 
 - Network, server and undirected connection definitions with intrinsic validation.
 - A shared condition-definition tree with AllOf, AnyOf and Not composition, plus capability-available and milestone-completed leaves.
@@ -111,7 +111,7 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 ## Tests
 
-`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. It also covers shell startup routing and the startup-completion handoff. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers money arithmetic, player balance operations, server invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. It also covers shell startup routing and the startup-completion handoff. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
