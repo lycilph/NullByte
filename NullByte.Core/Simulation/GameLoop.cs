@@ -104,19 +104,21 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         }
 
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
         var invocationId = Interlocked.Increment(ref nextInvocationId);
         pendingInvocations[invocationId] = exception => completion.TrySetException(exception);
 
         try
         {
             synchronizationContext.Post(
-                _ => _ = ExecuteAsync(callback, completion, invocationId),
+                _ => _ = ExecuteAsync(callback, completion, invocationId, registration),
                 null);
             workAvailable.Set();
         }
         catch
         {
             pendingInvocations.TryRemove(invocationId, out _);
+            registration.Dispose();
             throw;
         }
 
@@ -158,7 +160,8 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     private async Task ExecuteAsync<T>(
         Func<Task<T>> callback,
         TaskCompletionSource<T> completion,
-        long invocationId)
+        long invocationId,
+        CancellationTokenRegistration registration)
     {
         try
         {
@@ -177,6 +180,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         }
         finally
         {
+            pendingInvocations.TryRemove(invocationId, out _);
             registration.Dispose();
         }
     }
