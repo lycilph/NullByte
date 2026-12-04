@@ -74,12 +74,13 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Status: In progress**
 
 - Establish a monotonic game clock with stopped, running and paused states, plus an adjustable game-speed multiplier (default 1.0; zero freezes game-time advancement).
-- Use fixed simulation steps with an elapsed-time accumulator and retained fractional remainder.
-- Exclude paused and offline time; do not perform catch-up after resume/restart.
-- Implement the scheduler/game loop, game lifecycle operations and application use cases.
+- Use 50 ms fixed simulation steps with an elapsed-time accumulator that retains pending steps and fractional remainder until consumed.
+- Run a 16 ms scheduler with a five-step per-update limit; preserve excess backlog for later updates rather than dropping game time.
+- Exclude paused and offline time; do not perform catch-up for time spent paused or while the application is closed.
 - Keep simulation ownership explicit and UI interactions behind the application boundary.
+- Implement game lifecycle operations and connect the loop to actual Domain simulation.
 
-The clock (including speed control) and accumulator foundation is implemented on `feature/m4-game-loop-foundation`; the loop and lifecycle integration remain.
+The clock (including speed control), accumulator and Core scheduler loop are implemented on `feature/m4-game-loop-foundation`. Game lifecycle integration and actual simulation remain.
 
 ## M5 — Persistence and Infrastructure
 
