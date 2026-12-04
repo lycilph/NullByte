@@ -8,6 +8,7 @@ namespace NullByte.Core.Threading;
 public sealed class GameSynchronizationContext : SynchronizationContext
 {
     private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> queue = new();
+    private readonly object completionLock = new();
     private int gameThreadId;
     private volatile bool isCompleted;
 
@@ -42,12 +43,15 @@ public sealed class GameSynchronizationContext : SynchronizationContext
     {
         ArgumentNullException.ThrowIfNull(callback);
 
-        if (isCompleted)
+        lock (completionLock)
         {
-            throw new InvalidOperationException("The synchronization context has completed and no longer accepts work.");
-        }
+            if (isCompleted)
+            {
+                throw new InvalidOperationException("The synchronization context has completed and no longer accepts work.");
+            }
 
-        queue.Enqueue((callback, state));
+            queue.Enqueue((callback, state));
+        }
     }
 
     public override void Send(SendOrPostCallback callback, object? state)
@@ -91,8 +95,11 @@ public sealed class GameSynchronizationContext : SynchronizationContext
 
     public void Complete()
     {
-        isCompleted = true;
-        queue.Clear();
+        lock (completionLock)
+        {
+            isCompleted = true;
+            queue.Clear();
+        }
     }
 
     public void VerifyAccess()
