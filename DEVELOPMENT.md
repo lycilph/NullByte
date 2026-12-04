@@ -14,6 +14,7 @@ The .NET solution currently contains:
 - `NullByte.Tests` — WPF/application test project.
 - `Architecture.Tests` — automated architecture tests.
 - `NullByte.Content.Tests` — content model and validation tests.
+- `NullByte.Domain.Tests` — dependency-free domain model tests.
 
 The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
