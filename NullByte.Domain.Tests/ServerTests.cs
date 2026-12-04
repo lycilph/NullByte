@@ -1,6 +1,5 @@
 using NullByte.Domain.Networking;
 using NullByte.Domain.Tests.Infrastructure;
-using NullByte.Domain.ValueObjects;
 
 namespace NullByte.Domain.Tests;
 
@@ -13,8 +12,8 @@ public sealed class ServerTests
             new Server(
                 new ServerId(Guid.NewGuid()),
                 "home",
-                new Money(101),
-                new Money(100),
+                101,
+                100,
                 minimumSecurity: 1,
                 security: 1,
                 ramGb: 8));
@@ -27,8 +26,8 @@ public sealed class ServerTests
             new Server(
                 new ServerId(Guid.NewGuid()),
                 "home",
-                Money.Zero,
-                new Money(100),
+                0,
+                100,
                 minimumSecurity: 2,
                 security: 1,
                 ramGb: 8));
@@ -39,19 +38,19 @@ public sealed class ServerTests
     {
         var server = DomainFactory.CreateServer(money: 50);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => server.SetMoney(new Money(101)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => server.SetMoney(101));
 
-        Assert.Equal(new Money(50), server.Money);
+        Assert.Equal(50m, server.Money);
     }
 
     [Fact]
-    public void SetSecurity_ValueBelowMinimum_LeavesCurrentSecurityUnchanged()
+    public void SetMoney_NegativeAmount_LeavesCurrentMoneyUnchanged()
     {
-        var server = DomainFactory.CreateServer();
+        var server = DomainFactory.CreateServer(money: 50);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => server.SetSecurity(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => server.SetMoney(-1));
 
-        Assert.Equal(1, server.Security);
+        Assert.Equal(50m, server.Money);
     }
 
     [Fact]
