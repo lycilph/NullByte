@@ -15,16 +15,16 @@ public sealed class StartupViewModelTests
 
         Assert.Collection(
             viewModel.CompletedMessages,
-            message => Assert.Equal("booting rig... [ OK ]", message),
-            message => Assert.Equal("establishing tunnel... [ OK ]", message),
-            message => Assert.Equal("wiping fingerprints... [ OK ]", message),
-            message => Assert.Equal("loading contacts... [ OK ]", message));
+            message => Assert.Equal("booting rig           .......... [ OK ]", message),
+            message => Assert.Equal("establishing tunnel    .......... [ OK ]", message),
+            message => Assert.Equal("wiping fingerprints    .......... [ OK ]", message),
+            message => Assert.Equal("loading contacts       .......... [ OK ]", message));
         Assert.Equal("[ OK ] SYSTEM READY", viewModel.CurrentStatus);
         Assert.True(viewModel.IsComplete);
     }
 
     [Fact]
-    public async Task RunAsync_ShowsTextBeforeDots_AndUsesRandomizedDotDelays()
+    public async Task RunAsync_ShowsTextBeforeTenDots_AndUsesRandomizedDotDelays()
     {
         var viewModel = new StartupViewModel();
         var observedStatuses = new List<string>();
@@ -41,19 +41,16 @@ public sealed class StartupViewModelTests
             },
             () => delays[delayIndex++ % delays.Length]);
 
+        var firstStepStatuses = observedStatuses.Take(10).ToArray();
         Assert.Equal(
-            [
-                "booting rig", "booting rig.", "booting rig..",
-                "establishing tunnel", "establishing tunnel.", "establishing tunnel..",
-                "wiping fingerprints", "wiping fingerprints.", "wiping fingerprints..",
-                "loading contacts", "loading contacts.", "loading contacts.."
-            ],
-            observedStatuses);
+            Enumerable.Range(0, 10)
+                .Select(dotCount => $"booting rig           {new string('.', dotCount)}"),
+            firstStepStatuses);
 
         Assert.Equal(
             Enumerable.Range(0, 4)
                 .SelectMany(_ => delays)
                 .Select(TimeSpan.FromMilliseconds),
-            observedDelays.Take(12));
+            observedDelays.Take(40));
     }
 }
