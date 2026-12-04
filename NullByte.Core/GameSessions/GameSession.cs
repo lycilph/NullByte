@@ -83,25 +83,25 @@ public sealed class GameSession : IGameSession, IDisposable
         }, cancellationToken), cancellationToken);
 
     public Task PauseAsync(CancellationToken cancellationToken = default) =>
-        InvokeOnGameThreadAsync((_, clock) =>
+        InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.Pause();
             return Task.CompletedTask;
-        }, cancellationToken);
+        }, cancellationToken), cancellationToken);
 
     public Task ResumeAsync(CancellationToken cancellationToken = default) =>
-        InvokeOnGameThreadAsync((_, clock) =>
+        InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.Resume();
             return Task.CompletedTask;
-        }, cancellationToken);
+        }, cancellationToken), cancellationToken);
 
     public Task SetSpeedMultiplierAsync(double multiplier, CancellationToken cancellationToken = default) =>
-        InvokeOnGameThreadAsync((_, clock) =>
+        InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.SpeedMultiplier = multiplier;
             return Task.CompletedTask;
-        }, cancellationToken);
+        }, cancellationToken), cancellationToken);
 
     public async Task<GameSessionSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)
     {
