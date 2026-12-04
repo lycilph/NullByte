@@ -29,6 +29,8 @@ public sealed class StartupViewModelTests
         var viewModel = new StartupViewModel();
         var observedStatuses = new List<string>();
         var observedDelays = new List<TimeSpan>();
+        var delays = new[] { 90, 137, 204 };
+        var delayIndex = 0;
 
         await viewModel.RunAsync(
             delay =>
@@ -37,15 +39,21 @@ public sealed class StartupViewModelTests
                 observedStatuses.Add(viewModel.CurrentStatus);
                 return Task.CompletedTask;
             },
-            () => 137);
+            () => delays[delayIndex++ % delays.Length]);
 
         Assert.Equal(
-            ["booting rig", "booting rig.", "booting rig..",
-             "establishing tunnel", "establishing tunnel.", "establishing tunnel..",
-             "wiping fingerprints", "wiping fingerprints.", "wiping fingerprints..",
-             "loading contacts", "loading contacts.", "loading contacts.."],
-            observedStatuses.Where((_, index) => index % 3 != 2 || index < 3).ToArray());
+            [
+                "booting rig", "booting rig.", "booting rig..",
+                "establishing tunnel", "establishing tunnel.", "establishing tunnel..",
+                "wiping fingerprints", "wiping fingerprints.", "wiping fingerprints..",
+                "loading contacts", "loading contacts.", "loading contacts.."
+            ],
+            observedStatuses);
 
-        Assert.All(observedDelays.Take(12), delay => Assert.Equal(TimeSpan.FromMilliseconds(137), delay));
+        Assert.Equal(
+            Enumerable.Range(0, 4)
+                .SelectMany(_ => delays)
+                .Select(TimeSpan.FromMilliseconds),
+            observedDelays.Take(12));
     }
 }
