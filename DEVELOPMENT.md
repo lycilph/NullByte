@@ -11,7 +11,8 @@ The .NET solution currently contains:
 - `NullByte.Domain` — dependency-free runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — dependency-free script-facing contract boundary.
-- `NullByte.Tests` — WPF/application test project.
+- `NullByte.Core.Tests` — application-layer tests, targeting plain `net11.0` and referencing Core only.
+- `NullByte.Presentation.Tests` — WPF presentation and integration tests, targeting `net11.0-windows`.
 - `Architecture.Tests` — automated architecture tests.
 - `NullByte.Content.Tests` — content model and validation tests.
 - `NullByte.Domain.Tests` — dependency-free domain model tests.
