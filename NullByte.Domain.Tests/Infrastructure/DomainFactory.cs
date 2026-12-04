@@ -1,4 +1,4 @@
-using NullByte.Domain.Network;
+using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.ValueObjects;
 
