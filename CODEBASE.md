@@ -66,7 +66,8 @@ These are authored definitions only. There is no runtime evaluator, gameplay fac
 
 - `App.xaml` — application resource dictionary merge order.
 - `App.xaml.cs` — application startup and dependency-injection composition root, including the optional startup sequence.
-- `Views/Startup/StartupWindow.xaml` and its code-behind — startup splash presentation and digital-rain animation.
+- `Views/Startup/StartupWindow.xaml` and its code-behind — startup splash presentation.
+- `Views/Startup/MatrixRain.cs` and `MatrixRainSurface.cs` — legacy Matrix rain stream simulation and WPF rendering surface.
 - `ViewModels/Startup/StartupViewModel.cs` — ordered, testable boot-message sequence.
 - `Resources/Themes/` — theme-specific brush definitions.
 - `Resources/Styles/` — shared button, panel and typography styles.
