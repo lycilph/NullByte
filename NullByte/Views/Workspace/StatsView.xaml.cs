@@ -9,7 +9,7 @@ public partial class StatsView : UserControl
 {
     private readonly DispatcherTimer refreshTimer = new()
     {
-        Interval = TimeSpan.FromSeconds(1)
+        Interval = TimeSpan.FromMilliseconds(250)
     };
 
     private bool isRefreshing;
