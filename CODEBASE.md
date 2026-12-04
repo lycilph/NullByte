@@ -28,7 +28,8 @@ This file maps the repository as it exists on the new WPF development line. It i
 ├── NullByte.ScriptApi/      script-facing contract boundary
 ├── Architecture.Tests/      architectural dependency rules
 ├── NullByte.Content.Tests/  content validation tests
-├── NullByte.Tests/          application and presentation tests
+├── NullByte.Core.Tests/    application-layer tests (no WPF)
+├── NullByte.Presentation.Tests/ WPF presentation and integration tests
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
 ├── wiki/                    wiki source/reference documents
@@ -52,7 +53,8 @@ The current solution contains the following projects:
 | `NullByte.ScriptApi` | Dependency-free script API boundary with the `IScriptApi` marker contract |
 | `Architecture.Tests` | Architectural dependency rules |
 | `NullByte.Content.Tests` | Network, condition and progression content validation tests |
-| `NullByte.Tests` | Tests for application behavior and WPF presentation projections |
+| `NullByte.Core.Tests` | Application behavior and time primitives; no WPF dependency |
+| `NullByte.Presentation.Tests` | WPF presentation behavior and integration with Core |
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
@@ -121,7 +123,7 @@ The fixed timestep and lifecycle policy are documented in `ARCHITECTURE.md` and 
 
 ## Tests
 
-`NullByte.Tests` covers command dispatch and terminal session behavior, along with projection and input-submission behavior in the WPF view model. It also covers shell startup routing and the startup-completion handoff, plus `GameClock` lifecycle and speed-multiplier behavior and fixed-timestep accumulation using a manually advanced `TimeProvider`. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Core.Tests` covers terminal-session behavior, `GameClock` lifecycle and speed-multiplier behavior, and fixed-timestep accumulation using a manually advanced `TimeProvider`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references the WPF application. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
