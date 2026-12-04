@@ -195,7 +195,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1 and M1.5 are complete. The WPF shell, theme/settings infrastructure and initial interactive terminal boundary have been implemented and documented. M2 is now complete; M3 is the next planned milestone.
+**Completion note:** M1, M1.5 and M2 are complete. M3 implementation is now underway on its own feature branch.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -218,12 +218,18 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M3 — Domain foundation
 
-- Introduce the minimum game concepts: player, game state, server, network, money and basic resources.
-- Define ownership and invariants for mutable state.
-- Introduce controllable time and randomness so simulation tests are deterministic.
-- Keep game rules independent of WPF and persistence.
+**Status: Implemented on `feature/m3-domain-foundation`; verification pending.**
 
-**Outcome:** a small domain model that can be tested independently.
+- Introduce `GameState` as the aggregate root owning one `Player` and one `Network`.
+- Keep the player's balance as a `Money` property on `Player`, with explicit credit and spend operations; use a non-negative decimal `Money` value type.
+- Introduce `Server` runtime state with immutable `ServerId`, mutable hostname, money limits, security, RAM and root-access state.
+- Make `Network` own servers, hostname lookup/uniqueness and symmetric undirected connections. Keep IDs separate from hostnames.
+- Add `NullByte.Domain.Tests` for value-object arithmetic, player operations, server invariants, network operations and aggregate ownership.
+- Keep Domain independent of WPF, Core, Content, ScriptApi and persistence.
+- Pass time-dependent values explicitly (the game-state creation timestamp is supplied by its caller) rather than reading the system clock inside Domain. Defer a random-source abstraction until an actual random gameplay operation exists; no randomness is needed by this foundation.
+- Do not introduce additional player resource types until a concrete gameplay requirement establishes their meaning and invariants.
+
+**Outcome:** a small, independently testable runtime domain model. No game lifecycle, simulation loop, content mapping or persistence is included.
 
 ### M4 — Application layer and lifecycle
 
