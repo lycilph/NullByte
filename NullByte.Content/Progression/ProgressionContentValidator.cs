@@ -44,6 +44,13 @@ public sealed class ProgressionContentValidator
             ValidateCapabilityConditionReferences(capability.UnlockCondition, conditionPath);
         }
 
+        for (var index = 0; index < progression.Milestones.Count; index++)
+        {
+            var milestone = progression.Milestones[index];
+            if (milestone is not null && string.IsNullOrWhiteSpace(milestone.FactId))
+                Add("progression.fact.required", $"milestones[{index}].factId", "Gameplay fact identifier is required.");
+        }
+
         for (var index = 0; index < progression.Systems.Count; index++)
         {
             var system = progression.Systems[index];
