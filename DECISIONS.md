@@ -70,7 +70,7 @@ This file records decisions that shape the new implementation. The current archi
 
 ### 9. Use monotonic game time and a fixed simulation timestep
 
-**Decision:** Core measures elapsed game time with a monotonic `TimeProvider` and advances the simulation in fixed-duration steps. A separate accumulator retains fractional elapsed time between updates. Paused and offline time are excluded; resuming does not catch up time spent paused.
+**Decision:** Core measures elapsed game time with a monotonic `TimeProvider` and advances the simulation in fixed-duration steps. A separate accumulator retains fractional elapsed time between updates. The clock exposes a `SpeedMultiplier` (default `1.0`) that scales game time relative to real time; zero freezes game-time advancement, while negative and non-finite values are invalid. Speed changes take effect from the change point without losing or retroactively rescaling elapsed time. Explicitly paused and offline time are excluded; resuming does not catch up time spent paused.
 
 **Why:** Fixed steps provide consistent simulation inputs and deterministic tests, and match the approach used by the previous implementation without carrying over its scheduler or thread ownership wholesale.
 
