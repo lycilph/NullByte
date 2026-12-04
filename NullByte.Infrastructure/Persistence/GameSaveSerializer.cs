@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NullByte.Core.Persistence;
-using NullByte.Domain.Networking;
 
 namespace NullByte.Infrastructure.Persistence;
 
@@ -82,7 +81,7 @@ public sealed class GameSaveSerializer
             SpeedMultiplier = snapshot.SpeedMultiplier,
             Servers = snapshot.Servers.Select(server => new SaveGameServerDto
             {
-                Id = server.Id.ToString(),
+                Id = server.Id.ToString("N"),
                 Hostname = server.Hostname,
                 Money = server.Money,
                 MaximumMoney = server.MaximumMoney,
@@ -93,8 +92,8 @@ public sealed class GameSaveSerializer
             }).ToList(),
             Connections = snapshot.Connections.Select(connection => new SaveGameConnectionDto
             {
-                FirstServerId = connection.First.ToString(),
-                SecondServerId = connection.Second.ToString()
+                FirstServerId = connection.First.ToString("N"),
+                SecondServerId = connection.Second.ToString("N")
             }).ToList()
         };
     }
@@ -135,11 +134,11 @@ public sealed class GameSaveSerializer
             connections);
     }
 
-    private static ServerId ParseServerId(string value)
+    private static Guid ParseServerId(string value)
     {
-        if (!Guid.TryParseExact(value, "N", out var id))
+        if (!Guid.TryParseExact(value, "N", out var id) || id == Guid.Empty)
             throw new FormatException($"Server ID '{value}' is not a valid stable server identifier.");
 
-        return new ServerId(id);
+        return id;
     }
 }
