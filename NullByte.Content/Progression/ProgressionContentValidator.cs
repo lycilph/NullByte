@@ -1,0 +1,158 @@
+using NullByte.Content.Conditions;
+
+namespace NullByte.Content.Progression;
+
+/// <summary>
+/// Validates progression definitions and their cross-references.
+/// Fact identifiers are checked against the code-owned fact vocabulary by a later integration layer.
+/// </summary>
+public sealed class ProgressionContentValidator
+{
+    private readonly ConditionDefinitionValidator _conditionValidator = new();
+
+    public IReadOnlyList<ProgressionContentValidationError> Validate(ProgressionContentDefinition progression)
+    {
+        ArgumentNullException.ThrowIfNull(progression);
+
+        List<ProgressionContentValidationError> errors = [];
+        Dictionary<string, string> definitionKinds = new(StringComparer.Ordinal);
+        HashSet<string> capabilityIds = new(StringComparer.Ordinal);
+        HashSet<string> milestoneIds = new(StringComparer.Ordinal);
+
+        Register(progression.Capabilities, "capability", "capabilities", capabilityIds,
+            capability => capability.Id, capability => capability.Name);
+        Register(progression.Systems, "system", "systems", null,
+            system => system.Id, system => system.Name);
+        Register(progression.Milestones, "milestone", "milestones", milestoneIds,
+            milestone => milestone.Id, milestone => milestone.Name);
+
+        for (var index = 0; index < progression.Capabilities.Count; index++)
+        {
+            var capability = progression.Capabilities[index];
+            if (capability is null)
+                continue;
+
+            if (capability.UnlockCondition is null)
+                continue;
+
+            var conditionPath = $"capabilities[{index}].unlockCondition";
+            foreach (var error in _conditionValidator.Validate(capability.UnlockCondition))
+            {
+                Add(error.Code, CombinePath(conditionPath, error.Path), error.Message);
+            }
+
+            ValidateCapabilityConditionReferences(capability.UnlockCondition, conditionPath);
+        }
+
+        for (var index = 0; index < progression.Systems.Count; index++)
+        {
+            var system = progression.Systems[index];
+            if (system is null)
+                continue;
+
+            HashSet<string> systemCapabilityIds = new(StringComparer.Ordinal);
+            for (var capabilityIndex = 0; capabilityIndex < system.CapabilityIds.Count; capabilityIndex++)
+            {
+                var capabilityId = system.CapabilityIds[capabilityIndex];
+                var path = $"systems[{index}].capabilityIds[{capabilityIndex}]";
+
+                if (string.IsNullOrWhiteSpace(capabilityId))
+                {
+                    Add("progression.reference.required", path, "Capability identifier is required.");
+                    continue;
+                }
+
+                if (!systemCapabilityIds.Add(capabilityId))
+                    Add("progression.reference.duplicate", path, $"Capability '{capabilityId}' is listed more than once.");
+
+                if (!capabilityIds.Contains(capabilityId))
+                    Add("progression.capability.unknown", path, $"Capability '{capabilityId}' does not exist.");
+            }
+        }
+
+        return errors;
+
+        void Register<T>(
+            IReadOnlyList<T> definitions,
+            string kind,
+            string collectionPath,
+            ISet<string>? kindIds,
+            Func<T, string> getId,
+            Func<T, string> getName)
+            where T : class
+        {
+            for (var index = 0; index < definitions.Count; index++)
+            {
+                var definition = definitions[index];
+                var path = $"{collectionPath}[{index}]";
+
+                if (definition is null)
+                {
+                    Add("progression.definition.required", path, $"A {kind} definition is required.");
+                    continue;
+                }
+
+                var id = getId(definition);
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    Add("progression.id.required", $"{path}.id", $"{kind} identifier is required.");
+                }
+                else
+                {
+                    if (!definitionKinds.TryAdd(id, kind))
+                        Add("progression.id.duplicate", $"{path}.id", $"Identifier '{id}' is already used by another progression definition.");
+
+                    kindIds?.Add(id);
+                }
+
+                if (string.IsNullOrWhiteSpace(getName(definition)))
+                    Add("progression.name.required", $"{path}.name", $"{kind} name is required.");
+            }
+        }
+
+        void ValidateCapabilityConditionReferences(ConditionDefinition condition, string path)
+        {
+            switch (condition)
+            {
+                case MilestoneCompletedConditionDefinition milestone:
+                    if (!milestoneIds.Contains(milestone.MilestoneId))
+                    {
+                        Add("progression.milestone.unknown", $"{path}.milestoneId",
+                            $"Milestone '{milestone.MilestoneId}' does not exist.");
+                    }
+                    break;
+
+                case CapabilityAvailableConditionDefinition:
+                    Add("progression.condition.type.notAllowed", path,
+                        "Capability availability conditions cannot depend on other capabilities.");
+                    break;
+
+                case AllOfConditionDefinition allOf:
+                    for (var index = 0; index < allOf.Conditions.Count; index++)
+                    {
+                        if (allOf.Conditions[index] is { } child)
+                            ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
+                    }
+                    break;
+
+                case AnyOfConditionDefinition anyOf:
+                    for (var index = 0; index < anyOf.Conditions.Count; index++)
+                    {
+                        if (anyOf.Conditions[index] is { } child)
+                            ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
+                    }
+                    break;
+
+                case NotConditionDefinition { Condition: { } child }:
+                    ValidateCapabilityConditionReferences(child, $"{path}.condition");
+                    break;
+            }
+        }
+
+        void Add(string code, string path, string message) =>
+            errors.Add(new ProgressionContentValidationError(code, path, message));
+    }
+
+    private static string CombinePath(string prefix, string conditionPath) =>
+        conditionPath == "$" ? prefix : $"{prefix}{conditionPath[1..]}";
+}
