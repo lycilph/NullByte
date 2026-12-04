@@ -245,7 +245,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
 - Define the lifecycle and threading model explicitly before adding asynchronous UI/game interactions.
 
-**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator` and deterministic tests using a manually advanced `TimeProvider` are in place. The scheduler/loop that consumes these components, game-state lifecycle use cases and Domain simulation contract remain to be implemented.
+**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator` with explicitly consumed pending steps, and `GameLoop` with a periodic scheduler and bounded per-update work are in place. Deterministic tests use a manually advanced `TimeProvider`. The loop preserves backlog, excludes paused time, and propagates simulation failures without consuming the failed step. Game-state lifecycle use cases and actual Domain simulation remain to be implemented.
 
 **Outcome:** the game can be created and controlled without the UI depending on internal domain objects.
 
