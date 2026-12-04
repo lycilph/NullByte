@@ -23,13 +23,16 @@ public sealed class GameClock
     private TimeSpan accumulatedElapsed;
     private long startedAtTimestamp;
     private double speedMultiplier = 1.0;
+    private int ownerThreadId;
 
     public GameClock(TimeProvider? timeProvider = null)
     {
         this.timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public GameClockState State { get; private set; } = GameClockState.Stopped;
+    private GameClockState state = GameClockState.Stopped;
+
+    public GameClockState State { get { VerifyAccess(); return state; } }
 
     /// <summary>
     /// Gets or sets the rate at which game time advances relative to real time.
@@ -40,9 +43,10 @@ public sealed class GameClock
     /// </exception>
     public double SpeedMultiplier
     {
-        get => speedMultiplier;
+        get { VerifyAccess(); return speedMultiplier; }
         set
         {
+            VerifyAccess();
             if (!double.IsFinite(value) || value < 0)
             {
                 throw new ArgumentOutOfRangeException(
@@ -60,10 +64,37 @@ public sealed class GameClock
         }
     }
 
-    public TimeSpan Elapsed =>
-        State == GameClockState.Running
+    public TimeSpan Elapsed
+    {
+        get
+        {
+            VerifyAccess();
+            return state == GameClockState.Running
             ? AddWithSaturation(accumulatedElapsed, Scale(timeProvider.GetElapsedTime(startedAtTimestamp), speedMultiplier))
             : accumulatedElapsed;
+        }
+    }
+
+    /// <summary>
+    /// Binds the clock to the current thread. Binding is one-time and subsequent access is thread-affine.
+    /// </summary>
+    public void BindToCurrentThread()
+    {
+        var currentThreadId = Environment.CurrentManagedThreadId;
+        if (Interlocked.CompareExchange(ref ownerThreadId, currentThreadId, 0) != 0)
+        {
+            throw new InvalidOperationException("The game clock is already bound to a thread.");
+        }
+    }
+
+    private void VerifyAccess()
+    {
+        var owner = Volatile.Read(ref ownerThreadId);
+        if (owner != 0 && owner != Environment.CurrentManagedThreadId)
+        {
+            throw new InvalidOperationException("The game clock can only be accessed by its owning game thread.");
+        }
+    }
 
     /// <summary>
     /// Starts a new game clock, resetting elapsed game time to zero.
@@ -71,9 +102,10 @@ public sealed class GameClock
     /// </summary>
     public void Start()
     {
+        VerifyAccess();
         accumulatedElapsed = TimeSpan.Zero;
         startedAtTimestamp = timeProvider.GetTimestamp();
-        State = GameClockState.Running;
+        state = GameClockState.Running;
     }
 
     /// <summary>
@@ -81,7 +113,8 @@ public sealed class GameClock
     /// </summary>
     public void Pause()
     {
-        if (State != GameClockState.Running)
+        VerifyAccess();
+        if (state != GameClockState.Running)
         {
             return;
         }
@@ -95,7 +128,8 @@ public sealed class GameClock
     /// </summary>
     public void Resume()
     {
-        if (State != GameClockState.Paused)
+        VerifyAccess();
+        if (state != GameClockState.Paused)
         {
             return;
         }
@@ -109,7 +143,8 @@ public sealed class GameClock
     /// </summary>
     public void Stop()
     {
-        if (State == GameClockState.Running)
+        VerifyAccess();
+        if (state == GameClockState.Running)
         {
             CommitElapsedTime();
         }
@@ -123,13 +158,14 @@ public sealed class GameClock
     /// </summary>
     public void Reset()
     {
+        VerifyAccess();
         accumulatedElapsed = TimeSpan.Zero;
         State = GameClockState.Stopped;
     }
 
     private void CommitElapsedTime()
     {
-        if (State != GameClockState.Running)
+        if (state != GameClockState.Running)
         {
             return;
         }
