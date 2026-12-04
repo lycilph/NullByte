@@ -111,7 +111,7 @@ It should not contain live player/server state, gameplay execution logic, WPF/ed
 The existing content project is a useful reference for the value of this separation, but its implementation should be reviewed and redesigned rather than copied blindly.
 
 
-### 4.4 Progression and narrative content
+### 4.3 Progression and narrative content
 
 Progression and narrative are authored in NullByte.Content, independently of live game state. Content definitions include milestones, capabilities, systems, programs, messages, discoveries, dialogue entries/nodes/replies and a shared typed condition model. Conditions are composable but context-restricted: each definition type declares which condition forms it accepts. This is a deliberately small declarative model, not a general-purpose scripting language or quest engine.
 
@@ -129,7 +129,7 @@ Authored content carries an explicit format version and uses ordered, tested mig
 
 Freeplay semantics remain undecided beyond keeping game-mode policy out of the condition evaluator. Prestige persistence is also undecided and must be investigated when prestige is designed. Fact-processing threading/ownership and detailed delivery retry semantics are deferred to the runtime lifecycle design.
 
-### 4.3 Script API assembly — establish upfront
+### 4.4 Script API assembly — establish upfront
 
 A dedicated `NullByte.ScriptApi` assembly is an early architectural foundation, not a later scripting detail. Establish its project and dependency rules during the initial architecture setup, before implementing the scripting runtime.
 
@@ -267,7 +267,7 @@ Reconsider and implement capabilities in coherent slices. A preliminary order is
 2. Economy and upgrades.
 3. Programs and tools.
 4. Activities (jobs, university, gym and crimes).
-5. Narrative and progression (using the authored fact/condition/content model described in Section 4.4).
+5. Narrative and progression (using the authored fact/condition/content model described in Section 4.3).
 6. Cloud servers.
 7. Factions, augmentations and prestige.
 
