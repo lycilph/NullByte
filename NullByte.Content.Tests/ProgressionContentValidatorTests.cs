@@ -1,0 +1,222 @@
+using NullByte.Content.Conditions;
+using NullByte.Content.Progression;
+using NullByte.Content.Tests.Infrastructure;
+
+namespace NullByte.Content.Tests;
+
+public sealed class ProgressionContentValidatorTests
+{
+    private readonly ProgressionContentValidator _validator = new();
+
+    [Fact]
+    public void Validate_ValidProgression_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression();
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ValidMilestoneUnlockCondition_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new AllOfConditionDefinition
+                    {
+                        Conditions =
+                        [
+                            new MilestoneCompletedConditionDefinition { MilestoneId = "tutorial.scan" },
+                            new NotConditionDefinition
+                            {
+                                Condition = new AnyOfConditionDefinition
+                                {
+                                    Conditions =
+                                    [
+                                        new MilestoneCompletedConditionDefinition { MilestoneId = "tutorial.other" }
+                                    ]
+                                }
+                            }
+                        ]
+                    })
+            ],
+            Milestones =
+            [
+                ProgressionContentFactory.CreateMilestone(),
+                ProgressionContentFactory.CreateMilestone("tutorial.other", "network.other.completed")
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_DuplicateIdsAcrossDefinitionKinds_ReturnsDuplicateIdError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Systems = [ProgressionContentFactory.CreateSystem("network.scan")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.id.duplicate" &&
+            error.Path == "systems[0].id");
+    }
+
+    [Fact]
+    public void Validate_MissingDefinitionId_ReturnsRequiredIdError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities = [ProgressionContentFactory.CreateCapability("")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.id.required" &&
+            error.Path == "capabilities[0].id");
+    }
+
+    [Fact]
+    public void Validate_MissingDefinitionName_ReturnsRequiredNameError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Milestones = [ProgressionContentFactory.CreateMilestone() with { Name = " " }]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.name.required" &&
+            error.Path == "milestones[0].name");
+    }
+
+    [Fact]
+    public void Validate_MissingMilestoneFactId_ReturnsRequiredFactIdError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Milestones = [ProgressionContentFactory.CreateMilestone(factId: "")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.fact.required" &&
+            error.Path == "milestones[0].factId");
+    }
+
+    [Fact]
+    public void Validate_UnknownMilestoneReference_ReturnsUnknownMilestoneError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new MilestoneCompletedConditionDefinition { MilestoneId = "missing" })
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.milestone.unknown" &&
+            error.Path == "capabilities[0].unlockCondition.milestoneId");
+    }
+
+    [Fact]
+    public void Validate_CapabilityReferenceInUnlockCondition_ReturnsNotAllowedError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new CapabilityAvailableConditionDefinition { CapabilityId = "network.scan" })
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.condition.type.notAllowed" &&
+            error.Path == "capabilities[0].unlockCondition");
+    }
+
+    [Fact]
+    public void Validate_UnknownSystemCapabilityReference_ReturnsUnknownCapabilityError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Systems = [ProgressionContentFactory.CreateSystem("network", "missing")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.capability.unknown" &&
+            error.Path == "systems[0].capabilityIds[0]");
+    }
+
+    [Fact]
+    public void Validate_DuplicateSystemCapabilityReference_ReturnsDuplicateReferenceError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Systems = [ProgressionContentFactory.CreateSystem("network", "network.scan", "network.scan")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.reference.duplicate" &&
+            error.Path == "systems[0].capabilityIds[1]");
+    }
+
+    [Fact]
+    public void Validate_MissingSystemCapabilityReference_ReturnsRequiredReferenceError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Systems = [ProgressionContentFactory.CreateSystem("network", " ")]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.reference.required" &&
+            error.Path == "systems[0].capabilityIds[0]");
+    }
+
+    [Fact]
+    public void Validate_NullDefinition_ReturnsDefinitionRequiredError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities = [null!]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.definition.required" &&
+            error.Path == "capabilities[0]");
+    }
+
+    [Fact]
+    public void Validate_NullProgression_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => _validator.Validate(null!));
+    }
+}
