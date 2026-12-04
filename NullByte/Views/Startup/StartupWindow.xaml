@@ -21,13 +21,11 @@
                            FontFamily="Consolas"
                            FontSize="54"
                            FontWeight="Bold"
-                           CharacterSpacing="220"
                            Foreground="{DynamicResource AccentBrush}"
                            HorizontalAlignment="Center" />
                 <TextBlock Text="SYSTEM INITIALIZATION"
                            FontFamily="Consolas"
                            FontSize="12"
-                           CharacterSpacing="180"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,8,0,42" />
