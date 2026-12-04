@@ -4,7 +4,7 @@
 
 This document has two purposes:
 
-- Sections 1–6 and 18 describe the target design for the new implementation.
+- Sections 1–6 and the compatibility/deferred-decisions section describe the target design for the new implementation.
 - Sections 7–17 preserve detailed narrative and progression material from Version0_8 as a reference. They describe the old implementation and must not be read as a statement of current WPF-rebuild behavior.
 
 The new implementation should selectively preserve useful story content and behavioral invariants, not port the old coordinator, catalogs, persistence model or console presentation structure wholesale.
@@ -112,7 +112,7 @@ Discoveries are authored independently from virtual files and may reference a ho
 
 Dialogue remains graph-based: topics are player-initiated and scenes are system-initiated. Choices are committed only when the conversation completes. An interrupted conversation does not persist incomplete choices; completed conversations can be replayed using the stored choices.
 
-## 18. Compatibility, migration and deferred decisions
+## Compatibility, migration and deferred decisions
 
 Authored content has its own explicit format version, separate from save-game versioning. When the format changes, use explicit, ordered migrations from supported older content versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Migrations must be deterministic and covered by tests. Preserve stable IDs where possible; intentional ID changes require explicit mappings for persisted references. Do not silently reinterpret old files or rely on ad-hoc fallback defaults.
 
