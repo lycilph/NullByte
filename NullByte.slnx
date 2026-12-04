@@ -10,13 +10,14 @@
     <File Path="NullByte Game Design Document.md" />
     <File Path="README.md" />
     <File Path="ROADMAP.md" />
+    <File Path="WPF_CONVENTIONS.md" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="NullByte.Content/NullByte.Content.csproj" />
-    <Project Path="NullByte.Core/NullByte.Core.csproj" />
     <Project Path="NullByte.Domain/NullByte.Domain.csproj" />
     <Project Path="NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
     <Project Path="NullByte/NullByte.csproj" />
+    <Project Path="NullByte.Content/NullByte.Content.csproj" />
+    <Project Path="NullByte.Core/NullByte.Core.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="Architecture.Tests/Architecture.Tests.csproj" Id="37dc5b66-da7c-4307-a6b7-4af910fe8264" />
