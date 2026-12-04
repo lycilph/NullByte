@@ -2,6 +2,7 @@ using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Tests;
 
@@ -17,16 +18,18 @@ public sealed class ShellViewModelTests
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
         Assert.Same(startupViewModel, shell.Current);
-        Assert.Equal([typeof(StartupViewModel)], navigation.NavigatedViewModels);
+        Assert.Equal(new[] { typeof(StartupViewModel) }, navigation.NavigatedViewModels);
 
         await startupViewModel.RunAsync(_ => Task.CompletedTask);
 
         Assert.Equal(1, startupCompletedCount);
-        Assert.Equal([typeof(StartupViewModel)], navigation.NavigatedViewModels);
+        Assert.Equal(new[] { typeof(StartupViewModel) }, navigation.NavigatedViewModels);
 
         shell.ShowWorkspace();
 
-        Assert.Equal([typeof(StartupViewModel), typeof(NullByte.ViewModels.Workspace.WorkspaceViewModel)], navigation.NavigatedViewModels);
+        Assert.Equal(
+            new[] { typeof(StartupViewModel), typeof(WorkspaceViewModel) },
+            navigation.NavigatedViewModels);
     }
 
     [Fact]
@@ -37,7 +40,7 @@ public sealed class ShellViewModelTests
         var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false));
 
         Assert.IsNotType<StartupViewModel>(shell.Current);
-        Assert.Equal([typeof(NullByte.ViewModels.Workspace.WorkspaceViewModel)], navigation.NavigatedViewModels);
+        Assert.Equal(new[] { typeof(WorkspaceViewModel) }, navigation.NavigatedViewModels);
     }
 
     private sealed class FakeNavigationService(StartupViewModel startupViewModel) : INavigationService

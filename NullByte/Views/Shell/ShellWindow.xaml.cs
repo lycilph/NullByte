@@ -40,7 +40,7 @@ public partial class ShellWindow : MetroWindow
             if (DataContext is not ShellViewModel viewModel)
                 return;
 
-            ContentHost.BeginAnimation(OpacityProperty, null);
+            ContentHost.BeginAnimation(UIElement.OpacityProperty, null);
             ContentHost.Opacity = 0;
             viewModel.ShowWorkspace();
 
@@ -52,9 +52,9 @@ public partial class ShellWindow : MetroWindow
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
             };
 
-            ContentHost.BeginAnimation(OpacityProperty, fadeIn);
+            ContentHost.BeginAnimation(UIElement.OpacityProperty, fadeIn);
         };
 
-        ContentHost.BeginAnimation(OpacityProperty, fadeOut);
+        ContentHost.BeginAnimation(UIElement.OpacityProperty, fadeOut);
     }
 }
