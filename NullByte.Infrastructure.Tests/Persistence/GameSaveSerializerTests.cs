@@ -95,7 +95,12 @@ public sealed class GameSaveSerializerTests
     [InlineData(2)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
-        var json = $$"""{"formatVersion": {{version}}, "payload": {}}""";
+        var json = $$"""
+            {
+              "formatVersion": {{version}},
+              "payload": {}
+            }
+            """;
 
         var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
 
