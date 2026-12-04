@@ -17,12 +17,12 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── ViewModels/          feature-organized MVVM presentation projections
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
-├── NullByte.Infrastructure/ filesystem, persistence and content-loading adapters
 │   ├── GameSessions/        game-session lifecycle, simulation coordination, initial state factory and snapshots
 │   ├── Simulation/          dedicated game thread, invocation API and game-time scheduler
 │   ├── Threading/           game-thread synchronization context
 │   ├── Terminal/            terminal session and command dispatch
 │   └── Time/                game clock, fixed-step accumulator and fixed-step runner
+├── NullByte.Infrastructure/ filesystem, persistence and content-loading adapters
 ├── NullByte.Domain/         game state, player and networking model
 │   ├── Networking/          Network, Server and ServerId
 │   └── Simulation/          domain simulation contract and coordinator
