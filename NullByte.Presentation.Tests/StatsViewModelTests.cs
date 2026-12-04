@@ -1,4 +1,5 @@
 using NullByte.Core.GameSessions;
+using NullByte.Core.Persistence;
 using NullByte.Core.Time;
 using NullByte.ViewModels.Workspace;
 
@@ -50,6 +51,10 @@ public sealed class StatsViewModelTests
         public Task ResumeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task SetSpeedMultiplierAsync(double multiplier, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<GameSessionSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default) => Task.FromResult(snapshot);
+        public Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<GameSaveSnapshot>(new NotSupportedException());
+        public Task RestoreSaveSnapshotAsync(GameSaveSnapshot snapshot, CancellationToken cancellationToken = default) =>
+            Task.FromException(new NotSupportedException());
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }
