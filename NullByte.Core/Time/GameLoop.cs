@@ -94,7 +94,15 @@ public sealed class GameLoop
     /// Processes one scheduler update. Calls must be serialized with any running scheduler.
     /// </summary>
     /// <returns>The number of simulation steps executed during this update.</returns>
-    public int Update() => ProcessUpdate();
+    public int Update()
+    {
+        if (Volatile.Read(ref isRunning) != 0)
+        {
+            throw new InvalidOperationException("The running scheduler owns game loop updates.");
+        }
+
+        return ProcessUpdate();
+    }
 
     private int ProcessUpdate()
     {
@@ -147,13 +155,25 @@ public sealed class GameLoop
 
     private void InitializeSamplingBaseline()
     {
-        if (hasObservedElapsed)
+        if (Interlocked.CompareExchange(ref isUpdating, 1, 0) != 0)
         {
-            return;
+            throw new InvalidOperationException("The game loop cannot start while an update is in progress.");
         }
 
-        accumulator.Reset();
-        lastObservedElapsed = clock.Elapsed;
-        hasObservedElapsed = true;
+        try
+        {
+            if (hasObservedElapsed)
+            {
+                return;
+            }
+
+            accumulator.Reset();
+            lastObservedElapsed = clock.Elapsed;
+            hasObservedElapsed = true;
+        }
+        finally
+        {
+            Volatile.Write(ref isUpdating, 0);
+        }
     }
 }
