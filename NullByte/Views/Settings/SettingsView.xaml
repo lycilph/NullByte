@@ -19,7 +19,7 @@
             <TextBlock Text="Configure the application."
                        Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,28" />
 
-            <Border Style="{StaticResource PanelBorderStyle}" Padding="20">
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Appearance"
                                Style="{StaticResource HeadingTextStyle}"
@@ -34,6 +34,21 @@
                               Background="{DynamicResource PanelBackgroundBrush}"
                               Foreground="{DynamicResource PrimaryTextBrush}"
                               BorderBrush="{DynamicResource PanelBorderBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="20">
+                <StackPanel>
+                    <TextBlock Text="Startup"
+                               Style="{StaticResource HeadingTextStyle}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Choose whether to show the animated system initialization when NullByte starts."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,16" />
+                    <CheckBox Content="Show startup animation"
+                              IsChecked="{Binding ShowStartupAnimation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              Foreground="{DynamicResource PrimaryTextBrush}" />
                 </StackPanel>
             </Border>
         </StackPanel>
