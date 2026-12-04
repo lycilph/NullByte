@@ -18,7 +18,7 @@ This file records decisions that shape the new implementation. The current archi
 
 **Why:** A small baseline makes the rebuild incremental and avoids recreating the previous architecture before requirements are understood.
 
-**Consequence:** The current solution contains `NullByte` and `NullByte.Tests`. Planned projects are not to be described as existing until created.
+**Consequence (M0 baseline only):** At the end of the initial cleanup, the solution contained only `NullByte` and `NullByte.Tests`. This was a historical starting point, not a permanent constraint. Subsequent milestones introduced `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi` and their supporting test projects as their boundaries were established.
 
 ### 3. WPF is presentation, not gameplay
 

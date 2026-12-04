@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:workspaceVm="clr-namespace:NullByte.ViewModels.Workspace"
+                    xmlns:settingsVm="clr-namespace:NullByte.ViewModels.Settings"
+                    xmlns:workspaceView="clr-namespace:NullByte.Views.Workspace"
+                    xmlns:settingsView="clr-namespace:NullByte.Views.Settings">
+    <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
+        <workspaceView:WorkspaceView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:WorkspaceMenuViewModel}">
+        <workspaceView:WorkspaceMenuView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:TerminalViewModel}">
+        <workspaceView:TerminalView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:StatsViewModel}">
+        <workspaceView:StatsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type settingsVm:SettingsViewModel}">
+        <settingsView:SettingsView />
+    </DataTemplate>
+</ResourceDictionary>

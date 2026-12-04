@@ -1,6 +1,6 @@
-﻿using MahApps.Metro.Controls;
+using MahApps.Metro.Controls;
 
-namespace NullByte.Views;
+namespace NullByte.Views.Shell;
 
 public partial class ShellWindow : MetroWindow
 {

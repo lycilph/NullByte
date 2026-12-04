@@ -1,6 +1,6 @@
 # NullByte Development Guide
 
-`ARCHITECTURE.md` describes the target boundaries; `IMPLEMENTATION_PLAN.md` defines the rebuild milestones. This guide covers the current toolchain and workflow.
+`ARCHITECTURE.md` describes the target boundaries; `WPF_CONVENTIONS.md` documents the presentation-layer folder, XAML and resource conventions; `IMPLEMENTATION_PLAN.md` defines the rebuild milestones. This guide covers the current toolchain and workflow.
 
 ## Current baseline
 
@@ -53,6 +53,7 @@ It is preserved from the previous game implementation. It is not currently integ
 
 - Nullable reference types and implicit usings are enabled in the .NET projects.
 - Use CommunityToolkit.Mvvm for view-model notifications and commands where appropriate.
+- Follow `WPF_CONVENTIONS.md` when adding or reorganizing views, view models, data templates and shared resources.
 - Keep views focused on presentation and bindings; put presentation state and interaction commands in view models.
 - Keep game rules out of WPF. Future gameplay behavior belongs in Domain and is invoked through Core.
 - Keep filesystem, serialization and external integrations out of Domain and presentation.

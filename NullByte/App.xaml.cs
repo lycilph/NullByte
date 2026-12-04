@@ -4,8 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using NullByte.Core.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
-using NullByte.ViewModels;
-using NullByte.Views;
+using NullByte.ViewModels.Settings;
+using NullByte.ViewModels.Shell;
+using NullByte.ViewModels.Workspace;
+using NullByte.Views.Shell;
 
 namespace NullByte;
 
@@ -58,10 +60,10 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ShellViewModel>();
 
-        services.AddTransient<MainViewModel>();
-        services.AddTransient<MainMenuViewModel>();
-        services.AddTransient<MainTerminalViewModel>();
-        services.AddTransient<MainStatsViewModel>();
+        services.AddTransient<WorkspaceViewModel>();
+        services.AddTransient<WorkspaceMenuViewModel>();
+        services.AddTransient<TerminalViewModel>();
+        services.AddTransient<StatsViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

@@ -11,10 +11,11 @@ This file maps the repository as it exists on the new WPF development line. It i
 ├── .github/workflows/       CI and wiki workflows
 ├── NullByte.slnx            solution
 ├── NullByte/                WPF application and presentation
-│   ├── App.xaml             WPF application resources/startup
+│   ├── App.xaml             application resources and dictionary merge order
 │   ├── App.xaml.cs          composition root and startup code
-│   ├── Views/               WPF views and code-behind
-│   └── ViewModels/          MVVM presentation projections
+│   ├── Views/               feature-organized WPF views
+│   ├── ViewModels/          feature-organized MVVM presentation projections
+│   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
 │   └── Terminal/            terminal session and command dispatch
 ├── NullByte.Domain/         dependency-free domain boundary
@@ -53,33 +54,26 @@ There is not yet a game runtime or domain model in this development line. Domain
 
 ## WPF application
 
-### Startup and resources
+### Startup and shared resources
 
-- `App.xaml` — application-level resources and startup configuration.
-- `App.xaml.cs` — application startup code.
+- `App.xaml` — application resource dictionary merge order.
+- `App.xaml.cs` — application startup and dependency-injection composition root.
+- `Resources/Themes/` — theme-specific brush definitions.
+- `Resources/Styles/` — shared button, panel and typography styles.
+- `Resources/Templates/ViewTemplates.xaml` — implicit view-model-to-view mappings.
 - `AssemblyInfo.cs` — assembly-level attributes.
 
-### Views
+### Views and view models
 
-Look in `NullByte/Views` for the WPF views:
+Views and view models use separate top-level folders with matching feature subfolders:
 
-- `ShellWindow.xaml` and code-behind — application window.
-- `MainView.xaml` and code-behind — main view composition.
-- `MainMenuView.xaml` — menu presentation.
-- `MainStatsView.xaml` — stats presentation.
-- `MainTerminalView.xaml` and code-behind — terminal transcript and command input.
+- `Views/Shell/` and `ViewModels/Shell/` — application shell and current-view host.
+- `Views/Workspace/` and `ViewModels/Workspace/` — workspace composition, menu, terminal and stats.
+- `Views/Settings/` and `ViewModels/Settings/` — settings presentation.
 
-### View models
+See `WPF_CONVENTIONS.md` for folder, namespace, resource, template and responsibility conventions.
 
-Look in `NullByte/ViewModels`:
-
-- `ShellViewModel.cs`
-- `MainViewModel.cs`
-- `MainMenuViewModel.cs`
-- `MainStatsViewModel.cs`
-- `MainTerminalViewModel.cs`
-
-These are presentation models for the shell. `MainTerminalViewModel` projects the application-owned terminal session into bindable line models and forwards submitted input; it does not own the transcript or command dispatch.
+The terminal view keeps its terminal-line data template locally because that template is specific to the terminal transcript. `TerminalViewModel` projects the application-owned terminal session into bindable line models and forwards submitted input; it does not own the transcript or command dispatch.
 
 ## Application layer
 
@@ -119,9 +113,9 @@ Build and test it separately from the .NET solution; see `DEVELOPMENT.md`.
 
 ### WPF shell or layout
 
-1. Relevant view in `NullByte/Views`.
-2. Its view model in `NullByte/ViewModels`.
-3. Shared resources and startup in `App.xaml` / `App.xaml.cs`.
+1. Relevant view in `NullByte/Views/<Feature>`.
+2. Its view model in `NullByte/ViewModels/<Feature>`.
+3. Shared resources in `NullByte/Resources`, merged by `App.xaml`.
 
 ### Presentation behavior
 

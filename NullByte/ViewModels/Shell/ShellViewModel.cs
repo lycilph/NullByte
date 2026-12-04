@@ -1,7 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Navigation;
+using NullByte.ViewModels.Workspace;
 
-namespace NullByte.ViewModels;
+namespace NullByte.ViewModels.Shell;
 
 public partial class ShellViewModel : ObservableObject
 {
@@ -14,7 +15,7 @@ public partial class ShellViewModel : ObservableObject
     {
         this.navigation = navigation;
         this.navigation.CurrentViewModelChanged += OnCurrentViewModelChanged;
-        this.navigation.NavigateTo<MainViewModel>();
+        this.navigation.NavigateTo<WorkspaceViewModel>();
     }
 
     private void OnCurrentViewModelChanged(object? sender, EventArgs e)

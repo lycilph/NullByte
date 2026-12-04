@@ -3,8 +3,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Navigation;
 using NullByte.Services;
+using NullByte.ViewModels.Workspace;
 
-namespace NullByte.ViewModels;
+namespace NullByte.ViewModels.Settings;
 
 public partial class SettingsViewModel : ObservableObject
 {
@@ -29,7 +30,7 @@ public partial class SettingsViewModel : ObservableObject
     public partial AppTheme SelectedTheme { get; set; }
 
     [RelayCommand]
-    private void ShowWorkspace() => navigation.NavigateTo<MainViewModel>();
+    private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     partial void OnSelectedThemeChanged(AppTheme value)
     {
