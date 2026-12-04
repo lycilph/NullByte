@@ -37,8 +37,8 @@ internal sealed class SaveFormatMigrationPipeline
     private static int ReadVersion(JsonObject document)
     {
         if (!document.TryGetPropertyValue("formatVersion", out var versionNode) ||
-            versionNode is null ||
-            !versionNode.AsValue().TryGetValue<int>(out var version))
+            versionNode is not JsonValue versionValue ||
+            !versionValue.TryGetValue<int>(out var version))
         {
             throw new SaveFormatException("The save document is missing a valid 'formatVersion' value.");
         }
