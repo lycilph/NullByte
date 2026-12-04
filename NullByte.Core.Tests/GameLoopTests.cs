@@ -116,7 +116,7 @@ public sealed class GameLoopTests
         var clock = new GameClock(timeProvider);
         var loop = CreateLoop(clock, timeProvider, []);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
