@@ -61,8 +61,14 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** the initial architectural boundaries and their automated checks are in place. Content now has network and progression definition foundations, but no runtime progression behavior, gameplay fact vocabulary, content loading, serialization, schema migration or runtime mapping. Narrative definitions and scripting behavior remain future work.
 
 ## M3 — Domain foundation
+**Status: Implemented on `feature/m3-domain-foundation`; verification pending**
 
-Introduce the minimum game state, player, server, network, economy and deterministic time/randomness seams.
+- Added the `GameState` aggregate root owning a `Player` and `Network`.
+- Added `Money` and player-owned balance operations.
+- Added server identity and runtime state, with hostname lookup/uniqueness owned by `Network`.
+- Added symmetric undirected network connections.
+- Added `NullByte.Domain.Tests` for core domain invariants and operations.
+- Used explicit time inputs rather than a Domain wall-clock dependency; deferred random-source abstraction until random gameplay behavior exists.
 
 ## M4 — Application layer and lifecycle
 
