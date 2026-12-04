@@ -1,0 +1,193 @@
+using Microsoft.Extensions.Logging;
+using NullByte.Core.Simulation;
+using NullByte.Core.Time;
+using NullByte.Domain;
+
+namespace NullByte.Core.GameSessions;
+
+/// <summary>
+/// Owns the active game state and its dedicated simulation thread.
+/// </summary>
+/// <remarks>
+/// The live <see cref="GameState"/> is created and accessed only through the game thread.
+/// Callers receive immutable snapshots rather than references to mutable domain objects.
+/// </remarks>
+public sealed class GameSession : IGameSession, IDisposable
+{
+    private readonly SemaphoreSlim lifecycleGate = new(1, 1);
+    private readonly TimeProvider timeProvider;
+    private readonly ILoggerFactory loggerFactory;
+    private GameLoop? gameLoop;
+    private GameClock? gameClock;
+    private GameState? gameState;
+    private int disposed;
+
+    public GameSession(TimeProvider timeProvider, ILoggerFactory loggerFactory)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
+
+        this.timeProvider = timeProvider;
+        this.loggerFactory = loggerFactory;
+    }
+
+    public async Task StartNewGameAsync(CancellationToken cancellationToken = default)
+    {
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+            if (gameLoop is not null)
+                throw new InvalidOperationException("A game session is already running.");
+
+            var clock = new GameClock(timeProvider);
+            var loop = new GameLoop(
+                clock,
+                new FixedTimestepAccumulator(FixedStepSimulation.DefaultFixedStep),
+                _ => { },
+                loggerFactory.CreateLogger<GameLoop>(),
+                loggerFactory.CreateLogger<FixedStepSimulation>());
+
+            try
+            {
+                loop.Start();
+                await loop.Started.WaitAsync(cancellationToken);
+                await loop.InvokeAsync(_ =>
+                {
+                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+                    return Task.CompletedTask;
+                }, cancellationToken);
+
+                gameClock = clock;
+                gameLoop = loop;
+            }
+            catch
+            {
+                await loop.DisposeAsync();
+                gameState = null;
+                throw;
+            }
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    public Task ResetAsync(CancellationToken cancellationToken = default) =>
+        InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
+        {
+            clock.Start();
+            gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+            return Task.CompletedTask;
+        }, cancellationToken), cancellationToken);
+
+    public Task PauseAsync(CancellationToken cancellationToken = default) =>
+        InvokeOnGameThreadAsync((_, clock) =>
+        {
+            clock.Pause();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public Task ResumeAsync(CancellationToken cancellationToken = default) =>
+        InvokeOnGameThreadAsync((_, clock) =>
+        {
+            clock.Resume();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public Task SetSpeedMultiplierAsync(double multiplier, CancellationToken cancellationToken = default) =>
+        InvokeOnGameThreadAsync((_, clock) =>
+        {
+            clock.SpeedMultiplier = multiplier;
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public async Task<GameSessionSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)
+    {
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            var loop = GetRunningLoop();
+            var clock = gameClock!;
+            return await loop.InvokeAsync(_ =>
+            {
+                var state = gameState
+                    ?? throw new InvalidOperationException("The game state has not been created.");
+
+                return Task.FromResult(new GameSessionSnapshot(
+                    state.CreatedAt,
+                    state.Player.Money,
+                    state.Network.Servers.Count,
+                    clock.Elapsed,
+                    clock.State,
+                    clock.SpeedMultiplier));
+            }, cancellationToken);
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken = default)
+    {
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            await StopCoreAsync();
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
+
+        lifecycleGate.Wait();
+        try
+        {
+            StopCoreAsync().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            lifecycleGate.Release();
+            lifecycleGate.Dispose();
+        }
+    }
+
+    private async Task InvokeOnGameThreadAsync(
+        Func<GameLoop, GameClock, Task> operation,
+        CancellationToken cancellationToken)
+    {
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            var loop = GetRunningLoop();
+            await operation(loop, gameClock!);
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    private GameLoop GetRunningLoop() =>
+        gameLoop ?? throw new InvalidOperationException("No game session is running.");
+
+    private async Task StopCoreAsync()
+    {
+        var loop = gameLoop;
+        if (loop is null)
+            return;
+
+        gameLoop = null;
+        await loop.DisposeAsync();
+        gameClock = null;
+        gameState = null;
+    }
+}
