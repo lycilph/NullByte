@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Network` and `Server` entities, and a `Money` value type. There is not yet a game lifecycle, simulation loop, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and a `Money` value type. There is not yet a game lifecycle, simulation loop, persistence implementation or scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -80,7 +80,7 @@ The concrete WPF folder, namespace, view-template and resource-dictionary conven
 
 `NullByte.Domain` owns live game concepts, invariants and gameplay rules. It remains independently testable and free of UI concerns.
 
-`GameState` is the aggregate root for one game session. It owns a `Player` and a `Network`; the player owns the player's money balance, while the network owns its servers and their undirected connections. A server has an immutable `ServerId` distinct from its mutable hostname. `Network` is the authority for hostname lookup, uniqueness and renaming, so callers do not maintain parallel hostname/ID indexes. Connections are symmetric and cannot be self-links or duplicates.
+`GameState` is the aggregate root for one game session. It owns a `Player` and a `Network`; the player owns the player's money balance, while the `Networking.Network` entity owns its servers and their undirected connections. A server has an immutable `ServerId` distinct from its mutable hostname. `Networking.Network` is the authority for hostname lookup, uniqueness and renaming, so callers do not maintain parallel hostname/ID indexes. Connections are symmetric and cannot be self-links or duplicates.
 
 Money is represented as a non-negative decimal value object. The player's balance is a `Money` property with explicit credit/spend operations; server money and maximum money use the same value type. Runtime server state currently includes hostname, money limits, security, RAM and root access. This is a foundation, not a complete simulation model.
 
