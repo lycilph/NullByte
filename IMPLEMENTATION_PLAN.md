@@ -381,7 +381,7 @@ Implement M5 in small increments, keeping each change independently testable:
 
 Do not start content loading by coupling it to the save pipeline. It can be developed after the Infrastructure foundation exists, but its schema and migration tests should remain separate throughout.
 
-#### 5.8 M5 verification and completion
+#### 5.9 M5 verification and completion
 
 - Add Core tests for save snapshot capture, reconstruction, session integration and failure atomicity.
 - Add Infrastructure tests for save serialization, storage behavior, migration pipelines, content discovery, deserialization and diagnostics.
