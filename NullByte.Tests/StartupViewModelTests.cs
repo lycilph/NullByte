@@ -4,6 +4,17 @@ namespace NullByte.Tests;
 
 public sealed class StartupViewModelTests
 {
+    private const int MessageColumnWidth = 22;
+    private const int DotCount = 10;
+
+    private static readonly string[] StartupSteps =
+    [
+        "booting rig",
+        "establishing tunnel",
+        "wiping fingerprints",
+        "loading contacts"
+    ];
+
     [Fact]
     public async Task RunAsync_SequenceCompletes_ReportsBootStepsInOrder()
     {
@@ -13,12 +24,10 @@ public sealed class StartupViewModelTests
             _ => Task.CompletedTask,
             () => 100);
 
-        Assert.Collection(
-            viewModel.CompletedMessages,
-            message => Assert.Equal("booting rig           .......... [ OK ]", message),
-            message => Assert.Equal("establishing tunnel    .......... [ OK ]", message),
-            message => Assert.Equal("wiping fingerprints    .......... [ OK ]", message),
-            message => Assert.Equal("loading contacts       .......... [ OK ]", message));
+        Assert.Equal(
+            StartupSteps.Select(step =>
+                $"{step.PadRight(MessageColumnWidth)}{new string('.', DotCount)} [ OK ]"),
+            viewModel.CompletedMessages);
         Assert.Equal("[ OK ] SYSTEM READY", viewModel.CurrentStatus);
         Assert.True(viewModel.IsComplete);
     }
@@ -41,16 +50,16 @@ public sealed class StartupViewModelTests
             },
             () => delays[delayIndex++ % delays.Length]);
 
-        var firstStepStatuses = observedStatuses.Take(10).ToArray();
         Assert.Equal(
-            Enumerable.Range(0, 10)
-                .Select(dotCount => $"booting rig           {new string('.', dotCount)}"),
-            firstStepStatuses);
+            Enumerable.Range(0, DotCount)
+                .Select(dotCount =>
+                    $"{StartupSteps[0].PadRight(MessageColumnWidth)}{new string('.', dotCount)}"),
+            observedStatuses.Take(DotCount));
 
         Assert.Equal(
-            Enumerable.Range(0, 4)
+            Enumerable.Range(0, StartupSteps.Length)
                 .SelectMany(_ => delays)
                 .Select(TimeSpan.FromMilliseconds),
-            observedDelays.Take(40));
+            observedDelays.Take(StartupSteps.Length * DotCount));
     }
 }
