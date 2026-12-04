@@ -236,7 +236,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 **Status: In progress**
 
 - Extend `NullByte.Core` beyond the initial M1.5 terminal-session and command-dispatch slice.
-- Establish the game-time foundation using a monotonic `TimeProvider` source. The clock tracks elapsed game time and supports stopped, running and paused states; paused time is excluded.
+- Establish the game-time foundation using a monotonic `TimeProvider` source. The clock tracks elapsed game time and supports stopped, running and paused states; paused time is excluded. Its `SpeedMultiplier` defaults to `1.0`, allows zero to freeze game-time advancement, and applies changes prospectively without losing elapsed time; negative and non-finite values are rejected.
 - Use a fixed simulation timestep. Accumulate elapsed game time, expose the number of complete steps available, and retain the fractional remainder between updates.
 - Keep clock measurement and timestep accumulation separate from simulation execution. The application loop will coordinate lifecycle and invoke Domain simulation with an explicit fixed duration.
 - Do not catch up time spent paused or while the application is closed. Offline progression is not part of this milestone unless explicitly designed later.
@@ -245,7 +245,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
 - Define the lifecycle and threading model explicitly before adding asynchronous UI/game interactions.
 
-**Implemented foundation:** `GameClock`, `FixedTimestepAccumulator` and deterministic tests using a manually advanced `TimeProvider` are in place. The scheduler/loop that consumes these components, game-state lifecycle use cases and Domain simulation contract remain to be implemented.
+**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator` and deterministic tests using a manually advanced `TimeProvider` are in place. The scheduler/loop that consumes these components, game-state lifecycle use cases and Domain simulation contract remain to be implemented.
 
 **Outcome:** the game can be created and controlled without the UI depending on internal domain objects.
 
