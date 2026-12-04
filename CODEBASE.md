@@ -17,8 +17,10 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   ├── ViewModels/          feature-organized MVVM presentation projections
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
+│   ├── Simulation/          dedicated game thread, invocation API and game-time scheduler
+│   ├── Threading/           game-thread synchronization context
 │   ├── Terminal/            terminal session and command dispatch
-│   └── Time/                game clock, fixed-step accumulator and game loop
+│   └── Time/                game clock, fixed-step accumulator and fixed-step runner
 ├── NullByte.Domain/         game state, player and networking model
 │   └── Networking/          Network, Server and ServerId
 ├── NullByte.Domain.Tests/   domain invariant and state-transition tests
@@ -110,13 +112,16 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 ### Game time
 
-`NullByte.Core/Time` contains the M4 timing and scheduling components:
+`NullByte.Core` contains the game-thread and M4 timing foundation:
 
 - `GameClock.cs` — measures elapsed game time using `TimeProvider`, with stopped, running and paused states and an adjustable `SpeedMultiplier` (default 1.0; zero freezes game-time advancement). Speed changes apply prospectively without losing elapsed time. It excludes time spent paused and does not advance game state.
 - `FixedTimestepAccumulator.cs` — accumulates elapsed game time, exposes the number of complete pending steps and fractional remainder, and consumes complete steps only when requested. This allows catch-up work to be bounded without dropping backlog.
-- `GameLoop.cs` — runs a periodic scheduler (16 ms by default), invokes a synchronous simulation callback with the fixed duration (50 ms by default), and limits each update to five steps. Remaining backlog is preserved for subsequent updates. It serializes callback execution, excludes paused time through `GameClock`, and propagates simulation failures. Structured logging reports backlog/slow-update transitions, recovery and callback failures.
+- `Time/FixedStepSimulation.cs` — processes fixed-duration simulation steps, bounded to five per update by default, while preserving pending backlog. It logs backlog/slow-update transitions, recovery and simulation failures.
+- `Simulation/GameLoop.cs` — owns a dedicated background thread, starts/stops the clock, runs fixed-step updates and drains queued asynchronous continuations through `GameSynchronizationContext`. It exposes `IGameThread.InvokeAsync` for cross-thread asynchronous calls.
+- `Simulation/GameScheduler.cs` — completes delays based on elapsed game time. Awaiting operations capture the game synchronization context and resume on the owner thread.
+- `Threading/GameSynchronizationContext.cs` — queues cross-thread posts and drains only the batch present at the start of each tick; synchronous `Send` is deliberately unsupported.
 
-The scheduler is implemented, but game lifecycle use cases and actual Domain simulation are not yet connected. The fixed-step, catch-up and logging policies are documented in `ARCHITECTURE.md` and `DECISIONS.md`.
+The game-thread and timing foundations are implemented, but game lifecycle use cases, WPF integration and actual Domain simulation are not yet connected.
 
 ### Logging
 
@@ -128,7 +133,7 @@ Core depends only on Microsoft.Extensions.Logging.Abstractions; it does not sele
 
 ## Tests
 
-`NullByte.Core.Tests` covers terminal-session behavior, `GameClock` lifecycle and speed-multiplier behavior, fixed-timestep accumulation/backlog consumption, and `GameLoop` scheduling behavior using a manually advanced `TimeProvider`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Core.Tests` covers terminal-session behavior, `GameClock` lifecycle and speed-multiplier behavior, fixed-timestep accumulation/backlog consumption, fixed-step scheduling, `GameSynchronizationContext` batching/thread verification, and dedicated game-thread invocation plus game-time delay continuations. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
