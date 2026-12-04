@@ -13,10 +13,10 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(16);
 
     private readonly GameClock clock;
-    private readonly Time.GameLoop simulationLoop;
+    private readonly Time.FixedStepSimulation simulationLoop;
     private readonly GameSynchronizationContext synchronizationContext;
     private readonly ILogger<GameLoop> logger;
-    private readonly ILogger<Time.GameLoop> simulationLogger;
+    private readonly ILogger<Time.FixedStepSimulation> simulationLogger;
     private readonly GameScheduler scheduler;
     private readonly CancellationTokenSource stopSource = new();
     private readonly TaskCompletionSource startedSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -31,7 +31,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         FixedTimestepAccumulator accumulator,
         Action<TimeSpan> advanceSimulation,
         ILogger<GameLoop>? logger = null,
-        ILogger<Time.GameLoop>? simulationLogger = null,
+        ILogger<Time.FixedStepSimulation>? simulationLogger = null,
         int maxStepsPerUpdate = 5)
     {
         ArgumentNullException.ThrowIfNull(clock);
@@ -40,9 +40,9 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
         this.clock = clock;
         this.logger = logger ?? NullLogger<GameLoop>.Instance;
-        this.simulationLogger = simulationLogger ?? NullLogger<Time.GameLoop>.Instance;
+        this.simulationLogger = simulationLogger ?? NullLogger<Time.FixedStepSimulation>.Instance;
         synchronizationContext = new GameSynchronizationContext();
-        simulationLoop = new Time.GameLoop(
+        simulationLoop = new Time.FixedStepSimulation(
             clock,
             accumulator,
             advanceSimulation,
