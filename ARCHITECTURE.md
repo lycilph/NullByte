@@ -115,7 +115,9 @@ The initial `NullByte.Core.Terminal` slice demonstrates this boundary:
 
 The `NullByte.Core.GameSessions.GameSession` service owns the active `GameState`, `GameClock` and dedicated `GameLoop`. It creates and resets live state on the game thread, invokes `IGameSimulation.Advance` once per fixed step, and exposes pause, resume, speed control and immutable `GameSessionSnapshot` read models. The WPF composition root starts a new session automatically and disposes it during application shutdown. The initial state currently contains a player with 1,000 starting money and a rooted 8 GB `home` server; the broader authored network and gameplay simulation systems are not yet integrated.
 
-This is deliberately a small command path, not the game runtime. New game commands should be introduced as application use cases when the relevant domain capabilities exist. Core should not become a second home for domain rules. Keep domain invariants and calculations in Domain; keep filesystem, serialization and external APIs in Infrastructure.
+Player-facing gameplay interactions belong in focused Core application use cases. Each use case should express a specific player intention, execute any access to live Domain state on the game thread through `IGameThread`, and return an immutable result or read model. Mutable Domain entities must not cross into Presentation. Keep the API narrow and intention-specific: do not introduce a generic command bus, event bus or handler framework without a demonstrated need. Core coordinates the operation; Domain owns its rules and invariants.
+
+Concrete gameplay use cases should be introduced alongside the Domain behavior they require, rather than creating placeholder operations or an empty action-service abstraction. The existing terminal dispatcher is a separate, presentation-neutral command-input mechanism and is not the game-action API. Keep filesystem, serialization and external APIs in Infrastructure.
 
 ## Content model and loading
 
