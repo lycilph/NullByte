@@ -12,7 +12,9 @@ NullByte/
 │   ├── Shell/
 │   │   └── ShellWindow.xaml
 │   ├── Startup/
-│   │   └── StartupWindow.xaml
+│   │   ├── StartupView.xaml
+│   │   ├── MatrixRain.cs
+│   │   └── MatrixRainSurface.cs
 │   ├── Workspace/
 │   │   ├── WorkspaceView.xaml
 │   │   ├── WorkspaceMenuView.xaml
@@ -51,11 +53,11 @@ Do not create a folder just because it is conventional in other WPF applications
 ## View and view-model responsibilities
 
 - A view contains XAML layout, bindings, visual states and view-specific presentation resources.
-- Code-behind is limited to view-specific UI behavior that genuinely requires a view or WPF element, such as setting keyboard focus. It should not become a second place for application behavior.
+- Code-behind is limited to view-specific UI behavior that genuinely requires a view or WPF element, such as starting a page-scoped animation or setting keyboard focus. It should not become a second place for application behavior.
 - A view model exposes bindable presentation state and commands. It adapts application-facing contracts for the view; it does not take ownership of application state or domain rules.
-- The shell window hosts the current navigated view model. It should remain a composition boundary rather than accumulate feature layout.
+- The shell window hosts the current navigated view model. It remains a composition boundary; its code-behind owns only the visual cross-fade between the startup page and workspace.
 - Composite feature views compose child view models through `ContentControl` and implicit data templates. For example, `WorkspaceView` composes the menu, terminal and stats areas.
-- The startup window is a short-lived presentation surface composed directly by the application startup path. Its view model owns the ordered boot-message sequence; its code-behind is limited to the visual digital-rain effect.
+- The startup page is the shell's initial content when enabled. Its view model owns the ordered boot-message sequence; its code-behind starts that sequence when the page loads and hosts the visual digital-rain effect.
 
 ## Data-template based view resolution
 
@@ -76,7 +78,7 @@ Use `DynamicResource` for theme-dependent brushes so changing the active theme u
 
 ## Adding a feature
 
-1. Add its view under `Views/<Feature>/` and its view model under `ViewModels/<Feature>/`.
+1. Add its view under `Views/<Feature>` and its view model under `ViewModels/<Feature>`.
 2. Keep the two namespaces aligned with their folders.
 3. Add an implicit view template to `Resources/Templates/ViewTemplates.xaml` when the view model is displayed through a `ContentControl`.
 4. Register view-model construction in the WPF composition root (`App.xaml.cs`).

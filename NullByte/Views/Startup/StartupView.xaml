@@ -1,0 +1,52 @@
+<UserControl x:Class="NullByte.Views.Startup.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="RootGrid" ClipToBounds="True" Background="{DynamicResource WindowBackgroundBrush}">
+        <Rectangle Fill="{DynamicResource WindowBackgroundBrush}" Opacity="0.28" />
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="620">
+            <TextBlock Text="NULLBYTE"
+                       FontFamily="Consolas"
+                       FontSize="54"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource AccentBrush}"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="SYSTEM INITIALIZATION"
+                       FontFamily="Consolas"
+                       FontSize="12"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,8,0,42" />
+            <Border Background="#B3000804"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="1"
+                    Padding="24">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding CompletedMessages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}"
+                                           FontFamily="Consolas"
+                                           FontSize="14"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           Margin="0,0,0,9" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding CurrentStatus}"
+                               FontFamily="Consolas"
+                               FontSize="14"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               MinHeight="20" />
+                </StackPanel>
+            </Border>
+            <TextBlock Text="SECURE CONNECTION // NULLBYTE NETWORK"
+                       FontFamily="Consolas"
+                       FontSize="10"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,22,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

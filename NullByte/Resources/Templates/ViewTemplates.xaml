@@ -1,9 +1,14 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:startupVm="clr-namespace:NullByte.ViewModels.Startup"
                     xmlns:workspaceVm="clr-namespace:NullByte.ViewModels.Workspace"
                     xmlns:settingsVm="clr-namespace:NullByte.ViewModels.Settings"
+                    xmlns:startupView="clr-namespace:NullByte.Views.Startup"
                     xmlns:workspaceView="clr-namespace:NullByte.Views.Workspace"
                     xmlns:settingsView="clr-namespace:NullByte.Views.Settings">
+    <DataTemplate DataType="{x:Type startupVm:StartupViewModel}">
+        <startupView:StartupView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
         <workspaceView:WorkspaceView />
     </DataTemplate>
