@@ -8,10 +8,14 @@ public sealed class StartupViewModelTests
 
     private static readonly string[] StartupSteps =
     [
-        "booting rig",
-        "establishing tunnel",
-        "wiping fingerprints",
-        "loading contacts"
+        "booting rig ",
+        "establishing tunnel ",
+        "Memory map verified ",
+        "Runtime environment linked ",
+        "Network interface initialized ",
+        "Security subsystem loaded ",
+        "Command interpreter standing by ",
+        "Terminal session prepared "
     ];
 
     [Fact]
