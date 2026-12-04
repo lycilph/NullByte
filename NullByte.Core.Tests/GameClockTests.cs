@@ -6,6 +6,25 @@ namespace NullByte.Core.Tests;
 public sealed class GameClockTests
 {
     [Fact]
+    public void BoundClock_RejectsAccessFromAnotherThread()
+    {
+        var clock = new GameClock(new ManualTimeProvider());
+        clock.BindToCurrentThread();
+        Exception? exception = null;
+        var worker = new Thread(() =>
+        {
+            try { clock.SpeedMultiplier = 2; }
+            catch (Exception caught) { exception = caught; }
+        });
+
+        worker.Start();
+        worker.Join();
+
+        Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal(1.0, clock.SpeedMultiplier);
+    }
+
+    [Fact]
     public void Start_StoppedClock_ResetsElapsedTimeAndStartsRunning()
     {
         var timeProvider = new ManualTimeProvider();
