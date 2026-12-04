@@ -1,3 +1,5 @@
+using NullByte.Core.Time;
+
 namespace NullByte.Core.Simulation;
 
 /// <summary>
