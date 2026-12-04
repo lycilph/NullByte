@@ -120,6 +120,60 @@ public sealed class GameThreadTests
     }
 
     [Fact]
+    public async Task InvokeAsync_CancellationAfterCallbackStarts_ReachesCallbackAndUnwinds()
+    {
+        var clock = new GameClock(new ManualTimeProvider());
+        await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
+        using var cancellation = new CancellationTokenSource();
+        var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackUnwound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var invocation = loop.InvokeAsync(async token =>
+        {
+            callbackStarted.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                return true;
+            }
+            finally
+            {
+                callbackUnwound.TrySetResult();
+            }
+        }, cancellation.Token);
+
+        await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => invocation);
+        await callbackUnwound.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task SchedulerDelay_CancellationRemovesPendingEntryOnNextUpdate()
+    {
+        var clock = new GameClock(new ManualTimeProvider());
+        await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
+        using var cancellation = new CancellationTokenSource();
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var pendingCount = await loop.InvokeAsync(async () =>
+        {
+            var delay = loop.Scheduler.DelayAsync(TimeSpan.FromHours(1), cancellation.Token);
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => delay);
+            return loop.Scheduler.PendingCount;
+        }, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, pendingCount);
+    }
+
+    [Fact]
     public async Task InvokeAsync_WhenNotStarted_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
