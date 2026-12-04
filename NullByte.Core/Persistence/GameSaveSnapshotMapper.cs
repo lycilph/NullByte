@@ -19,7 +19,7 @@ public static class GameSaveSnapshotMapper
         var servers = state.Network.Servers
             .OrderBy(server => server.Id.Value)
             .Select(server => new GameSaveServerSnapshot(
-                server.Id,
+                server.Id.Value,
                 server.Hostname,
                 server.Money,
                 server.MaximumMoney,
@@ -30,11 +30,11 @@ public static class GameSaveSnapshotMapper
             .ToImmutableArray();
 
         var connections = servers
-            .SelectMany(server => state.Network.GetConnectedServers(server.Id)
-                .Where(connected => server.Id.Value.CompareTo(connected.Id.Value) < 0)
-                .Select(connected => new GameSaveConnectionSnapshot(server.Id, connected.Id)))
-            .OrderBy(connection => connection.First.Value)
-            .ThenBy(connection => connection.Second.Value)
+            .SelectMany(server => state.Network.GetConnectedServers(new ServerId(server.Id))
+                .Where(connected => server.Id.CompareTo(connected.Id.Value) < 0)
+                .Select(connected => new GameSaveConnectionSnapshot(server.Id, connected.Id.Value)))
+            .OrderBy(connection => connection.First)
+            .ThenBy(connection => connection.Second)
             .ToImmutableArray();
 
         return new GameSaveSnapshot(
@@ -69,7 +69,7 @@ public static class GameSaveSnapshotMapper
         {
             ArgumentNullException.ThrowIfNull(server);
             network.AddServer(new Server(
-                server.Id,
+                new ServerId(server.Id),
                 server.Hostname,
                 server.Money,
                 server.MaximumMoney,
@@ -84,7 +84,7 @@ public static class GameSaveSnapshotMapper
             if (connection.First == connection.Second)
                 throw new ArgumentException("A server cannot connect to itself.", nameof(snapshot));
 
-            network.Connect(connection.First, connection.Second);
+            network.Connect(new ServerId(connection.First), new ServerId(connection.Second));
         }
 
         return new GameState(new Player(snapshot.PlayerMoney), network, snapshot.CreatedAt);
