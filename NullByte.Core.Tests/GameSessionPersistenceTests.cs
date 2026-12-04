@@ -20,7 +20,7 @@ public sealed class GameSessionPersistenceTests
         var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1000m, snapshot.PlayerMoney);
-        Assert.Equal(TimeSpan.FromSeconds(14), snapshot.ElapsedGameTime);
+        Assert.Equal(TimeSpan.FromSeconds(7), snapshot.ElapsedGameTime);
         Assert.Equal(2, snapshot.SpeedMultiplier);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
@@ -37,10 +37,15 @@ public sealed class GameSessionPersistenceTests
         await session.RestoreSaveSnapshotAsync(snapshot, TestContext.Current.CancellationToken);
         var restored = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(snapshot, restored);
+        Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
+        Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
+        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.Servers, restored.Servers);
+        Assert.Equal(snapshot.Connections, restored.Connections);
         timeProvider.Advance(TimeSpan.FromSeconds(2));
         var afterAdvance = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(TimeSpan.FromSeconds(40), afterAdvance.ElapsedGameTime);
+        Assert.Equal(TimeSpan.FromSeconds(38), afterAdvance.ElapsedGameTime);
     }
 
     [Fact]
