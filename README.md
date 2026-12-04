@@ -2,7 +2,7 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current `master` baseline is a runnable WPF shell with MVVM view models and views. The game runtime and supporting architectural projects have not yet been reintroduced.
+The current `master` baseline is a runnable WPF shell with MVVM views and view models, an application-owned terminal slice in `NullByte.Core`, and separate architectural projects for Domain, Content and ScriptApi. The game runtime has not yet been implemented.
 
 ## Documentation
 
@@ -11,6 +11,7 @@ The current `master` baseline is a runnable WPF shell with MVVM view models and 
 | `NullByte Game Design Document.md` | Vision, pillars, scope and detailed game design |
 | `IMPLEMENTATION_PLAN.md` | Repository cleanup, target architecture and WPF rebuild roadmap |
 | `ARCHITECTURE.md` | Target layering, responsibilities and architectural rules |
+| `WPF_CONVENTIONS.md` | WPF view, view-model, XAML resource and template organization |
 | `CODEBASE.md` | Current repository map and where to look first |
 | `DECISIONS.md` | Current architectural decisions and clearly labelled legacy context |
 | `DEVELOPMENT.md` | Build/test commands, conventions and development workflow |

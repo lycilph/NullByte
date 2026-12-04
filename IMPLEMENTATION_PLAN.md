@@ -26,6 +26,8 @@ At the time this plan was drafted, `Version0_8` and `master` pointed to the same
 
 ## 3. Repository cleanup
 
+**Historical record:** This section describes the completed M0 cleanup and the initial repository baseline. Statements about the solution containing only the WPF application and its starter test project apply to that point in the rebuild, not to the current solution. Later milestones introduced the additional architectural and test projects described in Section 4 and `ARCHITECTURE.md`.
+
 ### 3.1 Keep
 
 - **`NullByte/`** — the WPF application. The more developed WPF shell from `feature/wpf-host-first-steps` is the intended starting point; bring its useful views, view models, navigation and application setup into the new development line deliberately rather than merging the branch wholesale.
@@ -55,7 +57,7 @@ Update `README.md`, `ARCHITECTURE.md`, `CODEBASE.md`, `DEVELOPMENT.md`, `DECISIO
 
 The initial solution should contain only the WPF application as a .NET project. CI should build that solution and run the tests that exist for the new projects.
 
-### 3.4 Cleanup acceptance criteria
+### 3.4 M0 cleanup acceptance criteria
 
 1. `Version0_8` remains unchanged.
 2. `master` has the WPF application as its only initial .NET project.

@@ -74,6 +74,8 @@ The existing shell uses CommunityToolkit.Mvvm. Continue using MVVM where it make
 
 Application startup and dependency composition belong at the host boundary. As the application layer is introduced, keep composition explicit and avoid allowing view models to construct infrastructure or domain services directly.
 
+The concrete WPF folder, namespace, view-template and resource-dictionary conventions are documented in [`WPF_CONVENTIONS.md`](WPF_CONVENTIONS.md). Keep this architecture document focused on layer responsibilities and dependency direction; use that guide for presentation organization.
+
 ## Domain and state ownership
 
 The future Domain project owns live game concepts, invariants and gameplay rules. It should remain independently testable and free of UI concerns.
