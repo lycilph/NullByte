@@ -18,7 +18,7 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
 │   ├── Terminal/            terminal session and command dispatch
-│   └── Time/                game clock and fixed-timestep accumulation
+│   └── Time/                game clock, fixed-step accumulator and game loop
 ├── NullByte.Domain/         game state, player and networking model
 │   └── Networking/          Network, Server and ServerId
 ├── NullByte.Domain.Tests/   domain invariant and state-transition tests
@@ -58,7 +58,7 @@ The current solution contains the following projects:
 
 The WPF project targets `net11.0-windows`, enables WPF and uses CommunityToolkit.Mvvm. `NullByte.Core` targets `net11.0` and has no WPF dependency.
 
-M3 introduces the first runtime domain model. `GameState` owns one `Player` and one `Network`; `Player` owns the player's decimal `Money` balance; `Networking.Network` owns servers and undirected connections. `ServerId` is immutable and separate from the mutable hostname, with `Networking.Network` maintaining hostname lookup and uniqueness. Server runtime state currently includes decimal money/maximum money, security, RAM and root access. This is a domain foundation only: no integrated game lifecycle or simulation loop, content-to-runtime mapping or persistence exists. Core now contains the first M4 timing primitives: a monotonic game clock and fixed-timestep accumulator. Content currently contains:
+M3 introduces the first runtime domain model. `GameState` owns one `Player` and one `Network`; `Player` owns the player's decimal `Money` balance; `Networking.Network` owns servers and undirected connections. `ServerId` is immutable and separate from the mutable hostname, with `Networking.Network` maintaining hostname lookup and uniqueness. Server runtime state currently includes decimal money/maximum money, security, RAM and root access. This remains a domain foundation: actual gameplay simulation and content-to-runtime mapping do not exist yet. Core now contains M4 time primitives and a fixed-step scheduler loop. Content currently contains:
 
 - Network, server and undirected connection definitions with intrinsic validation.
 - A shared condition-definition tree with AllOf, AnyOf and Not composition, plus capability-available and milestone-completed leaves.
@@ -110,12 +110,13 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 
 ### Game time
 
-`NullByte.Core/Time` contains the timing foundation for M4:
+`NullByte.Core/Time` contains the M4 timing and scheduling components:
 
 - `GameClock.cs` — measures elapsed game time using `TimeProvider`, with stopped, running and paused states and an adjustable `SpeedMultiplier` (default 1.0; zero freezes game-time advancement). Speed changes apply prospectively without losing elapsed time. It excludes time spent paused and does not advance game state.
-- `FixedTimestepAccumulator.cs` — converts elapsed time into a count of complete fixed simulation steps and retains the fractional remainder. It does not execute those steps.
+- `FixedTimestepAccumulator.cs` — accumulates elapsed game time, exposes the number of complete pending steps and fractional remainder, and consumes complete steps only when requested. This allows catch-up work to be bounded without dropping backlog.
+- `GameLoop.cs` — runs a periodic scheduler (16 ms by default), invokes a synchronous simulation callback with the fixed duration (50 ms by default), and limits each update to five steps. Remaining backlog is preserved for subsequent updates. It serializes callback execution, excludes paused time through `GameClock`, and propagates simulation failures.
 
-The fixed timestep and lifecycle policy are documented in `ARCHITECTURE.md` and `DECISIONS.md`. The actual scheduler/game loop, simulation execution, and game lifecycle use cases are not implemented yet.
+The scheduler is implemented, but game lifecycle use cases and actual Domain simulation are not yet connected. The fixed-step and catch-up policy is documented in `ARCHITECTURE.md` and `DECISIONS.md`.
 
 ## Script API
 
@@ -123,7 +124,7 @@ The fixed timestep and lifecycle policy are documented in `ARCHITECTURE.md` and 
 
 ## Tests
 
-`NullByte.Core.Tests` covers terminal-session behavior, `GameClock` lifecycle and speed-multiplier behavior, and fixed-timestep accumulation using a manually advanced `TimeProvider`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
+`NullByte.Core.Tests` covers terminal-session behavior, `GameClock` lifecycle and speed-multiplier behavior, fixed-timestep accumulation/backlog consumption, and `GameLoop` scheduling behavior using a manually advanced `TimeProvider`. It targets plain `net11.0` and references only `NullByte.Core`. `NullByte.Presentation.Tests` covers Matrix rain, settings persistence, view-model projection and input behavior, and shell/startup routing. It targets `net11.0-windows` and references both the WPF application and Core for terminal-view integration. `NullByte.Content.Tests` covers network validation, condition-definition validation and progression-content validation without referencing WPF or Domain. `NullByte.Domain.Tests` covers player balance operations, server money invariants, network identity/hostname/connection behavior and GameState ownership. Its reusable condition and progression factories live under `Infrastructure/`. `Architecture.Tests` checks architectural dependency rules, including that ScriptApi does not depend on the internal application, domain, content or presentation layers. Every test project uses a project-local `Infrastructure/` folder for reusable setup; keep one-off setup in the test class.
 
 ## VS Code extension
 
