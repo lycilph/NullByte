@@ -49,9 +49,9 @@
                                                     <DoubleAnimation Storyboard.TargetProperty="Opacity"
                                                                      From="1"
                                                                      To="0.35"
-                                                                     Duration="0:0:0.3"
+                                                                     Duration="0:0:0.6"
                                                                      AutoReverse="True"
-                                                                     RepeatBehavior="2x" />
+                                                                     RepeatBehavior="3x" />
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </DataTrigger.EnterActions>

@@ -5,14 +5,18 @@ namespace NullByte.ViewModels.Startup;
 
 public partial class StartupViewModel : ObservableObject
 {
-    private const int DotColumn = 42;
+    private const int dotColumn = 42;
 
-    private static readonly string[] StartupSteps =
+    private static readonly string[] startupSteps =
     [
-        "booting rig",
-        "establishing tunnel",
-        "wiping fingerprints",
-        "loading contacts"
+        "booting rig ",
+        "establishing tunnel ",
+        "Memory map verified ",
+        "Runtime environment linked ",
+        "Network interface initialized ",
+        "Security subsystem loaded ",
+        "Command interpreter standing by ",
+        "Terminal session prepared "
     ];
 
     [ObservableProperty]
@@ -31,11 +35,11 @@ public partial class StartupViewModel : ObservableObject
         Func<int>? nextDelayMilliseconds = null)
     {
         delay ??= Task.Delay;
-        nextDelayMilliseconds ??= () => Random.Shared.Next(40, 110);
+        nextDelayMilliseconds ??= () => Random.Shared.Next(20, 70);
 
-        foreach (var step in StartupSteps)
+        foreach (var step in startupSteps)
         {
-            var dotCount = DotColumn - step.Length;
+            var dotCount = dotColumn - step.Length;
             CurrentStatus = step;
 
             for (var visibleDotCount = 1; visibleDotCount <= dotCount; visibleDotCount++)
