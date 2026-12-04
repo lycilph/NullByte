@@ -14,7 +14,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(16);
 
     private readonly GameClock clock;
-    private readonly Time.FixedStepSimulation simulationLoop;
+    private readonly FixedStepSimulation simulationLoop;
     private readonly GameSynchronizationContext synchronizationContext;
     private readonly ILogger<GameLoop> logger;
     private readonly ILogger<Time.FixedStepSimulation> simulationLogger;
