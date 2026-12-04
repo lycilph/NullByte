@@ -152,13 +152,15 @@ public sealed class FixedStepSimulationTests
     }
 
     [Fact]
-    public async Task RunAsync_ClockIsNotRunning_ThrowsInvalidOperationException()
+    public void Update_ClockIsNotRunning_DoesNotAdvanceSimulation()
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
-        var loop = CreateLoop(clock, timeProvider, []);
+        var executedSteps = new List<TimeSpan>();
+        var loop = CreateLoop(clock, timeProvider, executedSteps);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0, loop.Update());
+        Assert.Empty(executedSteps);
     }
 
     [Fact]
