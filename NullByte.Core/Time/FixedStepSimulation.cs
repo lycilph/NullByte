@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace NullByte.Core.Time;
 
 /// <summary>
-/// Schedules fixed-duration simulation updates using elapsed game time.
+/// Advances the simulation in fixed-duration steps using elapsed game time.
 /// </summary>
 /// <remarks>
 /// Updates are sequential and must be called by the owning game thread. The simulation callback is synchronous and must not access
