@@ -19,6 +19,10 @@ public sealed class ProgressionContentValidator
         HashSet<string> capabilityIds = new(StringComparer.Ordinal);
         HashSet<string> milestoneIds = new(StringComparer.Ordinal);
 
+        var capabilities = progression.Capabilities ?? [];
+        var systems = progression.Systems ?? [];
+        var milestones = progression.Milestones ?? [];
+
         Register(progression.Capabilities, "capability", "capabilities", capabilityIds,
             capability => capability.Id, capability => capability.Name);
         Register(progression.Systems, "system", "systems", null,
@@ -26,36 +30,40 @@ public sealed class ProgressionContentValidator
         Register(progression.Milestones, "milestone", "milestones", milestoneIds,
             milestone => milestone.Id, milestone => milestone.Name);
 
-        for (var index = 0; index < progression.Capabilities.Count; index++)
+        for (var index = 0; index < capabilities.Count; index++)
         {
-            var capability = progression.Capabilities[index];
-            if (capability is null)
-                continue;
-
-            if (capability.UnlockCondition is null)
+            var capability = capabilities[index];
+            if (capability?.UnlockCondition is not { } condition)
                 continue;
 
             var conditionPath = $"capabilities[{index}].unlockCondition";
-            foreach (var error in _conditionValidator.Validate(capability.UnlockCondition))
+            foreach (var error in _conditionValidator.Validate(condition))
             {
                 Add(error.Code, CombinePath(conditionPath, error.Path), error.Message);
             }
 
-            ValidateCapabilityConditionReferences(capability.UnlockCondition, conditionPath);
+            ValidateCapabilityConditionReferences(condition, conditionPath);
         }
 
-        for (var index = 0; index < progression.Milestones.Count; index++)
+        for (var index = 0; index < milestones.Count; index++)
         {
-            var milestone = progression.Milestones[index];
+            var milestone = milestones[index];
             if (milestone is not null && string.IsNullOrWhiteSpace(milestone.FactId))
                 Add("progression.fact.required", $"milestones[{index}].factId", "Gameplay fact identifier is required.");
         }
 
-        for (var index = 0; index < progression.Systems.Count; index++)
+        for (var index = 0; index < systems.Count; index++)
         {
-            var system = progression.Systems[index];
+            var system = systems[index];
             if (system is null)
                 continue;
+
+            if (system.CapabilityIds is null)
+            {
+                Add("progression.collection.required", $"systems[{index}].capabilityIds",
+                    "Capability reference collection is required.");
+                continue;
+            }
 
             HashSet<string> systemCapabilityIds = new(StringComparer.Ordinal);
             for (var capabilityIndex = 0; capabilityIndex < system.CapabilityIds.Count; capabilityIndex++)
@@ -80,7 +88,7 @@ public sealed class ProgressionContentValidator
         return errors;
 
         void Register<T>(
-            IReadOnlyList<T> definitions,
+            IReadOnlyList<T?>? definitions,
             string kind,
             string collectionPath,
             ISet<string>? kindIds,
@@ -88,6 +96,12 @@ public sealed class ProgressionContentValidator
             Func<T, string> getName)
             where T : class
         {
+            if (definitions is null)
+            {
+                Add("progression.collection.required", collectionPath, $"The {kind} collection is required.");
+                return;
+            }
+
             for (var index = 0; index < definitions.Count; index++)
             {
                 var definition = definitions[index];
@@ -134,18 +148,18 @@ public sealed class ProgressionContentValidator
                         "Capability availability conditions cannot depend on other capabilities.");
                     break;
 
-                case AllOfConditionDefinition allOf:
-                    for (var index = 0; index < allOf.Conditions.Count; index++)
+                case AllOfConditionDefinition { Conditions: { } allOfConditions }:
+                    for (var index = 0; index < allOfConditions.Count; index++)
                     {
-                        if (allOf.Conditions[index] is { } child)
+                        if (allOfConditions[index] is { } child)
                             ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
                     }
                     break;
 
-                case AnyOfConditionDefinition anyOf:
-                    for (var index = 0; index < anyOf.Conditions.Count; index++)
+                case AnyOfConditionDefinition { Conditions: { } anyOfConditions }:
+                    for (var index = 0; index < anyOfConditions.Count; index++)
                     {
-                        if (anyOf.Conditions[index] is { } child)
+                        if (anyOfConditions[index] is { } child)
                             ValidateCapabilityConditionReferences(child, $"{path}.conditions[{index}]");
                     }
                     break;
