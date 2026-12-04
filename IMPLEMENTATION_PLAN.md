@@ -208,7 +208,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Document the test naming convention `MethodName_StateUnderTest_ExpectedBehavior` and the project-local `Infrastructure/` convention; reorganize existing test setup accordingly.
 - Update the architecture, codebase, development and roadmap documentation to reflect the implemented boundaries and current scope.
 
-**Scope clarification:** M2 establishes architectural boundaries; it does not introduce gameplay/runtime behavior. Content currently models only network, server and connection definitions. Progression and narrative definitions, content schema/versioning, content loading, serialization and mapping into runtime state remain future work. The Domain project remains an architectural boundary rather than a game model. ScriptApi remains a marker contract rather than a functional scripting API.
+**Scope clarification:** M2 established architectural boundaries without introducing gameplay/runtime behavior. The initial Content model included network, server and connection definitions. A subsequent content-foundation increment adds a shared condition AST plus progression definitions for capabilities, systems and fact-triggered milestones, with structural and cross-reference validation. These remain authored definitions only; no runtime progression behavior, content loading, serialization, schema migration or mapping into runtime state is introduced. Narrative definitions and programs remain future work. The Domain project remains an architectural boundary rather than a game model. ScriptApi remains a marker contract rather than a functional scripting API.
 
 **Verification:** the solution's CI workflow is green for the completed M2 changes.
 
