@@ -76,16 +76,6 @@ This file records decisions that shape the new implementation. The current archi
 
 **Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The policy for handling unusually long update stalls remains to be decided as the actual loop is implemented.
 
-### 9. Fixed-step game time and pause behavior
-
-**Decision:** The new runtime uses a fixed-timestep simulation. Core measures elapsed game time with a monotonic time source and accumulates it into complete, equal-sized simulation steps. The fixed-step duration is a loop configuration value, not a Domain dependency.
-
-**Pause policy:** Pausing freezes game time. Resuming establishes a new timing baseline, so paused time is not caught up. Time while the application is closed is also not simulated; offline progression, if ever required, must be designed as a separate feature.
-
-**Why:** Fixed steps provide consistent simulation inputs and deterministic tests. Explicit pause semantics make lifecycle behavior predictable.
-
-**Consequence:** Domain receives explicit fixed-step durations and never reads the system clock. Core owns the clock, accumulator and loop scheduling. The current implementation contains the clock and accumulator only; loop scheduling and lifecycle orchestration remain to be implemented.
-
 ## Legacy decisions — retained for historical reference only
 
 The following decisions describe the previous console implementation. They are not automatically requirements for the WPF rebuild. Revisit each only if the new design has a concrete need for it.
