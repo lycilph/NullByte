@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using NullByte.Core.Persistence;
-using NullByte.Domain.Networking;
 using NullByte.Infrastructure.Persistence;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
@@ -12,8 +11,8 @@ public sealed class GameSaveSerializerTests
     [Fact]
     public void SerializeAndDeserialize_PreservesCompleteSnapshot()
     {
-        var homeId = new ServerId(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
-        var remoteId = new ServerId(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var remoteId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
         var snapshot = new GameSaveSnapshot(
             createdAt,
@@ -33,8 +32,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
-        Assert.Equal(snapshot.Servers, restored.Servers);
-        Assert.Equal(snapshot.Connections, restored.Connections);
+        Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
+        Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(3, snapshot.SpeedMultiplier);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
-        Assert.Equal(new ServerId(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")), snapshot.Servers[0].Id);
+        Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
     }
 
     [Fact]
