@@ -3,16 +3,16 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Terminal;
 
-namespace NullByte.ViewModels;
+namespace NullByte.ViewModels.Workspace;
 
 /// <summary>
 /// Presentation projection of the application-owned terminal session.
 /// </summary>
-public partial class MainTerminalViewModel : ObservableObject
+public partial class TerminalViewModel : ObservableObject
 {
     private readonly ITerminalSession session;
 
-    public MainTerminalViewModel(ITerminalSession session)
+    public TerminalViewModel(ITerminalSession session)
     {
         this.session = session;
 

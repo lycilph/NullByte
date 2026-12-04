@@ -1,16 +1,16 @@
 using NullByte.Core.Terminal;
 using NullByte.Tests.Infrastructure;
-using NullByte.ViewModels;
+using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Tests;
 
-public sealed class MainTerminalViewModelTests
+public sealed class TerminalViewModelTests
 {
     [Fact]
     public void Construct_ApplicationSessionIsNew_ProjectsTranscriptIntoPresentationState()
     {
         var session = TerminalSessionFactory.Create();
-        var viewModel = new MainTerminalViewModel(session);
+        var viewModel = new TerminalViewModel(session);
 
         Assert.Equal("root@nullbyte:~$", viewModel.Prompt);
         Assert.Collection(
@@ -27,7 +27,7 @@ public sealed class MainTerminalViewModelTests
     public void AppendOutput_NewSystemMessage_ReflectsItInPresentationState()
     {
         var session = TerminalSessionFactory.Create();
-        var viewModel = new MainTerminalViewModel(session);
+        var viewModel = new TerminalViewModel(session);
 
         session.AppendOutput(new TerminalOutputEntry("New system message", TerminalOutputKind.System));
 
@@ -39,7 +39,7 @@ public sealed class MainTerminalViewModelTests
     public void SubmitCommand_HelpCommand_ClearsInputAndDisplaysHelp()
     {
         var session = TerminalSessionFactory.Create();
-        var viewModel = new MainTerminalViewModel(session)
+        var viewModel = new TerminalViewModel(session)
         {
             CommandInput = "help"
         };
@@ -55,7 +55,7 @@ public sealed class MainTerminalViewModelTests
     public void SubmitCommand_ClearCommand_ReflectsClearedTranscript()
     {
         var session = TerminalSessionFactory.Create();
-        var viewModel = new MainTerminalViewModel(session);
+        var viewModel = new TerminalViewModel(session);
 
         session.SubmitCommand("clear");
 
