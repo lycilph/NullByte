@@ -377,7 +377,8 @@ public sealed class ProgressionContentValidatorTests
         {
             Capabilities = null,
             Systems = null,
-            Milestones = null
+            Milestones = null,
+            Programs = null
         };
 
         var errors = _validator.Validate(progression);
@@ -385,6 +386,7 @@ public sealed class ProgressionContentValidatorTests
         Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "capabilities");
         Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "systems");
         Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "milestones");
+        Assert.Contains(errors, error => error.Code == "progression.collection.required" && error.Path == "programs");
     }
 
     [Fact]
