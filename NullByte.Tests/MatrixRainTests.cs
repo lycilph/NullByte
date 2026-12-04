@@ -1,0 +1,68 @@
+using NullByte.Views.Startup;
+
+namespace NullByte.Tests;
+
+public sealed class MatrixRainTests
+{
+    [Fact]
+    public void RenderFrame_ReturnsRequestedDimensions()
+    {
+        var rain = new MatrixRain(new Random(42));
+
+        var frame = rain.RenderFrame(60, 20);
+
+        Assert.Equal(20, frame.Count);
+        Assert.All(frame, row => Assert.Equal(60, row.Length));
+    }
+
+    [Fact]
+    public void RenderFrame_UsesDenseStreamColumns()
+    {
+        var rain = new MatrixRain(new Random(42));
+
+        var frame = rain.RenderFrame(80, 24);
+
+        var occupiedColumns = Enumerable.Range(0, 80)
+            .Count(column => frame.Any(row => row[column].Intensity > 0));
+
+        Assert.InRange(occupiedColumns, 45, 75);
+    }
+
+    [Fact]
+    public void RenderFrame_IsRepeatableWithTheSameRandomSeed()
+    {
+        var first = new MatrixRain(new Random(42));
+        var second = new MatrixRain(new Random(42));
+
+        for (var index = 0; index < 30; index++)
+        {
+            var firstFrame = first.RenderFrame(80, 24).SelectMany(row => row).ToArray();
+            var secondFrame = second.RenderFrame(80, 24).SelectMany(row => row).ToArray();
+
+            Assert.Equal(firstFrame, secondFrame);
+        }
+    }
+
+    [Fact]
+    public void RenderFrame_AdvancesStreamsOnEachFrame()
+    {
+        var rain = new MatrixRain(new Random(42));
+
+        var first = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
+        var second = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(10, 0)]
+    [InlineData(-1, 10)]
+    [InlineData(10, -1)]
+    public void RenderFrame_ReturnsNoRowsForInvalidDimensions(int width, int height)
+    {
+        var rain = new MatrixRain(new Random(42));
+
+        Assert.Empty(rain.RenderFrame(width, height));
+    }
+}
