@@ -29,7 +29,7 @@ public sealed class GameScheduler
         get
         {
             verifyGameThread();
-            return delays.Count;
+            return delays.UnorderedItems.Count(item => !item.Element.IsCompleted);
         }
     }
 
@@ -59,6 +59,7 @@ public sealed class GameScheduler
         verifyGameThread();
         ObjectDisposedException.ThrowIf(isCompleted, this);
 
+        RemoveCompletedDelays();
         var now = clock.Elapsed;
         var processed = 0;
 
@@ -105,6 +106,30 @@ public sealed class GameScheduler
         {
             delay.TryCancel();
             delay.Dispose();
+        }
+    }
+
+    private void RemoveCompletedDelays()
+    {
+        if (!delays.UnorderedItems.Any(item => item.Element.IsCompleted))
+        {
+            return;
+        }
+
+        var remaining = delays.UnorderedItems
+            .Where(item => !item.Element.IsCompleted)
+            .Select(item => (item.Element, item.Priority))
+            .ToArray();
+
+        foreach (var item in delays.UnorderedItems.Where(item => item.Element.IsCompleted))
+        {
+            item.Element.Dispose();
+        }
+
+        delays.Clear();
+        foreach (var item in remaining)
+        {
+            delays.Enqueue(item.Element, item.Priority);
         }
     }
 
