@@ -133,7 +133,7 @@ public sealed class ConditionDefinitionValidatorTests
             ConditionDefinitionFactory.CreateMilestoneCompleted());
 
         var json = JsonSerializer.Serialize(condition);
-        
+
         var deserialized = JsonSerializer.Deserialize<ConditionDefinition>(json);
         Assert.NotNull(deserialized);
 
