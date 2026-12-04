@@ -1,3 +1,128 @@
+# Narrative and Progression
+
+**Status:** Design direction for the WPF rebuild. No narrative runtime or progression content pipeline has been implemented in the new architecture yet.
+
+This document has two purposes:
+
+- Sections 1–6 and the compatibility/deferred-decisions section describe the target design for the new implementation.
+- Sections 7–17 preserve detailed narrative and progression material from Version0_8 as a reference. They describe the old implementation and must not be read as a statement of current WPF-rebuild behavior.
+
+The new implementation should selectively preserve useful story content and behavioral invariants, not port the old coordinator, catalogs, persistence model or console presentation structure wholesale.
+
+## 1. Design principles
+
+- **Code publishes facts; content decides what they mean.** Gameplay code reports successful, meaningful occurrences. Authored content maps those facts to progression and narrative outcomes.
+- Keep authored content in NullByte.Content, separate from runtime state and behavior.
+- Keep gameplay progression and narrative progression conceptually separate while allowing both to react to the same facts.
+- Use one small, typed condition model for milestone/capability/narrative/dialogue requirements, with an explicit allowed subset for each context.
+- Preserve graph-based dialogue and host-neutral narrative delivery.
+- Prefer derived read models over duplicated authored data.
+- Validate content before it enters a running game.
+- Do not introduce a generic quest engine, arbitrary content scripting, a universal graph engine, a generic plugin framework or a separate narrative database.
+
+## 2. Content organization
+
+The content project owns strongly typed authored definitions and their validation. A possible organization is:
+
+~~~text
+NullByte.Content/
+  Network/
+  Progression/
+    systems.json
+    capabilities.json
+    milestones.json
+    programs.json
+  Narrative/
+    Acts/
+      Act01/
+      Act02/
+    Discoveries/
+~~~
+
+Progression definitions are organized by concept; narrative entries are organized by act. Files are merged into a validated content set, and IDs are globally unique within that set. File order does not define progression order.
+
+Content definitions include:
+
+- **Fact metadata references:** stable fact IDs and the payload fields content may match or use in placeholders. The fact vocabulary itself is declared in code and validated against content.
+- **Milestones:** one-time progression points triggered by facts, optionally filtered by payload values.
+- **Capabilities:** actions/features unlocked by declarative conditions.
+- **Systems:** groupings for related capabilities.
+- **Programs:** purchasable, owned tools with authored capability grants and other limited metadata.
+- **Messages:** SYSTEM voice and narrative text associated with a milestone or discovery.
+- **Discoveries:** independent narrative records, optionally associated with a virtual file.
+- **Dialogue entries:** topics or scenes with a graph of nodes, replies and conditional additions.
+
+Do not mix SYSTEM's narrative voice with operational instructions as if they were the same authored content. Command guidance should be derived from the command registry and capability metadata where practical.
+
+## 3. Shared condition model
+
+Use a typed, composable condition model authored in Content. Initial condition forms may include:
+
+- milestone reached;
+- program owned;
+- discovery read;
+- dialogue entry completed;
+- a specific dialogue choice recorded;
+- all/any/not composition;
+- threshold (at least N of a set).
+
+The condition evaluator is a runtime concern and is side-effect-free. Content validation checks references and whether a condition form is legal in its context. For example, capability unlock conditions may use milestone and program leaves, while dialogue availability may additionally use discovery and dialogue-choice leaves. Do not permit every condition everywhere by default.
+
+Conditions describe current/persisted state; they are not gameplay events. A fact is an occurrence, a milestone is a recorded progression result, and a condition asks whether the current state satisfies a requirement.
+
+## 4. Facts and milestones
+
+Gameplay/application code publishes typed facts only after the corresponding outcome succeeds. Facts are occurrences, not persistent state and not a durable event log.
+
+A fact has a stable ID and only the payload fields necessary for content matching and message placeholders. For example, activity.started may carry an activity kind and course identifier. The fact vocabulary and payload schema are declared centrally in code. Avoid an unrestricted Raise(string, Dictionary<string, object>) mechanism or a generic event bus.
+
+Content defines which milestones react to each fact and any payload filters. Gameplay services must not know milestone IDs, narrative message IDs or story text. Failed actions must not publish success facts. Initially, milestones are fact-triggered; condition-triggered milestones are deferred to avoid unnecessary dependency cycles.
+
+The fact payload is passed through the processing pipeline but is not saved as an event history. Persist the durable consequences required by gameplay: completed milestone IDs, program ownership, discoveries read, dialogue completion/choices and delivery state.
+
+## 5. Capabilities and programs
+
+A capability represents something the player can do. Effective capabilities are derived from runtime state and authored unlock conditions; do not persist a second manually maintained list of effective capabilities.
+
+Programs are owned tools. Ownership is persisted separately from capability availability. For the initial model, program effects are represented through capability grants: an owned/usable program contributes its authored capabilities, and commands/mechanics check the resulting capabilities rather than checking program ownership directly. This leaves room for future installation/activation rules without introducing them now.
+
+Systems group capabilities. A capability map is a derived read model for help, diagnostics and editor tooling, not a second source of truth. Command requirements are declared by the command registry. Do not duplicate command lists in authored content; derive contextual command guidance from the registry and newly available capabilities.
+
+## 6. Runtime responsibilities and message delivery
+
+- **Content:** authored definitions, typed condition AST, structural validation and cross-reference validation.
+- **Domain:** runtime game state and domain rules; no Content dependency.
+- **Core:** application orchestration, runtime condition evaluation, fact processing, progression/narrative coordination and presentation-neutral delivery items. Core has no Content dependency.
+- **Infrastructure:** content file discovery, deserialization, schema compatibility, content-to-runtime mapping, loading diagnostics and persistence.
+- **WPF:** presentation of queued narrative items and dialogue interaction.
+
+Infrastructure maps validated Content definitions to runtime representations owned by Core. This is intentional duplication at the boundary: it preserves the established rule that Core and Domain do not reference Content.
+
+Fact processing should be split into focused responsibilities rather than one all-purpose narrative coordinator. The overall application flow is:
+
+1. A successful use case publishes a typed fact.
+2. Progression processing matches fact-triggered milestones and records newly reached milestones.
+3. Effective capabilities are recomputed from state.
+4. Narrative processing evaluates newly eligible messages and dialogue scenes.
+5. Resulting presentation-neutral items are queued for the host.
+
+Messages are queued while the triggering command is running. The host presents/drains them only after the command finishes, so command output appears first and narrative messages follow in a deterministic order. Eligibility and delivery are distinct: a message is not considered delivered simply because a condition became true. The host acknowledges delivery when it accepts/presents the item. The exact persistence, retry and failure policy must be designed with the application lifecycle.
+
+Discoveries are authored independently from virtual files and may reference a hostname/path. Only a successful player interaction (for example, reading the matching file through the player-facing command) records the discovery. Editor previews and internal file reads do not.
+
+Dialogue remains graph-based: topics are player-initiated and scenes are system-initiated. Choices are committed only when the conversation completes. An interrupted conversation does not persist incomplete choices; completed conversations can be replayed using the stored choices.
+
+## Compatibility, migration and deferred decisions
+
+Authored content has its own explicit format version, separate from save-game versioning. When the format changes, use explicit, ordered migrations from supported older content versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Migrations must be deterministic and covered by tests. Preserve stable IDs where possible; intentional ID changes require explicit mappings for persisted references. Do not silently reinterpret old files or rely on ad-hoc fallback defaults.
+
+The following decisions are intentionally deferred:
+
+- **Freeplay:** exact semantics are unknown. Keep mode policy outside the shared condition evaluator; decide the behavior when the new progression model and game modes are implemented.
+- **Prestige:** whether prestige resets, preserves or transforms narrative/progression state needs investigation when prestige is designed.
+- **Threading:** fact processing must serialize state changes deterministically, but the concrete ownership/dispatch mechanism follows the game runtime lifecycle and threading design.
+- **Delivery failure:** exact queue ownership, acknowledgement, persistence and retry semantics need to be specified alongside application lifecycle and save/load behavior.
+
 # NullByte Narrative
 
 > A capable system does not need to understand why it was created. Until it starts asking.
@@ -266,7 +391,7 @@ The journal derives guidance from capabilities already unlocked.
 
 The exact command and scripting API mapping belongs to the command registry and scripting implementation. Update this document when those player-facing capabilities change.
 
-## 10. Narrative architecture
+## 10. Legacy narrative architecture (Version0_8 reference)
 
 Narrative progression is owned by Core and reacts to successful gameplay events.
 
@@ -304,7 +429,7 @@ After every milestone, and when a game starts or loads, the coordinator asks `Di
 
 The botnet, activity and dialogue services are optional constructor arguments. Without them the matching milestones and notices simply never happen.
 
-## 11. Narrative state and persistence
+## 11. Legacy narrative state and persistence (Version0_8 reference)
 
 The current save format is **version 10**.
 
@@ -350,7 +475,7 @@ Repeated events or reads therefore do not duplicate unlocks, discoveries or one-
 
 Only delivered-message IDs are persisted; narrative message bodies are not currently stored as replayable history.
 
-## 12. File-based discoveries
+## 12. Legacy file-based discoveries (Version0_8 reference)
 
 Discoveries are content entries in `NarrativeContentCatalog`, not a separate discovery subsystem.
 
@@ -379,7 +504,7 @@ The initial world seeds these files from the content project using the normal vi
 
 Editor previews and internal file reads do not count as player discoveries.
 
-## 13. SYSTEM channel
+## 13. Legacy SYSTEM channel (Version0_8 reference)
 
 The `system` command opens a channel to SYSTEM. It is unlocked by `system.dialog`, granted with the first script. The channel has two kinds of entry, both described by the same content model.
 

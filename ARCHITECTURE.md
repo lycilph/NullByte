@@ -97,11 +97,63 @@ This is deliberately a small command path, not the game runtime. New game comman
 
 ## Content model and loading
 
-`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries and narrative events. The initial network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. Progression, narrative, content schema/versioning and loading are not implemented yet.
+`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries, narrative events and dialogue. The initial network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. Progression and narrative definitions, content schema/versioning and loading are planned; they are not implemented yet.
 
 Content definitions are not live game entities and must not double as save-game models. The application boundary maps definitions into runtime state. Infrastructure locates and reads files and deserializes them into Content types; it reports I/O and loading failures. The content model owns validation of structure and internal consistency.
 
 A future content editor should reference Content and its validation facilities, not Domain or the running game host.
+
+
+### Authored progression and narrative
+
+The target content model treats progression and narrative as authored data rather than coordinator-specific code.
+
+- NullByte.Content owns strongly typed definitions for gameplay milestones, capabilities, systems, programs, narrative messages, discoveries and graph-based dialogue.
+- A shared, typed condition model is authored in Content and can be composed with AllOf, AnyOf, Not and threshold conditions. Each use site declares which condition kinds are legal; the language is deliberately limited and is not a general scripting or quest language.
+- Content definitions and runtime state remain separate. Because Core and Domain must not reference Content, Infrastructure maps validated Content definitions into runtime representations owned by the application boundary. Core evaluates those runtime conditions against runtime state; Domain remains unaware of authored content.
+- Content is organized by concept for progression definitions and by act for narrative material. IDs are stable and globally unique within a content set; file order has no gameplay meaning.
+- Structural and cross-reference validation belongs to Content. Infrastructure owns file discovery, deserialization, schema compatibility and loading diagnostics. Integration tests validate references to the code-owned fact vocabulary and command/capability registry.
+
+### Gameplay facts and progression
+
+Gameplay code reports meaningful occurrences; authored content determines their progression and narrative meaning.
+
+A **fact** represents an occurrence, not persistent state. For example, a successful activity start may produce an activity.started fact with only the payload fields needed by content, such as activity kind and course identifier. Facts are typed at the gameplay/application boundary and have a centrally declared vocabulary and payload schema. Avoid an unrestricted string/dictionary event bus.
+
+Facts are not persisted as an event history. The runtime persists their durable consequences where required: completed milestone IDs, owned program IDs, read discovery IDs, completed dialogue IDs and choices, and message-delivery state. A fact's small payload is passed through the processing pipeline for conditions and message placeholders.
+
+Milestones are triggered by matching facts, optionally filtered by payload. Gameplay services do not know milestone IDs, narrative message IDs or story text. Failed actions must not publish success facts. Condition-triggered milestones are deferred; aggregate conditions can be used directly for capability or narrative availability without creating milestone dependency cycles.
+
+### Capabilities and programs
+
+Capabilities represent actions or features the player may use. Effective capabilities are derived from their authored unlock conditions and runtime state rather than maintained as a second manually synchronized grant list.
+
+Programs are owned tools. Ownership is persisted separately from capability availability. For the initial model, program effects are represented through capability grants: an owned/usable program contributes its authored capabilities, and gameplay mechanics and commands check capabilities rather than program ownership directly. This preserves the distinction between owning a tool and what the player can currently do, while leaving room for later installation or activation rules.
+
+Systems group related capabilities. A capability map is a derived read model for tooling, help and editor views; it is not a second source of truth. Command requirements are declared by the command registry, not duplicated in narrative content. Content may refer to command metadata when rendering contextual guidance, but command lists are derived.
+
+### Narrative processing and delivery
+
+Core coordinates fact processing through focused components rather than a single all-purpose narrative coordinator. The processing flow records newly satisfied fact-triggered milestones, recomputes effective capabilities, evaluates newly eligible narrative messages and dialogue scenes, and emits presentation-neutral delivery items. Condition evaluation is side-effect-free.
+
+Narrative messages are queued while the command that caused them is executing. The application host drains the queue only after the command has completed, preserving the command output before its narrative messages. Delivery is acknowledged when the host accepts/presents the queued item, not merely when content becomes eligible. Pending delivery state must survive the relevant lifecycle boundary so a message is not silently lost if presentation is delayed. Exact queue ownership and failure/retry behavior belong to the application lifecycle design.
+
+Discoveries are independent authored narrative definitions that may be associated with a virtual file. A discovery is recorded only through the relevant successful player interaction; editor previews and internal file reads do not count. Dialogue remains graph-based, with topics initiated by the player and scenes initiated by the narrative system. Dialogue choices are committed only when a conversation completes; interrupted conversations do not persist incomplete choices.
+
+### Content compatibility and migration
+
+Authored content has an explicit format version. Loading validates the version before constructing runtime definitions. When a content format changes, use explicit, ordered migrations from supported older versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Do not silently reinterpret old content or rely on ad-hoc fallback defaults. Migration functions should be deterministic and covered by tests for each supported source version.
+
+Content compatibility is distinct from save-game compatibility: each has its own version and migration pipeline. Stable IDs should be retained where possible; intentional ID changes require explicit migration mappings for persisted references. The exact supported-version policy and migration retention window can be decided when the loader is implemented.
+
+### Deferred design decisions
+
+The following are intentionally not settled by this architecture:
+
+- Freeplay semantics beyond the general requirement that game-mode policy remains outside the condition evaluator.
+- Whether prestige resets, preserves or transforms narrative/progression state. Investigate this when prestige is designed.
+- The detailed fact-processing thread/ownership mechanism. It must serialize state changes deterministically, but should follow the lifecycle and threading model established for the game runtime.
+- The exact presentation acknowledgement/retry policy for queued messages.
 
 ## Persistence
 
