@@ -1,5 +1,3 @@
-using NullByte.Domain.ValueObjects;
-
 namespace NullByte.Domain.Networking;
 
 public sealed class Server
@@ -7,8 +5,8 @@ public sealed class Server
     public Server(
         ServerId id,
         string hostname,
-        Money money,
-        Money maximumMoney,
+        decimal money,
+        decimal maximumMoney,
         double minimumSecurity,
         double security,
         double ramGb,
@@ -19,7 +17,13 @@ public sealed class Server
 
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
 
-        if (money.Amount > maximumMoney.Amount)
+        if (money < 0)
+            throw new ArgumentOutOfRangeException(nameof(money), "Server money cannot be negative.");
+
+        if (maximumMoney < 0)
+            throw new ArgumentOutOfRangeException(nameof(maximumMoney), "Maximum money cannot be negative.");
+
+        if (money > maximumMoney)
             throw new ArgumentOutOfRangeException(nameof(money), "Server money cannot exceed its maximum.");
 
         if (!double.IsFinite(minimumSecurity) || minimumSecurity < 0)
@@ -45,9 +49,9 @@ public sealed class Server
 
     public string Hostname { get; private set; }
 
-    public Money Money { get; private set; }
+    public decimal Money { get; private set; }
 
-    public Money MaximumMoney { get; }
+    public decimal MaximumMoney { get; }
 
     public double MinimumSecurity { get; }
 
@@ -57,10 +61,10 @@ public sealed class Server
 
     public bool HasRootAccess { get; private set; }
 
-    public void SetMoney(Money money)
+    public void SetMoney(decimal money)
     {
-        if (money.Amount > MaximumMoney.Amount)
-            throw new ArgumentOutOfRangeException(nameof(money), "Server money cannot exceed its maximum.");
+        if (money < 0 || money > MaximumMoney)
+            throw new ArgumentOutOfRangeException(nameof(money), "Server money must be between zero and its maximum.");
 
         Money = money;
     }
