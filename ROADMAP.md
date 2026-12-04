@@ -52,9 +52,12 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 - Documented the test infrastructure and `MethodName_StateUnderTest_ExpectedBehavior` test naming conventions, and reorganized existing test setup into project-local `Infrastructure/` folders.
 - Added the dependency-free `IScriptApi` marker contract.
 - Added architecture tests enforcing the agreed dependency restrictions across Presentation, Core, Domain, Content and ScriptApi.
-- Updated architecture, codebase, development and roadmap documentation; verified the complete solution through green CI.
+- Added the shared typed condition-definition tree: AllOf, AnyOf and Not composition, with capability-available and milestone-completed leaves.
+- Added progression definitions for capabilities, systems, fact-triggered milestones and programs, plus structural, reference and context-specific condition validation.
+- Added focused content tests and project-local test factories under `Infrastructure/`.
+- Updated architecture, codebase and implementation-plan documentation; verified the complete solution through green CI.
 
-**Outcome:** the initial architectural boundaries and their automated checks are in place. Content currently covers only network/server/connection definitions; broader content, loading, runtime mapping and scripting behavior remain future work.
+**Outcome:** the initial architectural boundaries and their automated checks are in place. Content now has network and progression definition foundations, but no runtime progression behavior, gameplay fact vocabulary, content loading, serialization, schema migration or runtime mapping. Narrative definitions and scripting behavior remain future work.
 
 ## M3 — Domain foundation
 
