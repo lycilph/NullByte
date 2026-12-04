@@ -127,6 +127,16 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
     public void RequestStop()
     {
+        if (Volatile.Read(ref disposed) != 0)
+        {
+            return;
+        }
+
+        RequestStopCore();
+    }
+
+    private void RequestStopCore()
+    {
         stopSource.Cancel();
         workAvailable.Set();
 
@@ -139,12 +149,17 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (IsGameThread)
+        {
+            throw new InvalidOperationException("The game loop cannot be disposed from the game thread.");
+        }
+
         if (Interlocked.Exchange(ref disposed, 1) != 0)
         {
             return;
         }
 
-        RequestStop();
+        RequestStopCore();
 
         try
         {
