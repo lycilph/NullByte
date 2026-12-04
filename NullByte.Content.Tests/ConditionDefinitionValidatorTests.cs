@@ -132,10 +132,12 @@ public sealed class ConditionDefinitionValidatorTests
             ConditionDefinitionFactory.CreateCapabilityAvailable(),
             ConditionDefinitionFactory.CreateMilestoneCompleted());
 
-        var json = JsonSerializer.Serialize<ConditionDefinition>(condition);
+        var json = JsonSerializer.Serialize(condition);
+        
         var deserialized = JsonSerializer.Deserialize<ConditionDefinition>(json);
-        var roundTrippedJson = JsonSerializer.Serialize<ConditionDefinition>(deserialized);
+        Assert.NotNull(deserialized);
 
+        var roundTrippedJson = JsonSerializer.Serialize(deserialized);
         Assert.Equal(json, roundTrippedJson);
     }
 }
