@@ -1,24 +1,31 @@
-using NullByte.Domain.ValueObjects;
-
 namespace NullByte.Domain.Players;
 
 public sealed class Player
 {
-    public Player(Money money)
+    public Player(decimal money)
     {
+        if (money < 0)
+            throw new ArgumentOutOfRangeException(nameof(money), "Money cannot be negative.");
+
         Money = money;
     }
 
-    public Money Money { get; private set; }
+    public decimal Money { get; private set; }
 
-    public void Credit(Money amount)
+    public void AddMoney(decimal amount)
     {
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
+
         Money += amount;
     }
 
-    public bool TrySpend(Money amount)
+    public bool TrySubtract(decimal amount)
     {
-        if (!Money.CanAfford(amount))
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
+
+        if (Money < amount)
             return false;
 
         Money -= amount;
