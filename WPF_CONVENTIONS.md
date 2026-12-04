@@ -11,6 +11,8 @@ NullByte/
 ├── Views/
 │   ├── Shell/
 │   │   └── ShellWindow.xaml
+│   ├── Startup/
+│   │   └── StartupWindow.xaml
 │   ├── Workspace/
 │   │   ├── WorkspaceView.xaml
 │   │   ├── WorkspaceMenuView.xaml
@@ -21,6 +23,8 @@ NullByte/
 ├── ViewModels/
 │   ├── Shell/
 │   │   └── ShellViewModel.cs
+│   ├── Startup/
+│   │   └── StartupViewModel.cs
 │   ├── Workspace/
 │   │   ├── WorkspaceViewModel.cs
 │   │   ├── WorkspaceMenuViewModel.cs
@@ -51,6 +55,7 @@ Do not create a folder just because it is conventional in other WPF applications
 - A view model exposes bindable presentation state and commands. It adapts application-facing contracts for the view; it does not take ownership of application state or domain rules.
 - The shell window hosts the current navigated view model. It should remain a composition boundary rather than accumulate feature layout.
 - Composite feature views compose child view models through `ContentControl` and implicit data templates. For example, `WorkspaceView` composes the menu, terminal and stats areas.
+- The startup window is a short-lived presentation surface composed directly by the application startup path. Its view model owns the ordered boot-message sequence; its code-behind is limited to the visual digital-rain effect.
 
 ## Data-template based view resolution
 
