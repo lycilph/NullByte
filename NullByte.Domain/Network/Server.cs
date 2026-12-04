@@ -14,6 +14,9 @@ public sealed class Server
         double ramGb,
         bool hasRootAccess = false)
     {
+        if (id.Value == Guid.Empty)
+            throw new ArgumentException("A server ID cannot be empty.", nameof(id));
+
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
 
         if (money.Amount > maximumMoney.Amount)
