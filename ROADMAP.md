@@ -73,13 +73,13 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 ## M4 — Application layer and lifecycle
 **Status: In progress**
 
-- Establish a monotonic game clock with stopped, running and paused states.
+- Establish a monotonic game clock with stopped, running and paused states, plus an adjustable game-speed multiplier (default 1.0; zero freezes game-time advancement).
 - Use fixed simulation steps with an elapsed-time accumulator and retained fractional remainder.
 - Exclude paused and offline time; do not perform catch-up after resume/restart.
 - Implement the scheduler/game loop, game lifecycle operations and application use cases.
 - Keep simulation ownership explicit and UI interactions behind the application boundary.
 
-The clock and accumulator foundation is implemented on `feature/m4-game-loop-foundation`; the loop and lifecycle integration remain.
+The clock (including speed control) and accumulator foundation is implemented on `feature/m4-game-loop-foundation`; the loop and lifecycle integration remain.
 
 ## M5 — Persistence and Infrastructure
 
