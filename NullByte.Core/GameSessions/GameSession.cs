@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Simulation;
 using NullByte.Core.Time;
 using NullByte.Domain;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameSessions;
 
@@ -17,18 +18,23 @@ public sealed class GameSession : IGameSession, IDisposable
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
     private readonly TimeProvider timeProvider;
     private readonly ILoggerFactory loggerFactory;
+    private readonly IGameSimulation gameSimulation;
     private GameLoop? gameLoop;
     private GameClock? gameClock;
     private GameState? gameState;
     private int disposed;
 
-    public GameSession(TimeProvider timeProvider, ILoggerFactory loggerFactory)
+    public GameSession(
+        TimeProvider timeProvider,
+        ILoggerFactory loggerFactory,
+        IGameSimulation? gameSimulation = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(loggerFactory);
 
         this.timeProvider = timeProvider;
         this.loggerFactory = loggerFactory;
+        this.gameSimulation = gameSimulation ?? new GameSimulation();
     }
 
     public async Task StartNewGameAsync(CancellationToken cancellationToken = default)
@@ -44,7 +50,9 @@ public sealed class GameSession : IGameSession, IDisposable
             var loop = new GameLoop(
                 clock,
                 new FixedTimestepAccumulator(FixedStepSimulation.DefaultFixedStep),
-                _ => { },
+                elapsedTime => gameSimulation.Advance(
+                    gameState ?? throw new InvalidOperationException("The game state has not been created."),
+                    elapsedTime),
                 loggerFactory.CreateLogger<GameLoop>(),
                 loggerFactory.CreateLogger<FixedStepSimulation>());
 
