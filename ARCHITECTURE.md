@@ -170,7 +170,7 @@ The following are intentionally not settled by this architecture:
 
 - Freeplay semantics beyond the general requirement that game-mode policy remains outside the condition evaluator.
 - Whether prestige resets, preserves or transforms narrative/progression state. Investigate this when prestige is designed.
-- The detailed fact-processing thread/ownership mechanism. It must serialize state changes deterministically, but should follow the lifecycle and threading model established for the game runtime.
+- The detailed fact-processing pipeline and its ordering/retry semantics. State-changing fact processing must execute on the game thread, but its application-level orchestration is deferred until the relevant gameplay operations exist.
 - The exact presentation acknowledgement/retry policy for queued messages.
 
 ## Persistence
