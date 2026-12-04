@@ -24,6 +24,7 @@ public sealed class GameLoop
     private TimeSpan lastObservedElapsed;
     private bool hasObservedElapsed;
     private int isRunning;
+    private int isUpdating;
 
     public GameLoop(
         GameClock clock,
@@ -75,12 +76,12 @@ public sealed class GameLoop
 
         try
         {
-            ResetSamplingBaseline();
+            InitializeSamplingBaseline();
 
             using var timer = new PeriodicTimer(updateInterval, timeProvider);
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
-                Update();
+                ProcessUpdate();
             }
         }
         finally
@@ -93,45 +94,64 @@ public sealed class GameLoop
     /// Processes one scheduler update. Calls must be serialized with any running scheduler.
     /// </summary>
     /// <returns>The number of simulation steps executed during this update.</returns>
-    public int Update()
+    public int Update() => ProcessUpdate();
+
+    private int ProcessUpdate()
     {
-        if (clock.State != GameClockState.Running)
+        if (Interlocked.CompareExchange(ref isUpdating, 1, 0) != 0)
         {
-            return 0;
+            throw new InvalidOperationException("Game loop updates must not run concurrently.");
         }
 
-        var elapsed = clock.Elapsed;
-        if (!hasObservedElapsed)
+        try
         {
+            if (clock.State != GameClockState.Running)
+            {
+                return 0;
+            }
+
+            var elapsed = clock.Elapsed;
+            if (!hasObservedElapsed)
+            {
+                lastObservedElapsed = elapsed;
+                hasObservedElapsed = true;
+                return 0;
+            }
+
+            if (elapsed < lastObservedElapsed)
+            {
+                // A new clock interval has started. Do not carry backlog into the new session.
+                accumulator.Reset();
+                lastObservedElapsed = elapsed;
+                return 0;
+            }
+
+            accumulator.AddElapsed(elapsed - lastObservedElapsed);
             lastObservedElapsed = elapsed;
-            hasObservedElapsed = true;
-            return 0;
-        }
 
-        if (elapsed < lastObservedElapsed)
+            var stepsToRun = (int)Math.Min(accumulator.AvailableSteps, MaxStepsPerUpdate);
+            for (var step = 0; step < stepsToRun; step++)
+            {
+                // Consume only after successful simulation so a failure does not discard this step.
+                advanceSimulation(accumulator.FixedStep);
+                accumulator.ConsumeSteps(1);
+            }
+
+            return stepsToRun;
+        }
+        finally
         {
-            // A new clock interval has started. Do not carry backlog into the new session.
-            accumulator.Reset();
-            lastObservedElapsed = elapsed;
-            return 0;
+            Volatile.Write(ref isUpdating, 0);
         }
-
-        accumulator.AddElapsed(elapsed - lastObservedElapsed);
-        lastObservedElapsed = elapsed;
-
-        var stepsToRun = (int)Math.Min(accumulator.AvailableSteps, MaxStepsPerUpdate);
-        for (var step = 0; step < stepsToRun; step++)
-        {
-            // Consume only after successful simulation so a failure does not discard this step.
-            advanceSimulation(accumulator.FixedStep);
-            accumulator.ConsumeSteps(1);
-        }
-
-        return stepsToRun;
     }
 
-    private void ResetSamplingBaseline()
+    private void InitializeSamplingBaseline()
     {
+        if (hasObservedElapsed)
+        {
+            return;
+        }
+
         accumulator.Reset();
         lastObservedElapsed = clock.Elapsed;
         hasObservedElapsed = true;
