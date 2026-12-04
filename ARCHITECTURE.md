@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests` and `NullByte.Tests`. Domain and ScriptApi are currently dependency-free boundary projects; Content currently contains the first network-definition slice.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests` and `NullByte.Tests`. Domain and ScriptApi are currently dependency-free boundary projects. Content contains network definitions and an authored progression foundation; neither is connected to a game runtime yet.
 
 ## Dependency direction
 
@@ -97,7 +97,7 @@ This is deliberately a small command path, not the game runtime. New game comman
 
 ## Content model and loading
 
-`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries, narrative events and dialogue. The network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. The initial progression slice defines capabilities, systems, fact-triggered milestones and programs. Programs describe their price, optional purchase conditions and granted capabilities; ownership remains runtime state. The content validator checks structural rules and cross-references, including context-specific condition rules. Narrative definitions, content schema/versioning and loading remain planned.
+`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries, narrative events and dialogue. The network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. The initial progression slice defines capabilities, systems, fact-triggered milestones and programs. Its shared condition tree supports AllOf, AnyOf and Not composition with capability-available and milestone-completed leaves. The content validator checks structural rules, references and context-specific condition rules. Programs describe their price, optional purchase conditions and granted capabilities; ownership remains runtime state. Narrative definitions, content schema/versioning and loading remain planned.
 
 Content definitions are not live game entities and must not double as save-game models. The application boundary maps definitions into runtime state. Infrastructure locates and reads files and deserializes them into Content types; it reports I/O and loading failures. The content model owns validation of structure and internal consistency.
 
@@ -109,7 +109,7 @@ A future content editor should reference Content and its validation facilities, 
 The target content model treats progression and narrative as authored data rather than coordinator-specific code.
 
 - NullByte.Content owns strongly typed definitions for gameplay milestones, capabilities, systems, programs, narrative messages, discoveries and graph-based dialogue.
-- A shared, typed condition model is authored in Content and can be composed with AllOf, AnyOf, Not and threshold conditions. Each use site declares which condition kinds are legal; the language is deliberately limited and is not a general scripting or quest language.
+- A shared, typed condition model is authored in Content. The current condition tree supports AllOf, AnyOf and Not composition, with capability-available and milestone-completed leaves. Each use site declares which condition kinds are legal; the language is deliberately limited and is not a general scripting or quest language.
 - Content definitions and runtime state remain separate. Because Core and Domain must not reference Content, Infrastructure maps validated Content definitions into runtime representations owned by the application boundary. Core evaluates those runtime conditions against runtime state; Domain remains unaware of authored content.
 - Content is organized by concept for progression definitions and by act for narrative material. IDs are stable and globally unique within a content set; file order has no gameplay meaning.
 - Structural and cross-reference validation belongs to Content. Infrastructure owns file discovery, deserialization, schema compatibility and loading diagnostics. Integration tests validate references to the code-owned fact vocabulary and command/capability registry.
