@@ -105,13 +105,13 @@ public sealed class GameLoopTests
     }
 
     [Fact]
-    public void RunAsync_ClockIsNotRunning_ThrowsInvalidOperationException()
+    public async Task RunAsync_ClockIsNotRunning_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
         var loop = CreateLoop(clock, timeProvider, []);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync());
     }
 
     [Fact]
