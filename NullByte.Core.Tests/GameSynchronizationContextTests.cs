@@ -44,7 +44,9 @@ public sealed class GameSynchronizationContextTests
         try
         {
             context.BindToCurrentThread();
-            Task.Run(() => context.Post(_ => callbackThreadId = Environment.CurrentManagedThreadId, null)).GetAwaiter().GetResult();
+            var worker = new Thread(() => context.Post(_ => callbackThreadId = Environment.CurrentManagedThreadId, null));
+            worker.Start();
+            worker.Join();
 
             Assert.Equal(1, context.DrainBatch());
             Assert.Equal(gameThreadId, callbackThreadId);
@@ -114,7 +116,22 @@ public sealed class GameSynchronizationContextTests
         try
         {
             context.BindToCurrentThread();
-            Assert.Throws<InvalidOperationException>(() => Task.Run(context.VerifyAccess).GetAwaiter().GetResult());
+            Exception? workerException = null;
+            var worker = new Thread(() =>
+            {
+                try
+                {
+                    context.VerifyAccess();
+                }
+                catch (Exception exception)
+                {
+                    workerException = exception;
+                }
+            });
+            worker.Start();
+            worker.Join();
+
+            Assert.IsType<InvalidOperationException>(workerException);
         }
         finally
         {
