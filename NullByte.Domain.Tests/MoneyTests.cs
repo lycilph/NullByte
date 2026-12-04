@@ -11,11 +11,11 @@ public sealed class MoneyTests
     }
 
     [Fact]
-    public void Addition_AddsAmounts()
+    public void Addition_TwoMoneyValues_AddsAmounts()
     {
         var result = new Money(10) + new Money(5);
 
-        Assert.Equal(15, result.Amount);
+        Assert.Equal(15m, result.Amount);
     }
 
     [Fact]
