@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests` and `NullByte.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests`, `NullByte.Core.Tests` and `NullByte.Presentation.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
 
 ## Dependency direction
 
