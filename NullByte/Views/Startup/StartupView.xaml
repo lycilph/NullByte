@@ -38,28 +38,7 @@
                                FontFamily="Consolas"
                                FontSize="14"
                                Foreground="{DynamicResource PrimaryTextBrush}"
-                               MinHeight="20">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsSystemReady}" Value="True">
-                                        <DataTrigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                                     From="1"
-                                                                     To="0.35"
-                                                                     Duration="0:0:0.3"
-                                                                     AutoReverse="True"
-                                                                     RepeatBehavior="2x" />
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </DataTrigger.EnterActions>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                               MinHeight="20" />
                 </StackPanel>
             </Border>
             <TextBlock Text="SECURE CONNECTION // NULLBYTE NETWORK"

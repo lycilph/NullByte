@@ -5,8 +5,7 @@ namespace NullByte.ViewModels.Startup;
 
 public partial class StartupViewModel : ObservableObject
 {
-    private const int DotCount = 20;
-    private const int MessageColumnWidth = 22;
+    private const int DotColumn = 42;
 
     private static readonly string[] StartupSteps =
     [
@@ -36,19 +35,20 @@ public partial class StartupViewModel : ObservableObject
 
         foreach (var step in StartupSteps)
         {
-            var messageColumn = step.PadRight(MessageColumnWidth);
-            CurrentStatus = messageColumn;
+            var dotCount = DotColumn - step.Length;
+            CurrentStatus = step;
 
-            for (var dotCount = 1; dotCount <= DotCount; dotCount++)
+            for (var visibleDotCount = 1; visibleDotCount <= dotCount; visibleDotCount++)
             {
                 await delay(TimeSpan.FromMilliseconds(nextDelayMilliseconds()));
-                CurrentStatus = $"{messageColumn}{new string('.', dotCount)}";
+                CurrentStatus = $"{step}{new string('.', visibleDotCount)}";
             }
 
             CompletedMessages.Add(
-                $"{messageColumn}{new string('.', DotCount)} [ OK ]");
+                $"{step}{new string('.', dotCount)} [ OK ]");
             CurrentStatus = string.Empty;
         }
+
         CompletedMessages.Add("");
 
         IsSystemReady = true;
