@@ -78,6 +78,16 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         thread.Start();
     }
 
+    public Task InvokeAsync(Func<CancellationToken, Task> callback, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        return InvokeAsync<object?>(async token =>
+        {
+            await callback(token);
+            return null;
+        }, cancellationToken);
+    }
+
     public Task<T> InvokeAsync<T>(Func<CancellationToken, Task<T>> callback, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(callback);
