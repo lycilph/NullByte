@@ -72,9 +72,9 @@ This file records decisions that shape the new implementation. The current archi
 
 **Decision:** Core measures elapsed game time with a monotonic `TimeProvider` and advances the simulation in fixed-duration steps. A separate accumulator retains fractional elapsed time between updates. The clock exposes a `SpeedMultiplier` (default `1.0`) that scales game time relative to real time; zero freezes game-time advancement, while negative and non-finite values are invalid. Speed changes take effect from the change point without losing or retroactively rescaling elapsed time. Explicitly paused and offline time are excluded; resuming does not catch up time spent paused.
 
-**Why:** Fixed steps provide consistent simulation inputs and deterministic tests, and match the approach used by the previous implementation without carrying over its scheduler or thread ownership wholesale.
+**Why:** Fixed steps provide consistent simulation inputs and deterministic tests. A dedicated owner thread also gives asynchronous scripts a stable continuation context and prevents background/UI threads from mutating live game state.
 
-**Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The initial fixed step is 50 ms, the scheduler interval is 16 ms, and no more than five steps execute in one scheduler update. If the loop falls behind, it retains the complete backlog and works through it in later updates rather than discarding simulation time. This can temporarily increase simulation lag, but keeps progression deterministic. A simulation failure faults the loop and does not consume the failed step.
+**Consequence:** The clock measures time but does not mutate game state. Core owns the dedicated game thread, lifecycle coordination, synchronization context, game-time scheduler and fixed-step simulation runner; Domain receives explicit fixed-duration simulation steps and has no wall-clock or threading dependency. The initial fixed step is 50 ms, the tick interval is approximately 16 ms, and no more than five steps execute per update. If the loop falls behind, it retains the complete backlog and works through it in later updates rather than discarding simulation time. A simulation failure faults the loop and does not consume the failed step.
 
 ### 10. Use structured logging abstractions in Core
 
@@ -84,11 +84,19 @@ This file records decisions that shape the new implementation. The current archi
 
 **Consequence:** The WPF host currently configures the Debug provider for development output. Persistent file logging, retention policy and broader application/lifecycle diagnostics can be introduced when their requirements are clearer.
 
+### 11. Give mutable game state one dedicated owner thread
+
+**Decision:** A dedicated Core game thread is the sole owner of mutable live game state. Core installs a `GameSynchronizationContext` on that thread and drains a bounded batch of posted continuations each tick. Cross-thread callers use asynchronous invocation; synchronous blocking dispatch is unsupported. Game-time delays are completed by a scheduler owned by the game thread.
+
+**Why:** This serializes simulation, state-changing commands and asynchronous script continuations without pervasive locks. It also gives `await`-based scripts a predictable execution context.
+
+**Consequence:** Async operations started on the game thread normally resume there after `await`. `ConfigureAwait(false)` escapes that context, so stateful APIs must verify access. CPU-bound scripts still block the owner thread and require execution budgets/cancellation. Background work must return results or immutable snapshots rather than mutate live state.
+
 ## Legacy decisions — retained for historical reference only
 
 The following decisions describe the previous console implementation. They are not automatically requirements for the WPF rebuild. Revisit each only if the new design has a concrete need for it.
 
-- The old Core game thread owned mutable state and used a scheduler-controlled game clock.
+- The old Core game thread and synchronization-context implementation were inspected and used as a design reference for the new dedicated-thread ownership model. The current implementation is new Core code, not a dependency on the old branch.
 - The old runtime used shared activity lifecycles, a virtual filesystem, explicit save migrations and a Core scripting API.
 - The old script runtime used Roslyn, a practical in-process sandbox and compile-time restrictions. Its documented limitations remain relevant if scripting is redesigned, but its implementation is not carried forward.
 - The old console host owned session replacement and terminal rendering/input.
