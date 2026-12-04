@@ -35,6 +35,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 
 - Added the Settings page and main-menu navigation.
 - Added persistent Light/Dark theme selection with immediate application-wide updates.
+- Added a themed startup sequence with animated digital rain and a persistent option to skip it.
 - Established the initial `NullByte.Core` application-layer project and terminal boundary.
 - Added the central terminal surface with transcript, prompt and compact terminal presentation.
 - Added Enter-to-submit command input and application-owned terminal session state.
