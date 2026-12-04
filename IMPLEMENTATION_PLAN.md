@@ -1,6 +1,6 @@
-# WPF Rebuild Plan
+# NullByte Implementation Plan
 
-**Status:** Preliminary plan — subject to refinement as implementation reveals details.
+**Status:** Active plan — milestone scope and acceptance criteria are agreed before implementation.
 
 This document records the agreed direction for rebuilding NullByte around a WPF application. It covers the repository reset, target architecture, and an incremental implementation roadmap.
 
@@ -146,7 +146,7 @@ The application layer (or a dedicated adapter within the application boundary) s
 
 **Security qualification:** a separate assembly creates a narrower compile-time/API boundary and makes reference allow-listing easier, but assembly separation alone is not a security sandbox. Runtime restrictions, host-object exposure, resource limits and containment still require their own design and tests. In-process .NET code should not be treated as safely sandboxed merely because it references a small API assembly.
 
-## 5. Preliminary implementation roadmap
+## 5. Implementation roadmap
 
 Milestones are outcomes, not fixed estimates. Break each into small implementation steps with tests and acceptance criteria before starting it.
 
@@ -195,7 +195,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1, M1.5, M2 and M3 are complete and merged to `master`. M4 is now underway on `feature/m4-application-game-session`.
+**Completion note:** M1, M1.5, M2, M3 and M4 are complete and merged to `master`. The M4 application integration was merged in PR #103.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -233,7 +233,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M4 — Application layer and lifecycle
 
-**Status: In progress**
+**Status: Completed and merged to `master`.**
 
 - Extend `NullByte.Core` beyond the initial M1.5 terminal-session and command-dispatch slice.
 - Establish the game-time foundation using a monotonic `TimeProvider` source. The clock tracks elapsed game time and supports stopped, running and paused states; paused time is excluded. Its `SpeedMultiplier` defaults to `1.0`, allows zero to freeze game-time advancement, and applies changes prospectively without losing elapsed time; negative and non-finite values are rejected.
@@ -253,14 +253,155 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M5 — Persistence and infrastructure
 
-- Add `NullByte.Infrastructure`.
-- Define a versioned save format independent of live runtime object graphs.
-- Implement save, load, migrations and storage.
-- Add tests for round-trip behaviour and invalid/old save data.
-- Implement content-file loading into `NullByte.Content` definitions, including clear diagnostics for malformed or incompatible content.
-- Keep content loading separate from save-game persistence; they have different versioning and lifecycle concerns.
+**Status: Planned — scope and acceptance criteria defined.**
 
-**Outcome:** a game can be saved, closed and restored reliably, and authored content can be loaded independently of runtime state.
+**Objective:** establish reliable, versioned save-game persistence and independently loadable authored content without weakening the existing project boundaries or allowing infrastructure concerns into Domain.
+
+M5 has two related but independently testable workstreams:
+
+1. Save-game persistence: capture the current runtime state, store it in a versioned format, and reconstruct it safely.
+2. Authored-content loading: discover, deserialize, version-check and validate the existing Content definitions independently of a running game.
+
+The workstreams share the Infrastructure project but must retain separate schemas, version numbers, migration pipelines, diagnostics and tests.
+
+#### 5.1 Infrastructure project and boundaries
+
+- Add `NullByte.Infrastructure` to the solution.
+- Keep Domain independent of Infrastructure, filesystem APIs, JSON serialization and save DTOs.
+- Keep Core independent of Infrastructure and Content. Core owns application-facing contracts and application-level state representations; Infrastructure implements external mechanisms.
+- Infrastructure may reference Core and Content to implement Core contracts and load authored definitions. It must not become a dependency of Domain.
+- Compose Infrastructure implementations in the WPF composition root. Do not resolve infrastructure services from view models.
+- Add `NullByte.Infrastructure.Tests` for serialization, migration, file-storage and content-loading behavior.
+- Add or update Architecture.Tests to enforce the intended project references and prevent Infrastructure dependencies from leaking into Domain or Presentation.
+
+**Acceptance criteria**
+- The new project is included in the solution and builds.
+- Dependency rules are explicit and automatically tested.
+- Core and Domain remain usable in tests without filesystem access or Infrastructure.
+
+#### 5.2 Save model and state capture
+
+- Define an immutable, application-facing save snapshot in Core, separate from Domain entities and from the serialized file DTOs.
+- Capture the complete mutable state that exists in the current runtime: player money; server IDs, hostnames, money limits, security values, RAM and root access; and network connections.
+- Preserve stable server IDs and the original game creation timestamp.
+- Persist elapsed game time and the speed multiplier. A loaded session resumes in the running state; paused/running process state and wall-clock downtime are not persisted.
+- Keep the save representation explicit. Do not serialize `GameState`, `Player`, `Network`, `Server`, `GameSession`, clocks, threads, services or view models directly.
+- Capture and reconstruct live state on the game thread. Validate the complete candidate state before replacing the active state.
+
+**Acceptance criteria**
+- Save snapshots contain all current mutable runtime state and no live runtime objects.
+- Capture and reconstruction preserve server identity, hostnames, connection topology, balances, server values, game creation time and elapsed game time.
+- Invalid data cannot leave the active session partially replaced.
+
+#### 5.3 Versioned save format and serialization
+
+- Define an explicit save-file envelope with a schema version and a payload.
+- Introduce the initial supported save schema (version 1) and explicit serialization options, including stable enum/value handling where relevant.
+- Keep serialized DTOs and JSON concerns in Infrastructure; map between those DTOs and the Core save snapshot.
+- Use deterministic, documented file naming and a user-data storage location. Keep the storage location behind an Infrastructure abstraction so tests can use temporary directories.
+- Make writes resilient: write to a temporary file, flush/close it, then replace or move it into place so an interrupted write does not destroy the last valid save.
+- Report missing files, access failures, malformed JSON and invalid payloads as actionable errors; do not silently create a new game when an explicit load fails.
+
+**Acceptance criteria**
+- A valid save can be written and read back with equivalent application state.
+- A failed or interrupted write does not corrupt an existing valid save.
+- Missing, malformed and inaccessible files produce distinguishable, useful failures.
+
+#### 5.4 Save migrations and compatibility
+
+- Add an ordered migration pipeline from supported older save schema versions to the current version.
+- Validate the envelope/version before deserializing or mapping the payload.
+- Test each supported migration with representative fixtures and verify that migration is deterministic.
+- Reject unsupported future versions and unsupported legacy versions with explicit diagnostics; do not silently reinterpret unknown data or invent defaults for required state.
+- Keep save migration independent from authored-content migration.
+
+**Acceptance criteria**
+- Every supported historical version migrates to the current schema.
+- Current-version files load without migration.
+- Unsupported versions and invalid migration results fail clearly and leave the active game untouched.
+
+#### 5.5 Save/load application integration
+
+- Define intention-specific Core operations for saving and loading; do not introduce a generic repository or command framework without a concrete need.
+- Implement an Infrastructure-backed save-store contract using the Core save snapshot.
+- Execute snapshot capture and state replacement on the game thread through the existing invocation boundary.
+- On load, construct and validate a complete replacement state before swapping it into the session.
+- Restore elapsed game time and speed multiplier, then resume the restored session in the running state.
+- Preserve the existing start-new-game behavior when no explicit load is requested. Do not silently fall back to a new game after a requested load fails.
+- Keep automatic saves, save slots, cloud synchronization, autosave scheduling and offline progression out of M5 unless a concrete requirement is agreed separately.
+
+**Acceptance criteria**
+- An integration test can start a game, mutate its state through a test seam, save, stop/recreate the session, load and verify equivalent state.
+- Save/load operations do not access mutable Domain state from the WPF or Infrastructure thread.
+- Failed loads leave the current session unchanged.
+- Existing new-game, reset, pause/resume, speed and shutdown tests continue to pass.
+
+#### 5.6 Authored-content file format and loading
+
+- Add explicit content-format version metadata independently of the save schema.
+- Define a root content-set/manifest representation for the authored definition types that exist at the start of M5: network and progression, including their shared condition definitions.
+- Support loading the content set from a configured content directory, with deterministic file discovery and clear rules for required and optional files.
+- Deserialize into the existing `NullByte.Content` definition types. Do not reuse Domain entities or save DTOs as content models.
+- Run the existing Content validators after deserialization and aggregate diagnostics with a stable code, source file and definition path.
+- Fail the content load as a whole when required files are missing, malformed, incompatible or invalid; do not expose a partially loaded content set.
+- Keep narrative definitions, the content editor and conversion of the legacy `Version0_8` content corpus out of M5 unless separately agreed.
+
+**Acceptance criteria**
+- A valid authored content set loads into Content definitions without creating or mutating a GameState.
+- Network and progression validation runs as part of loading.
+- Malformed JSON, missing required files, duplicate/invalid definitions and incompatible content versions produce actionable diagnostics.
+- Content-loading tests do not reference WPF or Domain.
+
+#### 5.7 Content migrations and loading diagnostics
+
+- Implement an explicit content migration pipeline separate from save migrations.
+- Establish the initial content schema version and the policy for supported older versions.
+- Migrate supported versions in ordered, deterministic steps before constructing the current definition model.
+- Reject unsupported future/legacy versions and report the source file and version.
+- Keep structural and cross-reference validation in Content; keep file discovery, deserialization, version dispatch and I/O diagnostics in Infrastructure.
+
+**Acceptance criteria**
+- Current content loads without migration.
+- Every supported older content version has a focused migration test.
+- Unsupported versions and invalid migration output fail without returning a partial content set.
+- Save and content migration tests are independent and cannot accidentally share version state.
+
+#### 5.8 Recommended implementation sequence
+
+Implement M5 in small increments, keeping each change independently testable:
+
+1. **Infrastructure boundary:** add the project, references, architecture rules and test project.
+2. **Core save contract:** define immutable save snapshot types and game-thread capture/reconstruction seams; test them without Infrastructure.
+3. **Save schema v1:** define serialized DTOs, envelope, JSON options and explicit snapshot mapping; add serialization round-trip tests.
+4. **Local storage:** implement deterministic paths, temporary-file writes and replacement semantics; test missing files, permissions and interrupted writes using temporary directories.
+5. **Save migrations:** introduce the migration dispatcher and version fixtures; test each supported version and unsupported-version behavior.
+6. **Session integration:** expose save/load use cases, compose the store in WPF, and verify state restoration and failure atomicity across fresh sessions.
+7. **Content loading:** define the content manifest and format version, then implement deterministic discovery, deserialization, validation and diagnostics.
+8. **Content migrations and hardening:** add explicit content migrations, malformed/invalid fixture coverage, architecture verification and full CI.
+
+Do not start content loading by coupling it to the save pipeline. It can be developed after the Infrastructure foundation exists, but its schema and migration tests should remain separate throughout.
+
+#### 5.9 M5 verification and completion
+
+- Add Core tests for save snapshot capture, reconstruction, session integration and failure atomicity.
+- Add Infrastructure tests for save serialization, storage behavior, migration pipelines, content discovery, deserialization and diagnostics.
+- Extend Content tests only for definition validation or content-specific rules; do not move file-system tests into Content.Tests.
+- Extend Architecture.Tests for the final project dependency graph.
+- Run the full solution test suite, build and formatting checks; verify CI is green.
+- Update `ARCHITECTURE.md` and `CODEBASE.md` to describe the implemented Infrastructure responsibilities and actual file locations. Update this plan and the roadmap only when the implementation is merged.
+
+**M5 completion criteria**
+1. A game can be saved to a versioned local file and restored in a fresh session with equivalent current runtime state.
+2. Save migrations are explicit, deterministic and covered by tests.
+3. Save failures and load failures are reported clearly; failed loads do not damage the active session.
+4. Authored network and progression content can be loaded and validated independently of live game state.
+5. Content format versioning and migrations are separate from save-game versioning and migrations.
+6. Infrastructure is implemented behind the agreed boundaries, with automated architecture tests.
+7. Full build, tests, formatting checks and CI pass.
+
+**Explicitly not part of M5:** gameplay mechanics, mapping new authored networks into active gameplay, narrative content definitions, the content editor, legacy content conversion, autosave, multiple save slots, cloud saves, offline progression, scripting and external editor integration. These can be reconsidered in the milestones where they become necessary.
+
+**Outcome:** the current game can be saved and restored reliably, and authored network/progression content can be loaded, versioned and validated independently of the live runtime.
 
 ### M6 — First playable WPF slice
 
