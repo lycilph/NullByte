@@ -18,7 +18,7 @@
                        Foreground="{DynamicResource SecondaryTextBrush}"
                        HorizontalAlignment="Center"
                        Margin="0,8,0,42" />
-            <Border Background="{DynamicResource PanelBackgroundBrush}"
+            <Border Background="{DynamicResource StartupPanelBackgroundBrush}"
                     BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
                     Padding="24">
