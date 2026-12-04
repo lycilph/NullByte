@@ -55,17 +55,17 @@ Preserve authored JSON content (network, progression, narrative discoveries and 
 
 Update `README.md`, `ARCHITECTURE.md`, `CODEBASE.md`, `DEVELOPMENT.md`, `DECISIONS.md` and `ROADMAP.md` so they describe the new direction. Historical decisions may be retained when clearly labelled as legacy context.
 
-The initial solution should contain only the WPF application as a .NET project. CI should build that solution and run the tests that exist for the new projects.
+At the M0 baseline, the solution contained only the WPF application as a .NET project. CI validated that baseline and the tests available at the time.
 
 ### 3.4 M0 cleanup acceptance criteria
 
-1. `Version0_8` remains unchanged.
-2. `master` has the WPF application as its only initial .NET project.
-3. No references to removed legacy runtime projects remain in the solution or build configuration.
-4. Authored content and useful design/reference material are preserved.
-5. The WPF application builds and launches.
-6. CI validates the new baseline.
-7. Repository documentation accurately describes the new starting point.
+1. `Version0_8` remained unchanged.
+2. `master` had the WPF application as its only initial .NET project.
+3. No references to removed legacy runtime projects remained in the solution or build configuration.
+4. Authored content and useful design/reference material were preserved.
+5. The WPF application built and launched.
+6. CI validated the new baseline.
+7. Repository documentation described the new starting point.
 
 ## 4. Target architecture
 
