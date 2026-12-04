@@ -19,7 +19,10 @@ public sealed class GameSaveFileStoreTests
         var restored = await store.LoadAsync();
 
         Assert.True(File.Exists(filePath));
-        Assert.Equal(snapshot, restored);
+        Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
+        Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
+        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
     }
@@ -89,6 +92,18 @@ public sealed class GameSaveFileStoreTests
         var store = CreateStore(Path.Combine(".", "save.json"));
 
         Assert.True(Path.IsPathFullyQualified(store.FilePath));
+    }
+
+    [Fact]
+    public void GetDefaultFilePath_UsesPerUserApplicationDataDirectory()
+    {
+        var applicationDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        var filePath = GameSaveFileStore.GetDefaultFilePath();
+
+        Assert.Equal(
+            Path.GetFullPath(Path.Combine(applicationDataPath, "NullByte", "save.json")),
+            filePath);
     }
 
     private static GameSaveFileStore CreateStore(string filePath) =>
