@@ -32,6 +32,18 @@ public static class ProgressionContentFactory
             FactId = factId
         };
 
+    public static ProgramDefinition CreateProgram(
+        string id = "program.scan",
+        params string[] grantedCapabilityIds) =>
+        new()
+        {
+            Id = id,
+            Name = "Network scanner",
+            Description = "A tool for scanning networks.",
+            Price = 1_000,
+            GrantedCapabilityIds = grantedCapabilityIds.Length == 0 ? ["network.scan"] : grantedCapabilityIds
+        };
+
     public static ProgressionContentDefinition CreateProgression() =>
         new()
         {
