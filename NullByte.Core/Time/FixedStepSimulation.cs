@@ -28,7 +28,6 @@ public sealed class FixedStepSimulation
     private TimeSpan lastObservedElapsed;
     private bool hasObservedElapsed;
     private bool isDegraded;
-    private int isRunning;
     private int isUpdating;
 
     public FixedStepSimulation(
@@ -67,76 +66,10 @@ public sealed class FixedStepSimulation
     public int MaxStepsPerUpdate { get; }
 
     /// <summary>
-    /// Runs the scheduler until cancellation. The game clock must already be running.
-    /// </summary>
-    public async Task RunAsync(CancellationToken cancellationToken = default)
-    {
-        if (clock.State != GameClockState.Running)
-        {
-            throw new InvalidOperationException("The game clock must be running before the game loop starts.");
-        }
-
-        if (Interlocked.CompareExchange(ref isRunning, 1, 0) != 0)
-        {
-            throw new InvalidOperationException("The game loop is already running.");
-        }
-
-        try
-        {
-            InitializeSamplingBaseline();
-            logger.LogDebug(
-                "Game loop scheduler started. Update interval: {UpdateIntervalMs} ms; fixed step: {FixedStepMs} ms; maximum steps per update: {MaxStepsPerUpdate}.",
-                updateInterval.TotalMilliseconds,
-                accumulator.FixedStep.TotalMilliseconds,
-                MaxStepsPerUpdate);
-
-            using var timer = new PeriodicTimer(updateInterval, timeProvider);
-            while (true)
-            {
-                bool hasNextTick;
-                try
-                {
-                    hasNextTick = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    logger.LogDebug("Game loop scheduler cancellation requested.");
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    logger.LogError(exception, "Game loop scheduler failed while waiting for its next update.");
-                    throw;
-                }
-
-                if (!hasNextTick)
-                {
-                    break;
-                }
-
-                ProcessUpdate();
-            }
-        }
-        finally
-        {
-            Volatile.Write(ref isRunning, 0);
-            logger.LogDebug("Game loop scheduler stopped.");
-        }
-    }
-
-    /// <summary>
-    /// Processes one scheduler update. Calls must be serialized with any running scheduler.
+    /// Processes one fixed-step update. Calls must be serialized by the owning game thread.
     /// </summary>
     /// <returns>The number of simulation steps executed during this update.</returns>
-    public int Update()
-    {
-        if (Volatile.Read(ref isRunning) != 0)
-        {
-            throw new InvalidOperationException("The running scheduler owns game loop updates.");
-        }
-
-        return ProcessUpdate();
-    }
+    public int Update() => ProcessUpdate();
 
     private int ProcessUpdate()
     {
@@ -228,27 +161,4 @@ public sealed class FixedStepSimulation
         isDegraded = degraded;
     }
 
-    private void InitializeSamplingBaseline()
-    {
-        if (Interlocked.CompareExchange(ref isUpdating, 1, 0) != 0)
-        {
-            throw new InvalidOperationException("The game loop cannot start while an update is in progress.");
-        }
-
-        try
-        {
-            if (hasObservedElapsed)
-            {
-                return;
-            }
-
-            accumulator.Reset();
-            lastObservedElapsed = clock.Elapsed;
-            hasObservedElapsed = true;
-        }
-        finally
-        {
-            Volatile.Write(ref isUpdating, 0);
-        }
-    }
 }
