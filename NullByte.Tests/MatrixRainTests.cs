@@ -62,7 +62,7 @@ public sealed class MatrixRainTests
             var firstFrame = first.RenderFrame(80, 24).SelectMany(row => row).ToArray();
             var secondFrame = second.RenderFrame(80, 24).SelectMany(row => row).ToArray();
 
-            Assert.Equal(firstFrame, secondFrame);
+            Assert.True(firstFrame.SequenceEqual(secondFrame));
         }
     }
 
@@ -74,7 +74,7 @@ public sealed class MatrixRainTests
         var first = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
         var second = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
 
-        Assert.NotEqual(first, second);
+        Assert.False(first.SequenceEqual(second));
     }
 
     [Fact]
