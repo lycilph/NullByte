@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Persistence;
 
@@ -16,10 +15,10 @@ public sealed record GameSaveSnapshot(
     ImmutableArray<GameSaveConnectionSnapshot> Connections);
 
 /// <summary>
-/// Immutable persisted values for one server. The stable domain identity is retained.
+/// Immutable persisted values for one server, including its stable identifier.
 /// </summary>
 public sealed record GameSaveServerSnapshot(
-    ServerId Id,
+    Guid Id,
     string Hostname,
     decimal Money,
     decimal MaximumMoney,
@@ -29,6 +28,6 @@ public sealed record GameSaveServerSnapshot(
     bool HasRootAccess);
 
 /// <summary>
-/// An undirected network connection between two stable server identities.
+/// An undirected network connection between two stable server identifiers.
 /// </summary>
-public sealed record GameSaveConnectionSnapshot(ServerId First, ServerId Second);
+public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);

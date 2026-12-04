@@ -73,7 +73,7 @@ public sealed class GameSessionPersistenceTests
     {
         public GameSaveSnapshot CreateSnapshot()
         {
-            var serverId = new NullByte.Domain.Networking.ServerId(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
+            var serverId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
             return new GameSaveSnapshot(
                 DateTimeOffset.Parse("2026-11-30T08:00:00Z"),
                 4321m,
