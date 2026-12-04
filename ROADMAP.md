@@ -64,7 +64,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Status: Implemented on `feature/m3-domain-foundation`; verification pending**
 
 - Added the `GameState` aggregate root owning a `Player` and `Network`.
-- Added `Money` and player-owned balance operations.
+- Added decimal money balances and player-owned `AddMoney` / `TrySubtract` operations.
 - Added server identity and runtime state, with hostname lookup/uniqueness owned by `Network`.
 - Added symmetric undirected network connections.
 - Added `NullByte.Domain.Tests` for core domain invariants and operations.
