@@ -11,6 +11,11 @@ namespace NullByte.Core.Time;
 /// </remarks>
 public sealed class GameLoop
 {
+    /// <summary>
+    /// Gets the initial simulation step duration (20 updates per game-time second).
+    /// </summary>
+    public static TimeSpan DefaultFixedStep { get; } = TimeSpan.FromMilliseconds(50);
+
     private readonly GameClock clock;
     private readonly FixedTimestepAccumulator accumulator;
     private readonly Action<TimeSpan> advanceSimulation;
