@@ -82,7 +82,7 @@ The concrete WPF folder, namespace, view-template and resource-dictionary conven
 
 `GameState` is the aggregate root for one game session. It owns a `Player` and a `Network`; the player owns the player's money balance, while the `Networking.Network` entity owns its servers and their undirected connections. A server has an immutable `ServerId` distinct from its mutable hostname. `Networking.Network` is the authority for hostname lookup, uniqueness and renaming, so callers do not maintain parallel hostname/ID indexes. Connections are symmetric and cannot be self-links or duplicates.
 
-Money balances are non-negative `decimal` properties on `Player` and `Server`. `Player` exposes `AddMoney` and `TrySubtract` operations; no money value object or separate economy subsystem is introduced. Runtime server state currently includes hostname, money limits, security, RAM and root access. This is a foundation, not a complete simulation model.
+Money balances are non-negative `decimal` properties on `Player` and `Server`. `Player` exposes `AddMoney` and `TrySubtractMoney` operations; no money value object or separate economy subsystem is introduced. Runtime server state currently includes hostname, money limits, security, RAM and root access. This is a foundation, not a complete simulation model.
 
 Time-dependent operations should receive time as an explicit input, as `GameState` does for its creation timestamp. Avoid a wall-clock dependency in Domain. No random gameplay behavior exists in this milestone, so a random-source abstraction is deferred until a concrete operation needs it; deterministic tests should supply explicit inputs or a controlled source at that point.
 
