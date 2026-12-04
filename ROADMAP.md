@@ -61,7 +61,7 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 **Outcome:** the initial architectural boundaries and their automated checks are in place. Content now has network and progression definition foundations, but no runtime progression behavior, gameplay fact vocabulary, content loading, serialization, schema migration or runtime mapping. Narrative definitions and scripting behavior remain future work.
 
 ## M3 — Domain foundation
-**Status: Implemented and verified on `feature/m3-domain-foundation`**
+**Status: Completed and merged to `master`**
 
 - Added the `GameState` aggregate root owning a `Player` and `Network`.
 - Added decimal money balances and player-owned `AddMoney` / `TrySubtractMoney` operations.
@@ -71,8 +71,15 @@ The detailed scope and acceptance criteria live in `IMPLEMENTATION_PLAN.md`. Mil
 - Used explicit time inputs rather than a Domain wall-clock dependency; deferred random-source abstraction until random gameplay behavior exists.
 
 ## M4 — Application layer and lifecycle
+**Status: In progress**
 
-Implement game creation, lifecycle operations and application use cases. Keep UI interactions behind the application boundary.
+- Establish a monotonic game clock with stopped, running and paused states.
+- Use fixed simulation steps with an elapsed-time accumulator and retained fractional remainder.
+- Exclude paused and offline time; do not perform catch-up after resume/restart.
+- Implement the scheduler/game loop, game lifecycle operations and application use cases.
+- Keep simulation ownership explicit and UI interactions behind the application boundary.
+
+The clock and accumulator foundation is implemented on `feature/m4-game-loop-foundation`; the loop and lifecycle integration remain.
 
 ## M5 — Persistence and Infrastructure
 
