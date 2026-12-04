@@ -188,7 +188,7 @@ public sealed class ProgressionContentValidator
             switch (condition)
             {
                 case MilestoneCompletedConditionDefinition milestone:
-                    if (!milestoneIds.Contains(milestone.MilestoneId))
+                    if (!string.IsNullOrWhiteSpace(milestone.MilestoneId) && !milestoneIds.Contains(milestone.MilestoneId))
                     {
                         Add("progression.milestone.unknown", $"{path}.milestoneId",
                             $"Milestone '{milestone.MilestoneId}' does not exist.");
@@ -201,7 +201,7 @@ public sealed class ProgressionContentValidator
                         Add("progression.condition.type.notAllowed", path,
                             "Capability availability conditions cannot be used to unlock other capabilities.");
                     }
-                    else if (!capabilityIds.Contains(capability.CapabilityId))
+                    else if (!string.IsNullOrWhiteSpace(capability.CapabilityId) && !capabilityIds.Contains(capability.CapabilityId))
                     {
                         Add("progression.capability.unknown", $"{path}.capabilityId",
                             $"Capability '{capability.CapabilityId}' does not exist.");
