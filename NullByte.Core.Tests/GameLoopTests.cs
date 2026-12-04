@@ -1,0 +1,156 @@
+using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Time;
+
+namespace NullByte.Core.Tests;
+
+public sealed class GameLoopTests
+{
+    [Fact]
+    public void Update_BacklogExceedsPerUpdateLimit_PreservesStepsForLaterUpdates()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var executedSteps = new List<TimeSpan>();
+        var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2);
+        clock.Start();
+        loop.Update();
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(250));
+
+        Assert.Equal(2, loop.Update());
+        Assert.Equal(3, loop.Update());
+        Assert.Equal(0, loop.Update());
+        Assert.Equal(5, executedSteps.Count);
+        Assert.All(executedSteps, step => Assert.Equal(TimeSpan.FromMilliseconds(50), step));
+    }
+
+    [Fact]
+    public void Update_WhilePaused_DoesNotAccumulatePausedTime()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var executedSteps = new List<TimeSpan>();
+        var loop = CreateLoop(clock, timeProvider, executedSteps);
+        clock.Start();
+        loop.Update();
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        Assert.Equal(2, loop.Update());
+
+        clock.Pause();
+        timeProvider.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(0, loop.Update());
+
+        clock.Resume();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(1, loop.Update());
+        Assert.Equal(3, executedSteps.Count);
+    }
+
+    [Fact]
+    public void Update_NewClockInterval_DoesNotCarryBacklogIntoNewSession()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var executedSteps = new List<TimeSpan>();
+        var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2);
+        clock.Start();
+        loop.Update();
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(250));
+        Assert.Equal(2, loop.Update());
+
+        clock.Stop();
+        clock.Start();
+
+        Assert.Equal(0, loop.Update());
+        Assert.Equal(2, executedSteps.Count);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(1, loop.Update());
+        Assert.Equal(3, executedSteps.Count);
+    }
+
+    [Fact]
+    public void Update_SimulationThrows_DoesNotConsumeFailedStep()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var shouldThrow = true;
+        var executedSteps = new List<TimeSpan>();
+        var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            step =>
+            {
+                if (shouldThrow)
+                {
+                    throw new InvalidOperationException("Simulation failed.");
+                }
+
+                executedSteps.Add(step);
+            });
+        clock.Start();
+        loop.Update();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        Assert.Throws<InvalidOperationException>(() => loop.Update());
+
+        shouldThrow = false;
+
+        Assert.Equal(1, loop.Update());
+        Assert.Single(executedSteps);
+    }
+
+    [Fact]
+    public void RunAsync_ClockIsNotRunning_ThrowsInvalidOperationException()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var loop = CreateLoop(clock, timeProvider, []);
+
+        Assert.ThrowsAsync<InvalidOperationException>(() => loop.RunAsync());
+    }
+
+    [Fact]
+    public void Construct_NonPositiveUpdateInterval_ThrowsArgumentOutOfRangeException()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new GameLoop(
+                clock,
+                new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+                _ => { },
+                updateInterval: TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void Construct_NonPositiveMaximumSteps_ThrowsArgumentOutOfRangeException()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new GameLoop(
+                clock,
+                new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+                _ => { },
+                maxStepsPerUpdate: 0));
+    }
+
+    private static GameLoop CreateLoop(
+        GameClock clock,
+        TimeProvider timeProvider,
+        List<TimeSpan> executedSteps,
+        int maxStepsPerUpdate = 5) =>
+        new(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            executedSteps.Add,
+            timeProvider,
+            maxStepsPerUpdate: maxStepsPerUpdate);
+}
