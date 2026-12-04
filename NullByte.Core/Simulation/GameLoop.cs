@@ -16,6 +16,8 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     private readonly Time.GameLoop simulationLoop;
     private readonly GameSynchronizationContext synchronizationContext;
     private readonly ILogger<GameLoop> logger;
+    private readonly ILogger<Time.GameLoop> simulationLogger;
+    private readonly GameScheduler scheduler;
     private readonly CancellationTokenSource stopSource = new();
     private readonly TaskCompletionSource startedSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,6 +31,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         FixedTimestepAccumulator accumulator,
         Action<TimeSpan> advanceSimulation,
         ILogger<GameLoop>? logger = null,
+        ILogger<Time.GameLoop>? simulationLogger = null,
         int maxStepsPerUpdate = 5)
     {
         ArgumentNullException.ThrowIfNull(clock);
@@ -37,13 +40,15 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
         this.clock = clock;
         this.logger = logger ?? NullLogger<GameLoop>.Instance;
+        this.simulationLogger = simulationLogger ?? NullLogger<Time.GameLoop>.Instance;
         synchronizationContext = new GameSynchronizationContext();
         simulationLoop = new Time.GameLoop(
             clock,
             accumulator,
             advanceSimulation,
             maxStepsPerUpdate: maxStepsPerUpdate,
-            logger: NullLogger<Time.GameLoop>.Instance);
+            logger: this.simulationLogger);
+        scheduler = new GameScheduler(clock, synchronizationContext.VerifyAccess);
         thread = new Thread(Run)
         {
             IsBackground = true,
@@ -59,6 +64,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         !completionSource.Task.IsCompleted;
 
     public Task Started => startedSource.Task;
+    public GameScheduler Scheduler => scheduler;
     public Task Completion => completionSource.Task;
 
     public void Start()
@@ -219,6 +225,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
     private void Tick()
     {
+        scheduler.Update();
         simulationLoop.Update();
 
         try
