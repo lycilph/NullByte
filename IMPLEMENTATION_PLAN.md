@@ -195,7 +195,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1, M1.5, M2 and M3 are complete and merged to `master`. M4 is now underway on `feature/m4-application-game-session`.
+**Completion note:** M1, M1.5, M2, M3 and M4 are complete and merged to `master`. The M4 application integration was merged in PR #103.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -365,6 +365,21 @@ The workstreams share the Infrastructure project but must retain separate schema
 - Every supported older content version has a focused migration test.
 - Unsupported versions and invalid migration output fail without returning a partial content set.
 - Save and content migration tests are independent and cannot accidentally share version state.
+
+#### 5.8 Recommended implementation sequence
+
+Implement M5 in small increments, keeping each change independently testable:
+
+1. **Infrastructure boundary:** add the project, references, architecture rules and test project.
+2. **Core save contract:** define immutable save snapshot types and game-thread capture/reconstruction seams; test them without Infrastructure.
+3. **Save schema v1:** define serialized DTOs, envelope, JSON options and explicit snapshot mapping; add serialization round-trip tests.
+4. **Local storage:** implement deterministic paths, temporary-file writes and replacement semantics; test missing files, permissions and interrupted writes using temporary directories.
+5. **Save migrations:** introduce the migration dispatcher and version fixtures; test each supported version and unsupported-version behavior.
+6. **Session integration:** expose save/load use cases, compose the store in WPF, and verify state restoration and failure atomicity across fresh sessions.
+7. **Content loading:** define the content manifest and format version, then implement deterministic discovery, deserialization, validation and diagnostics.
+8. **Content migrations and hardening:** add explicit content migrations, malformed/invalid fixture coverage, architecture verification and full CI.
+
+Do not start content loading by coupling it to the save pipeline. It can be developed after the Infrastructure foundation exists, but its schema and migration tests should remain separate throughout.
 
 #### 5.8 M5 verification and completion
 
