@@ -34,7 +34,7 @@ public sealed class GameSynchronizationContextTests
     }
 
     [Fact]
-    public async Task Post_FromAnotherThread_IsDrainedOnBoundThread()
+    public void Post_FromAnotherThread_IsDrainedOnBoundThread()
     {
         var context = new GameSynchronizationContext();
         var previous = SynchronizationContext.Current;
@@ -44,7 +44,7 @@ public sealed class GameSynchronizationContextTests
         try
         {
             context.BindToCurrentThread();
-            await Task.Run(() => context.Post(_ => callbackThreadId = Environment.CurrentManagedThreadId, null));
+            Task.Run(() => context.Post(_ => callbackThreadId = Environment.CurrentManagedThreadId, null)).GetAwaiter().GetResult();
 
             Assert.Equal(1, context.DrainBatch());
             Assert.Equal(gameThreadId, callbackThreadId);
