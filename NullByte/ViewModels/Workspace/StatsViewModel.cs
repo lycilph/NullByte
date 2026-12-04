@@ -15,6 +15,9 @@ public partial class StatsViewModel(IGameSession gameSession) : ObservableObject
     [ObservableProperty]
     public partial int ServerCount { get; set; }
 
+    [ObservableProperty]
+    public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
+
     /// <summary>
     /// Loads the latest session snapshot for display in the workspace.
     /// </summary>
@@ -23,5 +26,8 @@ public partial class StatsViewModel(IGameSession gameSession) : ObservableObject
         var snapshot = await gameSession.GetSnapshotAsync(cancellationToken);
         MoneyDisplay = $"${snapshot.PlayerMoney.ToString("#,0.##", CultureInfo.InvariantCulture)}";
         ServerCount = snapshot.ServerCount;
+
+        var elapsedTime = snapshot.ElapsedGameTime;
+        ElapsedTimeDisplay = $"{(int)elapsedTime.TotalHours:00}:{elapsedTime.Minutes:00}:{elapsedTime.Seconds:00}";
     }
 }
