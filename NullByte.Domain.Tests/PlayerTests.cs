@@ -1,39 +1,62 @@
 using NullByte.Domain.Tests.Infrastructure;
-using NullByte.Domain.ValueObjects;
 
 namespace NullByte.Domain.Tests;
 
 public sealed class PlayerTests
 {
     [Fact]
-    public void Credit_ValidAmount_IncreasesMoney()
+    public void Constructor_NegativeMoney_ThrowsArgumentOutOfRangeException()
     {
-        var player = DomainFactory.CreatePlayer(10);
-
-        player.Credit(new Money(5));
-
-        Assert.Equal(new Money(15), player.Money);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Players.Player(-1));
     }
 
     [Fact]
-    public void TrySpend_AffordableAmount_DeductsMoneyAndReturnsTrue()
+    public void AddMoney_ValidAmount_IncreasesMoney()
     {
         var player = DomainFactory.CreatePlayer(10);
 
-        var result = player.TrySpend(new Money(4));
+        player.AddMoney(5);
+
+        Assert.Equal(15m, player.Money);
+    }
+
+    [Fact]
+    public void AddMoney_NegativeAmount_ThrowsArgumentOutOfRangeException()
+    {
+        var player = DomainFactory.CreatePlayer(10);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => player.AddMoney(-1));
+        Assert.Equal(10m, player.Money);
+    }
+
+    [Fact]
+    public void TrySubtract_AffordableAmount_DeductsMoneyAndReturnsTrue()
+    {
+        var player = DomainFactory.CreatePlayer(10);
+
+        var result = player.TrySubtract(4);
 
         Assert.True(result);
-        Assert.Equal(new Money(6), player.Money);
+        Assert.Equal(6m, player.Money);
     }
 
     [Fact]
-    public void TrySpend_InsufficientMoney_LeavesBalanceUnchangedAndReturnsFalse()
+    public void TrySubtract_InsufficientMoney_LeavesBalanceUnchangedAndReturnsFalse()
     {
         var player = DomainFactory.CreatePlayer(3);
 
-        var result = player.TrySpend(new Money(4));
+        var result = player.TrySubtract(4);
 
         Assert.False(result);
-        Assert.Equal(new Money(3), player.Money);
+        Assert.Equal(3m, player.Money);
+    }
+
+    [Fact]
+    public void TrySubtract_NegativeAmount_ThrowsArgumentOutOfRangeException()
+    {
+        var player = DomainFactory.CreatePlayer(10);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => player.TrySubtract(-1));
+        Assert.Equal(10m, player.Money);
     }
 }
