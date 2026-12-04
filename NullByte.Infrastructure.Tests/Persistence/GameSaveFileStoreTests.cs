@@ -14,9 +14,10 @@ public sealed class GameSaveFileStoreTests
         var filePath = directory.GetFilePath("nested/save.json");
         var store = CreateStore(filePath);
         var snapshot = CreateSnapshot();
+        var cancellationToken = TestContext.Current.CancellationToken;
 
-        await store.SaveAsync(snapshot);
-        var restored = await store.LoadAsync();
+        await store.SaveAsync(snapshot, cancellationToken);
+        var restored = await store.LoadAsync(cancellationToken);
 
         Assert.True(File.Exists(filePath));
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
@@ -34,11 +35,12 @@ public sealed class GameSaveFileStoreTests
         var store = CreateStore(directory.GetFilePath("save.json"));
         var original = CreateSnapshot();
         var replacement = original with { PlayerMoney = 9876m };
+        var cancellationToken = TestContext.Current.CancellationToken;
 
-        await store.SaveAsync(original);
-        await store.SaveAsync(replacement);
+        await store.SaveAsync(original, cancellationToken);
+        await store.SaveAsync(replacement, cancellationToken);
 
-        var restored = await store.LoadAsync();
+        var restored = await store.LoadAsync(cancellationToken);
 
         Assert.Equal(replacement.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(replacement.CreatedAt, restored.CreatedAt);
@@ -50,8 +52,9 @@ public sealed class GameSaveFileStoreTests
         using var directory = new TemporaryDirectory();
         Directory.CreateDirectory(directory.Path);
         var store = CreateStore(directory.GetFilePath("missing.json"));
+        var cancellationToken = TestContext.Current.CancellationToken;
 
-        await Assert.ThrowsAsync<FileNotFoundException>(() => store.LoadAsync());
+        await Assert.ThrowsAsync<FileNotFoundException>(() => store.LoadAsync(cancellationToken));
     }
 
     [Fact]
@@ -60,11 +63,12 @@ public sealed class GameSaveFileStoreTests
         using var directory = new TemporaryDirectory();
         var filePath = directory.GetFilePath("save.json");
         Directory.CreateDirectory(directory.Path);
-        await File.WriteAllTextAsync(filePath, "{ invalid json");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(filePath, "{ invalid json", cancellationToken);
 
         var store = CreateStore(filePath);
 
-        await Assert.ThrowsAsync<SaveFormatException>(() => store.LoadAsync());
+        await Assert.ThrowsAsync<SaveFormatException>(() => store.LoadAsync(cancellationToken));
     }
 
     [Fact]
@@ -73,15 +77,16 @@ public sealed class GameSaveFileStoreTests
         using var directory = new TemporaryDirectory();
         var store = CreateStore(directory.GetFilePath("save.json"));
         var original = CreateSnapshot();
-        await store.SaveAsync(original);
+        var testCancellationToken = TestContext.Current.CancellationToken;
+        await store.SaveAsync(original, testCancellationToken);
 
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(testCancellationToken);
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => store.SaveAsync(original with { PlayerMoney = 1m }, cancellation.Token));
 
-        var restored = await store.LoadAsync();
+        var restored = await store.LoadAsync(testCancellationToken);
 
         Assert.Equal(original.PlayerMoney, restored.PlayerMoney);
         Assert.Empty(Directory.GetFiles(directory.Path, "*.tmp", SearchOption.AllDirectories));
