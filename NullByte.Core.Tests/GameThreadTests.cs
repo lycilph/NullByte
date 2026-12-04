@@ -55,6 +55,7 @@ public sealed class GameThreadTests
         var clock = new GameClock(timeProvider);
         await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
         var delayStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackUnwound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -62,8 +63,15 @@ public sealed class GameThreadTests
         var invocation = loop.InvokeAsync(async () =>
         {
             delayStarted.TrySetResult();
-            await loop.Scheduler.DelayAsync(TimeSpan.FromHours(1));
-            return true;
+            try
+            {
+                await loop.Scheduler.DelayAsync(TimeSpan.FromHours(1));
+                return true;
+            }
+            finally
+            {
+                callbackUnwound.TrySetResult();
+            }
         }, TestContext.Current.CancellationToken);
 
         await delayStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -72,6 +80,7 @@ public sealed class GameThreadTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => invocation);
         Assert.True(invocation.IsCanceled);
         await loop.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await callbackUnwound.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -82,15 +91,23 @@ public sealed class GameThreadTests
         await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
         var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var callbackGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackUnwound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var invocation = loop.InvokeAsync(async () =>
+        var invocation = loop.InvokeAsync(async cancellationToken =>
         {
             callbackStarted.TrySetResult();
-            await callbackGate.Task;
-            return 42;
+            try
+            {
+                await callbackGate.Task.WaitAsync(cancellationToken);
+                return 42;
+            }
+            finally
+            {
+                callbackUnwound.TrySetResult();
+            }
         }, TestContext.Current.CancellationToken);
 
         await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -99,7 +116,7 @@ public sealed class GameThreadTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => invocation);
         Assert.True(invocation.IsCanceled);
         await loop.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-
+        await callbackUnwound.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]
