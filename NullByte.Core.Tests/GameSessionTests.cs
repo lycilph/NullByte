@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
+using NullByte.Domain;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.Tests;
 
@@ -102,4 +104,39 @@ public sealed class GameSessionTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => session.StartNewGameAsync(TestContext.Current.CancellationToken));
     }
+    [Fact]
+    public async Task GameLoop_WhenFixedStepIsAvailable_AdvancesDomainOnGameThread()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var simulation = new RecordingGameSimulation();
+        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, simulation);
+
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        var invocation = await simulation.Advanced.Task.WaitAsync(
+            TimeSpan.FromSeconds(2),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(50), invocation.ElapsedTime);
+        Assert.NotNull(invocation.State);
+        Assert.NotEqual(Environment.CurrentManagedThreadId, invocation.ThreadId);
+    }
+
+    private sealed class RecordingGameSimulation : IGameSimulation
+    {
+        public TaskCompletionSource<SimulationInvocation> Advanced { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            Advanced.TrySetResult(new SimulationInvocation(
+                state,
+                elapsedTime,
+                Environment.CurrentManagedThreadId));
+        }
+    }
+
+    private sealed record SimulationInvocation(GameState State, TimeSpan ElapsedTime, int ThreadId);
+
 }
