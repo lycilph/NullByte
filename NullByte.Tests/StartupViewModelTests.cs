@@ -29,6 +29,7 @@ public sealed class StartupViewModelTests
                 $"{step.PadRight(MessageColumnWidth)}{new string('.', DotCount)} [ OK ]"),
             viewModel.CompletedMessages);
         Assert.Equal("[ OK ] SYSTEM READY", viewModel.CurrentStatus);
+        Assert.True(viewModel.IsSystemReady);
         Assert.True(viewModel.IsComplete);
     }
 

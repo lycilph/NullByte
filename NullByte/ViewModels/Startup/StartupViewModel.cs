@@ -20,6 +20,9 @@ public partial class StartupViewModel : ObservableObject
     public partial string CurrentStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
+    public partial bool IsSystemReady { get; set; }
+
+    [ObservableProperty]
     public partial bool IsComplete { get; set; }
 
     public ObservableCollection<string> CompletedMessages { get; } = [];
@@ -47,6 +50,7 @@ public partial class StartupViewModel : ObservableObject
             CurrentStatus = string.Empty;
         }
 
+        IsSystemReady = true;
         CurrentStatus = "[ OK ] SYSTEM READY";
         await delay(TimeSpan.FromMilliseconds(2000));
         IsComplete = true;
