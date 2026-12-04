@@ -116,6 +116,30 @@ public sealed class ConditionDefinitionValidatorTests
     }
 
     [Fact]
+    public void Validate_NullAllOfChildren_ReturnsChildrenRequiredError()
+    {
+        var condition = new AllOfConditionDefinition { Conditions = null };
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.children.required" &&
+            error.Path == "$.conditions");
+    }
+
+    [Fact]
+    public void Validate_NullAnyOfChildren_ReturnsChildrenRequiredError()
+    {
+        var condition = new AnyOfConditionDefinition { Conditions = null };
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.children.required" &&
+            error.Path == "$.conditions");
+    }
+
+    [Fact]
     public void Validate_NullRoot_ReturnsConditionRequiredError()
     {
         var errors = _validator.Validate(null);
