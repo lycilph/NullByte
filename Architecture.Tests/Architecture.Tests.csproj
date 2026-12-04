@@ -30,6 +30,7 @@
     <ProjectReference Include="..\NullByte.Domain\NullByte.Domain.csproj" />
     <ProjectReference Include="..\NullByte.ScriptApi\NullByte.ScriptApi.csproj" />
     <ProjectReference Include="..\NullByte\NullByte.csproj" />
+    <ProjectReference Include="..\NullByte.Infrastructure\NullByte.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
