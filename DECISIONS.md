@@ -74,7 +74,7 @@ This file records decisions that shape the new implementation. The current archi
 
 **Why:** Fixed steps provide consistent simulation inputs and deterministic tests, and match the approach used by the previous implementation without carrying over its scheduler or thread ownership wholesale.
 
-**Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The policy for handling unusually long update stalls remains to be decided as the actual loop is implemented.
+**Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The initial fixed step is 50 ms, the scheduler interval is 16 ms, and no more than five steps execute in one scheduler update. If the loop falls behind, it retains the complete backlog and works through it in later updates rather than discarding simulation time. This can temporarily increase simulation lag, but keeps progression deterministic. A simulation failure faults the loop and does not consume the failed step.
 
 ## Legacy decisions — retained for historical reference only
 
