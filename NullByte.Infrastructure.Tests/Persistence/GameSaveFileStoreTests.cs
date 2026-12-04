@@ -48,6 +48,7 @@ public sealed class GameSaveFileStoreTests
     public async Task Load_WhenSaveFileIsMissing_ThrowsFileNotFoundException()
     {
         using var directory = new TemporaryDirectory();
+        Directory.CreateDirectory(directory.Path);
         var store = CreateStore(directory.GetFilePath("missing.json"));
 
         await Assert.ThrowsAsync<FileNotFoundException>(() => store.LoadAsync());
