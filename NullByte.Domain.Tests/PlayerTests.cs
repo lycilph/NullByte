@@ -35,7 +35,7 @@ public sealed class PlayerTests
     {
         var player = DomainFactory.CreatePlayer(10);
 
-        var result = player.TrySubtract(4);
+        var result = player.TrySubtractMoney(4);
 
         Assert.True(result);
         Assert.Equal(6m, player.Money);
@@ -46,7 +46,7 @@ public sealed class PlayerTests
     {
         var player = DomainFactory.CreatePlayer(3);
 
-        var result = player.TrySubtract(4);
+        var result = player.TrySubtractMoney(4);
 
         Assert.False(result);
         Assert.Equal(3m, player.Money);
@@ -57,7 +57,7 @@ public sealed class PlayerTests
     {
         var player = DomainFactory.CreatePlayer(10);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => player.TrySubtract(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => player.TrySubtractMoney(-1));
         Assert.Equal(10m, player.Money);
     }
 }

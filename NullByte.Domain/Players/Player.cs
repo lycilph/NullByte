@@ -20,7 +20,7 @@ public sealed class Player
         Money += amount;
     }
 
-    public bool TrySubtract(decimal amount)
+    public bool TrySubtractMoney(decimal amount)
     {
         if (amount < 0)
             throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
