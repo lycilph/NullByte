@@ -97,7 +97,7 @@ This is deliberately a small command path, not the game runtime. New game comman
 
 ## Content model and loading
 
-`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries, narrative events and dialogue. The initial network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. Progression and narrative definitions, content schema/versioning and loading are planned; they are not implemented yet.
+`NullByte.Content` is the model for authored game definitions, including network/server configuration, progression, narrative discoveries, narrative events and dialogue. The network slice defines servers and undirected server connections, with validation for server values, unique hostnames and ports, valid endpoints, self-links and duplicate undirected links. The initial progression slice now defines capabilities, systems and fact-triggered milestones, including composable milestone-based capability unlock conditions and structural/cross-reference validation. Programs, narrative definitions, content schema/versioning and loading remain planned.
 
 Content definitions are not live game entities and must not double as save-game models. The application boundary maps definitions into runtime state. Infrastructure locates and reads files and deserializes them into Content types; it reports I/O and loading failures. The content model owns validation of structure and internal consistency.
 
