@@ -9,7 +9,7 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
-    public override long GetTimestamp() => timestamp;
+    public override long GetTimestamp() => Interlocked.Read(ref timestamp);
 
     public void Advance(TimeSpan elapsed)
     {
@@ -18,6 +18,14 @@ public sealed class ManualTimeProvider : TimeProvider
             throw new ArgumentOutOfRangeException(nameof(elapsed));
         }
 
-        timestamp = checked(timestamp + elapsed.Ticks);
+        while (true)
+        {
+            var current = Interlocked.Read(ref timestamp);
+            var updated = checked(current + elapsed.Ticks);
+            if (Interlocked.CompareExchange(ref timestamp, updated, current) == current)
+            {
+                return;
+            }
+        }
     }
 }
