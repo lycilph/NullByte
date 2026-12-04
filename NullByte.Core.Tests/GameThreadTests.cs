@@ -70,6 +70,7 @@ public sealed class GameThreadTests
         loop.RequestStop();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => invocation);
+        Assert.True(invocation.IsCanceled);
         await loop.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         callbackGate.TrySetResult();
