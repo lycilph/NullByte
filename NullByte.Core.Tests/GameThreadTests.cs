@@ -16,7 +16,7 @@ public sealed class GameThreadTests
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var threadIds = await loop.InvokeAsync(async () =>
+        var threadIds = await loop.InvokeAsync(async _ =>
         {
             var beforeYield = Environment.CurrentManagedThreadId;
             await Task.Yield();
@@ -37,7 +37,7 @@ public sealed class GameThreadTests
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var resumedOnGameThread = await loop.InvokeAsync(async () =>
+        var resumedOnGameThread = await loop.InvokeAsync(async _ =>
         {
             var delay = loop.Scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
             timeProvider.Advance(TimeSpan.FromMilliseconds(100));
@@ -60,7 +60,7 @@ public sealed class GameThreadTests
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var invocation = loop.InvokeAsync(async () =>
+        var invocation = loop.InvokeAsync(async _ =>
         {
             delayStarted.TrySetResult();
             try
@@ -162,7 +162,7 @@ public sealed class GameThreadTests
         loop.Start();
         await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var pendingCount = await loop.InvokeAsync(async () =>
+        var pendingCount = await loop.InvokeAsync(async _ =>
         {
             var delay = loop.Scheduler.DelayAsync(TimeSpan.FromHours(1), cancellation.Token);
             cancellation.Cancel();
@@ -180,7 +180,7 @@ public sealed class GameThreadTests
         var clock = new GameClock(timeProvider);
         await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.InvokeAsync(() => Task.CompletedTask, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => loop.InvokeAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken));
     }
 
     [Fact]
