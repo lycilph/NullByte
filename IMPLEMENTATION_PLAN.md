@@ -195,7 +195,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 **Outcome:** users can switch between Light and Dark themes, and their choice is retained across application restarts. The main game area has the visual foundation of the NullByte terminal, and the terminal accepts simple commands through an application-owned session and dispatcher. It is not yet connected to a game runtime or game commands. This milestone deliberately does not introduce a general-purpose settings framework.
 
-**Completion note:** M1, M1.5, M2 and M3 are complete and merged to `master`. M4 is now underway on `feature/m4-game-loop-foundation`.
+**Completion note:** M1, M1.5, M2 and M3 are complete and merged to `master`. M4 is now underway on `feature/m4-application-game-session`.
 
 ### M2 — Architectural contracts, Content and ScriptApi boundaries
 
@@ -238,16 +238,16 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Extend `NullByte.Core` beyond the initial M1.5 terminal-session and command-dispatch slice.
 - Establish the game-time foundation using a monotonic `TimeProvider` source. The clock tracks elapsed game time and supports stopped, running and paused states; paused time is excluded. Its `SpeedMultiplier` defaults to `1.0`, allows zero to freeze game-time advancement, and applies changes prospectively without losing elapsed time; negative and non-finite values are rejected.
 - Use a fixed simulation timestep. Accumulate elapsed game time, expose the number of complete steps available, and retain the fractional remainder between updates.
-- Keep clock measurement and timestep accumulation separate from simulation execution. The application loop will coordinate lifecycle and invoke Domain simulation with an explicit fixed duration.
+- Keep clock measurement and timestep accumulation separate from simulation execution. The application loop coordinates lifecycle and invokes `Domain.Simulation.IGameSimulation.Advance` with the current `GameState` and explicit fixed duration.
 - Do not catch up time spent paused or while the application is closed. Offline progression is not part of this milestone unless explicitly designed later.
 - Implement new-game creation, reset, pause/resume and simulation advancement.
-- Define application use cases for player actions.
-- Ensure UI interactions cross the application boundary rather than directly modifying domain state.
+- Establish the player-action application boundary: intention-specific Core use cases execute live-state operations on the game thread and return immutable results/read models; mutable Domain objects never cross into Presentation.
+- Keep the boundary narrow; do not introduce a generic command bus, event bus or handler framework without a demonstrated need. Add concrete use cases alongside the Domain behavior they require in M6 rather than creating placeholders.
 - Give mutable game state one owner on a dedicated Core game thread. Install a custom synchronization context and drain a bounded callback batch on each tick so asynchronous operations can resume on the owner thread without starving simulation.
 - Expose asynchronous cross-thread invocation through `IGameThread`; do not provide blocking cross-thread dispatch. Stateful APIs must verify game-thread access, especially after code opts out of context capture with `ConfigureAwait(false)`.
 - Provide a game-time delay scheduler for asynchronous scripts. Async work yields cooperatively; CPU-bound scripts still block the game thread and will need execution budgets/cancellation.
 
-**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator`, `FixedStepSimulation`, and the dedicated `Simulation.GameLoop` are in place. The game loop owns a background thread, installs `GameSynchronizationContext`, exposes `IGameThread.InvokeAsync`, and pumps a game-time delay scheduler. Tests cover fixed-step backlog, thread affinity, asynchronous continuations, batching and shutdown. The loop preserves backlog and excludes paused time. Game-state lifecycle use cases, WPF hosting and actual Domain simulation remain to be implemented.
+**Implemented foundation and application integration:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator`, `FixedStepSimulation`, and the dedicated `Simulation.GameLoop` are in place. The game loop owns a background thread, installs `GameSynchronizationContext`, exposes `IGameThread.InvokeAsync`, and pumps a game-time delay scheduler. `Core.GameSessions.GameSession` now owns the active `GameState`, clock and loop; it creates and resets state on the game thread, exposes immutable snapshots, and supports pause, resume and speed control. The WPF composition root starts a new game automatically and disposes the session during application shutdown. The initial state has 1,000 player money and a rooted 8 GB `home` server. Tests cover the lifecycle, fixed-step backlog, thread affinity, asynchronous continuations, batching and shutdown. The fixed-step callback now invokes the Domain simulation entry point on the game thread, with an integration test verifying the supplied duration and thread affinity. The initial Domain coordinator deliberately contains no gameplay systems yet; loading the broader authored network remains outstanding. The application boundary for player actions is now documented; concrete use cases are deferred until the corresponding gameplay behavior is implemented in M6.
 
 **Outcome:** the game can be created and controlled without the UI depending on internal domain objects.
 
@@ -264,7 +264,7 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M6 — First playable WPF slice
 
-Build one small, complete loop rather than porting many systems at once:
+Build one small, complete loop rather than porting many systems at once. Introduce the first concrete, intention-specific Core use cases alongside their required Domain behavior; return immutable results suitable for Presentation.
 
 1. Start a new game.
 2. View player status and the current server.
