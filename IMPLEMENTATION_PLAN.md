@@ -243,9 +243,11 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 - Implement new-game creation, reset, pause/resume and simulation advancement.
 - Define application use cases for player actions.
 - Ensure UI interactions cross the application boundary rather than directly modifying domain state.
-- Define the lifecycle and threading model explicitly before adding asynchronous UI/game interactions.
+- Give mutable game state one owner on a dedicated Core game thread. Install a custom synchronization context and drain a bounded callback batch on each tick so asynchronous operations can resume on the owner thread without starving simulation.
+- Expose asynchronous cross-thread invocation through `IGameThread`; do not provide blocking cross-thread dispatch. Stateful APIs must verify game-thread access, especially after code opts out of context capture with `ConfigureAwait(false)`.
+- Provide a game-time delay scheduler for asynchronous scripts. Async work yields cooperatively; CPU-bound scripts still block the game thread and will need execution budgets/cancellation.
 
-**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator` with explicitly consumed pending steps, and `GameLoop` with a periodic scheduler and bounded per-update work are in place. Deterministic tests use a manually advanced `TimeProvider`. The loop preserves backlog, excludes paused time, and propagates simulation failures without consuming the failed step. Game-state lifecycle use cases and actual Domain simulation remain to be implemented.
+**Implemented foundation:** `GameClock` (including adjustable speed), `FixedTimestepAccumulator`, `FixedStepSimulation`, and the dedicated `Simulation.GameLoop` are in place. The game loop owns a background thread, installs `GameSynchronizationContext`, exposes `IGameThread.InvokeAsync`, and pumps a game-time delay scheduler. Tests cover fixed-step backlog, thread affinity, asynchronous continuations, batching and shutdown. The loop preserves backlog and excludes paused time. Game-state lifecycle use cases, WPF hosting and actual Domain simulation remain to be implemented.
 
 **Outcome:** the game can be created and controlled without the UI depending on internal domain objects.
 
