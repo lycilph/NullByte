@@ -1,0 +1,82 @@
+# WPF Presentation Conventions
+
+This document describes how the WPF application organizes its XAML, views, view models and shared resources. These conventions apply to the `NullByte` presentation project; they do not define responsibilities for `NullByte.Core`, Domain or other application layers.
+
+## Folder and namespace organization
+
+Keep views and view models in separate top-level folders. Organize both by feature, and keep their namespace structures aligned:
+
+```text
+NullByte/
+├── Views/
+│   ├── Shell/
+│   │   └── ShellWindow.xaml
+│   ├── Workspace/
+│   │   ├── WorkspaceView.xaml
+│   │   ├── WorkspaceMenuView.xaml
+│   │   ├── TerminalView.xaml
+│   │   └── StatsView.xaml
+│   └── Settings/
+│       └── SettingsView.xaml
+├── ViewModels/
+│   ├── Shell/
+│   │   └── ShellViewModel.cs
+│   ├── Workspace/
+│   │   ├── WorkspaceViewModel.cs
+│   │   ├── WorkspaceMenuViewModel.cs
+│   │   ├── TerminalViewModel.cs
+│   │   └── StatsViewModel.cs
+│   └── Settings/
+│       └── SettingsViewModel.cs
+└── Resources/
+    ├── Themes/
+    │   ├── Dark.xaml
+    │   └── Light.xaml
+    ├── Styles/
+    │   ├── Buttons.xaml
+    │   ├── Panels.xaml
+    │   └── Typography.xaml
+    └── Templates/
+        └── ViewTemplates.xaml
+```
+
+Use matching namespaces such as `NullByte.Views.Workspace` and `NullByte.ViewModels.Workspace`. Name views and view models after the UI concept they represent; avoid generic prefixes such as `Main` when a feature name is clearer.
+
+Do not create a folder just because it is conventional in other WPF applications. For example, introduce `Controls/` only when the application has reusable custom controls that belong there.
+
+## View and view-model responsibilities
+
+- A view contains XAML layout, bindings, visual states and view-specific presentation resources.
+- Code-behind is limited to view-specific UI behavior that genuinely requires a view or WPF element, such as setting keyboard focus. It should not become a second place for application behavior.
+- A view model exposes bindable presentation state and commands. It adapts application-facing contracts for the view; it does not take ownership of application state or domain rules.
+- The shell window hosts the current navigated view model. It should remain a composition boundary rather than accumulate feature layout.
+- Composite feature views compose child view models through `ContentControl` and implicit data templates. For example, `WorkspaceView` composes the menu, terminal and stats areas.
+
+## Data-template based view resolution
+
+Register the application-wide mapping from view-model types to views in `Resources/Templates/ViewTemplates.xaml`. Keep this mapping declarative and let WPF resolve the view for a view model through implicit `DataTemplate` selection.
+
+The application resource dictionary merges the view templates once. Do not instantiate feature views from navigation services or put view types into Core. Navigation works with view-model types; WPF owns the mapping to concrete views.
+
+A template used only by one view should stay in that view's `UserControl.Resources`. The terminal line template is an example: it is specific to the terminal transcript and should not be promoted to application-wide resources without a second genuine consumer.
+
+## Shared resources and themes
+
+- `Resources/Themes/` contains theme-specific brush and visual values. Keep resource keys consistent between themes so views and styles do not need theme-specific logic.
+- `Resources/Styles/` contains reusable control and typography styles, grouped by purpose.
+- `Resources/Templates/` contains application-wide data templates that connect view models to views.
+- Keep resources local when they have only one owner and are not intended for reuse.
+
+Use `DynamicResource` for theme-dependent brushes so changing the active theme updates existing controls. Keep the merge order in `App.xaml` deliberate: theme brushes are loaded before styles and templates that consume them.
+
+## Adding a feature
+
+1. Add its view under `Views/<Feature>/` and its view model under `ViewModels/<Feature>/`.
+2. Keep the two namespaces aligned with their folders.
+3. Add an implicit view template to `Resources/Templates/ViewTemplates.xaml` when the view model is displayed through a `ContentControl`.
+4. Register view-model construction in the WPF composition root (`App.xaml.cs`).
+5. Put shared styles in the appropriate resource dictionary only when they have multiple consumers or are clearly application-wide.
+6. Keep view-specific templates and presentation details in the owning view.
+7. Add or update tests for non-trivial view-model behavior.
+
+The WPF project owns all view resolution and visual composition. Keep application use cases and state in Core, and keep domain rules out of views and view models.
