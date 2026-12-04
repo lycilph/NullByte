@@ -4,7 +4,7 @@ using NullByte.Core.Time;
 
 namespace NullByte.Core.Tests;
 
-public sealed class GameLoopTests
+public sealed class FixedStepSimulationTests
 {
     [Fact]
     public void Update_BacklogExceedsPerUpdateLimit_PreservesStepsForLaterUpdates()
@@ -12,7 +12,7 @@ public sealed class GameLoopTests
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
         var executedSteps = new List<TimeSpan>();
-        var logger = new TestLogger<GameLoop>();
+        var logger = new TestLogger<FixedStepSimulation>();
         var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2, logger: logger);
         clock.Start();
         loop.Update();
@@ -34,9 +34,9 @@ public sealed class GameLoopTests
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
-        var logger = new TestLogger<GameLoop>();
+        var logger = new TestLogger<FixedStepSimulation>();
         var simulateSlowUpdate = true;
-        var loop = new GameLoop(
+        var loop = new FixedStepSimulation(
             clock,
             new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
             _ =>
@@ -120,10 +120,10 @@ public sealed class GameLoopTests
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
-        var logger = new TestLogger<GameLoop>();
+        var logger = new TestLogger<FixedStepSimulation>();
         var shouldThrow = true;
         var executedSteps = new List<TimeSpan>();
-        var loop = new GameLoop(
+        var loop = new FixedStepSimulation(
             clock,
             new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
             step =>
@@ -168,7 +168,7 @@ public sealed class GameLoopTests
         var clock = new GameClock(timeProvider);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new GameLoop(
+            new FixedStepSimulation(
                 clock,
                 new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
                 _ => { },
@@ -182,19 +182,19 @@ public sealed class GameLoopTests
         var clock = new GameClock(timeProvider);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new GameLoop(
+            new FixedStepSimulation(
                 clock,
                 new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
                 _ => { },
                 maxStepsPerUpdate: 0));
     }
 
-    private static GameLoop CreateLoop(
+    private static FixedStepSimulation CreateLoop(
         GameClock clock,
         TimeProvider timeProvider,
         List<TimeSpan> executedSteps,
         int maxStepsPerUpdate = 5,
-        TestLogger<GameLoop>? logger = null) =>
+        TestLogger<FixedStepSimulation>? logger = null) =>
         new(
             clock,
             new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
