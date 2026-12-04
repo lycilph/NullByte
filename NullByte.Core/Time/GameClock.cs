@@ -163,6 +163,24 @@ public sealed class GameClock
         state = GameClockState.Stopped;
     }
 
+    /// <summary>
+    /// Restores elapsed game time and speed, leaving the clock running.
+    /// The caller must execute this on the owning game thread.
+    /// </summary>
+    public void Restore(TimeSpan elapsed, double multiplier)
+    {
+        VerifyAccess();
+        if (elapsed < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(elapsed), "Elapsed game time cannot be negative.");
+        if (!double.IsFinite(multiplier) || multiplier < 0)
+            throw new ArgumentOutOfRangeException(nameof(multiplier), "The speed multiplier must be finite and non-negative.");
+
+        accumulatedElapsed = elapsed;
+        speedMultiplier = multiplier;
+        startedAtTimestamp = timeProvider.GetTimestamp();
+        state = GameClockState.Running;
+    }
+
     private void CommitElapsedTime()
     {
         if (state != GameClockState.Running)
