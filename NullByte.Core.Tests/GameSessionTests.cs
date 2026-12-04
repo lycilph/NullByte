@@ -104,6 +104,7 @@ public sealed class GameSessionTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => session.StartNewGameAsync(TestContext.Current.CancellationToken));
     }
+
     [Fact]
     public async Task GameLoop_WhenFixedStepIsAvailable_AdvancesDomainOnGameThread()
     {
@@ -138,5 +139,4 @@ public sealed class GameSessionTests
     }
 
     private sealed record SimulationInvocation(GameState State, TimeSpan ElapsedTime, int ThreadId);
-
 }
