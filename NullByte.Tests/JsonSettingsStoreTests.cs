@@ -7,7 +7,7 @@ namespace NullByte.Tests;
 public sealed class JsonSettingsStoreTests
 {
     [Fact]
-    public void Load_FileDoesNotExist_ReturnsDarkThemeByDefault()
+    public void Load_FileDoesNotExist_ReturnsDarkThemeAndEnablesStartupAnimationByDefault()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
@@ -15,21 +15,28 @@ public sealed class JsonSettingsStoreTests
         var settings = store.Load();
 
         Assert.Equal(AppTheme.Dark, settings.Theme);
+        Assert.True(settings.ShowStartupAnimation);
     }
 
     [Fact]
-    public void SaveThenLoad_SelectedThemeIsLight_PreservesSelectedTheme()
+    public void SaveThenLoad_SelectedThemeAndStartupPreference_PreservesBothSettings()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
 
-        store.Save(new AppSettings { Theme = AppTheme.Light });
+        store.Save(new AppSettings
+        {
+            Theme = AppTheme.Light,
+            ShowStartupAnimation = false
+        });
 
-        Assert.Equal(AppTheme.Light, store.Load().Theme);
+        var settings = store.Load();
+        Assert.Equal(AppTheme.Light, settings.Theme);
+        Assert.False(settings.ShowStartupAnimation);
     }
 
     [Fact]
-    public void Load_FileContainsInvalidJson_ReturnsDarkThemeByDefault()
+    public void Load_FileContainsInvalidJson_ReturnsDefaultSettings()
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
@@ -38,6 +45,8 @@ public sealed class JsonSettingsStoreTests
 
         var store = new JsonSettingsStore(path);
 
-        Assert.Equal(AppTheme.Dark, store.Load().Theme);
+        var settings = store.Load();
+        Assert.Equal(AppTheme.Dark, settings.Theme);
+        Assert.True(settings.ShowStartupAnimation);
     }
 }
