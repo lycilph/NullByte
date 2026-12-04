@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.Threading;
@@ -23,6 +24,8 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     private readonly TaskCompletionSource completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly AutoResetEvent workAvailable = new(false);
     private readonly Thread thread;
+    private readonly ConcurrentDictionary<long, Action<Exception>> pendingInvocations = new();
+    private long nextInvocationId;
     private int startClaimed;
     private int disposed;
 
@@ -101,18 +104,19 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         }
 
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+        var invocationId = Interlocked.Increment(ref nextInvocationId);
+        pendingInvocations[invocationId] = exception => completion.TrySetException(exception);
 
         try
         {
             synchronizationContext.Post(
-                _ => _ = ExecuteAsync(callback, completion, registration),
+                _ => _ = ExecuteAsync(callback, completion, invocationId),
                 null);
             workAvailable.Set();
         }
         catch
         {
-            registration.Dispose();
+            pendingInvocations.TryRemove(invocationId, out _);
             throw;
         }
 
@@ -151,10 +155,10 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         }
     }
 
-    private static async Task ExecuteAsync<T>(
+    private async Task ExecuteAsync<T>(
         Func<Task<T>> callback,
         TaskCompletionSource<T> completion,
-        CancellationTokenRegistration registration)
+        long invocationId)
     {
         try
         {
@@ -204,6 +208,7 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         }
         finally
         {
+            FailPendingInvocations(failure ?? new OperationCanceledException("The game loop has stopped."));
             synchronizationContext.Complete();
             clock.Stop();
             if (synchronizationContext.IsBound)
@@ -220,6 +225,17 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         {
             startedSource.TrySetException(failure);
             completionSource.TrySetException(failure);
+        }
+    }
+
+    private void FailPendingInvocations(Exception exception)
+    {
+        foreach (var invocation in pendingInvocations.ToArray())
+        {
+            if (pendingInvocations.TryRemove(invocation.Key, out var fail))
+            {
+                fail(exception);
+            }
         }
     }
 
