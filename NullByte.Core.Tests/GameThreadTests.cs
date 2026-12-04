@@ -48,6 +48,32 @@ public sealed class GameThreadTests
     }
 
     [Fact]
+    public async Task RequestStop_CancelsPendingGameTimeDelay()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        await using var loop = new GameLoop(clock, new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)), _ => { });
+        var delayStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var invocation = loop.InvokeAsync(async () =>
+        {
+            delayStarted.TrySetResult();
+            await loop.Scheduler.DelayAsync(TimeSpan.FromHours(1));
+            return true;
+        });
+
+        await delayStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        loop.RequestStop();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => invocation);
+        Assert.True(invocation.IsCanceled);
+        await loop.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task RequestStop_CompletesPendingInvocation()
     {
         var timeProvider = new ManualTimeProvider();
