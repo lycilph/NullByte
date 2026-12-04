@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell and the first small application-layer slice in `NullByte.Core`: an application-owned terminal session with a small command-dispatch path. It does not yet contain a game domain, game runtime, persistence implementation or scripting runtime.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Network` and `Server` entities, and a `Money` value type. There is not yet a game lifecycle, simulation loop, persistence implementation or scripting runtime.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -17,7 +17,7 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests` and `NullByte.Tests`. Domain and ScriptApi are currently dependency-free boundary projects. Content contains network definitions and an authored progression foundation; neither is connected to a game runtime yet.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests` and `NullByte.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
 
 ## Dependency direction
 
@@ -78,9 +78,15 @@ The concrete WPF folder, namespace, view-template and resource-dictionary conven
 
 ## Domain and state ownership
 
-The future Domain project owns live game concepts, invariants and gameplay rules. It should remain independently testable and free of UI concerns.
+`NullByte.Domain` owns live game concepts, invariants and gameplay rules. It remains independently testable and free of UI concerns.
 
-When simulation is introduced, define a clear ownership/threading model before allowing asynchronous UI interactions. Do not introduce locks as a substitute for explicit ownership. Time and randomness should be controllable so simulation behavior can be tested deterministically.
+`GameState` is the aggregate root for one game session. It owns a `Player` and a `Network`; the player owns the player's money balance, while the network owns its servers and their undirected connections. A server has an immutable `ServerId` distinct from its mutable hostname. `Network` is the authority for hostname lookup, uniqueness and renaming, so callers do not maintain parallel hostname/ID indexes. Connections are symmetric and cannot be self-links or duplicates.
+
+Money is represented as a non-negative decimal value object. The player's balance is a `Money` property with explicit credit/spend operations; server money and maximum money use the same value type. Runtime server state currently includes hostname, money limits, security, RAM and root access. This is a foundation, not a complete simulation model.
+
+Time-dependent operations should receive time as an explicit input, as `GameState` does for its creation timestamp. Avoid a wall-clock dependency in Domain. No random gameplay behavior exists in this milestone, so a random-source abstraction is deferred until a concrete operation needs it; deterministic tests should supply explicit inputs or a controlled source at that point.
+
+When simulation is introduced, define a clear ownership/threading model before allowing asynchronous UI interactions. Do not introduce locks as a substitute for explicit ownership.
 
 ## Core application layer
 
@@ -177,7 +183,7 @@ Future editor/game communication should cross an explicit application-facing pro
 
 ## Testing
 
-Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, and `NullByte.Content.Tests` covers pure content validation. `Architecture.Tests` uses the [ArchUnitNET](https://github.com/TNG/ArchUnitNET) framework to express and verify compile-time dependency rules between assemblies. Keep content tests independent of WPF and runtime projects.
+Tests are split by responsibility: `NullByte.Tests` covers the WPF/application slice, `Architecture.Tests` enforces project boundaries, `NullByte.Content.Tests` covers pure content validation, and `NullByte.Domain.Tests` covers domain invariants and state transitions. `Architecture.Tests` uses the [ArchUnitNET](https://github.com/TNG/ArchUnitNET) framework to express and verify compile-time dependency rules between assemblies. Keep content tests independent of WPF and runtime projects.
 
 Every test project has an `Infrastructure/` folder for project-local reusable setup such as harnesses, fixtures, builders, factories and fakes. Keep one-off setup in the test class; infrastructure should contain support code, not assertions or test cases. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`; see `DEVELOPMENT.md` for the detailed convention.
 
