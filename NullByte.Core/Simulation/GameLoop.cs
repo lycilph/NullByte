@@ -1,0 +1,236 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using NullByte.Core.Threading;
+using NullByte.Core.Time;
+
+namespace NullByte.Core.Simulation;
+
+/// <summary>
+/// Owns a dedicated thread for simulation updates and asynchronous game-thread work.
+/// </summary>
+public sealed class GameLoop : IGameThread, IAsyncDisposable
+{
+    private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(16);
+
+    private readonly GameClock clock;
+    private readonly Time.GameLoop simulationLoop;
+    private readonly GameSynchronizationContext synchronizationContext;
+    private readonly ILogger<GameLoop> logger;
+    private readonly CancellationTokenSource stopSource = new();
+    private readonly TaskCompletionSource startedSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly AutoResetEvent workAvailable = new(false);
+    private readonly Thread thread;
+    private int startClaimed;
+    private int disposed;
+
+    public GameLoop(
+        GameClock clock,
+        FixedTimestepAccumulator accumulator,
+        Action<TimeSpan> advanceSimulation,
+        ILogger<GameLoop>? logger = null,
+        int maxStepsPerUpdate = 5)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(accumulator);
+        ArgumentNullException.ThrowIfNull(advanceSimulation);
+
+        this.clock = clock;
+        this.logger = logger ?? NullLogger<GameLoop>.Instance;
+        synchronizationContext = new GameSynchronizationContext();
+        simulationLoop = new Time.GameLoop(
+            clock,
+            accumulator,
+            advanceSimulation,
+            maxStepsPerUpdate: maxStepsPerUpdate,
+            logger: NullLogger<Time.GameLoop>.Instance);
+        thread = new Thread(Run)
+        {
+            IsBackground = true,
+            Name = "NullByte Game Thread"
+        };
+    }
+
+    public bool IsGameThread => synchronizationContext.IsGameThread;
+
+    public bool IsRunning =>
+        startedSource.Task.IsCompletedSuccessfully &&
+        !stopSource.IsCancellationRequested &&
+        !completionSource.Task.IsCompleted;
+
+    public Task Started => startedSource.Task;
+    public Task Completion => completionSource.Task;
+
+    public void Start()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+
+        if (Interlocked.Exchange(ref startClaimed, 1) != 0)
+        {
+            throw new InvalidOperationException("The game loop can only be started once.");
+        }
+
+        thread.Start();
+    }
+
+    public Task InvokeAsync(Func<Task> callback, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+
+        return InvokeAsync<object?>(async () =>
+        {
+            await callback();
+            return null;
+        }, cancellationToken);
+    }
+
+    public Task<T> InvokeAsync<T>(Func<Task<T>> callback, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!IsRunning)
+        {
+            throw new InvalidOperationException("The game loop must be running before work can be invoked.");
+        }
+
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+
+        try
+        {
+            synchronizationContext.Post(
+                _ => _ = ExecuteAsync(callback, completion, registration),
+                null);
+            workAvailable.Set();
+        }
+        catch
+        {
+            registration.Dispose();
+            throw;
+        }
+
+        return completion.Task;
+    }
+
+    public void RequestStop()
+    {
+        stopSource.Cancel();
+        workAvailable.Set();
+
+        if (Interlocked.CompareExchange(ref startClaimed, 1, 0) == 0)
+        {
+            startedSource.TrySetCanceled();
+            completionSource.TrySetResult();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        {
+            return;
+        }
+
+        RequestStop();
+
+        try
+        {
+            await Completion.ConfigureAwait(false);
+        }
+        finally
+        {
+            workAvailable.Dispose();
+            stopSource.Dispose();
+        }
+    }
+
+    private static async Task ExecuteAsync<T>(
+        Func<Task<T>> callback,
+        TaskCompletionSource<T> completion,
+        CancellationTokenRegistration registration)
+    {
+        try
+        {
+            if (!completion.Task.IsCompleted)
+            {
+                completion.TrySetResult(await callback());
+            }
+        }
+        catch (OperationCanceledException exception)
+        {
+            completion.TrySetCanceled(exception.CancellationToken);
+        }
+        catch (Exception exception)
+        {
+            completion.TrySetException(exception);
+        }
+        finally
+        {
+            registration.Dispose();
+        }
+    }
+
+    private void Run()
+    {
+        Exception? failure = null;
+
+        try
+        {
+            synchronizationContext.BindToCurrentThread();
+            clock.Start();
+            simulationLoop.Update();
+            startedSource.TrySetResult();
+
+            while (!stopSource.IsCancellationRequested)
+            {
+                Tick();
+                workAvailable.WaitOne(TickInterval);
+            }
+
+            // Give already-queued work one final batch before shutdown.
+            Tick();
+        }
+        catch (Exception exception)
+        {
+            failure = exception;
+            logger.LogCritical(exception, "The game thread terminated unexpectedly.");
+        }
+        finally
+        {
+            synchronizationContext.Complete();
+            clock.Stop();
+            if (synchronizationContext.IsBound)
+            {
+                synchronizationContext.Release();
+            }
+        }
+
+        if (failure is null)
+        {
+            completionSource.TrySetResult();
+        }
+        else
+        {
+            startedSource.TrySetException(failure);
+            completionSource.TrySetException(failure);
+        }
+    }
+
+    private void Tick()
+    {
+        simulationLoop.Update();
+
+        try
+        {
+            synchronizationContext.DrainBatch();
+        }
+        catch (AggregateException exception)
+        {
+            foreach (var innerException in exception.InnerExceptions)
+            {
+                logger.LogError(innerException, "An asynchronous game-thread operation failed.");
+            }
+        }
+    }
+}
