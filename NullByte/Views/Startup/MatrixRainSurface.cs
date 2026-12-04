@@ -11,7 +11,7 @@ namespace NullByte.Views.Startup;
 internal sealed class MatrixRainSurface : FrameworkElement
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(80);
-    private static readonly Typeface Typeface = new(new FontFamily("Consolas"));
+    private static readonly Typeface Typeface = new("Consolas");
     private const double FontSize = 15;
     private const double CellWidth = 12;
     private const double CellHeight = 19;
