@@ -1,4 +1,5 @@
 using NullByte.Core.Simulation;
+using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
 
 namespace NullByte.Core.Tests;
