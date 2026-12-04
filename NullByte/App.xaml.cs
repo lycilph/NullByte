@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NullByte.Core.GameSessions;
 using NullByte.Core.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
@@ -17,7 +18,7 @@ public partial class App : System.Windows.Application
 {
     private IServiceProvider? services;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -27,6 +28,17 @@ public partial class App : System.Windows.Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         services = ConfigureServices();
+
+        try
+        {
+            await services.GetRequiredService<IGameSession>().StartNewGameAsync();
+        }
+        catch (Exception exception)
+        {
+            HandleUnhandledException(exception);
+            Shutdown(1);
+            return;
+        }
 
         var settingsStore = services.GetRequiredService<ISettingsStore>();
         var themeService = services.GetRequiredService<IThemeService>();
@@ -62,6 +74,8 @@ public partial class App : System.Windows.Application
             builder.AddDebug();
         });
 
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton<IGameSession, GameSession>();
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
