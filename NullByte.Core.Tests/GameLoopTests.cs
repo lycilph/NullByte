@@ -18,7 +18,8 @@ public sealed class GameLoopTests
         timeProvider.Advance(TimeSpan.FromMilliseconds(250));
 
         Assert.Equal(2, loop.Update());
-        Assert.Equal(3, loop.Update());
+        Assert.Equal(2, loop.Update());
+        Assert.Equal(1, loop.Update());
         Assert.Equal(0, loop.Update());
         Assert.Equal(5, executedSteps.Count);
         Assert.All(executedSteps, step => Assert.Equal(TimeSpan.FromMilliseconds(50), step));
