@@ -28,8 +28,8 @@ This file maps the repository as it exists on the new WPF development line. It i
 ├── NullByte.ScriptApi/      script-facing contract boundary
 ├── Architecture.Tests/      architectural dependency rules
 ├── NullByte.Content.Tests/  content validation tests
-├── NullByte.Core.Tests/    application-layer tests (no WPF)
-├── NullByte.Presentation.Tests/ WPF presentation and integration tests
+├── NullByte.Core.Tests/          application-layer tests (no WPF)
+├── NullByte.Presentation.Tests/  WPF presentation and integration tests
 ├── NullByte.vscode/         separately maintained VS Code extension
 ├── Scripts/                 repository scripts (format verification)
 ├── wiki/                    wiki source/reference documents
