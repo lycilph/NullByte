@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
+    <ProjectReference Include="../NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

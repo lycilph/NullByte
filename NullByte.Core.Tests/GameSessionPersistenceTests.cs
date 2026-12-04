@@ -1,0 +1,86 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using NullByte.Core.GameSessions;
+using NullByte.Core.Persistence;
+using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Time;
+
+namespace NullByte.Core.Tests;
+
+public sealed class GameSessionPersistenceTests
+{
+    [Fact]
+    public async Task CaptureSaveSnapshotAsync_CapturesStateOnGameThread()
+    {
+        var timeProvider = new ManualTimeProvider();
+        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromSeconds(7));
+        await session.SetSpeedMultiplierAsync(2, TestContext.Current.CancellationToken);
+
+        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1000m, snapshot.PlayerMoney);
+        Assert.Equal(TimeSpan.FromSeconds(7), snapshot.ElapsedGameTime);
+        Assert.Equal(2, snapshot.SpeedMultiplier);
+        Assert.Single(snapshot.Servers);
+        Assert.Equal("home", snapshot.Servers[0].Hostname);
+    }
+
+    [Fact]
+    public async Task RestoreSaveSnapshotAsync_RestoresClockAndStateAndContinuesRunning()
+    {
+        var timeProvider = new ManualTimeProvider();
+        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        var snapshot = new GameSaveSnapshotMapperProxy().CreateSnapshot();
+
+        await session.RestoreSaveSnapshotAsync(snapshot, TestContext.Current.CancellationToken);
+        var restored = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
+        Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
+        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
+        Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
+        timeProvider.Advance(TimeSpan.FromSeconds(2));
+        var afterAdvance = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(TimeSpan.FromSeconds(38), afterAdvance.ElapsedGameTime);
+    }
+
+    [Fact]
+    public async Task RestoreSaveSnapshotAsync_WhenSnapshotIsInvalid_LeavesActiveSessionUnchanged()
+    {
+        var timeProvider = new ManualTimeProvider();
+        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        var before = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        var invalid = before with { PlayerMoney = -1m };
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => session.RestoreSaveSnapshotAsync(invalid, TestContext.Current.CancellationToken));
+
+        var after = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(before.PlayerMoney, after.PlayerMoney);
+        Assert.Equal(before.ElapsedGameTime, after.ElapsedGameTime);
+        Assert.Equal(before.SpeedMultiplier, after.SpeedMultiplier);
+        Assert.Equal(before.Servers.ToArray(), after.Servers.ToArray());
+        Assert.Equal(before.Connections.ToArray(), after.Connections.ToArray());
+    }
+
+    private sealed class GameSaveSnapshotMapperProxy
+    {
+        public GameSaveSnapshot CreateSnapshot()
+        {
+            var serverId = new NullByte.Domain.Networking.ServerId(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
+            return new GameSaveSnapshot(
+                DateTimeOffset.Parse("2026-11-30T08:00:00Z"),
+                4321m,
+                TimeSpan.FromSeconds(30),
+                4,
+                [new GameSaveServerSnapshot(serverId, "home", 0, 0, 1, 1, 8, true)],
+                []);
+        }
+    }
+}

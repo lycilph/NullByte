@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using NullByte.Core.Persistence;
 using NullByte.Core.Simulation;
 using NullByte.Core.Time;
 using NullByte.Domain;
@@ -130,6 +131,52 @@ public sealed class GameSession : IGameSession, IDisposable
                     clock.Elapsed,
                     clock.State,
                     clock.SpeedMultiplier));
+            }, cancellationToken);
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    public async Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(CancellationToken cancellationToken = default)
+    {
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            var loop = GetRunningLoop();
+            var clock = gameClock!;
+            return await loop.InvokeAsync(_ =>
+            {
+                var state = gameState
+                    ?? throw new InvalidOperationException("The game state has not been created.");
+
+                return Task.FromResult(GameSaveSnapshotMapper.Capture(state, clock.Elapsed, clock.SpeedMultiplier));
+            }, cancellationToken);
+        }
+        finally
+        {
+            lifecycleGate.Release();
+        }
+    }
+
+    public async Task RestoreSaveSnapshotAsync(
+        GameSaveSnapshot snapshot,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        await lifecycleGate.WaitAsync(cancellationToken);
+        try
+        {
+            var loop = GetRunningLoop();
+            var clock = gameClock!;
+            await loop.InvokeAsync(_ =>
+            {
+                // Build and validate the replacement before changing either live reference.
+                var replacement = GameSaveSnapshotMapper.Restore(snapshot);
+                clock.Restore(snapshot.ElapsedGameTime, snapshot.SpeedMultiplier);
+                gameState = replacement;
+                return Task.CompletedTask;
             }, cancellationToken);
         }
         finally

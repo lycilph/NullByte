@@ -17,28 +17,20 @@ This document describes the intended architecture and the rules to follow as tho
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
 | `NullByte.Infrastructure` | Filesystem access, content loading, persistence and external integrations |
 
-The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests`, `NullByte.Core.Tests` and `NullByte.Presentation.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
+The current solution contains `NullByte`, `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi`, `NullByte.Infrastructure`, `Architecture.Tests`, `NullByte.Content.Tests`, `NullByte.Domain.Tests`, `NullByte.Core.Tests`, `NullByte.Infrastructure.Tests` and `NullByte.Presentation.Tests`. Domain and ScriptApi are dependency-free. Content contains network definitions and an authored progression foundation; those definitions are not yet mapped into runtime state.
 
 ## Dependency direction
 
 The intended dependency direction is:
 
 ```text
-                 ┌─────────────────────┐
-                 │   NullByte (WPF)    │
-                 └──────────┬──────────┘
-                            │
-                 ┌──────────▼──────────┐
-                 │    NullByte.Core     │
-                 └──────┬────────┬─────┘
-                        │        │
-              ┌─────────▼─┐   ┌──▼────────────────┐
-              │  Domain  │   │ Infrastructure     │
-              └───────────┘   └─────────┬──────────┘
-                                        │
-                               ┌────────▼────────┐
-                               │     Content     │
-                               └─────────────────┘
+        NullByte (WPF composition root)
+             │                 │
+             ▼                 ▼
+        NullByte.Core ◄── NullByte.Infrastructure
+             │                 │
+             ▼                 ▼
+        NullByte.Domain    NullByte.Content
 
         Future scripting runtime ─────> ScriptApi
 ```
@@ -52,17 +44,18 @@ This is a responsibility map, not a complete project-reference diagram. Actual r
 - Infrastructure implements application-facing ports and handles external mechanisms such as files, serialization and storage.
 - The future scripting runtime references ScriptApi rather than Domain or WPF.
 
-The current compile-time dependency rules are enforced in `Architecture.Tests`:
+The current compile-time dependency rules are enforced in `Architecture.Tests`. Infrastructure is now present as an empty architectural boundary; it contains no storage, serialization or content-loading implementation yet:
 
 | Layer | Forbidden dependencies | Allowed direction represented by the rules |
 |---|---|---|
-| Presentation (`NullByte`) | Domain, Content, ScriptApi | May depend on Core |
-| Core | Presentation, Content | May depend on Domain |
-| Domain | Presentation, Core, Content, ScriptApi | No dependencies on the other current application layers |
+| Presentation (`NullByte`) | Domain, Content, ScriptApi | May depend on Core and Infrastructure |
+| Core | Presentation, Content, Infrastructure | May depend on Domain |
+| Domain | Presentation, Core, Content, ScriptApi, Infrastructure | No dependencies on the other current application layers |
 | Content | Presentation, Core, Domain, ScriptApi | Independent authored-content model |
-| ScriptApi | Presentation, Core, Domain, Content | Independent public script contract |
+| ScriptApi | Presentation, Core, Domain, Content, Infrastructure | Independent public script contract |
+| Infrastructure | Presentation, Domain, ScriptApi | May implement Core ports and use Content definitions; composed by WPF |
 
-These are intentionally negative rules: they prevent dependencies in the wrong direction without requiring projects to reference every layer they are permitted to use. Infrastructure is not yet a project, so its future dependency rules will be added when that boundary is introduced.
+These are intentionally negative rules: they prevent dependencies in the wrong direction without requiring projects to reference every layer they are permitted to use. Infrastructure is now an established project boundary. It may implement Core ports and use Content definitions, but it must not depend on Presentation, Domain or ScriptApi. Core and Domain must not depend on Infrastructure.
 
 The WPF layer should not mutate domain entities directly. It should invoke application operations and display view-model projections.
 

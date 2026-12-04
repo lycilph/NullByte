@@ -3,6 +3,7 @@ using ArchUnitNET.Loader;
 using NullByte.Content.Network;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Infrastructure;
 using NullByte.ScriptApi;
 using NullByte.Views.Shell;
 
@@ -15,6 +16,7 @@ public abstract class BaseTest
     protected static readonly Assembly DomainAssembly = typeof(GameState).Assembly;
     protected static readonly Assembly ContentAssembly = typeof(NetworkContentDefinition).Assembly;
     protected static readonly Assembly ScriptApiAssembly = typeof(IScriptApi).Assembly;
+    protected static readonly Assembly InfrastructureAssembly = typeof(InfrastructureAssemblyMarker).Assembly;
 
     protected static readonly ArchUnitNET.Domain.Architecture Architecture = new ArchLoader()
         .LoadAssemblies(
@@ -22,6 +24,7 @@ public abstract class BaseTest
             CoreAssembly,
             DomainAssembly,
             ContentAssembly,
-            ScriptApiAssembly)
+            ScriptApiAssembly,
+            InfrastructureAssembly)
         .Build();
 }

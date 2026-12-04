@@ -17,5 +17,9 @@ public interface IGameSession
 
     Task<GameSessionSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default);
 
+    Task<NullByte.Core.Persistence.GameSaveSnapshot> CaptureSaveSnapshotAsync(CancellationToken cancellationToken = default);
+
+    Task RestoreSaveSnapshotAsync(NullByte.Core.Persistence.GameSaveSnapshot snapshot, CancellationToken cancellationToken = default);
+
     Task StopAsync(CancellationToken cancellationToken = default);
 }
