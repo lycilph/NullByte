@@ -68,6 +68,14 @@ This file records decisions that shape the new implementation. The current archi
 
 **Consequence:** Prepare reviewable branches/PRs; ask before merging.
 
+### 9. Use monotonic game time and a fixed simulation timestep
+
+**Decision:** Core measures elapsed game time with a monotonic `TimeProvider` and advances the simulation in fixed-duration steps. A separate accumulator retains fractional elapsed time between updates. Paused and offline time are excluded; resuming does not catch up time spent paused.
+
+**Why:** Fixed steps provide consistent simulation inputs and deterministic tests, and match the approach used by the previous implementation without carrying over its scheduler or thread ownership wholesale.
+
+**Consequence:** The clock measures time but does not mutate game state. Core owns lifecycle and loop coordination; Domain receives explicit fixed-duration simulation steps and has no wall-clock dependency. The policy for handling unusually long update stalls remains to be decided as the actual loop is implemented.
+
 ## Legacy decisions — retained for historical reference only
 
 The following decisions describe the previous console implementation. They are not automatically requirements for the WPF rebuild. Revisit each only if the new design has a concrete need for it.
