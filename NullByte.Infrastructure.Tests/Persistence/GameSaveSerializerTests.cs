@@ -1,0 +1,155 @@
+using System.Collections.Immutable;
+using NullByte.Core.Persistence;
+using NullByte.Domain.Networking;
+using NullByte.Infrastructure.Persistence;
+
+namespace NullByte.Infrastructure.Tests.Persistence;
+
+public sealed class GameSaveSerializerTests
+{
+    private readonly GameSaveSerializer serializer = new();
+
+    [Fact]
+    public void SerializeAndDeserialize_PreservesCompleteSnapshot()
+    {
+        var homeId = new ServerId(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+        var remoteId = new ServerId(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+        var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
+        var snapshot = new GameSaveSnapshot(
+            createdAt,
+            9876.50m,
+            TimeSpan.FromTicks(123456789),
+            2.5,
+            ImmutableArray.Create(
+                new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
+                new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)),
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)));
+
+        var json = serializer.Serialize(snapshot);
+        var restored = serializer.Deserialize(json);
+
+        Assert.Contains("\"formatVersion\": 1", json);
+        Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
+        Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
+        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.Servers, restored.Servers);
+        Assert.Equal(snapshot.Connections, restored.Connections);
+    }
+
+    [Fact]
+    public void Deserialize_CurrentV1Fixture_MapsCurrentJsonShapeToSnapshot()
+    {
+        const string json = """
+            {
+              "formatVersion": 1,
+              "payload": {
+                "createdAt": "2026-12-01T10:15:00+00:00",
+                "playerMoney": 250.75,
+                "elapsedGameTimeTicks": 450000000,
+                "speedMultiplier": 3,
+                "servers": [
+                  {
+                    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "hostname": "home",
+                    "money": 0,
+                    "maximumMoney": 0,
+                    "minimumSecurity": 1,
+                    "security": 1,
+                    "ramGb": 8,
+                    "hasRootAccess": true
+                  }
+                ],
+                "connections": []
+              }
+            }
+            """;
+
+        var snapshot = serializer.Deserialize(json);
+
+        Assert.Equal(250.75m, snapshot.PlayerMoney);
+        Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
+        Assert.Equal(3, snapshot.SpeedMultiplier);
+        Assert.Single(snapshot.Servers);
+        Assert.Equal("home", snapshot.Servers[0].Hostname);
+        Assert.Equal(new ServerId(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")), snapshot.Servers[0].Id);
+    }
+
+    [Fact]
+    public void Deserialize_WhenJsonIsMalformed_ThrowsSaveFormatException()
+    {
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize("{ not-json"));
+    }
+
+    [Fact]
+    public void Deserialize_WhenFormatVersionIsMissing_ThrowsSaveFormatException()
+    {
+        const string json = """{ "payload": {} }""";
+
+        var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
+
+        Assert.Contains("formatVersion", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
+    {
+        var json = $$"""{"formatVersion": {{version}}, "payload": {}}""";
+
+        var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
+
+        Assert.Contains("version", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Deserialize_WhenRequiredPayloadMemberIsMissing_ThrowsSaveFormatException()
+    {
+        const string json = """
+            {
+              "formatVersion": 1,
+              "payload": {
+                "createdAt": "2026-12-01T10:15:00+00:00",
+                "playerMoney": 10,
+                "elapsedGameTimeTicks": 0,
+                "speedMultiplier": 1,
+                "servers": []
+              }
+            }
+            """;
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
+    }
+
+    [Fact]
+    public void Deserialize_WhenServerIdIsInvalid_ThrowsSaveFormatException()
+    {
+        const string json = """
+            {
+              "formatVersion": 1,
+              "payload": {
+                "createdAt": "2026-12-01T10:15:00+00:00",
+                "playerMoney": 10,
+                "elapsedGameTimeTicks": 0,
+                "speedMultiplier": 1,
+                "servers": [
+                  {
+                    "id": "not-a-guid",
+                    "hostname": "home",
+                    "money": 0,
+                    "maximumMoney": 0,
+                    "minimumSecurity": 1,
+                    "security": 1,
+                    "ramGb": 8,
+                    "hasRootAccess": true
+                  }
+                ],
+                "connections": []
+              }
+            }
+            """;
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
+    }
+}
