@@ -25,16 +25,16 @@ public sealed class GameLoopTests
     }
 
     [Fact]
-    public void Update_WhilePaused_DoesNotAccumulatePausedTime()
+    public void Update_WhilePaused_DoesNotAccumulatePausedTimeOrDiscardExistingBacklog()
     {
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
         var executedSteps = new List<TimeSpan>();
-        var loop = CreateLoop(clock, timeProvider, executedSteps);
+        var loop = CreateLoop(clock, timeProvider, executedSteps, maxStepsPerUpdate: 2);
         clock.Start();
         loop.Update();
 
-        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        timeProvider.Advance(TimeSpan.FromMilliseconds(250));
         Assert.Equal(2, loop.Update());
 
         clock.Pause();
@@ -42,10 +42,14 @@ public sealed class GameLoopTests
         Assert.Equal(0, loop.Update());
 
         clock.Resume();
-        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
 
+        Assert.Equal(2, loop.Update());
         Assert.Equal(1, loop.Update());
-        Assert.Equal(3, executedSteps.Count);
+        Assert.Equal(5, executedSteps.Count);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(1, loop.Update());
+        Assert.Equal(6, executedSteps.Count);
     }
 
     [Fact]
