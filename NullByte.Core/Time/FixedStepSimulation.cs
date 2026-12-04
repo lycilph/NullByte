@@ -7,8 +7,7 @@ namespace NullByte.Core.Time;
 /// Schedules fixed-duration simulation updates using elapsed game time.
 /// </summary>
 /// <remarks>
-/// Updates are sequential and must have a single caller. <see cref="RunAsync"/> provides
-/// that serialized scheduler. The simulation callback is synchronous and must not access
+/// Updates are sequential and must be called by the owning game thread. The simulation callback is synchronous and must not access
 /// presentation objects. Complete steps beyond <see cref="MaxStepsPerUpdate"/> remain
 /// queued in the accumulator and are processed by later updates.
 /// </remarks>
