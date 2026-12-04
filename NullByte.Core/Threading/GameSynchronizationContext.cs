@@ -8,7 +8,7 @@ namespace NullByte.Core.Threading;
 public sealed class GameSynchronizationContext : SynchronizationContext
 {
     private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> queue = new();
-    private readonly object completionLock = new();
+    private readonly Lock completionLock = new();
     private int gameThreadId;
     private volatile bool isCompleted;
 
