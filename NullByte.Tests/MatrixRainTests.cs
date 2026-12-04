@@ -29,6 +29,29 @@ public sealed class MatrixRainTests
     }
 
     [Fact]
+    public void RenderFrame_FadesTrailsWithProgressivelyDarkerCharacters()
+    {
+        var rain = new MatrixRain(new Random(42));
+        var frame = rain.RenderFrame(200, 50);
+
+        var columnsWithGradient = Enumerable.Range(0, 200).Count(column =>
+        {
+            var visible = Enumerable.Range(0, 50)
+                .Where(row => frame[row][column].Intensity > 0)
+                .Select(row => (Row: row, Intensity: frame[row][column].Intensity))
+                .ToArray();
+
+            return Enumerable.Range(0, Math.Max(0, visible.Length - 2)).Any(index =>
+                visible[index].Row == visible[index + 1].Row - 1
+                && visible[index + 1].Row == visible[index + 2].Row - 1
+                && visible[index].Intensity < visible[index + 1].Intensity
+                && visible[index + 1].Intensity < visible[index + 2].Intensity);
+        });
+
+        Assert.True(columnsWithGradient > 0);
+    }
+
+    [Fact]
     public void RenderFrame_IsRepeatableWithTheSameRandomSeed()
     {
         var first = new MatrixRain(new Random(42));
