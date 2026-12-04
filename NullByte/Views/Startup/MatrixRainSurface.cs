@@ -10,11 +10,11 @@ namespace NullByte.Views.Startup;
 /// </summary>
 internal sealed class MatrixRainSurface : FrameworkElement
 {
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(80);
-    private static readonly Typeface Typeface = new("Consolas");
-    private const double FontSize = 15;
-    private const double CellWidth = 12;
-    private const double CellHeight = 19;
+    private static readonly TimeSpan refreshInterval = TimeSpan.FromMilliseconds(60);
+    private static readonly Typeface typeface = new("Consolas");
+    private const double fontSize = 15;
+    private const double cellWidth = 12;
+    private const double cellHeight = 19;
 
     private readonly MatrixRain rain = new();
     private readonly Dictionary<(char Character, byte Intensity), FormattedText> glyphCache = [];
@@ -33,8 +33,8 @@ internal sealed class MatrixRainSurface : FrameworkElement
     {
         base.OnRender(drawingContext);
 
-        var columns = Math.Max(1, (int)Math.Ceiling(ActualWidth / CellWidth));
-        var rows = Math.Max(1, (int)Math.Ceiling(ActualHeight / CellHeight));
+        var columns = Math.Max(1, (int)Math.Ceiling(ActualWidth / cellWidth));
+        var rows = Math.Max(1, (int)Math.Ceiling(ActualHeight / cellHeight));
         var frame = rain.RenderFrame(columns, rows);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
@@ -61,14 +61,14 @@ internal sealed class MatrixRainSurface : FrameworkElement
                         cell.Character.ToString(),
                         CultureInfo.InvariantCulture,
                         FlowDirection.LeftToRight,
-                        Typeface,
-                        FontSize,
+                        typeface,
+                        fontSize,
                         brush,
                         pixelsPerDip);
                     glyphCache.Add(key, glyph);
                 }
 
-                drawingContext.DrawText(glyph, new Point(x * CellWidth, y * CellHeight));
+                drawingContext.DrawText(glyph, new Point(x * cellWidth, y * cellHeight));
             }
         }
     }
@@ -93,7 +93,7 @@ internal sealed class MatrixRainSurface : FrameworkElement
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        if (refreshTimer.Elapsed < RefreshInterval)
+        if (refreshTimer.Elapsed < refreshInterval)
             return;
 
         refreshTimer.Restart();
