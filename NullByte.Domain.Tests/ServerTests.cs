@@ -1,4 +1,4 @@
-using NullByte.Domain.Network;
+using NullByte.Domain.Networking;
 using NullByte.Domain.Tests.Infrastructure;
 using NullByte.Domain.ValueObjects;
 
