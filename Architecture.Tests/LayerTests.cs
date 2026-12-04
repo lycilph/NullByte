@@ -19,6 +19,9 @@ public class LayerTests : BaseTest
     private static readonly IObjectProvider<IType> PresentationLayer =
         Types().That().ResideInAssembly(PresentationAssembly).As("Presentation layer");
 
+    private static readonly IObjectProvider<IType> InfrastructureLayer =
+        Types().That().ResideInAssembly(InfrastructureAssembly).As("Infrastructure layer");
+
     private static readonly IObjectProvider<IType> ScriptApiLayer =
         Types().That().ResideInAssembly(ScriptApiAssembly).As("Script API layer");
 
@@ -35,6 +38,7 @@ public class LayerTests : BaseTest
     {
         CheckLayerDoesNotDependOn(CoreLayer, PresentationLayer);
         CheckLayerDoesNotDependOn(CoreLayer, ContentLayer);
+        CheckLayerDoesNotDependOn(CoreLayer, InfrastructureLayer);
     }
 
     [Fact]
@@ -44,6 +48,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(DomainLayer, CoreLayer);
         CheckLayerDoesNotDependOn(DomainLayer, ContentLayer);
         CheckLayerDoesNotDependOn(DomainLayer, ScriptApiLayer);
+        CheckLayerDoesNotDependOn(DomainLayer, InfrastructureLayer);
     }
 
     [Fact]
@@ -53,6 +58,14 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(ContentLayer, CoreLayer);
         CheckLayerDoesNotDependOn(ContentLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ContentLayer, ScriptApiLayer);
+    }
+
+    [Fact]
+    public void Check_InfrastructureLayer_DoesNotDependOnPresentationDomainOrScriptApi()
+    {
+        CheckLayerDoesNotDependOn(InfrastructureLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(InfrastructureLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(InfrastructureLayer, ScriptApiLayer);
     }
 
     [Fact]
