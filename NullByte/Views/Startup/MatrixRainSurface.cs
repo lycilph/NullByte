@@ -17,6 +17,8 @@ internal sealed class MatrixRainSurface : FrameworkElement
     private const double CellHeight = 19;
 
     private readonly MatrixRain rain = new();
+    private readonly Dictionary<(char Character, byte Intensity), FormattedText> glyphCache = [];
+    private readonly Dictionary<byte, Brush> brushCache = [];
     private readonly Stopwatch refreshTimer = Stopwatch.StartNew();
     private bool isRendering;
 
@@ -45,17 +47,26 @@ internal sealed class MatrixRainSurface : FrameworkElement
                 if (cell.Intensity == 0 || cell.Character == ' ')
                     continue;
 
-                var brush = new SolidColorBrush(Color.FromRgb(0, cell.Intensity, 0));
-                brush.Freeze();
+                var key = (cell.Character, cell.Intensity);
+                if (!glyphCache.TryGetValue(key, out var glyph))
+                {
+                    if (!brushCache.TryGetValue(cell.Intensity, out var brush))
+                    {
+                        brush = new SolidColorBrush(Color.FromRgb(0, cell.Intensity, 0));
+                        brush.Freeze();
+                        brushCache.Add(cell.Intensity, brush);
+                    }
 
-                var glyph = new FormattedText(
-                    cell.Character.ToString(),
-                    CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight,
-                    Typeface,
-                    FontSize,
-                    brush,
-                    pixelsPerDip);
+                    glyph = new FormattedText(
+                        cell.Character.ToString(),
+                        CultureInfo.InvariantCulture,
+                        FlowDirection.LeftToRight,
+                        Typeface,
+                        FontSize,
+                        brush,
+                        pixelsPerDip);
+                    glyphCache.Add(key, glyph);
+                }
 
                 drawingContext.DrawText(glyph, new Point(x * CellWidth, y * CellHeight));
             }
