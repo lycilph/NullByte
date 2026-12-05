@@ -53,6 +53,14 @@ Established Infrastructure, versioned save/load with resilient atomic local stor
 
 **Outcome:** the current game can be saved and restored, and authored content can be loaded independently of live runtime state.
 
+## M5.5 — Runtime and session readiness
+
+**Status: In progress on PR #117.**
+
+Asynchronous session shutdown and the internal game-thread execution boundary are implemented. The current branch also binds sessions to validated authored network content, persists content identity in save format v2, and rejects saves whose content ID/version do not match. Save v1 files migrate with unknown identity and therefore cannot be restored into a content-bound session. Processed-simulation-time scheduler semantics and final verification remain.
+
+**Outcome:** the runtime lifecycle, content selection and save compatibility rules are explicit and safe enough to support the first gameplay slice.
+
 ## M6 — First playable WPF slice
 **Status: Planned**
 
