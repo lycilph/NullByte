@@ -178,7 +178,8 @@ public sealed class GameExecutionTests
 
         var runningSubmission = game.SubmitAsync(
             new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
-        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(handlerStarted.Wait(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         var queuedSubmission = game.SubmitAsync(
             new AddMoneyCommand(7), Terminal, TestContext.Current.CancellationToken);
 
