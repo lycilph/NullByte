@@ -309,7 +309,7 @@ The workstreams share the Infrastructure project but must retain separate schema
 - A failed or interrupted write does not corrupt an existing valid save.
 - Missing, malformed and inaccessible files produce distinguishable, useful failures.
 
-#### 5.4 Save migrations and compatibility
+#### 5.4 Save format versioning and compatibility
 
 - Validate the save envelope/version before deserializing or mapping the payload.
 - Keep an explicit version-dispatch boundary. Version 1 is the initial save schema; no historical save schema exists to migrate. Do not add migration transformations until a real older schema needs support.
@@ -318,9 +318,10 @@ The workstreams share the Infrastructure project but must retain separate schema
 - Keep save versioning and any future migrations independent from authored-content versioning and migrations.
 
 **Acceptance criteria**
-- Every supported historical version migrates to the current schema.
-- Current-version files load without migration.
-- Unsupported versions and invalid migration results fail clearly and leave the active game untouched.
+- Current v1 save files load without migration.
+- Missing and unsupported legacy/future versions fail clearly before payload deserialization.
+- When a historical save schema is introduced and supported, its migration has a deterministic fixture-based test and produces the current DTO shape.
+- Invalid payloads fail clearly and leave the active game untouched.
 
 #### 5.5 Save/load application integration
 
