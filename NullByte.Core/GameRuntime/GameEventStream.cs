@@ -5,11 +5,12 @@ namespace NullByte.Core.GameRuntime;
 
 /// <summary>
 /// Delivers events on a dedicated asynchronous worker, never on the game-state owner.
+/// Subscribers receive only events published after their subscription was registered.
 /// </summary>
 internal sealed class GameEventStream : IObservable<GameEvent>
 {
     private readonly ConcurrentDictionary<long, IObserver<GameEvent>> observers = new();
-    private readonly Channel<GameEvent> events = Channel.CreateUnbounded<GameEvent>(
+    private readonly Channel<Delivery> events = Channel.CreateUnbounded<Delivery>(
         new UnboundedChannelOptions
         {
             SingleReader = true,
@@ -18,29 +19,50 @@ internal sealed class GameEventStream : IObservable<GameEvent>
         });
 
     private long nextObserverId;
+    private int isCompleted;
 
     public IDisposable Subscribe(IObserver<GameEvent> observer)
     {
         ArgumentNullException.ThrowIfNull(observer);
 
+        if (Volatile.Read(ref isCompleted) != 0)
+            throw new InvalidOperationException("The game event stream has completed.");
+
         var id = Interlocked.Increment(ref nextObserverId);
         observers.TryAdd(id, observer);
-        return new Subscription(() => observers.TryRemove(id, out _));
+
+        if (Volatile.Read(ref isCompleted) == 0)
+            return new Subscription(() => observers.TryRemove(id, out _));
+
+        observers.TryRemove(id, out _);
+        observer.OnCompleted();
+        return new Subscription(static () => { });
     }
 
-    public bool Publish(GameEvent gameEvent) => events.Writer.TryWrite(gameEvent);
+    public bool Publish(GameEvent gameEvent)
+    {
+        var recipients = observers.ToArray();
+        return events.Writer.TryWrite(new Delivery(gameEvent, recipients));
+    }
 
-    public void Complete() => events.Writer.TryComplete();
+    public void Complete()
+    {
+        Interlocked.Exchange(ref isCompleted, 1);
+        events.Writer.TryComplete();
+    }
 
     public async Task RunAsync()
     {
-        await foreach (var gameEvent in events.Reader.ReadAllAsync())
+        await foreach (var delivery in events.Reader.ReadAllAsync())
         {
-            foreach (var (id, observer) in observers)
+            foreach (var (id, observer) in delivery.Observers)
             {
+                if (!observers.TryGetValue(id, out var current) || !ReferenceEquals(current, observer))
+                    continue;
+
                 try
                 {
-                    observer.OnNext(gameEvent);
+                    observer.OnNext(delivery.Event);
                 }
                 catch (Exception exception)
                 {
@@ -72,6 +94,10 @@ internal sealed class GameEventStream : IObservable<GameEvent>
 
         observers.Clear();
     }
+
+    private sealed record Delivery(
+        GameEvent Event,
+        KeyValuePair<long, IObserver<GameEvent>>[] Observers);
 
     private sealed class Subscription : IDisposable
     {
