@@ -15,16 +15,22 @@
                    Style="{StaticResource SecondaryTextStyle}"
                    Margin="0,0,0,8" />
 
-        <UniformGrid Columns="2" Margin="0,0,0,10">
-            <Button Content="Save game"
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0"
+                    Content="Save game"
                     Command="{Binding SaveCommand}"
                     Margin="0,0,4,0"
                     Padding="6,5" />
-            <Button Content="Load game"
+            <Button Grid.Column="1"
+                    Content="Load game"
                     Command="{Binding LoadCommand}"
                     Margin="4,0,0,0"
                     Padding="6,5" />
-        </UniformGrid>
+        </Grid>
 
         <TextBlock Text="{Binding StatusMessage}"
                    Foreground="{DynamicResource PrimaryTextBrush}"
