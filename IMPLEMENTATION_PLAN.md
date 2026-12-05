@@ -328,11 +328,13 @@ The workstreams share the Infrastructure project but must retain separate schema
 - On load, construct and validate a complete replacement state before swapping it into the session.
 - Restore elapsed game time and speed multiplier, then resume the restored session in the running state.
 - Preserve the existing start-new-game behavior when no explicit load is requested. Do not silently fall back to a new game after a requested load fails.
+- Provide a developer-only WPF diagnostic panel in Debug builds with explicit save/load controls, operation status and the snapshot metadata needed to verify persistence. Do not expose these controls in Release builds or change startup behavior.
 - Keep automatic saves, save slots, cloud synchronization, autosave scheduling and offline progression out of M5 unless a concrete requirement is agreed separately.
 
 **Acceptance criteria**
 - An integration test can start a game, mutate its state through a test seam, save, stop/recreate the session, load and verify equivalent state.
 - Save/load operations do not access mutable Domain state from the WPF or Infrastructure thread.
+- Debug builds expose working save/load diagnostic controls and useful operation/snapshot feedback; Release builds omit the panel.
 - Failed loads leave the current session unchanged.
 - Existing new-game, reset, pause/resume, speed and shutdown tests continue to pass.
 
