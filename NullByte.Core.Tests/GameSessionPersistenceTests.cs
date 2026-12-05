@@ -52,6 +52,30 @@ public sealed class GameSessionPersistenceTests
     }
 
     [Fact]
+    public async Task RestoreSaveSnapshotAsync_WhenContentIdentityDiffers_RejectsWithoutChangingSession()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var session = new GameSession(
+            timeProvider,
+            NullLoggerFactory.Instance,
+            new GameRuntimeContentProviderStub());
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        var before = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        var incompatible = before with { ContentVersion = "9.9.9" };
+
+        await Assert.ThrowsAsync<GameSaveCompatibilityException>(
+            () => session.RestoreSaveSnapshotAsync(incompatible, TestContext.Current.CancellationToken));
+
+        var after = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(before.ContentId, after.ContentId);
+        Assert.Equal(before.ContentVersion, after.ContentVersion);
+        Assert.Equal(before.CreatedAt, after.CreatedAt);
+        Assert.Equal(before.PlayerMoney, after.PlayerMoney);
+        Assert.Equal(before.Servers.ToArray(), after.Servers.ToArray());
+        Assert.Equal(before.Connections.ToArray(), after.Connections.ToArray());
+    }
+
+    [Fact]
     public async Task RestoreSaveSnapshotAsync_WhenSnapshotIsInvalid_LeavesActiveSessionUnchanged()
     {
         var timeProvider = new ManualTimeProvider();
