@@ -72,6 +72,8 @@ public sealed class GameSaveSerializer
     {
         if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault)
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
 
         return new SaveGamePayloadDto
         {
@@ -104,6 +106,8 @@ public sealed class GameSaveSerializer
     {
         ArgumentNullException.ThrowIfNull(payload.Servers);
         ArgumentNullException.ThrowIfNull(payload.Connections);
+        ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentVersion);
 
         var servers = payload.Servers.Select(server =>
         {
