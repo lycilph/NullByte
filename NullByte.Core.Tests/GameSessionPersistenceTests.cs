@@ -47,9 +47,10 @@ public sealed class GameSessionPersistenceTests
         timeProvider.Advance(TimeSpan.FromSeconds(10));
 
         Assert.True(stepStarted.Wait(TimeSpan.FromSeconds(5)), "The simulation did not begin processing the elapsed time.");
+        var captureTask = session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
         releaseStep.Set();
 
-        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        var snapshot = await captureTask;
 
         Assert.True(snapshot.ElapsedGameTime < TimeSpan.FromSeconds(10));
 
