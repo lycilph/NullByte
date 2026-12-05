@@ -1,5 +1,6 @@
 using ArchUnitNET.Loader;
 using NullByte.Content.Network;
+using NullByte.Core;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
 using NullByte.Infrastructure;
