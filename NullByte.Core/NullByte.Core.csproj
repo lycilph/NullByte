@@ -10,4 +10,8 @@
     <ProjectReference Include="../NullByte.Domain/NullByte.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NullByte.Core.Tests" />
+  </ItemGroup>
+
 </Project>
