@@ -14,7 +14,10 @@ public partial class DeveloperToolsViewModel(
     GameContentLoader gameContentLoader) : ObservableObject
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     public partial bool IsBusy { get; set; }
+
+    public bool IsNotBusy => !IsBusy;
 
     [ObservableProperty]
     public partial string StatusMessage { get; set; } = "No save or load operation has been run.";

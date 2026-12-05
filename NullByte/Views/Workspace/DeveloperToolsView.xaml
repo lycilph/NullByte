@@ -23,13 +23,13 @@
             <Button Grid.Column="0"
                     Content="Save game"
                     Command="{Binding SaveCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"
+                    IsEnabled="{Binding IsNotBusy}"
                     Margin="0,0,4,0"
                     Padding="6,5" />
             <Button Grid.Column="1"
                     Content="Load game"
                     Command="{Binding LoadCommand}"
-                    IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"
+                    IsEnabled="{Binding IsNotBusy}"
                     Margin="4,0,0,0"
                     Padding="6,5" />
         </Grid>
@@ -54,7 +54,7 @@
 
         <Button Content="Load content"
                 Command="{Binding LoadContentCommand}"
-                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"
+                IsEnabled="{Binding IsNotBusy}"
                 HorizontalAlignment="Left"
                 Padding="10,5"
                 Margin="0,0,0,8" />
