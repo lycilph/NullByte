@@ -250,7 +250,55 @@ public sealed class GameContentLoader : IAuthoredContentLoader
             return null;
         }
 
+        if (ContainsReparsePoint(fullPath, field, diagnostics))
+            return null;
+
         return fullPath;
+    }
+
+    private bool ContainsReparsePoint(
+        string fullPath,
+        string field,
+        ICollection<ContentLoadDiagnostic> diagnostics)
+    {
+        var relativePath = Path.GetRelativePath(contentDirectory, fullPath);
+        var currentPath = contentDirectory;
+
+        foreach (var segment in relativePath.Split(
+                     [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            currentPath = Path.Combine(currentPath, segment);
+
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(currentPath);
+            }
+            catch (Exception exception) when (
+                exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // A not-yet-existing leaf is reported by the normal file-loading path.
+                // No later path component can exist below a missing parent.
+                break;
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException)
+            {
+                Add(diagnostics, "content.manifest.path.unavailable", ContentLoadOptions.ManifestFileName, field,
+                    "The referenced path could not be checked for symbolic links or reparse points.");
+                return true;
+            }
+
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                Add(diagnostics, "content.manifest.path.reparsePoint", ContentLoadOptions.ManifestFileName, field,
+                    "The manifest cannot reference symbolic links or reparse points inside the content directory.");
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private async Task<T?> ReadDefinitionAsync<T>(

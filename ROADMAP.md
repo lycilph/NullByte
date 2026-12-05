@@ -47,13 +47,11 @@ Implemented adjustable game time, fixed-step simulation, the dedicated game thre
 **Outcome:** the application owns a running game session without exposing mutable Domain objects to Presentation.
 
 ## M5 — Persistence and infrastructure
-**Status: Planned — scope and acceptance criteria defined**
+**Status: Completed and merged to `master`**
 
-Establish Infrastructure, versioned save/load with deterministic migrations and resilient local storage, plus independent loading, versioning and validation of authored network/progression content.
+Established Infrastructure, versioned save/load with resilient atomic local storage, session integration and developer diagnostics. Added independent loading, versioning and validation of authored network/progression content. Save and content formats are currently v1; unsupported versions are rejected, and actual migration transformations are deferred until historical schemas exist.
 
 **Outcome:** the current game can be saved and restored, and authored content can be loaded independently of live runtime state.
-
-See the M5 breakdown in `IMPLEMENTATION_PLAN.md` before implementation begins.
 
 ## M6 — First playable WPF slice
 **Status: Planned**

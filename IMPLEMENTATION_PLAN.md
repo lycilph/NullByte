@@ -253,7 +253,9 @@ Milestones are outcomes, not fixed estimates. Break each into small implementati
 
 ### M5 — Persistence and infrastructure
 
-**Status: Planned — scope and acceptance criteria defined.**
+**Status: Completed and merged to `master`.**
+
+M5 delivered versioned local save/load, atomic file storage, session integration and developer diagnostics, plus independently loaded and validated authored network/progression content. Both save and content formats are at v1. Their version dispatchers reject unsupported versions; no historical schemas existed during M5, so no migration transformations were needed or introduced. Content manifest paths and metadata are validated, including rejection of symbolic links/reparse points within the configured content directory.
 
 **Objective:** establish reliable, versioned save-game persistence and independently loadable authored content without weakening the existing project boundaries or allowing infrastructure concerns into Domain.
 
@@ -309,11 +311,11 @@ The workstreams share the Infrastructure project but must retain separate schema
 
 #### 5.4 Save migrations and compatibility
 
-- Add an ordered migration pipeline from supported older save schema versions to the current version.
-- Validate the envelope/version before deserializing or mapping the payload.
-- Test each supported migration with representative fixtures and verify that migration is deterministic.
-- Reject unsupported future versions and unsupported legacy versions with explicit diagnostics; do not silently reinterpret unknown data or invent defaults for required state.
-- Keep save migration independent from authored-content migration.
+- Validate the save envelope/version before deserializing or mapping the payload.
+- Keep an explicit version-dispatch boundary. Version 1 is the initial save schema; no historical save schema exists to migrate. Do not add migration transformations until a real older schema needs support.
+- When historical save formats are introduced, add ordered, deterministic transformations and representative fixtures for every supported source version.
+- Reject unsupported future and legacy versions with explicit diagnostics; do not silently reinterpret unknown data or invent defaults for required state.
+- Keep save versioning and any future migrations independent from authored-content versioning and migrations.
 
 **Acceptance criteria**
 - Every supported historical version migrates to the current schema.
@@ -383,7 +385,7 @@ Implement M5 in small increments, keeping each change independently testable:
 2. **Core save contract:** define immutable save snapshot types and game-thread capture/reconstruction seams; test them without Infrastructure.
 3. **Save schema v1:** define serialized DTOs, envelope, JSON options and explicit snapshot mapping; add serialization round-trip tests.
 4. **Local storage:** implement deterministic paths, temporary-file writes and replacement semantics; test missing files, permissions and interrupted writes using temporary directories.
-5. **Save migrations:** introduce the migration dispatcher and version fixtures; test each supported version and unsupported-version behavior.
+5. **Save version handling:** introduce the version dispatcher and current/unsupported-version fixtures. Defer transformation steps until a historical save schema exists.
 6. **Session integration:** expose save/load use cases, compose the store in WPF, and verify state restoration and failure atomicity across fresh sessions.
 7. **Content loading:** define the content manifest and format version, then implement deterministic discovery, deserialization, validation and diagnostics.
 8. **Content loading hardening:** validate manifest metadata and file references, distinguish unsupported format-version cases, expand malformed/invalid fixture coverage, verify architecture boundaries and run full CI. Defer actual migration steps until a historical content format exists.
@@ -401,7 +403,7 @@ Do not start content loading by coupling it to the save pipeline. It can be deve
 
 **M5 completion criteria**
 1. A game can be saved to a versioned local file and restored in a fresh session with equivalent current runtime state.
-2. Save migrations are explicit, deterministic and covered by tests.
+2. Save format version handling is explicit and tested. Historical migration transformations are added only when an older save schema exists, with deterministic fixture-based tests.
 3. Save failures and load failures are reported clearly; failed loads do not damage the active session.
 4. Authored network and progression content can be loaded and validated independently of live game state.
 5. Content format versioning and migrations are separate from save-game versioning and migrations. Content identity/version is a separate compatibility concern and will be persisted with saves when authored content is bound to a game session.

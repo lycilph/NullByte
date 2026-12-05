@@ -153,6 +153,30 @@ public sealed class GameContentLoaderTests
     }
 
     [Fact]
+    public async Task LoadAsync_WhenManifestReferencesSymbolicLink_RejectsPath()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        using var directory = new TemporaryDirectory();
+        using var outsideDirectory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, network: "network-link.json");
+        await File.WriteAllTextAsync(
+            Path.Combine(outsideDirectory.Path, "network.json"),
+            "{}",
+            TestContext.Current.CancellationToken);
+        File.CreateSymbolicLink(
+            Path.Combine(directory.Path, "network-link.json"),
+            Path.Combine(outsideDirectory.Path, "network.json"));
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic =>
+            diagnostic.Code == "content.manifest.path.reparsePoint" && diagnostic.Path == "network");
+    }
+
+    [Fact]
     public async Task LoadAsync_WhenRequiredFileIsMissing_ReportsSourceFile()
     {
         using var directory = new TemporaryDirectory();
