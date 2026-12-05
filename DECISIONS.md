@@ -76,7 +76,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
 
 ## 10. Fixed-step game time includes pause and speed
 
@@ -117,3 +117,19 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** This keeps tests discoverable and changes reviewable.
 
 **Consequences:** Add tests at the layer that owns behavior, use deterministic time instead of wall-clock sleeps, and keep the main development branch protected by review.
+
+## 15. Mailbox acceptance defines command cancellation
+
+**Decision:** A submission's cancellation token is honored until the command is accepted by the bounded mailbox. Once accepted, the runtime owns execution and the caller awaits the eventual command result even if that token is subsequently canceled.
+
+**Rationale:** Silently abandoning an accepted state transition would make caller cancellation ambiguous: the caller could believe an action stopped even though it later mutates the game. Timed-operation cancellation is a separate explicit gameplay operation and is handled by the game runtime.
+
+**Consequences:** Cancellation before acceptance prevents enqueueing. Bounded-mailbox backpressure remains cancellable while waiting for capacity. Accepted commands are drained during orderly disposal. M3 timed operations add explicit operation/owner cancellation without changing this submission-acceptance rule.
+
+## 16. Event subscribers are captured at publication
+
+**Decision:** Each event is delivered only to observers subscribed when that event is published. Events are dispatched on a separate worker, in order, and observer callbacks never run on the game owner thread.
+
+**Rationale:** New subscribers initialize from Current and must not receive events that were published before they subscribed. Slow observers must not block command execution.
+
+**Consequences:** The initial event worker invokes observers sequentially. A slow observer can delay other observers on that worker, but not command processing. The event queue is unbounded so the game owner never waits for observer backpressure; event volume and subscriber behavior must be monitored before expanding the event stream.
