@@ -68,15 +68,9 @@ public sealed class GameSession : IGameSession
             lifecycleGate.Release();
         }
 
-        Exception? startupFailure = null;
         try
         {
             await StartCoreAsync(cancellationToken);
-        }
-        catch (Exception exception)
-        {
-            startupFailure = exception;
-            throw;
         }
         finally
         {
@@ -90,10 +84,7 @@ public sealed class GameSession : IGameSession
                 lifecycleGate.Release();
             }
 
-            if (startupFailure is null)
-                startupCompletion.TrySetResult();
-            else
-                startupCompletion.TrySetException(startupFailure);
+            startupCompletion.TrySetResult();
         }
     }
 
