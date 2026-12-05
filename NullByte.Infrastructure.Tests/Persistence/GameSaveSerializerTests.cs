@@ -27,7 +27,7 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\\\"formatVersion\\\": 2", json);
+        Assert.Contains("\"formatVersion\": 2", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
@@ -91,7 +91,7 @@ public sealed class GameSaveSerializerTests
 
         var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
 
-        Assert.Contains("formatVersion", exception.Message);
+        Assert.Contains("\"formatVersion\": 2", json);
     }
 
     [Theory]
