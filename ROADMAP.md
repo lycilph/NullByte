@@ -19,12 +19,12 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Important baseline correction:** the current repository does not contain a running game session, game loop, dedicated game thread, game clock, scheduler, command mailbox, IGame API or gameplay command pipeline. These were described in earlier documentation as implemented but are absent from the current source tree. They will be rebuilt according to the milestones below.
+**Current implementation status:** M1 contracts and the first execution-runtime slice are now present on `feature/game-runtime-m1`: IGame, typed commands/results/handlers, immutable snapshots, a bounded FIFO mailbox, dedicated owner thread, batch publication and asynchronous event delivery. Actor policy and the remaining M1 acceptance criteria are still in progress.
 
 ## M1 — Game runtime contract and command pipeline
-**Status: Planned — architecture agreed**
+**Status: In progress — contracts, bounded mailbox and owner-thread execution implemented**
 
-Define IGame, actors, typed commands/results/handlers, immutable snapshots, ordered asynchronous events, bounded mailbox processing and centralized actor policy.
+Complete actor policy, rejection guarantees, query/read boundaries and lifecycle verification on top of the implemented IGame contracts, typed handlers, immutable snapshots, bounded FIFO mailbox and asynchronous event delivery.
 
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
