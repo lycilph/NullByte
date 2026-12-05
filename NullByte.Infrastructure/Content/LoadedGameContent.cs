@@ -7,5 +7,7 @@ namespace NullByte.Infrastructure.Content;
 /// A complete, validated authored content set. No partially loaded result is exposed.
 /// </summary>
 public sealed record LoadedGameContent(
+    string ContentId,
+    string ContentVersion,
     NetworkContentDefinition Network,
     ProgressionContentDefinition Progression);
