@@ -21,9 +21,10 @@ public sealed class GameSaveServiceTests
         var store = new InMemoryGameSaveStore();
         var service = new GameSaveService(session, store);
 
-        await service.SaveAsync(cancellationToken);
+        var savedSnapshot = await service.SaveAsync(cancellationToken);
 
         Assert.NotNull(store.SavedSnapshot);
+        Assert.Equal(store.SavedSnapshot, savedSnapshot);
         Assert.Equal(1000m, store.SavedSnapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(12), store.SavedSnapshot.ElapsedGameTime);
         Assert.Equal(3, store.SavedSnapshot.SpeedMultiplier);
@@ -41,7 +42,8 @@ public sealed class GameSaveServiceTests
         var store = new InMemoryGameSaveStore { LoadedSnapshot = expected };
         var service = new GameSaveService(session, store);
 
-        await service.LoadAsync(cancellationToken);
+        var loadedSnapshot = await service.LoadAsync(cancellationToken);
+        Assert.Equal(expected, loadedSnapshot);
 
         var actual = await session.CaptureSaveSnapshotAsync(cancellationToken);
         AssertSnapshotsEqual(expected, actual);
