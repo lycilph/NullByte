@@ -1,115 +1,119 @@
 # NullByte Architecture Decisions
 
-This file records decisions that shape the new implementation. The current architectural rules are in `ARCHITECTURE.md`; the planned sequence is in `IMPLEMENTATION_PLAN.md`.
+This document records active architectural decisions for the WPF rebuild. Historical decisions from the previous console implementation remain on \`Version0_8\`; they are not automatically requirements for the new runtime.
 
-## Current implementation decisions
+## 1. WPF is the host; the old game is a reference
 
-### 1. The new development line is a WPF rebuild
+**Decision:** Build the new game as a WPF application. Keep \`Version0_8\` as a separate reference baseline and do not port its runtime wholesale.
 
-**Decision:** `master` is the development line for a new WPF implementation. The previous console implementation is preserved on `Version0_8` as a reference/release baseline and is not a dependency of the new line.
+**Rationale:** The new application has different presentation and application boundaries. Selectively reimplement behavior against the new design.
 
-**Why:** The new implementation should be designed around the WPF experience rather than carrying forward the old host and its project structure.
+**Consequences:** WPF owns composition and presentation only. Domain rules and game orchestration remain outside views and view models.
 
-**Consequence:** Reuse design knowledge and selected behavior, but re-evaluate architecture and implementation choices. Do not routinely merge the old implementation into the new line.
+## 2. Preserve explicit project boundaries
 
-### 2. Keep the initial repository and solution deliberately small
+**Decision:** Keep Presentation, Core, Domain, Content, ScriptApi and Infrastructure as separate responsibilities. Do not add a project without a concrete dependency or deployment reason.
 
-**Decision:** The M0 baseline contains the WPF application and its starter test project. New projects are introduced when their architectural boundary is established and needed.
+**Rationale:** The boundaries keep authored data, live state, application orchestration, external mechanisms and script exposure independent.
 
-**Why:** A small baseline makes the rebuild incremental and avoids recreating the previous architecture before requirements are understood.
+**Consequences:** Core depends on Domain but not Content/Infrastructure/Presentation. Infrastructure implements Core ports and adapts Content. Domain is independent of application and infrastructure layers. Script runtime references ScriptApi.
 
-**Consequence (M0 baseline only):** At the end of the initial cleanup, the solution contained only `NullByte` and `NullByte.Tests`. This was a historical starting point, not a permanent constraint. Subsequent milestones introduced `NullByte.Core`, `NullByte.Domain`, `NullByte.Content`, `NullByte.ScriptApi` and their supporting test projects as their boundaries were established.
+## 3. One owner for mutable game state
 
-### 3. WPF is presentation, not gameplay
+**Decision:** A dedicated Core game thread is the sole owner of mutable live GameState. External consumers interact through asynchronous commands and immutable snapshots.
 
-**Decision:** The WPF executable owns views, view models, navigation and composition. It must not become the home of game rules or persistence.
+**Rationale:** Serial ownership avoids pervasive locks and makes state transitions deterministic. It also provides a clear place to coordinate commands and simulation.
 
-**Why:** Presentation needs to evolve without coupling gameplay to WPF.
+**Consequences:** No mutable Domain entity crosses the application boundary. Handlers and simulation systems that mutate state execute synchronously on the owner thread. Queries read the latest immutable snapshot. Background work returns values; it never mutates live state.
 
-**Consequence:** WPF should invoke application use cases and display projections rather than mutate domain entities directly.
+## 4. Typed commands are the only state-changing entry point
 
-### 4. Content definitions are separate from runtime state
+**Decision:** Expose \`IGame : IAsyncDisposable\` with \`SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)\`, \`Current\` and \`Events\`.
 
-**Decision:** Establish a dedicated `NullByte.Content` project early, independent of Domain and Application.
+**Rationale:** Terminal, WPF, scripts and automated systems must use the same authoritative path. A single pipeline makes policy, ordering, costs, error semantics and publication guarantees consistent.
 
-**Why:** Authored network, progression and narrative data should be reusable by the game and future content tools without loading live runtime state.
+**Consequences:** Commands are typed intentions. Handlers are synchronous and run on the game thread. They do not perform I/O, await or call back into IGame. The existing terminal input dispatcher remains separate and parses/forwards into the game API later.
 
-**Consequence:** Content owns definitions, schema/version information and content validation. Infrastructure handles file access/deserialization. Application maps definitions to runtime state. Save-game persistence remains a separate concern.
+## 5. Separate expected rejection from execution failure
 
-### 5. Script contracts are separate from the scripting runtime
+**Decision:** \`CommandResult<T>\` distinguishes success, expected gameplay rejection and unexpected execution failure.
 
-**Decision:** Establish a dedicated `NullByte.ScriptApi` project before implementing a scripting runtime.
+**Rationale:** Conditions such as insufficient money or missing capability are ordinary gameplay outcomes, not exceptional control flow.
 
-**Why:** The public surface available to scripts should be explicit and stable, rather than exposing internal game assemblies.
+**Consequences:** Expected rejection does not mutate state and is not thrown as an exception. Unexpected failures are reported distinctly. State transitions must be atomic so a failed handler cannot leave partial mutations.
 
-**Consequence:** ScriptApi contains only intentional script-facing contracts and DTOs. The future runtime references it, not Domain or WPF. Assembly separation is not itself a security sandbox.
+## 6. Actor identity is metadata; policy is centralized
 
-### 6. The content editor and scripting runtime are later projects
+**Decision:** Each submission carries an Actor identifying Terminal, Ui, Script or System. A centralized policy stage evaluates permissions and costs before handler execution.
 
-**Decision:** Do not recreate the content editor or scripting runtime as part of the initial WPF shell.
+**Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races.
 
-**Why:** Their contracts depend on the new content model and application/domain boundaries.
+**Consequences:** Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the pipeline. Handlers operate on gameplay intent and state, not actor kind.
 
-**Consequence:** Reintroduce them in later milestones against the new architecture, not by mechanically restoring their old project references.
+## 7. Snapshots are immutable and queries bypass the mailbox
 
-### 7. Preserve the release/reference branch
+**Decision:** \`IGame.Current\` returns the latest immutable \`GameView\`, atomically replaced after processing. Queries read that snapshot without entering the command mailbox.
 
-**Decision:** Keep `Version0_8` as the preserved previous implementation. Use `master` for the new implementation and future `VersionX_Y` branches for release snapshots.
+**Rationale:** UI panels and terminal inspection should not block simulation or access mutable state. A snapshot provides a coherent view.
 
-**Why:** The previous game remains useful for reference without constraining the new design.
+**Consequences:** Readers may see the previous published state while a tick is in progress, but never partial state. Consumers retain snapshots safely. No Domain entities or mutable collections are exposed.
 
-**Consequence:** Inspect the old implementation by switching branches or browsing history. Keep new development isolated.
+## 8. Events are ordered facts delivered asynchronously
 
-### 8. Feature branches and explicit master approval
+**Decision:** \`IGame.Events\` exposes immutable events in order. New subscribers receive no replay. Observer callbacks run off the game thread.
 
-**Decision:** Use feature branches for substantial changes. Do not merge to `master` without explicit user approval.
+**Rationale:** Events notify consumers about transitions; they are not the source of truth. Current supplies initial state, and slow UI/narrative/script consumers must not block the simulation.
 
-**Why:** The user wants to review implementation and documentation changes before they become part of the main development line.
+**Consequences:** Event order follows applied transitions. Publication enqueues events into an ordered delivery stream; command completion does not wait for observers to finish. A successful command task completes after the resulting snapshot and events have been published to that stream.
 
-**Consequence:** Prepare reviewable branches/PRs; ask before merging.
+## 9. Use bounded mailbox batches and a fixed tick order
 
-### 9. Use monotonic game time and a fixed simulation timestep
+**Decision:** Process a bounded FIFO command batch and use this tick order:
+1. Drain commands.
+2. Advance timed operations and simulation systems.
+3. Evaluate facts, milestones and narrative consequences.
+4. Publish snapshot/events, then complete callers.
 
-**Decision:** Core measures elapsed game time with a monotonic `TimeProvider` and advances the simulation in fixed-duration steps. A separate accumulator retains fractional elapsed time between updates. The clock exposes a `SpeedMultiplier` (default `1.0`) that scales game time relative to real time; zero freezes game-time advancement, while negative and non-finite values are invalid. Speed changes take effect from the change point without losing or retroactively rescaling elapsed time. Explicitly paused and offline time are excluded; resuming does not catch up time spent paused.
+**Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Why:** Fixed steps provide consistent simulation inputs and deterministic tests. A dedicated owner thread also gives asynchronous scripts a stable continuation context and prevents background/UI threads from mutating live game state.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick.
 
-**Consequence:** The clock measures time but does not mutate game state. Core owns the dedicated game thread, lifecycle coordination, synchronization context, game-time scheduler and fixed-step simulation runner; Domain receives explicit fixed-duration simulation steps and has no wall-clock or threading dependency. Scheduler time advances only after successful fixed steps have been processed, not directly from the clock's elapsed time. Save snapshots record this processed simulation time rather than raw clock elapsed time, so restored game state, clock and scheduler share one timeline. Reset and save restoration realign the fixed-step accumulator and scheduler timeline, discarding unprocessed backlog; pending scheduled delays are canceled because they are not part of the save model. The initial fixed step is 50 ms, the tick interval is approximately 16 ms, and no more than five steps execute per update. If the loop falls behind, it retains the complete backlog and works through it in later updates rather than discarding simulation time. A simulation failure faults the loop and does not consume the failed step.
+## 10. Fixed-step game time includes pause and speed
 
-### 10. Use structured logging abstractions in Core
+**Decision:** Use monotonic time and fixed-duration simulation steps. The game clock supports stopped/running/paused states and a SpeedMultiplier defaulting to 1.0. Zero freezes advancement; negative and non-finite values are invalid. Speed changes apply prospectively. Paused and offline time are excluded.
 
-**Decision:** Core uses Microsoft.Extensions.Logging abstractions and never configures a provider. The executable host configures providers. Recurring game-loop updates do not emit routine informational messages; the loop logs transitions into and out of a degraded state, including pending-step count and update duration, and logs failures with their exceptions.
+**Rationale:** Fixed steps provide consistent simulation inputs and deterministic tests. Explicit game speed preserves the previous game's intended time-control capability without coupling Domain to wall-clock time.
 
-**Why:** Logging should expose operational problems without coupling application logic to a particular output mechanism or flooding logs during normal operation.
+**Consequences:** Retain fractional time and complete-step backlog rather than silently dropping simulation time. Advance processed simulation time only after a successful fixed step. Use a controllable time provider in tests.
 
-**Consequence:** The WPF host currently configures the Debug provider for development output. Persistent file logging, retention policy and broader application/lifecycle diagnostics can be introduced when their requirements are clearer.
+## 11. Timed actions are world state, not delayed tasks
 
-### 11. Give mutable game state one dedicated owner thread
+**Decision:** Long-running actions such as hack/grow/weaken are registered as timed operations and advanced by fixed simulation steps. They are not implemented with Task.Delay.
 
-**Decision:** A dedicated Core game thread is the sole owner of mutable live game state. Core installs a `GameSynchronizationContext` on that thread and drains a bounded batch of posted continuations each tick. Cross-thread callers use asynchronous invocation; synchronous blocking dispatch is unsupported. Game-time delays are completed by a scheduler owned by the game thread.
+**Rationale:** Game actions must respect pause, speed, deterministic simulation and save/restore.
 
-**Why:** This serializes simulation, state-changing commands and asynchronous script continuations without pervasive locks. It also gives `await`-based scripts a predictable execution context.
+**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes and the completion tick is published. Operation state is explicit and serializable; .NET tasks are process-local and never persisted. Canceling a caller's wait does not silently erase an accepted world operation; active operation cancellation is an explicit gameplay action.
 
-**Consequence:** Async operations started on the game thread normally resume there after `await`. `ConfigureAwait(false)` escapes that context, so stateful APIs must verify access. CPU-bound scripts still block the owner thread and require execution budgets/cancellation. Background work must return results or immutable snapshots rather than mutate live state.
- 
-### 12. Persist authored content identity with game saves
+## 12. Facts drive progression and narrative
 
-**Decision:** Keep content file-format versioning separate from both save-file versioning and content compatibility. The content manifest defines a stable `contentId` and a manually maintained `contentVersion`, alongside its integer `formatVersion`. When a content set is associated with a game session, save metadata records `contentId` and `contentVersion`; it does not record the content `formatVersion`. Initially, loading requires an exact match of both identity values and rejects mismatches before changing the active session.
+**Decision:** Successful transitions produce typed facts, which are evaluated in the consequence phase. Progression and narrative are separate consumers of those facts.
 
-**Why:** The format version only tells the loader how to interpret the files. It does not identify which authored servers, capabilities or progression definitions a save was created against. Two content sets can share a file format while having incompatible meaning, and a format change does not necessarily mean the gameplay content changed.
+**Rationale:** Facts describe occurrences, while durable progression/narrative state records their consequences. This keeps command handlers focused and authored content declarative.
 
-**Consequence:** The content loader validates `formatVersion` and, when historical content schemas exist, migrates content documents independently from save data. The initial v1 content format has no historical migration steps. Infrastructure adapts validated authored network definitions into Core-owned runtime definitions; Core creates the Domain network and retains the selected `contentId` and `contentVersion` for the session. Save format v2 persists those two identity values, not the content `formatVersion`. The Core session boundary compares both values exactly before restoring state, and a mismatch leaves the active session unchanged. The v1 save format predates content identity; its explicit v1-to-v2 migration marks identity as `legacy.unknown` / `unknown`, which intentionally fails compatibility with a selected content set rather than guessing. Content and save migrations remain independent.
+**Consequences:** Do not create a generic event bus or persist an unbounded fact log. Persist durable outcomes such as completed milestone IDs and read discoveries. Authored definitions remain in Content and are adapted into Core-owned runtime representations.
 
+## 13. Persistence records processed game state
 
-## Legacy decisions — retained for historical reference only
+**Decision:** Save snapshots represent one consistent state and its processed simulation time. Infrastructure owns serialization/storage; Core owns the save use case and snapshot contract.
 
-The following decisions describe the previous console implementation. They are not automatically requirements for the WPF rebuild. Revisit each only if the new design has a concrete need for it.
+**Rationale:** Raw clock elapsed time may include work not yet processed by simulation. Mixing the two creates inconsistent restore points.
 
-- The old Core game thread and synchronization-context implementation were inspected and used as a design reference for the new dedicated-thread ownership model. The current implementation is new Core code, not a dependency on the old branch.
-- The old runtime used shared activity lifecycles, a virtual filesystem, explicit save migrations and a Core scripting API.
-- The old script runtime used Roslyn, a practical in-process sandbox and compile-time restrictions. Its documented limitations remain relevant if scripting is redesigned, but its implementation is not carried forward.
-- The old console host owned session replacement and terminal rendering/input.
-- The old external editor integration used a WebSocket/JSON protocol and a VS Code virtual filesystem.
-- The old game had server IDs distinct from mutable hostnames, cloud servers, purchased programs/ports, factions, augmentations, prestige and a branching SYSTEM narrative model.
+**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. Persist timed-operation data, not in-flight tasks.
 
-Detailed rationale for these historical features can be recovered from the `Version0_8` branch and its documentation. Do not extend the numbered legacy decision list as if it were the active architecture.
+## 14. Preserve the existing test and branch workflow
+
+**Decision:** Keep test projects independently scoped, use a project-local \`Infrastructure/\` folder for shared test setup, and name tests \`MethodName_StateUnderTest_ExpectedBehavior\`. Use feature branches and require explicit approval before merging to master.
+
+**Rationale:** This keeps tests discoverable and changes reviewable.
+
+**Consequences:** Add tests at the layer that owns behavior, use deterministic time instead of wall-clock sleeps, and keep the main development branch protected by review.
