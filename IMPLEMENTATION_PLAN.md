@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** Architecture agreed; runtime implementation has not started.
+**Status:** M1 contract implementation started on `feature/game-runtime-m1`; command execution runtime is not yet implemented.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -77,12 +77,13 @@ Timed gameplay actions remain pending until their world-managed operation comple
 Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M7 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
-**Status: Planned — documentation agreed**
+**Status: In progress — initial contracts and contract tests implemented**
 
-- Define Actor/ActorKind and stable actor identity conventions.
-- Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
-- Define immutable GameView and GameEvent contracts.
-- Introduce IGame : IAsyncDisposable with SubmitAsync, Current and Events.
+- [x] Define Actor/ActorKind and stable actor identity conventions.
+- [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
+- [x] Define immutable GameView and GameEvent contracts.
+- [x] Introduce IGame : IAsyncDisposable with SubmitAsync, Current and Events.
+- [x] Add focused contract tests for actor identity, command-result semantics and immutable snapshot construction.
 - Implement a single-owner game-state execution context and FIFO command mailbox with bounded batches.
 - Implement actor policy evaluation on the owner thread, before handlers.
 - Ensure handler execution is atomic and synchronous; expected gameplay rejection is represented as a result.
