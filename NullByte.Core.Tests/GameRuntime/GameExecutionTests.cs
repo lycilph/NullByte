@@ -124,6 +124,67 @@ public sealed class GameExecutionTests
     }
 
     [Fact]
+    public async Task SubmitAsync_WhenMailboxIsFull_CancellationPreventsAcceptance()
+    {
+        using var handlerStarted = new ManualResetEventSlim();
+        using var releaseHandler = new ManualResetEventSlim();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler));
+        registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            new GameRuntimeOptions(mailboxCapacity: 1, maximumCommandsPerBatch: 1));
+
+        var runningSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
+        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
+
+        var queuedSubmission = game.SubmitAsync(new AddMoneyCommand(5), Terminal);
+        using var cancellation = new CancellationTokenSource();
+        var waitingSubmission = game.SubmitAsync(new AddMoneyCommand(10), Terminal, cancellation.Token);
+
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waitingSubmission);
+
+        releaseHandler.Set();
+        await runningSubmission;
+        await queuedSubmission;
+
+        Assert.Equal(5m, game.Current.PlayerMoney);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_StopsAcceptanceAndDrainsAcceptedCommands()
+    {
+        using var handlerStarted = new ManualResetEventSlim();
+        using var releaseHandler = new ManualResetEventSlim();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler));
+        registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            new GameRuntimeOptions(mailboxCapacity: 2, maximumCommandsPerBatch: 1));
+
+        var runningSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
+        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
+        var queuedSubmission = game.SubmitAsync(new AddMoneyCommand(7), Terminal);
+
+        var disposal = game.DisposeAsync().AsTask();
+        releaseHandler.Set();
+
+        await runningSubmission;
+        await queuedSubmission;
+        await disposal;
+
+        Assert.Equal(7m, game.Current.PlayerMoney);
+        await Assert.ThrowsAsync<ObjectDisposedException>(
+            () => game.SubmitAsync(new AddMoneyCommand(1), Terminal));
+    }
+
+    [Fact]
     public async Task SubmitAsync_CompletesAfterPublishingUpdatedSnapshot()
     {
         var registry = new CommandHandlerRegistry();
