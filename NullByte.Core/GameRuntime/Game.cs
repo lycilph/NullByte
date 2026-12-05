@@ -91,8 +91,14 @@ public sealed class Game : IGame
         if (Interlocked.Exchange(ref disposeStarted, 1) == 0)
             mailbox.Writer.TryComplete();
 
-        await executionCompletion.Task.ConfigureAwait(false);
-        await eventDeliveryTask.ConfigureAwait(false);
+        try
+        {
+            await executionCompletion.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            await eventDeliveryTask.ConfigureAwait(false);
+        }
     }
 
     private void Run()
@@ -227,8 +233,9 @@ public sealed class Game : IGame
         {
             try
             {
-                result = handlers.Handle(command, state, context);
-                return result.IsSuccess ? context.PendingEvents : [];
+                var commandResult = handlers.Handle(command, state, context);
+                result = commandResult;
+                return commandResult.IsSuccess ? context.PendingEvents : [];
             }
             finally
             {
