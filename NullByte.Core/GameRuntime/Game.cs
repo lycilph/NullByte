@@ -176,6 +176,7 @@ public sealed class Game : IGame
     private static GameView CreateView(GameState gameState)
     {
         var servers = gameState.Network.Servers
+            .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
             .Select(server => new GameServerView(
                 server.Id.ToString(),
                 server.Hostname,
@@ -186,6 +187,7 @@ public sealed class Game : IGame
                 server.RamGb,
                 server.HasRootAccess,
                 gameState.Network.GetConnectedServers(server.Id)
+                    .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                     .Select(connected => connected.Id.ToString())
                     .ToImmutableArray()))
             .ToImmutableArray();
@@ -223,8 +225,15 @@ public sealed class Game : IGame
             GameState state,
             CommandContext context)
         {
-            result = handlers.Handle(command, state, context);
-            return result.IsSuccess ? context.PendingEvents : [];
+            try
+            {
+                result = handlers.Handle(command, state, context);
+                return result.IsSuccess ? context.PendingEvents : [];
+            }
+            finally
+            {
+                context.Complete();
+            }
         }
 
         public override void CompleteAfterPublication()
