@@ -42,7 +42,7 @@ Do not reintroduce the old Core game-session/thread/scheduler design as a port. 
 
 | Project | Responsibility |
 |---|---|
-| `NullByte` | WPF executable, presentation and composition root |
+| `NullByte.Presentation` | WPF executable, presentation and composition root |
 | `NullByte.Core` | IGame, command pipeline, mailbox, game loop, snapshots, event delivery and application use cases |
 | `NullByte.Domain` | Mutable game state, entities, rules and deterministic domain operations |
 | `NullByte.Content` | Authored definitions, schema and validation |
