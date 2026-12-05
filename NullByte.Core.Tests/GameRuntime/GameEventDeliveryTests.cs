@@ -39,7 +39,8 @@ public sealed class GameEventDeliveryTests
         await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
         using var callbackStarted = new ManualResetEventSlim();
         using var releaseCallback = new ManualResetEventSlim();
-        var blockingObserver = new BlockingObserver(callbackStarted, releaseCallback);
+        var blockingObserver = new BlockingObserver(
+            callbackStarted, releaseCallback, TestContext.Current.CancellationToken);
         using var firstSubscription = game.Events.Subscribe(blockingObserver);
 
         try
@@ -110,12 +111,13 @@ public sealed class GameEventDeliveryTests
 
     private sealed class BlockingObserver(
         ManualResetEventSlim callbackStarted,
-        ManualResetEventSlim releaseCallback) : IObserver<GameEvent>
+        ManualResetEventSlim releaseCallback,
+        CancellationToken cancellationToken) : IObserver<GameEvent>
     {
         public void OnNext(GameEvent value)
         {
             callbackStarted.Set();
-            if (!releaseCallback.Wait(TimeSpan.FromSeconds(5)))
+            if (!releaseCallback.Wait(TimeSpan.FromSeconds(5), cancellationToken))
                 throw new TimeoutException("The test did not release the observer.");
         }
 
