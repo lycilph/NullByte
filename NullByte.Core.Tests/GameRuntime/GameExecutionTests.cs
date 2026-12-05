@@ -52,6 +52,28 @@ public sealed class GameExecutionTests
     }
 
     [Fact]
+    public async Task SubmitAsync_CommandsExecuteOnOneDedicatedOwnerThread()
+    {
+        var threadIds = new ConcurrentBag<int>();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<ThreadCommand, int>(new ThreadHandler(threadIds));
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 8));
+
+        var submissions = Enumerable.Range(0, 40)
+            .Select(_ => game.SubmitAsync(new ThreadCommand(), Terminal))
+            .ToArray();
+
+        await Task.WhenAll(submissions);
+
+        Assert.Single(threadIds.Distinct());
+        Assert.DoesNotContain(Environment.CurrentManagedThreadId, threadIds);
+    }
+
+    [Fact]
     public async Task SubmitAsync_CancellationBeforeAcceptance_DoesNotExecuteCommand()
     {
         var registry = new CommandHandlerRegistry();
@@ -142,6 +164,21 @@ public sealed class GameExecutionTests
         {
             executionOrder.Enqueue(command.Value);
             return CommandResult<int>.Success(command.Value);
+        }
+    }
+
+    private sealed record ThreadCommand : ICommand<int>;
+
+    private sealed class ThreadHandler(ConcurrentBag<int> threadIds)
+        : ICommandHandler<ThreadCommand, int>
+    {
+        public CommandResult<int> Handle(
+            ThreadCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            threadIds.Add(Environment.CurrentManagedThreadId);
+            return CommandResult<int>.Success(1);
         }
     }
 
