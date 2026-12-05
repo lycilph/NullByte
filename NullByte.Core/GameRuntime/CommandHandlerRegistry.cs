@@ -8,7 +8,7 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed class CommandHandlerRegistry
 {
-    private readonly Dictionary<Type, ICommandHandlerInvoker> handlers = [];
+    private readonly Dictionary<Type, object> handlers = [];
     private bool isSealed;
 
     public void Register<TCommand, TResult>(ICommandHandler<TCommand, TResult> handler)
