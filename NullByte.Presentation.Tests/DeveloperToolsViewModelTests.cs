@@ -176,6 +176,8 @@ public sealed class DeveloperToolsViewModelTests
         }
 
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class StubGameSaveStore : IGameSaveStore
