@@ -90,6 +90,9 @@ public partial class App : System.Windows.Application
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
+#if DEBUG
+        services.AddTransient<DeveloperToolsViewModel>();
+#endif
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<TerminalViewModel>();
         services.AddTransient<StatsViewModel>();
