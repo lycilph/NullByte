@@ -21,7 +21,7 @@ public sealed class GameExecutionTests
             new GameRuntimeOptions(mailboxCapacity: 32, maximumCommandsPerBatch: 8));
 
         var submissions = Enumerable.Range(0, 100)
-            .Select(_ => game.SubmitAsync(new AddMoneyCommand(1), Terminal))
+            .Select(_ => game.SubmitAsync(new AddMoneyCommand(1), Terminal, TestContext.Current.CancellationToken))
             .ToArray();
 
         var results = await Task.WhenAll(submissions);
@@ -43,7 +43,7 @@ public sealed class GameExecutionTests
             new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 4));
 
         var submissions = Enumerable.Range(1, 40)
-            .Select(value => game.SubmitAsync(new SequenceCommand(value), Terminal))
+            .Select(value => game.SubmitAsync(new SequenceCommand(value), Terminal, TestContext.Current.CancellationToken))
             .ToArray();
 
         await Task.WhenAll(submissions);
@@ -64,7 +64,7 @@ public sealed class GameExecutionTests
             new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 8));
 
         var submissions = Enumerable.Range(0, 40)
-            .Select(_ => game.SubmitAsync(new ThreadCommand(), Terminal))
+            .Select(_ => game.SubmitAsync(new ThreadCommand(), Terminal, TestContext.Current.CancellationToken))
             .ToArray();
 
         await Task.WhenAll(submissions);
@@ -80,7 +80,8 @@ public sealed class GameExecutionTests
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
         await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
@@ -104,10 +105,13 @@ public sealed class GameExecutionTests
             registry,
             new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 4));
 
-        var blockingSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
-        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
+        var blockingSubmission = game.SubmitAsync(
+            new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
+        Assert.True(handlerStarted.Wait(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
         var acceptedSubmission = game.SubmitAsync(
             new AddMoneyCommand(25),
             Terminal,
@@ -137,11 +141,14 @@ public sealed class GameExecutionTests
             registry,
             new GameRuntimeOptions(mailboxCapacity: 1, maximumCommandsPerBatch: 1));
 
-        var runningSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
+        var runningSubmission = game.SubmitAsync(
+            new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
 
-        var queuedSubmission = game.SubmitAsync(new AddMoneyCommand(5), Terminal);
-        using var cancellation = new CancellationTokenSource();
+        var queuedSubmission = game.SubmitAsync(
+            new AddMoneyCommand(5), Terminal, TestContext.Current.CancellationToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
         var waitingSubmission = game.SubmitAsync(new AddMoneyCommand(10), Terminal, cancellation.Token);
 
         cancellation.Cancel();
@@ -170,7 +177,8 @@ public sealed class GameExecutionTests
 
         var runningSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
         Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
-        var queuedSubmission = game.SubmitAsync(new AddMoneyCommand(7), Terminal);
+        var queuedSubmission = game.SubmitAsync(
+            new AddMoneyCommand(7), Terminal, TestContext.Current.CancellationToken);
 
         var disposal = game.DisposeAsync().AsTask();
         releaseHandler.Set();
@@ -181,7 +189,8 @@ public sealed class GameExecutionTests
 
         Assert.Equal(7m, game.Current.PlayerMoney);
         await Assert.ThrowsAsync<ObjectDisposedException>(
-            () => game.SubmitAsync(new AddMoneyCommand(1), Terminal));
+            () => game.SubmitAsync(
+                new AddMoneyCommand(1), Terminal, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -192,7 +201,8 @@ public sealed class GameExecutionTests
 
         await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
 
-        var result = await game.SubmitAsync(new AddMoneyCommand(12), Terminal);
+        var result = await game.SubmitAsync(
+            new AddMoneyCommand(12), Terminal, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(12m, game.Current.PlayerMoney);
