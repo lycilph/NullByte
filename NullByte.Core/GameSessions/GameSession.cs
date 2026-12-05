@@ -29,6 +29,7 @@ public sealed class GameSession : IGameSession
     private GameClock? gameClock;
     private GameState? gameState;
     private Task? stoppingTask;
+    private Task? startingTask;
     private Task? disposalTask;
     private int disposed;
 
@@ -50,51 +51,99 @@ public sealed class GameSession : IGameSession
 
     public async Task StartNewGameAsync(CancellationToken cancellationToken = default)
     {
+        var startupCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
             ThrowIfDisposed();
             if (stoppingTask is not null)
                 throw new InvalidOperationException("The game session is stopping.");
-            if (gameLoop is not null)
-                throw new InvalidOperationException("A game session is already running.");
+            if (gameLoop is not null || startingTask is not null)
+                throw new InvalidOperationException("A game session is already running or starting.");
 
-            var loadedContent = await contentProvider.LoadAsync(cancellationToken);
-            var clock = new GameClock(timeProvider);
-            var loop = new GameLoop(
-                clock,
-                new FixedTimestepAccumulator(FixedStepSimulation.DefaultFixedStep),
-                elapsedTime => gameSimulation.Advance(
-                    gameState ?? throw new InvalidOperationException("The game state has not been created."),
-                    elapsedTime),
-                loggerFactory.CreateLogger<GameLoop>(),
-                loggerFactory.CreateLogger<FixedStepSimulation>());
-
-            try
-            {
-                loop.Start();
-                await loop.Started.WaitAsync(cancellationToken);
-                await loop.InvokeAsync(_ =>
-                {
-                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), loadedContent);
-                    return Task.CompletedTask;
-                }, cancellationToken);
-
-                runtimeContent = loadedContent;
-                gameClock = clock;
-                gameLoop = loop;
-            }
-            catch
-            {
-                await loop.DisposeAsync();
-                gameState = null;
-                runtimeContent = null;
-                throw;
-            }
+            startingTask = startupCompletion.Task;
         }
         finally
         {
             lifecycleGate.Release();
+        }
+
+        Exception? startupFailure = null;
+        try
+        {
+            await StartCoreAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            startupFailure = exception;
+            throw;
+        }
+        finally
+        {
+            await lifecycleGate.WaitAsync(CancellationToken.None);
+            try
+            {
+                startingTask = null;
+            }
+            finally
+            {
+                lifecycleGate.Release();
+            }
+
+            if (startupFailure is null)
+                startupCompletion.TrySetResult();
+            else
+                startupCompletion.TrySetException(startupFailure);
+        }
+    }
+
+    private async Task StartCoreAsync(CancellationToken cancellationToken)
+    {
+        ThrowIfDisposed();
+        var loadedContent = await contentProvider.LoadAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
+
+        var clock = new GameClock(timeProvider);
+        var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(FixedStepSimulation.DefaultFixedStep),
+            elapsedTime => gameSimulation.Advance(
+                gameState ?? throw new InvalidOperationException("The game state has not been created."),
+                elapsedTime),
+            loggerFactory.CreateLogger<GameLoop>(),
+            loggerFactory.CreateLogger<FixedStepSimulation>());
+
+        try
+        {
+            loop.Start();
+            await loop.Started.WaitAsync(cancellationToken);
+            await loop.InvokeAsync(_ =>
+            {
+                gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), loadedContent);
+                return Task.CompletedTask;
+            }, cancellationToken);
+
+            await lifecycleGate.WaitAsync(CancellationToken.None);
+            try
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                runtimeContent = loadedContent;
+                gameClock = clock;
+                gameLoop = loop;
+            }
+            finally
+            {
+                lifecycleGate.Release();
+            }
+        }
+        catch
+        {
+            await loop.DisposeAsync();
+            gameState = null;
+            runtimeContent = null;
+            throw;
         }
     }
 
@@ -182,33 +231,43 @@ public sealed class GameSession : IGameSession
 
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        Task stopTask;
-        await lifecycleGate.WaitAsync(cancellationToken);
-        try
+        Task? startup;
+        while (true)
         {
-            if (stoppingTask is not null)
+            await lifecycleGate.WaitAsync(cancellationToken);
+            try
             {
-                stopTask = stoppingTask;
+                startup = startingTask;
+                if (startup is null)
+                {
+                    if (stoppingTask is not null)
+                    {
+                        startup = stoppingTask;
+                    }
+                    else if (gameLoop is null)
+                    {
+                        return;
+                    }
+                    else
+                    {
+                        var loop = gameLoop;
+                        gameLoop = null;
+                        stoppingLoop = loop;
+                        startup = StopCoreAsync(loop);
+                        stoppingTask = startup;
+                    }
+                }
             }
-            else if (gameLoop is null)
+            finally
             {
-                return;
+                lifecycleGate.Release();
             }
-            else
-            {
-                var loop = gameLoop;
-                gameLoop = null;
-                stoppingLoop = loop;
-                stopTask = StopCoreAsync(loop);
-                stoppingTask = stopTask;
-            }
-        }
-        finally
-        {
-            lifecycleGate.Release();
-        }
 
-        await stopTask.WaitAsync(cancellationToken);
+            await startup.WaitAsync(cancellationToken);
+            if (!ReferenceEquals(startup, stoppingTask))
+                continue;
+            return;
+        }
     }
 
     public ValueTask DisposeAsync()
