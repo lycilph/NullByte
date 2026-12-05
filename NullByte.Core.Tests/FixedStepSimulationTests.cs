@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using NullByte.Core.Simulation;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
 
@@ -149,6 +150,61 @@ public sealed class FixedStepSimulationTests
 
         Assert.Equal(1, loop.Update());
         Assert.Single(executedSteps);
+    }
+
+    [Fact]
+    public void Update_AdvancesSchedulerOnlyForSuccessfullyProcessedSteps()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var scheduler = new GameScheduler(() => { });
+        var stepsAttempted = 0;
+        var loop = new FixedStepSimulation(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            _ =>
+            {
+                stepsAttempted++;
+                if (stepsAttempted == 2)
+                    throw new InvalidOperationException("The second simulation step failed.");
+            },
+            timeProvider,
+            onStepProcessed: scheduler.Advance);
+        clock.Start();
+        loop.Update();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+
+        Assert.Throws<InvalidOperationException>(() => loop.Update());
+
+        Assert.Equal(2, stepsAttempted);
+        Assert.Equal(TimeSpan.FromMilliseconds(50), scheduler.ProcessedGameTime);
+    }
+
+    [Fact]
+    public void ResetTimeBaseline_DiscardsOldBacklogAndAlignsWithRestoredClock()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var scheduler = new GameScheduler(() => { });
+        var loop = new FixedStepSimulation(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            scheduler.Advance,
+            timeProvider);
+        clock.Start();
+        loop.Update();
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(5, loop.Update());
+        Assert.Equal(TimeSpan.FromMilliseconds(250), scheduler.ProcessedGameTime);
+
+        clock.Restore(TimeSpan.FromSeconds(30), 1);
+        loop.ResetTimeBaseline();
+        scheduler.Restore(TimeSpan.FromSeconds(30));
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(1, loop.Update());
+        Assert.Equal(TimeSpan.FromMilliseconds(30050), scheduler.ProcessedGameTime);
     }
 
     [Fact]
