@@ -43,7 +43,9 @@ public sealed class GameSaveSessionIntegrationTests
 
         loadTimeProvider.Advance(TimeSpan.FromSeconds(2));
         actual = await restoredSession.CaptureSaveSnapshotAsync(cancellationToken);
-        Assert.Equal(expected.ElapsedGameTime + TimeSpan.FromSeconds(2), actual.ElapsedGameTime);
+        Assert.Equal(
+            expected.ElapsedGameTime + TimeSpan.FromSeconds(2 * expected.SpeedMultiplier),
+            actual.ElapsedGameTime);
     }
 
     private static void AssertSnapshotsEqual(GameSaveSnapshot expected, GameSaveSnapshot actual)
