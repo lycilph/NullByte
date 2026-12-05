@@ -35,7 +35,15 @@ internal sealed class GameEventStream : IObservable<GameEvent>
             return new Subscription(() => observers.TryRemove(id, out _));
 
         observers.TryRemove(id, out _);
-        observer.OnCompleted();
+        try
+        {
+            observer.OnCompleted();
+        }
+        catch
+        {
+            // A completed stream cannot be affected by a late observer callback.
+        }
+
         return new Subscription(static () => { });
     }
 
