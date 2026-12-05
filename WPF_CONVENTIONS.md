@@ -1,13 +1,13 @@
 # WPF Presentation Conventions
 
-This document describes how the WPF application organizes its XAML, views, view models and shared resources. These conventions apply to the `NullByte` presentation project; they do not define responsibilities for `NullByte.Core`, Domain or other application layers.
+This document describes how the WPF application organizes its XAML, views, view models and shared resources. These conventions apply to the `NullByte.Presentation` project; they do not define responsibilities for `NullByte.Core`, Domain or other application layers.
 
 ## Folder and namespace organization
 
 Keep views and view models in separate top-level folders. Organize both by feature, and keep their namespace structures aligned:
 
 ```text
-NullByte/
+NullByte.Presentation/
 ├── Views/
 │   ├── Shell/
 │   │   └── ShellWindow.xaml
