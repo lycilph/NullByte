@@ -33,10 +33,24 @@ public sealed class GameContentLoaderTests
         Assert.Equal("manifest.json", diagnostic.File);
     }
 
+    [Fact]
+    public async Task LoadAsync_WhenFormatVersionIsMissing_ReportsRequiredVersion()
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, formatVersion: null);
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        var diagnostic = Assert.Single(exception.Diagnostics);
+        Assert.Equal("content.version.required", diagnostic.Code);
+        Assert.Equal("formatVersion", diagnostic.Path);
+    }
+
     [Theory]
+    [InlineData(-1)]
     [InlineData(0)]
-    [InlineData(2)]
-    public async Task LoadAsync_WhenManifestVersionIsUnsupported_ReportsVersion(int version)
+    public async Task LoadAsync_WhenManifestUsesUnsupportedLegacyVersion_ReportsLegacyVersion(int version)
     {
         using var directory = new TemporaryDirectory();
         await WriteManifestAsync(directory.Path, formatVersion: version);
@@ -44,7 +58,19 @@ public sealed class GameContentLoaderTests
         var exception = await Assert.ThrowsAsync<ContentLoadException>(
             () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
 
-        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == "content.version.unsupported");
+        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == "content.version.legacyUnsupported");
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenManifestUsesUnsupportedFutureVersion_ReportsFutureVersion()
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, formatVersion: 2);
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == "content.version.futureUnsupported");
     }
 
     [Theory]
@@ -70,6 +96,47 @@ public sealed class GameContentLoaderTests
                 ? "content.manifest.identity.required"
                 : "content.manifest.version.required") &&
             diagnostic.Path == expectedPath);
+    }
+
+    [Theory]
+    [InlineData(" nullbyte.default", "1.0.0", "contentId")]
+    [InlineData("nullbyte.default ", "1.0.0", "contentId")]
+    [InlineData("nullbyte.default", " 1.0.0", "contentVersion")]
+    [InlineData("nullbyte.default", "1.0.0 ", "contentVersion")]
+    public async Task LoadAsync_WhenIdentityMetadataContainsSurroundingWhitespace_ReportsInvalidMetadata(
+        string contentId,
+        string contentVersion,
+        string expectedPath)
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, contentId: contentId, contentVersion: contentVersion);
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic =>
+            diagnostic.Code == (expectedPath == "contentId"
+                ? "content.manifest.identity.invalid"
+                : "content.manifest.version.invalid") &&
+            diagnostic.Path == expectedPath);
+    }
+
+    [Theory]
+    [InlineData("../network.json")]
+    [InlineData("..\\\\network.json")]
+    [InlineData("/tmp/network.json")]
+    [InlineData(@"C:\\outside\\network.json")]
+    [InlineData(@"\\\\server\\share\\network.json")]
+    public async Task LoadAsync_WhenManifestReferencesRootedOrTraversalPath_RejectsPath(string path)
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, network: path);
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic =>
+            diagnostic.Code == "content.manifest.path.invalid" && diagnostic.Path == "network");
     }
 
     [Fact]
@@ -177,7 +244,7 @@ public sealed class GameContentLoaderTests
 
     private static Task WriteManifestAsync(
         string directory,
-        int formatVersion = 1,
+        int? formatVersion = 1,
         string? contentId = "nullbyte.default",
         string? contentVersion = "1.0.0",
         string? network = "network.json",

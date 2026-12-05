@@ -111,21 +111,10 @@ public sealed class GameContentLoader : IAuthoredContentLoader
         if (manifest is null)
             throw new ContentLoadException(diagnostics);
 
-        if (manifest.FormatVersion != ContentLoadOptions.CurrentFormatVersion)
-        {
-            Add(diagnostics, "content.version.unsupported", ContentLoadOptions.ManifestFileName, "formatVersion",
-                $"Content format version {manifest.FormatVersion} is not supported. The current version is {ContentLoadOptions.CurrentFormatVersion}.");
+        if (!ValidateFormatVersion(manifest.FormatVersion, diagnostics))
             throw new ContentLoadException(diagnostics);
-        }
 
-        if (string.IsNullOrWhiteSpace(manifest.ContentId))
-            Add(diagnostics, "content.manifest.identity.required", ContentLoadOptions.ManifestFileName, "contentId",
-                "The content set must declare a non-empty contentId.");
-
-        if (string.IsNullOrWhiteSpace(manifest.ContentVersion))
-            Add(diagnostics, "content.manifest.version.required", ContentLoadOptions.ManifestFileName, "contentVersion",
-                "The content set must declare a non-empty contentVersion.");
-
+        ValidateManifestMetadata(manifest, diagnostics);
         if (diagnostics.Count > 0)
             throw new ContentLoadException(diagnostics);
 
@@ -154,25 +143,107 @@ public sealed class GameContentLoader : IAuthoredContentLoader
         return new LoadedGameContent(manifest.ContentId!, manifest.ContentVersion!, network, progression);
     }
 
+    private static bool ValidateFormatVersion(
+        int? formatVersion,
+        ICollection<ContentLoadDiagnostic> diagnostics)
+    {
+        if (formatVersion is null)
+        {
+            Add(diagnostics, "content.version.required", ContentLoadOptions.ManifestFileName, "formatVersion",
+                "The content manifest must declare a formatVersion.");
+            return false;
+        }
+
+        // Version 1 is the initial schema. Keep this dispatch explicit; add ordered
+        // migration steps here only when a real historical format needs support.
+        if (formatVersion == ContentLoadOptions.CurrentFormatVersion)
+            return true;
+
+        if (formatVersion < ContentLoadOptions.CurrentFormatVersion)
+        {
+            Add(diagnostics, "content.version.legacyUnsupported", ContentLoadOptions.ManifestFileName, "formatVersion",
+                $"Content format version {formatVersion} is older than the supported version {ContentLoadOptions.CurrentFormatVersion}. No legacy content migrations are currently available.");
+        }
+        else
+        {
+            Add(diagnostics, "content.version.futureUnsupported", ContentLoadOptions.ManifestFileName, "formatVersion",
+                $"Content format version {formatVersion} is newer than the supported version {ContentLoadOptions.CurrentFormatVersion}.");
+        }
+
+        return false;
+    }
+
+    private static void ValidateManifestMetadata(
+        ContentManifestDto manifest,
+        ICollection<ContentLoadDiagnostic> diagnostics)
+    {
+        if (string.IsNullOrWhiteSpace(manifest.ContentId))
+        {
+            Add(diagnostics, "content.manifest.identity.required", ContentLoadOptions.ManifestFileName, "contentId",
+                "The content set must declare a non-empty contentId.");
+        }
+        else if (!string.Equals(manifest.ContentId, manifest.ContentId.Trim(), StringComparison.Ordinal))
+        {
+            Add(diagnostics, "content.manifest.identity.invalid", ContentLoadOptions.ManifestFileName, "contentId",
+                "The contentId must not contain leading or trailing whitespace.");
+        }
+
+        if (string.IsNullOrWhiteSpace(manifest.ContentVersion))
+        {
+            Add(diagnostics, "content.manifest.version.required", ContentLoadOptions.ManifestFileName, "contentVersion",
+                "The content set must declare a non-empty contentVersion.");
+        }
+        else if (!string.Equals(manifest.ContentVersion, manifest.ContentVersion.Trim(), StringComparison.Ordinal))
+        {
+            Add(diagnostics, "content.manifest.version.invalid", ContentLoadOptions.ManifestFileName, "contentVersion",
+                "The contentVersion must not contain leading or trailing whitespace.");
+        }
+    }
+
     private string? ResolveContentFile(
         string? relativePath,
         string field,
         ICollection<ContentLoadDiagnostic> diagnostics)
     {
-        if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath) ||
-            relativePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(segment => segment == ".."))
+        if (string.IsNullOrWhiteSpace(relativePath) ||
+            Path.IsPathRooted(relativePath) ||
+            relativePath.StartsWith('/', StringComparison.Ordinal) ||
+            relativePath.StartsWith('\\') ||
+            (relativePath.Length >= 2 && char.IsAsciiLetter(relativePath[0]) && relativePath[1] == ':') ||
+            relativePath.Contains(':') ||
+            relativePath.Split(['/', '\\\\'], StringSplitOptions.RemoveEmptyEntries).Any(segment => segment == ".."))
         {
             Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
                 "The manifest must reference a non-empty relative path contained within the content directory.");
             return null;
         }
 
-        var fullPath = Path.GetFullPath(Path.Combine(contentDirectory, relativePath));
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(Path.Combine(contentDirectory, relativePath));
+        }
+        catch (ArgumentException)
+        {
+            Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
+                "The manifest contains an invalid content file path.");
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
+                "The manifest contains an unsupported content file path.");
+            return null;
+        }
+
         var rootPrefix = Path.EndsInDirectorySeparator(contentDirectory)
             ? contentDirectory
             : contentDirectory + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
 
-        if (!fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+        if (!fullPath.StartsWith(rootPrefix, comparison))
         {
             Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
                 "The referenced file must remain inside the content directory.");
@@ -219,6 +290,10 @@ public sealed class GameContentLoader : IAuthoredContentLoader
         catch (UnauthorizedAccessException exception)
         {
             Add(diagnostics, "content.file.accessDenied", relativePath, "$", exception.Message);
+        }
+        catch (NotSupportedException exception)
+        {
+            Add(diagnostics, "content.document.invalid", relativePath, "$", exception.Message);
         }
 
         return null;
