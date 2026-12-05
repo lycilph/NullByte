@@ -1,4 +1,3 @@
-using System.Text;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 
