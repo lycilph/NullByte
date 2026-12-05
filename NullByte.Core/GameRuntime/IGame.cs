@@ -8,7 +8,7 @@ public interface IGame : IAsyncDisposable
     Task<CommandResult<TResult>> SubmitAsync<TResult>(
         ICommand<TResult> command,
         Actor actor,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken = default);
 
     GameView Current { get; }
 
