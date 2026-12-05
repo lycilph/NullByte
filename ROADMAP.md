@@ -1,8 +1,8 @@
 # NullByte Roadmap
 
-This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to \`Version0_8\` and are not the current sequence.
+This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-\`IMPLEMENTATION_PLAN.md\` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M7 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
+`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M7 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
 ## Existing foundations
 
@@ -74,4 +74,4 @@ Rebuild content authoring against the Content project and design new external in
 
 ## Historical roadmap
 
-The previous implementation's milestones belong to \`Version0_8\`. Consult that branch when researching the old console implementation.
+The previous implementation's milestones belong to `Version0_8`. Consult that branch when researching the old console implementation.
