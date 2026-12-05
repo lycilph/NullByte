@@ -37,7 +37,7 @@ public sealed class CommandResultTests
         Assert.False(result.IsSuccess);
         Assert.Equal("handler-failed", result.Code);
         Assert.Equal("The command could not be completed.", result.Message);
-        Assert.Null(result.Value);
+        Assert.Equal(0, result.Value);
     }
 
     [Theory]
