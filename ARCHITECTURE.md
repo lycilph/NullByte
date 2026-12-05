@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. M4 includes Core-owned game-time measurement, fixed-step accumulation, a scheduler loop and WPF game-session lifecycle integration. M5 has introduced versioned local save serialization and storage, plus a Core save service that coordinates snapshots with the active session; authored-content loading and diagnostic UI remain outstanding.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. M4 includes Core-owned game-time measurement, fixed-step accumulation, a scheduler loop and WPF game-session lifecycle integration. M5 has introduced versioned local save serialization and storage, plus a Core save service that coordinates snapshots with the active session. Debug builds expose developer-only save/load diagnostics in the workspace; authored-content loading remains outstanding.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
