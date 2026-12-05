@@ -79,7 +79,8 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         timeProvider.Advance(TimeSpan.FromSeconds(2));
-        var afterAdvance = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        var afterAdvance = await CaptureWhenProcessedAsync(
+            session, TimeSpan.FromSeconds(38), TestContext.Current.CancellationToken);
         Assert.Equal(TimeSpan.FromSeconds(38), afterAdvance.ElapsedGameTime);
     }
 
