@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
 using NullByte.Core.Persistence;
 using NullByte.Infrastructure.Persistence;
 using NullByte.Infrastructure.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
 
@@ -128,6 +128,8 @@ public sealed class GameSaveFileStoreTests
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId, "remote", 100m, 500m, 2, 3, 16, false)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
+            "nullbyte.default",
+            "1.0.0");
     }
 }

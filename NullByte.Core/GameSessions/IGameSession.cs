@@ -3,7 +3,7 @@ namespace NullByte.Core.GameSessions;
 /// <summary>
 /// Coordinates the lifecycle of the active game session.
 /// </summary>
-public interface IGameSession
+public interface IGameSession : IAsyncDisposable
 {
     Task StartNewGameAsync(CancellationToken cancellationToken = default);
 

@@ -1,9 +1,9 @@
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
+using System.ComponentModel;
 
 namespace NullByte.ViewModels.Shell;
 

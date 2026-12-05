@@ -415,6 +415,78 @@ Do not start content loading by coupling it to the save pipeline. It can be deve
 
 **Outcome:** the current game can be saved and restored reliably, and authored network/progression content can be loaded, versioned and validated independently of the live runtime.
 
+### M5.5 — Runtime and session readiness
+
+**Status:** Implemented on PR #117; formatting, Release build and all tests are green. Awaiting review and merge.
+
+**Objective:** Close the runtime/session gaps that should be resolved before M6 introduces gameplay operations: safe asynchronous shutdown, controlled game-thread ownership, content-bound sessions and save compatibility, and consistent simulation scheduling semantics.
+
+#### 5.5.1 Session lifecycle and shutdown
+
+- Make IGameSession asynchronously disposable and make disposal idempotent.
+- Coordinate WPF window closing with awaited service-provider disposal; do not synchronously block the UI thread while stopping the game loop.
+- Reject new session operations once disposal begins and await loop shutdown.
+- Cover disposal, repeated disposal and post-disposal use.
+
+**Acceptance criteria**
+- Application shutdown awaits session shutdown without synchronously blocking the WPF dispatcher.
+- Disposal is idempotent and subsequent operations fail predictably.
+
+#### 5.5.2 Game-state execution boundary
+
+- Keep the dedicated game loop and its arbitrary callback invocation contract internal to Core.
+- Keep mutable Domain state owned by the game thread; expose immutable snapshots and intention-specific application operations.
+- Do not expose a public generic callback API or introduce a generic command bus.
+
+**Acceptance criteria**
+- Presentation and Infrastructure cannot depend on the internal game-thread invocation contract.
+- Game-thread behavior remains covered by Core tests.
+
+#### 5.5.3 Content-bound sessions and save compatibility
+
+- Define Core-owned immutable runtime content definitions and an IGameRuntimeContentProvider port. Core must not reference NullByte.Content or Infrastructure.
+- Implement the Infrastructure adapter that loads and validates the authored content set and maps its network definitions into the Core-owned representation.
+- Create initial Domain network state from the authored server and connection definitions. Generate runtime server IDs when a new game is created; retain the selected content identity with the session. Reset reuses the loaded content.
+- Persist contentId and contentVersion in GameSaveSnapshot and the Infrastructure save payload. Do not persist the content formatVersion as a compatibility substitute.
+- Require an exact content ID and version match before restoring a save. Reject mismatches before changing the active Domain state or game clock.
+- Upgrade the save payload to v2. Migrate v1 saves with an explicit unknown identity sentinel because v1 did not record content identity; do not guess which content set they used. Such saves deserialize but fail the session's strict compatibility check.
+
+**Acceptance criteria**
+- A session's initial network is built from authored content through the Core-owned provider contract.
+- Core and Domain remain independent of NullByte.Content and Infrastructure.
+- Captured and serialized saves retain content identity.
+- A matching save restores successfully; an ID or version mismatch leaves the active session and clock unchanged.
+- A v1 save is migrated without inventing content identity and is rejected as incompatible by a content-bound session.
+- Tests cover authored network mapping, save round-tripping, v1 migration and compatibility failure atomicity.
+
+#### 5.5.4 Processed simulation-time scheduling
+
+- Keep GameClock as the source of speed-scaled elapsed game time and fixed-step accumulation.
+- Advance the game-time scheduler only as fixed simulation steps are successfully processed.
+- Ensure a scheduled action cannot complete ahead of the simulated world when the loop has accumulated a backlog.
+- Cover pause, zero speed, speed changes, backlog, simultaneous deadlines and cancellation.
+
+**Acceptance criteria**
+- Scheduler time represents successfully processed simulation time, not raw elapsed clock time.
+- Failed simulation steps do not advance scheduler time.
+- Scheduled operations complete only after the corresponding simulation time has been processed.
+
+#### 5.5.5 Documentation and verification
+
+- Update ARCHITECTURE.md, DECISIONS.md, IMPLEMENTATION_PLAN.md and ROADMAP.md to reflect implemented boundaries and compatibility behavior.
+- Keep M5.5 changes on the existing feature branch/PR and validate with full formatting, build and test CI.
+- Do not merge to master without explicit approval.
+
+**M5.5 completion criteria**
+1. WPF shutdown awaits asynchronous session disposal safely.
+2. The public application surface does not expose generic mutable-state execution.
+3. New sessions are built from validated authored network content through Core-owned runtime definitions.
+4. Save metadata records content identity, and incompatible saves cannot mutate an active session.
+5. The scheduler advances with successfully processed fixed simulation steps.
+6. Documentation matches the implemented design and CI is green.
+
+**Explicitly out of scope:** gameplay mechanics, progression runtime mapping, a generic command/event bus, full scripting runtime, and content-editor integration.
+
 ### M6 — First playable WPF slice
 
 Build one small, complete loop rather than porting many systems at once. Introduce the first concrete, intention-specific Core use cases alongside their required Domain behavior; return immutable results suitable for Presentation.

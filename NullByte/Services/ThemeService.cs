@@ -1,5 +1,5 @@
-using System.Windows;
 using ControlzEx.Theming;
+using System.Windows;
 
 namespace NullByte.Services;
 

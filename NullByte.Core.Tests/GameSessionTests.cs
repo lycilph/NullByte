@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using NullByte.Core.Content;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
@@ -13,7 +14,7 @@ public sealed class GameSessionTests
     public async Task StartNewGameAsync_WhenStarted_CreatesInitialGameState()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
 
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
@@ -29,7 +30,7 @@ public sealed class GameSessionTests
     public async Task PauseAndResumeAsync_WhenTimeAdvances_ExcludePausedDuration()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         timeProvider.Advance(TimeSpan.FromSeconds(1));
@@ -51,7 +52,7 @@ public sealed class GameSessionTests
     public async Task SetSpeedMultiplierAsync_WhenChanged_AppliesToSubsequentGameTime()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         timeProvider.Advance(TimeSpan.FromSeconds(1));
@@ -68,7 +69,7 @@ public sealed class GameSessionTests
     public async Task ResetAsync_WhenSessionIsRunning_CreatesFreshStateAndResetsClock()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(5));
 
@@ -85,7 +86,7 @@ public sealed class GameSessionTests
     public async Task GetSnapshotAsync_WhenSessionHasStopped_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         await session.StopAsync(TestContext.Current.CancellationToken);
@@ -98,7 +99,7 @@ public sealed class GameSessionTests
     public async Task StartNewGameAsync_WhenSessionAlreadyRunning_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -106,11 +107,53 @@ public sealed class GameSessionTests
     }
 
     [Fact]
+    public async Task DisposeAsync_WhenSessionIsRunning_StopsSessionAndPreventsFurtherUse()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+
+        await session.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(
+            () => session.StartNewGameAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ObjectDisposedException>(
+            () => session.GetSnapshotAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task StartNewGameAsync_UsesAuthoredNetworkAndContentIdentity()
+    {
+        var content = new GameRuntimeContent(
+            "nullbyte.test",
+            "2.0.0",
+            [
+                new GameRuntimeServerDefinition("home", 0m, 0m, 1, 1, 8, true),
+                new GameRuntimeServerDefinition("remote", 500m, 125m, 2, 3, 16, false)
+            ],
+            [new GameRuntimeConnectionDefinition("home", "remote")]);
+        await using var session = new GameSession(
+            new ManualTimeProvider(),
+            NullLoggerFactory.Instance,
+            new GameRuntimeContentProviderStub(content));
+
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+
+        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("nullbyte.test", snapshot.ContentId);
+        Assert.Equal("2.0.0", snapshot.ContentVersion);
+        Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Contains(snapshot.Servers, server => server.Hostname == "remote" && server.Money == 125m);
+        Assert.Single(snapshot.Connections);
+    }
+
+    [Fact]
     public async Task GameLoop_WhenFixedStepIsAvailable_AdvancesDomainOnGameThread()
     {
         var timeProvider = new ManualTimeProvider();
         var simulation = new RecordingGameSimulation();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, simulation);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub(), simulation);
 
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromMilliseconds(50));

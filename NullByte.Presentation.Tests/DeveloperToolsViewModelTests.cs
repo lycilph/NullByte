@@ -1,9 +1,9 @@
-using System.Collections.Immutable;
-using System.IO;
 using NullByte.Core.Content;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.ViewModels.Workspace;
+using System.Collections.Immutable;
+using System.IO;
 
 namespace NullByte.Presentation.Tests;
 
@@ -150,7 +150,9 @@ public sealed class DeveloperToolsViewModelTests
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
+            "nullbyte.default",
+            "1.0.0");
     }
 
     private sealed class StubGameSession(GameSaveSnapshot snapshot) : IGameSession
@@ -176,6 +178,8 @@ public sealed class DeveloperToolsViewModelTests
         }
 
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class StubGameSaveStore : IGameSaveStore

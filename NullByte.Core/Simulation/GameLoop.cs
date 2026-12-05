@@ -1,16 +1,16 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.Threading;
 using NullByte.Core.Time;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace NullByte.Core.Simulation;
 
 /// <summary>
 /// Owns a dedicated thread for simulation updates and asynchronous game-thread work.
 /// </summary>
-public sealed class GameLoop : IGameThread, IAsyncDisposable
+internal sealed class GameLoop : IGameThread, IAsyncDisposable
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(16);
     private static readonly TimeSpan ShutdownGracePeriod = TimeSpan.FromSeconds(5);
@@ -47,13 +47,14 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
         this.logger = logger ?? NullLogger<GameLoop>.Instance;
         this.simulationLogger = simulationLogger ?? NullLogger<FixedStepSimulation>.Instance;
         synchronizationContext = new GameSynchronizationContext();
+        scheduler = new GameScheduler(synchronizationContext.VerifyAccess);
         simulationLoop = new FixedStepSimulation(
             clock,
             accumulator,
             advanceSimulation,
             maxStepsPerUpdate: maxStepsPerUpdate,
-            logger: this.simulationLogger);
-        scheduler = new GameScheduler(clock, synchronizationContext.VerifyAccess);
+            logger: this.simulationLogger,
+            onStepProcessed: scheduler.Advance);
         thread = new Thread(Run)
         {
             IsBackground = true,
@@ -67,6 +68,16 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
     public Task Started => startedSource.Task;
     public GameScheduler Scheduler => scheduler;
     public Task Completion => completionSource.Task;
+
+    internal void ResetSimulationTimeline(TimeSpan processedGameTime)
+    {
+        synchronizationContext.VerifyAccess();
+        simulationLoop.ResetTimeBaseline();
+        if (processedGameTime == TimeSpan.Zero)
+            scheduler.Reset();
+        else
+            scheduler.Restore(processedGameTime);
+    }
 
     public void Start()
     {
@@ -288,8 +299,8 @@ public sealed class GameLoop : IGameThread, IAsyncDisposable
 
     private void Tick()
     {
-        scheduler.Update();
         simulationLoop.Update();
+        scheduler.Update();
         try { synchronizationContext.DrainBatch(); }
         catch (AggregateException exception)
         {

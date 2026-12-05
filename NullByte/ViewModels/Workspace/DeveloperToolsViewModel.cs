@@ -1,8 +1,8 @@
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Content;
 using NullByte.Core.Persistence;
+using System.Globalization;
 
 namespace NullByte.ViewModels.Workspace;
 

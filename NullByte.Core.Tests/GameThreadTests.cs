@@ -49,6 +49,94 @@ public sealed class GameThreadTests
     }
 
     [Fact]
+    public async Task SchedulerDelay_DoesNotCompleteAheadOfBackloggedSimulationSteps()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var processedSteps = 0;
+        var delayScheduled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            _ => processedSteps++,
+            maxStepsPerUpdate: 1);
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var delayedOperation = loop.InvokeAsync(async _ =>
+        {
+            var delay = loop.Scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+            delayScheduled.TrySetResult();
+            await delay;
+            return (loop.Scheduler.ProcessedGameTime, processedSteps);
+        }, TestContext.Current.CancellationToken);
+        await delayScheduled.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Make five fixed steps available at once, while allowing only one per loop update.
+        timeProvider.Advance(TimeSpan.FromMilliseconds(250));
+
+        var completion = await delayedOperation.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(100), completion.ProcessedGameTime);
+        Assert.Equal(2, completion.processedSteps);
+    }
+
+    [Fact]
+    public async Task SchedulerDelay_DoesNotAdvanceWhilePausedOrAtZeroSpeed()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        await using var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            _ => { });
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var delay = await loop.InvokeAsync(
+            _ => Task.FromResult(loop.Scheduler.DelayAsync(
+                TimeSpan.FromMilliseconds(100),
+                TestContext.Current.CancellationToken)),
+            TestContext.Current.CancellationToken);
+
+        await loop.InvokeAsync(_ =>
+        {
+            clock.Pause();
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await loop.InvokeAsync(_ => Task.FromResult(loop.Scheduler.ProcessedGameTime), TestContext.Current.CancellationToken);
+        Assert.False(delay.IsCompleted);
+
+        await loop.InvokeAsync(_ =>
+        {
+            clock.Resume();
+            clock.SpeedMultiplier = 0;
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await loop.InvokeAsync(_ => Task.FromResult(loop.Scheduler.ProcessedGameTime), TestContext.Current.CancellationToken);
+        Assert.False(delay.IsCompleted);
+
+        await loop.InvokeAsync(_ =>
+        {
+            clock.SpeedMultiplier = 1;
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        await delay.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var processedTime = await loop.InvokeAsync(
+            _ => Task.FromResult(loop.Scheduler.ProcessedGameTime),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(TimeSpan.FromMilliseconds(100), processedTime);
+    }
+
+    [Fact]
     public async Task RequestStop_CancelsPendingGameTimeDelay()
     {
         var timeProvider = new ManualTimeProvider();

@@ -21,6 +21,10 @@ internal sealed class SaveGamePayloadDto
 
     public required double SpeedMultiplier { get; init; }
 
+    public required string ContentId { get; init; }
+
+    public required string ContentVersion { get; init; }
+
     public required List<SaveGameServerDto> Servers { get; init; }
 
     public required List<SaveGameConnectionDto> Connections { get; init; }

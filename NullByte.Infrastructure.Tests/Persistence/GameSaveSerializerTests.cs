@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using NullByte.Core.Persistence;
 using NullByte.Infrastructure.Persistence;
+using System.Collections.Immutable;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
 
@@ -22,16 +22,20 @@ public sealed class GameSaveSerializerTests
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
+            "nullbyte.default",
+            "1.0.0");
 
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 1", json);
+        Assert.Contains("\"formatVersion\": 2", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.ContentId, restored.ContentId);
+        Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
     }
@@ -69,6 +73,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(250.75m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
         Assert.Equal(3, snapshot.SpeedMultiplier);
+        Assert.Equal("legacy.unknown", snapshot.ContentId);
+        Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
         Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
@@ -92,7 +98,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
+    [InlineData(3)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

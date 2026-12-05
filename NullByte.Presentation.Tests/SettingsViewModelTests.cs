@@ -1,8 +1,8 @@
-using System.IO;
 using NullByte.Navigation;
-using NullByte.Services;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Services;
 using NullByte.ViewModels.Settings;
+using System.IO;
 
 namespace NullByte.Presentation.Tests;
 

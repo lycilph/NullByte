@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using NullByte.Core.Content;
 using NullByte.Core.Persistence;
 using NullByte.Core.Simulation;
 using NullByte.Core.Time;
@@ -14,27 +15,34 @@ namespace NullByte.Core.GameSessions;
 /// The live <see cref="GameState"/> is created and accessed only through the game thread.
 /// Callers receive immutable snapshots rather than references to mutable domain objects.
 /// </remarks>
-public sealed class GameSession : IGameSession, IDisposable
+public sealed class GameSession : IGameSession
 {
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
+    private readonly Lock disposalLock = new();
     private readonly TimeProvider timeProvider;
     private readonly ILoggerFactory loggerFactory;
     private readonly IGameSimulation gameSimulation;
+    private readonly IGameRuntimeContentProvider contentProvider;
+    private GameRuntimeContent? runtimeContent;
     private GameLoop? gameLoop;
     private GameClock? gameClock;
     private GameState? gameState;
+    private Task? disposalTask;
     private int disposed;
 
     public GameSession(
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
+        IGameRuntimeContentProvider contentProvider,
         IGameSimulation? gameSimulation = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(loggerFactory);
+        ArgumentNullException.ThrowIfNull(contentProvider);
 
         this.timeProvider = timeProvider;
         this.loggerFactory = loggerFactory;
+        this.contentProvider = contentProvider;
         this.gameSimulation = gameSimulation ?? new GameSimulation();
     }
 
@@ -43,10 +51,11 @@ public sealed class GameSession : IGameSession, IDisposable
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
-            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+            ThrowIfDisposed();
             if (gameLoop is not null)
                 throw new InvalidOperationException("A game session is already running.");
 
+            var loadedContent = await contentProvider.LoadAsync(cancellationToken);
             var clock = new GameClock(timeProvider);
             var loop = new GameLoop(
                 clock,
@@ -63,10 +72,11 @@ public sealed class GameSession : IGameSession, IDisposable
                 await loop.Started.WaitAsync(cancellationToken);
                 await loop.InvokeAsync(_ =>
                 {
-                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), loadedContent);
                     return Task.CompletedTask;
                 }, cancellationToken);
 
+                runtimeContent = loadedContent;
                 gameClock = clock;
                 gameLoop = loop;
             }
@@ -74,6 +84,7 @@ public sealed class GameSession : IGameSession, IDisposable
             {
                 await loop.DisposeAsync();
                 gameState = null;
+                runtimeContent = null;
                 throw;
             }
         }
@@ -87,7 +98,8 @@ public sealed class GameSession : IGameSession, IDisposable
         InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.Start();
-            gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+            loop.ResetSimulationTimeline(TimeSpan.Zero);
+            gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), runtimeContent!);
             return Task.CompletedTask;
         }, cancellationToken), cancellationToken);
 
@@ -117,6 +129,7 @@ public sealed class GameSession : IGameSession, IDisposable
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
+            ThrowIfDisposed();
             var loop = GetRunningLoop();
             var clock = gameClock!;
             return await loop.InvokeAsync(_ =>
@@ -144,6 +157,7 @@ public sealed class GameSession : IGameSession, IDisposable
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
+            ThrowIfDisposed();
             var loop = GetRunningLoop();
             var clock = gameClock!;
             return await loop.InvokeAsync(_ =>
@@ -151,7 +165,10 @@ public sealed class GameSession : IGameSession, IDisposable
                 var state = gameState
                     ?? throw new InvalidOperationException("The game state has not been created.");
 
-                return Task.FromResult(GameSaveSnapshotMapper.Capture(state, clock.Elapsed, clock.SpeedMultiplier));
+                var content = runtimeContent
+                    ?? throw new InvalidOperationException("The session content has not been loaded.");
+                return Task.FromResult(GameSaveSnapshotMapper.Capture(
+                    state, loop.Scheduler.ProcessedGameTime, clock.SpeedMultiplier, content.ContentId, content.ContentVersion));
             }, cancellationToken);
         }
         finally
@@ -168,13 +185,24 @@ public sealed class GameSession : IGameSession, IDisposable
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
+            ThrowIfDisposed();
             var loop = GetRunningLoop();
             var clock = gameClock!;
             await loop.InvokeAsync(_ =>
             {
-                // Build and validate the replacement before changing either live reference.
+                // Check content compatibility and build the replacement before changing live state.
+                var content = runtimeContent
+                    ?? throw new InvalidOperationException("The session content has not been loaded.");
+                if (!string.Equals(snapshot.ContentId, content.ContentId, StringComparison.Ordinal) ||
+                    !string.Equals(snapshot.ContentVersion, content.ContentVersion, StringComparison.Ordinal))
+                {
+                    throw new GameSaveCompatibilityException(
+                        snapshot.ContentId, snapshot.ContentVersion, content.ContentId, content.ContentVersion);
+                }
+
                 var replacement = GameSaveSnapshotMapper.Restore(snapshot);
                 clock.Restore(snapshot.ElapsedGameTime, snapshot.SpeedMultiplier);
+                loop.ResetSimulationTimeline(snapshot.ElapsedGameTime);
                 gameState = replacement;
                 return Task.CompletedTask;
             }, cancellationToken);
@@ -198,20 +226,27 @@ public sealed class GameSession : IGameSession, IDisposable
         }
     }
 
-    public void Dispose()
+    public ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
-            return;
+        lock (disposalLock)
+        {
+            disposalTask ??= DisposeCoreAsync();
+            return new ValueTask(disposalTask);
+        }
+    }
 
-        lifecycleGate.Wait();
+    private async Task DisposeCoreAsync()
+    {
+        Interlocked.Exchange(ref disposed, 1);
+
+        await lifecycleGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            StopCoreAsync().GetAwaiter().GetResult();
+            await StopCoreAsync().ConfigureAwait(false);
         }
         finally
         {
             lifecycleGate.Release();
-            lifecycleGate.Dispose();
         }
     }
 
@@ -222,6 +257,7 @@ public sealed class GameSession : IGameSession, IDisposable
         await lifecycleGate.WaitAsync(cancellationToken);
         try
         {
+            ThrowIfDisposed();
             var loop = GetRunningLoop();
             await operation(loop, gameClock!);
         }
@@ -230,6 +266,9 @@ public sealed class GameSession : IGameSession, IDisposable
             lifecycleGate.Release();
         }
     }
+
+    private void ThrowIfDisposed() =>
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
     private GameLoop GetRunningLoop() =>
         gameLoop ?? throw new InvalidOperationException("No game session is running.");
@@ -244,5 +283,6 @@ public sealed class GameSession : IGameSession, IDisposable
         await loop.DisposeAsync().ConfigureAwait(false);
         gameClock = null;
         gameState = null;
+        runtimeContent = null;
     }
 }

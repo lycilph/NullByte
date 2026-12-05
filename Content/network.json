@@ -1,4 +1,19 @@
 {
-  "servers": [],
+  "servers": [
+    {
+      "hostname": "home",
+      "maximumMoney": 0,
+      "startingMoney": 0,
+      "baseDifficulty": 0,
+      "minimumSecurity": 1,
+      "startingSecurity": 1,
+      "requiredHackingLevel": 0,
+      "growthParameter": 0,
+      "maximumRam": 8,
+      "hasRootAccess": true,
+      "ports": [],
+      "requiredPorts": 0
+    }
+  ],
   "connections": []
 }

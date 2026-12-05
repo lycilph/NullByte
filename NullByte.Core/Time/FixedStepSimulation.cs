@@ -24,6 +24,7 @@ public sealed class FixedStepSimulation
     private readonly TimeProvider timeProvider;
     private readonly TimeSpan updateInterval;
     private readonly ILogger<FixedStepSimulation> logger;
+    private readonly Action<TimeSpan>? onStepProcessed;
     private TimeSpan lastObservedElapsed;
     private bool hasObservedElapsed;
     private bool isDegraded;
@@ -36,7 +37,8 @@ public sealed class FixedStepSimulation
         TimeProvider? timeProvider = null,
         TimeSpan? updateInterval = null,
         int maxStepsPerUpdate = 5,
-        ILogger<FixedStepSimulation>? logger = null)
+        ILogger<FixedStepSimulation>? logger = null,
+        Action<TimeSpan>? onStepProcessed = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(accumulator);
@@ -59,6 +61,7 @@ public sealed class FixedStepSimulation
         this.timeProvider = timeProvider ?? TimeProvider.System;
         this.updateInterval = interval;
         this.logger = logger ?? NullLogger<FixedStepSimulation>.Instance;
+        this.onStepProcessed = onStepProcessed;
         MaxStepsPerUpdate = maxStepsPerUpdate;
     }
 
@@ -112,6 +115,7 @@ public sealed class FixedStepSimulation
                 // Consume only after successful simulation so a failure does not discard this step.
                 advanceSimulation(accumulator.FixedStep);
                 accumulator.ConsumeSteps(1);
+                onStepProcessed?.Invoke(accumulator.FixedStep);
                 stepsExecuted++;
             }
 
@@ -127,6 +131,28 @@ public sealed class FixedStepSimulation
                 stepsExecuted,
                 accumulator.AvailableSteps);
             throw;
+        }
+        finally
+        {
+            Volatile.Write(ref isUpdating, 0);
+        }
+    }
+
+    /// <summary>
+    /// Clears accumulated backlog and aligns the elapsed-time baseline with the current clock.
+    /// Call on the owning game thread when a session is reset or restored.
+    /// </summary>
+    internal void ResetTimeBaseline()
+    {
+        if (Interlocked.CompareExchange(ref isUpdating, 1, 0) != 0)
+            throw new InvalidOperationException("The simulation timeline cannot be reset during an update.");
+
+        try
+        {
+            accumulator.Reset();
+            lastObservedElapsed = clock.Elapsed;
+            hasObservedElapsed = true;
+            isDegraded = false;
         }
         finally
         {

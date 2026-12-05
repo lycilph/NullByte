@@ -1,7 +1,7 @@
+using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using NullByte.Core.Persistence;
 
 namespace NullByte.Infrastructure.Persistence;
 
@@ -72,6 +72,8 @@ public sealed class GameSaveSerializer
     {
         if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault)
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
 
         return new SaveGamePayloadDto
         {
@@ -79,6 +81,8 @@ public sealed class GameSaveSerializer
             PlayerMoney = snapshot.PlayerMoney,
             ElapsedGameTimeTicks = snapshot.ElapsedGameTime.Ticks,
             SpeedMultiplier = snapshot.SpeedMultiplier,
+            ContentId = snapshot.ContentId,
+            ContentVersion = snapshot.ContentVersion,
             Servers = snapshot.Servers.Select(server => new SaveGameServerDto
             {
                 Id = server.Id.ToString("N"),
@@ -102,6 +106,8 @@ public sealed class GameSaveSerializer
     {
         ArgumentNullException.ThrowIfNull(payload.Servers);
         ArgumentNullException.ThrowIfNull(payload.Connections);
+        ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentVersion);
 
         var servers = payload.Servers.Select(server =>
         {
@@ -131,7 +137,9 @@ public sealed class GameSaveSerializer
             TimeSpan.FromTicks(payload.ElapsedGameTimeTicks),
             payload.SpeedMultiplier,
             servers,
-            connections);
+            connections,
+            payload.ContentId,
+            payload.ContentVersion);
     }
 
     private static Guid ParseServerId(string value)

@@ -1,9 +1,8 @@
-using System.Collections.Immutable;
 using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.Core.Tests.Infrastructure;
-using NullByte.Core.Time;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 
@@ -14,10 +13,11 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(12));
         await session.SetSpeedMultiplierAsync(3, cancellationToken);
+        await CaptureWhenProcessedAsync(session, TimeSpan.FromSeconds(12), cancellationToken);
         var store = new InMemoryGameSaveStore();
         var service = new GameSaveService(session, store);
 
@@ -36,7 +36,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var expected = CreateSnapshot();
         var store = new InMemoryGameSaveStore { LoadedSnapshot = expected };
@@ -49,7 +49,10 @@ public sealed class GameSaveServiceTests
         AssertSnapshotsEqual(expected, actual);
 
         timeProvider.Advance(TimeSpan.FromSeconds(2));
-        actual = await session.CaptureSaveSnapshotAsync(cancellationToken);
+        actual = await CaptureWhenProcessedAsync(
+            session,
+            expected.ElapsedGameTime + TimeSpan.FromSeconds(2 * expected.SpeedMultiplier),
+            cancellationToken);
         Assert.Equal(
             expected.ElapsedGameTime + TimeSpan.FromSeconds(2 * expected.SpeedMultiplier),
             actual.ElapsedGameTime);
@@ -60,7 +63,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var store = new InMemoryGameSaveStore
@@ -80,7 +83,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var invalid = CreateSnapshot() with { PlayerMoney = -1m };
@@ -91,6 +94,26 @@ public sealed class GameSaveServiceTests
 
         var after = await session.CaptureSaveSnapshotAsync(cancellationToken);
         AssertSnapshotsEqual(before, after);
+    }
+
+    private static async Task<GameSaveSnapshot> CaptureWhenProcessedAsync(
+        GameSession session,
+        TimeSpan expectedElapsed,
+        CancellationToken cancellationToken)
+    {
+        var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        GameSaveSnapshot snapshot;
+        do
+        {
+            snapshot = await session.CaptureSaveSnapshotAsync(cancellationToken);
+            if (snapshot.ElapsedGameTime >= expectedElapsed)
+                return snapshot;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken);
+        }
+        while (DateTime.UtcNow < timeout);
+
+        throw new TimeoutException($"Simulation did not process {expectedElapsed} within the test timeout.");
     }
 
     private static GameSaveSnapshot CreateSnapshot()
@@ -106,7 +129,9 @@ public sealed class GameSaveServiceTests
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
+            "nullbyte.default",
+            "1.0.0");
     }
 
     private static void AssertSnapshotsEqual(GameSaveSnapshot expected, GameSaveSnapshot actual)
@@ -115,6 +140,8 @@ public sealed class GameSaveServiceTests
         Assert.Equal(expected.PlayerMoney, actual.PlayerMoney);
         Assert.Equal(expected.ElapsedGameTime, actual.ElapsedGameTime);
         Assert.Equal(expected.SpeedMultiplier, actual.SpeedMultiplier);
+        Assert.Equal(expected.ContentId, actual.ContentId);
+        Assert.Equal(expected.ContentVersion, actual.ContentVersion);
         Assert.Equal(expected.Servers.ToArray(), actual.Servers.ToArray());
         Assert.Equal(expected.Connections.ToArray(), actual.Connections.ToArray());
     }

@@ -1,8 +1,8 @@
-using System.Collections.Immutable;
 using NullByte.Core.Persistence;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 
@@ -23,12 +23,16 @@ public sealed class GameSaveSnapshotMapperTests
         var snapshot = GameSaveSnapshotMapper.Capture(
             state,
             TimeSpan.FromMinutes(12),
-            2.5);
+            2.5,
+            "nullbyte.test",
+            "2.0.0");
 
         Assert.Equal(createdAt, snapshot.CreatedAt);
         Assert.Equal(9876m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromMinutes(12), snapshot.ElapsedGameTime);
         Assert.Equal(2.5, snapshot.SpeedMultiplier);
+        Assert.Equal("nullbyte.test", snapshot.ContentId);
+        Assert.Equal("2.0.0", snapshot.ContentVersion);
         Assert.Equal(2, snapshot.Servers.Length);
         Assert.Equal(homeId.Value, snapshot.Servers[0].Id);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
@@ -56,7 +60,9 @@ public sealed class GameSaveSnapshotMapperTests
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId.Value, "home", 0, 0, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId.Value, "remote", 75, 1000, 2, 4, 32, false)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId.Value, remoteId.Value)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId.Value, remoteId.Value)),
+            "nullbyte.default",
+            "1.0.0");
 
         var restored = GameSaveSnapshotMapper.Restore(snapshot);
 
@@ -82,7 +88,9 @@ public sealed class GameSaveSnapshotMapperTests
             TimeSpan.Zero,
             1,
             ImmutableArray.Create(new GameSaveServerSnapshot(knownId.Value, "home", 0, 0, 1, 1, 8, true)),
-            ImmutableArray.Create(new GameSaveConnectionSnapshot(knownId.Value, missingId.Value)));
+            ImmutableArray.Create(new GameSaveConnectionSnapshot(knownId.Value, missingId.Value)),
+            "nullbyte.default",
+            "1.0.0");
 
         Assert.Throws<KeyNotFoundException>(() => GameSaveSnapshotMapper.Restore(snapshot));
     }
@@ -96,7 +104,9 @@ public sealed class GameSaveSnapshotMapperTests
             TimeSpan.FromSeconds(-1),
             1,
             ImmutableArray<GameSaveServerSnapshot>.Empty,
-            ImmutableArray<GameSaveConnectionSnapshot>.Empty);
+            ImmutableArray<GameSaveConnectionSnapshot>.Empty,
+            "nullbyte.default",
+            "1.0.0");
 
         Assert.Throws<ArgumentOutOfRangeException>(() => GameSaveSnapshotMapper.Restore(snapshot));
     }

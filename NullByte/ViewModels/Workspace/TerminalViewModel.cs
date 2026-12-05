@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Terminal;
+using System.Collections.ObjectModel;
 
 namespace NullByte.ViewModels.Workspace;
 

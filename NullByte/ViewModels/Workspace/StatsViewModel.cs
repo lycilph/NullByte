@@ -1,6 +1,6 @@
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameSessions;
+using System.Globalization;
 
 namespace NullByte.ViewModels.Workspace;
 
