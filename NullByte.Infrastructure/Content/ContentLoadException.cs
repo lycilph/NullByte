@@ -9,7 +9,7 @@ public sealed class ContentLoadException : Exception
         : base(CreateMessage(diagnostics))
     {
         ArgumentNullException.ThrowIfNull(diagnostics);
-        Diagnostics = diagnostics.ToArray();
+        Diagnostics = Array.AsReadOnly(diagnostics.ToArray());
     }
 
     public IReadOnlyList<ContentLoadDiagnostic> Diagnostics { get; }
