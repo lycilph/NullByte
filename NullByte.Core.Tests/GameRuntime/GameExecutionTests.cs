@@ -97,7 +97,7 @@ public sealed class GameExecutionTests
         using var releaseHandler = new ManualResetEventSlim();
         var registry = new CommandHandlerRegistry();
         registry.Register<BlockCommand, decimal>(
-            new BlockHandler(handlerStarted, releaseHandler));
+            new BlockHandler(handlerStarted, releaseHandler, TestContext.Current.CancellationToken));
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
         await using var game = new Game(
@@ -143,7 +143,8 @@ public sealed class GameExecutionTests
 
         var runningSubmission = game.SubmitAsync(
             new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
-        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(handlerStarted.Wait(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
         var queuedSubmission = game.SubmitAsync(
             new AddMoneyCommand(5), Terminal, TestContext.Current.CancellationToken);
@@ -175,7 +176,8 @@ public sealed class GameExecutionTests
             registry,
             new GameRuntimeOptions(mailboxCapacity: 2, maximumCommandsPerBatch: 1));
 
-        var runningSubmission = game.SubmitAsync(new BlockCommand(), Terminal);
+        var runningSubmission = game.SubmitAsync(
+            new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5)));
         var queuedSubmission = game.SubmitAsync(
             new AddMoneyCommand(7), Terminal, TestContext.Current.CancellationToken);
@@ -257,7 +259,8 @@ public sealed class GameExecutionTests
 
     private sealed class BlockHandler(
         ManualResetEventSlim handlerStarted,
-        ManualResetEventSlim releaseHandler) : ICommandHandler<BlockCommand, decimal>
+        ManualResetEventSlim releaseHandler,
+        CancellationToken cancellationToken) : ICommandHandler<BlockCommand, decimal>
     {
         public CommandResult<decimal> Handle(
             BlockCommand command,
@@ -265,7 +268,7 @@ public sealed class GameExecutionTests
             CommandContext context)
         {
             handlerStarted.Set();
-            if (!releaseHandler.Wait(TimeSpan.FromSeconds(5)))
+            if (!releaseHandler.Wait(TimeSpan.FromSeconds(5), cancellationToken))
                 throw new TimeoutException("The test did not release the command handler.");
 
             return CommandResult<decimal>.Success(state.Player.Money);
