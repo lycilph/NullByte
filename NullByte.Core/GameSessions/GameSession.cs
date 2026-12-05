@@ -231,31 +231,35 @@ public sealed class GameSession : IGameSession
 
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        Task? startup;
         while (true)
         {
+            Task waitTask;
+            bool waitingForShutdown;
             await lifecycleGate.WaitAsync(cancellationToken);
             try
             {
-                startup = startingTask;
-                if (startup is null)
+                if (startingTask is not null)
                 {
-                    if (stoppingTask is not null)
-                    {
-                        startup = stoppingTask;
-                    }
-                    else if (gameLoop is null)
-                    {
-                        return;
-                    }
-                    else
-                    {
-                        var loop = gameLoop;
-                        gameLoop = null;
-                        stoppingLoop = loop;
-                        startup = StopCoreAsync(loop);
-                        stoppingTask = startup;
-                    }
+                    waitTask = startingTask;
+                    waitingForShutdown = false;
+                }
+                else if (stoppingTask is not null)
+                {
+                    waitTask = stoppingTask;
+                    waitingForShutdown = true;
+                }
+                else if (gameLoop is null)
+                {
+                    return;
+                }
+                else
+                {
+                    var loop = gameLoop;
+                    gameLoop = null;
+                    stoppingLoop = loop;
+                    waitTask = StopCoreAsync(loop);
+                    stoppingTask = waitTask;
+                    waitingForShutdown = true;
                 }
             }
             finally
@@ -263,10 +267,9 @@ public sealed class GameSession : IGameSession
                 lifecycleGate.Release();
             }
 
-            await startup.WaitAsync(cancellationToken);
-            if (!ReferenceEquals(startup, stoppingTask))
-                continue;
-            return;
+            await waitTask.WaitAsync(cancellationToken);
+            if (waitingForShutdown)
+                return;
         }
     }
 
