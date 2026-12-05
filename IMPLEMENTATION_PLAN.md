@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1 contract implementation started on `feature/game-runtime-m1`; command execution runtime is not yet implemented.
+**Status:** M1 is in progress on `feature/game-runtime-m1`; contracts and the first command execution runtime slice are implemented.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -77,31 +77,36 @@ Timed gameplay actions remain pending until their world-managed operation comple
 Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M7 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
-**Status: In progress — initial contracts and contract tests implemented**
+**Status: In progress — contracts, bounded mailbox and owner-thread execution implemented**
 
 - [x] Define Actor/ActorKind and stable actor identity conventions.
 - [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
 - [x] Define immutable GameView and GameEvent contracts.
 - [x] Introduce IGame : IAsyncDisposable with SubmitAsync, Current and Events.
 - [x] Add focused contract tests for actor identity, command-result semantics and immutable snapshot construction.
-- Implement a single-owner game-state execution context and FIFO command mailbox with bounded batches.
+- [x] Implement a bounded FIFO mailbox and dedicated game-state owner thread.
+- [x] Add a typed command-handler registry that is sealed when a Game instance is created.
+- [x] Publish immutable snapshots atomically after each bounded command batch.
+- [x] Stage command events and deliver them in order on a separate asynchronous worker.
+- [x] Complete command tasks only after snapshot publication and event enqueueing.
+- [x] Define cancellation at the acceptance boundary: cancellation before acceptance prevents enqueue; accepted commands execute to completion.
+- [x] Drain accepted commands and event deliveries during asynchronous disposal.
+- [x] Add tests for concurrent submissions, FIFO order, owner-thread affinity, cancellation, publication ordering and event delivery isolation.
 - Implement actor policy evaluation on the owner thread, before handlers.
-- Ensure handler execution is atomic and synchronous; expected gameplay rejection is represented as a result.
-- Publish immutable snapshots and ordered events after a processed command batch.
-- Complete command tasks only after the resulting publication.
+- Ensure rejected commands do not mutate state and expected gameplay rejection is represented as a result.
 - Ensure query/read paths use Current and do not enter the mailbox.
-- Add lifecycle/shutdown behavior for accepted and pending submissions.
+- Keep the existing terminal command dispatcher separate; add no game-specific commands until the pipeline is ready.
 - Keep the existing terminal command dispatcher separate; add no game-specific commands until the pipeline is ready.
 
 **Acceptance criteria**
-- Tests prove only the owner thread mutates GameState.
+- Tests prove command handlers execute on one dedicated owner thread.
 - Concurrent callers submit safely and commands execute in FIFO acceptance order.
-- A bounded batch yields so continuous command input cannot starve other loop work.
+- The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
 - Actor policy is evaluated against authoritative state and is not duplicated in handlers.
 - Rejected commands do not mutate state and do not throw for expected gameplay conditions.
 - Current is immutable and atomically replaced; readers never observe partial state.
 - A successful task result is not observable before the resulting Current snapshot and events have been published.
-- Event delivery is ordered and asynchronous; a slow observer cannot block command processing.
+- Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
 - A new subscriber receives no replay and can initialize from Current.
 - Queries do not enqueue work or mutate state.
 - Disposal stops acceptance and resolves outstanding work according to the documented lifecycle contract.
