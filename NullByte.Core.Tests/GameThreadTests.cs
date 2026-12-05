@@ -49,6 +49,38 @@ public sealed class GameThreadTests
     }
 
     [Fact]
+    public async Task SchedulerDelay_DoesNotCompleteAheadOfBackloggedSimulationSteps()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        var processedSteps = 0;
+        await using var loop = new GameLoop(
+            clock,
+            new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
+            _ => processedSteps++,
+            maxStepsPerUpdate: 1);
+
+        loop.Start();
+        await loop.Started.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        var delayedOperation = loop.InvokeAsync(async _ =>
+        {
+            await loop.Scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+            return (loop.Scheduler.ProcessedGameTime, processedSteps);
+        }, TestContext.Current.CancellationToken);
+
+        // Make five fixed steps available at once, while allowing only one per loop update.
+        timeProvider.Advance(TimeSpan.FromMilliseconds(250));
+
+        var completion = await delayedOperation.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(100), completion.ProcessedGameTime);
+        Assert.Equal(2, completion.processedSteps);
+    }
+
+    [Fact]
     public async Task RequestStop_CancelsPendingGameTimeDelay()
     {
         var timeProvider = new ManualTimeProvider();
