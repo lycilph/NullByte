@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,8 @@ namespace NullByte;
 public partial class App : System.Windows.Application
 {
     private IServiceProvider? services;
+    private bool shutdownInProgress;
+    private bool shutdownComplete;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -40,6 +43,7 @@ public partial class App : System.Windows.Application
         catch (Exception exception)
         {
             HandleUnhandledException(exception);
+            await DisposeServicesAsync();
             Shutdown(1);
             return;
         }
@@ -51,6 +55,7 @@ public partial class App : System.Windows.Application
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
+        shell.Closing += OnMainWindowClosing;
         MainWindow = shell;
 
         // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
@@ -64,8 +69,43 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException -= OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
-        (services as IDisposable)?.Dispose();
         base.OnExit(e);
+    }
+
+    private async void OnMainWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (shutdownComplete)
+            return;
+
+        e.Cancel = true;
+        if (shutdownInProgress)
+            return;
+
+        shutdownInProgress = true;
+        try
+        {
+            await DisposeServicesAsync();
+        }
+        catch (Exception exception)
+        {
+            HandleUnhandledException(exception);
+        }
+        finally
+        {
+            shutdownComplete = true;
+            if (sender is Window window)
+                window.Close();
+        }
+    }
+
+    private async Task DisposeServicesAsync()
+    {
+        var provider = services;
+        services = null;
+        if (provider is IAsyncDisposable asyncDisposable)
+            await asyncDisposable.DisposeAsync();
+        else
+            (provider as IDisposable)?.Dispose();
     }
 
     private static IServiceProvider ConfigureServices()
@@ -106,10 +146,11 @@ public partial class App : System.Windows.Application
         return services.BuildServiceProvider();
     }
 
-    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    private async void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         HandleUnhandledException(e.Exception);
         e.Handled = true;
+        await DisposeServicesAsync();
         Current.Shutdown(1);
     }
 
