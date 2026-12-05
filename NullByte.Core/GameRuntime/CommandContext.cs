@@ -7,6 +7,7 @@ public sealed class CommandContext
 {
     private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
     private readonly List<GameEvent> pendingEvents = [];
+    private int isOpen = 1;
 
     internal CommandContext(
         Actor actor,
@@ -31,8 +32,14 @@ public sealed class CommandContext
         where TEvent : GameEvent
     {
         ArgumentNullException.ThrowIfNull(eventFactory);
+
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Command events can only be staged while the handler is executing.");
+
         pendingEvents.Add(createEvent(sequence => eventFactory(sequence)));
     }
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
+
+    internal void Complete() => Volatile.Write(ref isOpen, 0);
 }
