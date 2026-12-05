@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.GameSessions;
+using NullByte.Core.Content;
 using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -83,6 +84,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<GameSaveService>();
         services.AddSingleton<GameContentLoader>();
+        services.AddSingleton<IAuthoredContentLoader>(provider => provider.GetRequiredService<GameContentLoader>());
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();

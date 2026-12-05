@@ -1,6 +1,7 @@
 using System.Text.Json;
 using NullByte.Content.Network;
 using NullByte.Content.Progression;
+using NullByte.Core.Content;
 
 namespace NullByte.Infrastructure.Content;
 
@@ -8,7 +9,7 @@ namespace NullByte.Infrastructure.Content;
 /// Loads and validates one authored content set from a manifest and its referenced files.
 /// Filesystem access and JSON mechanics remain outside the Content assembly.
 /// </summary>
-public sealed class GameContentLoader
+public sealed class GameContentLoader : IAuthoredContentLoader
 {
     private readonly string contentDirectory;
     private readonly NetworkContentValidator networkValidator = new();
@@ -24,6 +25,44 @@ public sealed class GameContentLoader
     }
 
     public string ContentDirectory => contentDirectory;
+
+    public async Task<AuthoredContentLoadResult> LoadAndValidateAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var content = await LoadAsync(cancellationToken).ConfigureAwait(false);
+            return new AuthoredContentLoadResult(
+                true,
+                contentDirectory,
+                content.Network.Servers.Count,
+                content.Network.Connections.Count,
+                content.Progression.Capabilities?.Count ?? 0,
+                content.Progression.Systems?.Count ?? 0,
+                content.Progression.Milestones?.Count ?? 0,
+                content.Progression.Programs?.Count ?? 0,
+                []);
+        }
+        catch (ContentLoadException exception)
+        {
+            return new AuthoredContentLoadResult(
+                false,
+                contentDirectory,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                exception.Diagnostics
+                    .Select(diagnostic => new AuthoredContentLoadDiagnostic(
+                        diagnostic.Code,
+                        diagnostic.File,
+                        diagnostic.Path,
+                        diagnostic.Message))
+                    .ToArray());
+        }
+    }
 
     public async Task<LoadedGameContent> LoadAsync(CancellationToken cancellationToken = default)
     {

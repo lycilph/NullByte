@@ -1,8 +1,8 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Content;
 using NullByte.Core.Persistence;
-using NullByte.Infrastructure.Content;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -11,7 +11,7 @@ namespace NullByte.ViewModels.Workspace;
 /// </summary>
 public partial class DeveloperToolsViewModel(
     GameSaveService gameSaveService,
-    GameContentLoader gameContentLoader) : ObservableObject
+    IAuthoredContentLoader authoredContentLoader) : ObservableObject
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -92,14 +92,11 @@ public partial class DeveloperToolsViewModel(
 
         try
         {
-            var content = await gameContentLoader.LoadAsync();
-            ContentDetails = FormatContent(content, gameContentLoader.ContentDirectory);
-            ContentStatusMessage = "Content load completed. The active game session was not changed.";
-        }
-        catch (ContentLoadException exception)
-        {
-            ContentDetails = FormatDiagnostics(exception);
-            ContentStatusMessage = $"Content load failed with {exception.Diagnostics.Count} diagnostic(s).";
+            var result = await authoredContentLoader.LoadAndValidateAsync();
+            ContentDetails = FormatContent(result);
+            ContentStatusMessage = result.IsSuccess
+                ? "Content load completed. The active game session was not changed."
+                : $"Content load failed with {result.Diagnostics.Count} diagnostic(s).";
         }
         catch (Exception exception)
         {
@@ -126,20 +123,18 @@ public partial class DeveloperToolsViewModel(
             $"Connections: {snapshot.Connections.Length:N0}");
     }
 
-    private static string FormatContent(LoadedGameContent content, string contentDirectory) =>
+    private static string FormatContent(AuthoredContentLoadResult result) =>
         string.Join(
             Environment.NewLine,
-            $"Content directory: {contentDirectory}",
-            $"Servers: {content.Network.Servers.Count:N0}",
-            $"Connections: {content.Network.Connections.Count:N0}",
-            $"Capabilities: {content.Progression.Capabilities?.Count ?? 0:N0}",
-            $"Systems: {content.Progression.Systems?.Count ?? 0:N0}",
-            $"Milestones: {content.Progression.Milestones?.Count ?? 0:N0}",
-            $"Programs: {content.Progression.Programs?.Count ?? 0:N0}");
-
-    private static string FormatDiagnostics(ContentLoadException exception) =>
-        string.Join(
-            Environment.NewLine + Environment.NewLine,
-            exception.Diagnostics.Select(diagnostic =>
-                $"[{diagnostic.Code}] {diagnostic.File} ({diagnostic.Path}){Environment.NewLine}{diagnostic.Message}"));
+            $"Content directory: {result.ContentDirectory}",
+            $"Servers: {result.ServerCount:N0}",
+            $"Connections: {result.ConnectionCount:N0}",
+            $"Capabilities: {result.CapabilityCount:N0}",
+            $"Systems: {result.SystemCount:N0}",
+            $"Milestones: {result.MilestoneCount:N0}",
+            $"Programs: {result.ProgramCount:N0}",
+            string.Join(
+                Environment.NewLine + Environment.NewLine,
+                result.Diagnostics.Select(diagnostic =>
+                    $"[{diagnostic.Code}] {diagnostic.File} ({diagnostic.Path}){Environment.NewLine}{diagnostic.Message}")));
 }
