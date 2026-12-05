@@ -4,7 +4,7 @@
 
 NullByte is being rebuilt as a WPF game. The previous console implementation on `Version0_8` is a behavioural reference, not a runtime dependency.
 
-This document describes the agreed target architecture for the new game runtime. It distinguishes the current repository baseline from planned components. The current solution has a WPF presentation shell, a small Core layer for terminal and persistence contracts, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. **The new game runtime described below has not yet been implemented.** In particular, the current tree does not contain a game session, game loop, game clock, scheduler, game thread, command mailbox or gameplay command pipeline.
+This document describes the agreed target architecture for the new game runtime. It distinguishes the current repository baseline from planned components. The current solution has a WPF presentation shell, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. M1 has introduced the initial Core game-runtime contracts (actors, typed commands/handlers, command results, immutable views/events and IGame). **The execution runtime is not yet implemented.** In particular, the current tree does not yet contain a game loop, game clock, scheduler, command mailbox, actor-policy pipeline or gameplay command handlers.
 
 The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Current milestone status is in [ROADMAP.md](ROADMAP.md), and concrete source navigation is in [CODEBASE.md](CODEBASE.md).
 
@@ -59,7 +59,14 @@ Domain remains synchronous and independent of threading. It receives explicit ti
 Core exposes a single game-facing application boundary:
 
 ```csharp
-public readonly record struct Actor(ActorKind Kind, string Id);
+public enum ActorKind { Terminal, Ui, Script, System }
+
+public readonly record struct Actor
+{
+    public Actor(ActorKind kind, string id);
+    public ActorKind Kind { get; }
+    public string Id { get; }
+}
 
 public interface IGame : IAsyncDisposable
 {
@@ -97,7 +104,7 @@ public interface ICommand<TResult> { }
 public interface ICommandHandler<TCommand, TResult>
     where TCommand : ICommand<TResult>
 {
-    TResult Handle(
+    CommandResult<TResult> Handle(
         TCommand command,
         GameState state,
         CommandContext context);
@@ -119,8 +126,8 @@ Actors identify who initiated a command:
 
 | Actor kind | Identity |
 |---|---|
-| `Terminal` | Interactive terminal; stable ID may be empty |
-| `Ui` | WPF interaction; stable ID may be empty |
+| `Terminal` | Interactive terminal; ID is empty |
+| `Ui` | WPF interaction; ID is empty |
 | `Script` | Script instance ID |
 | `System` | Automated game system; stable ID identifies the system when needed |
 
@@ -196,4 +203,4 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Current implementation boundary
 
-The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. It does not yet contain the IGame contract, command/result/event types, mailbox, actor policy pipeline, immutable GameView, event delivery stream, game loop, game clock, timed-operation runtime or gameplay command handlers. These are introduced incrementally according to the roadmap; documentation must not describe planned components as implemented.
+The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core now contains the initial M1 contracts: Actor/ActorKind, ICommand/ICommandHandler, CommandContext, CommandResult, immutable GameView/GameServerView, GameEvent and IGame. Contract tests cover actor identity, result semantics and snapshot construction. The mailbox, command execution loop, actor policy, asynchronous event delivery implementation, game clock, timed-operation runtime and gameplay handlers remain planned.
