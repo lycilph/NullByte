@@ -14,6 +14,13 @@
         </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}"><ContentControl Content="{Binding Menu}" /></Border>
         <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}"><ContentControl Content="{Binding Terminal}" /></Border>
-        <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}"><ContentControl Content="{Binding Stats}" /></Border>
+        <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ContentControl Content="{Binding Stats}" />
+                    <ContentControl Content="{Binding DeveloperTools}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

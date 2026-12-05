@@ -18,11 +18,13 @@ This file maps the repository as it exists on the new WPF development line. It i
 │   └── Resources/           themes, shared styles and view templates
 ├── NullByte.Core/           application-facing state and use cases
 │   ├── GameSessions/        game-session lifecycle, simulation coordination, initial state factory and snapshots
+│   ├── Persistence/         immutable save snapshots, save-store contract and save/load application service
 │   ├── Simulation/          dedicated game thread, invocation API and game-time scheduler
 │   ├── Threading/           game-thread synchronization context
 │   ├── Terminal/            terminal session and command dispatch
 │   └── Time/                game clock, fixed-step accumulator and fixed-step runner
 ├── NullByte.Infrastructure/ filesystem, persistence and content-loading adapters
+│   └── Persistence/        current save DTOs, versioned JSON serializer, migration dispatcher and atomic file store
 ├── NullByte.Domain/         game state, player and networking model
 │   ├── Networking/          Network, Server and ServerId
 │   └── Simulation/          domain simulation contract and coordinator
@@ -52,8 +54,8 @@ The current solution contains the following projects:
 | Project | Current responsibility |
 |---|---|
 | `NullByte` | WPF executable, presentation and composition root |
-| `NullByte.Core` | Application-owned terminal session, game-session lifecycle, command dispatch and game-time primitives |
-| `NullByte.Infrastructure` | Infrastructure adapters; currently an architectural boundary with no persistence or content-loading behavior yet |
+| `NullByte.Core` | Application-owned terminal session, game-session lifecycle, command dispatch, game-time primitives and save/load use cases |
+| `NullByte.Infrastructure` | Versioned save serialization and atomic local save storage; content loading remains outstanding |
 | `NullByte.Domain` | Dependency-free runtime domain model: `GameState`, `Player`, `Networking.Network`, `Server` and `ServerId` |
 | `NullByte.Domain.Tests` | Domain invariants, ownership and state-transition tests |
 | `NullByte.Content` | Authored network and progression definitions, condition model and validation |
@@ -72,7 +74,7 @@ M3 introduces the first runtime domain model. `GameState` owns one `Player` and 
 - A shared condition-definition tree with AllOf, AnyOf and Not composition, plus capability-available and milestone-completed leaves.
 - Progression definitions for capabilities, systems, fact-triggered milestones and programs, with structural and cross-reference validation. Condition rules are restricted by use case: capability unlocks can depend on completed milestones, while program purchase conditions can also check capability availability.
 
-These are authored definitions only. There is no runtime evaluator, gameplay fact publisher or progression execution, and the fact vocabulary has deliberately not been invented before gameplay operations exist. Program ownership and effective capabilities are runtime concerns and are not implemented here. ScriptApi currently contains only `IScriptApi`; Infrastructure is now established as a separate project, but content loading, serialization and schema migration remain future work.
+These are authored definitions only. There is no runtime evaluator, gameplay fact publisher or progression execution, and the fact vocabulary has deliberately not been invented before gameplay operations exist. Program ownership and effective capabilities are runtime concerns and are not implemented here. ScriptApi currently contains only `IScriptApi`. Infrastructure now contains the v1 save serializer, version-dispatch/migration boundary and atomic local file store; authored-content loading remains future work.
 
 ## WPF application
 
@@ -127,7 +129,7 @@ The project targets plain .NET and has no WPF dependency. The initial command se
 - `Simulation/GameScheduler.cs` — completes delays based on elapsed game time. Awaiting operations capture the game synchronization context and resume on the owner thread.
 - `Threading/GameSynchronizationContext.cs` — queues cross-thread posts and drains only the batch present at the start of each tick; synchronous `Send` is deliberately unsupported.
 
-`GameSessions/GameSession.cs` owns the active Domain state and its `GameLoop`; it creates and resets state on the game thread, invokes `Domain.Simulation.IGameSimulation.Advance` once per fixed step, exposes immutable snapshots, and supports pause, resume and speed control. The WPF composition root starts a new session automatically and disposes it on application exit. The initial state contains 1,000 player money and a rooted 8 GB `home` server. The initial `GameSimulation` validates its inputs but has no gameplay systems yet; loading the broader authored network also remains outstanding.
+`GameSessions/GameSession.cs` owns the active Domain state and its `GameLoop`; it creates and resets state on the game thread, invokes `Domain.Simulation.IGameSimulation.Advance` once per fixed step, exposes immutable snapshots, and supports pause, resume and speed control. Save snapshot capture and restoration are also marshalled to the game thread. `Persistence/GameSaveService.cs` coordinates save/load operations through `IGameSaveStore`; the WPF composition root registers this service with Infrastructure's `GameSaveFileStore`. Debug builds register `DeveloperToolsViewModel` and show save/load diagnostic controls beneath the workspace overview; Release builds omit the view model registration and therefore do not show the panel. The initial state contains 1,000 player money and a rooted 8 GB `home` server. The initial `GameSimulation` validates its inputs but has no gameplay systems yet; loading the broader authored network also remains outstanding.
 
 ### Logging
 

@@ -3,7 +3,9 @@ using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.GameSessions;
+using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
+using NullByte.Infrastructure.Persistence;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
@@ -76,6 +78,9 @@ public partial class App : System.Windows.Application
 
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IGameSession, GameSession>();
+        services.AddSingleton<GameSaveSerializer>();
+        services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
+        services.AddSingleton<GameSaveService>();
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
@@ -85,6 +90,9 @@ public partial class App : System.Windows.Application
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
+#if DEBUG
+        services.AddTransient<DeveloperToolsViewModel>();
+#endif
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<TerminalViewModel>();
         services.AddTransient<StatsViewModel>();

@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. M4 includes Core-owned game-time measurement, fixed-step accumulation, a scheduler loop and WPF game-session lifecycle integration. Domain now exposes a simulation entry point invoked once per fixed step; gameplay systems, persistence and the scripting runtime are not yet implemented.
+NullByte is being rebuilt as a WPF application. The current repository contains a WPF presentation shell, the first small application-layer slice in `NullByte.Core`, and the initial runtime domain model in `NullByte.Domain`. The domain now owns a `GameState` aggregate, `Player`, `Networking.Network` and `Networking.Server` entities, and decimal money balances. M4 includes Core-owned game-time measurement, fixed-step accumulation, a scheduler loop and WPF game-session lifecycle integration. M5 has introduced versioned local save serialization and storage, plus a Core save service that coordinates snapshots with the active session. Debug builds expose developer-only save/load diagnostics in the workspace; authored-content loading remains outstanding.
 
 This document describes the intended architecture and the rules to follow as those pieces are introduced. It distinguishes target boundaries from components that exist today. The milestone sequence is in `IMPLEMENTATION_PLAN.md`; `ROADMAP.md` records current progress.
 
@@ -44,7 +44,7 @@ This is a responsibility map, not a complete project-reference diagram. Actual r
 - Infrastructure implements application-facing ports and handles external mechanisms such as files, serialization and storage.
 - The future scripting runtime references ScriptApi rather than Domain or WPF.
 
-The current compile-time dependency rules are enforced in `Architecture.Tests`. Infrastructure is now present as an empty architectural boundary; it contains no storage, serialization or content-loading implementation yet:
+The current compile-time dependency rules are enforced in `Architecture.Tests`. Infrastructure now contains the versioned save serializer and atomic local file store, and implements the Core-owned save-store contract:
 
 | Layer | Forbidden dependencies | Allowed direction represented by the rules |
 |---|---|---|
@@ -106,7 +106,7 @@ The initial `NullByte.Core.Terminal` slice demonstrates this boundary:
 - `ITerminalCommandDispatcher` separates command dispatch from session state; the initial dispatcher supports `help`, `clear` and unknown-command feedback.
 - The WPF view model projects output entries into presentation-specific line models and forwards input submission. It does not own command behavior or transcript state.
 
-The `NullByte.Core.GameSessions.GameSession` service owns the active `GameState`, `GameClock` and dedicated `GameLoop`. It creates and resets live state on the game thread, invokes `IGameSimulation.Advance` once per fixed step, and exposes pause, resume, speed control and immutable `GameSessionSnapshot` read models. The WPF composition root starts a new session automatically and disposes it during application shutdown. The initial state currently contains a player with 1,000 starting money and a rooted 8 GB `home` server; the broader authored network and gameplay simulation systems are not yet integrated.
+The `NullByte.Core.GameSessions.GameSession` service owns the active `GameState`, `GameClock` and dedicated `GameLoop`. It creates and resets live state on the game thread, invokes `IGameSimulation.Advance` once per fixed step, and exposes pause, resume, speed control and immutable snapshots. Its save snapshot capture and restoration operations also marshal through the game thread; restoration builds and validates replacement state before swapping it in. `GameSaveService` coordinates save/load use cases through the Core-owned `IGameSaveStore` contract. Infrastructure implements that contract with `GameSaveFileStore`, while the WPF composition root registers the serializer, store and service. Startup still begins a new game automatically; explicit load behavior and diagnostic controls are not yet exposed in the UI. The initial state currently contains a player with 1,000 starting money and a rooted 8 GB `home` server; the broader authored network and gameplay simulation systems are not yet integrated.
 
 Player-facing gameplay interactions belong in focused Core application use cases. Each use case should express a specific player intention, execute any access to live Domain state on the game thread through `IGameThread`, and return an immutable result or read model. Mutable Domain entities must not cross into Presentation. Keep the API narrow and intention-specific: do not introduce a generic command bus, event bus or handler framework without a demonstrated need. Core coordinates the operation; Domain owns its rules and invariants.
 
@@ -174,7 +174,7 @@ The following are intentionally not settled by this architecture:
 
 ## Persistence
 
-Persistence belongs in Infrastructure, behind application-facing contracts. Save data should be a versioned representation independent of the live runtime object graph. Loading reconstructs runtime state; it should not deserialize arbitrary live services, view models, threads or running processes.
+Persistence mechanisms belong in Infrastructure, behind application-facing contracts defined in Core. `GameSaveSnapshot` is the immutable application-level representation; `IGameSaveStore` is the Core-owned storage port; `GameSaveService` coordinates capture, storage and restoration. Infrastructure owns the current on-disk DTOs, versioned JSON serializer and atomic `GameSaveFileStore`. Loading reconstructs runtime state through `IGameSession`; it does not deserialize arbitrary live services, view models, threads or running processes. The current save format is v1. The migration dispatcher validates versions and is ready for explicit historical transformations when a real older format exists; no synthetic legacy format is defined.
 
 Keep authored-content loading separate from save-game persistence. They have different schemas, versioning and lifecycle concerns.
 
