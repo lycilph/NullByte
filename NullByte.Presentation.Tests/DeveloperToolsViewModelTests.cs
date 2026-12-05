@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.IO;
+using NullByte.Core.Content;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.ViewModels.Workspace;
@@ -14,7 +15,9 @@ public sealed class DeveloperToolsViewModelTests
         var snapshot = CreateSnapshot();
         var session = new StubGameSession(snapshot);
         var store = new StubGameSaveStore();
-        var viewModel = new DeveloperToolsViewModel(new GameSaveService(session, store));
+        var viewModel = new DeveloperToolsViewModel(
+            new GameSaveService(session, store),
+            new StubAuthoredContentLoader(CreateSuccessfulContentResult()));
 
         await viewModel.SaveCommand.ExecuteAsync(null);
 
@@ -32,7 +35,9 @@ public sealed class DeveloperToolsViewModelTests
         var snapshot = CreateSnapshot();
         var session = new StubGameSession(CreateSnapshot() with { PlayerMoney = 0m });
         var store = new StubGameSaveStore { LoadedSnapshot = snapshot };
-        var viewModel = new DeveloperToolsViewModel(new GameSaveService(session, store));
+        var viewModel = new DeveloperToolsViewModel(
+            new GameSaveService(session, store),
+            new StubAuthoredContentLoader(CreateSuccessfulContentResult()));
 
         await viewModel.LoadCommand.ExecuteAsync(null);
 
@@ -50,7 +55,8 @@ public sealed class DeveloperToolsViewModelTests
             SaveException = new IOException("Disk is unavailable.")
         };
         var viewModel = new DeveloperToolsViewModel(
-            new GameSaveService(new StubGameSession(CreateSnapshot()), store));
+            new GameSaveService(new StubGameSession(CreateSnapshot()), store),
+            new StubAuthoredContentLoader(CreateSuccessfulContentResult()));
 
         await viewModel.SaveCommand.ExecuteAsync(null);
 
@@ -66,13 +72,66 @@ public sealed class DeveloperToolsViewModelTests
             LoadException = new InvalidDataException("The save file is invalid.")
         };
         var viewModel = new DeveloperToolsViewModel(
-            new GameSaveService(new StubGameSession(CreateSnapshot()), store));
+            new GameSaveService(new StubGameSession(CreateSnapshot()), store),
+            new StubAuthoredContentLoader(CreateSuccessfulContentResult()));
 
         await viewModel.LoadCommand.ExecuteAsync(null);
 
         Assert.Equal("Load failed: The save file is invalid.", viewModel.StatusMessage);
         Assert.False(viewModel.IsBusy);
     }
+
+    [Fact]
+    public async Task LoadContentCommand_Succeeds_ShowsLoadedDefinitionCountsWithoutChangingSession()
+    {
+        var session = new StubGameSession(CreateSnapshot());
+        var result = CreateSuccessfulContentResult();
+        var contentLoader = new StubAuthoredContentLoader(result);
+        var viewModel = new DeveloperToolsViewModel(
+            new GameSaveService(session, new StubGameSaveStore()),
+            contentLoader);
+
+        await viewModel.LoadContentCommand.ExecuteAsync(null);
+
+        Assert.Equal("Content load completed. The active game session was not changed.", viewModel.ContentStatusMessage);
+        Assert.Contains("Servers: 1", viewModel.ContentDetails);
+        Assert.Contains("Connections: 2", viewModel.ContentDetails);
+        Assert.Contains("Capabilities: 3", viewModel.ContentDetails);
+        Assert.Equal(1, contentLoader.CallCount);
+        Assert.Null(session.RestoredSnapshot);
+        Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task LoadContentCommand_WhenContentIsInvalid_ShowsAllDiagnostics()
+    {
+        var result = new AuthoredContentLoadResult(
+            false,
+            "C:\\Content",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            [
+                new AuthoredContentLoadDiagnostic("network.collection.required", "network.json", "servers", "The server collection is required."),
+                new AuthoredContentLoadDiagnostic("progression.id.required", "progression.json", "capabilities[0].id", "An id is required.")
+            ]);
+        var viewModel = new DeveloperToolsViewModel(
+            new GameSaveService(new StubGameSession(CreateSnapshot()), new StubGameSaveStore()),
+            new StubAuthoredContentLoader(result));
+
+        await viewModel.LoadContentCommand.ExecuteAsync(null);
+
+        Assert.Equal("Content load failed with 2 diagnostic(s).", viewModel.ContentStatusMessage);
+        Assert.Contains("network.collection.required", viewModel.ContentDetails);
+        Assert.Contains("progression.id.required", viewModel.ContentDetails);
+        Assert.False(viewModel.IsBusy);
+    }
+
+    private static AuthoredContentLoadResult CreateSuccessfulContentResult() =>
+        new(true, "C:\\Content", 1, 2, 3, 4, 5, 6, []);
 
     private static GameSaveSnapshot CreateSnapshot()
     {
@@ -137,6 +196,17 @@ public sealed class DeveloperToolsViewModelTests
                 return Task.FromException<GameSaveSnapshot>(LoadException);
 
             return Task.FromResult(LoadedSnapshot ?? throw new InvalidOperationException("No snapshot configured."));
+        }
+    }
+
+    private sealed class StubAuthoredContentLoader(AuthoredContentLoadResult result) : IAuthoredContentLoader
+    {
+        public int CallCount { get; private set; }
+
+        public Task<AuthoredContentLoadResult> LoadAndValidateAsync(CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return Task.FromResult(result);
         }
     }
 }

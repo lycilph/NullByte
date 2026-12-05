@@ -161,7 +161,16 @@ Discoveries are independent authored narrative definitions that may be associate
 
 Authored content has an explicit format version. Loading validates the version before constructing runtime definitions. When a content format changes, use explicit, ordered migrations from supported older versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Do not silently reinterpret old content or rely on ad-hoc fallback defaults. Migration functions should be deterministic and covered by tests for each supported source version.
 
-Content compatibility is distinct from save-game compatibility: each has its own version and migration pipeline. Stable IDs should be retained where possible; intentional ID changes require explicit migration mappings for persisted references. The exact supported-version policy and migration retention window can be decided when the loader is implemented.
+Content format compatibility and save-game compatibility are distinct: each has its own format version and migration pipeline. In addition, a loaded content set has an identity that saved games must be compatible with.
+
+The content manifest carries three separate values:
+- `formatVersion` identifies the structure of the manifest and referenced content documents. It is validated by the content loader and is independent of save files.
+- `contentId` is a stable identifier for the content set (for example, `nullbyte.default`); it should not change merely because the content is revised.
+- `contentVersion` identifies a particular authored revision of that content set. It is manually maintained and is not the same as the content file-format version.
+
+When authored content is associated with a running game session, save metadata records `contentId` and `contentVersion`, but not the content `formatVersion`. Before restoring a save, the application compares the saved identity with the content set selected for the session. The initial policy is strict: both ID and version must match exactly; a different ID or version is a compatibility error, and the active session must remain unchanged. Unsupported content format versions are rejected separately by the content loader.
+
+This session/save integration is a future requirement; the current M5 content loader does not yet associate content with a game session. If a later design needs saves to work across content revisions, introduce explicit compatibility rules or migrations rather than weakening the comparison implicitly. Stable authored IDs should be retained where possible; intentional ID changes require explicit mappings for persisted references.
 
 ### Deferred design decisions
 
@@ -176,7 +185,7 @@ The following are intentionally not settled by this architecture:
 
 Persistence mechanisms belong in Infrastructure, behind application-facing contracts defined in Core. `GameSaveSnapshot` is the immutable application-level representation; `IGameSaveStore` is the Core-owned storage port; `GameSaveService` coordinates capture, storage and restoration. Infrastructure owns the current on-disk DTOs, versioned JSON serializer and atomic `GameSaveFileStore`. Loading reconstructs runtime state through `IGameSession`; it does not deserialize arbitrary live services, view models, threads or running processes. The current save format is v1. The migration dispatcher validates versions and is ready for explicit historical transformations when a real older format exists; no synthetic legacy format is defined.
 
-Keep authored-content loading separate from save-game persistence. They have different schemas, versioning and lifecycle concerns.
+Keep authored-content loading separate from save-game persistence. They have different schemas, versioning and lifecycle concerns. The application coordinates compatibility when a session is tied to a content set: Infrastructure persists the content identity as data, while Core/application orchestration compares it before restoring state. Core must use its own application-level identity value/contract and must not reference `NullByte.Content`; Infrastructure remains responsible for manifest parsing and serialization, not the compatibility policy.
 
 ## Script API and runtime
 

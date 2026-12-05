@@ -91,6 +91,15 @@ This file records decisions that shape the new implementation. The current archi
 **Why:** This serializes simulation, state-changing commands and asynchronous script continuations without pervasive locks. It also gives `await`-based scripts a predictable execution context.
 
 **Consequence:** Async operations started on the game thread normally resume there after `await`. `ConfigureAwait(false)` escapes that context, so stateful APIs must verify access. CPU-bound scripts still block the owner thread and require execution budgets/cancellation. Background work must return results or immutable snapshots rather than mutate live state.
+ 
+### 12. Persist authored content identity with game saves
+
+**Decision:** Keep content file-format versioning separate from both save-file versioning and content compatibility. The content manifest defines a stable `contentId` and a manually maintained `contentVersion`, alongside its integer `formatVersion`. When a content set is associated with a game session, save metadata records `contentId` and `contentVersion`; it does not record the content `formatVersion`. Initially, loading requires an exact match of both identity values and rejects mismatches before changing the active session.
+
+**Why:** The format version only tells the loader how to interpret the files. It does not identify which authored servers, capabilities or progression definitions a save was created against. Two content sets can share a file format while having incompatible meaning, and a format change does not necessarily mean the gameplay content changed.
+
+**Consequence:** The content loader validates `formatVersion` and migrates content documents independently. Save/load orchestration compares the saved content identity with the selected content set. Infrastructure reads and persists the metadata, while the compatibility decision belongs at the Core/application boundary and must not introduce a Core dependency on `NullByte.Content`. A mismatch is an explicit load failure and must leave the active session unchanged. The current M5 loader does not yet bind content to a session; implement this integration before authored content becomes a dependency of runtime saves. If cross-version loading is needed later, add explicit compatibility rules or migrations.
+
 
 ## Legacy decisions — retained for historical reference only
 
