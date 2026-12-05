@@ -73,9 +73,14 @@ internal sealed class GameEventStream : IObservable<GameEvent>
         observers.Clear();
     }
 
-    private sealed class Subscription(Action dispose) : IDisposable
+    private sealed class Subscription : IDisposable
     {
-        private Action? dispose = dispose;
+        private Action? dispose;
+
+        public Subscription(Action dispose)
+        {
+            this.dispose = dispose;
+        }
 
         public void Dispose() => Interlocked.Exchange(ref dispose, null)?.Invoke();
     }
