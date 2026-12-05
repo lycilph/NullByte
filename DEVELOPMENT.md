@@ -1,18 +1,18 @@
 # NullByte Development Guide
 
-\`ARCHITECTURE.md\` describes project boundaries and the agreed game-runtime design; \`WPF_CONVENTIONS.md\` documents presentation organization; \`IMPLEMENTATION_PLAN.md\` defines the new runtime milestones. This guide covers the current toolchain and workflow.
+`ARCHITECTURE.md` describes project boundaries and the agreed game-runtime design; `WPF_CONVENTIONS.md` documents presentation organization; `IMPLEMENTATION_PLAN.md` defines the new runtime milestones. This guide covers the current toolchain and workflow.
 
 ## Current baseline
 
 The .NET solution contains:
 
-- \`NullByte\` — WPF application targeting \`net11.0-windows\`.
-- \`NullByte.Core\` — application-layer contracts and terminal/persistence boundaries, targeting \`net11.0\`.
-- \`NullByte.Domain\` — dependency-independent runtime domain model.
-- \`NullByte.Content\` — authored content definitions and validation.
-- \`NullByte.ScriptApi\` — script-facing contract boundary.
-- \`NullByte.Infrastructure\` — persistence and content-loading adapters.
-- \`NullByte.Core.Tests\`, \`NullByte.Domain.Tests\`, \`NullByte.Content.Tests\`, \`NullByte.Infrastructure.Tests\`, \`NullByte.Presentation.Tests\` and \`Architecture.Tests\`.
+- `NullByte` — WPF application targeting `net11.0-windows`.
+- `NullByte.Core` — application-layer contracts and terminal/persistence boundaries, targeting `net11.0`.
+- `NullByte.Domain` — dependency-independent runtime domain model.
+- `NullByte.Content` — authored content definitions and validation.
+- `NullByte.ScriptApi` — script-facing contract boundary.
+- `NullByte.Infrastructure` — persistence and content-loading adapters.
+- `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests` and `Architecture.Tests`.
 
 The new game runtime (IGame, command pipeline, mailbox, game loop, game clock and timed-operation runtime) is planned work; see the Codebase Map for the precise current source baseline. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
@@ -20,31 +20,31 @@ The new game runtime (IGame, command pipeline, mailbox, game loop, game clock an
 
 Run from the repository root in PowerShell:
 
-\`\`\`powershell
+```powershell
 dotnet restore NullByte.slnx
 dotnet build NullByte.slnx
 dotnet test NullByte.slnx
 dotnet run --project NullByte
-\`\`\`
+```
 
 To verify formatting:
 
-\`\`\`powershell
+```powershell
 dotnet format NullByte.slnx --verify-no-changes --severity warn
-\`\`\`
+```
 
-The CI workflow runs the .NET solution on Windows. The VS Code extension has a separate workflow only if configured in the current CI definition; inspect \`.github/workflows/ci.yml\` rather than assuming it is included.
+The CI workflow runs the .NET solution on Windows. The VS Code extension has a separate workflow only if configured in the current CI definition; inspect `.github/workflows/ci.yml` rather than assuming it is included.
 
 ## VS Code extension
 
-The extension under \`NullByte.vscode/\` is separate from the .NET solution:
+The extension under `NullByte.vscode/` is separate from the .NET solution:
 
-\`\`\`powershell
+```powershell
 cd NullByte.vscode
 npm ci
 npm test
 npm run package
-\`\`\`
+```
 
 It is preserved from the previous game implementation. It is not currently integrated with the new WPF application; do not assume the old protocol is supported by the new host.
 
@@ -52,7 +52,7 @@ It is preserved from the previous game implementation. It is not currently integ
 
 - Nullable reference types and implicit usings are enabled in the .NET projects.
 - Use CommunityToolkit.Mvvm for view-model notifications and commands where appropriate.
-- Follow \`WPF_CONVENTIONS.md\` when adding or reorganizing views, view models, data templates and shared resources.
+- Follow `WPF_CONVENTIONS.md` when adding or reorganizing views, view models, data templates and shared resources.
 - Keep views focused on presentation and bindings; put presentation state and interaction commands in view models.
 - Keep game rules out of WPF. Gameplay behavior belongs in Domain and is invoked through Core.
 - Keep filesystem, serialization and external integrations out of Domain and presentation.
@@ -61,21 +61,21 @@ It is preserved from the previous game implementation. It is not currently integ
 - Keep handlers synchronous and free of I/O, awaits and observer callbacks.
 - Prefer small, explicit classes over speculative abstractions.
 - Use Microsoft.Extensions.Logging abstractions in Core; configure providers at the executable host. Prefer structured fields and avoid routine per-tick informational logging.
-- Keep project dependencies aligned with \`ARCHITECTURE.md\`; \`Architecture.Tests\` enforces layer boundaries using ArchUnitNET.
+- Keep project dependencies aligned with `ARCHITECTURE.md`; `Architecture.Tests` enforces layer boundaries using ArchUnitNET.
 
 ### Test naming
 
 Use the convention:
 
-\`\`\`text
+```text
 MethodName_StateUnderTest_ExpectedBehavior
-\`\`\`
+```
 
 Use PascalCase for each segment and separate the three segments with underscores. Describe the operation, relevant condition/state and observable expected behavior.
 
 ### Test project infrastructure
 
-Every test project must have an \`Infrastructure/\` folder for reusable test setup and support code, such as harnesses, fixtures, builders, test-data factories and shared fakes.
+Every test project must have an `Infrastructure/` folder for reusable test setup and support code, such as harnesses, fixtures, builders, test-data factories and shared fakes.
 
 - Keep infrastructure scoped to its test project; do not introduce a shared test utility project without a demonstrated cross-project need.
 - Keep one-off setup in the test class that uses it.
@@ -85,7 +85,7 @@ Every test project must have an \`Infrastructure/\` folder for reusable test set
 ## Before changing code
 
 1. Identify whether the change belongs to the WPF shell, an existing foundation or a planned runtime milestone.
-2. Read the relevant sections of \`ARCHITECTURE.md\`, \`CODEBASE.md\` and \`IMPLEMENTATION_PLAN.md\`.
+2. Read the relevant sections of `ARCHITECTURE.md`, `CODEBASE.md` and `IMPLEMENTATION_PLAN.md`.
 3. Inspect the smallest relevant set of source files and tests.
 4. Agree on design and acceptance criteria before substantial architectural or player-visible changes.
 
@@ -104,11 +104,11 @@ The repository implementation is authoritative. Documentation describes intent a
 ## AI-assisted development workflow
 
 1. Use architecture documents to establish boundaries.
-2. Use \`CODEBASE.md\` to identify likely files.
+2. Use `CODEBASE.md` to identify likely files.
 3. Inspect relevant implementation files and tests.
 4. Discuss and confirm design when architecture or player-visible behavior is affected.
 5. Implement the smallest coherent change.
 6. Run/review relevant tests and inspect the resulting diff.
 7. Update documentation if needed.
 
-Use feature branches for discrete changes. Never merge to \`master\` without explicit user approval.
+Use feature branches for discrete changes. Never merge to `master` without explicit user approval.
