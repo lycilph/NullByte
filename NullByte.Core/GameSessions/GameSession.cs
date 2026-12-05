@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using NullByte.Core.Content;
 using NullByte.Core.Persistence;
 using NullByte.Core.Simulation;
 using NullByte.Core.Time;
@@ -21,6 +22,8 @@ public sealed class GameSession : IGameSession
     private readonly TimeProvider timeProvider;
     private readonly ILoggerFactory loggerFactory;
     private readonly IGameSimulation gameSimulation;
+    private readonly IGameRuntimeContentProvider contentProvider;
+    private GameRuntimeContent? runtimeContent;
     private GameLoop? gameLoop;
     private GameClock? gameClock;
     private GameState? gameState;
@@ -30,13 +33,16 @@ public sealed class GameSession : IGameSession
     public GameSession(
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
+        IGameRuntimeContentProvider contentProvider,
         IGameSimulation? gameSimulation = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(loggerFactory);
+        ArgumentNullException.ThrowIfNull(contentProvider);
 
         this.timeProvider = timeProvider;
         this.loggerFactory = loggerFactory;
+        this.contentProvider = contentProvider;
         this.gameSimulation = gameSimulation ?? new GameSimulation();
     }
 
@@ -49,6 +55,7 @@ public sealed class GameSession : IGameSession
             if (gameLoop is not null)
                 throw new InvalidOperationException("A game session is already running.");
 
+            var loadedContent = await contentProvider.LoadAsync(cancellationToken);
             var clock = new GameClock(timeProvider);
             var loop = new GameLoop(
                 clock,
@@ -65,10 +72,11 @@ public sealed class GameSession : IGameSession
                 await loop.Started.WaitAsync(cancellationToken);
                 await loop.InvokeAsync(_ =>
                 {
-                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+                    gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), loadedContent);
                     return Task.CompletedTask;
                 }, cancellationToken);
 
+                runtimeContent = loadedContent;
                 gameClock = clock;
                 gameLoop = loop;
             }
@@ -76,6 +84,7 @@ public sealed class GameSession : IGameSession
             {
                 await loop.DisposeAsync();
                 gameState = null;
+                runtimeContent = null;
                 throw;
             }
         }
@@ -89,7 +98,7 @@ public sealed class GameSession : IGameSession
         InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.Start();
-            gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow());
+            gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), runtimeContent!);
             return Task.CompletedTask;
         }, cancellationToken), cancellationToken);
 
@@ -155,7 +164,10 @@ public sealed class GameSession : IGameSession
                 var state = gameState
                     ?? throw new InvalidOperationException("The game state has not been created.");
 
-                return Task.FromResult(GameSaveSnapshotMapper.Capture(state, clock.Elapsed, clock.SpeedMultiplier));
+                var content = runtimeContent
+                    ?? throw new InvalidOperationException("The session content has not been loaded.");
+                return Task.FromResult(GameSaveSnapshotMapper.Capture(
+                    state, clock.Elapsed, clock.SpeedMultiplier, content.ContentId, content.ContentVersion));
             }, cancellationToken);
         }
         finally
@@ -177,7 +189,16 @@ public sealed class GameSession : IGameSession
             var clock = gameClock!;
             await loop.InvokeAsync(_ =>
             {
-                // Build and validate the replacement before changing either live reference.
+                // Check content compatibility and build the replacement before changing live state.
+                var content = runtimeContent
+                    ?? throw new InvalidOperationException("The session content has not been loaded.");
+                if (!string.Equals(snapshot.ContentId, content.ContentId, StringComparison.Ordinal) ||
+                    !string.Equals(snapshot.ContentVersion, content.ContentVersion, StringComparison.Ordinal))
+                {
+                    throw new GameSaveCompatibilityException(
+                        snapshot.ContentId, snapshot.ContentVersion, content.ContentId, content.ContentVersion);
+                }
+
                 var replacement = GameSaveSnapshotMapper.Restore(snapshot);
                 clock.Restore(snapshot.ElapsedGameTime, snapshot.SpeedMultiplier);
                 gameState = replacement;
@@ -260,5 +281,6 @@ public sealed class GameSession : IGameSession
         await loop.DisposeAsync().ConfigureAwait(false);
         gameClock = null;
         gameState = null;
+        runtimeContent = null;
     }
 }
