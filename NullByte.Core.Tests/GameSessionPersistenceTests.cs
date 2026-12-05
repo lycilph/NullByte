@@ -54,8 +54,10 @@ public sealed class GameSessionPersistenceTests
         Assert.True(snapshot.ElapsedGameTime < TimeSpan.FromSeconds(10));
 
         await session.RestoreSaveSnapshotAsync(snapshot, TestContext.Current.CancellationToken);
+        var restoredSession = await session.GetSnapshotAsync(TestContext.Current.CancellationToken);
         var restored = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
 
+        Assert.Equal(snapshot.ElapsedGameTime, restoredSession.ElapsedGameTime);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
     }
 
