@@ -12,7 +12,9 @@ public sealed record GameSaveSnapshot(
     TimeSpan ElapsedGameTime,
     double SpeedMultiplier,
     ImmutableArray<GameSaveServerSnapshot> Servers,
-    ImmutableArray<GameSaveConnectionSnapshot> Connections);
+    ImmutableArray<GameSaveConnectionSnapshot> Connections,
+    string ContentId = "nullbyte.default",
+    string ContentVersion = "1.0.0");
 
 /// <summary>
 /// Immutable persisted values for one server, including its stable identifier.
