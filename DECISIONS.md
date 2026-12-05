@@ -1,10 +1,10 @@
 # NullByte Architecture Decisions
 
-This document records active architectural decisions for the WPF rebuild. Historical decisions from the previous console implementation remain on \`Version0_8\`; they are not automatically requirements for the new runtime.
+This document records active architectural decisions for the WPF rebuild. Historical decisions from the previous console implementation remain on `Version0_8`; they are not automatically requirements for the new runtime.
 
 ## 1. WPF is the host; the old game is a reference
 
-**Decision:** Build the new game as a WPF application. Keep \`Version0_8\` as a separate reference baseline and do not port its runtime wholesale.
+**Decision:** Build the new game as a WPF application. Keep `Version0_8` as a separate reference baseline and do not port its runtime wholesale.
 
 **Rationale:** The new application has different presentation and application boundaries. Selectively reimplement behavior against the new design.
 
@@ -28,7 +28,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 4. Typed commands are the only state-changing entry point
 
-**Decision:** Expose \`IGame : IAsyncDisposable\` with \`SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)\`, \`Current\` and \`Events\`.
+**Decision:** Expose `IGame : IAsyncDisposable` with `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`, `Current` and `Events`.
 
 **Rationale:** Terminal, WPF, scripts and automated systems must use the same authoritative path. A single pipeline makes policy, ordering, costs, error semantics and publication guarantees consistent.
 
@@ -36,7 +36,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 5. Separate expected rejection from execution failure
 
-**Decision:** \`CommandResult<T>\` distinguishes success, expected gameplay rejection and unexpected execution failure.
+**Decision:** `CommandResult<T>` distinguishes success, expected gameplay rejection and unexpected execution failure.
 
 **Rationale:** Conditions such as insufficient money or missing capability are ordinary gameplay outcomes, not exceptional control flow.
 
@@ -52,7 +52,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 7. Snapshots are immutable and queries bypass the mailbox
 
-**Decision:** \`IGame.Current\` returns the latest immutable \`GameView\`, atomically replaced after processing. Queries read that snapshot without entering the command mailbox.
+**Decision:** `IGame.Current` returns the latest immutable `GameView`, atomically replaced after processing. Queries read that snapshot without entering the command mailbox.
 
 **Rationale:** UI panels and terminal inspection should not block simulation or access mutable state. A snapshot provides a coherent view.
 
@@ -60,7 +60,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 8. Events are ordered facts delivered asynchronously
 
-**Decision:** \`IGame.Events\` exposes immutable events in order. New subscribers receive no replay. Observer callbacks run off the game thread.
+**Decision:** `IGame.Events` exposes immutable events in order. New subscribers receive no replay. Observer callbacks run off the game thread.
 
 **Rationale:** Events notify consumers about transitions; they are not the source of truth. Current supplies initial state, and slow UI/narrative/script consumers must not block the simulation.
 
@@ -112,7 +112,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 14. Preserve the existing test and branch workflow
 
-**Decision:** Keep test projects independently scoped, use a project-local \`Infrastructure/\` folder for shared test setup, and name tests \`MethodName_StateUnderTest_ExpectedBehavior\`. Use feature branches and require explicit approval before merging to master.
+**Decision:** Keep test projects independently scoped, use a project-local `Infrastructure/` folder for shared test setup, and name tests `MethodName_StateUnderTest_ExpectedBehavior`. Use feature branches and require explicit approval before merging to master.
 
 **Rationale:** This keeps tests discoverable and changes reviewable.
 
