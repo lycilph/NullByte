@@ -12,7 +12,7 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 
 | Project | Responsibility |
 |---|---|
-| `NullByte` | WPF executable, presentation, views, view models and composition root |
+| `NullByte.Presentation` | WPF executable, presentation, views, view models and composition root |
 | `NullByte.Core` | Game application API, command processing, game-loop orchestration, immutable read models and application use cases |
 | `NullByte.Domain` | Live game state, entities, gameplay rules and deterministic domain operations |
 | `NullByte.Content` | Authored definitions, content schema and validation |
@@ -22,7 +22,7 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 The intended dependency direction is:
 
 ```text
-        NullByte (WPF composition root)
+        NullByte.Presentation (WPF composition root)
              │                 │
              ▼                 ▼
         NullByte.Core ◄── NullByte.Infrastructure
@@ -33,7 +33,7 @@ The intended dependency direction is:
         Script runtime ───────> NullByte.ScriptApi
 ```
 
-- Presentation depends on application-facing Core contracts. It must not access or mutate Domain entities.
+- `NullByte.Presentation` depends on application-facing Core contracts. It must not access or mutate Domain entities.
 - Core owns orchestration and defines ports for external capabilities. Core may depend on Domain, but not on WPF, Content or Infrastructure.
 - Domain owns live game state and rules. It must not depend on Core, WPF, Content, persistence technology or Infrastructure.
 - Content is an authored definition model, not live runtime state. It remains independent of Domain and Core.
