@@ -168,7 +168,7 @@ public sealed class GameSession : IGameSession
                 var content = runtimeContent
                     ?? throw new InvalidOperationException("The session content has not been loaded.");
                 return Task.FromResult(GameSaveSnapshotMapper.Capture(
-                    state, clock.Elapsed, clock.SpeedMultiplier, content.ContentId, content.ContentVersion));
+                    state, loop.Scheduler.ProcessedGameTime, clock.SpeedMultiplier, content.ContentId, content.ContentVersion));
             }, cancellationToken);
         }
         finally
