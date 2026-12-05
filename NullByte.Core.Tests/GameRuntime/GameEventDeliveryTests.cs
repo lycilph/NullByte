@@ -19,10 +19,12 @@ public sealed class GameEventDeliveryTests
 
         var result = await game.SubmitAsync(
             new PublishCommand(),
-            new Actor(ActorKind.Terminal, ""));
+            new Actor(ActorKind.Terminal, ""),
+            TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        var received = await observer.Received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var received = await observer.Received.Task.WaitAsync(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, received.Sequence);
         Assert.NotEqual(handler.ExecutionThreadId, received.DeliveryThreadId);
@@ -42,8 +44,12 @@ public sealed class GameEventDeliveryTests
 
         try
         {
-            await game.SubmitAsync(new PublishCommand(), new Actor(ActorKind.Terminal, ""));
-            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            await game.SubmitAsync(
+                new PublishCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+            Assert.True(callbackStarted.Wait(
+                TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
 
             var lateObserver = new RecordingObserver();
             using var lateSubscription = game.Events.Subscribe(lateObserver);
@@ -51,12 +57,15 @@ public sealed class GameEventDeliveryTests
             // The first observer is still blocked, but event delivery is not part of command execution.
             var secondResult = await game.SubmitAsync(
                 new PublishCommand(),
-                new Actor(ActorKind.Terminal, "")).WaitAsync(TimeSpan.FromSeconds(5));
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken).WaitAsync(
+                    TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             Assert.True(secondResult.IsSuccess);
             releaseCallback.Set();
 
-            var received = await lateObserver.Received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var received = await lateObserver.Received.Task.WaitAsync(
+                TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             Assert.Equal(2, received.Sequence);
         }
         finally
