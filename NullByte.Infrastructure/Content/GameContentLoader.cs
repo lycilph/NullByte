@@ -136,6 +136,12 @@ public sealed class GameContentLoader
         CancellationToken cancellationToken)
         where T : class
     {
+        if (!File.Exists(fullPath))
+        {
+            Add(diagnostics, "content.file.missing", relativePath, "$", $"Required content file '{relativePath}' was not found.");
+            return null;
+        }
+
         try
         {
             var json = await File.ReadAllTextAsync(fullPath, cancellationToken).ConfigureAwait(false);
