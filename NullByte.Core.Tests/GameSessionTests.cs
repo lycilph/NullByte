@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using NullByte.Core.Content;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Time;
@@ -118,6 +119,33 @@ public sealed class GameSessionTests
             () => session.StartNewGameAsync(TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ObjectDisposedException>(
             () => session.GetSnapshotAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task StartNewGameAsync_UsesAuthoredNetworkAndContentIdentity()
+    {
+        var content = new GameRuntimeContent(
+            "nullbyte.test",
+            "2.0.0",
+            [
+                new GameRuntimeServerDefinition("home", 0m, 0m, 1, 1, 8, true),
+                new GameRuntimeServerDefinition("remote", 500m, 125m, 2, 3, 16, false)
+            ],
+            [new GameRuntimeConnectionDefinition("home", "remote")]);
+        await using var session = new GameSession(
+            new ManualTimeProvider(),
+            NullLoggerFactory.Instance,
+            new GameRuntimeContentProviderStub(content));
+
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+
+        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("nullbyte.test", snapshot.ContentId);
+        Assert.Equal("2.0.0", snapshot.ContentVersion);
+        Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Contains(snapshot.Servers, server => server.Hostname == "remote" && server.Money == 125m);
+        Assert.Single(snapshot.Connections);
     }
 
     [Fact]
