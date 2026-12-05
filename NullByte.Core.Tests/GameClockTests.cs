@@ -1,5 +1,5 @@
-using NullByte.Core.Time;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Time;
 
 namespace NullByte.Core.Tests;
 

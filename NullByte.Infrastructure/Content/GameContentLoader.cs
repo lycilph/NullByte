@@ -1,7 +1,7 @@
-using System.Text.Json;
 using NullByte.Content.Network;
 using NullByte.Content.Progression;
 using NullByte.Core.Content;
+using System.Text.Json;
 
 namespace NullByte.Infrastructure.Content;
 

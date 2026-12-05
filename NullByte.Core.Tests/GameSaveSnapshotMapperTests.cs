@@ -1,8 +1,8 @@
-using System.Collections.Immutable;
 using NullByte.Core.Persistence;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests;
 

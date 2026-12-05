@@ -1,5 +1,3 @@
-using NullByte.Infrastructure;
-
 namespace NullByte.Infrastructure.Tests;
 
 public class AssemblyBoundaryTests

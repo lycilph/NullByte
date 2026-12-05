@@ -1,6 +1,6 @@
+using NullByte.ViewModels.Startup;
 using System.Windows;
 using System.Windows.Controls;
-using NullByte.ViewModels.Startup;
 
 namespace NullByte.Views.Startup;
 

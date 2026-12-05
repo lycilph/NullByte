@@ -1,7 +1,7 @@
+using NullByte.Core.Persistence;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using NullByte.Core.Persistence;
 
 namespace NullByte.Infrastructure.Persistence;
 

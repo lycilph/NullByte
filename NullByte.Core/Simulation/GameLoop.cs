@@ -1,9 +1,9 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.Threading;
 using NullByte.Core.Time;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace NullByte.Core.Simulation;
 

@@ -1,6 +1,6 @@
-using System.Text.Json;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
+using System.Text.Json;
 
 namespace NullByte.Infrastructure.Tests.Content;
 
@@ -168,9 +168,8 @@ public sealed class GameContentLoaderTests
                 Path.Combine(directory.Path, "network-link.json"),
                 Path.Combine(outsideDirectory.Path, "network.json"));
         }
-        catch (IOException exception) when (
-            OperatingSystem.IsWindows() &&
-            (exception.HResult & 0xFFFF) == 1314)
+        catch (IOException ioexception) when (
+            OperatingSystem.IsWindows() && (ioexception.HResult & 0xFFFF) == 1314)
         {
             throw Xunit.Sdk.SkipException.ForSkip(
                 "Creating symbolic links requires the Windows symbolic-link privilege or Developer Mode.");

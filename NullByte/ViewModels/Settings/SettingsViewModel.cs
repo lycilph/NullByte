@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Workspace;
+using System.Diagnostics;
 
 namespace NullByte.ViewModels.Settings;
 

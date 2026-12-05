@@ -1,10 +1,7 @@
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NullByte.Core.GameSessions;
 using NullByte.Core.Content;
+using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -16,6 +13,9 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte;
 
