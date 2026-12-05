@@ -12,7 +12,7 @@ public sealed class GameSessionPersistenceTests
     public async Task CaptureSaveSnapshotAsync_CapturesStateOnGameThread()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(7));
         await session.SetSpeedMultiplierAsync(2, TestContext.Current.CancellationToken);
@@ -30,7 +30,7 @@ public sealed class GameSessionPersistenceTests
     public async Task RestoreSaveSnapshotAsync_RestoresClockAndStateAndContinuesRunning()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         var snapshot = new GameSaveSnapshotMapperProxy().CreateSnapshot();
 
@@ -52,7 +52,7 @@ public sealed class GameSessionPersistenceTests
     public async Task RestoreSaveSnapshotAsync_WhenSnapshotIsInvalid_LeavesActiveSessionUnchanged()
     {
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
         var invalid = before with { PlayerMoney = -1m };
