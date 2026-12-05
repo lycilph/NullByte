@@ -27,11 +27,13 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 1", json);
+        Assert.Contains("\\\"formatVersion\\\": 2", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.ContentId, restored.ContentId);
+        Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
@@ -71,6 +73,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(250.75m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
         Assert.Equal(3, snapshot.SpeedMultiplier);
+        Assert.Equal("legacy.unknown", snapshot.ContentId);
+        Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
