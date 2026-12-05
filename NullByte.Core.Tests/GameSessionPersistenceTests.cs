@@ -11,7 +11,7 @@ public sealed class GameSessionPersistenceTests
     public async Task CaptureSaveSnapshotAsync_CapturesStateOnGameThread()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(7));
         await session.SetSpeedMultiplierAsync(2, TestContext.Current.CancellationToken);
