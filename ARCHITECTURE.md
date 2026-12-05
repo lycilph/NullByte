@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-NullByte is being rebuilt as a WPF game. The previous console implementation on \`Version0_8\` is a behavioural reference, not a runtime dependency.
+NullByte is being rebuilt as a WPF game. The previous console implementation on `Version0_8` is a behavioural reference, not a runtime dependency.
 
 This document describes the agreed target architecture for the new game runtime. It distinguishes the current repository baseline from planned components. The current solution has a WPF presentation shell, a small Core layer for terminal and persistence contracts, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. **The new game runtime described below has not yet been implemented.** In particular, the current tree does not contain a game session, game loop, game clock, scheduler, game thread, command mailbox or gameplay command pipeline.
 
@@ -12,16 +12,16 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 
 | Project | Responsibility |
 |---|---|
-| \`NullByte\` | WPF executable, presentation, views, view models and composition root |
-| \`NullByte.Core\` | Game application API, command processing, game-loop orchestration, immutable read models and application use cases |
-| \`NullByte.Domain\` | Live game state, entities, gameplay rules and deterministic domain operations |
-| \`NullByte.Content\` | Authored definitions, content schema and validation |
-| \`NullByte.ScriptApi\` | Narrow, stable contracts and DTOs exposed to player scripts |
-| \`NullByte.Infrastructure\` | Persistence, filesystem access, content loading and external integrations |
+| `NullByte` | WPF executable, presentation, views, view models and composition root |
+| `NullByte.Core` | Game application API, command processing, game-loop orchestration, immutable read models and application use cases |
+| `NullByte.Domain` | Live game state, entities, gameplay rules and deterministic domain operations |
+| `NullByte.Content` | Authored definitions, content schema and validation |
+| `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
+| `NullByte.Infrastructure` | Persistence, filesystem access, content loading and external integrations |
 
 The intended dependency direction is:
 
-\`\`\`text
+```text
         NullByte (WPF composition root)
              │                 │
              ▼                 ▼
@@ -31,7 +31,7 @@ The intended dependency direction is:
         NullByte.Domain    NullByte.Content
 
         Script runtime ───────> NullByte.ScriptApi
-\`\`\`
+```
 
 - Presentation depends on application-facing Core contracts. It must not access or mutate Domain entities.
 - Core owns orchestration and defines ports for external capabilities. Core may depend on Domain, but not on WPF, Content or Infrastructure.
@@ -44,9 +44,9 @@ Keep the existing project boundaries. Do not introduce another project solely to
 
 ## Domain model and ownership
 
-\`NullByte.Domain\` currently contains \`GameState\`, \`Player\`, \`Networking.Network\`, \`Networking.Server\`, \`ServerId\` and the initial synchronous simulation contract/coordinator.
+`NullByte.Domain` currently contains `GameState`, `Player`, `Networking.Network`, `Networking.Server`, `ServerId` and the initial synchronous simulation contract/coordinator.
 
-\`GameState\` is the aggregate root for a session. It owns a Player and Network. Player owns the player's non-negative decimal money balance and exposes \`AddMoney\` and \`TrySubtractMoney\`. Network owns server identity, hostname lookup/uniqueness and undirected connections. A server's immutable ID is distinct from its mutable hostname. Connections are symmetric and reject self-links and duplicates.
+`GameState` is the aggregate root for a session. It owns a Player and Network. Player owns the player's non-negative decimal money balance and exposes `AddMoney` and `TrySubtractMoney`. Network owns server identity, hostname lookup/uniqueness and undirected connections. A server's immutable ID is distinct from its mutable hostname. Connections are symmetric and reject self-links and duplicates.
 
 The Domain model is intentionally small. Extend it with gameplay concepts when a concrete command or simulation mechanic needs them; do not pre-build a generic action framework or duplicate authored content types in Domain.
 
@@ -58,7 +58,7 @@ Domain remains synchronous and independent of threading. It receives explicit ti
 
 Core exposes a single game-facing application boundary:
 
-\`\`\`csharp
+```csharp
 public readonly record struct Actor(ActorKind Kind, string Id);
 
 public interface IGame : IAsyncDisposable
@@ -71,27 +71,27 @@ public interface IGame : IAsyncDisposable
     GameView Current { get; }
     IObservable<GameEvent> Events { get; }
 }
-\`\`\`
+```
 
 The exact supporting types and public visibility are introduced in M1. The contract has these guarantees:
 
-- \`SubmitAsync\` is the state-changing entry point. Commands are accepted into a FIFO mailbox and processed by the game owner; callers never invoke handlers directly.
-- \`Current\` is the latest immutable, atomically published \`GameView\`. Reading it is safe from any thread, does not enter the mailbox and does not wait for a tick.
-- \`Events\` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread.
-- A new event subscriber receives no replay. It reads \`Current\` for the initial state and then observes subsequent events.
-- A successful command task completes only after the resulting state snapshot and that tick's events have been published. A caller can therefore read \`Current\` immediately after receiving a successful result and see the resulting state.
+- `SubmitAsync` is the state-changing entry point. Commands are accepted into a FIFO mailbox and processed by the game owner; callers never invoke handlers directly.
+- `Current` is the latest immutable, atomically published `GameView`. Reading it is safe from any thread, does not enter the mailbox and does not wait for a tick.
+- `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread.
+- A new event subscriber receives no replay. It reads `Current` for the initial state and then observes subsequent events.
+- A successful command task completes only after the resulting state snapshot and that tick's events have been published. A caller can therefore read `Current` immediately after receiving a successful result and see the resulting state.
 - Event publication means that events have entered the ordered delivery stream; it does not mean that every subscriber has finished processing them. The game loop never waits for observer code.
-- \`IGame\` is asynchronously disposable. Shutdown stops accepting new work, resolves or rejects pending submissions according to the lifecycle contract, stops the loop and completes event delivery without abandoning mutable state ownership.
+- `IGame` is asynchronously disposable. Shutdown stops accepting new work, resolves or rejects pending submissions according to the lifecycle contract, stops the loop and completes event delivery without abandoning mutable state ownership.
 
-\`GameView\` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely.
+`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely.
 
-\`GameEvent\` is an immutable description of an occurrence, not a mutable notification object. Events are ordered by the state transitions that produced them. The initial event vocabulary should remain small and grow with actual gameplay needs; do not introduce a generic event-bus framework.
+`GameEvent` is an immutable description of an occurrence, not a mutable notification object. Events are ordered by the state transitions that produced them. The initial event vocabulary should remain small and grow with actual gameplay needs; do not introduce a generic event-bus framework.
 
 ### Commands and results
 
 A command expresses a requested state change and has a typed result:
 
-\`\`\`csharp
+```csharp
 public interface ICommand<TResult> { }
 
 public interface ICommandHandler<TCommand, TResult>
@@ -102,11 +102,11 @@ public interface ICommandHandler<TCommand, TResult>
         GameState state,
         CommandContext context);
 }
-\`\`\`
+```
 
-Handlers execute synchronously on the game thread. They must not perform I/O, await, block on other threads, call back into \`IGame\` or publish directly to external observers. They apply one atomic domain transition and return an outcome. The Core pipeline buffers facts/events and completes the request only after publication.
+Handlers execute synchronously on the game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They apply one atomic domain transition and return an outcome. The Core pipeline buffers facts/events and completes the request only after publication.
 
-\`CommandResult<T>\` distinguishes:
+`CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
 - **Rejected** — an expected gameplay/policy rejection (for example, insufficient money, missing capability or invalid target). This is normal gameplay, not an exception.
 - **Failure** — an unexpected execution failure. It is reported distinctly and includes safe diagnostic information; it must not be confused with a gameplay rejection.
@@ -119,10 +119,10 @@ Actors identify who initiated a command:
 
 | Actor kind | Identity |
 |---|---|
-| \`Terminal\` | Interactive terminal; stable ID may be empty |
-| \`Ui\` | WPF interaction; stable ID may be empty |
-| \`Script\` | Script instance ID |
-| \`System\` | Automated game system; stable ID identifies the system when needed |
+| `Terminal` | Interactive terminal; stable ID may be empty |
+| `Ui` | WPF interaction; stable ID may be empty |
+| `Script` | Script instance ID |
+| `System` | Automated game system; stable ID identifies the system when needed |
 
 The actor travels with the submission and is available to the Core command pipeline. A policy stage evaluates actor-specific permissions and costs against authoritative state on the game thread, before the handler runs. This is where capability checks, script RAM costs, rate limits and actor-specific restrictions belong.
 
@@ -130,7 +130,7 @@ Handlers do not branch on actor kind. The same gameplay command and handler shou
 
 ### Queries
 
-Queries do not enter the command mailbox and do not execute against live Domain state. They read the latest published \`GameView\`. This supports terminal inspection commands, WPF panels and script reads without blocking or perturbing simulation. A query may observe the previous published state while a tick is being processed; it never sees a partially applied tick.
+Queries do not enter the command mailbox and do not execute against live Domain state. They read the latest published `GameView`. This supports terminal inspection commands, WPF panels and script reads without blocking or perturbing simulation. A query may observe the previous published state while a tick is being processed; it never sees a partially applied tick.
 
 ## Game loop and tick lifecycle
 
@@ -157,7 +157,7 @@ A deterministic/fake time provider is used in tests. Domain receives the fixed d
 
 ## Timed operations
 
-Long-running gameplay actions such as hack, grow and weaken are world-managed timed operations, not tasks implemented with \`Task.Delay\`.
+Long-running gameplay actions such as hack, grow and weaken are world-managed timed operations, not tasks implemented with `Task.Delay`.
 
 A command validates and registers an operation with the game state/runtime. The game loop advances it on subsequent fixed steps. Completion applies the operation's outcome, emits facts/events and resolves the original command submission after the completion tick is published. The returned task therefore represents the gameplay action's completion, not merely successful registration.
 
@@ -189,10 +189,10 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Consumer boundaries
 
-- **Terminal:** parses input into typed commands, submits as \`Actor.Terminal\`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline.
-- **WPF:** submits as \`Actor.Ui\`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox.
-- **Scripts:** submit as \`Actor.Script(id)\` and read snapshots/explicit query results. Script execution is not allowed to access mutable Domain objects. Policy checks capabilities and RAM costs. Script execution runs outside the game thread except for the synchronous command transition; scripts must not block the game thread.
-- **Automated systems:** use \`Actor.System\`. Their generated commands are queued for a subsequent batch, never invoked inline during a tick.
+- **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline.
+- **WPF:** submits as `Actor.Ui`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox.
+- **Scripts:** submit as `Actor.Script(id)` and read snapshots/explicit query results. Script execution is not allowed to access mutable Domain objects. Policy checks capabilities and RAM costs. Script execution runs outside the game thread except for the synchronous command transition; scripts must not block the game thread.
+- **Automated systems:** use `Actor.System`. Their generated commands are queued for a subsequent batch, never invoked inline during a tick.
 
 ## Current implementation boundary
 
