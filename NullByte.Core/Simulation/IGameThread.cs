@@ -7,7 +7,7 @@ namespace NullByte.Core.Simulation;
 /// Invoked callbacks receive a cancellation token and should observe it to support cooperative
 /// cancellation when the caller cancels or the game loop shuts down.
 /// </remarks>
-public interface IGameThread
+internal interface IGameThread
 {
     bool IsGameThread { get; }
     bool IsRunning { get; }
