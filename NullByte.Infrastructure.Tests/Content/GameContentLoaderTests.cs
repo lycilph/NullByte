@@ -17,7 +17,7 @@ public sealed class GameContentLoaderTests
         Assert.Equal("nullbyte.default", content.ContentId);
         Assert.Equal("1.0.0", content.ContentVersion);
         Assert.Equal("home", Assert.Single(content.Network.Servers).Hostname);
-        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!).Id);
+        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!)?.Id);
     }
 
     [Fact]
@@ -125,8 +125,8 @@ public sealed class GameContentLoaderTests
     [InlineData("../network.json")]
     [InlineData("..\\\\network.json")]
     [InlineData("/tmp/network.json")]
-    [InlineData(@"C:\\outside\\network.json")]
-    [InlineData(@"\\\\server\\share\\network.json")]
+    [InlineData(@"C:\\\\outside\\\\network.json")]
+    [InlineData(@"\\\\server\\\\share\\\\network.json")]
     public async Task LoadAsync_WhenManifestReferencesRootedOrTraversalPath_RejectsPath(string path)
     {
         using var directory = new TemporaryDirectory();
