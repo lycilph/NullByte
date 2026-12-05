@@ -17,7 +17,7 @@ public sealed class GameContentLoaderTests
         Assert.Equal("nullbyte.default", content.ContentId);
         Assert.Equal("1.0.0", content.ContentVersion);
         Assert.Equal("home", Assert.Single(content.Network.Servers).Hostname);
-        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!).Id);
+        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!)?.Id);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class GameContentLoaderTests
     [InlineData("..\\\\network.json")]
     [InlineData("/tmp/network.json")]
     [InlineData(@"C:\\outside\\network.json")]
-    [InlineData(@"\\\\server\\share\\network.json")]
+    [InlineData(@"\\server\\share\\network.json")]
     public async Task LoadAsync_WhenManifestReferencesRootedOrTraversalPath_RejectsPath(string path)
     {
         using var directory = new TemporaryDirectory();
@@ -150,6 +150,27 @@ public sealed class GameContentLoaderTests
 
         Assert.Contains(exception.Diagnostics, diagnostic =>
             diagnostic.Code == "content.manifest.path.invalid" && diagnostic.Path == "network");
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenManifestReferencesSymbolicLink_RejectsPath()
+    {
+        using var directory = new TemporaryDirectory();
+        using var outsideDirectory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, network: "network-link.json");
+        await File.WriteAllTextAsync(
+            Path.Combine(outsideDirectory.Path, "network.json"),
+            "{}",
+            TestContext.Current.CancellationToken);
+        File.CreateSymbolicLink(
+            Path.Combine(directory.Path, "network-link.json"),
+            Path.Combine(outsideDirectory.Path, "network.json"));
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic =>
+            diagnostic.Code == "content.manifest.path.reparsePoint" && diagnostic.Path == "network");
     }
 
     [Fact]
