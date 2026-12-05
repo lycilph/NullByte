@@ -15,6 +15,8 @@ public interface IAuthoredContentLoader
 public sealed record AuthoredContentLoadResult(
     bool IsSuccess,
     string ContentDirectory,
+    string? ContentId,
+    string? ContentVersion,
     int ServerCount,
     int ConnectionCount,
     int CapabilityCount,

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 
@@ -6,13 +7,15 @@ namespace NullByte.Infrastructure.Tests.Content;
 public sealed class GameContentLoaderTests
 {
     [Fact]
-    public async Task LoadAsync_WhenContentSetIsValid_ReturnsNetworkAndProgressionDefinitions()
+    public async Task LoadAsync_WhenContentSetIsValid_ReturnsDefinitionsAndIdentity()
     {
         using var directory = new TemporaryDirectory();
         await WriteValidContentAsync(directory.Path);
 
         var content = await new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken);
 
+        Assert.Equal("nullbyte.default", content.ContentId);
+        Assert.Equal("1.0.0", content.ContentVersion);
         Assert.Equal("home", Assert.Single(content.Network.Servers).Hostname);
         Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!).Id);
     }
@@ -36,10 +39,7 @@ public sealed class GameContentLoaderTests
     public async Task LoadAsync_WhenManifestVersionIsUnsupported_ReportsVersion(int version)
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "manifest.json"),
-            $$"""{"formatVersion":{{version}},"network":"network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory.Path, formatVersion: version);
 
         var exception = await Assert.ThrowsAsync<ContentLoadException>(
             () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
@@ -47,14 +47,36 @@ public sealed class GameContentLoaderTests
         Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == "content.version.unsupported");
     }
 
+    [Theory]
+    [InlineData(null, "1.0.0", "contentId")]
+    [InlineData("", "1.0.0", "contentId")]
+    [InlineData("   ", "1.0.0", "contentId")]
+    [InlineData("nullbyte.default", null, "contentVersion")]
+    [InlineData("nullbyte.default", "", "contentVersion")]
+    [InlineData("nullbyte.default", "   ", "contentVersion")]
+    public async Task LoadAsync_WhenContentIdentityIsMissingOrEmpty_ReportsRequiredMetadata(
+        string? contentId,
+        string? contentVersion,
+        string expectedPath)
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteManifestAsync(directory.Path, contentId: contentId, contentVersion: contentVersion);
+
+        var exception = await Assert.ThrowsAsync<ContentLoadException>(
+            () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(exception.Diagnostics, diagnostic =>
+            diagnostic.Code == (expectedPath == "contentId"
+                ? "content.manifest.identity.required"
+                : "content.manifest.version.required") &&
+            diagnostic.Path == expectedPath);
+    }
+
     [Fact]
     public async Task LoadAsync_WhenManifestReferencesPathOutsideRoot_RejectsPath()
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "manifest.json"),
-            """{"formatVersion":1,"network":"../network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory.Path, network: "../network.json");
 
         var exception = await Assert.ThrowsAsync<ContentLoadException>(
             () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
@@ -67,10 +89,7 @@ public sealed class GameContentLoaderTests
     public async Task LoadAsync_WhenRequiredFileIsMissing_ReportsSourceFile()
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "manifest.json"),
-            """{"formatVersion":1,"network":"network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory.Path);
 
         var exception = await Assert.ThrowsAsync<ContentLoadException>(
             () => new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken));
@@ -85,10 +104,7 @@ public sealed class GameContentLoaderTests
     public async Task LoadAsync_WhenDocumentsAreInvalid_AggregatesValidationDiagnosticsFromBothFiles()
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "manifest.json"),
-            """{"formatVersion":1,"network":"network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory.Path);
         await File.WriteAllTextAsync(
             Path.Combine(directory.Path, "network.json"),
             """{"servers":[{"hostname":"","maximumMoney":0,"startingMoney":0,"baseDifficulty":0,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":0,"growthParameter":0,"maximumRam":0,"ports":[],"requiredPorts":0}],"connections":[]}""",
@@ -109,10 +125,7 @@ public sealed class GameContentLoaderTests
     public async Task LoadAsync_WhenJsonIsMalformed_ReportsMalformedDocument()
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(
-            Path.Combine(directory.Path, "manifest.json"),
-            """{"formatVersion":1,"network":"network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory.Path);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "network.json"), "{", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(directory.Path, "progression.json"), "{}", TestContext.Current.CancellationToken);
 
@@ -135,12 +148,23 @@ public sealed class GameContentLoaderTests
             () => new GameContentLoader(directory.Path).LoadAsync(cancellation.Token));
     }
 
+    [Fact]
+    public async Task LoadAndValidateAsync_WhenContentIsValid_ExposesContentIdentity()
+    {
+        using var directory = new TemporaryDirectory();
+        await WriteValidContentAsync(directory.Path);
+
+        var result = await new GameContentLoader(directory.Path).LoadAndValidateAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("nullbyte.default", result.ContentId);
+        Assert.Equal("1.0.0", result.ContentVersion);
+        Assert.Empty(result.Diagnostics);
+    }
+
     private static async Task WriteValidContentAsync(string directory)
     {
-        await File.WriteAllTextAsync(
-            Path.Combine(directory, "manifest.json"),
-            """{"formatVersion":1,"network":"network.json","progression":"progression.json"}""",
-            TestContext.Current.CancellationToken);
+        await WriteManifestAsync(directory);
         await File.WriteAllTextAsync(
             Path.Combine(directory, "network.json"),
             """{"servers":[{"hostname":"home","maximumMoney":0,"startingMoney":0,"baseDifficulty":0,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":0,"growthParameter":0,"maximumRam":8,"hasRootAccess":true,"ports":[],"requiredPorts":0}],"connections":[]}""",
@@ -148,6 +172,21 @@ public sealed class GameContentLoaderTests
         await File.WriteAllTextAsync(
             Path.Combine(directory, "progression.json"),
             """{"capabilities":[{"id":"capability.files","name":"File access","description":"Manage files"}],"systems":[],"milestones":[],"programs":[]}""",
+            TestContext.Current.CancellationToken);
+    }
+
+    private static Task WriteManifestAsync(
+        string directory,
+        int formatVersion = 1,
+        string? contentId = "nullbyte.default",
+        string? contentVersion = "1.0.0",
+        string? network = "network.json",
+        string? progression = "progression.json")
+    {
+        var manifest = new { formatVersion, contentId, contentVersion, network, progression };
+        return File.WriteAllTextAsync(
+            Path.Combine(directory, "manifest.json"),
+            JsonSerializer.Serialize(manifest),
             TestContext.Current.CancellationToken);
     }
 }

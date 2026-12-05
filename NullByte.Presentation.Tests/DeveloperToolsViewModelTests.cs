@@ -94,6 +94,8 @@ public sealed class DeveloperToolsViewModelTests
         await viewModel.LoadContentCommand.ExecuteAsync(null);
 
         Assert.Equal("Content load completed. The active game session was not changed.", viewModel.ContentStatusMessage);
+        Assert.Contains("Content ID: nullbyte.default", viewModel.ContentDetails);
+        Assert.Contains("Content version: 1.0.0", viewModel.ContentDetails);
         Assert.Contains("Servers: 1", viewModel.ContentDetails);
         Assert.Contains("Connections: 2", viewModel.ContentDetails);
         Assert.Contains("Capabilities: 3", viewModel.ContentDetails);
@@ -108,6 +110,8 @@ public sealed class DeveloperToolsViewModelTests
         var result = new AuthoredContentLoadResult(
             false,
             "C:\\Content",
+            null,
+            null,
             0,
             0,
             0,
@@ -131,7 +135,7 @@ public sealed class DeveloperToolsViewModelTests
     }
 
     private static AuthoredContentLoadResult CreateSuccessfulContentResult() =>
-        new(true, "C:\\Content", 1, 2, 3, 4, 5, 6, []);
+        new(true, "C:\\Content", "nullbyte.default", "1.0.0", 1, 2, 3, 4, 5, 6, []);
 
     private static GameSaveSnapshot CreateSnapshot()
     {

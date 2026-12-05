@@ -127,6 +127,8 @@ public partial class DeveloperToolsViewModel(
         string.Join(
             Environment.NewLine,
             $"Content directory: {result.ContentDirectory}",
+            $"Content ID: {result.ContentId ?? "Unavailable"}",
+            $"Content version: {result.ContentVersion ?? "Unavailable"}",
             $"Servers: {result.ServerCount:N0}",
             $"Connections: {result.ConnectionCount:N0}",
             $"Capabilities: {result.CapabilityCount:N0}",
