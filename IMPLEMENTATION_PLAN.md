@@ -331,6 +331,8 @@ The workstreams share the Infrastructure project but must retain separate schema
 - Provide a developer-only WPF diagnostic panel in Debug builds with explicit save/load controls, operation status and the snapshot metadata needed to verify persistence. Do not expose these controls in Release builds or change startup behavior.
 - Keep automatic saves, save slots, cloud synchronization, autosave scheduling and offline progression out of M5 unless a concrete requirement is agreed separately.
 
+The current M5 implementation does not bind loaded authored content to a running `GameSession`. Consequently, it does not yet persist or compare content identity during save/load. When a later milestone introduces that binding, save metadata must record the active `contentId` and `contentVersion`; loading must compare both against the content set selected for the new session before replacing active state. A mismatch must fail clearly and leave the active session untouched. The save must not store the content `formatVersion` as a substitute for this identity.
+
 **Acceptance criteria**
 - An integration test can start a game, mutate its state through a test seam, save, stop/recreate the session, load and verify equivalent state.
 - Save/load operations do not access mutable Domain state from the WPF or Infrastructure thread.
@@ -341,7 +343,8 @@ The workstreams share the Infrastructure project but must retain separate schema
 #### 5.6 Authored-content file format and loading
 
 - Add explicit content-format version metadata independently of the save schema.
-- Define a root content-set/manifest representation for the authored definition types that exist at the start of M5: network and progression, including their shared condition definitions.
+- Give each authored content set a stable `contentId` and a manually maintained `contentVersion` in addition to the integer `formatVersion`. The format version describes the manifest/document structure; the content version identifies the authored content revision. These values must not be conflated.
+- Define a root content-set/manifest representation for the authored definition types that exist at the start of M5: network and progression, including their shared condition definitions. The manifest therefore carries `formatVersion`, `contentId`, `contentVersion`, and the document references.
 - Support loading the content set from a configured content directory, with deterministic file discovery and clear rules for required and optional files.
 - Deserialize into the existing `NullByte.Content` definition types. Do not reuse Domain entities or save DTOs as content models.
 - Run the existing Content validators after deserialization and aggregate diagnostics with a stable code, source file and definition path.
@@ -397,7 +400,7 @@ Do not start content loading by coupling it to the save pipeline. It can be deve
 2. Save migrations are explicit, deterministic and covered by tests.
 3. Save failures and load failures are reported clearly; failed loads do not damage the active session.
 4. Authored network and progression content can be loaded and validated independently of live game state.
-5. Content format versioning and migrations are separate from save-game versioning and migrations.
+5. Content format versioning and migrations are separate from save-game versioning and migrations. Content identity/version is a separate compatibility concern and will be persisted with saves when authored content is bound to a game session.
 6. Infrastructure is implemented behind the agreed boundaries, with automated architecture tests.
 7. Full build, tests, formatting checks and CI pass.
 
