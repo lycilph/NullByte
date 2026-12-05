@@ -32,6 +32,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.ContentId, restored.ContentId);
+        Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
     }
@@ -69,6 +71,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(250.75m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
         Assert.Equal(3, snapshot.SpeedMultiplier);
+        Assert.Equal("legacy.unknown", snapshot.ContentId);
+        Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
         Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
@@ -92,7 +96,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
+    [InlineData(3)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""
