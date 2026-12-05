@@ -8,30 +8,41 @@ namespace NullByte.Infrastructure.Persistence;
 /// </summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public JsonObject Migrate(JsonObject document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         var version = ReadVersion(document);
-
         if (version > CurrentVersion)
-        {
             throw new SaveFormatException(
                 $"Save format version {version} is newer than the supported version {CurrentVersion}.");
+
+        if (version == 1)
+        {
+            MigrateV1ToV2(document);
+            version = 2;
         }
 
-        // Version 1 is the first released format, so there are no historical migrations yet.
-        // Add explicit version-to-version JsonObject transformations here as older formats
-        // become supported. The serializer always consumes only the current DTO model.
         if (version != CurrentVersion)
-        {
             throw new SaveFormatException(
                 $"Save format version {version} is not supported. The current version is {CurrentVersion}.");
-        }
 
         return document;
+    }
+
+    private static void MigrateV1ToV2(JsonObject document)
+    {
+        if (document["payload"] is not JsonObject payload)
+            throw new SaveFormatException("The save document is missing its payload.");
+
+        // V1 did not persist content identity. Preserve that fact explicitly instead
+        // of guessing which authored content set the save belongs to. Core will reject
+        // this sentinel identity as incompatible with any selected content set.
+        payload["contentId"] = "legacy.unknown";
+        payload["contentVersion"] = "unknown";
+        document["formatVersion"] = 2;
     }
 
     private static int ReadVersion(JsonObject document)
@@ -39,9 +50,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (!document.TryGetPropertyValue("formatVersion", out var versionNode) ||
             versionNode is not JsonValue versionValue ||
             !versionValue.TryGetValue<int>(out var version))
-        {
             throw new SaveFormatException("The save document is missing a valid 'formatVersion' value.");
-        }
 
         if (version < 1)
             throw new SaveFormatException($"Save format version {version} is invalid.");
