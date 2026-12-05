@@ -121,11 +121,7 @@ public sealed class Game : IGame
                     try
                     {
                         var context = new CommandContext(queuedCommand.Actor, CreateEvent);
-                        var result = queuedCommand.Execute(handlers, state, context);
-                        if (result.IsSuccess)
-                            publishedEvents.AddRange(context.PendingEvents);
-
-                        queuedCommand.SetResult(result);
+                        publishedEvents.AddRange(queuedCommand.Execute(handlers, state, context));
                     }
                     catch (Exception)
                     {
@@ -203,7 +199,7 @@ public sealed class Game : IGame
     {
         public Actor Actor { get; } = actor;
 
-        public abstract void Execute(
+        public abstract IReadOnlyList<GameEvent> Execute(
             CommandHandlerRegistry handlers,
             GameState state,
             CommandContext context);
@@ -224,12 +220,13 @@ public sealed class Game : IGame
         public TaskCompletionSource<CommandResult<TResult>> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public override void Execute(
+        public override IReadOnlyList<GameEvent> Execute(
             CommandHandlerRegistry handlers,
             GameState state,
             CommandContext context)
         {
             result = handlers.Handle(command, state, context);
+            return result.IsSuccess ? context.PendingEvents : [];
         }
 
         public override void CompleteAfterPublication()
