@@ -23,12 +23,16 @@ public sealed class GameSaveSnapshotMapperTests
         var snapshot = GameSaveSnapshotMapper.Capture(
             state,
             TimeSpan.FromMinutes(12),
-            2.5);
+            2.5,
+            "nullbyte.test",
+            "2.0.0");
 
         Assert.Equal(createdAt, snapshot.CreatedAt);
         Assert.Equal(9876m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromMinutes(12), snapshot.ElapsedGameTime);
         Assert.Equal(2.5, snapshot.SpeedMultiplier);
+        Assert.Equal("nullbyte.test", snapshot.ContentId);
+        Assert.Equal("2.0.0", snapshot.ContentVersion);
         Assert.Equal(2, snapshot.Servers.Length);
         Assert.Equal(homeId.Value, snapshot.Servers[0].Id);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
