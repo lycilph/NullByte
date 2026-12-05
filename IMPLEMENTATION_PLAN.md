@@ -417,7 +417,7 @@ Do not start content loading by coupling it to the save pipeline. It can be deve
 
 ### M5.5 — Runtime and session readiness
 
-**Status:** In progress on PR #117. M5.5.1 and M5.5.2 are implemented; M5.5.3 is implemented on the feature branch and awaiting validation. M5.5.4 remains.
+**Status:** In progress on PR #117. M5.5.1–M5.5.4 are implemented on the feature branch and awaiting final validation.
 
 **Objective:** Close the runtime/session gaps that should be resolved before M6 introduces gameplay operations: safe asynchronous shutdown, controlled game-thread ownership, content-bound sessions and save compatibility, and consistent simulation scheduling semantics.
 
