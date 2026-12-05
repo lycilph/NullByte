@@ -17,7 +17,7 @@ namespace NullByte.Core.GameSessions;
 public sealed class GameSession : IGameSession
 {
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
-    private readonly object disposalLock = new();
+    private readonly Lock disposalLock = new();
     private readonly TimeProvider timeProvider;
     private readonly ILoggerFactory loggerFactory;
     private readonly IGameSimulation gameSimulation;
