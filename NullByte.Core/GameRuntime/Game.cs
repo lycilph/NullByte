@@ -1,12 +1,11 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
-using NullByte.Domain.Networking;
 
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
-/// Runs commands against one authoritative GameState on a single asynchronous owner loop.
+/// Runs commands against one authoritative GameState on a dedicated owner thread.
 /// </summary>
 public sealed class Game : IGame
 {
