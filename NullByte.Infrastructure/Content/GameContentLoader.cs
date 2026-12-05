@@ -211,7 +211,7 @@ public sealed class GameContentLoader : IAuthoredContentLoader
             relativePath.StartsWith('\\') ||
             (relativePath.Length >= 2 && char.IsAsciiLetter(relativePath[0]) && relativePath[1] == ':') ||
             relativePath.Contains(':') ||
-            relativePath.Split(['/', '\\\\'], StringSplitOptions.RemoveEmptyEntries).Any(segment => segment == ".."))
+            relativePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(segment => segment == ".."))
         {
             Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
                 "The manifest must reference a non-empty relative path contained within the content directory.");
