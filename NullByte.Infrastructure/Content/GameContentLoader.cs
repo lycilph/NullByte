@@ -264,6 +264,8 @@ public sealed class GameContentLoader : IAuthoredContentLoader
         var relativePath = Path.GetRelativePath(contentDirectory, fullPath);
         var currentPath = contentDirectory;
 
+        // Check each existing component, not only the final file: a directory junction
+        // or symbolic link can redirect a later path component outside the content root.
         foreach (var segment in relativePath.Split(
                      [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
                      StringSplitOptions.RemoveEmptyEntries))

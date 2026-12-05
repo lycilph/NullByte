@@ -155,9 +155,6 @@ public sealed class GameContentLoaderTests
     [Fact]
     public async Task LoadAsync_WhenManifestReferencesSymbolicLink_RejectsPath()
     {
-        if (OperatingSystem.IsWindows())
-            return;
-
         using var directory = new TemporaryDirectory();
         using var outsideDirectory = new TemporaryDirectory();
         await WriteManifestAsync(directory.Path, network: "network-link.json");
