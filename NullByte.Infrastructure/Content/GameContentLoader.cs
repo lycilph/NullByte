@@ -207,7 +207,7 @@ public sealed class GameContentLoader : IAuthoredContentLoader
     {
         if (string.IsNullOrWhiteSpace(relativePath) ||
             Path.IsPathRooted(relativePath) ||
-            relativePath.StartsWith('/', StringComparison.Ordinal) ||
+            relativePath.StartsWith("/", StringComparison.Ordinal) ||
             relativePath.StartsWith('\\') ||
             (relativePath.Length >= 2 && char.IsAsciiLetter(relativePath[0]) && relativePath[1] == ':') ||
             relativePath.Contains(':') ||
