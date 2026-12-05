@@ -29,7 +29,7 @@ public sealed class GameSessionTests
     public async Task PauseAndResumeAsync_WhenTimeAdvances_ExcludePausedDuration()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         timeProvider.Advance(TimeSpan.FromSeconds(1));
@@ -51,7 +51,7 @@ public sealed class GameSessionTests
     public async Task SetSpeedMultiplierAsync_WhenChanged_AppliesToSubsequentGameTime()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         timeProvider.Advance(TimeSpan.FromSeconds(1));
@@ -68,7 +68,7 @@ public sealed class GameSessionTests
     public async Task ResetAsync_WhenSessionIsRunning_CreatesFreshStateAndResetsClock()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(5));
 
@@ -85,7 +85,7 @@ public sealed class GameSessionTests
     public async Task GetSnapshotAsync_WhenSessionHasStopped_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         await session.StopAsync(TestContext.Current.CancellationToken);
@@ -98,7 +98,7 @@ public sealed class GameSessionTests
     public async Task StartNewGameAsync_WhenSessionAlreadyRunning_ThrowsInvalidOperationException()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -109,7 +109,7 @@ public sealed class GameSessionTests
     public async Task DisposeAsync_WhenSessionIsRunning_StopsSessionAndPreventsFurtherUse()
     {
         var timeProvider = new ManualTimeProvider();
-        var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
         await session.DisposeAsync();
