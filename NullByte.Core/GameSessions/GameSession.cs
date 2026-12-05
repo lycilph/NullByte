@@ -98,6 +98,7 @@ public sealed class GameSession : IGameSession
         InvokeOnGameThreadAsync((loop, clock) => loop.InvokeAsync(_ =>
         {
             clock.Start();
+            loop.ResetSimulationTimeline(TimeSpan.Zero);
             gameState = InitialGameStateFactory.Create(timeProvider.GetUtcNow(), runtimeContent!);
             return Task.CompletedTask;
         }, cancellationToken), cancellationToken);
@@ -201,6 +202,7 @@ public sealed class GameSession : IGameSession
 
                 var replacement = GameSaveSnapshotMapper.Restore(snapshot);
                 clock.Restore(snapshot.ElapsedGameTime, snapshot.SpeedMultiplier);
+                loop.ResetSimulationTimeline(snapshot.ElapsedGameTime);
                 gameState = replacement;
                 return Task.CompletedTask;
             }, cancellationToken);
