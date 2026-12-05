@@ -14,7 +14,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(12));
         await session.SetSpeedMultiplierAsync(3, cancellationToken);
@@ -36,7 +36,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(cancellationToken);
         var expected = CreateSnapshot();
         var store = new InMemoryGameSaveStore { LoadedSnapshot = expected };
@@ -60,7 +60,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var store = new InMemoryGameSaveStore
@@ -80,7 +80,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var invalid = CreateSnapshot() with { PlayerMoney = -1m };
