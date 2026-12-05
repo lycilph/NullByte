@@ -21,6 +21,8 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(1000m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(7), snapshot.ElapsedGameTime);
         Assert.Equal(2, snapshot.SpeedMultiplier);
+        Assert.Equal("nullbyte.default", snapshot.ContentId);
+        Assert.Equal("1.0.0", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
     }
@@ -40,6 +42,8 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
+        Assert.Equal(snapshot.ContentId, restored.ContentId);
+        Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         timeProvider.Advance(TimeSpan.FromSeconds(2));
