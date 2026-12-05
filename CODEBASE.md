@@ -12,7 +12,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 /
 ├── .github/workflows/          CI and wiki publication workflows
 ├── NullByte.slnx               solution
-├── NullByte/                   WPF application and presentation
+├── NullByte.Presentation/      WPF application and presentation
 │   ├── App.xaml(.cs)            resources and composition root
 │   ├── Views/                   feature-organized WPF views
 │   ├── ViewModels/              MVVM presentation projections
@@ -46,7 +46,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 
 | Project | Current contents/responsibility |
 |---|---|
-| `NullByte` | WPF executable, presentation, navigation and composition root |
+| `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
 | `NullByte.Core` | Terminal session/dispatcher and save snapshot/store contracts; no game runtime yet |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
@@ -106,10 +106,10 @@ Content owns authored network and progression definitions, typed condition defin
 
 ## WPF presentation
 
-- `NullByte/App.xaml` and `App.xaml.cs` — application resources and composition root.
-- `NullByte/Views/` — feature-organized WPF views.
-- `NullByte/ViewModels/` — presentation projections and interaction commands.
-- `NullByte/Resources/` — themes, shared styles and view templates.
+- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root.
+- `NullByte.Presentation/Views/` — feature-organized WPF views.
+- `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
+- `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
 The terminal view model projects the Core terminal session and forwards input. It must not own terminal transcript state, gameplay rules or future game command handling.
