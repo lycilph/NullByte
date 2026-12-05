@@ -35,6 +35,8 @@ public sealed class GameContentLoader : IAuthoredContentLoader
             return new AuthoredContentLoadResult(
                 true,
                 contentDirectory,
+                content.ContentId,
+                content.ContentVersion,
                 content.Network.Servers.Count,
                 content.Network.Connections.Count,
                 content.Progression.Capabilities?.Count ?? 0,
@@ -48,6 +50,8 @@ public sealed class GameContentLoader : IAuthoredContentLoader
             return new AuthoredContentLoadResult(
                 false,
                 contentDirectory,
+                null,
+                null,
                 0,
                 0,
                 0,
@@ -114,6 +118,17 @@ public sealed class GameContentLoader : IAuthoredContentLoader
             throw new ContentLoadException(diagnostics);
         }
 
+        if (string.IsNullOrWhiteSpace(manifest.ContentId))
+            Add(diagnostics, "content.manifest.identity.required", ContentLoadOptions.ManifestFileName, "contentId",
+                "The content set must declare a non-empty contentId.");
+
+        if (string.IsNullOrWhiteSpace(manifest.ContentVersion))
+            Add(diagnostics, "content.manifest.version.required", ContentLoadOptions.ManifestFileName, "contentVersion",
+                "The content set must declare a non-empty contentVersion.");
+
+        if (diagnostics.Count > 0)
+            throw new ContentLoadException(diagnostics);
+
         var networkPath = ResolveContentFile(manifest.Network, "network", diagnostics);
         var progressionPath = ResolveContentFile(manifest.Progression, "progression", diagnostics);
         if (diagnostics.Count > 0)
@@ -136,7 +151,7 @@ public sealed class GameContentLoader : IAuthoredContentLoader
         if (diagnostics.Count > 0 || network is null || progression is null)
             throw new ContentLoadException(diagnostics);
 
-        return new LoadedGameContent(network, progression);
+        return new LoadedGameContent(manifest.ContentId!, manifest.ContentVersion!, network, progression);
     }
 
     private string? ResolveContentFile(
