@@ -125,8 +125,8 @@ public sealed class GameContentLoaderTests
     [InlineData("../network.json")]
     [InlineData("..\\\\network.json")]
     [InlineData("/tmp/network.json")]
-    [InlineData(@"C:\\\\outside\\\\network.json")]
-    [InlineData(@"\\\\server\\\\share\\\\network.json")]
+    [InlineData(@"C:\\outside\\network.json")]
+    [InlineData(@"\\server\\share\\network.json")]
     public async Task LoadAsync_WhenManifestReferencesRootedOrTraversalPath_RejectsPath(string path)
     {
         using var directory = new TemporaryDirectory();
