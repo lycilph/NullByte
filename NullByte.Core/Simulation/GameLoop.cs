@@ -47,13 +47,14 @@ internal sealed class GameLoop : IGameThread, IAsyncDisposable
         this.logger = logger ?? NullLogger<GameLoop>.Instance;
         this.simulationLogger = simulationLogger ?? NullLogger<FixedStepSimulation>.Instance;
         synchronizationContext = new GameSynchronizationContext();
+        scheduler = new GameScheduler(synchronizationContext.VerifyAccess);
         simulationLoop = new FixedStepSimulation(
             clock,
             accumulator,
             advanceSimulation,
             maxStepsPerUpdate: maxStepsPerUpdate,
-            logger: this.simulationLogger);
-        scheduler = new GameScheduler(clock, synchronizationContext.VerifyAccess);
+            logger: this.simulationLogger,
+            onStepProcessed: scheduler.Advance);
         thread = new Thread(Run)
         {
             IsBackground = true,
@@ -67,6 +68,13 @@ internal sealed class GameLoop : IGameThread, IAsyncDisposable
     public Task Started => startedSource.Task;
     public GameScheduler Scheduler => scheduler;
     public Task Completion => completionSource.Task;
+
+    internal void ResetSimulationTimeline(TimeSpan processedGameTime)
+    {
+        synchronizationContext.VerifyAccess();
+        simulationLoop.ResetTimeBaseline();
+        scheduler.Restore(processedGameTime);
+    }
 
     public void Start()
     {
@@ -288,8 +296,8 @@ internal sealed class GameLoop : IGameThread, IAsyncDisposable
 
     private void Tick()
     {
-        scheduler.Update();
         simulationLoop.Update();
+        scheduler.Update();
         try { synchronizationContext.DrainBatch(); }
         catch (AggregateException exception)
         {
