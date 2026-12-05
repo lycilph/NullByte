@@ -359,17 +359,21 @@ The current M5 implementation does not bind loaded authored content to a running
 
 #### 5.7 Content migrations and loading diagnostics
 
-- Implement an explicit content migration pipeline separate from save migrations.
-- Establish the initial content schema version and the policy for supported older versions.
-- Migrate supported versions in ordered, deterministic steps before constructing the current definition model.
-- Reject unsupported future/legacy versions and report the source file and version.
+- Keep content format version handling separate from save migrations and explicit at the loader boundary.
+- Version 1 is the initial content format; there are no historical content formats to migrate. Do not introduce a generic migration framework until a real older format exists.
+- Report missing, unsupported legacy and unsupported future format versions distinctly.
+- When a historical format is introduced, add ordered, deterministic migration steps to the current definition model, with focused fixtures and tests for each supported source version.
+- Validate manifest identity metadata and referenced paths before reading documents. Reject rooted paths, traversal and paths that resolve outside the configured content directory.
+- Continue loading independent documents far enough to aggregate diagnostics, but never return a partially valid content set.
 - Keep structural and cross-reference validation in Content; keep file discovery, deserialization, version dispatch and I/O diagnostics in Infrastructure.
 
 **Acceptance criteria**
-- Current content loads without migration.
-- Every supported older content version has a focused migration test.
-- Unsupported versions and invalid migration output fail without returning a partial content set.
-- Save and content migration tests are independent and cannot accidentally share version state.
+- Current v1 content loads without migration.
+- Missing, unsupported legacy and unsupported future format versions produce distinct actionable diagnostics.
+- Invalid metadata, malformed documents, missing files and unsafe paths are covered by focused tests.
+- A future supported older content version must have a migration test before it is accepted.
+- Unsupported versions and invalid content fail without returning a partial content set.
+- Save and content migration tests remain independent.
 
 #### 5.8 Recommended implementation sequence
 
@@ -382,7 +386,7 @@ Implement M5 in small increments, keeping each change independently testable:
 5. **Save migrations:** introduce the migration dispatcher and version fixtures; test each supported version and unsupported-version behavior.
 6. **Session integration:** expose save/load use cases, compose the store in WPF, and verify state restoration and failure atomicity across fresh sessions.
 7. **Content loading:** define the content manifest and format version, then implement deterministic discovery, deserialization, validation and diagnostics.
-8. **Content migrations and hardening:** add explicit content migrations, malformed/invalid fixture coverage, architecture verification and full CI.
+8. **Content loading hardening:** validate manifest metadata and file references, distinguish unsupported format-version cases, expand malformed/invalid fixture coverage, verify architecture boundaries and run full CI. Defer actual migration steps until a historical content format exists.
 
 Do not start content loading by coupling it to the save pipeline. It can be developed after the Infrastructure foundation exists, but its schema and migration tests should remain separate throughout.
 
