@@ -28,6 +28,43 @@ public sealed class GameEventDeliveryTests
         Assert.NotEqual(handler.ExecutionThreadId, received.DeliveryThreadId);
     }
 
+    [Fact]
+    public async Task SubmitAsync_SlowObserverDoesNotBlockCommandsAndLateSubscriberGetsNoReplay()
+    {
+        var registry = new CommandHandlerRegistry();
+        registry.Register<PublishCommand, int>(new PublishingHandler());
+
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
+        using var callbackStarted = new ManualResetEventSlim();
+        using var releaseCallback = new ManualResetEventSlim();
+        var blockingObserver = new BlockingObserver(callbackStarted, releaseCallback);
+        using var firstSubscription = game.Events.Subscribe(blockingObserver);
+
+        try
+        {
+            await game.SubmitAsync(new PublishCommand(), new Actor(ActorKind.Terminal, ""));
+            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+
+            var lateObserver = new RecordingObserver();
+            using var lateSubscription = game.Events.Subscribe(lateObserver);
+
+            // The first observer is still blocked, but event delivery is not part of command execution.
+            var secondResult = await game.SubmitAsync(
+                new PublishCommand(),
+                new Actor(ActorKind.Terminal, "")).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.True(secondResult.IsSuccess);
+            releaseCallback.Set();
+
+            var received = await lateObserver.Received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(2, received.Sequence);
+        }
+        finally
+        {
+            releaseCallback.Set();
+        }
+    }
+
     private sealed record PublishCommand : ICommand<int>;
 
     private sealed record TestGameEvent(long Sequence) : GameEvent(Sequence);
@@ -56,6 +93,26 @@ public sealed class GameEventDeliveryTests
             Received.TrySetResult((value.Sequence, Environment.CurrentManagedThreadId));
 
         public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted()
+        {
+        }
+    }
+
+    private sealed class BlockingObserver(
+        ManualResetEventSlim callbackStarted,
+        ManualResetEventSlim releaseCallback) : IObserver<GameEvent>
+    {
+        public void OnNext(GameEvent value)
+        {
+            callbackStarted.Set();
+            if (!releaseCallback.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The test did not release the observer.");
+        }
+
+        public void OnError(Exception error)
+        {
+        }
 
         public void OnCompleted()
         {
