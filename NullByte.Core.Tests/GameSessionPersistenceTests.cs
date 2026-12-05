@@ -107,7 +107,9 @@ public sealed class GameSessionPersistenceTests
                 TimeSpan.FromSeconds(30),
                 4,
                 [new GameSaveServerSnapshot(serverId, "home", 0, 0, 1, 1, 8, true)],
-                []);
+                [],
+                "nullbyte.default",
+                "1.0.0");
         }
     }
 }
