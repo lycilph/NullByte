@@ -57,6 +57,22 @@ public sealed class DeveloperToolsViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    [Fact]
+    public async Task LoadCommand_WhenStoreFails_ShowsErrorAndRemainsUsable()
+    {
+        var store = new StubGameSaveStore
+        {
+            LoadException = new InvalidDataException("The save file is invalid.")
+        };
+        var viewModel = new DeveloperToolsViewModel(
+            new GameSaveService(new StubGameSession(CreateSnapshot()), store));
+
+        await viewModel.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal("Load failed: The save file is invalid.", viewModel.StatusMessage);
+        Assert.False(viewModel.IsBusy);
+    }
+
     private static GameSaveSnapshot CreateSnapshot()
     {
         var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -103,6 +119,7 @@ public sealed class DeveloperToolsViewModelTests
         public GameSaveSnapshot? SavedSnapshot { get; private set; }
         public GameSaveSnapshot? LoadedSnapshot { get; init; }
         public Exception? SaveException { get; init; }
+        public Exception? LoadException { get; init; }
 
         public Task SaveAsync(GameSaveSnapshot snapshot, CancellationToken cancellationToken = default)
         {
@@ -113,7 +130,12 @@ public sealed class DeveloperToolsViewModelTests
             return Task.CompletedTask;
         }
 
-        public Task<GameSaveSnapshot> LoadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(LoadedSnapshot ?? throw new InvalidOperationException("No snapshot configured."));
+        public Task<GameSaveSnapshot> LoadAsync(CancellationToken cancellationToken = default)
+        {
+            if (LoadException is not null)
+                return Task.FromException<GameSaveSnapshot>(LoadException);
+
+            return Task.FromResult(LoadedSnapshot ?? throw new InvalidOperationException("No snapshot configured."));
+        }
     }
 }
