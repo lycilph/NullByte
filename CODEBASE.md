@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This document maps the repository as it exists on the current WPF development line. It is a navigation aid, not a claim that planned runtime components already exist. For target design see \`ARCHITECTURE.md\`; for implementation scope see \`IMPLEMENTATION_PLAN.md\`.
+This document maps the repository as it exists on the current WPF development line. It is a navigation aid, not a claim that planned runtime components already exist. For target design see `ARCHITECTURE.md`; for implementation scope see `IMPLEMENTATION_PLAN.md`.
 
 ## Current repository structure
 
 The current source tree is intentionally smaller than the earlier runtime documentation described:
 
-\`\`\`text
+```text
 /
 ├── .github/workflows/          CI and wiki publication workflows
 ├── NullByte.slnx               solution
@@ -38,26 +38,26 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── Scripts/                     repository scripts
 ├── wiki/                        generated/published wiki source copy
 └── *.md                         architecture and project documentation
-\`\`\`
+```
 
-The solution's \`src/\` and \`Test/\` folders, where present, are virtual solution folders rather than physical directories.
+The solution's `src/` and `Test/` folders, where present, are virtual solution folders rather than physical directories.
 
 ## Project responsibilities
 
 | Project | Current contents/responsibility |
 |---|---|
-| \`NullByte\` | WPF executable, presentation, navigation and composition root |
-| \`NullByte.Core\` | Terminal session/dispatcher and save snapshot/store contracts; no game runtime yet |
-| \`NullByte.Domain\` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
-| \`NullByte.Content\` | Authored network/progression definitions, conditions and validation |
-| \`NullByte.ScriptApi\` | Minimal script-facing marker contract |
-| \`NullByte.Infrastructure\` | Versioned save serializer/storage and authored-content loading/adaptation |
-| \`NullByte.Core.Tests\` | Core test project; no substantive game-runtime test suite yet |
-| \`NullByte.Domain.Tests\` | Domain invariants and state-transition tests |
-| \`NullByte.Content.Tests\` | Content validation tests |
-| \`NullByte.Infrastructure.Tests\` | Persistence, content-loading and architecture-boundary tests |
-| \`NullByte.Presentation.Tests\` | WPF view-model and presentation integration tests |
-| \`Architecture.Tests\` | Automated project dependency rules |
+| `NullByte` | WPF executable, presentation, navigation and composition root |
+| `NullByte.Core` | Terminal session/dispatcher and save snapshot/store contracts; no game runtime yet |
+| `NullByte.Domain` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
+| `NullByte.Content` | Authored network/progression definitions, conditions and validation |
+| `NullByte.ScriptApi` | Minimal script-facing marker contract |
+| `NullByte.Infrastructure` | Versioned save serializer/storage and authored-content loading/adaptation |
+| `NullByte.Core.Tests` | Core test project; no substantive game-runtime test suite yet |
+| `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
+| `NullByte.Content.Tests` | Content validation tests |
+| `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
+| `NullByte.Presentation.Tests` | WPF view-model and presentation integration tests |
+| `Architecture.Tests` | Automated project dependency rules |
 
 The WPF project targets Windows. Core and Domain are plain .NET projects and must remain independent of WPF.
 
@@ -65,14 +65,14 @@ The WPF project targets Windows. Core and Domain are plain .NET projects and mus
 
 Important current files:
 
-- \`NullByte.Domain/GameState.cs\` — aggregate root for Player and Network.
-- \`NullByte.Domain/Players/Player.cs\` — player state and decimal money operations.
-- \`NullByte.Domain/Networking/Network.cs\` — server ownership, ID/hostname lookup and undirected connections.
-- \`NullByte.Domain/Networking/Server.cs\` — server runtime properties and invariants.
-- \`NullByte.Domain/Networking/ServerId.cs\` — stable server identity.
-- \`NullByte.Domain/Simulation/IGameSimulation.cs\` and \`GameSimulation.cs\` — initial synchronous simulation boundary/coordinator.
+- `NullByte.Domain/GameState.cs` — aggregate root for Player and Network.
+- `NullByte.Domain/Players/Player.cs` — player state and decimal money operations.
+- `NullByte.Domain/Networking/Network.cs` — server ownership, ID/hostname lookup and undirected connections.
+- `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
+- `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
+- `NullByte.Domain/Simulation/IGameSimulation.cs` and `GameSimulation.cs` — initial synchronous simulation boundary/coordinator.
 
-Tests are in \`NullByte.Domain.Tests/\`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under \`NullByte.Domain.Tests/Infrastructure/\`.
+Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under `NullByte.Domain.Tests/Infrastructure/`.
 
 ## Core
 
@@ -80,17 +80,17 @@ Current Core code is limited to two small boundaries:
 
 ### Terminal
 
-- \`Terminal/ITerminalSession.cs\` and \`TerminalSession.cs\` — terminal prompt/transcript ownership and submission coordination.
-- \`Terminal/ITerminalCommandDispatcher.cs\` and \`TerminalCommandDispatcher.cs\` — terminal input dispatch, initially supporting help/clear/unknown-command behavior.
-- \`Terminal/TerminalCommandResult.cs\` — terminal-specific dispatch result.
-- \`Terminal/TerminalOutputEntry.cs\` — presentation-neutral output text and semantic kind.
+- `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal input dispatch, initially supporting help/clear/unknown-command behavior.
+- `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
+- `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 This dispatcher is not the future game command pipeline. The terminal will parse input into typed game commands and submit them through IGame once M1 is implemented.
 
 ### Persistence contracts
 
-- \`Persistence/GameSaveSnapshot.cs\` — Core-facing save snapshot contract.
-- \`Persistence/IGameSaveStore.cs\` — persistence port implemented by Infrastructure.
+- `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
+- `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
 The current Core project does **not** contain IGame, Actor, ICommand, command handlers, CommandResult, GameView, GameEvent, a mailbox, game loop, game thread, clock, scheduler, GameSession or timed-operation runtime. Those are planned, not current source files.
 
@@ -106,31 +106,31 @@ Content owns authored network and progression definitions, typed condition defin
 
 ## WPF presentation
 
-- \`NullByte/App.xaml\` and \`App.xaml.cs\` — application resources and composition root.
-- \`NullByte/Views/\` — feature-organized WPF views.
-- \`NullByte/ViewModels/\` — presentation projections and interaction commands.
-- \`NullByte/Resources/\` — themes, shared styles and view templates.
-- \`NullByte.Presentation.Tests/\` — presentation behavior and integration tests.
+- `NullByte/App.xaml` and `App.xaml.cs` — application resources and composition root.
+- `NullByte/Views/` — feature-organized WPF views.
+- `NullByte/ViewModels/` — presentation projections and interaction commands.
+- `NullByte/Resources/` — themes, shared styles and view templates.
+- `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
 The terminal view model projects the Core terminal session and forwards input. It must not own terminal transcript state, gameplay rules or future game command handling.
 
-See \`WPF_CONVENTIONS.md\` for view, view-model, namespace and resource conventions.
+See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
 ## Tests and development
 
-Use \`DEVELOPMENT.md\` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own \`Infrastructure/\` folder. Test method names follow \`MethodName_StateUnderTest_ExpectedBehavior\`.
+Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own `Infrastructure/` folder. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`.
 
 Relevant test locations:
-- \`NullByte.Domain.Tests/\` — domain invariants and simulation boundary.
-- \`NullByte.Content.Tests/\` — authored content and validation.
-- \`NullByte.Infrastructure.Tests/\` — persistence/content adapter behavior.
-- \`NullByte.Presentation.Tests/\` — WPF presentation and integration.
-- \`Architecture.Tests/\` — assembly dependency rules.
-- \`NullByte.Core.Tests/\` — application-layer tests; runtime coverage will grow with M1 onward.
+- `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
+- `NullByte.Content.Tests/` — authored content and validation.
+- `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
+- `NullByte.Presentation.Tests/` — WPF presentation and integration.
+- `Architecture.Tests/` — assembly dependency rules.
+- `NullByte.Core.Tests/` — application-layer tests; runtime coverage will grow with M1 onward.
 
 ## Where to start
 
 - WPF layout or behavior: inspect the relevant view, view model and presentation tests.
 - Domain behavior: inspect the owning Domain type and its Domain.Tests.
 - Persistence/content loading: inspect the Core contract, Infrastructure implementation and Infrastructure.Tests.
-- New game runtime work: read \`ARCHITECTURE.md\` and the relevant milestone in \`IMPLEMENTATION_PLAN.md\` before changing code. Do not assume the previous game-session/threading implementation exists in this branch.
+- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. Do not assume the previous game-session/threading implementation exists in this branch.
