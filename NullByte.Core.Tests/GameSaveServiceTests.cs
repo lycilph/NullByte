@@ -13,7 +13,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         timeProvider.Advance(TimeSpan.FromSeconds(12));
         await session.SetSpeedMultiplierAsync(3, cancellationToken);
