@@ -16,7 +16,6 @@ public sealed class Game : IGame
     private readonly GameEventStream eventStream = new();
     private readonly Task eventDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly Thread executionThread;
     private GameView current;
     private long nextEventSequence;
     private int disposeStarted;
@@ -45,7 +44,7 @@ public sealed class Game : IGame
             });
 
         eventDeliveryTask = Task.Run(eventStream.RunAsync);
-        executionThread = new Thread(Run)
+        var executionThread = new Thread(Run)
         {
             IsBackground = true,
             Name = "NullByte Game"
