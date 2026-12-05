@@ -53,6 +53,9 @@ public sealed class GameSaveServiceTests
             session,
             expected.ElapsedGameTime + TimeSpan.FromSeconds(2 * expected.SpeedMultiplier),
             cancellationToken);
+        Assert.Equal(
+            expected.ElapsedGameTime + TimeSpan.FromSeconds(2 * expected.SpeedMultiplier),
+            actual.ElapsedGameTime);
     }
 
     [Fact]
