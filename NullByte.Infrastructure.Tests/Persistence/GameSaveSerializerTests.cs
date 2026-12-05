@@ -93,7 +93,7 @@ public sealed class GameSaveSerializerTests
 
         var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
 
-        Assert.Contains("\"formatVersion\": 2", json);
+        Assert.Contains("formatVersion", exception.Message);
     }
 
     [Theory]
