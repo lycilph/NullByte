@@ -4,7 +4,7 @@
 
 NullByte is being rebuilt as a WPF game. The previous console implementation on `Version0_8` is a behavioural reference, not a runtime dependency.
 
-This document describes the agreed target architecture for the new game runtime. It distinguishes the current repository baseline from planned components. The current solution has a WPF presentation shell, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. M1 has introduced the initial Core game-runtime contracts (actors, typed commands/handlers, command results, immutable views/events and IGame). **The execution runtime is not yet implemented.** In particular, the current tree does not yet contain a game loop, game clock, scheduler, command mailbox, actor-policy pipeline or gameplay command handlers.
+This document describes the agreed target architecture and distinguishes implemented runtime foundations from planned components. The current solution has a WPF presentation shell, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. M1 now includes the initial Core contracts and a first execution runtime: bounded FIFO mailbox, dedicated game-state owner thread, synchronous command dispatch, atomic snapshot publication and asynchronous event delivery. The fixed-step clock/tick, actor-policy pipeline, timed operations and gameplay handlers remain future M1/M2/M3 work.
 
 The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Current milestone status is in [ROADMAP.md](ROADMAP.md), and concrete source navigation is in [CODEBASE.md](CODEBASE.md).
 
@@ -96,11 +96,11 @@ The exact supporting types and public visibility are introduced in M1. The contr
 
 - `SubmitAsync` is the state-changing entry point. Commands are accepted into a FIFO mailbox and processed by the game owner; callers never invoke handlers directly.
 - `Current` is the latest immutable, atomically published `GameView`. Reading it is safe from any thread, does not enter the mailbox and does not wait for a tick.
-- `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread.
+- `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread. The initial implementation uses a separate event worker; a slow observer can delay other observers on that worker but cannot block command execution.
 - A new event subscriber receives no replay. It reads `Current` for the initial state and then observes subsequent events.
 - A successful command task completes only after the resulting state snapshot and that tick's events have been published. A caller can therefore read `Current` immediately after receiving a successful result and see the resulting state.
 - Event publication means that events have entered the ordered delivery stream; it does not mean that every subscriber has finished processing them. The game loop never waits for observer code.
-- `IGame` is asynchronously disposable. Shutdown stops accepting new work, resolves or rejects pending submissions according to the lifecycle contract, stops the loop and completes event delivery without abandoning mutable state ownership.
+- `IGame` is asynchronously disposable. Shutdown stops accepting new work, drains commands already accepted by the mailbox, stops the owner thread and drains/completes event delivery. A command's cancellation token applies while waiting for mailbox acceptance; after acceptance the runtime owns execution and the caller receives its eventual result.
 
 `GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely.
 
@@ -123,7 +123,7 @@ public interface ICommandHandler<TCommand, TResult>
 }
 ```
 
-Handlers execute synchronously on the game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They apply one atomic domain transition and return an outcome. The Core pipeline buffers facts/events and completes the request only after publication.
+Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They apply one atomic domain transition and return an outcome. `CommandContext.PublishEvent` stages immutable events; staged events are published only when the command succeeds. The Core pipeline completes the request only after snapshot publication and event enqueueing.
 
 `CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
@@ -215,4 +215,4 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Current implementation boundary
 
-The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core now contains the initial M1 contracts: Actor/ActorKind, ICommand/ICommandHandler, CommandContext, CommandResult, immutable GameView/GameServerView, GameEvent and IGame. Contract tests cover actor identity, result semantics and snapshot construction. The mailbox, command execution loop, actor policy, asynchronous event delivery implementation, game clock, timed-operation runtime and gameplay handlers remain planned.
+The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core now contains the M1 contracts and initial runtime implementation: `Game`, bounded command mailbox/options, dedicated owner thread, typed handler registry, command event staging, atomic immutable snapshot publication and asynchronous ordered event delivery. Core tests cover contracts, concurrent submissions, FIFO order, owner-thread affinity, cancellation before/after acceptance, publication-before-completion, event thread isolation, slow observers and no replay for late subscribers. Actor policy, fixed-step clock/tick processing, timed operations and gameplay handlers remain planned.
