@@ -13,7 +13,7 @@ public sealed class GameSessionTests
     public async Task StartNewGameAsync_WhenStarted_CreatesInitialGameState()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
 
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
 
@@ -125,7 +125,7 @@ public sealed class GameSessionTests
     {
         var timeProvider = new ManualTimeProvider();
         var simulation = new RecordingGameSimulation();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, simulation);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub(), simulation);
 
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         timeProvider.Advance(TimeSpan.FromMilliseconds(50));
