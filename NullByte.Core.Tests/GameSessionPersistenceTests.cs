@@ -36,7 +36,8 @@ public sealed class GameSessionPersistenceTests
         var timeProvider = new ManualTimeProvider();
         using var stepStarted = new ManualResetEventSlim();
         using var releaseStep = new ManualResetEventSlim();
-        var simulation = new BlockingGameSimulation(stepStarted, releaseStep);
+        var simulation = new BlockingGameSimulation(
+            stepStarted, releaseStep, TestContext.Current.CancellationToken);
         await using var session = new GameSession(
             timeProvider,
             NullLoggerFactory.Instance,
@@ -47,7 +48,7 @@ public sealed class GameSessionPersistenceTests
         timeProvider.Advance(TimeSpan.FromSeconds(10));
 
         Assert.True(
-            stepStarted.Wait(TimeSpan.FromSeconds(5)),
+            stepStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken),
             "The simulation did not begin processing the elapsed time.",
             TestContext.Current.CancellationToken);
         var captureTask = session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
@@ -157,7 +158,8 @@ public sealed class GameSessionPersistenceTests
 
     private sealed class BlockingGameSimulation(
         ManualResetEventSlim stepStarted,
-        ManualResetEventSlim releaseStep) : IGameSimulation
+        ManualResetEventSlim releaseStep,
+        CancellationToken cancellationToken) : IGameSimulation
     {
         private int hasBlocked;
 
@@ -167,7 +169,7 @@ public sealed class GameSessionPersistenceTests
                 return;
 
             stepStarted.Set();
-            if (!releaseStep.Wait(TimeSpan.FromSeconds(5)))
+            if (!releaseStep.Wait(TimeSpan.FromSeconds(5), cancellationToken))
                 throw new TimeoutException("The test did not release the blocked simulation step.");
         }
     }
