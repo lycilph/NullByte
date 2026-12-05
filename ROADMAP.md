@@ -57,7 +57,7 @@ Established Infrastructure, versioned save/load with resilient atomic local stor
 
 **Status: In progress on PR #117.**
 
-Asynchronous session shutdown and the internal game-thread execution boundary are implemented. The current branch also binds sessions to validated authored network content, persists content identity in save format v2, and rejects saves whose content ID/version do not match. Save v1 files migrate with unknown identity and therefore cannot be restored into a content-bound session. Processed-simulation-time scheduler semantics and final verification remain.
+Asynchronous session shutdown and the internal game-thread execution boundary are implemented. The current branch binds sessions to validated authored network content, persists content identity in save format v2, and rejects saves whose content ID/version do not match. Save v1 files migrate with unknown identity and therefore cannot be restored into a content-bound session. The scheduler now advances only with successfully processed fixed steps; reset and save restoration realign its timeline and discard stale backlog. Final verification remains.
 
 **Outcome:** the runtime lifecycle, content selection and save compatibility rules are explicit and safe enough to support the first gameplay slice.
 
