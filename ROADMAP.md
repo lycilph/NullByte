@@ -38,7 +38,7 @@ Implement the four-phase tick lifecycle, monotonic fixed-step clock, pause and s
 ## M3 — Timed operations and first gameplay vertical slice
 **Status: Planned**
 
-Introduce world-managed timed actions and deliver the first end-to-end gameplay loop through IGame.
+Introduce world-managed timed actions with actor ownership, deterministic cancellation/completion arbitration, no effects on cancellation, and deliver the first end-to-end gameplay loop through IGame. Manual Ctrl+C and script cancellation use the same operation lifecycle.
 
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
@@ -59,7 +59,7 @@ Connect successful gameplay facts to authored milestones, capabilities, discover
 ## M6 — Scripting and extended gameplay
 **Status: Planned**
 
-Expose the game API through ScriptApi and add script execution/policy enforcement alongside further gameplay systems.
+Expose the game API through ScriptApi and add script execution/policy enforcement alongside further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
