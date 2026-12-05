@@ -34,8 +34,6 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
-        Assert.Equal(snapshot.ContentId, restored.ContentId);
-        Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
     }
@@ -73,8 +71,6 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(250.75m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
         Assert.Equal(3, snapshot.SpeedMultiplier);
-        Assert.Equal("legacy.unknown", snapshot.ContentId);
-        Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
