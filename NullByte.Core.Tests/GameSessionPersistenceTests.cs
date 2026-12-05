@@ -31,7 +31,7 @@ public sealed class GameSessionPersistenceTests
     public async Task RestoreSaveSnapshotAsync_RestoresClockAndStateAndContinuesRunning()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         var snapshot = new GameSaveSnapshotMapperProxy().CreateSnapshot();
 
@@ -55,7 +55,7 @@ public sealed class GameSessionPersistenceTests
     public async Task RestoreSaveSnapshotAsync_WhenSnapshotIsInvalid_LeavesActiveSessionUnchanged()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(TestContext.Current.CancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
         var invalid = before with { PlayerMoney = -1m };
