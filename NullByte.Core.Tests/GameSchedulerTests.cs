@@ -26,8 +26,8 @@ public sealed class GameSchedulerTests
     public async Task Update_WhenMultipleDelaysShareDeadline_CompletesAllOfThem()
     {
         var scheduler = new GameScheduler(() => { });
-        var first = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
-        var second = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+        var first = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+        var second = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
 
         scheduler.Advance(TimeSpan.FromMilliseconds(100));
 
