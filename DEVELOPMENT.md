@@ -6,7 +6,7 @@
 
 The .NET solution contains:
 
-- `NullByte` — WPF application targeting `net11.0-windows`.
+- `NullByte.Presentation` — WPF application targeting `net11.0-windows`.
 - `NullByte.Core` — application-layer contracts and terminal/persistence boundaries, targeting `net11.0`.
 - `NullByte.Domain` — dependency-independent runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
@@ -24,7 +24,7 @@ Run from the repository root in PowerShell:
 dotnet restore NullByte.slnx
 dotnet build NullByte.slnx
 dotnet test NullByte.slnx
-dotnet run --project NullByte
+dotnet run --project NullByte.Presentation
 ```
 
 To verify formatting:
