@@ -35,7 +35,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var expected = CreateSnapshot();
         var store = new InMemoryGameSaveStore { LoadedSnapshot = expected };
@@ -59,7 +59,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var store = new InMemoryGameSaveStore
@@ -79,7 +79,7 @@ public sealed class GameSaveServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var timeProvider = new ManualTimeProvider();
-        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance);
+        await using var session = new GameSession(timeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await session.StartNewGameAsync(cancellationToken);
         var before = await session.CaptureSaveSnapshotAsync(cancellationToken);
         var invalid = CreateSnapshot() with { PlayerMoney = -1m };
