@@ -2,7 +2,7 @@
 
 **Status:** Architecture agreed; runtime implementation has not started.
 
-This plan describes the fresh WPF game-runtime foundation. The previous console implementation on \`Version0_8\` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
+This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
 ## 1. Goals and constraints
 
@@ -18,45 +18,45 @@ This plan describes the fresh WPF game-runtime foundation. The previous console 
 
 ## 2. Branch and review strategy
 
-- \`Version0_8\` is the preserved release/reference baseline.
-- \`master\` is the development line for the new WPF implementation.
+- `Version0_8` is the preserved release/reference baseline.
+- `master` is the development line for the new WPF implementation.
 - Use feature branches for discrete changes.
 - Commit to feature branches when approved.
-- **Never merge to \`master\` without explicit user approval.**
+- **Never merge to `master` without explicit user approval.**
 - Review architecture and acceptance criteria before substantial implementation.
 
 ## 3. Existing foundations to retain
 
 The current solution already has useful foundations:
 - WPF application shell, navigation, themes, startup sequence and terminal presentation.
-- \`NullByte.Core\` terminal session/dispatcher and save snapshot/store contracts.
-- \`NullByte.Domain\` GameState, Player, Network, Server, ServerId and initial simulation boundary.
-- \`NullByte.Content\` authored network/progression definitions and validation.
-- \`NullByte.ScriptApi\` narrow script-facing assembly boundary.
-- \`NullByte.Infrastructure\` versioned save serialization/storage and authored-content loading/adaptation.
+- `NullByte.Core` terminal session/dispatcher and save snapshot/store contracts.
+- `NullByte.Domain` GameState, Player, Network, Server, ServerId and initial simulation boundary.
+- `NullByte.Content` authored network/progression definitions and validation.
+- `NullByte.ScriptApi` narrow script-facing assembly boundary.
+- `NullByte.Infrastructure` versioned save serialization/storage and authored-content loading/adaptation.
 - Architecture and layer tests plus project-local test infrastructure conventions.
 
-Do not reintroduce the old Core game-session/thread/scheduler design as a port. The new runtime API and processing model are designed around commands, snapshots, facts/events and the tick lifecycle in \`ARCHITECTURE.md\`.
+Do not reintroduce the old Core game-session/thread/scheduler design as a port. The new runtime API and processing model are designed around commands, snapshots, facts/events and the tick lifecycle in `ARCHITECTURE.md`.
 
 ## 4. Target project boundaries
 
 | Project | Responsibility |
 |---|---|
-| \`NullByte\` | WPF executable, presentation and composition root |
-| \`NullByte.Core\` | IGame, command pipeline, mailbox, game loop, snapshots, event delivery and application use cases |
-| \`NullByte.Domain\` | Mutable game state, entities, rules and deterministic domain operations |
-| \`NullByte.Content\` | Authored definitions, schema and validation |
-| \`NullByte.ScriptApi\` | Explicit public script contracts and DTOs |
-| \`NullByte.Infrastructure\` | Persistence, filesystem/content loading and external integrations |
+| `NullByte` | WPF executable, presentation and composition root |
+| `NullByte.Core` | IGame, command pipeline, mailbox, game loop, snapshots, event delivery and application use cases |
+| `NullByte.Domain` | Mutable game state, entities, rules and deterministic domain operations |
+| `NullByte.Content` | Authored definitions, schema and validation |
+| `NullByte.ScriptApi` | Explicit public script contracts and DTOs |
+| `NullByte.Infrastructure` | Persistence, filesystem/content loading and external integrations |
 
 No new project is required for the initial runtime. Core owns orchestration; Domain owns gameplay rules; Infrastructure implements Core ports. Presentation must not reference Domain directly.
 
 ## 5. Runtime contract and invariants
 
-The public game boundary is \`IGame : IAsyncDisposable\` with:
-- \`SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)\`
-- \`Current\`, the latest immutable GameView
-- \`Events\`, an ordered observable stream of immutable GameEvent values
+The public game boundary is `IGame : IAsyncDisposable` with:
+- `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`
+- `Current`, the latest immutable GameView
+- `Events`, an ordered observable stream of immutable GameEvent values
 
 Core owns typed commands, handlers, command results, actors, policy evaluation, mailbox processing, snapshots and event delivery. Handlers are synchronous and execute on the game thread. Expected gameplay rejections are values, not exceptions. Queries read the published snapshot and never enter the mailbox.
 
@@ -223,11 +223,11 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 ## 7. Development and test conventions
 
-- Test names use \`MethodName_StateUnderTest_ExpectedBehavior\`.
-- Every test project has a project-local \`Infrastructure/\` folder for reusable setup.
+- Test names use `MethodName_StateUnderTest_ExpectedBehavior`.
+- Every test project has a project-local `Infrastructure/` folder for reusable setup.
 - Prefer deterministic tests with controlled time; avoid wall-clock sleeps.
 - Put tests at the layer that owns the behavior and add integration tests for cross-layer guarantees.
 - Preserve existing WPF, Domain, Content and Infrastructure tests while updating stale runtime assumptions.
-- Update \`ARCHITECTURE.md\`, \`CODEBASE.md\`, \`ROADMAP.md\` and \`DECISIONS.md\` whenever implementation changes the agreed boundaries or status.
+- Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
-See \`DEVELOPMENT.md\` for build, formatting and workflow commands.
+See `DEVELOPMENT.md` for build, formatting and workflow commands.
