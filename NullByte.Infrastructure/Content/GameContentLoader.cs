@@ -32,7 +32,7 @@ public sealed class GameContentLoader
 
         if (!File.Exists(manifestPath))
         {
-            Add("content.manifest.missing", ContentLoadOptions.ManifestFileName, "$",
+            Add(diagnostics, "content.manifest.missing", ContentLoadOptions.ManifestFileName, "$",
                 $"Content manifest was not found at '{manifestPath}'.");
             throw new ContentLoadException(diagnostics);
         }
@@ -43,7 +43,7 @@ public sealed class GameContentLoader
             var json = await File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false);
             manifest = JsonSerializer.Deserialize<ContentManifestDto>(json, ContentLoadOptions.Json);
             if (manifest is null)
-                Add("content.manifest.empty", ContentLoadOptions.ManifestFileName, "$", "The content manifest is empty.");
+                Add(diagnostics, "content.manifest.empty", ContentLoadOptions.ManifestFileName, "$", "The content manifest is empty.");
         }
         catch (OperationCanceledException)
         {
@@ -51,17 +51,17 @@ public sealed class GameContentLoader
         }
         catch (JsonException exception)
         {
-            Add("content.manifest.invalid", ContentLoadOptions.ManifestFileName, "$", exception.Message);
+            Add(diagnostics, "content.manifest.invalid", ContentLoadOptions.ManifestFileName, "$", exception.Message);
             throw new ContentLoadException(diagnostics);
         }
         catch (IOException exception)
         {
-            Add("content.file.readFailed", ContentLoadOptions.ManifestFileName, "$", exception.Message);
+            Add(diagnostics, "content.file.readFailed", ContentLoadOptions.ManifestFileName, "$", exception.Message);
             throw new ContentLoadException(diagnostics);
         }
         catch (UnauthorizedAccessException exception)
         {
-            Add("content.file.accessDenied", ContentLoadOptions.ManifestFileName, "$", exception.Message);
+            Add(diagnostics, "content.file.accessDenied", ContentLoadOptions.ManifestFileName, "$", exception.Message);
             throw new ContentLoadException(diagnostics);
         }
 
@@ -70,7 +70,7 @@ public sealed class GameContentLoader
 
         if (manifest.FormatVersion != ContentLoadOptions.CurrentFormatVersion)
         {
-            Add("content.version.unsupported", ContentLoadOptions.ManifestFileName, "formatVersion",
+            Add(diagnostics, "content.version.unsupported", ContentLoadOptions.ManifestFileName, "formatVersion",
                 $"Content format version {manifest.FormatVersion} is not supported. The current version is {ContentLoadOptions.CurrentFormatVersion}.");
             throw new ContentLoadException(diagnostics);
         }
@@ -91,7 +91,7 @@ public sealed class GameContentLoader
         if (progression is not null)
         {
             foreach (var error in progressionValidator.Validate(progression))
-                Add(error.Code, manifest.Progression!, error.Path, error.Message);
+                Add(diagnostics, error.Code, manifest.Progression!, error.Path, error.Message);
         }
 
         if (diagnostics.Count > 0 || network is null || progression is null)
@@ -108,7 +108,7 @@ public sealed class GameContentLoader
         if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath) ||
             relativePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(segment => segment == ".."))
         {
-            Add("content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
+            Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
                 "The manifest must reference a non-empty relative path contained within the content directory.");
             return null;
         }
@@ -120,7 +120,7 @@ public sealed class GameContentLoader
 
         if (!fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            Add("content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
+            Add(diagnostics, "content.manifest.path.invalid", ContentLoadOptions.ManifestFileName, field,
                 "The referenced file must remain inside the content directory.");
             return null;
         }
@@ -141,7 +141,7 @@ public sealed class GameContentLoader
             var json = await File.ReadAllTextAsync(fullPath, cancellationToken).ConfigureAwait(false);
             var definition = JsonSerializer.Deserialize<T>(json, ContentLoadOptions.Json);
             if (definition is null)
-                Add("content.document.empty", relativePath, "$", $"The {rootPath} content document is empty.");
+                Add(diagnostics, "content.document.empty", relativePath, "$", $"The {rootPath} content document is empty.");
             return definition;
         }
         catch (OperationCanceledException)
@@ -150,15 +150,15 @@ public sealed class GameContentLoader
         }
         catch (JsonException exception)
         {
-            Add("content.document.invalid", relativePath, "$", exception.Message);
+            Add(diagnostics, "content.document.invalid", relativePath, "$", exception.Message);
         }
         catch (IOException exception)
         {
-            Add("content.file.readFailed", relativePath, "$", exception.Message);
+            Add(diagnostics, "content.file.readFailed", relativePath, "$", exception.Message);
         }
         catch (UnauthorizedAccessException exception)
         {
-            Add("content.file.accessDenied", relativePath, "$", exception.Message);
+            Add(diagnostics, "content.file.accessDenied", relativePath, "$", exception.Message);
         }
 
         return null;
@@ -171,13 +171,13 @@ public sealed class GameContentLoader
     {
         if (network.Servers is null)
         {
-            Add("network.collection.required", file, "servers", "The server collection is required.");
+            Add(diagnostics, "network.collection.required", file, "servers", "The server collection is required.");
             return;
         }
 
         if (network.Connections is null)
         {
-            Add("network.collection.required", file, "connections", "The connection collection is required.");
+            Add(diagnostics, "network.collection.required", file, "connections", "The connection collection is required.");
             return;
         }
 
@@ -187,12 +187,12 @@ public sealed class GameContentLoader
             var server = network.Servers[index];
             if (server is null)
             {
-                Add("network.definition.required", file, $"servers[{index}]", "A server definition is required.");
+                Add(diagnostics, "network.definition.required", file, $"servers[{index}]", "A server definition is required.");
                 hasUnsafeStructure = true;
             }
             else if (server.Ports is null)
             {
-                Add("network.collection.required", file, $"servers[{index}].ports", "The port collection is required.");
+                Add(diagnostics, "network.collection.required", file, $"servers[{index}].ports", "The port collection is required.");
                 hasUnsafeStructure = true;
             }
         }
@@ -201,7 +201,7 @@ public sealed class GameContentLoader
         {
             if (network.Connections[index] is null)
             {
-                Add("network.definition.required", file, $"connections[{index}]", "A connection definition is required.");
+                Add(diagnostics, "network.definition.required", file, $"connections[{index}]", "A connection definition is required.");
                 hasUnsafeStructure = true;
             }
         }
@@ -210,21 +210,14 @@ public sealed class GameContentLoader
             return;
 
         foreach (var error in networkValidator.Validate(network))
-            Add(error.Code, file, error.Path, error.Message);
+            Add(diagnostics, error.Code, file, error.Path, error.Message);
     }
 
     private static void Add(
+        ICollection<ContentLoadDiagnostic> diagnostics,
         string code,
         string file,
         string path,
-        string message,
-        ICollection<ContentLoadDiagnostic>? diagnostics = null)
-    {
-        diagnostics?.Add(new ContentLoadDiagnostic(code, file, path, message));
-    }
-
-    private void Add(string code, string file, string path, string message) =>
-        Add(code, file, path, message, currentDiagnostics);
-
-    private List<ContentLoadDiagnostic> currentDiagnostics = [];
+        string message) =>
+        diagnostics.Add(new ContentLoadDiagnostic(code, file, path, message));
 }
