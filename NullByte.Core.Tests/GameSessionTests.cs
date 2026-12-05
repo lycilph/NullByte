@@ -167,6 +167,32 @@ public sealed class GameSessionTests
         Assert.NotEqual(Environment.CurrentManagedThreadId, invocation.ThreadId);
     }
 
+    [Fact]
+    public async Task GameSession_WhenSimulationCallsBackIntoSession_CompletesWithoutDeadlock()
+    {
+        var timeProvider = new ManualTimeProvider();
+        GameSession? session = null;
+        var simulation = new ReentrantGameSimulation(() =>
+            session!.GetSnapshotAsync(TestContext.Current.CancellationToken));
+        session = new GameSession(
+            timeProvider,
+            NullLoggerFactory.Instance,
+            new GameRuntimeContentProviderStub(),
+            simulation);
+        await using (session)
+        {
+            await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+            timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+            var snapshot = await simulation.Snapshot.Task.WaitAsync(
+                TimeSpan.FromSeconds(2),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(1000m, snapshot.PlayerMoney);
+            Assert.Equal(1, snapshot.ServerCount);
+        }
+    }
+
     private sealed class RecordingGameSimulation : IGameSimulation
     {
         public TaskCompletionSource<SimulationInvocation> Advanced { get; } =
@@ -178,6 +204,24 @@ public sealed class GameSessionTests
                 state,
                 elapsedTime,
                 Environment.CurrentManagedThreadId));
+        }
+    }
+
+    private sealed class ReentrantGameSimulation(Func<Task<GameSessionSnapshot>> getSnapshot) : IGameSimulation
+    {
+        public TaskCompletionSource<GameSessionSnapshot> Snapshot { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            try
+            {
+                Snapshot.TrySetResult(getSnapshot().GetAwaiter().GetResult());
+            }
+            catch (Exception exception)
+            {
+                Snapshot.TrySetException(exception);
+            }
         }
     }
 
