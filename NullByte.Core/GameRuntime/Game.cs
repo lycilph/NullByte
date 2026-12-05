@@ -6,6 +6,8 @@ namespace NullByte.Core.GameRuntime;
 
 /// <summary>
 /// Runs commands against one authoritative GameState on a dedicated owner thread.
+/// The caller transfers ownership of the initial state to this instance and must not
+/// access or mutate it after construction.
 /// </summary>
 public sealed class Game : IGame
 {
