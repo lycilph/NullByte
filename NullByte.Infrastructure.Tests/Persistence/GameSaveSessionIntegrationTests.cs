@@ -19,7 +19,7 @@ public sealed class GameSaveSessionIntegrationTests
         var saveTimeProvider = new ManualTimeProvider();
 
         GameSaveSnapshot expected;
-        await using (var originalSession = new GameSession(saveTimeProvider, NullLoggerFactory.Instance))
+        await using (var originalSession = new GameSession(saveTimeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub()))
         {
             await originalSession.StartNewGameAsync(cancellationToken);
             saveTimeProvider.Advance(TimeSpan.FromSeconds(17));
@@ -32,7 +32,7 @@ public sealed class GameSaveSessionIntegrationTests
         }
 
         var loadTimeProvider = new ManualTimeProvider();
-        await using var restoredSession = new GameSession(loadTimeProvider, NullLoggerFactory.Instance);
+        await using var restoredSession = new GameSession(loadTimeProvider, NullLoggerFactory.Instance, new GameRuntimeContentProviderStub());
         await restoredSession.StartNewGameAsync(cancellationToken);
         var loadService = new GameSaveService(restoredSession, store);
 
