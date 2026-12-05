@@ -55,7 +55,7 @@ Established Infrastructure, versioned save/load with resilient atomic local stor
 
 ## M5.5 — Runtime and session readiness
 
-**Status: In progress on PR #117.**
+**Status: Implemented on PR #117; CI green, awaiting review and merge.**
 
 Asynchronous session shutdown and the internal game-thread execution boundary are implemented. The current branch binds sessions to validated authored network content, persists content identity in save format v2, and rejects saves whose content ID/version do not match. Save v1 files migrate with unknown identity and therefore cannot be restored into a content-bound session. The scheduler now advances only with successfully processed fixed steps; reset and save restoration realign its timeline and discard stale backlog. Final verification remains.
 
