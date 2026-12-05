@@ -10,7 +10,7 @@ namespace NullByte.Core.Simulation;
 /// <summary>
 /// Owns a dedicated thread for simulation updates and asynchronous game-thread work.
 /// </summary>
-public sealed class GameLoop : IGameThread, IAsyncDisposable
+internal sealed class GameLoop : IGameThread, IAsyncDisposable
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(16);
     private static readonly TimeSpan ShutdownGracePeriod = TimeSpan.FromSeconds(5);
