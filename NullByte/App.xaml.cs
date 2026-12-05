@@ -43,8 +43,18 @@ public partial class App : System.Windows.Application
         catch (Exception exception)
         {
             HandleUnhandledException(exception);
-            await DisposeServicesAsync();
-            Shutdown(1);
+            try
+            {
+                await DisposeServicesAsync();
+            }
+            catch (Exception disposalException)
+            {
+                HandleUnhandledException(disposalException);
+            }
+            finally
+            {
+                Shutdown(1);
+            }
             return;
         }
 
@@ -151,8 +161,18 @@ public partial class App : System.Windows.Application
     {
         HandleUnhandledException(e.Exception);
         e.Handled = true;
-        await DisposeServicesAsync();
-        Current.Shutdown(1);
+        try
+        {
+            await DisposeServicesAsync();
+        }
+        catch (Exception disposalException)
+        {
+            HandleUnhandledException(disposalException);
+        }
+        finally
+        {
+            Current.Shutdown(1);
+        }
     }
 
     private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
