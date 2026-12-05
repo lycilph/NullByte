@@ -79,6 +79,8 @@ public sealed class GameSaveSerializer
             PlayerMoney = snapshot.PlayerMoney,
             ElapsedGameTimeTicks = snapshot.ElapsedGameTime.Ticks,
             SpeedMultiplier = snapshot.SpeedMultiplier,
+            ContentId = snapshot.ContentId,
+            ContentVersion = snapshot.ContentVersion,
             Servers = snapshot.Servers.Select(server => new SaveGameServerDto
             {
                 Id = server.Id.ToString("N"),
@@ -131,7 +133,9 @@ public sealed class GameSaveSerializer
             TimeSpan.FromTicks(payload.ElapsedGameTimeTicks),
             payload.SpeedMultiplier,
             servers,
-            connections);
+            connections,
+            payload.ContentId,
+            payload.ContentVersion);
     }
 
     private static Guid ParseServerId(string value)
