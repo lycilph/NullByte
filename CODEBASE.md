@@ -29,7 +29,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Infrastructure/    persistence and authored-content adapters
-├── NullByte.Core.Tests/        Core tests, including initial GameRuntime contract tests
+├── NullByte.Core.Tests/        Core tests for GameRuntime contracts, mailbox and event delivery
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
 ├── NullByte.Infrastructure.Tests/ infrastructure tests
@@ -53,7 +53,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
 | `NullByte.Infrastructure` | Versioned save serializer/storage and authored-content loading/adaptation |
-| `NullByte.Core.Tests` | Core test project; no substantive game-runtime test suite yet |
+| `NullByte.Core.Tests` | GameRuntime contract, concurrency, FIFO, owner-thread, cancellation and event-delivery tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
 | `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
@@ -86,7 +86,17 @@ Current Core code is limited to two small boundaries:
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
-This dispatcher is not the future game command pipeline. The terminal will parse input into typed game commands and submit them through IGame once M1 is implemented.
+### Game runtime
+
+- `GameRuntime/IGame.cs` — application-facing command submission, current snapshot and event stream.
+- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, batch processing, snapshot publication and lifecycle.
+- `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
+- `GameRuntime/CommandContext.cs` — actor metadata and staged command events.
+- `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
+- `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity and maximum command batch size.
+- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs` and `GameEvent.cs` — runtime contracts.
+
+This dispatcher is not the game command pipeline. The terminal will parse input into typed game commands and submit them through IGame when terminal integration is implemented.
 
 ### Persistence contracts
 
@@ -127,7 +137,7 @@ Relevant test locations:
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
 - `Architecture.Tests/` — assembly dependency rules.
-- `NullByte.Core.Tests/GameRuntime/` — focused tests for actor identity, command-result semantics and immutable snapshot construction; runtime coverage will grow as the mailbox and execution loop are implemented.
+- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation and asynchronous event delivery.
 
 ## Where to start
 
