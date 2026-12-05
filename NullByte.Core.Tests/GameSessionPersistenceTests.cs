@@ -18,7 +18,8 @@ public sealed class GameSessionPersistenceTests
         timeProvider.Advance(TimeSpan.FromSeconds(7));
         await session.SetSpeedMultiplierAsync(2, TestContext.Current.CancellationToken);
 
-        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+        var snapshot = await CaptureWhenProcessedAsync(
+            session, TimeSpan.FromSeconds(7), TestContext.Current.CancellationToken);
 
         Assert.Equal(1000m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(7), snapshot.ElapsedGameTime);
@@ -125,6 +126,26 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(before.SpeedMultiplier, after.SpeedMultiplier);
         Assert.Equal(before.Servers.ToArray(), after.Servers.ToArray());
         Assert.Equal(before.Connections.ToArray(), after.Connections.ToArray());
+    }
+
+    private static async Task<GameSaveSnapshot> CaptureWhenProcessedAsync(
+        GameSession session,
+        TimeSpan expectedElapsed,
+        CancellationToken cancellationToken)
+    {
+        var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        GameSaveSnapshot snapshot;
+        do
+        {
+            snapshot = await session.CaptureSaveSnapshotAsync(cancellationToken);
+            if (snapshot.ElapsedGameTime >= expectedElapsed)
+                return snapshot;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken);
+        }
+        while (DateTime.UtcNow < timeout);
+
+        throw new TimeoutException($"Simulation did not process {expectedElapsed} within the test timeout.");
     }
 
     private sealed class BlockingGameSimulation(
