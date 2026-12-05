@@ -25,7 +25,7 @@ public sealed class CommandResultTests
         Assert.False(result.IsSuccess);
         Assert.Equal("insufficient-money", result.Code);
         Assert.Equal("Not enough money.", result.Message);
-        Assert.Null(result.Value);
+        Assert.Equal(0, result.Value);
     }
 
     [Fact]
