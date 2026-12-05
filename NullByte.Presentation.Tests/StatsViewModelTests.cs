@@ -56,5 +56,7 @@ public sealed class StatsViewModelTests
         public Task RestoreSaveSnapshotAsync(GameSaveSnapshot snapshot, CancellationToken cancellationToken = default) =>
             Task.FromException(new NotSupportedException());
         public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }
