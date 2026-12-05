@@ -1,5 +1,7 @@
 {
   "formatVersion": 1,
+  "contentId": "nullbyte.default",
+  "contentVersion": "1.0.0",
   "network": "network.json",
   "progression": "progression.json"
 }
