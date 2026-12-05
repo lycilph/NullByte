@@ -40,8 +40,8 @@ public sealed class ThemeService : IThemeService
         {
             Source = new Uri(
                 theme == AppTheme.Light
-                    ? "pack://application:,,,/NullByte.Presentation;component/Resources/Themes/Light.xaml"
-                    : "pack://application:,,,/NullByte.Presentation;component/Resources/Themes/Dark.xaml",
+                    ? "pack://application:,,,/NullByte;component/Resources/Themes/Light.xaml"
+                    : "pack://application:,,,/NullByte;component/Resources/Themes/Dark.xaml",
                 UriKind.Absolute)
         };
 
