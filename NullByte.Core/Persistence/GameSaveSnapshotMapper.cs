@@ -11,10 +11,17 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public static class GameSaveSnapshotMapper
 {
-    public static GameSaveSnapshot Capture(GameState state, TimeSpan elapsedGameTime, double speedMultiplier)
+    public static GameSaveSnapshot Capture(
+        GameState state,
+        TimeSpan elapsedGameTime,
+        double speedMultiplier,
+        string contentId,
+        string contentVersion)
     {
         ArgumentNullException.ThrowIfNull(state);
         ValidateClockValues(elapsedGameTime, speedMultiplier);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
 
         var servers = state.Network.Servers
             .OrderBy(server => server.Id.Value)
@@ -43,7 +50,9 @@ public static class GameSaveSnapshotMapper
             elapsedGameTime,
             speedMultiplier,
             servers,
-            connections);
+            connections,
+            contentId,
+            contentVersion);
     }
 
     /// <summary>
@@ -54,6 +63,8 @@ public static class GameSaveSnapshotMapper
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ValidateClockValues(snapshot.ElapsedGameTime, snapshot.SpeedMultiplier);
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
 
         if (snapshot.PlayerMoney < 0)
             throw new ArgumentOutOfRangeException(nameof(snapshot), "Player money cannot be negative.");
