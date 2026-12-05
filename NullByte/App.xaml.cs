@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
+using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Persistence;
 using NullByte.Navigation;
 using NullByte.Services;
@@ -81,6 +82,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<GameSaveService>();
+        services.AddSingleton<GameContentLoader>();
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();

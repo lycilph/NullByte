@@ -8,8 +8,6 @@ internal sealed class TemporaryDirectory : IDisposable
             System.IO.Path.GetTempPath(),
             "NullByte.Infrastructure.Tests",
             Guid.NewGuid().ToString("N"));
-
-        Directory.CreateDirectory(Path);
     }
 
     public string Path { get; }
