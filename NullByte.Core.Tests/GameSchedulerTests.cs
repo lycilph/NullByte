@@ -8,7 +8,7 @@ public sealed class GameSchedulerTests
     public async Task DelayAsync_CompletesOnlyWhenProcessedSimulationTimeReachesDeadline()
     {
         var scheduler = new GameScheduler(() => { });
-        var delay = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+        var delay = scheduler.DelayAsync(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
 
         scheduler.Advance(TimeSpan.FromMilliseconds(50));
         Assert.Equal(0, scheduler.Update());
@@ -40,7 +40,7 @@ public sealed class GameSchedulerTests
     public async Task Restore_CancelsPendingDelaysAndAlignsProcessedTime()
     {
         var scheduler = new GameScheduler(() => { });
-        var pending = scheduler.DelayAsync(TimeSpan.FromHours(1));
+        var pending = scheduler.DelayAsync(TimeSpan.FromHours(1), TestContext.Current.CancellationToken);
 
         scheduler.Restore(TimeSpan.FromSeconds(30));
 
