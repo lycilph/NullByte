@@ -205,9 +205,15 @@ public sealed class GameContentLoader
 
         for (var index = 0; index < network.Connections.Count; index++)
         {
-            if (network.Connections[index] is null)
+            var connection = network.Connections[index];
+            if (connection is null)
             {
                 Add(diagnostics, "network.definition.required", file, $"connections[{index}]", "A connection definition is required.");
+                hasUnsafeStructure = true;
+            }
+            else if (connection.From is null || connection.To is null)
+            {
+                Add(diagnostics, "network.connection.endpoint.required", file, $"connections[{index}]", "Both connection endpoints are required.");
                 hasUnsafeStructure = true;
             }
         }
