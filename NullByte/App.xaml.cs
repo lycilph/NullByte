@@ -124,6 +124,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<GameSaveService>();
         services.AddSingleton<GameContentLoader>();
+        services.AddSingleton<IGameRuntimeContentProvider, GameRuntimeContentProvider>();
         services.AddSingleton<IAuthoredContentLoader>(provider => provider.GetRequiredService<GameContentLoader>());
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
