@@ -88,11 +88,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 11. Timed actions are world state, not delayed tasks
 
-**Decision:** Long-running actions such as hack/grow/weaken are registered as timed operations and advanced by fixed simulation steps. They are not implemented with Task.Delay.
+**Decision:** Long-running actions such as hack/grow/weaken are registered as timed operations and advanced by fixed simulation steps. They are not implemented with Task.Delay. Every operation records its initiating Actor as owner. Individual cancellation and owner-lifetime cancellation are supported, and cancellation is serialized with completion on the game thread.
 
-**Rationale:** Game actions must respect pause, speed, deterministic simulation and save/restore.
+**Rationale:** Game actions must respect pause, speed, deterministic simulation and save/restore. Manual and scripted actions should share the same lifecycle and completion rules.
 
-**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes and the completion tick is published. Operation state is explicit and serializable; .NET tasks are process-local and never persisted. Canceling a caller's wait does not silently erase an accepted world operation; active operation cancellation is an explicit gameplay action.
+**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes, is rejected or is canceled, and the relevant publication has occurred. Operation state is explicit and serializable; .NET tasks are process-local and never persisted. Stopping a script cancels all active operations owned by that script. Explicitly canceling one operation does not stop its still-running script; the awaited call completes as canceled and the script may catch OperationCanceledException and continue. Script-lifetime cancellation terminates the script and cancels all its operations, even if script code attempts to handle an individual operation cancellation. Manual timed actions use the same operation lifecycle, with Ctrl+C requesting cancellation of the active operation. Cancellation and completion race only on the game thread: whichever terminal transition is processed first wins. A canceled operation produces no gameplay outcome or completion facts and releases operation-scoped reservations; a completed operation applies its outcome exactly once. An unsuccessful completed hack attempt is distinct from a canceled hack. Cancellation before command acceptance prevents registration; after acceptance, owner/operation cancellation is delivered to the game runtime rather than merely abandoning the caller's wait.
 
 ## 12. Facts drive progression and narrative
 
