@@ -54,6 +54,7 @@ public sealed class GameThreadTests
         var timeProvider = new ManualTimeProvider();
         var clock = new GameClock(timeProvider);
         var processedSteps = 0;
+        var delayScheduled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var loop = new GameLoop(
             clock,
             new FixedTimestepAccumulator(TimeSpan.FromMilliseconds(50)),
@@ -65,9 +66,12 @@ public sealed class GameThreadTests
 
         var delayedOperation = loop.InvokeAsync(async _ =>
         {
-            await loop.Scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+            var delay = loop.Scheduler.DelayAsync(TimeSpan.FromMilliseconds(100));
+            delayScheduled.TrySetResult();
+            await delay;
             return (loop.Scheduler.ProcessedGameTime, processedSteps);
         }, TestContext.Current.CancellationToken);
+        await delayScheduled.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Make five fixed steps available at once, while allowing only one per loop update.
         timeProvider.Advance(TimeSpan.FromMilliseconds(250));
