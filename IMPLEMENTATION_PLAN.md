@@ -70,7 +70,7 @@ The tick order is fixed:
 
 Commands submitted during a tick, including System-generated commands, are processed in the next batch. Event observers run asynchronously off the game thread. A successful command task completes after its resulting snapshot/event publication, but does not wait for subscriber callbacks to finish. New event subscribers receive no replay and use Current for initial state.
 
-Timed gameplay actions remain pending until their world-managed operation completes. They are advanced by fixed simulation steps, not Task.Delay. The game clock has pause and speed-multiplier support; game time advances only with successfully processed fixed steps.
+Timed gameplay actions remain pending until their world-managed operation completes, is rejected or is canceled. They are advanced by fixed simulation steps, not Task.Delay. Every operation records its initiating Actor as owner. Individual cancellation and owner-lifetime cancellation are processed by the game thread and race with completion there; exactly one terminal transition wins. A canceled operation produces no gameplay outcome or completion facts and releases operation-scoped reservations. A completed operation applies its outcome exactly once, including an unsuccessful hack attempt's defined completion effects. Stopping a script cancels all operations it owns; individually canceling an operation cancels only that await, so a still-running script can catch OperationCanceledException and continue. Script-lifetime cancellation remains terminal for the script. Manual operations share the same lifecycle, with Ctrl+C requesting cancellation of the active operation. The game clock has pause and speed-multiplier support; game time advances only with successfully processed fixed steps.
 
 ## 6. Milestones
 
@@ -136,14 +136,20 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - Introduce serializable world-managed timed-operation state and lifecycle.
 - Register operations through commands and advance them from fixed simulation steps.
 - Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
-- Define explicit interruption/cancellation gameplay semantics.
+- Define explicit interruption/cancellation gameplay semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
+- Ensure canceled operations produce no gameplay effects or completion facts; completed outcomes are applied exactly once. Distinguish cancellation from an unsuccessful completed hack attempt.
+- Wire script-lifetime cancellation to all operations owned by that script; allow an individual operation cancellation to be caught without terminating the script. Wire manual Ctrl+C to cancellation of the active operation.
 - Implement the first vertical slice: inspect network, connect/target as appropriate, perform a basic hack, apply reward and expose resulting state/events.
 - Add actor policy/capability hooks needed by the slice without introducing speculative systems.
 
 **Acceptance criteria**
 - Timed operations progress only with processed game time and respect pause/speed.
 - Completion is deterministic and produces ordered facts/events.
-- A caller cannot observe success before the completion snapshot is published.
+- A caller cannot observe a completed result before the completion snapshot is published.
+- Cancellation and completion races are deterministic: only one terminal transition wins on the game thread.
+- Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
+- A completed but unsuccessful hack attempt is reported separately from cancellation.
+- Manual Ctrl+C cancels the active operation using the same lifecycle as script cancellation.
 - Operation state can be represented in a save snapshot.
 - The vertical slice is testable end to end through IGame without directly accessing Domain.
 
@@ -194,6 +200,9 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
 - Add script runtime integration using Actor.Script(id).
 - Enforce capabilities, RAM costs, rate limits and execution budgets in the central policy/runtime boundaries.
+- Link each script's lifetime to its active game operations so stopping the script cancels all operations it owns.
+- Support individual operation cancellation without terminating a live script; the awaited call can raise OperationCanceledException for script code to catch.
+- Ensure script-lifetime cancellation remains terminal even if script code catches an operation cancellation.
 - Keep scripts away from mutable Domain state and internal services.
 - Add further gameplay commands and systems in coherent, tested slices.
 - Treat assembly separation as an API boundary, not a security sandbox.
@@ -201,6 +210,9 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Acceptance criteria**
 - Scripts can query published state and submit commands through the same game pipeline.
 - Actor policy is enforced consistently with terminal and UI submissions.
+- Stopping a script cancels all its active operations and prevents further script execution.
+- Individually canceling an operation cancels only that operation; the script can catch the cancellation and continue.
+- Script and manual operations share the same completion/effect semantics.
 - CPU-bound or runaway scripts cannot silently monopolize the game loop.
 - Script failures are contained and observable without corrupting game state.
 
