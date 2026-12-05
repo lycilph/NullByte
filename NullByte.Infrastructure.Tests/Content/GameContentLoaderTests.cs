@@ -13,8 +13,8 @@ public sealed class GameContentLoaderTests
 
         var content = await new GameContentLoader(directory.Path).LoadAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal("home", Assert.Single(content.Network.Servers).Hostname);
-        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!).Id);
+        Assert.Equal("home", Assert.Single(content.Network.Servers)!.Hostname);
+        Assert.Equal("capability.files", Assert.Single(content.Progression.Capabilities!)!.Id);
     }
 
     [Fact]
