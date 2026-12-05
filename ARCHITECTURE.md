@@ -102,7 +102,7 @@ The exact supporting types and public visibility are introduced in M1. The contr
 - Event publication means that events have entered the ordered delivery stream; it does not mean that every subscriber has finished processing them. The game loop never waits for observer code.
 - `IGame` is asynchronously disposable. Shutdown stops accepting new work, drains commands already accepted by the mailbox, stops the owner thread and drains/completes event delivery. A command's cancellation token applies while waiting for mailbox acceptance; after acceptance the runtime owns execution and the caller receives its eventual result.
 
-`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely.
+`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely. The concrete `Game` runtime takes ownership of its initial `GameState`; the caller must not retain or use that mutable state after construction.
 
 `GameEvent` is an immutable description of an occurrence, not a mutable notification object. Events are ordered by the state transitions that produced them. The initial event vocabulary should remain small and grow with actual gameplay needs; do not introduce a generic event-bus framework.
 
