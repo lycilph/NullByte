@@ -22,19 +22,21 @@ public sealed class GameSaveService
     /// <summary>
     /// Captures the active session on its game thread and persists the resulting snapshot.
     /// </summary>
-    public async Task SaveAsync(CancellationToken cancellationToken = default)
+    public async Task<GameSaveSnapshot> SaveAsync(CancellationToken cancellationToken = default)
     {
         var snapshot = await gameSession.CaptureSaveSnapshotAsync(cancellationToken);
         await saveStore.SaveAsync(snapshot, cancellationToken);
+        return snapshot;
     }
 
     /// <summary>
     /// Loads and validates a complete snapshot before asking the session to replace its state.
     /// A read or deserialization failure therefore leaves the active session untouched.
     /// </summary>
-    public async Task LoadAsync(CancellationToken cancellationToken = default)
+    public async Task<GameSaveSnapshot> LoadAsync(CancellationToken cancellationToken = default)
     {
         var snapshot = await saveStore.LoadAsync(cancellationToken);
         await gameSession.RestoreSaveSnapshotAsync(snapshot, cancellationToken);
+        return snapshot;
     }
 }
