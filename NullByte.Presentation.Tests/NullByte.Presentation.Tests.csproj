@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\NullByte\NullByte.Presentation.csproj" />
+    <ProjectReference Include="../NullByte.Presentation/NullByte.Presentation.csproj" />
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
   </ItemGroup>
 

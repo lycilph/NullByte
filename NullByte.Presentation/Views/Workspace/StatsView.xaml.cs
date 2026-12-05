@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace NullByte.Views.Workspace;
 
-public partial class DeveloperToolsView : UserControl
+public partial class StatsView : UserControl
 {
-    public DeveloperToolsView()
+    public StatsView()
     {
         InitializeComponent();
     }

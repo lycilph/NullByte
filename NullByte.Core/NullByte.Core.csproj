@@ -14,8 +14,4 @@
     <InternalsVisibleTo Include="NullByte.Core.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Terminal\" />
-  </ItemGroup>
-
 </Project>

@@ -21,9 +21,6 @@
     <DataTemplate DataType="{x:Type workspaceVm:StatsViewModel}">
         <workspaceView:StatsView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:DeveloperToolsViewModel}">
-        <workspaceView:DeveloperToolsView />
-    </DataTemplate>
     <DataTemplate DataType="{x:Type settingsVm:SettingsViewModel}">
         <settingsView:SettingsView />
     </DataTemplate>

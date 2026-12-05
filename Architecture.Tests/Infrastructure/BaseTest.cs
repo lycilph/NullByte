@@ -1,8 +1,8 @@
 using ArchUnitNET.Loader;
-using NullByte.Content.Network;
+using NullByte.Content;
 using NullByte.Core;
-using NullByte.Domain;
 using NullByte.Infrastructure;
+using NullByte.Presentation;
 using NullByte.ScriptApi;
 using System.Reflection;
 
@@ -12,9 +12,9 @@ public abstract class BaseTest
 {
     protected static readonly Assembly PresentationAssembly = typeof(PresentationAssemblyMarker).Assembly;
     protected static readonly Assembly CoreAssembly = typeof(CoreAssemblyMarker).Assembly;
-    protected static readonly Assembly DomainAssembly = typeof(GameState).Assembly;
-    protected static readonly Assembly ContentAssembly = typeof(NetworkContentDefinition).Assembly;
-    protected static readonly Assembly ScriptApiAssembly = typeof(IScriptApi).Assembly;
+    protected static readonly Assembly DomainAssembly = typeof(DomainAssemblyMarker).Assembly;
+    protected static readonly Assembly ContentAssembly = typeof(ContentAssemblyMarker).Assembly;
+    protected static readonly Assembly ScriptApiAssembly = typeof(ScriptApiAssemblyMarker).Assembly;
     protected static readonly Assembly InfrastructureAssembly = typeof(InfrastructureAssemblyMarker).Assembly;
 
     protected static readonly ArchUnitNET.Domain.Architecture Architecture = new ArchLoader()

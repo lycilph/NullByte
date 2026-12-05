@@ -13,18 +13,13 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     public partial TerminalViewModel Terminal { get; set; }
 
-    [ObservableProperty]
-    public partial DeveloperToolsViewModel? DeveloperTools { get; set; }
-
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
-        StatsViewModel stats,
-        DeveloperToolsViewModel? developerTools = null)
+        StatsViewModel stats)
     {
         Menu = menu;
         Terminal = terminal;
         Stats = stats;
-        DeveloperTools = developerTools;
     }
 }
