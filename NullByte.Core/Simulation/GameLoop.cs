@@ -73,7 +73,10 @@ internal sealed class GameLoop : IGameThread, IAsyncDisposable
     {
         synchronizationContext.VerifyAccess();
         simulationLoop.ResetTimeBaseline();
-        scheduler.Restore(processedGameTime);
+        if (processedGameTime == TimeSpan.Zero)
+            scheduler.Reset();
+        else
+            scheduler.Restore(processedGameTime);
     }
 
     public void Start()
