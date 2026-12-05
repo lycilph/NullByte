@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NullByte.Core.GameSessions;
 using NullByte.Core.Persistence;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.Tests;
 
@@ -25,6 +27,35 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal("1.0.0", snapshot.ContentVersion);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
+    }
+
+    [Fact]
+    public async Task CaptureSaveSnapshotAsync_WhenSimulationHasBacklog_UsesProcessedSimulationTime()
+    {
+        var timeProvider = new ManualTimeProvider();
+        using var stepStarted = new ManualResetEventSlim();
+        using var releaseStep = new ManualResetEventSlim();
+        var simulation = new BlockingGameSimulation(stepStarted, releaseStep);
+        await using var session = new GameSession(
+            timeProvider,
+            NullLoggerFactory.Instance,
+            new GameRuntimeContentProviderStub(),
+            simulation);
+
+        await session.StartNewGameAsync(TestContext.Current.CancellationToken);
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.True(stepStarted.Wait(TimeSpan.FromSeconds(5)), "The simulation did not begin processing the elapsed time.");
+        releaseStep.Set();
+
+        var snapshot = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(snapshot.ElapsedGameTime < TimeSpan.FromSeconds(10));
+
+        await session.RestoreSaveSnapshotAsync(snapshot, TestContext.Current.CancellationToken);
+        var restored = await session.CaptureSaveSnapshotAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
     }
 
     [Fact]
@@ -94,6 +125,23 @@ public sealed class GameSessionPersistenceTests
         Assert.Equal(before.SpeedMultiplier, after.SpeedMultiplier);
         Assert.Equal(before.Servers.ToArray(), after.Servers.ToArray());
         Assert.Equal(before.Connections.ToArray(), after.Connections.ToArray());
+    }
+
+    private sealed class BlockingGameSimulation(
+        ManualResetEventSlim stepStarted,
+        ManualResetEventSlim releaseStep) : IGameSimulation
+    {
+        private int hasBlocked;
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            if (Interlocked.Exchange(ref hasBlocked, 1) != 0)
+                return;
+
+            stepStarted.Set();
+            if (!releaseStep.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The test did not release the blocked simulation step.");
+        }
     }
 
     private sealed class GameSaveSnapshotMapperProxy
