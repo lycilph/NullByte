@@ -114,6 +114,8 @@ public sealed class GameSaveServiceTests
         Assert.Equal(expected.PlayerMoney, actual.PlayerMoney);
         Assert.Equal(expected.ElapsedGameTime, actual.ElapsedGameTime);
         Assert.Equal(expected.SpeedMultiplier, actual.SpeedMultiplier);
+        Assert.Equal(expected.ContentId, actual.ContentId);
+        Assert.Equal(expected.ContentVersion, actual.ContentVersion);
         Assert.Equal(expected.Servers.ToArray(), actual.Servers.ToArray());
         Assert.Equal(expected.Connections.ToArray(), actual.Connections.ToArray());
     }
