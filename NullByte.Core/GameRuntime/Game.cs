@@ -16,7 +16,8 @@ public sealed class Game : IGame
     private readonly Channel<QueuedCommand> mailbox;
     private readonly GameEventStream eventStream = new();
     private readonly Task eventDeliveryTask;
-    private readonly Task executionTask;
+    private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Thread executionThread;
     private GameView current;
     private long nextEventSequence;
     private int disposeStarted;
@@ -45,7 +46,12 @@ public sealed class Game : IGame
             });
 
         eventDeliveryTask = Task.Run(eventStream.RunAsync);
-        executionTask = Task.Run(RunAsync);
+        executionThread = new Thread(Run)
+        {
+            IsBackground = true,
+            Name = "NullByte Game"
+        };
+        executionThread.Start();
     }
 
     public GameView Current => Volatile.Read(ref current);
@@ -87,18 +93,21 @@ public sealed class Game : IGame
         if (Interlocked.Exchange(ref disposeStarted, 1) == 0)
             mailbox.Writer.TryComplete();
 
-        await executionTask.ConfigureAwait(false);
+        await executionCompletion.Task.ConfigureAwait(false);
         await eventDeliveryTask.ConfigureAwait(false);
     }
 
-    private async Task RunAsync()
+    private void Run()
     {
         var batch = new List<QueuedCommand>(options.MaximumCommandsPerBatch);
 
         try
         {
-            await foreach (var first in mailbox.Reader.ReadAllAsync().ConfigureAwait(false))
+            while (mailbox.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
             {
+                if (!mailbox.Reader.TryRead(out var first))
+                    continue;
+
                 batch.Clear();
                 batch.Add(first);
 
@@ -111,10 +120,7 @@ public sealed class Game : IGame
                 {
                     try
                     {
-                        var context = new CommandContext(
-                            queuedCommand.Actor,
-                            CreateEvent);
-
+                        var context = new CommandContext(queuedCommand.Actor, CreateEvent);
                         var result = queuedCommand.Execute(handlers, state, context);
                         if (result.IsSuccess)
                             publishedEvents.AddRange(context.PendingEvents);
@@ -138,9 +144,11 @@ public sealed class Game : IGame
                 foreach (var queuedCommand in batch)
                     queuedCommand.CompleteAfterPublication();
 
-                // Give other scheduled work an opportunity to run before taking another batch.
-                await Task.Yield();
+                // The dedicated owner thread yields after each bounded batch.
+                Thread.Yield();
             }
+
+            executionCompletion.TrySetResult();
         }
         catch (Exception exception)
         {
@@ -150,7 +158,7 @@ public sealed class Game : IGame
             foreach (var queuedCommand in batch)
                 queuedCommand.SetException(exception);
 
-            throw;
+            executionCompletion.TrySetException(exception);
         }
         finally
         {
