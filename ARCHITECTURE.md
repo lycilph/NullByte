@@ -59,11 +59,23 @@ Domain remains synchronous and independent of threading. It receives explicit ti
 Core exposes a single game-facing application boundary:
 
 ```csharp
-public enum ActorKind { Terminal, Ui, Script, System }
+public enum ActorKind
+{
+    Terminal,
+    Ui,
+    Script,
+    System
+}
 
 public readonly record struct Actor
 {
-    public Actor(ActorKind kind, string id);
+    public Actor(ActorKind kind, string id)
+    {
+        // Validate the kind and the identity convention for that actor kind.
+        Kind = kind;
+        Id = id;
+    }
+
     public ActorKind Kind { get; }
     public string Id { get; }
 }
