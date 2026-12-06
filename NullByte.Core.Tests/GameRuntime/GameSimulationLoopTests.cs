@@ -267,9 +267,6 @@ public sealed class GameSimulationLoopTests
 
         public void Advance(GameState state, TimeSpan elapsedTime)
         {
-            if (!Ready.Wait(TimeSpan.FromSeconds(5)))
-                throw new TimeoutException("The snapshot observer was not initialized.");
-
             var currentStep = Interlocked.Increment(ref stepCount);
             if (currentStep == 1)
             {
@@ -293,6 +290,9 @@ public sealed class GameSimulationLoopTests
 
         public void Advance(GameState state, TimeSpan elapsedTime)
         {
+            if (!Ready.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The snapshot observer was not initialized.");
+
             var currentStep = Interlocked.Increment(ref stepCount);
             if (currentStep == 2)
                 SecondStepPreviousSnapshot.TrySetResult(GetCurrentView!().PlayerMoney);
