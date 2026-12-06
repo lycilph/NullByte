@@ -7,7 +7,7 @@ namespace NullByte.Core.Gameplay;
 /// <summary>
 /// Validates and schedules a basic hack attempt. Gameplay resolution remains in Domain.
 /// </summary>
-public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackOutcome>
+public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult>
 {
     private readonly HackConfiguration configuration;
     private readonly IRandomSource randomSource;
@@ -20,7 +20,7 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackOutcom
         this.randomSource = randomSource;
     }
 
-    public CommandResult<HackOutcome> Handle(
+    public CommandResult<HackResult> Handle(
         HackCommand command,
         GameState state,
         CommandContext context)
@@ -30,18 +30,18 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackOutcom
         ArgumentNullException.ThrowIfNull(context);
 
         if (string.IsNullOrWhiteSpace(command.Hostname))
-            return CommandResult<HackOutcome>.Rejected(
+            return CommandResult<HackResult>.Rejected(
                 "invalid-target",
                 "A target hostname is required.");
 
         var target = state.Network.FindByHostname(command.Hostname);
         if (target is null)
-            return CommandResult<HackOutcome>.Rejected(
+            return CommandResult<HackResult>.Rejected(
                 "server-not-found",
                 $"No server named '{command.Hostname}' was found.");
 
         var targetId = target.Id;
-        return CommandResult<HackOutcome>.Pending(
+        return CommandResult<HackResult>.Pending(
             context.StartOperation(
                 "hack",
                 target.Hostname,
@@ -49,11 +49,15 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackOutcom
                 gameState =>
                 {
                     var currentTarget = gameState.Network.GetServer(targetId);
-                    return HackMechanics.Complete(
+                    var outcome = HackMechanics.Complete(
                         gameState.Player,
                         currentTarget,
                         configuration,
                         randomSource.NextDouble());
+                    return new HackResult(
+                        outcome.Succeeded,
+                        outcome.MoneyTransferred,
+                        outcome.SecurityAfter);
                 }));
     }
 }

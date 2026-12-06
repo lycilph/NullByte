@@ -34,7 +34,7 @@ public sealed class HackCommandTests
             rewardFraction: 0.10m,
             securityIncrease: 0.1);
         var registry = new CommandHandlerRegistry();
-        registry.Register<HackCommand, HackOutcome>(
+        registry.Register<HackCommand, HackResult>(
             new HackCommandHandler(configuration, new FixedRandomSource(0.5)));
         registry.Register<PingCommand, int>(new PingHandler());
 
@@ -84,7 +84,7 @@ public sealed class HackCommandTests
     public async Task HackCommand_UnknownHostname_IsRejectedWithoutStartingOperation()
     {
         var registry = new CommandHandlerRegistry();
-        registry.Register<HackCommand, HackOutcome>(
+        registry.Register<HackCommand, HackResult>(
             new HackCommandHandler(HackConfiguration.Default, new FixedRandomSource(0.1)));
 
         await using var game = new Game(
@@ -119,7 +119,7 @@ public sealed class HackCommandTests
         network.AddServer(target);
 
         var registry = new CommandHandlerRegistry();
-        registry.Register<HackCommand, HackOutcome>(
+        registry.Register<HackCommand, HackResult>(
             new HackCommandHandler(
                 new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.1m, 0.5),
                 new FixedRandomSource(0)));
@@ -170,7 +170,7 @@ public sealed class HackCommandTests
             ramGb: 8));
 
         var registry = new CommandHandlerRegistry();
-        registry.Register<HackCommand, HackOutcome>(
+        registry.Register<HackCommand, HackResult>(
             new HackCommandHandler(
                 new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.1m, 0.5),
                 new FixedRandomSource(0)));

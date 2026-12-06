@@ -38,7 +38,7 @@ public sealed class NetworkContentProviderTests
                   ],
                   "connections": [{ "from": "home", "to": "target" }]
                 }
-                """);
+                """, TestContext.Current.CancellationToken);
 
             var definition = new NetworkContentProvider(path).Load();
 
@@ -64,7 +64,7 @@ public sealed class NetworkContentProviderTests
 
         try
         {
-            await File.WriteAllTextAsync(path, """{ "servers": [{ "hostname": "", "maximumMoney": 0, "startingMoney": 0, "minimumSecurity": 1, "startingSecurity": 1, "maximumRam": 8 }], "connections": [] }""");
+            await File.WriteAllTextAsync(path, """{ "servers": [{ "hostname": "", "maximumMoney": 0, "startingMoney": 0, "minimumSecurity": 1, "startingSecurity": 1, "maximumRam": 8 }], "connections": [] }""", TestContext.Current.CancellationToken);
 
             Assert.Throws<InvalidDataException>(() => new NetworkContentProvider(path).Load());
         }

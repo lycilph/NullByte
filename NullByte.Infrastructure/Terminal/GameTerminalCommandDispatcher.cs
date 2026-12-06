@@ -1,7 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
-using NullByte.Domain.Gameplay;
 
 namespace NullByte.Infrastructure.Terminal;
 
@@ -120,7 +119,7 @@ public sealed class GameTerminalCommandDispatcher(IGame game) : ITerminalCommand
 
     private async Task ReportHackCompletionAsync(
         string hostname,
-        Task<CommandResult<HackOutcome>> operation)
+        Task<CommandResult<HackResult>> operation)
     {
         try
         {

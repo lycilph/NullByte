@@ -68,7 +68,7 @@ public sealed class GameFactory : IGameFactory
 
         var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<HackCommand, HackOutcome>(
+        handlers.Register<HackCommand, HackResult>(
             new HackCommandHandler(hackConfiguration, randomSource));
         handlers.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
