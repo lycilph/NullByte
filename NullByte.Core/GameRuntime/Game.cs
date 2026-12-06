@@ -265,7 +265,7 @@ public sealed class Game : IGame
         var context = new GameTickContext(CreateEvent);
         try
         {
-            consequenceProcessor.Process(state, facts, context);
+            consequenceProcessor.Process(state, facts.ToImmutableArray(), context);
             publishedEvents.AddRange(context.PendingEvents);
         }
         finally
