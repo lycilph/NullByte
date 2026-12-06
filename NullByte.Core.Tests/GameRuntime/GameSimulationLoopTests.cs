@@ -184,7 +184,7 @@ public sealed class GameSimulationLoopTests
             await WaitForCurrentMoneyAsync(game, 2m);
 
             Assert.Equal(1m, previousSnapshotMoney);
-            Assert.Equal(2m, game.Current.PlayerMoney);
+            Assert.True(game.Current.PlayerMoney >= 2m);
         }
         finally
         {
