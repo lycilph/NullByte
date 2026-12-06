@@ -21,7 +21,7 @@ public sealed class ScriptHostTests
         await host.RunAsync("""
             ns.Print("before");
             ns.Print("after");
-            """);
+            """, TestContext.Current.CancellationToken);
 
         Assert.Equal(["before", "after"], output);
     }
@@ -41,7 +41,7 @@ public sealed class ScriptHostTests
             {
                 public static string Create() => new StringBuilder("compiled").ToString();
             }
-            """);
+            """, TestContext.Current.CancellationToken);
 
         Assert.Equal(["compiled"], output);
     }
@@ -53,7 +53,7 @@ public sealed class ScriptHostTests
         var host = new ScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptCompilationException>(
-            () => host.RunAsync("this is not valid C#;"));
+            () => host.RunAsync("this is not valid C#;", TestContext.Current.CancellationToken));
 
         Assert.NotEmpty(exception.Diagnostics);
     }
@@ -70,7 +70,7 @@ public sealed class ScriptHostTests
             ns.Print("starting");
             var result = await ns.HackAsync("foodnstuff");
             ns.Print(result.Succeeded ? "hack complete" : "hack failed");
-            """);
+            """, TestContext.Current.CancellationToken);
 
         Assert.Equal(["starting", "hack complete"], output);
         Assert.True(game.Current.PlayerMoney > 0);
@@ -81,7 +81,7 @@ public sealed class ScriptHostTests
     {
         await using var game = CreateGame(TimeSpan.FromSeconds(2));
         var host = new ScriptHost(game);
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var execution = host.RunAsync(
             """
@@ -90,7 +90,7 @@ public sealed class ScriptHostTests
             """,
             cancellation.Token);
 
-        await WaitForPendingOperationAsync(game);
+        await WaitForPendingOperationAsync(game, TestContext.Current.CancellationToken);
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => execution);
@@ -98,11 +98,11 @@ public sealed class ScriptHostTests
         Assert.Empty(game.Current.Operations);
     }
 
-    private static async Task WaitForPendingOperationAsync(IGame game)
+    private static async Task WaitForPendingOperationAsync(IGame game, CancellationToken cancellationToken)
     {
         var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(3);
         while (game.Current.Operations.Length == 0 && DateTime.UtcNow < timeout)
-            await Task.Delay(5);
+            await Task.Delay(5, cancellationToken);
 
         Assert.NotEmpty(game.Current.Operations);
     }
