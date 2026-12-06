@@ -181,6 +181,9 @@ public sealed class Game : IGame
                         queuedCommand.CompleteAfterPublication();
                 }
 
+                if (batch.Count > 0 || completedSteps > 0)
+                    Thread.Yield();
+
                 if (mailbox.Reader.Completion.IsCompleted)
                 {
                     while (mailbox.Reader.TryRead(out var remainingCommand))
