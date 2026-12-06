@@ -99,7 +99,8 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
 - `GameRuntime/CommandContext.cs` — actor metadata, staged command events/facts and timed-operation registration with completion callbacks.
 - `GameRuntime/IGameConsequenceProcessor.cs` and `GameTickContext.cs` — owner-thread consequence processing and tick-scoped event staging.
-- `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
+- `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker using an unbounded queue so events are not dropped; each event captures its subscribers at publication time.
+- `GameRuntime/GameViewStream.cs` — asynchronous latest-snapshot delivery on a separate worker using a bounded capacity-one queue with drop-oldest coalescing; each publication captures its subscribers at publication time.
 - `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
 - `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
 - `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts, immutable operation progress and completion publication.
@@ -133,7 +134,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
+The terminal view model projects the Core terminal session and forwards input. It adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
@@ -142,7 +143,7 @@ See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource convention
 Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own `Infrastructure/` folder. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`.
 
 Relevant test locations:
-- `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation and initial game factory.
+- `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation, initial game factory and observable stream delivery guarantees.
 - `NullByte.Core.Tests/Terminal/` — terminal session output delivery.
 - `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
@@ -150,7 +151,7 @@ Relevant test locations:
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
 - `Architecture.Tests/` — assembly dependency rules.
-- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
+- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, snapshot stream coalescing/subscription/disposal/observer isolation, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
 - `NullByte.Core.Tests/Infrastructure/ManualTimeProvider.cs` — deterministic monotonic time source for clock tests.
 
 ## Where to start

@@ -117,12 +117,12 @@ public partial class App : Application
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<ShellViewModel>();
+        services.AddSingleton<StatsViewModel>();
+        services.AddSingleton<TerminalViewModel>();
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddTransient<TerminalViewModel>();
-        services.AddTransient<StatsViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

@@ -151,3 +151,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Presentation consumers need prompt state-change notifications without polling or receiving progress updates as gameplay events. A bounded latest-state stream prevents slow observers from creating an unbounded queue and never blocks the game owner.
 
 **Consequences:** The terminal uses `Views` to project progress for operations owned by `Actor.Terminal`. While such an operation is active, terminal command input is read-only and Ctrl+C remains available for cancellation. Operations owned by scripts or other actors do not block terminal input.
+
+## 19. Keep Core stream delivery explicit and use Reactive Extensions in Presentation
+
+**Decision:** Keep the Core snapshot and event streams implemented with their dedicated channel-based workers and expose them through the standard .NET `IObservable<T>` contract. Use `System.Reactive` in `NullByte.Presentation` for consumer-side stream composition and scheduling. Do not add Rx to Core.
+
+**Rationale:** The two Core streams intentionally have different delivery policies. `Views` is bounded and coalesces stale snapshots; `Events` is ordered and unbounded so events are not dropped. Both capture subscribers at publication, avoid replay, isolate observer failures and keep callbacks off the game owner thread. Rx operators are useful for combining and scheduling presentation updates, but Rx does not replace or automatically reproduce those Core delivery guarantees. Using Rx in Presentation is also an intentional learning objective for this project.
+
+**Consequences:** Core owns stream mechanics and guarantees and remains independent of Reactive Extensions. Presentation may adapt .NET events to observables, compose streams with operators such as `Select`, `Merge` and `StartWith`, schedule UI updates with `ObserveOn`, and own subscription lifetimes with `CompositeDisposable`. CommunityToolkit.Mvvm continues to own view-model property notification. Tests must protect the custom Core stream semantics directly.

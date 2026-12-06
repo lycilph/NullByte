@@ -1,5 +1,6 @@
 using NullByte.Core.Terminal;
 using NullByte.ViewModels.Workspace;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 
@@ -40,6 +41,7 @@ public sealed class TerminalViewModelTests
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
 
         dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+        FlushDispatcher();
 
         Assert.True(viewModel.IsBusy);
         Assert.Equal("HACK  /  foodnstuff", viewModel.OperationDescription);
@@ -56,6 +58,7 @@ public sealed class TerminalViewModelTests
         dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
 
         dispatcher.SetOperation(null);
+        FlushDispatcher();
 
         Assert.False(viewModel.IsBusy);
         Assert.True(viewModel.SubmitCommandCommand.CanExecute(null));
@@ -85,6 +88,7 @@ public sealed class TerminalViewModelTests
         var viewModel = new TerminalViewModel(session);
 
         session.AppendOutput(new TerminalOutputEntry("New system message", TerminalOutputKind.System));
+        FlushDispatcher();
 
         Assert.Equal("New system message", viewModel.OutputLines[^1].Text);
         Assert.Equal(TerminalLineKind.System, viewModel.OutputLines[^1].Kind);
@@ -100,6 +104,7 @@ public sealed class TerminalViewModelTests
         };
 
         viewModel.SubmitCommandCommand.Execute(null);
+        FlushDispatcher();
 
         Assert.Equal(string.Empty, viewModel.CommandInput);
         Assert.Contains(viewModel.OutputLines, line => line.Text == "root@nullbyte:~$ help");
@@ -113,7 +118,17 @@ public sealed class TerminalViewModelTests
         var viewModel = new TerminalViewModel(session);
 
         session.SubmitCommand("clear");
+        FlushDispatcher();
 
         Assert.Empty(viewModel.OutputLines);
+    }
+
+    private static void FlushDispatcher()
+    {
+        var frame = new DispatcherFrame();
+        Dispatcher.CurrentDispatcher.BeginInvoke(
+            DispatcherPriority.ApplicationIdle,
+            new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
     }
 }
