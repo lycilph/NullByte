@@ -379,7 +379,7 @@ public sealed class Game : IGame
 
         var operations = activeOperations
             .Select(operation => new GameOperationView(
-                operation.Id, operation.Type, operation.Target, operation.Elapsed, operation.Duration))
+                operation.Id, operation.Type, operation.Target, operation.Owner, operation.Elapsed, operation.Duration))
             .OrderBy(operation => operation.Id, StringComparer.Ordinal)
             .ToImmutableArray();
 

@@ -20,11 +20,13 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
 │   ├── Persistence/             save snapshot and save-store contracts
-│   └── GameRuntime/             M1 command pipeline plus M2 game clock and fixed-step simulation loop
+│   ├── GameRuntime/             command pipeline, fixed-step loop and timed operations
+│   └── Gameplay/                typed gameplay commands and handlers
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
 │   ├── Networking/              Network, Server and ServerId
+│   ├── Gameplay/                initial hack rules and outcome
 │   ├── Facts/                   typed domain fact contract
 │   └── Simulation/              synchronous simulation boundary returning step facts
 ├── NullByte.Content/           authored definitions and validation

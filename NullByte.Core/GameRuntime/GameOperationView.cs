@@ -7,5 +7,6 @@ public sealed record GameOperationView(
     string Id,
     string Type,
     string Target,
+    Actor Owner,
     TimeSpan Elapsed,
     TimeSpan Duration);

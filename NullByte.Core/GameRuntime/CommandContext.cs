@@ -72,7 +72,7 @@ public sealed class CommandContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be registered while the handler is executing.");
 
-        var operation = new TimedOperation<TResult>(type, target, duration, completion);
+        var operation = new TimedOperation<TResult>(Actor, type, target, duration, completion);
         pendingOperations.Add(operation);
         return operation.Completion;
     }

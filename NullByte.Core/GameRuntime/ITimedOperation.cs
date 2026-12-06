@@ -4,6 +4,7 @@ namespace NullByte.Core.GameRuntime;
 
 internal interface ITimedOperation
 {
+    Actor Owner { get; }
     string Id { get; }
     string Type { get; }
     string Target { get; }
@@ -18,7 +19,7 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
     private TimeSpan elapsed;
     private bool completed;
 
-    public TimedOperation(string type, string target, TimeSpan duration, Func<GameState, TResult> completion)
+    public TimedOperation(Actor owner, string type, string target, TimeSpan duration, Func<GameState, TResult> completion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
@@ -26,6 +27,7 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
             throw new ArgumentOutOfRangeException(nameof(duration));
         ArgumentNullException.ThrowIfNull(completion);
 
+        Owner = owner;
         Type = type;
         Target = target;
         Duration = duration;
@@ -34,6 +36,7 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
         CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
+    public Actor Owner { get; }
     public string Id { get; }
     public string Type { get; }
     public string Target { get; }
