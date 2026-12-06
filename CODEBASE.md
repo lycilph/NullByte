@@ -48,7 +48,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | Project | Current contents/responsibility |
 |---|---|
 | `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
-| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts and M1 GameRuntime command pipeline; tick processing and gameplay handlers are planned |
+| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts, M1 command pipeline and initial M2 fixed-step clock/simulation loop |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
