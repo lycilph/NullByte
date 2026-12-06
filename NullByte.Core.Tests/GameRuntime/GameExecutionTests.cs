@@ -18,6 +18,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 32, maximumCommandsPerBatch: 8));
 
         var submissions = Enumerable.Range(0, 100)
@@ -40,6 +41,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 4));
 
         var submissions = Enumerable.Range(1, 40)
@@ -61,6 +63,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 8));
 
         var submissions = Enumerable.Range(0, 40)
@@ -79,7 +82,7 @@ public sealed class GameExecutionTests
         var registry = new CommandHandlerRegistry();
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
         cancellation.Cancel();
@@ -103,6 +106,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 4));
 
         var blockingSubmission = game.SubmitAsync(
@@ -139,6 +143,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 1, maximumCommandsPerBatch: 1));
 
         var runningSubmission = game.SubmitAsync(
@@ -174,6 +179,7 @@ public sealed class GameExecutionTests
         var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
+            AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 2, maximumCommandsPerBatch: 1));
 
         var runningSubmission = game.SubmitAsync(
@@ -202,7 +208,7 @@ public sealed class GameExecutionTests
         var registry = new CommandHandlerRegistry();
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
 
         var result = await game.SubmitAsync(
             new AddMoneyCommand(12), Terminal, TestContext.Current.CancellationToken);
@@ -210,6 +216,98 @@ public sealed class GameExecutionTests
         Assert.True(result.IsSuccess);
         Assert.Equal(12m, game.Current.PlayerMoney);
         Assert.Equal(12m, result.Value);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_WhenActorPolicyRejectsCommand_DoesNotInvokeHandlerOrMutateState()
+    {
+        var handler = new CountingAddMoneyHandler();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<AddMoneyCommand, decimal>(handler);
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            new RejectingActorPolicy());
+
+        var result = await game.SubmitAsync(
+            new AddMoneyCommand(10),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("actor-not-authorized", result.Code);
+        Assert.Equal("This actor is not allowed to execute the command.", result.Message);
+        Assert.False(handler.WasInvoked);
+        Assert.Equal(0m, game.Current.PlayerMoney);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_EvaluatesActorPolicyOnOwnerThreadAgainstAuthoritativeState()
+    {
+        var policy = new RecordingActorPolicy();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(5),
+            registry,
+            policy);
+
+        var result = await game.SubmitAsync(
+            new AddMoneyCommand(10),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(Environment.CurrentManagedThreadId, policy.ExecutionThreadId);
+        Assert.Equal(5m, policy.PlayerMoneyAtEvaluation);
+        Assert.Equal(Terminal, policy.Actor);
+        Assert.Equal(typeof(AddMoneyCommand), policy.CommandType);
+        Assert.Equal(15m, game.Current.PlayerMoney);
+    }
+
+    private sealed class RejectingActorPolicy : IActorPolicy
+    {
+        public ActorPolicyDecision Evaluate(Actor actor, object command, GameState state) =>
+            ActorPolicyDecision.Reject(
+                "actor-not-authorized",
+                "This actor is not allowed to execute the command.");
+    }
+
+    private sealed class RecordingActorPolicy : IActorPolicy
+    {
+        public int ExecutionThreadId { get; private set; }
+
+        public decimal PlayerMoneyAtEvaluation { get; private set; }
+
+        public Actor Actor { get; private set; }
+
+        public Type? CommandType { get; private set; }
+
+        public ActorPolicyDecision Evaluate(Actor actor, object command, GameState state)
+        {
+            ExecutionThreadId = Environment.CurrentManagedThreadId;
+            PlayerMoneyAtEvaluation = state.Player.Money;
+            Actor = actor;
+            CommandType = command.GetType();
+            return ActorPolicyDecision.Allow();
+        }
+    }
+
+    private sealed class CountingAddMoneyHandler : ICommandHandler<AddMoneyCommand, decimal>
+    {
+        public bool WasInvoked { get; private set; }
+
+        public CommandResult<decimal> Handle(
+            AddMoneyCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            WasInvoked = true;
+            state.Player.AddMoney(command.Amount);
+            return CommandResult<decimal>.Success(state.Player.Money);
+        }
     }
 
     private sealed record AddMoneyCommand(decimal Amount) : ICommand<decimal>;
