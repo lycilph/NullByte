@@ -40,8 +40,8 @@ public partial class WorkspaceViewModel : ObservableObject
     private async Task RunShowcaseScriptAsync()
     {
         const string source = """
-            var result = await ns.HackAsync("foodnstuff");
-            ns.Print($"Hack completed: {(result.Succeeded ? "success" : "failed")}; ${result.MoneyTransferred:N2} transferred.");
+            var result = await nb.HackAsync("foodnstuff");
+            nb.Print($"Hack completed: {(result.Succeeded ? "success" : "failed")}; ${result.MoneyTransferred:N2} transferred.");
             """;
 
         try
