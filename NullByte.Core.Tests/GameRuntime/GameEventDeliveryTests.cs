@@ -189,8 +189,11 @@ public sealed class GameEventDeliveryTests
         public TaskCompletionSource<(long Sequence, string Name, int DeliveryThreadId)> Received { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void OnNext(GameEvent value) =>
-            Received.TrySetResult((((TestGameEvent)value).Sequence, ((TestGameEvent)value).Name, Environment.CurrentManagedThreadId));
+        public void OnNext(GameEvent value)
+        {
+            var gameEvent = Assert.IsType<TestGameEvent>(value);
+            Received.TrySetResult((gameEvent.Sequence, gameEvent.Name, Environment.CurrentManagedThreadId));
+        }
 
         public void OnError(Exception error) => Received.TrySetException(error);
 
