@@ -34,7 +34,7 @@ public sealed class WorkspaceViewModelTests
 
     private sealed class BlockingScriptHost : IScriptHost
     {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public bool CancellationRequested { get; private set; }
 
@@ -46,7 +46,7 @@ public sealed class WorkspaceViewModelTests
 
         public async Task RunAsync(string source, CancellationToken cancellationToken = default)
         {
-            Started.TrySetResult();
+            Started.TrySetResult(true);
             try
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
