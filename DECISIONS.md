@@ -44,11 +44,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 6. Actor identity is metadata; policy is centralized
 
-**Decision:** Each submission carries an Actor identifying Terminal, Ui, Script or System. A centralized policy stage evaluates permissions and costs before handler execution.
+**Decision:** Each submission carries an Actor identifying Terminal, Ui, Script or System. Game construction requires an explicit `IActorPolicy`, evaluated on the game owner thread against authoritative state before handler execution. The current runtime uses the explicit `AllowAllActorPolicy.Instance` until concrete gameplay restrictions exist.
 
-**Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races.
+**Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races, and the absence of restrictions must be an explicit composition choice rather than an implicit default.
 
-**Consequences:** Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the pipeline. Handlers operate on gameplay intent and state, not actor kind.
+**Consequences:** Policy returns an allow decision or a structured rejection with a stable code and safe message. Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations are deterministic and side-effect-free. Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the policy pipeline as gameplay requirements emerge. Handlers operate on gameplay intent and state, not actor kind.
 
 ## 7. Snapshots are immutable and queries bypass the mailbox
 
