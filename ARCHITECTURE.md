@@ -23,17 +23,13 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 The intended dependency direction is:
 
 ```text
-        NullByte.Presentation
-          │       │       │
-          ▼       ▼       ▼
-        Core   Scripting  Infrastructure
-          ▲       │
-          │       ├──────────────> ScriptApi
-          │       └──────────────> Core
-          │
-        Domain
+Presentation ───────> Core
+      │                ▲
+      ├──> Scripting ──┤
+      │       └────────────> ScriptApi
+      └──> Infrastructure ──> Core + Content
 
-        Infrastructure ─────────> Core contracts + Content
+Core ───────────────────────> Domain
 ```
 
 - `NullByte.Presentation` depends on application-facing Core contracts. It must not access or mutate Domain entities.
