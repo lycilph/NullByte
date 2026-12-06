@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.Tests.GameRuntime;
@@ -304,7 +305,7 @@ public sealed class GameSimulationLoopTests
 
         public Task<CommandResult<TimeSpan>>? SubmittedCommand { get; private set; }
 
-        public void Advance(GameState state, TimeSpan elapsedTime)
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
         {
             if (!Ready.Wait(TimeSpan.FromSeconds(5)))
                 throw new TimeoutException("The system-command test was not initialized.");
@@ -315,6 +316,7 @@ public sealed class GameSimulationLoopTests
             SubmittedCommand = Game!.SubmitAsync(
                 new SystemCommand(),
                 new Actor(ActorKind.System, "tick-test-system"));
+            return [];
         }
     }
 
@@ -355,6 +357,8 @@ public sealed class GameSimulationLoopTests
                 if (!ReleaseFirstStep.Wait(TimeSpan.FromSeconds(5)))
                     throw new TimeoutException("The test did not release the first simulation step.");
             }
+
+            return [];
         }
     }
 
@@ -379,6 +383,7 @@ public sealed class GameSimulationLoopTests
                 SecondStepPreviousSnapshot.TrySetResult(GetCurrentView!().PlayerMoney);
 
             state.Player.AddMoney(1);
+            return [];
         }
     }
 
@@ -465,6 +470,7 @@ public sealed class GameSimulationLoopTests
                 durations.Add(elapsedTime);
 
             FirstStep.TrySetResult((elapsedTime, Environment.CurrentManagedThreadId));
+            return [];
         }
 
         public async Task WaitForStepCountAsync(int expectedCount)
