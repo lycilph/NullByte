@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameRuntime;
 
@@ -15,6 +16,8 @@ public sealed class Game : IGame
     private readonly CommandHandlerRegistry handlers;
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
+    private readonly IGameSimulation simulation;
+    private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly GameEventStream eventStream = new();
     private readonly Task eventDeliveryTask;
@@ -27,7 +30,8 @@ public sealed class Game : IGame
         GameState initialState,
         CommandHandlerRegistry handlers,
         IActorPolicy actorPolicy,
-        GameRuntimeOptions? options = null)
+        GameRuntimeOptions? options = null,
+        IGameSimulation? simulation = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -37,6 +41,8 @@ public sealed class Game : IGame
         this.handlers = handlers;
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
+        this.simulation = simulation ?? new GameSimulation();
+        clock = new GameClock(this.options.TimeProvider);
         this.handlers.Seal();
 
         current = CreateView(initialState);
@@ -61,6 +67,8 @@ public sealed class Game : IGame
     public GameView Current => Volatile.Read(ref current);
 
     public IObservable<GameEvent> Events => eventStream;
+
+    public GameClock Clock => clock;
 
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
         ICommand<TResult> command,
@@ -110,19 +118,18 @@ public sealed class Game : IGame
     private void Run()
     {
         var batch = new List<QueuedCommand>(options.MaximumCommandsPerBatch);
+        Task<bool>? waitToRead = null;
 
         try
         {
-            while (mailbox.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+            while (true)
             {
-                if (!mailbox.Reader.TryRead(out var first))
-                    continue;
-
                 batch.Clear();
-                batch.Add(first);
-
-                while (batch.Count < options.MaximumCommandsPerBatch && mailbox.Reader.TryRead(out var next))
-                    batch.Add(next);
+                while (batch.Count < options.MaximumCommandsPerBatch &&
+                       mailbox.Reader.TryRead(out var queuedCommand))
+                {
+                    batch.Add(queuedCommand);
+                }
 
                 var publishedEvents = new List<GameEvent>();
 
@@ -139,22 +146,61 @@ public sealed class Game : IGame
                     }
                 }
 
-                Volatile.Write(ref current, CreateView(state));
-
-                foreach (var gameEvent in publishedEvents)
+                clock.AccumulateElapsedTime();
+                var completedSteps = 0;
+                while (completedSteps < options.MaximumSimulationStepsPerIteration &&
+                       clock.HasAvailableStep(options.FixedStepDuration))
                 {
-                    if (!eventStream.Publish(gameEvent))
-                        throw new InvalidOperationException("The game event stream is no longer accepting events.");
+                    // The clock consumes this duration only after the domain step succeeds.
+                    simulation.Advance(state, options.FixedStepDuration);
+                    clock.CompleteStep(options.FixedStepDuration);
+                    completedSteps++;
                 }
 
-                foreach (var queuedCommand in batch)
-                    queuedCommand.CompleteAfterPublication();
+                if (batch.Count > 0 || completedSteps > 0)
+                {
+                    Volatile.Write(ref current, CreateView(state));
 
-                // The dedicated owner thread yields after each bounded batch.
-                Thread.Yield();
+                    foreach (var gameEvent in publishedEvents)
+                    {
+                        if (!eventStream.Publish(gameEvent))
+                            throw new InvalidOperationException("The game event stream is no longer accepting events.");
+                    }
+
+                    foreach (var queuedCommand in batch)
+                        queuedCommand.CompleteAfterPublication();
+                }
+
+                if (mailbox.Reader.Completion.IsCompleted)
+                {
+                    while (mailbox.Reader.TryRead(out var remainingCommand))
+                        remainingCommand.SetException(new ObjectDisposedException(nameof(Game)));
+
+                    executionCompletion.TrySetResult();
+                    break;
+                }
+
+                waitToRead ??= mailbox.Reader.WaitToReadAsync().AsTask();
+                var waitDuration = clock.GetWaitDuration(options.FixedStepDuration);
+                // Polling while paused keeps clock controls responsive without coupling
+                // the Domain clock to threading primitives.
+                if (waitDuration == Timeout.InfiniteTimeSpan || waitDuration > TimeSpan.FromMilliseconds(50))
+                    waitDuration = TimeSpan.FromMilliseconds(50);
+
+                var delay = Task.Delay(waitDuration, options.TimeProvider);
+                Task.WhenAny(waitToRead, delay).GetAwaiter().GetResult();
+
+                if (waitToRead.IsCompleted)
+                {
+                    if (!waitToRead.GetAwaiter().GetResult())
+                    {
+                        executionCompletion.TrySetResult();
+                        break;
+                    }
+
+                    waitToRead = null;
+                }
             }
-
-            executionCompletion.TrySetResult();
         }
         catch (Exception exception)
         {
