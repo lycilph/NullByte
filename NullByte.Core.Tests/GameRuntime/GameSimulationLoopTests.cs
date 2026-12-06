@@ -24,6 +24,8 @@ public sealed class GameSimulationLoopTests
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
 
+            await WaitForSimulationTimeAsync(game, TimeSpan.FromMilliseconds(50));
+
             Assert.Equal(TimeSpan.FromMilliseconds(50), execution.Duration);
             Assert.NotEqual(Environment.CurrentManagedThreadId, execution.ThreadId);
             Assert.Equal(TimeSpan.FromMilliseconds(50), game.Clock.SimulationTime);
@@ -122,6 +124,71 @@ public sealed class GameSimulationLoopTests
 
         Assert.Equal(TimeSpan.Zero, game.Clock.SimulationTime);
         Assert.Same(initialView, game.Current);
+    }
+
+
+    [Fact]
+    public async Task GameLoop_ProcessesCommandBatchBeforeAdvancingSimulation()
+    {
+        var simulation = new StateRecordingSimulation();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<SetMoneyCommand, decimal>(new SetMoneyHandler());
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(500)),
+            simulation);
+
+        try
+        {
+            var result = await game.SubmitAsync(
+                new SetMoneyCommand(42),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var observedMoney = await simulation.FirstStep.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(42, observedMoney);
+            Assert.Equal(42, game.Current.PlayerMoney);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private static async Task WaitForSimulationTimeAsync(Game game, TimeSpan expected)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (game.Clock.SimulationTime < expected)
+            await Task.Delay(1, timeout.Token);
+    }
+
+    private sealed record SetMoneyCommand(decimal Amount) : ICommand<decimal>;
+
+    private sealed class SetMoneyHandler : ICommandHandler<SetMoneyCommand, decimal>
+    {
+        public CommandResult<decimal> Handle(
+            SetMoneyCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            state.Player.AddMoney(command.Amount);
+            return CommandResult<decimal>.Success(state.Player.Money);
+        }
+    }
+
+    private sealed class StateRecordingSimulation : IGameSimulation
+    {
+        public TaskCompletionSource<decimal> FirstStep { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Advance(GameState state, TimeSpan elapsedTime) =>
+            FirstStep.TrySetResult(state.Player.Money);
     }
 
     private sealed record PingCommand : ICommand<int>;
