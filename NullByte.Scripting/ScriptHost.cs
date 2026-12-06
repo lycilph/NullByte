@@ -28,7 +28,11 @@ public sealed class ScriptHost : IScriptHost
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var compilation = compiler.Compile(source);
+        var compilation = await Task.Run(
+            () => compiler.Compile(source),
+            cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (!compilation.Succeeded)
             throw new ScriptCompilationException(compilation.Diagnostics);
 
