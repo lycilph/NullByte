@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Folder Include="Infrastructure\\" />
   </ItemGroup>
 
 </Project>
