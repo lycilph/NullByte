@@ -106,7 +106,7 @@
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetProperty="Opacity"
                                                          From="0" To="1" Duration="0:0:0.18" />
-                                        <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Y"
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
                                                          From="12" To="0" Duration="0:0:0.18" />
                                     </Storyboard>
                                 </BeginStoryboard>
