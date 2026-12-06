@@ -146,6 +146,42 @@ public sealed class TimedHackCompletionTests
         Assert.Equal(450m, game.Current.Servers.Single().Money);
     }
 
+    [Fact]
+    public async Task CancelOperationCommand_CanceledHack_ProducesNoCompletionFactOrEvent()
+    {
+        var registry = CreateRegistry(
+            new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.10m, 0.1),
+            new FixedRandomSource(0));
+        registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
+        var consequenceProcessor = new RecordingConsequenceProcessor();
+        await using var game = new Game(
+            CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            consequenceProcessor: consequenceProcessor);
+        var observer = new HackEventObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        var hackTask = game.SubmitAsync(
+            new HackCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+        var operationId = game.Current.Operations.Single().Id;
+
+        var cancel = await game.SubmitAsync(
+            new CancelOperationCommand(operationId),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var hack = await hackTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.True(cancel.IsSuccess);
+        Assert.True(cancel.Value);
+        Assert.Equal("operation-canceled", hack.Code);
+        Assert.Empty(consequenceProcessor.FactIds);
+        Assert.False(observer.Received.Task.IsCompleted);
+    }
+
     private static GameState CreateState()
     {
         var network = new Network();
