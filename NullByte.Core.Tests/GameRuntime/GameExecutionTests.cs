@@ -10,6 +10,34 @@ public sealed class GameExecutionTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, "");
 
     [Fact]
+    public async Task Views_CommandPublishesUpdatedSnapshotAsynchronously()
+    {
+        var registry = new CommandHandlerRegistry();
+        registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance);
+
+        var snapshotReceived = new TaskCompletionSource<GameView>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = game.Views.Subscribe(new CallbackObserver<GameView>(
+            view => snapshotReceived.TrySetResult(view)));
+
+        var result = await game.SubmitAsync(
+            new AddMoneyCommand(10),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var snapshot = await snapshotReceived.Task.WaitAsync(
+            TimeSpan.FromSeconds(1),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(10m, snapshot.PlayerMoney);
+    }
+
+    [Fact]
     public async Task SubmitAsync_ConcurrentCommands_AppliesEveryCommandAndPublishesFinalSnapshot()
     {
         var registry = new CommandHandlerRegistry();
@@ -265,6 +293,13 @@ public sealed class GameExecutionTests
         Assert.Equal(Terminal, policy.Actor);
         Assert.Equal(typeof(AddMoneyCommand), policy.CommandType);
         Assert.Equal(15m, game.Current.PlayerMoney);
+    }
+
+    private sealed class CallbackObserver<T>(Action<T> onNext) : IObserver<T>
+    {
+        public void OnNext(T value) => onNext(value);
+        public void OnError(Exception error) { }
+        public void OnCompleted() { }
     }
 
     private sealed class RejectingActorPolicy : IActorPolicy
