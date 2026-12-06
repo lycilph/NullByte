@@ -7,7 +7,7 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed record GameView
 {
-    public GameView(decimal playerMoney, ImmutableArray<GameServerView> servers)
+    public GameView(decimal playerMoney, ImmutableArray<GameServerView> servers, ImmutableArray<GameOperationView> operations = default)
     {
         if (playerMoney < 0)
             throw new ArgumentOutOfRangeException(nameof(playerMoney));
@@ -17,9 +17,12 @@ public sealed record GameView
 
         PlayerMoney = playerMoney;
         Servers = servers;
+        Operations = operations.IsDefault ? [] : operations;
     }
 
     public decimal PlayerMoney { get; }
 
     public ImmutableArray<GameServerView> Servers { get; }
+
+    public ImmutableArray<GameOperationView> Operations { get; }
 }

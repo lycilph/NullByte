@@ -10,12 +10,14 @@ public sealed record CommandResult<TResult>
         CommandResultStatus status,
         TResult? value,
         string? code,
-        string? message)
+        string? message,
+        Task<TResult>? pendingTask = null)
     {
         Status = status;
         Value = value;
         Code = code;
         Message = message;
+        PendingTask = pendingTask;
     }
 
     public CommandResultStatus Status { get; }
@@ -35,7 +37,15 @@ public sealed record CommandResult<TResult>
     /// </summary>
     public string? Message { get; }
 
+    internal Task<TResult>? PendingTask { get; }
+
+    public bool IsPending => Status == CommandResultStatus.Pending;
+
     public bool IsSuccess => Status == CommandResultStatus.Succeeded;
+
+    public static CommandResult<TResult> Pending(Task<TResult> completion) =>
+        new(CommandResultStatus.Pending, default, null, null,
+            completion ?? throw new ArgumentNullException(nameof(completion)));
 
     public static CommandResult<TResult> Success(TResult value) =>
         new(CommandResultStatus.Succeeded, value, null, null);

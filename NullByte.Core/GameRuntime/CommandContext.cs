@@ -1,3 +1,4 @@
+using NullByte.Domain;
 using NullByte.Domain.Facts;
 
 namespace NullByte.Core.GameRuntime;
@@ -10,6 +11,7 @@ public sealed class CommandContext
     private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
     private readonly List<GameEvent> pendingEvents = [];
     private readonly List<IGameFact> pendingFacts = [];
+    private readonly List<ITimedOperation> pendingOperations = [];
     private int isOpen = 1;
 
     internal CommandContext(
@@ -58,9 +60,28 @@ public sealed class CommandContext
         pendingFacts.Add(fact);
     }
 
+    public Task<TResult> StartOperation<TResult>(
+        string type,
+        string target,
+        TimeSpan duration,
+        Func<GameState, TResult> completion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        ArgumentException.ThrowIfNullOrWhiteSpace(target);
+        ArgumentNullException.ThrowIfNull(completion);
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be registered while the handler is executing.");
+
+        var operation = new TimedOperation<TResult>(type, target, duration, completion);
+        pendingOperations.Add(operation);
+        return operation.Completion;
+    }
+
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
 
     internal IReadOnlyList<IGameFact> PendingFacts => pendingFacts;
+
+    internal IReadOnlyList<ITimedOperation> PendingOperations => pendingOperations;
 
     internal void Complete() => Volatile.Write(ref isOpen, 0);
 }

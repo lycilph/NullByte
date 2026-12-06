@@ -1,0 +1,68 @@
+using NullByte.Domain;
+
+namespace NullByte.Core.GameRuntime;
+
+internal interface ITimedOperation
+{
+    string Id { get; }
+    string Type { get; }
+    string Target { get; }
+    TimeSpan Duration { get; }
+    TimeSpan Elapsed { get; }
+    bool Advance(GameState state, TimeSpan elapsedTime);
+}
+
+internal sealed class TimedOperation<TResult> : ITimedOperation
+{
+    private readonly Func<GameState, TResult> completion;
+    private TimeSpan elapsed;
+    private bool completed;
+
+    public TimedOperation(string type, string target, TimeSpan duration, Func<GameState, TResult> completion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        ArgumentException.ThrowIfNullOrWhiteSpace(target);
+        if (duration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(duration));
+        ArgumentNullException.ThrowIfNull(completion);
+
+        Type = type;
+        Target = target;
+        Duration = duration;
+        this.completion = completion;
+        Id = Guid.NewGuid().ToString("N");
+        CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    public string Id { get; }
+    public string Type { get; }
+    public string Target { get; }
+    public TimeSpan Duration { get; }
+    public TimeSpan Elapsed => elapsed;
+    public Task<TResult> Completion => CompletionSource.Task;
+    private TaskCompletionSource<TResult> CompletionSource { get; }
+
+    public bool Advance(GameState state, TimeSpan elapsedTime)
+    {
+        if (completed)
+            return true;
+        if (elapsedTime <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(elapsedTime));
+
+        elapsed = elapsedTime >= Duration - elapsed ? Duration : elapsed + elapsedTime;
+        if (elapsed < Duration)
+            return false;
+
+        completed = true;
+        try
+        {
+            CompletionSource.TrySetResult(completion(state));
+        }
+        catch (Exception exception)
+        {
+            CompletionSource.TrySetException(exception);
+        }
+
+        return true;
+    }
+}
