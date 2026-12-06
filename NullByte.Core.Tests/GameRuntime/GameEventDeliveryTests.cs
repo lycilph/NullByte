@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
@@ -60,9 +61,13 @@ public sealed class GameEventDeliveryTests
         Assert.Equal(CommandResultStatus.Failed, failed.Status);
         Assert.True(succeeded.IsSuccess);
 
-        var received = await observer.Received.Task.WaitAsync(
+        await game.DisposeAsync();
+        await observer.Completed.Task.WaitAsync(
             TimeSpan.FromSeconds(5),
             TestContext.Current.CancellationToken);
+
+        var receivedEvents = observer.Events.ToArray();
+        var received = Assert.Single(receivedEvents);
         Assert.Equal("Succeeded", received.Name);
     }
 
@@ -186,20 +191,28 @@ public sealed class GameEventDeliveryTests
 
     private sealed class RecordingObserver : IObserver<GameEvent>
     {
+        public ConcurrentQueue<TestGameEvent> Events { get; } = new();
+
         public TaskCompletionSource<(long Sequence, string Name, int DeliveryThreadId)> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Completed { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void OnNext(GameEvent value)
         {
             var gameEvent = Assert.IsType<TestGameEvent>(value);
+            Events.Enqueue(gameEvent);
             Received.TrySetResult((gameEvent.Sequence, gameEvent.Name, Environment.CurrentManagedThreadId));
         }
 
-        public void OnError(Exception error) => Received.TrySetException(error);
-
-        public void OnCompleted()
+        public void OnError(Exception error)
         {
+            Received.TrySetException(error);
+            Completed.TrySetException(error);
         }
+
+        public void OnCompleted() => Completed.TrySetResult();
     }
 
     private sealed class BlockingObserver(
