@@ -79,7 +79,7 @@ Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Si
 
 ## Core
 
-Current Core code is limited to two small boundaries:
+Current Core code is organized around the terminal, game-runtime and persistence boundaries:
 
 ### Terminal
 
