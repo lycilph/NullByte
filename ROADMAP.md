@@ -19,12 +19,12 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1 contracts and the first execution-runtime slice are present on `feature/game-runtime-m1`: IGame, typed commands/results/handlers, immutable snapshots, a bounded FIFO mailbox, dedicated owner thread, batch publication, asynchronous event delivery and centralized actor-policy evaluation. Remaining M1 acceptance criteria are still in progress.
+**Current implementation status:** M1 is complete on `feature/game-runtime-m1`: IGame, typed commands/results/handlers, immutable snapshots, a bounded FIFO mailbox, dedicated owner thread, batch publication, asynchronous event delivery, centralized actor-policy evaluation, cancellation semantics and orderly disposal are implemented and covered by tests. Command mutation rollback is a documented limitation rather than an M1 guarantee.
 
 ## M1 — Game runtime contract and command pipeline
-**Status: In progress — contracts, bounded mailbox, owner-thread execution and actor policy implemented**
+**Status: Complete**
 
-Complete the remaining rejection guarantees, query/read boundaries and lifecycle verification on top of the implemented IGame contracts, typed handlers, immutable snapshots, bounded FIFO mailbox, centralized actor policy and asynchronous event delivery.
+The runtime contract, bounded command pipeline, actor-policy enforcement, immutable read snapshot and event-delivery lifecycle are implemented and tested. `Current` is the M1 read/query boundary; a separate query API is not needed at this stage. Transactional rollback for partially mutating failed handlers remains a known limitation.
 
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
