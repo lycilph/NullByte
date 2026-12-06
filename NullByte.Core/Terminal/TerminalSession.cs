@@ -62,9 +62,6 @@ public sealed class TerminalSession : ITerminalSession
                 StringComparison.OrdinalIgnoreCase))
             return;
 
-        if (submittedCommand.Length == 0)
-            return;
-
         AppendOutput(new TerminalOutputEntry($"{Prompt} {submittedCommand}", TerminalOutputKind.Command));
 
         var result = commandDispatcher.Dispatch(submittedCommand);
