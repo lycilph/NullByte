@@ -10,14 +10,13 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
 {
     private static readonly Actor TerminalActor = new(ActorKind.Terminal, "");
     private readonly IGame game;
-    private readonly IDisposable viewSubscription;
-    private TerminalOperationProgress? activeOperation;
+        private TerminalOperationProgress? activeOperation;
 
     public TerminalCommandDispatcher(IGame game)
     {
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
-        viewSubscription = game.Views.Subscribe(new GameViewObserver(this));
+        _ = game.Views.Subscribe(new GameViewObserver(this));
     }
 
     public event Action<TerminalOutputEntry>? OutputProduced;
