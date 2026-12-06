@@ -66,11 +66,12 @@ public sealed class GameSimulationLoopTests
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.IsSuccess);
+            phases.Add("publish");
             var events = await observer.Received.Task.WaitAsync(
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(new[] { "command", "simulation", "consequences" }, phases);
+            Assert.Equal(new[] { "command", "simulation", "consequences", "publish" }, phases);
             Assert.Equal(new[] { "command.completed", "simulation.completed" }, processor.FactIds);
             Assert.Equal(new long[] { 1, 2 }, events.Select(gameEvent => gameEvent.Sequence));
             Assert.Equal(new[] { "Command", "Consequences" }, events.Cast<TestGameEvent>().Select(gameEvent => gameEvent.Name));
