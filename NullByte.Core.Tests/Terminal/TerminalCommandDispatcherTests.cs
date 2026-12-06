@@ -78,7 +78,7 @@ public sealed class TerminalCommandDispatcherTests
         Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
         game.CompleteHack(new HackResult(true, 250m, 1.2));
 
-        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             "Hack against foodnstuff succeeded. $250 transferred.",
@@ -103,7 +103,7 @@ public sealed class TerminalCommandDispatcherTests
 
         Assert.Contains(result.Output, entry =>
             entry.Text == "Cancellation requested for terminal-owned operations.");
-        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(TerminalOutputKind.System, output.Kind);
         Assert.IsType<CancelOwnedOperationsCommand>(game.LastCommand);
