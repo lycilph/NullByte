@@ -148,6 +148,8 @@ public sealed class Game : IGame
 
                 clock.AccumulateElapsedTime();
                 var completedSteps = 0;
+                var commandsPublished = false;
+
                 while (completedSteps < options.MaximumSimulationStepsPerIteration &&
                        clock.HasAvailableStep(options.FixedStepDuration))
                 {
@@ -155,17 +157,25 @@ public sealed class Game : IGame
                     simulation.Advance(state, options.FixedStepDuration);
                     clock.CompleteStep(options.FixedStepDuration);
                     completedSteps++;
+
+                    PublishSnapshotAndEvents(publishedEvents);
+                    publishedEvents.Clear();
+
+                    if (!commandsPublished)
+                    {
+                        foreach (var queuedCommand in batch)
+                            queuedCommand.CompleteAfterPublication();
+
+                        commandsPublished = true;
+                    }
                 }
 
-                if (batch.Count > 0 || completedSteps > 0)
+                // Commands remain responsive while the clock is paused or has only
+                // a fractional step accumulated. Their own state transition is still
+                // published as a complete command-processing boundary.
+                if (batch.Count > 0 && !commandsPublished)
                 {
-                    Volatile.Write(ref current, CreateView(state));
-
-                    foreach (var gameEvent in publishedEvents)
-                    {
-                        if (!eventStream.Publish(gameEvent))
-                            throw new InvalidOperationException("The game event stream is no longer accepting events.");
-                    }
+                    PublishSnapshotAndEvents(publishedEvents);
 
                     foreach (var queuedCommand in batch)
                         queuedCommand.CompleteAfterPublication();
@@ -215,6 +225,17 @@ public sealed class Game : IGame
         finally
         {
             eventStream.Complete();
+        }
+    }
+
+    private void PublishSnapshotAndEvents(IReadOnlyList<GameEvent> publishedEvents)
+    {
+        Volatile.Write(ref current, CreateView(state));
+
+        foreach (var gameEvent in publishedEvents)
+        {
+            if (!eventStream.Publish(gameEvent))
+                throw new InvalidOperationException("The game event stream is no longer accepting events.");
         }
     }
 
