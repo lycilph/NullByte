@@ -277,7 +277,7 @@ Build a deliberately small scripting slice on top of the M3 gameplay operation. 
 
 - Core exposes `IGame.Views` and `IGame.Events` as standard .NET observables while retaining separate channel-based delivery implementations.
 - Snapshot delivery is bounded and coalescing; event delivery is ordered and unbounded. Both capture subscribers at publication, do not replay, isolate observer exceptions and run callbacks away from the game owner thread.
-- Do not introduce `System.Reactive` into Core as a general-purpose replacement for these streams. Consider Rx in a consuming layer only when a concrete composition requirement appears.
+- `NullByte.Presentation` references `System.Reactive` for consumer-side composition and UI scheduling. This is an intentional learning objective; Core remains Rx-free and retains its explicit channel semantics.
 
 ## 8. Development and test conventions
 
