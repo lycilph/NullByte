@@ -10,7 +10,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
 {
     private static readonly Actor TerminalActor = new(ActorKind.Terminal, "");
     private readonly IGame game;
-        private TerminalOperationProgress? activeOperation;
+    private TerminalOperationProgress? activeOperation;
 
     public TerminalCommandDispatcher(IGame game)
     {
