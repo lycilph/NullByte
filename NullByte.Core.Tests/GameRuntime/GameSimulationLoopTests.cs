@@ -179,6 +179,7 @@ public sealed class GameSimulationLoopTests
                 TestContext.Current.CancellationToken);
 
             await WaitForSimulationTimeAsync(game, TimeSpan.FromMilliseconds(40));
+            await WaitForCurrentMoneyAsync(game, 2m);
 
             Assert.Equal(1m, previousSnapshotMoney);
             Assert.Equal(2m, game.Current.PlayerMoney);
@@ -212,6 +213,13 @@ public sealed class GameSimulationLoopTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (game.Clock.SimulationTime < expected)
+            await Task.Delay(1, timeout.Token);
+    }
+
+    private static async Task WaitForCurrentMoneyAsync(Game game, decimal expected)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (game.Current.PlayerMoney < expected)
             await Task.Delay(1, timeout.Token);
     }
 
