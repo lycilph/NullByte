@@ -97,13 +97,13 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Return structured policy rejection without invoking handlers or mutating state.
 - [x] Implement actor policy evaluation on the owner thread, before handlers.
 - [x] Ensure policy-rejected commands do not mutate state or invoke handlers, and expected rejection is represented as a result.
-- Ensure query/read paths use Current and do not enter the mailbox.
-- Keep the existing terminal command dispatcher separate; add no game-specific commands until the pipeline is ready.
+- [x] Ensure query/read paths use Current and do not enter the mailbox; no separate query API is needed yet.
+- [x] Keep the existing terminal command dispatcher separate; no game-specific commands are added before the pipeline is ready.
 
 **Acceptance criteria**
-- Tests prove command handlers execute on one dedicated owner thread.
-- Concurrent callers submit safely and commands execute in FIFO acceptance order.
-- The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
+- [x] Tests prove command handlers execute on one dedicated owner thread.
+- [x] Concurrent callers submit safely and commands execute in FIFO acceptance order.
+- [x] The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
 - [x] Actor policy is evaluated against authoritative state before handlers and is not duplicated in handlers.
 - [x] Policy-rejected commands do not mutate state, invoke handlers or throw for expected gameplay conditions.
 - [x] Current is immutable and atomically replaced after each processed batch.
