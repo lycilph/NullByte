@@ -83,6 +83,62 @@ public sealed class GameSimulationLoopTests
         }
     }
 
+
+    [Fact]
+    public async Task GameLoop_FailedCommand_DoesNotForwardStagedFactsToConsequences()
+    {
+        var processor = new FactCollectionProcessor();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<FailFactCommand, int>(new FailFactHandler());
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
+            consequenceProcessor: processor);
+
+        try
+        {
+            var result = await game.SubmitAsync(
+                new FailFactCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(CommandResultStatus.Failed, result.Status);
+            var facts = await processor.ProcessedFacts.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+            Assert.Empty(facts);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed record FailFactCommand : ICommand<int>;
+
+    private sealed class FailFactHandler : ICommandHandler<FailFactCommand, int>
+    {
+        public CommandResult<int> Handle(
+            FailFactCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            context.PublishFact(new TestFact("command.failed"));
+            return CommandResult<int>.Failed("expected-failure", "Expected failure.");
+        }
+    }
+
+    private sealed class FactCollectionProcessor : IGameConsequenceProcessor
+    {
+        public TaskCompletionSource<IReadOnlyList<IGameFact>> ProcessedFacts { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context) =>
+            ProcessedFacts.TrySetResult(facts);
+    }
+
     private sealed record ProduceFactCommand : ICommand<int>;
 
     private sealed record TestFact(string Id) : IGameFact;
