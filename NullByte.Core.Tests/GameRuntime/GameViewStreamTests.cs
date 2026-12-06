@@ -18,7 +18,7 @@ public sealed class GameViewStreamTests
         Assert.True(stream.Publish(CreateView(10)));
         stream.Complete();
 
-        var received = await observer.Received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var received = await observer.Received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await delivery;
 
         Assert.Equal(10m, received.PlayerMoney);
@@ -77,7 +77,7 @@ public sealed class GameViewStreamTests
         try
         {
             Assert.True(stream.Publish(CreateView(1)));
-            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
             Assert.True(stream.Publish(CreateView(2)));
             Assert.True(stream.Publish(CreateView(3)));
             releaseCallback.Set();
@@ -183,7 +183,7 @@ public sealed class GameViewStreamTests
             if (value.PlayerMoney == 1m)
             {
                 callbackStarted.Set();
-                if (!releaseCallback.Wait(TimeSpan.FromSeconds(5)))
+                if (!releaseCallback.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken))
                     throw new TimeoutException("The test did not release the observer.");
             }
         }
