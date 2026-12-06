@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Terminal;
 using System.Collections.ObjectModel;
+using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows;
@@ -36,15 +37,21 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             .Select(entry => (Action)(() => OutputLines.Add(ToViewModel(entry))));
 
         var outputCleared = Observable
-            .FromEvent<Action>(
-                handler => session.OutputCleared += handler,
-                handler => session.OutputCleared -= handler)
-            .Select(_ => (Action)(OutputLines.Clear));
+            .Create<Unit>(observer =>
+            {
+                Action handler = () => observer.OnNext(Unit.Default);
+                session.OutputCleared += handler;
+                return Disposable.Create(() => session.OutputCleared -= handler);
+            })
+            .Select(_ => (Action)OutputLines.Clear);
 
         var operationStateChanged = Observable
-            .FromEvent<Action>(
-                handler => session.OperationStateChanged += handler,
-                handler => session.OperationStateChanged -= handler)
+            .Create<Unit>(observer =>
+            {
+                Action handler = () => observer.OnNext(Unit.Default);
+                session.OperationStateChanged += handler;
+                return Disposable.Create(() => session.OperationStateChanged -= handler);
+            })
             .Select(_ => (Action)RefreshOperationState);
 
         subscriptions.Add(
