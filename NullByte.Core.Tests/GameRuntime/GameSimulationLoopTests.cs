@@ -159,6 +159,55 @@ public sealed class GameSimulationLoopTests
         }
     }
 
+
+    [Fact]
+    public async Task GameLoop_PublishesEachCompletedSimulationStepBeforeTheNextStep()
+    {
+        var simulation = new SnapshotObservingSimulation();
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(20)),
+            simulation);
+        simulation.GetCurrentView = () => game.Current;
+
+        try
+        {
+            var previousSnapshotMoney = await simulation.SecondStepPreviousSnapshot.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            await WaitForSimulationTimeAsync(game, TimeSpan.FromMilliseconds(40));
+
+            Assert.Equal(1m, previousSnapshotMoney);
+            Assert.Equal(2m, game.Current.PlayerMoney);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed class SnapshotObservingSimulation : IGameSimulation
+    {
+        private int stepCount;
+
+        public Func<GameView>? GetCurrentView { get; set; }
+
+        public TaskCompletionSource<decimal> SecondStepPreviousSnapshot { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            var currentStep = Interlocked.Increment(ref stepCount);
+            if (currentStep == 2)
+                SecondStepPreviousSnapshot.TrySetResult(GetCurrentView!().PlayerMoney);
+
+            state.Player.AddMoney(1);
+        }
+    }
+
     private static async Task WaitForSimulationTimeAsync(Game game, TimeSpan expected)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
