@@ -155,6 +155,7 @@ public sealed class Game : IGame
                 {
                     // The clock consumes this duration only after the domain step succeeds.
                     simulation.Advance(state, options.FixedStepDuration);
+                    EvaluateConsequences();
                     clock.CompleteStep(options.FixedStepDuration);
                     completedSteps++;
 
@@ -231,6 +232,12 @@ public sealed class Game : IGame
         {
             eventStream.Complete();
         }
+    }
+
+    private static void EvaluateConsequences()
+    {
+        // M2 establishes the tick phase; gameplay facts, progression and narrative
+        // consequence processors are introduced in later milestones.
     }
 
     private void PublishSnapshotAndEvents(IReadOnlyList<GameEvent> publishedEvents)
