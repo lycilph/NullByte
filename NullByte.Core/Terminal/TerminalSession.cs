@@ -25,6 +25,7 @@ public sealed class TerminalSession : ITerminalSession
         ArgumentNullException.ThrowIfNull(commandDispatcher);
         this.commandDispatcher = commandDispatcher;
         this.commandDispatcher.OutputProduced += AppendOutput;
+        this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
     }
 
     public string Prompt => "root@nullbyte:~$";
@@ -42,10 +43,25 @@ public sealed class TerminalSession : ITerminalSession
 
     public event Action? OutputCleared;
 
+    public bool IsBusy => ActiveOperation is not null;
+
+    public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
+
+    public event Action? OperationStateChanged;
+
     public void SubmitCommand(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
         var submittedCommand = command.Trim();
+        if (submittedCommand.Length == 0)
+            return;
+
+        if (IsBusy && !string.Equals(
+                submittedCommand.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0],
+                "cancel",
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
         if (submittedCommand.Length == 0)
             return;
 
@@ -72,6 +88,9 @@ public sealed class TerminalSession : ITerminalSession
 
         Publish(() => OutputAdded?.Invoke(entry));
     }
+
+    private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
+        Publish(() => OperationStateChanged?.Invoke());
 
     private void Publish(Action notification)
     {
