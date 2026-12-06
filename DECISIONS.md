@@ -32,7 +32,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Terminal, WPF, scripts and automated systems must use the same authoritative path. A single pipeline makes policy, ordering, costs, error semantics and publication guarantees consistent.
 
-**Consequences:** Commands are typed intentions. Handlers are synchronous and run on the game thread. They do not perform I/O, await or call back into IGame. The Infrastructure terminal adapter parses terminal input into typed Core commands and submits them through IGame. Presentation owns only the terminal view and transcript projection.
+**Consequences:** Commands are typed intentions. Handlers are synchronous and run on the game thread. They do not perform I/O, await or call back into IGame. The Core terminal dispatcher parses terminal input into typed game commands and submits them through IGame. Core owns the terminal session, transcript and command orchestration; Presentation owns only the terminal view and transcript projection. Infrastructure remains responsible for external mechanisms such as persistence and authored-content loading.
 
 ## 5. Separate expected rejection from execution failure
 

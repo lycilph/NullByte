@@ -7,7 +7,11 @@ public sealed class TerminalViewModelTests
 {
     private sealed class TestDispatcher : ITerminalCommandDispatcher
     {
-        public event Action<TerminalOutputEntry>? OutputProduced;
+        public event Action<TerminalOutputEntry>? OutputProduced
+        {
+            add { }
+            remove { }
+        }
 
         public TerminalCommandResult Dispatch(string command) =>
             command.Trim().ToLowerInvariant() switch
