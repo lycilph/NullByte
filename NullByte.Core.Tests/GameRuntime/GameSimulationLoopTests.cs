@@ -195,6 +195,7 @@ public sealed class GameSimulationLoopTests
     public async Task GameLoop_ProcessesQueuedCommandsBeforeCatchingUpSimulationBacklog()
     {
         var simulation = new BlockingBacklogSimulation();
+        using var releaseFirstStep = simulation.ReleaseFirstStep;
         var handler = new StepCountRecordingHandler(simulation);
         var registry = new CommandHandlerRegistry();
         registry.Register<ReadStepCountCommand, int>(handler);
@@ -218,6 +219,7 @@ public sealed class GameSimulationLoopTests
                 new Actor(ActorKind.Terminal, ""),
                 TestContext.Current.CancellationToken);
 
+            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
             simulation.ReleaseFirstStep.Set();
             var result = await submission.WaitAsync(
                 TimeSpan.FromSeconds(5),
