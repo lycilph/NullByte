@@ -131,7 +131,7 @@ public sealed class Game : IGame
                     try
                     {
                         var context = new CommandContext(queuedCommand.Actor, CreateEvent);
-                        publishedEvents.AddRange(queuedCommand.Execute(handlers, state, context));
+                        publishedEvents.AddRange(queuedCommand.Execute(handlers, actorPolicy, state, context));
                     }
                     catch (Exception)
                     {
@@ -213,6 +213,7 @@ public sealed class Game : IGame
 
         public abstract IReadOnlyList<GameEvent> Execute(
             CommandHandlerRegistry handlers,
+            IActorPolicy actorPolicy,
             GameState state,
             CommandContext context);
 
@@ -239,7 +240,7 @@ public sealed class Game : IGame
         {
             try
             {
-                var policyDecision = actorPolicy.Evaluate(actor, command, state);
+                var policyDecision = actorPolicy.Evaluate(Actor, command, state);
                 if (!policyDecision.IsAllowed)
                 {
                     result = CommandResult<TResult>.Rejected(
