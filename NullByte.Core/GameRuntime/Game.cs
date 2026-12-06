@@ -174,11 +174,13 @@ public sealed class Game : IGame
                     var tickEvents = new List<GameEvent>(publishedEvents);
                     ProcessConsequences(tickFacts, tickEvents);
 
-                    // Consume time only after simulation and consequence processing both succeed.
+                    // Build the immutable view before consuming time so projection failures
+                    // cannot advance the clock without publishing a corresponding snapshot.
+                    var snapshot = CreateView(state);
                     clock.CompleteStep(options.FixedStepDuration);
                     completedSteps++;
 
-                    PublishSnapshotAndEvents(tickEvents);
+                    PublishSnapshotAndEvents(snapshot, tickEvents);
                     publishedEvents.Clear();
                     pendingFacts.Clear();
 
@@ -197,7 +199,8 @@ public sealed class Game : IGame
                 if (batch.Count > 0 && !commandsPublished)
                 {
                     ProcessConsequences(pendingFacts, publishedEvents);
-                    PublishSnapshotAndEvents(publishedEvents);
+                    var snapshot = CreateView(state);
+                    PublishSnapshotAndEvents(snapshot, publishedEvents);
 
                     foreach (var queuedCommand in batch)
                         queuedCommand.CompleteAfterPublication();
@@ -282,9 +285,9 @@ public sealed class Game : IGame
             throw new InvalidOperationException("A simulation fact must have a stable identifier.");
     }
 
-    private void PublishSnapshotAndEvents(IReadOnlyList<GameEvent> publishedEvents)
+    private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> publishedEvents)
     {
-        Volatile.Write(ref current, CreateView(state));
+        Volatile.Write(ref current, snapshot);
 
         foreach (var gameEvent in publishedEvents)
         {
