@@ -1,5 +1,6 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain.Facts;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
@@ -34,6 +35,127 @@ public sealed class GameSimulationLoopTests
         finally
         {
             await game.DisposeAsync();
+        }
+    }
+
+
+    [Fact]
+    public async Task GameLoop_ProcessesCommandAndSimulationFactsBeforePublishingOrderedTickEvents()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var phases = new List<string>();
+        var simulation = new FactProducingSimulation(phases);
+        var processor = new RecordingConsequenceProcessor(phases);
+        var handler = new FactProducingCommandHandler(timeProvider, phases);
+        var registry = new CommandHandlerRegistry();
+        registry.Register<ProduceFactCommand, int>(handler);
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            simulation,
+            processor);
+        var observer = new OrderedEventObserver(2);
+        using var subscription = game.Events.Subscribe(observer);
+
+        try
+        {
+            var result = await game.SubmitAsync(
+                new ProduceFactCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var events = await observer.Received.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(["command", "simulation", "consequences"], phases);
+            Assert.Equal(["command.completed", "simulation.completed"], processor.FactIds);
+            Assert.Equal([1L, 2L], events.Select(gameEvent => gameEvent.Sequence));
+            Assert.Equal(["Command", "Consequences"], events.Cast<TestGameEvent>().Select(gameEvent => gameEvent.Name));
+            Assert.Equal(processor.ExpectedPlayerMoney, game.Current.PlayerMoney);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed record ProduceFactCommand : ICommand<int>;
+
+    private sealed record TestFact(string Id) : IGameFact;
+
+    private sealed record TestGameEvent(long Sequence, string Name) : GameEvent(Sequence);
+
+    private sealed class FactProducingCommandHandler(
+        ManualTimeProvider timeProvider,
+        List<string> phases) : ICommandHandler<ProduceFactCommand, int>
+    {
+        public CommandResult<int> Handle(
+            ProduceFactCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            phases.Add("command");
+            context.PublishFact(new TestFact("command.completed"));
+            context.PublishEvent(sequence => new TestGameEvent(sequence, "Command"));
+            timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+            return CommandResult<int>.Success(1);
+        }
+    }
+
+    private sealed class FactProducingSimulation(List<string> phases) : IGameSimulation
+    {
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
+        {
+            phases.Add("simulation");
+            return [new TestFact("simulation.completed")];
+        }
+    }
+
+    private sealed class RecordingConsequenceProcessor(List<string> phases)
+        : IGameConsequenceProcessor
+    {
+        public IReadOnlyList<string> FactIds { get; private set; } = [];
+
+        public decimal ExpectedPlayerMoney { get; private set; }
+
+        public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context)
+        {
+            phases.Add("consequences");
+            FactIds = facts.Select(fact => fact.Id).ToArray();
+            ExpectedPlayerMoney = state.Player.Money + 10m;
+            state.Player.AddMoney(10m);
+            context.PublishEvent(sequence => new TestGameEvent(sequence, "Consequences"));
+        }
+    }
+
+    private sealed class OrderedEventObserver(int expectedCount) : IObserver<GameEvent>
+    {
+        private readonly object sync = new();
+        private readonly List<GameEvent> events = [];
+
+        public TaskCompletionSource<IReadOnlyList<GameEvent>> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+            lock (sync)
+            {
+                events.Add(value);
+                if (events.Count == expectedCount)
+                    Received.TrySetResult(events.ToArray());
+            }
+        }
+
+        public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted()
+        {
+            if (!Received.Task.IsCompleted)
+                Received.TrySetException(new InvalidOperationException("The event stream completed before all expected events arrived."));
         }
     }
 
