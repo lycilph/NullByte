@@ -1,8 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
 using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
+using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Persistence;
+using NullByte.Infrastructure.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
@@ -105,7 +109,10 @@ public partial class App : Application
 
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
-        services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
+        services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
+        services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
+        services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
+        services.AddSingleton<ITerminalCommandDispatcher, GameTerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();

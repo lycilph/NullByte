@@ -114,6 +114,9 @@
                     <TextBox.InputBindings>
                         <KeyBinding Key="Enter"
                                     Command="{Binding SubmitCommandCommand}" />
+                        <KeyBinding Key="C"
+                                    Modifiers="Control"
+                                    Command="{Binding CancelOperationCommand}" />
                     </TextBox.InputBindings>
                 </TextBox>
             </Grid>

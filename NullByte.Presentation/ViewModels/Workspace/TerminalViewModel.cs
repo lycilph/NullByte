@@ -42,6 +42,12 @@ public partial class TerminalViewModel : ObservableObject
         CommandInput = string.Empty;
     }
 
+    [RelayCommand]
+    private void CancelOperation()
+    {
+        session.SubmitCommand("cancel");
+    }
+
     private void OnOutputAdded(TerminalOutputEntry entry)
     {
         OutputLines.Add(ToViewModel(entry));

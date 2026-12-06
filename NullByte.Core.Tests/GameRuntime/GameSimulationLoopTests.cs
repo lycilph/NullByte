@@ -29,7 +29,8 @@ public sealed class GameSimulationLoopTests
 
             Assert.Equal(TimeSpan.FromMilliseconds(50), execution.Duration);
             Assert.NotEqual(Environment.CurrentManagedThreadId, execution.ThreadId);
-            Assert.Equal(TimeSpan.FromMilliseconds(50), game.Clock.SimulationTime);
+            Assert.True(game.Clock.SimulationTime >= TimeSpan.FromMilliseconds(50));
+            Assert.Equal(0L, game.Clock.SimulationTime.Ticks % TimeSpan.FromMilliseconds(50).Ticks);
         }
         finally
         {

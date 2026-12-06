@@ -1,0 +1,76 @@
+using NullByte.Core.Gameplay;
+using NullByte.Infrastructure.Content;
+
+namespace NullByte.Infrastructure.Tests.Content;
+
+public sealed class NetworkContentProviderTests
+{
+    [Fact]
+    public async Task Load_ValidNetworkContent_MapsToCoreInitialNetworkDefinition()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "network.json");
+
+        try
+        {
+            await File.WriteAllTextAsync(path, """
+                {
+                  "servers": [
+                    {
+                      "hostname": "home",
+                      "maximumMoney": 0,
+                      "startingMoney": 0,
+                      "minimumSecurity": 1,
+                      "startingSecurity": 1,
+                      "maximumRam": 8,
+                      "hasRootAccess": true
+                    },
+                    {
+                      "hostname": "target",
+                      "maximumMoney": 1000,
+                      "startingMoney": 500,
+                      "minimumSecurity": 1,
+                      "startingSecurity": 1,
+                      "maximumRam": 4,
+                      "hasRootAccess": false
+                    }
+                  ],
+                  "connections": [{ "from": "home", "to": "target" }]
+                }
+                """);
+
+            var definition = new NetworkContentProvider(path).Load();
+
+            Assert.Equal(2, definition.Servers.Count);
+            Assert.Equal("target", definition.Servers[1].Hostname);
+            Assert.Equal(500m, definition.Servers[1].StartingMoney);
+            Assert.Equal(
+                new InitialConnectionDefinition("home", "target"),
+                Assert.Single(definition.Connections));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Load_InvalidNetworkContent_ThrowsInvalidDataException()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "network.json");
+
+        try
+        {
+            await File.WriteAllTextAsync(path, """{ "servers": [{ "hostname": "", "maximumMoney": 0, "startingMoney": 0, "minimumSecurity": 1, "startingSecurity": 1, "maximumRam": 8 }], "connections": [] }""");
+
+            Assert.Throws<InvalidDataException>(() => new NetworkContentProvider(path).Load());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+}
