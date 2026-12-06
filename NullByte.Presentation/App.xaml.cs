@@ -122,7 +122,7 @@ public partial class App : Application
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<TerminalViewModel>();
-        services.AddTransient<StatsViewModel>();
+        services.AddSingleton<StatsViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 
