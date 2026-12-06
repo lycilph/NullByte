@@ -142,3 +142,14 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Keep the initial script host and language surface deliberately small. Validate shared gameplay behavior, result/event publication, ScriptApi isolation and script/operation cancellation. Do not introduce a second implementation of gameplay logic, expose mutable Domain state, or treat assembly separation as a security sandbox. Full language features, execution budgets, broader API coverage and additional scripted gameplay remain part of the later scripting milestone.
 
+## Open questions for future investigation
+
+### GameClock synchronization
+
+**Question:** Does `GameClock` need its internal lock, or can it follow the single-owner-thread model used for mutable game state?
+
+**Context:** The lock currently protects clock state if it is accessed concurrently—for example, when the game loop advances time while the WPF presentation changes pause state or game speed. However, if all clock mutations can be routed through the game owner thread, the lock may be unnecessary and could obscure the intended threading contract.
+
+**Investigation:** Trace every read and write of `GameClock` and identify the thread that performs each operation. In particular, verify how pause and speed changes from the UI reach the clock, and whether any synchronous cross-thread reads are required. Then decide whether to retain synchronization, move all access onto the game owner thread, or expose a safely published immutable clock snapshot for readers.
+
+**Status:** Open. Do not remove the lock until the access model and its concurrency guarantees have been verified.
