@@ -40,7 +40,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Conditions such as insufficient money or missing capability are ordinary gameplay outcomes, not exceptional control flow.
 
-**Consequences:** Expected rejection does not mutate state and is not thrown as an exception. Unexpected failures are reported distinctly. State transitions must be atomic so a failed handler cannot leave partial mutations.
+**Consequences:** Expected rejection does not mutate state and is not thrown as an exception. Unexpected failures are reported distinctly. The current runtime does not provide transactional rollback: if a handler mutates live state and then throws, those mutations remain even though the command reports failure and staged events are discarded. Handlers should validate expected rejection conditions before mutation and avoid throwing after partial changes. This is a coding discipline, not an enforced atomicity guarantee. Event objects receive sequence numbers when staged, so failed commands can leave gaps in the event sequence.
 
 ## 6. Actor identity is metadata; policy is centralized
 
@@ -48,7 +48,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races, and the absence of restrictions must be an explicit composition choice rather than an implicit default.
 
-**Consequences:** Policy returns an allow decision or a structured rejection with a stable code and safe message. Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations are deterministic and side-effect-free. Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the policy pipeline as gameplay requirements emerge. Handlers operate on gameplay intent and state, not actor kind.
+**Consequences:** Policy returns an allow decision or a structured rejection with a stable code and safe message. Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations are deterministic and side-effect-free. Core does not isolate policy evaluation from live state, so policy implementations must not mutate it. Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the policy pipeline as gameplay requirements emerge. Handlers operate on gameplay intent and state, not actor kind.
 
 ## 7. Snapshots are immutable and queries bypass the mailbox
 
