@@ -243,6 +243,7 @@ public sealed class GameSimulationLoopTests
     {
         Game? game = null;
         var simulation = new SystemCommandSimulation();
+        using var simulationReady = simulation.Ready;
         var handler = new SimulationTimeRecordingHandler(() => game!.Clock.SimulationTime);
         var registry = new CommandHandlerRegistry();
         registry.Register<SystemCommand, TimeSpan>(handler);
@@ -252,6 +253,7 @@ public sealed class GameSimulationLoopTests
             AllowAllActorPolicy.Instance,
             simulation: simulation);
         simulation.Game = game;
+        simulation.Ready.Set();
 
         try
         {
@@ -297,10 +299,15 @@ public sealed class GameSimulationLoopTests
 
         public IGame? Game { get; set; }
 
+        public ManualResetEventSlim Ready { get; } = new();
+
         public Task<CommandResult<TimeSpan>>? SubmittedCommand { get; private set; }
 
         public void Advance(GameState state, TimeSpan elapsedTime)
         {
+            if (!Ready.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The system-command test was not initialized.");
+
             if (Interlocked.Exchange(ref submitted, 1) != 0)
                 return;
 
