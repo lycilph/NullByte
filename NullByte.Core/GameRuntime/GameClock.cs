@@ -132,8 +132,9 @@ public sealed class GameClock
             if (accumulatedTime < stepDuration)
                 throw new InvalidOperationException("The game clock does not have a complete simulation step available.");
 
+            var nextSimulationTime = checked(simulationTime + stepDuration);
             accumulatedTime -= stepDuration;
-            simulationTime = checked(simulationTime + stepDuration);
+            simulationTime = nextSimulationTime;
         }
     }
 
