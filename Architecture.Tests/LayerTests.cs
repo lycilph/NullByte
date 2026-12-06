@@ -25,6 +25,9 @@ public class LayerTests : BaseTest
     private static readonly IObjectProvider<IType> ScriptApiLayer =
         Types().That().ResideInAssembly(ScriptApiAssembly).As("Script API layer");
 
+    private static readonly IObjectProvider<IType> ScriptingLayer =
+        Types().That().ResideInAssembly(ScriptingAssembly).As("Scripting layer");
+
     [Fact]
     public void Check_PresentationLayer_DoesNotDependOnInternalLayers()
     {
@@ -39,6 +42,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(CoreLayer, PresentationLayer);
         CheckLayerDoesNotDependOn(CoreLayer, ContentLayer);
         CheckLayerDoesNotDependOn(CoreLayer, InfrastructureLayer);
+        CheckLayerDoesNotDependOn(CoreLayer, ScriptingLayer);
     }
 
     [Fact]
@@ -49,6 +53,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(DomainLayer, ContentLayer);
         CheckLayerDoesNotDependOn(DomainLayer, ScriptApiLayer);
         CheckLayerDoesNotDependOn(DomainLayer, InfrastructureLayer);
+        CheckLayerDoesNotDependOn(DomainLayer, ScriptingLayer);
     }
 
     [Fact]
@@ -58,6 +63,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(ContentLayer, CoreLayer);
         CheckLayerDoesNotDependOn(ContentLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ContentLayer, ScriptApiLayer);
+        CheckLayerDoesNotDependOn(ContentLayer, ScriptingLayer);
     }
 
     [Fact]
@@ -66,6 +72,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(InfrastructureLayer, PresentationLayer);
         CheckLayerDoesNotDependOn(InfrastructureLayer, DomainLayer);
         CheckLayerDoesNotDependOn(InfrastructureLayer, ScriptApiLayer);
+        CheckLayerDoesNotDependOn(InfrastructureLayer, ScriptingLayer);
     }
 
     [Fact]
@@ -75,6 +82,15 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(ScriptApiLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ScriptApiLayer, ContentLayer);
         CheckLayerDoesNotDependOn(ScriptApiLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, ScriptingLayer);
+    }
+
+    [Fact]
+    public void Check_ScriptingLayer_DoesNotDependOnDomainOrPresentation()
+    {
+        CheckLayerDoesNotDependOn(ScriptingLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(ScriptingLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ScriptingLayer, InfrastructureLayer);
     }
 
     private static void CheckLayerDoesNotDependOn(

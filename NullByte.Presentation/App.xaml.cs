@@ -7,6 +7,7 @@ using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Persistence;
 using NullByte.Navigation;
+using NullByte.Scripting;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
@@ -113,6 +114,8 @@ public partial class App : Application
         services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
+        services.AddSingleton<IScriptHost, ScriptHost>();
+        services.AddSingleton<ScriptOutputForwarder>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -126,7 +129,9 @@ public partial class App : Application
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        _ = provider.GetRequiredService<ScriptOutputForwarder>();
+        return provider;
     }
 
     private async void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

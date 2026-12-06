@@ -7,5 +7,6 @@ public enum TerminalOutputKind
     Output,
     System,
     Narrative,
-    Command
+    Command,
+    Script
 }

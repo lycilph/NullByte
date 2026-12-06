@@ -1,0 +1,107 @@
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.ScriptApi;
+using NullByte.Scripting.Compilation;
+using NullByte.Scripting.Runtime;
+
+namespace NullByte.Scripting;
+
+/// <summary>
+/// Coordinates script compilation, actor identity, execution and script-owned cancellation.
+/// </summary>
+public sealed class ScriptHost : IScriptHost
+{
+    private readonly IGame game;
+    private readonly ScriptCompiler compiler = new();
+    private readonly ScriptRunner runner = new();
+
+    public ScriptHost(IGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        this.game = game;
+    }
+
+    public event Action<string>? OutputProduced;
+
+    public async Task RunAsync(string source, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var compilation = compiler.Compile(source);
+        if (!compilation.Succeeded)
+            throw new ScriptCompilationException(compilation.Diagnostics);
+
+        var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("N"));
+        using var cancellationRegistration = cancellationToken.Register(
+            () => _ = CancelOwnedOperationsAsync(actor));
+
+        var api = new ScriptApiAdapter(
+            game,
+            actor,
+            cancellationToken,
+            message => OutputProduced?.Invoke(message));
+
+        await runner.RunAsync(compilation, api, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task CancelOwnedOperationsAsync(Actor actor)
+    {
+        try
+        {
+            await game.SubmitAsync(
+                new CancelOwnedOperationsCommand(),
+                actor,
+                CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The game is already shutting down; there is no live operation to cancel.
+        }
+        catch (InvalidOperationException exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not cancel operations for a stopping script: {0}", exception.Message);
+        }
+    }
+
+    private sealed class ScriptApiAdapter(
+        IGame game,
+        Actor actor,
+        CancellationToken cancellationToken,
+        Action<string> print) : IScriptApi
+    {
+        public async Task<ScriptHackResult> HackAsync(string hostname)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await game.SubmitAsync(
+                new HackCommand(hostname),
+                actor,
+                cancellationToken).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return result.Status switch
+            {
+                CommandResultStatus.Succeeded when result.Value is not null =>
+                    new ScriptHackResult(
+                        result.Value.Succeeded,
+                        result.Value.MoneyTransferred,
+                        result.Value.SecurityAfter),
+                CommandResultStatus.Rejected when result.Code == "operation-canceled" =>
+                    throw new OperationCanceledException(cancellationToken),
+                CommandResultStatus.Rejected =>
+                    throw new InvalidOperationException(result.Message ?? "The hack command was rejected."),
+                CommandResultStatus.Failed =>
+                    throw new InvalidOperationException(result.Message ?? "The hack command failed."),
+                _ => throw new InvalidOperationException("The hack command returned an unexpected result.")
+            };
+        }
+
+        public void Print(string message)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ArgumentNullException.ThrowIfNull(message);
+            print(message);
+        }
+    }
+}
