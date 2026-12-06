@@ -23,7 +23,11 @@ public sealed class GameExecutionTests
         var snapshotReceived = new TaskCompletionSource<GameView>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = game.Views.Subscribe(new CallbackObserver<GameView>(
-            view => snapshotReceived.TrySetResult(view)));
+            view =>
+            {
+                if (view.PlayerMoney == 10m)
+                    snapshotReceived.TrySetResult(view);
+            }));
 
         var result = await game.SubmitAsync(
             new AddMoneyCommand(10),
