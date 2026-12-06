@@ -5,6 +5,12 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
 {
+    public event Action<TerminalOutputEntry>? OutputProduced
+    {
+        add { }
+        remove { }
+    }
+
     public TerminalCommandResult Dispatch(string command)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(command);

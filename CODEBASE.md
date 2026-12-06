@@ -86,7 +86,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal input dispatch, initially supporting help/clear/unknown-command behavior.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and simple test/default dispatcher. The Infrastructure `GameTerminalCommandDispatcher` maps `network`, `status`, `hack` and `cancel` to typed game commands.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
@@ -101,7 +101,9 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
 - `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
 - `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
-- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs` and `GameEvent.cs` — runtime contracts.
+- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts and immutable operation progress.
+- `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs` and cancellation commands/handlers — the first timed gameplay operation and actor-owned cancellation.
 
 The Infrastructure game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
@@ -118,7 +120,8 @@ Infrastructure owns external mechanics:
 - Versioned save serialization and migration.
 - Atomic local save storage implementing the Core save-store contract.
 - Manifest-based authored content loading and validation.
-- Adapter from authored network definitions to Core-owned runtime content representations, where present in the current branch.
+- `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
+- `Terminal/GameTerminalCommandDispatcher.cs` — translates terminal commands into the shared Core command pipeline.
 
 Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is currently a minimal boundary and does not yet expose gameplay operations; M4 is planned to expose only `hack(hostname)` for the scripting architecture validation slice.
 
@@ -130,7 +133,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. It must not own terminal transcript state, gameplay rules or future game command handling.
+The terminal view model projects the Core terminal session and forwards input. The Infrastructure dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. Ctrl+C requests cancellation of operations owned by the terminal actor.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
@@ -139,6 +142,9 @@ See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource convention
 Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own `Infrastructure/` folder. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`.
 
 Relevant test locations:
+- `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation and initial game factory.
+- `NullByte.Core.Tests/Terminal/` — terminal session output delivery.
+- `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
 - `NullByte.Content.Tests/` — authored content and validation.
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.

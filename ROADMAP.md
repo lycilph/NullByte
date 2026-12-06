@@ -36,9 +36,9 @@ The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling,
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 
 ## M3 — Timed operations and first gameplay vertical slice
-**Status: Planned**
+**Status: In progress**
 
-Introduce world-managed timed actions with actor ownership, deterministic cancellation/completion arbitration, no effects on cancellation, and deliver the first end-to-end gameplay loop through IGame. Manual Ctrl+C and script cancellation use the same operation lifecycle.
+The fixed-step timed-operation lifecycle, pending command completion, actor ownership and owner-scoped cancellation are implemented. The first hack mechanics and terminal/WPF path are wired against an authored `home`/`foodnstuff` network. Remaining work includes the full completion-fact/event contract, additional cancellation/completion race coverage, and final acceptance review. In-flight operation persistence is deferred to M5. Manual Ctrl+C uses the same operation lifecycle; script-lifetime cancellation is validated in M4.
 
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
