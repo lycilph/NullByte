@@ -152,8 +152,8 @@ public sealed class GameSimulationLoopTests
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(42, observedMoney);
-            Assert.Equal(42, game.Current.PlayerMoney);
+            Assert.Equal(42m, observedMoney);
+            Assert.Equal(42m, game.Current.PlayerMoney);
         }
         finally
         {
