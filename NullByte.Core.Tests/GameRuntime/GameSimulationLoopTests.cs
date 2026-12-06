@@ -2,7 +2,6 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain.Facts;
 using NullByte.Domain;
-using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.Tests.GameRuntime;
@@ -433,7 +432,7 @@ public sealed class GameSimulationLoopTests
                 throw new TimeoutException("The system-command test was not initialized.");
 
             if (Interlocked.Exchange(ref submitted, 1) != 0)
-                return;
+                return [];
 
             SubmittedCommand = Game!.SubmitAsync(
                 new SystemCommand(),
@@ -470,7 +469,7 @@ public sealed class GameSimulationLoopTests
 
         public int StepCount => Volatile.Read(ref stepCount);
 
-        public void Advance(GameState state, TimeSpan elapsedTime)
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
         {
             var currentStep = Interlocked.Increment(ref stepCount);
             if (currentStep == 1)
@@ -495,7 +494,7 @@ public sealed class GameSimulationLoopTests
         public TaskCompletionSource<decimal> SecondStepPreviousSnapshot { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Advance(GameState state, TimeSpan elapsedTime)
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
         {
             if (!Ready.Wait(TimeSpan.FromSeconds(5)))
                 throw new TimeoutException("The snapshot observer was not initialized.");
@@ -542,7 +541,7 @@ public sealed class GameSimulationLoopTests
         public TaskCompletionSource<decimal> FirstStep { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Advance(GameState state, TimeSpan elapsedTime) =>
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime) =>
             FirstStep.TrySetResult(state.Player.Money);
     }
 
@@ -561,7 +560,7 @@ public sealed class GameSimulationLoopTests
         public TaskCompletionSource Started { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Advance(GameState state, TimeSpan elapsedTime)
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
         {
             state.Player.AddMoney(100);
             Started.TrySetResult();
@@ -586,7 +585,7 @@ public sealed class GameSimulationLoopTests
             }
         }
 
-        public void Advance(GameState state, TimeSpan elapsedTime)
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
         {
             lock (sync)
                 durations.Add(elapsedTime);
