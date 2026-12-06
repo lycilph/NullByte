@@ -17,6 +17,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
         ArgumentNullException.ThrowIfNull(game);
         this.game = game;
         _ = game.Views.Subscribe(new GameViewObserver(this));
+        OnGameViewChanged(game.Current);
     }
 
     public event Action<TerminalOutputEntry>? OutputProduced;
