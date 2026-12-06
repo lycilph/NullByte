@@ -13,7 +13,26 @@
       "hasRootAccess": true,
       "ports": [],
       "requiredPorts": 0
+    },
+    {
+      "hostname": "foodnstuff",
+      "maximumMoney": 1000,
+      "startingMoney": 500,
+      "baseDifficulty": 1,
+      "minimumSecurity": 1,
+      "startingSecurity": 1,
+      "requiredHackingLevel": 0,
+      "growthParameter": 0,
+      "maximumRam": 4,
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
     }
   ],
-  "connections": []
+  "connections": [
+    {
+      "from": "home",
+      "to": "foodnstuff"
+    }
+  ]
 }

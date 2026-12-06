@@ -21,6 +21,8 @@ public sealed class Game : IGame
     private readonly IGameConsequenceProcessor? consequenceProcessor;
     private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
+    private readonly List<ITimedOperation> activeOperations = [];
+    private readonly List<QueuedCommand> pendingCommands = [];
     private readonly GameEventStream eventStream = new();
     private readonly Task eventDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -151,16 +153,25 @@ public sealed class Game : IGame
                 {
                     try
                     {
-                        var context = new CommandContext(queuedCommand.Actor, CreateEvent);
+                        var context = new CommandContext(queuedCommand.Actor, CreateEvent, CancelOperation, CancelOwnedOperations);
                         var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
                         publishedEvents.AddRange(execution.Events);
                         pendingFacts.AddRange(execution.Facts);
+                        activeOperations.AddRange(execution.Operations);
+                        if (queuedCommand.IsPending)
+                            pendingCommands.Add(queuedCommand);
                     }
                     catch (Exception)
                     {
                         queuedCommand.SetUnexpectedFailure();
                     }
                 }
+
+                var readyCommands = pendingCommands
+                    .Where(command => command.ResolvePending())
+                    .ToList();
+                foreach (var readyCommand in readyCommands)
+                    pendingCommands.Remove(readyCommand);
 
                 clock.AccumulateElapsedTime();
                 var completedSteps = 0;
@@ -173,7 +184,21 @@ public sealed class Game : IGame
                     var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
                     ArgumentNullException.ThrowIfNull(simulationFacts);
 
+                    var operationFacts = new List<IGameFact>();
+                    var operationEvents = new List<GameEvent>();
+                    AdvanceOperations(
+                        options.FixedStepDuration,
+                        operationFacts.Add,
+                        eventFactory => operationEvents.Add(CreateEvent(eventFactory)));
+                    var completedCommands = pendingCommands
+                        .Where(command => command.ResolvePending())
+                        .ToArray();
+                    foreach (var completedCommand in completedCommands)
+                        pendingCommands.Remove(completedCommand);
+                    readyCommands.AddRange(completedCommands);
+
                     var tickFacts = new List<IGameFact>(pendingFacts);
+                    tickFacts.AddRange(operationFacts);
                     foreach (var fact in simulationFacts)
                     {
                         ValidateFact(fact);
@@ -181,6 +206,7 @@ public sealed class Game : IGame
                     }
 
                     var tickEvents = new List<GameEvent>(publishedEvents);
+                    tickEvents.AddRange(operationEvents);
                     ProcessConsequences(tickFacts, tickEvents);
 
                     // Build the immutable view before consuming time so projection failures
@@ -190,6 +216,9 @@ public sealed class Game : IGame
                     completedSteps++;
 
                     PublishSnapshotAndEvents(snapshot, tickEvents);
+                    foreach (var readyCommand in readyCommands)
+                        readyCommand.CompleteAfterPublication();
+                    readyCommands.Clear();
                     publishedEvents.Clear();
                     pendingFacts.Clear();
 
@@ -213,6 +242,9 @@ public sealed class Game : IGame
 
                     foreach (var queuedCommand in batch)
                         queuedCommand.CompleteAfterPublication();
+                    foreach (var readyCommand in readyCommands)
+                        readyCommand.CompleteAfterPublication();
+                    readyCommands.Clear();
                 }
 
                 if (batch.Count > 0 || completedSteps > 0)
@@ -222,6 +254,11 @@ public sealed class Game : IGame
                 {
                     while (mailbox.Reader.TryRead(out var remainingCommand))
                         remainingCommand.SetException(new ObjectDisposedException(nameof(Game)));
+
+                    foreach (var pendingCommand in pendingCommands)
+                        pendingCommand.SetException(new ObjectDisposedException(nameof(Game)));
+                    pendingCommands.Clear();
+                    activeOperations.Clear();
 
                     executionCompletion.TrySetResult();
                     break;
@@ -263,6 +300,9 @@ public sealed class Game : IGame
 
             foreach (var queuedCommand in batch)
                 queuedCommand.SetException(exception);
+            foreach (var pendingCommand in pendingCommands)
+                pendingCommand.SetException(exception);
+            pendingCommands.Clear();
 
             executionCompletion.TrySetException(exception);
         }
@@ -274,6 +314,47 @@ public sealed class Game : IGame
 
     private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
         new("The game runtime has faulted and can no longer accept commands.", failure);
+
+    private bool CancelOperation(string operationId, Actor actor)
+    {
+        var operation = activeOperations.FirstOrDefault(candidate => candidate.Id == operationId);
+        if (operation is null || operation.Owner != actor || !operation.Cancel())
+            return false;
+
+        activeOperations.Remove(operation);
+        return true;
+    }
+
+    private int CancelOwnedOperations(Actor actor)
+    {
+        var ownedOperations = activeOperations
+            .Where(operation => operation.Owner == actor)
+            .ToArray();
+
+        var canceledCount = 0;
+        foreach (var operation in ownedOperations)
+        {
+            if (!operation.Cancel())
+                continue;
+
+            activeOperations.Remove(operation);
+            canceledCount++;
+        }
+
+        return canceledCount;
+    }
+
+    private void AdvanceOperations(
+        TimeSpan elapsedTime,
+        Action<IGameFact> publishFact,
+        Action<Func<long, GameEvent>> publishEvent)
+    {
+        for (var index = activeOperations.Count - 1; index >= 0; index--)
+        {
+            if (activeOperations[index].Advance(state, elapsedTime, publishFact, publishEvent))
+                activeOperations.RemoveAt(index);
+        }
+    }
 
     private void ProcessConsequences(
         IReadOnlyList<IGameFact> facts,
@@ -326,7 +407,7 @@ public sealed class Game : IGame
         return gameEvent;
     }
 
-    private static GameView CreateView(GameState gameState)
+    private GameView CreateView(GameState gameState)
     {
         var servers = gameState.Network.Servers
             .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
@@ -345,7 +426,13 @@ public sealed class Game : IGame
                     .ToImmutableArray()))
             .ToImmutableArray();
 
-        return new GameView(gameState.Player.Money, servers);
+        var operations = activeOperations
+            .Select(operation => new GameOperationView(
+                operation.Id, operation.Type, operation.Target, operation.Owner, operation.Elapsed, operation.Duration))
+            .OrderBy(operation => operation.Id, StringComparer.Ordinal)
+            .ToImmutableArray();
+
+        return new GameView(gameState.Player.Money, servers, operations);
     }
 
     private abstract class QueuedCommand(Actor actor)
@@ -358,6 +445,10 @@ public sealed class Game : IGame
             GameState state,
             CommandContext context);
 
+        public abstract bool IsPending { get; }
+
+        public abstract bool ResolvePending();
+
         public abstract void CompleteAfterPublication();
 
         public abstract void SetUnexpectedFailure();
@@ -367,9 +458,10 @@ public sealed class Game : IGame
 
     private sealed record CommandExecution(
         IReadOnlyList<GameEvent> Events,
-        IReadOnlyList<IGameFact> Facts)
+        IReadOnlyList<IGameFact> Facts,
+        IReadOnlyList<ITimedOperation> Operations)
     {
-        public static CommandExecution Empty { get; } = new([], []);
+        public static CommandExecution Empty { get; } = new([], [], []);
     }
 
     private sealed class QueuedCommand<TResult>(
@@ -401,8 +493,10 @@ public sealed class Game : IGame
                 var commandResult = handlers.Handle(command, state, context);
                 result = commandResult;
                 return commandResult.IsSuccess
-                    ? new CommandExecution(context.PendingEvents, context.PendingFacts)
-                    : CommandExecution.Empty;
+                    ? new CommandExecution(context.PendingEvents, context.PendingFacts, context.PendingOperations)
+                    : commandResult.IsPending
+                        ? new CommandExecution([], [], context.PendingOperations)
+                        : CommandExecution.Empty;
             }
             finally
             {
@@ -410,8 +504,37 @@ public sealed class Game : IGame
             }
         }
 
+        public override bool IsPending => result?.PendingTask is { IsCompleted: false };
+
+        public override bool ResolvePending()
+        {
+            if (result?.PendingTask is not { IsCompleted: true } pendingTask)
+                return false;
+
+            try
+            {
+                result = CommandResult<TResult>.Success(pendingTask.GetAwaiter().GetResult());
+            }
+            catch (OperationCanceledException)
+            {
+                result = CommandResult<TResult>.Rejected("operation-canceled", "The operation was canceled.");
+            }
+            catch
+            {
+                result = CommandResult<TResult>.Failed("operation-failed", "The operation could not be completed.");
+            }
+
+            return true;
+        }
+
         public override void CompleteAfterPublication()
         {
+            if (result?.PendingTask is { IsCompleted: false })
+                return;
+
+            if (result?.IsPending == true)
+                ResolvePending();
+
             if (result is not null)
                 Completion.TrySetResult(result);
             else

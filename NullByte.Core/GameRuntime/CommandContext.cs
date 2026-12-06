@@ -1,3 +1,4 @@
+using NullByte.Domain;
 using NullByte.Domain.Facts;
 
 namespace NullByte.Core.GameRuntime;
@@ -8,13 +9,18 @@ namespace NullByte.Core.GameRuntime;
 public sealed class CommandContext
 {
     private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
+    private readonly Func<string, Actor, bool> cancelOperation;
+    private readonly Func<Actor, int> cancelOwnedOperations;
     private readonly List<GameEvent> pendingEvents = [];
     private readonly List<IGameFact> pendingFacts = [];
+    private readonly List<ITimedOperation> pendingOperations = [];
     private int isOpen = 1;
 
     internal CommandContext(
         Actor actor,
-        Func<Func<long, GameEvent>, GameEvent> createEvent)
+        Func<Func<long, GameEvent>, GameEvent> createEvent,
+        Func<string, Actor, bool> cancelOperation,
+        Func<Actor, int> cancelOwnedOperations)
     {
         if (!actor.IsValid)
             throw new ArgumentException("The actor identity is invalid.", nameof(actor));
@@ -23,6 +29,8 @@ public sealed class CommandContext
 
         Actor = actor;
         this.createEvent = createEvent;
+        this.cancelOperation = cancelOperation;
+        this.cancelOwnedOperations = cancelOwnedOperations;
     }
 
     public Actor Actor { get; }
@@ -58,9 +66,46 @@ public sealed class CommandContext
         pendingFacts.Add(fact);
     }
 
+    public Task<TResult> StartOperation<TResult>(
+        string type,
+        string target,
+        TimeSpan duration,
+        Func<GameState, TResult> completion,
+        Action<TResult, Action<IGameFact>, Action<Func<long, GameEvent>>>? onCompleted = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        ArgumentException.ThrowIfNullOrWhiteSpace(target);
+        ArgumentNullException.ThrowIfNull(completion);
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be registered while the handler is executing.");
+
+        var operation = new TimedOperation<TResult>(Actor, type, target, duration, completion, onCompleted);
+        pendingOperations.Add(operation);
+        return operation.Completion;
+    }
+
+    public bool CancelOperation(string operationId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
+
+        return cancelOperation(operationId, Actor);
+    }
+
+    public int CancelOwnedOperations()
+    {
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
+
+        return cancelOwnedOperations(Actor);
+    }
+
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
 
     internal IReadOnlyList<IGameFact> PendingFacts => pendingFacts;
+
+    internal IReadOnlyList<ITimedOperation> PendingOperations => pendingOperations;
 
     internal void Complete() => Volatile.Write(ref isOpen, 0);
 }

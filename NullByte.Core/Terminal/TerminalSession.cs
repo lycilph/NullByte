@@ -1,13 +1,14 @@
-using System.Collections.ObjectModel;
-
 namespace NullByte.Core.Terminal;
 
 /// <summary>
 /// Owns the terminal transcript and coordinates submitted commands.
+/// Background command completions are marshaled to the captured synchronization context.
 /// </summary>
 public sealed class TerminalSession : ITerminalSession
 {
     private readonly ITerminalCommandDispatcher commandDispatcher;
+    private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
+    private readonly object sync = new();
 
     private readonly List<TerminalOutputEntry> output =
     [
@@ -19,19 +20,23 @@ public sealed class TerminalSession : ITerminalSession
         new("Status")
     ];
 
-    private readonly ReadOnlyCollection<TerminalOutputEntry> readOnlyOutput;
-
     public TerminalSession(ITerminalCommandDispatcher commandDispatcher)
     {
         ArgumentNullException.ThrowIfNull(commandDispatcher);
-
         this.commandDispatcher = commandDispatcher;
-        readOnlyOutput = output.AsReadOnly();
+        this.commandDispatcher.OutputProduced += AppendOutput;
     }
 
     public string Prompt => "root@nullbyte:~$";
 
-    public IReadOnlyList<TerminalOutputEntry> Output => readOnlyOutput;
+    public IReadOnlyList<TerminalOutputEntry> Output
+    {
+        get
+        {
+            lock (sync)
+                return output.ToArray();
+        }
+    }
 
     public event Action<TerminalOutputEntry>? OutputAdded;
 
@@ -40,33 +45,43 @@ public sealed class TerminalSession : ITerminalSession
     public void SubmitCommand(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
-
         var submittedCommand = command.Trim();
         if (submittedCommand.Length == 0)
-        {
             return;
-        }
 
         AppendOutput(new TerminalOutputEntry($"{Prompt} {submittedCommand}", TerminalOutputKind.Command));
 
         var result = commandDispatcher.Dispatch(submittedCommand);
         if (result.ClearOutput)
         {
-            output.Clear();
-            OutputCleared?.Invoke();
+            lock (sync)
+                output.Clear();
+
+            Publish(() => OutputCleared?.Invoke());
         }
 
         foreach (var entry in result.Output)
-        {
             AppendOutput(entry);
-        }
     }
 
     public void AppendOutput(TerminalOutputEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        lock (sync)
+            output.Add(entry);
 
-        output.Add(entry);
-        OutputAdded?.Invoke(entry);
+        Publish(() => OutputAdded?.Invoke(entry));
+    }
+
+    private void Publish(Action notification)
+    {
+        if (synchronizationContext is not null &&
+            SynchronizationContext.Current != synchronizationContext)
+        {
+            synchronizationContext.Post(_ => notification(), null);
+            return;
+        }
+
+        notification();
     }
 }

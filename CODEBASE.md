@@ -20,16 +20,18 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
 │   ├── Persistence/             save snapshot and save-store contracts
-│   └── GameRuntime/             M1 command pipeline plus M2 game clock and fixed-step simulation loop
+│   ├── GameRuntime/             command pipeline, fixed-step loop and timed operations
+│   └── Gameplay/                game factory, initial-world contracts and typed gameplay commands
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
 │   ├── Networking/              Network, Server and ServerId
-│   ├── Facts/                   typed domain fact contract
+│   ├── Gameplay/                initial hack rules and outcome
+│   ├── Facts/                   typed domain facts, including hack completion
 │   └── Simulation/              synchronous simulation boundary returning step facts
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
-├── NullByte.Infrastructure/    persistence and authored-content adapters
+├── NullByte.Infrastructure/    persistence, validated authored-network provider and terminal adapter
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
@@ -49,11 +51,11 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | Project | Current contents/responsibility |
 |---|---|
 | `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
-| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts, M1 command pipeline and M2 fixed-step clock, fact buffering and consequence orchestration |
+| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
-| `NullByte.Infrastructure` | Versioned save serializer/storage and authored-content loading/adaptation |
+| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored-network provider |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -73,6 +75,7 @@ Important current files:
 - `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
 - `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
 - `NullByte.Domain/Facts/IGameFact.cs` — typed fact contract with a stable code-owned identifier.
+- `NullByte.Domain/Facts/HackCompletedFact.cs` — fact emitted for completed hack attempts, successful or not.
 - `NullByte.Domain/Simulation/IGameSimulation.cs` and `GameSimulation.cs` — synchronous simulation boundary/coordinator returning facts produced by each step.
 
 Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under `NullByte.Domain.Tests/Infrastructure/`.
@@ -84,7 +87,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal input dispatch, initially supporting help/clear/unknown-command behavior.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
@@ -94,21 +97,23 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle.
 - `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
 - `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
-- `GameRuntime/CommandContext.cs` — actor metadata, staged command events and typed facts (facts are retained only for successful commands).
+- `GameRuntime/CommandContext.cs` — actor metadata, staged command events/facts and timed-operation registration with completion callbacks.
 - `GameRuntime/IGameConsequenceProcessor.cs` and `GameTickContext.cs` — owner-thread consequence processing and tick-scoped event staging.
 - `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
 - `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
 - `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
-- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs` and `GameEvent.cs` — runtime contracts.
+- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts, immutable operation progress and completion publication.
+- `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
 
-This dispatcher is not the game command pipeline. The terminal will parse input into typed game commands and submit them through IGame when terminal integration is implemented.
+The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
 ### Persistence contracts
 
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. No gameplay fact vocabulary or concrete progression/narrative processor is registered yet. Timed operations are planned for M3. M3 will add the first gameplay operation and terminal command; M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
 
 ## Infrastructure and content
 
@@ -116,7 +121,7 @@ Infrastructure owns external mechanics:
 - Versioned save serialization and migration.
 - Atomic local save storage implementing the Core save-store contract.
 - Manifest-based authored content loading and validation.
-- Adapter from authored network definitions to Core-owned runtime content representations, where present in the current branch.
+- `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 
 Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is currently a minimal boundary and does not yet expose gameplay operations; M4 is planned to expose only `hack(hostname)` for the scripting architecture validation slice.
 
@@ -128,7 +133,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. It must not own terminal transcript state, gameplay rules or future game command handling.
+The terminal view model projects the Core terminal session and forwards input. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. Ctrl+C requests cancellation of operations owned by the terminal actor.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
@@ -137,6 +142,9 @@ See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource convention
 Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own `Infrastructure/` folder. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`.
 
 Relevant test locations:
+- `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation and initial game factory.
+- `NullByte.Core.Tests/Terminal/` — terminal session output delivery.
+- `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
 - `NullByte.Content.Tests/` — authored content and validation.
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.

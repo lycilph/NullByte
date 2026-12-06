@@ -5,10 +5,28 @@ namespace NullByte.Presentation.Tests;
 
 public sealed class TerminalViewModelTests
 {
+    private sealed class TestDispatcher : ITerminalCommandDispatcher
+    {
+        public event Action<TerminalOutputEntry>? OutputProduced
+        {
+            add { }
+            remove { }
+        }
+
+        public TerminalCommandResult Dispatch(string command) =>
+            command.Trim().ToLowerInvariant() switch
+            {
+                "help" => TerminalCommandResult.Continue(
+                    new TerminalOutputEntry("Available commands:", TerminalOutputKind.Narrative)),
+                "clear" => TerminalCommandResult.Clear(),
+                _ => TerminalCommandResult.Continue()
+            };
+    }
+
     [Fact]
     public void Construct_ApplicationSessionIsNew_ProjectsTranscriptIntoPresentationState()
     {
-        var session = new TerminalSession(new TerminalCommandDispatcher());
+        var session = new TerminalSession(new TestDispatcher());
         var viewModel = new TerminalViewModel(session);
 
         Assert.Equal("root@nullbyte:~$", viewModel.Prompt);
@@ -25,7 +43,7 @@ public sealed class TerminalViewModelTests
     [Fact]
     public void AppendOutput_NewSystemMessage_ReflectsItInPresentationState()
     {
-        var session = new TerminalSession(new TerminalCommandDispatcher());
+        var session = new TerminalSession(new TestDispatcher());
         var viewModel = new TerminalViewModel(session);
 
         session.AppendOutput(new TerminalOutputEntry("New system message", TerminalOutputKind.System));
@@ -37,7 +55,7 @@ public sealed class TerminalViewModelTests
     [Fact]
     public void SubmitCommand_HelpCommand_ClearsInputAndDisplaysHelp()
     {
-        var session = new TerminalSession(new TerminalCommandDispatcher());
+        var session = new TerminalSession(new TestDispatcher());
         var viewModel = new TerminalViewModel(session)
         {
             CommandInput = "help"
@@ -53,7 +71,7 @@ public sealed class TerminalViewModelTests
     [Fact]
     public void SubmitCommand_ClearCommand_ReflectsClearedTranscript()
     {
-        var session = new TerminalSession(new TerminalCommandDispatcher());
+        var session = new TerminalSession(new TestDispatcher());
         var viewModel = new TerminalViewModel(session);
 
         session.SubmitCommand("clear");

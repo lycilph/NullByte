@@ -143,27 +143,28 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** deterministic, fair, fixed-step processing with pause and game-speed control.
 
 ### M3 — Timed operations and first gameplay vertical slice
-**Status: Planned**
+**Status: Complete on `feature/m3-timed-operations-gameplay`**
 
-- Introduce serializable world-managed timed-operation state and lifecycle.
-- Register operations through commands and advance them from fixed simulation steps.
-- Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
-- Define explicit interruption/cancellation gameplay semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
-- Ensure canceled operations produce no gameplay effects or completion facts; completed outcomes are applied exactly once. Distinguish cancellation from an unsuccessful completed hack attempt.
-- Define owner-scoped cancellation so an actor's lifetime can cancel its active operations. The scripting-specific lifetime integration is implemented and validated in M4. Wire manual Ctrl+C to cancellation of the active operation.
-- Implement the first vertical slice: inspect network, connect/target as appropriate, perform a basic hack, apply reward and expose resulting state/events.
-- Add actor policy/capability hooks needed by the slice without introducing speculative systems.
+- [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is deferred to M5.
+- [x] Register operations through commands and advance them from fixed simulation steps.
+- [x] Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
+- [x] Define explicit interruption/cancellation semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
+- [x] Ensure canceled operations produce no gameplay effects or completion facts/events; completed outcomes are applied exactly once. Distinguish cancellation from an unsuccessful completed hack attempt.
+- [x] Provide actor-owned cancellation so an actor's lifetime can cancel its active operations. The scripting-specific lifetime integration is implemented and validated in M4. Wire terminal Ctrl+C to cancellation of terminal-owned operations.
+- [x] Implement the first vertical slice foundations: load the initial `home`/`foodnstuff` network, inspect it with `network`, perform a basic timed hack, apply the reward and expose the resulting state in `status`.
+- [x] Implement the initial hack mechanics as an isolated Domain rule with configurable duration, success probability, reward fraction and security increase; inject randomness through a Core-owned source.
+- [x] Reuse the centralized actor-policy hook from M1; concrete capability rules remain deferred until gameplay requires them.
 
 **Acceptance criteria**
-- Timed operations progress only with processed game time and respect pause/speed.
-- Completion is deterministic and produces ordered facts/events.
-- A caller cannot observe a completed result before the completion snapshot is published.
-- Cancellation and completion races are deterministic: only one terminal transition wins on the game thread.
-- Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
-- A completed but unsuccessful hack attempt is reported separately from cancellation.
-- Manual Ctrl+C cancels the active operation through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
-- Operation state can be represented in a save snapshot.
-- The vertical slice is testable end to end through IGame without directly accessing Domain.
+- [x] Timed operations progress only with processed game time and respect pause/speed.
+- [x] Completion is deterministic and produces ordered facts/events.
+- [x] A caller cannot observe a completed result before the completion snapshot is published.
+- [x] Cancellation and completion races are deterministic: only one terminal transition wins on the game thread.
+- [x] Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
+- [x] A completed but unsuccessful hack attempt is reported separately from cancellation.
+- [x] Manual terminal Ctrl+C cancels all operations owned by that terminal through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
+- [x] In-flight operations are not persisted or restored in M3; save/restore support is deferred to M5.
+- [x] The vertical slice is testable end to end through IGame without directly accessing Domain.
 
 **Outcome:** first playable gameplay action using the new runtime architecture.
 

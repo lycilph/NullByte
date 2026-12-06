@@ -5,6 +5,7 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public enum CommandResultStatus
 {
+    Pending,
     Succeeded,
     Rejected,
     Failed
