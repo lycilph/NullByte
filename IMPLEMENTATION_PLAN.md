@@ -74,7 +74,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 
 ## 6. Milestones
 
-Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M7 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
+Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M8 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -148,7 +148,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
 - Define explicit interruption/cancellation gameplay semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
 - Ensure canceled operations produce no gameplay effects or completion facts; completed outcomes are applied exactly once. Distinguish cancellation from an unsuccessful completed hack attempt.
-- Wire script-lifetime cancellation to all operations owned by that script; allow an individual operation cancellation to be caught without terminating the script. Wire manual Ctrl+C to cancellation of the active operation.
+- Define owner-scoped cancellation so an actor's lifetime can cancel its active operations. The scripting-specific lifetime integration is implemented and validated in M4. Wire manual Ctrl+C to cancellation of the active operation.
 - Implement the first vertical slice: inspect network, connect/target as appropriate, perform a basic hack, apply reward and expose resulting state/events.
 - Add actor policy/capability hooks needed by the slice without introducing speculative systems.
 
@@ -159,13 +159,40 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - Cancellation and completion races are deterministic: only one terminal transition wins on the game thread.
 - Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
 - A completed but unsuccessful hack attempt is reported separately from cancellation.
-- Manual Ctrl+C cancels the active operation using the same lifecycle as script cancellation.
+- Manual Ctrl+C cancels the active operation through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
 - Operation state can be represented in a save snapshot.
 - The vertical slice is testable end to end through IGame without directly accessing Domain.
 
 **Outcome:** first playable gameplay action using the new runtime architecture.
 
-### M4 — Persistence and restoration
+### M4 — Minimal scripting framework and architecture validation
+**Status: Planned**
+
+Build a deliberately small scripting slice on top of the M3 gameplay operation. This milestone validates that scripts and terminal commands can use the same application functionality; it is not the full scripting implementation.
+
+- Add the minimum executable script host/runtime needed to run one simple script.
+- Expose one operation through `NullByte.ScriptApi`: `hack(hostname)`.
+- Execute a showcase script that invokes `hack` and awaits the operation's completion.
+- Keep the terminal `hack` command and script `hack` call as separate entry points into the same Core application use case/typed game command and handler. Do not duplicate gameplay logic.
+- Submit script-originated work as `Actor.Script(id)`; route it through the normal command pipeline and centralized actor policy.
+- Keep scripts isolated from mutable Domain state and internal Core implementation details. ScriptApi exposes only explicit contracts and DTOs.
+- Support script completion, failure and cancellation. Stopping a script cancels operations owned by that script; an individually canceled operation remains distinguishable from script-lifetime cancellation.
+- Keep the language surface minimal: no general-purpose variables, loops, conditionals, functions, modules or broad standard library are required.
+- Do not claim that assembly separation is a security sandbox; execution limits and stronger isolation remain part of the later scripting milestone.
+
+**Acceptance criteria**
+- The same hack gameplay implementation is reached from both the terminal command and the showcase script.
+- Integration tests demonstrate equivalent game-state changes and gameplay events for equivalent terminal and script requests.
+- Script calls use the public ScriptApi boundary and cannot access mutable Domain entities.
+- Script commands are subject to the same centralized actor-policy pipeline as other actors.
+- Awaiting `hack` completes only after the timed operation's outcome and resulting snapshot/event publication are complete.
+- Canceling a script prevents its pending hack from applying a gameplay effect; canceling an individual operation does not silently terminate the script.
+- Script errors and rejected gameplay results are surfaced without corrupting game state.
+- The implementation remains small and does not pre-empt the full language/runtime design in M7.
+
+**Outcome:** a working terminal-and-script vertical slice that demonstrates the application architecture supports multiple consumers of the same gameplay API.
+
+### M5 — Persistence and restoration
 **Status: Planned**
 
 - Adapt existing Infrastructure save serialization/storage to the new runtime save snapshot.
@@ -184,7 +211,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 **Outcome:** reliable save/restore of the new runtime state.
 
-### M5 — Progression, facts and narrative runtime
+### M6 — Progression, facts and narrative runtime
 **Status: Planned**
 
 - Establish a typed fact vocabulary from actual gameplay outcomes.
@@ -204,7 +231,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 **Outcome:** authored progression and narrative react consistently to gameplay.
 
-### M6 — Scripting and extended gameplay
+### M7 — Scripting and extended gameplay
 **Status: Planned**
 
 - Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
@@ -228,7 +255,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 **Outcome:** scripts and extended gameplay use the same authoritative runtime.
 
-### M7 — Content tooling and external integrations
+### M8 — Content tooling and external integrations
 **Status: Planned**
 
 - Rebuild the ContentEditor against Content definitions and validation, without coupling it to live Domain state.
