@@ -237,6 +237,79 @@ public sealed class GameSimulationLoopTests
         }
     }
 
+
+    [Fact]
+    public async Task GameLoop_SystemCommandSubmittedDuringTick_IsProcessedInTheNextBatch()
+    {
+        Game? game = null;
+        var simulation = new SystemCommandSimulation();
+        var handler = new SimulationTimeRecordingHandler(() => game!.Clock.SimulationTime);
+        var registry = new CommandHandlerRegistry();
+        registry.Register<SystemCommand, TimeSpan>(handler);
+        game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            simulation: simulation);
+        simulation.Game = game;
+
+        try
+        {
+            var result = await handler.ExecutionTime.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(TimeSpan.FromMilliseconds(50), result);
+
+            var commandResult = await simulation.SubmittedCommand!.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+            Assert.True(commandResult.IsSuccess);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed record SystemCommand : ICommand<TimeSpan>;
+
+    private sealed class SimulationTimeRecordingHandler(Func<TimeSpan> getSimulationTime)
+        : ICommandHandler<SystemCommand, TimeSpan>
+    {
+        public TaskCompletionSource<TimeSpan> ExecutionTime { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public CommandResult<TimeSpan> Handle(
+            SystemCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            var simulationTime = getSimulationTime();
+            ExecutionTime.TrySetResult(simulationTime);
+            return CommandResult<TimeSpan>.Success(simulationTime);
+        }
+    }
+
+    private sealed class SystemCommandSimulation : IGameSimulation
+    {
+        private int submitted;
+
+        public IGame? Game { get; set; }
+
+        public Task<CommandResult<TimeSpan>>? SubmittedCommand { get; private set; }
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            if (Interlocked.Exchange(ref submitted, 1) != 0)
+                return;
+
+            SubmittedCommand = Game!.SubmitAsync(
+                new SystemCommand(),
+                new Actor(ActorKind.System, "tick-test-system"));
+        }
+    }
+
     private sealed record ReadStepCountCommand : ICommand<int>;
 
     private sealed class StepCountRecordingHandler(BlockingBacklogSimulation simulation)
