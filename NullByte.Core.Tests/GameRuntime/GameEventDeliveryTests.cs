@@ -31,6 +31,42 @@ public sealed class GameEventDeliveryTests
     }
 
     [Fact]
+    public async Task SubmitAsync_RejectedAndFailedCommands_DiscardStagedEvents()
+    {
+        var registry = new CommandHandlerRegistry();
+        registry.Register<OutcomeCommand, int>(new OutcomeHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance);
+        var observer = new RecordingObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        var rejected = await game.SubmitAsync(
+            new OutcomeCommand(CommandResultStatus.Rejected),
+            new Actor(ActorKind.Terminal, ""),
+            TestContext.Current.CancellationToken);
+        var failed = await game.SubmitAsync(
+            new OutcomeCommand(CommandResultStatus.Failed),
+            new Actor(ActorKind.Terminal, ""),
+            TestContext.Current.CancellationToken);
+        var succeeded = await game.SubmitAsync(
+            new OutcomeCommand(CommandResultStatus.Succeeded),
+            new Actor(ActorKind.Terminal, ""),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, rejected.Status);
+        Assert.Equal(CommandResultStatus.Failed, failed.Status);
+        Assert.True(succeeded.IsSuccess);
+
+        var received = await observer.Received.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+        Assert.Equal("Succeeded", received.Name);
+    }
+
+    [Fact]
     public async Task Subscribe_AfterGameDisposal_NotifiesObserverOfCompletion()
     {
         var registry = new CommandHandlerRegistry();
@@ -92,7 +128,32 @@ public sealed class GameEventDeliveryTests
 
     private sealed record PublishCommand : ICommand<int>;
 
-    private sealed record TestGameEvent(long Sequence) : GameEvent(Sequence);
+    private sealed record TestGameEvent(long Sequence, string Name) : GameEvent(Sequence);
+
+    private sealed record OutcomeCommand(CommandResultStatus Status) : ICommand<int>;
+
+    private sealed class OutcomeHandler : ICommandHandler<OutcomeCommand, int>
+    {
+        public CommandResult<int> Handle(
+            OutcomeCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            context.PublishEvent(sequence => new TestGameEvent(sequence, command.Status.ToString()));
+
+            return command.Status switch
+            {
+                CommandResultStatus.Succeeded => CommandResult<int>.Success(1),
+                CommandResultStatus.Rejected => CommandResult<int>.Rejected(
+                    "expected-rejection",
+                    "The command was rejected."),
+                CommandResultStatus.Failed => CommandResult<int>.Failed(
+                    "unexpected-failure",
+                    "The command failed."),
+                _ => throw new ArgumentOutOfRangeException(nameof(command))
+            };
+        }
+    }
 
     private sealed class PublishingHandler : ICommandHandler<PublishCommand, int>
     {
@@ -104,7 +165,7 @@ public sealed class GameEventDeliveryTests
             CommandContext context)
         {
             ExecutionThreadId = Environment.CurrentManagedThreadId;
-            context.PublishEvent(sequence => new TestGameEvent(sequence));
+            context.PublishEvent(sequence => new TestGameEvent(sequence, "Published"));
             return CommandResult<int>.Success(1);
         }
     }
@@ -125,11 +186,11 @@ public sealed class GameEventDeliveryTests
 
     private sealed class RecordingObserver : IObserver<GameEvent>
     {
-        public TaskCompletionSource<(long Sequence, int DeliveryThreadId)> Received { get; } =
+        public TaskCompletionSource<(long Sequence, string Name, int DeliveryThreadId)> Received { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void OnNext(GameEvent value) =>
-            Received.TrySetResult((value.Sequence, Environment.CurrentManagedThreadId));
+            Received.TrySetResult((((TestGameEvent)value).Sequence, ((TestGameEvent)value).Name, Environment.CurrentManagedThreadId));
 
         public void OnError(Exception error) => Received.TrySetException(error);
 
