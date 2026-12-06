@@ -40,6 +40,25 @@ public sealed class GameClockTests
         Assert.Equal(GameClockState.Running, clock.State);
     }
 
+
+    [Fact]
+    public void HasAvailableStep_PausedClock_RetainsBacklogUntilResumed()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        clock.AccumulateElapsedTime();
+
+        clock.Pause();
+
+        Assert.False(clock.HasAvailableStep(TimeSpan.FromMilliseconds(50)));
+        Assert.Equal(TimeSpan.FromMilliseconds(100), clock.AccumulatedTime);
+
+        clock.Resume();
+
+        Assert.True(clock.HasAvailableStep(TimeSpan.FromMilliseconds(50)));
+    }
+
     [Fact]
     public void SetSpeedMultiplier_ChangesRateProspectively()
     {
