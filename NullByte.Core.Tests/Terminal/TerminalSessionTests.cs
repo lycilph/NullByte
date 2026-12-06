@@ -5,6 +5,24 @@ namespace NullByte.Core.Tests.Terminal;
 public sealed class TerminalSessionTests
 {
     [Fact]
+    public void SubmitCommand_WhileBusy_RejectsCommandsExceptCancel()
+    {
+        var dispatcher = new RecordingDispatcher();
+        var session = new TerminalSession(dispatcher);
+        var stateChanges = 0;
+        session.OperationStateChanged += () => stateChanges++;
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.25));
+
+        session.SubmitCommand("status");
+        session.SubmitCommand("cancel");
+
+        Assert.True(session.IsBusy);
+        Assert.Equal(0.25, session.ActiveOperation!.Progress);
+        Assert.Equal(1, stateChanges);
+        Assert.Equal("cancel", dispatcher.LastCommand);
+    }
+
+    [Fact]
     public void DispatcherOutputProduced_AfterSubmission_AppendsToTerminalTranscript()
     {
         var dispatcher = new RecordingDispatcher();
@@ -21,9 +39,21 @@ public sealed class TerminalSessionTests
     private sealed class RecordingDispatcher : ITerminalCommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
+        public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+        public TerminalOperationProgress? ActiveOperation { get; private set; }
+        public string? LastCommand { get; private set; }
 
-        public TerminalCommandResult Dispatch(string command) =>
-            TerminalCommandResult.Continue();
+        public void SetOperation(TerminalOperationProgress? operation)
+        {
+            ActiveOperation = operation;
+            OperationProgressChanged?.Invoke(operation);
+        }
+
+        public TerminalCommandResult Dispatch(string command)
+        {
+            LastCommand = command;
+            return TerminalCommandResult.Continue();
+        }
 
         public void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
     }

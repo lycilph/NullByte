@@ -142,3 +142,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Keep the initial script host and language surface deliberately small. Validate shared gameplay behavior, result/event publication, ScriptApi isolation and script/operation cancellation. Do not introduce a second implementation of gameplay logic, expose mutable Domain state, or treat assembly separation as a security sandbox. Full language features, execution budgets, broader API coverage and additional scripted gameplay remain part of the later scripting milestone.
 
+
+
+## 18. Publish immutable game snapshots through a coalescing observer stream
+
+**Decision:** Expose `IGame.Views` alongside `Current` and `Events`. The stream delivers immutable snapshots asynchronously on a dedicated worker and coalesces intermediate snapshots when observers fall behind. It does not replay; consumers read `Current` for their initial state before subscribing.
+
+**Rationale:** Presentation consumers need prompt state-change notifications without polling or receiving progress updates as gameplay events. A bounded latest-state stream prevents slow observers from creating an unbounded queue and never blocks the game owner.
+
+**Consequences:** The terminal uses `Views` to project progress for operations owned by `Actor.Terminal`. While such an operation is active, terminal command input is read-only and Ctrl+C remains available for cancellation. Operations owned by scripts or other actors do not block terminal input.

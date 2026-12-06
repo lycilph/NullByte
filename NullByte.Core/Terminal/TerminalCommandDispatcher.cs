@@ -6,11 +6,25 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Translates terminal input into application queries and typed game commands.
 /// </summary>
-public sealed class TerminalCommandDispatcher(IGame game) : ITerminalCommandDispatcher
+public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
 {
     private static readonly Actor TerminalActor = new(ActorKind.Terminal, "");
+    private readonly IGame game;
+    private TerminalOperationProgress? activeOperation;
+
+    public TerminalCommandDispatcher(IGame game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        this.game = game;
+        _ = game.Views.Subscribe(new GameViewObserver(this));
+        OnGameViewChanged(game.Current);
+    }
 
     public event Action<TerminalOutputEntry>? OutputProduced;
+
+    public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+
+    public TerminalOperationProgress? ActiveOperation => Volatile.Read(ref activeOperation);
 
     public TerminalCommandResult Dispatch(string command)
     {
@@ -103,6 +117,7 @@ public sealed class TerminalCommandDispatcher(IGame game) : ITerminalCommandDisp
                 new TerminalOutputEntry("Usage: hack <hostname>", TerminalOutputKind.System));
 
         var hostname = arguments[1];
+        SetActiveOperation(new TerminalOperationProgress("hack", hostname, 0));
         var operation = game.SubmitAsync(new HackCommand(hostname), TerminalActor);
         _ = ReportHackCompletionAsync(hostname, operation);
         return TerminalCommandResult.Continue(
@@ -128,12 +143,16 @@ public sealed class TerminalCommandDispatcher(IGame game) : ITerminalCommandDisp
             var result = await operation.ConfigureAwait(false);
             if (!result.IsSuccess || result.Value is null)
             {
+                SetActiveOperation(null);
                 Publish(new TerminalOutputEntry(
-                    result.Message ?? $"Hack against {hostname} failed ({result.Code}).",
+                    result.Code == "operation-canceled"
+                        ? $"Hack against {hostname} canceled."
+                        : result.Message ?? $"Hack against {hostname} failed ({result.Code}).",
                     TerminalOutputKind.System));
                 return;
             }
 
+            SetActiveOperation(null);
             var outcome = result.Value;
             Publish(outcome.Succeeded
                 ? new TerminalOutputEntry(
@@ -145,6 +164,7 @@ public sealed class TerminalCommandDispatcher(IGame game) : ITerminalCommandDisp
         }
         catch (Exception exception)
         {
+            SetActiveOperation(null);
             Publish(new TerminalOutputEntry(
                 $"Hack against {hostname} could not be completed: {exception.Message}",
                 TerminalOutputKind.System));
@@ -171,6 +191,41 @@ public sealed class TerminalCommandDispatcher(IGame game) : ITerminalCommandDisp
                 $"Could not cancel terminal operations: {exception.Message}",
                 TerminalOutputKind.System));
         }
+    }
+
+
+    private void OnGameViewChanged(GameView view)
+    {
+        var operation = view.Operations
+            .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
+            .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+        SetActiveOperation(operation is null
+            ? null
+            : new TerminalOperationProgress(
+                operation.Type,
+                operation.Target,
+                operation.Duration <= TimeSpan.Zero
+                    ? 0
+                    : Math.Clamp(operation.Elapsed.TotalSeconds / operation.Duration.TotalSeconds, 0, 1)));
+    }
+
+    private void SetActiveOperation(TerminalOperationProgress? operation)
+    {
+        var previous = Volatile.Read(ref activeOperation);
+        if (previous == operation)
+            return;
+
+        Volatile.Write(ref activeOperation, operation);
+        OperationProgressChanged?.Invoke(operation);
+    }
+
+    private sealed class GameViewObserver(TerminalCommandDispatcher dispatcher) : IObserver<GameView>
+    {
+        public void OnNext(GameView value) => dispatcher.OnGameViewChanged(value);
+        public void OnError(Exception error) => dispatcher.SetActiveOperation(null);
+        public void OnCompleted() => dispatcher.SetActiveOperation(null);
     }
 
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);

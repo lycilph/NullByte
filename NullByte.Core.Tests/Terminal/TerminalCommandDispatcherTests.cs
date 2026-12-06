@@ -87,6 +87,50 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
+    public async Task GameViewChanged_TerminalOwnedOperation_ProjectsProgress()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+
+        dispatcher.Dispatch("hack foodnstuff");
+        game.PublishView(new GameView(
+            0,
+            ImmutableArray<GameServerView>.Empty,
+            ImmutableArray.Create(new GameOperationView(
+                "operation-1",
+                "hack",
+                "foodnstuff",
+                new Actor(ActorKind.Terminal, ""),
+                TimeSpan.FromSeconds(1),
+                TimeSpan.FromSeconds(4)))));
+
+        Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
+        Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
+        Assert.Equal(0.25, dispatcher.ActiveOperation?.Progress);
+    }
+
+    [Fact]
+    public async Task GameViewChanged_ScriptOwnedOperation_DoesNotBlockTerminal()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+
+        dispatcher.Dispatch("hack foodnstuff");
+        game.PublishView(new GameView(
+            0,
+            ImmutableArray<GameServerView>.Empty,
+            ImmutableArray.Create(new GameOperationView(
+                "operation-1",
+                "hack",
+                "foodnstuff",
+                new Actor(ActorKind.Script, "script-1"),
+                TimeSpan.FromSeconds(1),
+                TimeSpan.FromSeconds(4)))));
+
+        Assert.Null(dispatcher.ActiveOperation);
+    }
+
+    [Fact]
     public async Task Dispatch_CancelCommand_ReportsAsynchronousCancellationResult()
     {
         await using var game = new StubGame();
@@ -140,6 +184,29 @@ public sealed class TerminalCommandDispatcherTests
             AllowAllActorPolicy.Instance);
     }
 
+    private sealed class TestObservable<T> : IObservable<T>
+    {
+        private readonly List<IObserver<T>> observers = [];
+
+        public IDisposable Subscribe(IObserver<T> observer)
+        {
+            observers.Add(observer);
+            return new TestSubscription(() => observers.Remove(observer));
+        }
+
+        public void Publish(T value)
+        {
+            foreach (var observer in observers.ToArray())
+                observer.OnNext(value);
+        }
+    }
+
+    private sealed class TestSubscription(Action dispose) : IDisposable
+    {
+        private Action? disposeAction = dispose;
+        public void Dispose() => Interlocked.Exchange(ref disposeAction, null)?.Invoke();
+    }
+
     private sealed class StubGame : IGame
     {
         private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
@@ -149,6 +216,12 @@ public sealed class TerminalCommandDispatcherTests
             0,
             ImmutableArray<GameServerView>.Empty,
             ImmutableArray<GameOperationView>.Empty);
+
+        private readonly TestObservable<GameView> views = new();
+
+        public IObservable<GameView> Views => views;
+
+        public void PublishView(GameView view) => views.Publish(view);
 
         public IObservable<GameEvent> Events => null!;
 

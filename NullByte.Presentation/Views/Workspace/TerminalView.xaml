@@ -41,6 +41,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0"
@@ -82,7 +83,155 @@
             <ItemsControl ItemsSource="{Binding OutputLines}" />
         </ScrollViewer>
 
-        <Border Grid.Row="2"
+        <Border x:Name="OperationPanel"
+                Grid.Row="2"
+                Margin="0,10,0,0"
+                Padding="14,12"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="5"
+                ClipToBounds="True"
+                MaxHeight="0"
+                Opacity="0"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TranslateTransform Y="10" />
+            </Border.RenderTransform>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Setter Property="MaxHeight" Value="0" />
+                    <Setter Property="Opacity" Value="0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="MaxHeight"
+                                                         From="0" To="116"
+                                                         Duration="0:0:0.22" />
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         From="0" To="1"
+                                                         Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                         From="10" To="0"
+                                                         Duration="0:0:0.22" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="MaxHeight"
+                                                         To="0"
+                                                         Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         To="0"
+                                                         Duration="0:0:0.14" />
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                         To="10"
+                                                         Duration="0:0:0.18" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="HACK IN PROGRESS"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="12"
+                               FontWeight="Bold" />
+                    <TextBlock Grid.Column="1"
+                               Text="RUNNING"
+                               Foreground="{DynamicResource AccentBrush}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               FontWeight="SemiBold" />
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding OperationDescription, Mode=OneWay}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="11" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding OperationProgressPercent, Mode=OneWay, StringFormat={}{0:0}%}"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               FontFamily="Consolas"
+                               FontSize="11"
+                               FontWeight="SemiBold" />
+                </Grid>
+
+                <Grid Grid.Row="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ProgressBar Grid.Row="0"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding OperationProgressPercent, Mode=OneWay}"
+                                 Height="7"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 Foreground="{DynamicResource AccentBrush}"
+                                 Background="{DynamicResource PanelBorderBrush}">
+                        <ProgressBar.Template>
+                            <ControlTemplate TargetType="{x:Type ProgressBar}">
+                                <Border x:Name="PART_Track"
+                                        Background="{TemplateBinding Background}"
+                                        CornerRadius="4"
+                                        SnapsToDevicePixels="True">
+                                    <Grid ClipToBounds="True">
+                                        <Border x:Name="PART_Indicator"
+                                                HorizontalAlignment="Left"
+                                                Background="{TemplateBinding Foreground}"
+                                                CornerRadius="4" />
+                                    </Grid>
+                                </Border>
+                            </ControlTemplate>
+                        </ProgressBar.Template>
+                    </ProgressBar>
+                    <Grid Grid.Row="1" Margin="0,9,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="OPERATION ACTIVE"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="9"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1"
+                                   Text="CTRL+C TO CANCEL"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="9" />
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="3"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="0,12,0,0"
@@ -100,6 +249,7 @@
                            VerticalAlignment="Center" />
                 <TextBox x:Name="CommandInput"
                          Grid.Column="1"
+                         IsReadOnly="{Binding IsBusy, Mode=OneWay}"
                          Text="{Binding CommandInput, UpdateSourceTrigger=PropertyChanged}"
                          FontFamily="Consolas"
                          FontSize="13"
