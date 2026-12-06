@@ -10,9 +10,10 @@ namespace NullByte.Core.GameRuntime;
 internal sealed class GameViewStream : IObservable<GameView>
 {
     private readonly ConcurrentDictionary<long, IObserver<GameView>> observers = new();
-    private readonly Channel<Delivery> snapshots = Channel.CreateUnbounded<Delivery>(
-        new UnboundedChannelOptions
+    private readonly Channel<Delivery> snapshots = Channel.CreateBounded<Delivery>(
+        new BoundedChannelOptions(1)
         {
+            FullMode = BoundedChannelFullMode.DropOldest,
             SingleReader = true,
             SingleWriter = true,
             AllowSynchronousContinuations = false
