@@ -70,10 +70,10 @@ public sealed class GameSimulationLoopTests
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(["command", "simulation", "consequences"], phases);
-            Assert.Equal(["command.completed", "simulation.completed"], processor.FactIds);
-            Assert.Equal([1L, 2L], events.Select(gameEvent => gameEvent.Sequence));
-            Assert.Equal(["Command", "Consequences"], events.Cast<TestGameEvent>().Select(gameEvent => gameEvent.Name));
+            Assert.Equal(new[] { "command", "simulation", "consequences" }, phases);
+            Assert.Equal(new[] { "command.completed", "simulation.completed" }, processor.FactIds);
+            Assert.Equal(new long[] { 1, 2 }, events.Select(gameEvent => gameEvent.Sequence));
+            Assert.Equal(new[] { "Command", "Consequences" }, events.Cast<TestGameEvent>().Select(gameEvent => gameEvent.Name));
             Assert.Equal(processor.ExpectedPlayerMoney, game.Current.PlayerMoney);
         }
         finally
