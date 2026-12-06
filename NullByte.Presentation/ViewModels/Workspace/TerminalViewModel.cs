@@ -2,26 +2,59 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Terminal;
 using System.Collections.ObjectModel;
+using System.Reactive;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>
 /// Presentation projection of the application-owned terminal session.
 /// </summary>
-public partial class TerminalViewModel : ObservableObject
+public partial class TerminalViewModel : ObservableObject, IDisposable
 {
     private readonly ITerminalSession session;
+    private readonly CompositeDisposable subscriptions = new();
+    private readonly Dispatcher dispatcher;
+    private int isDisposed;
 
     public TerminalViewModel(ITerminalSession session)
     {
+        ArgumentNullException.ThrowIfNull(session);
+
         this.session = session;
+        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         OutputLines = new ObservableCollection<TerminalLineViewModel>(
             session.Output.Select(ToViewModel));
 
-        session.OutputAdded += OnOutputAdded;
-        session.OutputCleared += OnOutputCleared;
-        session.OperationStateChanged += OnOperationStateChanged;
+        var outputAdded = Observable
+            .FromEvent<TerminalOutputEntry>(
+                handler => session.OutputAdded += handler,
+                handler => session.OutputAdded -= handler)
+            .Select(entry => (Action)(() => OutputLines.Add(ToViewModel(entry))));
+
+        var outputCleared = Observable
+            .FromEvent<Action>(
+                handler => session.OutputCleared += handler,
+                handler => session.OutputCleared -= handler)
+            .Select(_ => (Action)(OutputLines.Clear));
+
+        var operationStateChanged = Observable
+            .FromEvent<Action>(
+                handler => session.OperationStateChanged += handler,
+                handler => session.OperationStateChanged -= handler)
+            .Select(_ => (Action)RefreshOperationState);
+
+        subscriptions.Add(
+            Observable.Merge(outputAdded, outputCleared, operationStateChanged)
+                .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+                .Subscribe(
+                    update => update(),
+                    error => System.Diagnostics.Trace.TraceError(
+                        "Terminal view model stream failed: {0}", error)));
     }
 
     public ObservableCollection<TerminalLineViewModel> OutputLines { get; }
@@ -59,13 +92,19 @@ public partial class TerminalViewModel : ObservableObject
             session.SubmitCommand("cancel");
     }
 
-    private void OnOutputAdded(TerminalOutputEntry entry) =>
-        OutputLines.Add(ToViewModel(entry));
-
-    private void OnOutputCleared() => OutputLines.Clear();
-
-    private void OnOperationStateChanged()
+    public void Dispose()
     {
+        if (Interlocked.Exchange(ref isDisposed, 1) != 0)
+            return;
+
+        subscriptions.Dispose();
+    }
+
+    private void RefreshOperationState()
+    {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
         OnPropertyChanged(nameof(IsBusy));
         OnPropertyChanged(nameof(OperationDescription));
         OnPropertyChanged(nameof(OperationProgressPercent));
