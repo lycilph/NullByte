@@ -25,7 +25,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
 │   ├── Networking/              Network, Server and ServerId
-│   └── Simulation/              initial synchronous simulation boundary
+│   ├── Facts/                   typed domain fact contract
+│   └── Simulation/              synchronous simulation boundary returning step facts
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Infrastructure/    persistence and authored-content adapters
