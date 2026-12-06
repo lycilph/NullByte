@@ -32,6 +32,8 @@ public sealed class GameSimulationTests
         var simulation = new GameSimulation();
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
 
-        simulation.Advance(state, TimeSpan.FromMilliseconds(50));
+        var facts = simulation.Advance(state, TimeSpan.FromMilliseconds(50));
+
+        Assert.Empty(facts);
     }
 }

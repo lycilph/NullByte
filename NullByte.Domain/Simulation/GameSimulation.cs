@@ -1,3 +1,5 @@
+using NullByte.Domain.Facts;
+
 namespace NullByte.Domain.Simulation;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace NullByte.Domain.Simulation;
 /// </remarks>
 public sealed class GameSimulation : IGameSimulation
 {
-    public void Advance(GameState state, TimeSpan elapsedTime)
+    public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -19,5 +21,7 @@ public sealed class GameSimulation : IGameSimulation
                 nameof(elapsedTime),
                 "Simulation duration must be positive.");
         }
+
+        return Array.Empty<IGameFact>();
     }
 }

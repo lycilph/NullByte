@@ -76,7 +76,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Successful commands stage typed Domain facts; each simulation step returns its own typed facts. Core combines them into an immutable batch for an owner-thread consequence processor, which stages events published after direct command events and with the resulting snapshot. If a command batch has no simulation step, its facts are still processed before the command-boundary snapshot. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
 
 ## 10. Fixed-step game time includes pause and speed
 
@@ -84,7 +84,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Fixed steps provide consistent simulation inputs and deterministic tests. Explicit game speed preserves the previous game's intended time-control capability without coupling Domain to wall-clock time.
 
-**Consequences:** Retain fractional time and complete-step backlog rather than silently dropping simulation time. Advance processed simulation time only after a successful fixed step. Use a controllable time provider in tests.
+**Consequences:** Retain fractional time and complete-step backlog rather than silently dropping simulation time. Advance processed simulation time only after a successful fixed step. Use a controllable time provider in tests. The initial fixed-step duration is 50 ms (20 simulated steps per second), configurable through GameRuntimeOptions. The initial owner-loop catch-up bound is four simulation steps per iteration, also configurable. Pause, stop and zero speed suspend processing without discarding accumulated backlog.
 
 ## 11. Timed actions are world state, not delayed tasks
 

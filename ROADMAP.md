@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1 is complete on `feature/game-runtime-m1`: IGame, typed commands/results/handlers, immutable snapshots, a bounded FIFO mailbox, dedicated owner thread, batch publication, asynchronous event delivery, centralized actor-policy evaluation, cancellation semantics and orderly disposal are implemented and covered by tests. Command mutation rollback is a documented limitation rather than an M1 guarantee.
+**Current implementation status:** M1 is complete. M2 is complete on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented and covered by deterministic/integration tests. No gameplay fact vocabulary, progression rules or narrative processors are registered yet; those remain outside M2. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -29,9 +29,9 @@ The runtime contract, bounded command pipeline, actor-policy enforcement, immuta
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
 ## M2 — Tick processing, game clock and simulation
-**Status: Planned**
+**Status: Complete on `feature/m2-game-clock-simulation`**
 
-Implement the four-phase tick lifecycle, monotonic fixed-step clock, pause and speed multiplier, fair bounded processing and deterministic simulation.
+The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. No gameplay fact vocabulary or concrete progression/narrative processor is registered; those remain outside M2.
 
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 

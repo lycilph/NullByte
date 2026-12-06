@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
+using NullByte.Domain.Facts;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameRuntime;
 
@@ -15,11 +17,15 @@ public sealed class Game : IGame
     private readonly CommandHandlerRegistry handlers;
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
+    private readonly IGameSimulation simulation;
+    private readonly IGameConsequenceProcessor? consequenceProcessor;
+    private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly GameEventStream eventStream = new();
     private readonly Task eventDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private GameView current;
+    private Exception? executionFailure;
     private long nextEventSequence;
     private int disposeStarted;
 
@@ -27,7 +33,9 @@ public sealed class Game : IGame
         GameState initialState,
         CommandHandlerRegistry handlers,
         IActorPolicy actorPolicy,
-        GameRuntimeOptions? options = null)
+        GameRuntimeOptions? options = null,
+        IGameSimulation? simulation = null,
+        IGameConsequenceProcessor? consequenceProcessor = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -37,6 +45,9 @@ public sealed class Game : IGame
         this.handlers = handlers;
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
+        this.simulation = simulation ?? new GameSimulation();
+        this.consequenceProcessor = consequenceProcessor;
+        clock = new GameClock(this.options.TimeProvider);
         this.handlers.Seal();
 
         current = CreateView(initialState);
@@ -62,6 +73,8 @@ public sealed class Game : IGame
 
     public IObservable<GameEvent> Events => eventStream;
 
+    public GameClock Clock => clock;
+
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
         ICommand<TResult> command,
         Actor actor,
@@ -74,6 +87,10 @@ public sealed class Game : IGame
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        var failure = Volatile.Read(ref executionFailure);
+        if (failure is not null)
+            throw CreateRuntimeFailureException(failure);
+
         if (Volatile.Read(ref disposeStarted) != 0)
             throw new ObjectDisposedException(nameof(Game));
 
@@ -85,6 +102,10 @@ public sealed class Game : IGame
         }
         catch (ChannelClosedException)
         {
+            failure = Volatile.Read(ref executionFailure);
+            if (failure is not null)
+                throw CreateRuntimeFailureException(failure);
+
             throw new ObjectDisposedException(nameof(Game));
         }
 
@@ -110,28 +131,30 @@ public sealed class Game : IGame
     private void Run()
     {
         var batch = new List<QueuedCommand>(options.MaximumCommandsPerBatch);
+        Task<bool>? waitToRead = null;
 
         try
         {
-            while (mailbox.Reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+            while (true)
             {
-                if (!mailbox.Reader.TryRead(out var first))
-                    continue;
-
                 batch.Clear();
-                batch.Add(first);
-
-                while (batch.Count < options.MaximumCommandsPerBatch && mailbox.Reader.TryRead(out var next))
-                    batch.Add(next);
+                while (batch.Count < options.MaximumCommandsPerBatch &&
+                       mailbox.Reader.TryRead(out var queuedCommand))
+                {
+                    batch.Add(queuedCommand);
+                }
 
                 var publishedEvents = new List<GameEvent>();
+                var pendingFacts = new List<IGameFact>();
 
                 foreach (var queuedCommand in batch)
                 {
                     try
                     {
                         var context = new CommandContext(queuedCommand.Actor, CreateEvent);
-                        publishedEvents.AddRange(queuedCommand.Execute(handlers, actorPolicy, state, context));
+                        var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
+                        publishedEvents.AddRange(execution.Events);
+                        pendingFacts.AddRange(execution.Facts);
                     }
                     catch (Exception)
                     {
@@ -139,25 +162,102 @@ public sealed class Game : IGame
                     }
                 }
 
-                Volatile.Write(ref current, CreateView(state));
+                clock.AccumulateElapsedTime();
+                var completedSteps = 0;
+                var commandsPublished = false;
 
-                foreach (var gameEvent in publishedEvents)
+                while (completedSteps < options.MaximumSimulationStepsPerIteration &&
+                       clock.HasAvailableStep(options.FixedStepDuration))
                 {
-                    if (!eventStream.Publish(gameEvent))
-                        throw new InvalidOperationException("The game event stream is no longer accepting events.");
+                    // The clock consumes this duration only after the domain step succeeds.
+                    var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
+                    ArgumentNullException.ThrowIfNull(simulationFacts);
+
+                    var tickFacts = new List<IGameFact>(pendingFacts);
+                    foreach (var fact in simulationFacts)
+                    {
+                        ValidateFact(fact);
+                        tickFacts.Add(fact);
+                    }
+
+                    var tickEvents = new List<GameEvent>(publishedEvents);
+                    ProcessConsequences(tickFacts, tickEvents);
+
+                    // Build the immutable view before consuming time so projection failures
+                    // cannot advance the clock without publishing a corresponding snapshot.
+                    var snapshot = CreateView(state);
+                    clock.CompleteStep(options.FixedStepDuration);
+                    completedSteps++;
+
+                    PublishSnapshotAndEvents(snapshot, tickEvents);
+                    publishedEvents.Clear();
+                    pendingFacts.Clear();
+
+                    if (!commandsPublished)
+                    {
+                        foreach (var queuedCommand in batch)
+                            queuedCommand.CompleteAfterPublication();
+
+                        commandsPublished = true;
+                    }
                 }
 
-                foreach (var queuedCommand in batch)
-                    queuedCommand.CompleteAfterPublication();
+                // Commands remain responsive while the clock is paused or has only
+                // a fractional step accumulated. Their own state transition is still
+                // published as a complete command-processing boundary.
+                if (batch.Count > 0 && !commandsPublished)
+                {
+                    ProcessConsequences(pendingFacts, publishedEvents);
+                    var snapshot = CreateView(state);
+                    PublishSnapshotAndEvents(snapshot, publishedEvents);
 
-                // The dedicated owner thread yields after each bounded batch.
-                Thread.Yield();
+                    foreach (var queuedCommand in batch)
+                        queuedCommand.CompleteAfterPublication();
+                }
+
+                if (batch.Count > 0 || completedSteps > 0)
+                    Thread.Yield();
+
+                if (mailbox.Reader.Completion.IsCompleted)
+                {
+                    while (mailbox.Reader.TryRead(out var remainingCommand))
+                        remainingCommand.SetException(new ObjectDisposedException(nameof(Game)));
+
+                    executionCompletion.TrySetResult();
+                    break;
+                }
+
+                waitToRead ??= mailbox.Reader.WaitToReadAsync().AsTask();
+                var waitDuration = clock.GetWaitDuration(options.FixedStepDuration);
+                // Polling while paused keeps clock controls responsive without coupling
+                // the Domain clock to threading primitives.
+                if (waitDuration == Timeout.InfiniteTimeSpan || waitDuration > TimeSpan.FromMilliseconds(50))
+                    waitDuration = TimeSpan.FromMilliseconds(50);
+
+                using var delayCancellation = new CancellationTokenSource();
+                var delay = Task.Delay(waitDuration, options.TimeProvider, delayCancellation.Token);
+                Task.WhenAny(waitToRead, delay).GetAwaiter().GetResult();
+                delayCancellation.Cancel();
+
+                if (waitToRead.IsCompleted)
+                {
+                    if (!waitToRead.GetAwaiter().GetResult())
+                    {
+                        executionCompletion.TrySetResult();
+                        break;
+                    }
+
+                    waitToRead = null;
+                }
             }
-
-            executionCompletion.TrySetResult();
         }
         catch (Exception exception)
         {
+            // Make the failure visible before closing the writer so concurrent submissions
+            // cannot be accepted after the owner thread has stopped.
+            Volatile.Write(ref executionFailure, exception);
+            mailbox.Writer.TryComplete(exception);
+
             while (mailbox.Reader.TryRead(out var queuedCommand))
                 queuedCommand.SetException(exception);
 
@@ -169,6 +269,47 @@ public sealed class Game : IGame
         finally
         {
             eventStream.Complete();
+        }
+    }
+
+    private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
+        new("The game runtime has faulted and can no longer accept commands.", failure);
+
+    private void ProcessConsequences(
+        IReadOnlyList<IGameFact> facts,
+        List<GameEvent> publishedEvents)
+    {
+        if (consequenceProcessor is null)
+            return;
+
+        var context = new GameTickContext(CreateEvent);
+        try
+        {
+            consequenceProcessor.Process(state, facts.ToImmutableArray(), context);
+            publishedEvents.AddRange(context.PendingEvents);
+        }
+        finally
+        {
+            context.Complete();
+        }
+    }
+
+    private static void ValidateFact(IGameFact fact)
+    {
+        ArgumentNullException.ThrowIfNull(fact);
+
+        if (string.IsNullOrWhiteSpace(fact.Id))
+            throw new InvalidOperationException("A simulation fact must have a stable identifier.");
+    }
+
+    private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> publishedEvents)
+    {
+        Volatile.Write(ref current, snapshot);
+
+        foreach (var gameEvent in publishedEvents)
+        {
+            if (!eventStream.Publish(gameEvent))
+                throw new InvalidOperationException("The game event stream is no longer accepting events.");
         }
     }
 
@@ -211,7 +352,7 @@ public sealed class Game : IGame
     {
         public Actor Actor { get; } = actor;
 
-        public abstract IReadOnlyList<GameEvent> Execute(
+        public abstract CommandExecution Execute(
             CommandHandlerRegistry handlers,
             IActorPolicy actorPolicy,
             GameState state,
@@ -224,6 +365,13 @@ public sealed class Game : IGame
         public abstract void SetException(Exception exception);
     }
 
+    private sealed record CommandExecution(
+        IReadOnlyList<GameEvent> Events,
+        IReadOnlyList<IGameFact> Facts)
+    {
+        public static CommandExecution Empty { get; } = new([], []);
+    }
+
     private sealed class QueuedCommand<TResult>(
         ICommand<TResult> command,
         Actor actor) : QueuedCommand(actor)
@@ -233,7 +381,7 @@ public sealed class Game : IGame
         public TaskCompletionSource<CommandResult<TResult>> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public override IReadOnlyList<GameEvent> Execute(
+        public override CommandExecution Execute(
             CommandHandlerRegistry handlers,
             IActorPolicy actorPolicy,
             GameState state,
@@ -247,12 +395,14 @@ public sealed class Game : IGame
                     result = CommandResult<TResult>.Rejected(
                         policyDecision.Code!,
                         policyDecision.Message!);
-                    return [];
+                    return CommandExecution.Empty;
                 }
 
                 var commandResult = handlers.Handle(command, state, context);
                 result = commandResult;
-                return commandResult.IsSuccess ? context.PendingEvents : [];
+                return commandResult.IsSuccess
+                    ? new CommandExecution(context.PendingEvents, context.PendingFacts)
+                    : CommandExecution.Empty;
             }
             finally
             {
