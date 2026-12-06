@@ -285,7 +285,7 @@ public sealed class GameExecutionTests
 
         public Type? CommandType { get; private set; }
 
-        public ActorPolicyDecision Evaluate(Actor actor, object command, GameState state)
+        public ActorPolicyDecision Evaluate(Actor actor, ICommand command, GameState state)
         {
             ExecutionThreadId = Environment.CurrentManagedThreadId;
             PlayerMoneyAtEvaluation = state.Player.Money;
