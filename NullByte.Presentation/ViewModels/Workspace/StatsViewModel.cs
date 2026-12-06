@@ -49,9 +49,9 @@ public partial class StatsViewModel : ObservableObject
     private void Refresh()
     {
         var view = game.Current;
-        MoneyDisplay = $\"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}\";
+        MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.Servers.Length;
-        ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\\:mm\\:ss");
+        ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
     }
 
     private sealed class GameViewObserver(Action<GameView> onNext) : IObserver<GameView>
