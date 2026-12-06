@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
@@ -58,6 +60,57 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_HackCommand_ReportsAsynchronousCompletion()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+        var completion = new TaskCompletionSource<TerminalOutputEntry>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        dispatcher.OutputProduced += entry =>
+        {
+            if (entry.Text.StartsWith("Hack against foodnstuff succeeded.", StringComparison.Ordinal))
+                completion.TrySetResult(entry);
+        };
+
+        var result = dispatcher.Dispatch("hack foodnstuff");
+
+        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against foodnstuff...");
+        Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
+        game.CompleteHack(new HackResult(true, 250m, 1.2));
+
+        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(
+            "Hack against foodnstuff succeeded. $250 transferred.",
+            output.Text);
+        Assert.Equal(TerminalOutputKind.Narrative, output.Kind);
+    }
+
+    [Fact]
+    public async Task Dispatch_CancelCommand_ReportsAsynchronousCancellationResult()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+        var completion = new TaskCompletionSource<TerminalOutputEntry>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        dispatcher.OutputProduced += entry =>
+        {
+            if (entry.Text == "Canceled 2 terminal-owned operation(s).")
+                completion.TrySetResult(entry);
+        };
+
+        var result = dispatcher.Dispatch("cancel");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text == "Cancellation requested for terminal-owned operations.");
+        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(TerminalOutputKind.System, output.Kind);
+        Assert.IsType<CancelOwnedOperationsCommand>(game.LastCommand);
+        Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
+    }
+
+    [Fact]
     public async Task Dispatch_ClearCommand_ReturnsClearResult()
     {
         await using var game = CreateGame();
@@ -85,5 +138,46 @@ public sealed class TerminalCommandDispatcherTests
             new GameState(new Player(playerMoney), network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance);
+    }
+
+    private sealed class StubGame : IGame
+    {
+        private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public GameView Current { get; } = new(
+            0,
+            ImmutableArray<GameServerView>.Empty,
+            ImmutableArray<GameOperationView>.Empty);
+
+        public IObservable<GameEvent> Events => null!;
+
+        public GameClock Clock { get; } = new();
+
+        public ICommand? LastCommand { get; private set; }
+
+        public Actor? LastActor { get; private set; }
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default)
+        {
+            LastCommand = command;
+            LastActor = actor;
+
+            if (command is HackCommand)
+                return (Task<CommandResult<TResult>>)(object)hackCompletion.Task;
+
+            if (command is CancelOwnedOperationsCommand)
+                return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)2));
+
+            throw new InvalidOperationException($"Unexpected command: {command.GetType().Name}");
+        }
+
+        public void CompleteHack(HackResult result) =>
+            hackCompletion.SetResult(CommandResult<HackResult>.Success(result));
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }
