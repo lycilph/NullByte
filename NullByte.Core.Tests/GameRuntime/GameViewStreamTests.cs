@@ -50,6 +50,21 @@ public sealed class GameViewStreamTests
     }
 
     [Fact]
+    public async Task Subscribe_AfterCompletion_NotifiesObserverOfCompletion()
+    {
+        var stream = new GameViewStream();
+        var delivery = stream.RunAsync();
+        stream.Complete();
+        await delivery;
+
+        var observer = new RecordingObserver();
+        using var subscription = stream.Subscribe(observer);
+
+        Assert.True(observer.Completed.Task.IsCompletedSuccessfully);
+        Assert.Empty(observer.Values);
+    }
+
+    [Fact]
     public async Task Publish_WhenObserverIsSlow_CoalescesIntermediateSnapshots()
     {
         var stream = new GameViewStream();
@@ -86,6 +101,7 @@ public sealed class GameViewStreamTests
         using var releaseCallback = new ManualResetEventSlim();
         var blockingObserver = new BlockingRecordingObserver(callbackStarted, releaseCallback);
         var disposedObserver = new RecordingObserver();
+        IDisposable? disposedSubscription = null;
         using var blockingSubscription = stream.Subscribe(blockingObserver);
         var delivery = stream.RunAsync();
 
@@ -93,7 +109,7 @@ public sealed class GameViewStreamTests
         {
             Assert.True(stream.Publish(CreateView(1)));
             Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
-            var disposedSubscription = stream.Subscribe(disposedObserver);
+            disposedSubscription = stream.Subscribe(disposedObserver);
             Assert.True(stream.Publish(CreateView(2)));
             disposedSubscription.Dispose();
             releaseCallback.Set();
@@ -105,6 +121,7 @@ public sealed class GameViewStreamTests
         }
         finally
         {
+            disposedSubscription?.Dispose();
             releaseCallback.Set();
         }
     }
