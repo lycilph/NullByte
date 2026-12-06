@@ -31,8 +31,6 @@ public sealed class GameClock
         state = GameClockState.Running;
     }
 
-    internal event Action? Changed;
-
     public GameClockState State
     {
         get
@@ -108,7 +106,6 @@ public sealed class GameClock
             speedMultiplier = multiplier;
         }
 
-        Changed?.Invoke();
     }
 
     internal TimeSpan AccumulateElapsedTime()
@@ -165,7 +162,6 @@ public sealed class GameClock
             state = newState;
         }
 
-        Changed?.Invoke();
     }
 
     private void SampleElapsedTime()
