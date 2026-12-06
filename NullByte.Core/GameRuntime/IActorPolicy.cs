@@ -8,5 +8,5 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public interface IActorPolicy
 {
-    ActorPolicyDecision Evaluate(Actor actor, object command, GameState state);
+    ActorPolicyDecision Evaluate(Actor actor, ICommand command, GameState state);
 }
