@@ -541,8 +541,11 @@ public sealed class GameSimulationLoopTests
         public TaskCompletionSource<decimal> FirstStep { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime) =>
+        public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
+        {
             FirstStep.TrySetResult(state.Player.Money);
+            return [];
+        }
     }
 
     private sealed record PingCommand : ICommand<int>;
