@@ -235,6 +235,7 @@ public sealed class Game : IGame
 
         public override IReadOnlyList<GameEvent> Execute(
             CommandHandlerRegistry handlers,
+            IActorPolicy actorPolicy,
             GameState state,
             CommandContext context)
         {
