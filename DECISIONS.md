@@ -40,15 +40,15 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Conditions such as insufficient money or missing capability are ordinary gameplay outcomes, not exceptional control flow.
 
-**Consequences:** Expected rejection does not mutate state and is not thrown as an exception. Unexpected failures are reported distinctly. State transitions must be atomic so a failed handler cannot leave partial mutations.
+**Consequences:** Expected rejection does not mutate state and is not thrown as an exception. Unexpected failures are reported distinctly. The current runtime does not provide transactional rollback: if a handler mutates live state and then throws, those mutations remain even though the command reports failure and staged events are discarded. Handlers should validate expected rejection conditions before mutation and avoid throwing after partial changes. This is a coding discipline, not an enforced atomicity guarantee. Event objects receive sequence numbers when staged, so failed commands can leave gaps in the event sequence.
 
 ## 6. Actor identity is metadata; policy is centralized
 
-**Decision:** Each submission carries an Actor identifying Terminal, Ui, Script or System. A centralized policy stage evaluates permissions and costs before handler execution.
+**Decision:** Each submission carries an Actor identifying Terminal, Ui, Script or System. Game construction requires an explicit `IActorPolicy`, evaluated on the game owner thread against authoritative state before handler execution. The current runtime uses the explicit `AllowAllActorPolicy.Instance` until concrete gameplay restrictions exist.
 
-**Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races.
+**Rationale:** The same gameplay command should not contain caller-specific branches. Policy must be evaluated against authoritative state without races, and the absence of restrictions must be an explicit composition choice rather than an implicit default.
 
-**Consequences:** Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the pipeline. Handlers operate on gameplay intent and state, not actor kind.
+**Consequences:** Policy returns an allow decision or a structured rejection with a stable code and safe message. Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations are deterministic and side-effect-free. Core does not isolate policy evaluation from live state, so policy implementations must not mutate it. Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the policy pipeline as gameplay requirements emerge. Handlers operate on gameplay intent and state, not actor kind.
 
 ## 7. Snapshots are immutable and queries bypass the mailbox
 
@@ -76,7 +76,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
 
 ## 10. Fixed-step game time includes pause and speed
 
@@ -117,3 +117,19 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** This keeps tests discoverable and changes reviewable.
 
 **Consequences:** Add tests at the layer that owns behavior, use deterministic time instead of wall-clock sleeps, and keep the main development branch protected by review.
+
+## 15. Mailbox acceptance defines command cancellation
+
+**Decision:** A submission's cancellation token is honored until the command is accepted by the bounded mailbox. Once accepted, the runtime owns execution and the caller awaits the eventual command result even if that token is subsequently canceled.
+
+**Rationale:** Silently abandoning an accepted state transition would make caller cancellation ambiguous: the caller could believe an action stopped even though it later mutates the game. Timed-operation cancellation is a separate explicit gameplay operation and is handled by the game runtime.
+
+**Consequences:** Cancellation before acceptance prevents enqueueing. Bounded-mailbox backpressure remains cancellable while waiting for capacity. Accepted commands are drained during orderly disposal. M3 timed operations add explicit operation/owner cancellation without changing this submission-acceptance rule.
+
+## 16. Event subscribers are captured at publication
+
+**Decision:** Each event is delivered only to observers subscribed when that event is published. Events are dispatched on a separate worker, in order, and observer callbacks never run on the game owner thread.
+
+**Rationale:** New subscribers initialize from Current and must not receive events that were published before they subscribed. Slow observers must not block command execution.
+
+**Consequences:** The initial event worker invokes observers sequentially. A slow observer can delay other observers on that worker, but not command processing. The event queue is unbounded so the game owner never waits for observer backpressure; event volume and subscriber behavior must be monitored before expanding the event stream.

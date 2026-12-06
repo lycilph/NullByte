@@ -4,7 +4,7 @@
 
 NullByte is being rebuilt as a WPF game. The previous console implementation on `Version0_8` is a behavioural reference, not a runtime dependency.
 
-This document describes the agreed target architecture for the new game runtime. It distinguishes the current repository baseline from planned components. The current solution has a WPF presentation shell, a small Core layer for terminal and persistence contracts, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. **The new game runtime described below has not yet been implemented.** In particular, the current tree does not contain a game session, game loop, game clock, scheduler, game thread, command mailbox or gameplay command pipeline.
+This document describes the agreed target architecture and distinguishes implemented runtime foundations from planned components. The current solution has a WPF presentation shell, the initial Domain model, authored Content definitions, ScriptApi boundary and Infrastructure adapters. M1 now includes the Core contracts, bounded FIFO mailbox, dedicated game-state owner thread, synchronous command dispatch, centralized actor-policy evaluation, atomic snapshot publication and asynchronous event delivery. The fixed-step clock/tick, timed operations and gameplay handlers remain future M2/M3 work.
 
 The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Current milestone status is in [ROADMAP.md](ROADMAP.md), and concrete source navigation is in [CODEBASE.md](CODEBASE.md).
 
@@ -59,7 +59,26 @@ Domain remains synchronous and independent of threading. It receives explicit ti
 Core exposes a single game-facing application boundary:
 
 ```csharp
-public readonly record struct Actor(ActorKind Kind, string Id);
+public enum ActorKind
+{
+    Terminal,
+    Ui,
+    Script,
+    System
+}
+
+public readonly record struct Actor
+{
+    public Actor(ActorKind kind, string id)
+    {
+        // Validate the kind and the identity convention for that actor kind.
+        Kind = kind;
+        Id = id;
+    }
+
+    public ActorKind Kind { get; }
+    public string Id { get; }
+}
 
 public interface IGame : IAsyncDisposable
 {
@@ -77,13 +96,13 @@ The exact supporting types and public visibility are introduced in M1. The contr
 
 - `SubmitAsync` is the state-changing entry point. Commands are accepted into a FIFO mailbox and processed by the game owner; callers never invoke handlers directly.
 - `Current` is the latest immutable, atomically published `GameView`. Reading it is safe from any thread, does not enter the mailbox and does not wait for a tick.
-- `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread.
+- `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread. The initial implementation uses a separate event worker; a slow observer can delay other observers on that worker but cannot block command execution.
 - A new event subscriber receives no replay. It reads `Current` for the initial state and then observes subsequent events.
 - A successful command task completes only after the resulting state snapshot and that tick's events have been published. A caller can therefore read `Current` immediately after receiving a successful result and see the resulting state.
 - Event publication means that events have entered the ordered delivery stream; it does not mean that every subscriber has finished processing them. The game loop never waits for observer code.
-- `IGame` is asynchronously disposable. Shutdown stops accepting new work, resolves or rejects pending submissions according to the lifecycle contract, stops the loop and completes event delivery without abandoning mutable state ownership.
+- `IGame` is asynchronously disposable. Shutdown stops accepting new work, drains commands already accepted by the mailbox, stops the owner thread and drains/completes event delivery. A command's cancellation token applies while waiting for mailbox acceptance; after acceptance the runtime owns execution and the caller receives its eventual result.
 
-`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely.
+`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after a complete processing batch. Consumers may retain old views indefinitely. The concrete `Game` runtime takes ownership of its initial `GameState`; the caller must not retain or use that mutable state after construction.
 
 `GameEvent` is an immutable description of an occurrence, not a mutable notification object. Events are ordered by the state transitions that produced them. The initial event vocabulary should remain small and grow with actual gameplay needs; do not introduce a generic event-bus framework.
 
@@ -97,21 +116,23 @@ public interface ICommand<TResult> { }
 public interface ICommandHandler<TCommand, TResult>
     where TCommand : ICommand<TResult>
 {
-    TResult Handle(
+    CommandResult<TResult> Handle(
         TCommand command,
         GameState state,
         CommandContext context);
 }
 ```
 
-Handlers execute synchronously on the game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They apply one atomic domain transition and return an outcome. The Core pipeline buffers facts/events and completes the request only after publication.
+Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They should validate all expected rejection conditions before mutating state and keep each command's mutation sequence as simple as possible. `CommandContext.PublishEvent` stages immutable events; staged events are published only when the command succeeds. The Core pipeline completes the request only after snapshot publication and event enqueueing.
+
+The current runtime does not provide transactional rollback for a command. A handler that mutates part of `GameState` and then throws can leave those mutations in the live state, even though the command reports failure and its staged events are discarded. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic. Event objects are also created and assigned sequence numbers when staged, so a command that later fails can leave gaps in the event sequence even though none of its staged events are delivered.
 
 `CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
 - **Rejected** — an expected gameplay/policy rejection (for example, insufficient money, missing capability or invalid target). This is normal gameplay, not an exception.
 - **Failure** — an unexpected execution failure. It is reported distinctly and includes safe diagnostic information; it must not be confused with a gameplay rejection.
 
-Avoid using exceptions for ordinary gameplay outcomes. Unexpected handler failures must not leave a partially applied transition. Domain operations should validate before mutation or otherwise guarantee atomicity.
+Avoid using exceptions for ordinary gameplay outcomes. Domain operations should validate before mutation wherever practical. Until transactional command execution is introduced, handlers and domain operations must take care not to throw after making partial changes. This is a coding discipline rather than a guarantee enforced by Core.
 
 ### Actor identity and policy
 
@@ -119,12 +140,12 @@ Actors identify who initiated a command:
 
 | Actor kind | Identity |
 |---|---|
-| `Terminal` | Interactive terminal; stable ID may be empty |
-| `Ui` | WPF interaction; stable ID may be empty |
+| `Terminal` | Interactive terminal; ID is empty |
+| `Ui` | WPF interaction; ID is empty |
 | `Script` | Script instance ID |
 | `System` | Automated game system; stable ID identifies the system when needed |
 
-The actor travels with the submission and is available to the Core command pipeline. A policy stage evaluates actor-specific permissions and costs against authoritative state on the game thread, before the handler runs. This is where capability checks, script RAM costs, rate limits and actor-specific restrictions belong.
+The actor travels with the submission and is available to the Core command pipeline. A required `IActorPolicy` evaluates actor-specific permissions and costs against authoritative state on the game thread, before the handler runs. `Game` construction requires an explicit policy; the current stage uses the explicit `AllowAllActorPolicy.Instance` because no gameplay restrictions are defined yet. A policy returns an allow decision or a structured rejection (`code` and `message`). Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations must be deterministic and side-effect-free. Core does not isolate policy evaluation from live state, so this requirement is important: a policy that mutates state would bypass the command handler's normal success/failure boundary. This is where future capability checks, script RAM costs, rate limits and actor-specific restrictions belong.
 
 Handlers do not branch on actor kind. The same gameplay command and handler should be usable from Terminal, WPF, scripts and automated systems; the policy pipeline determines whether that actor may perform it and what it costs. Keep actor policy centralized and test it independently.
 
@@ -196,4 +217,4 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Current implementation boundary
 
-The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. It does not yet contain the IGame contract, command/result/event types, mailbox, actor policy pipeline, immutable GameView, event delivery stream, game loop, game clock, timed-operation runtime or gameplay command handlers. These are introduced incrementally according to the roadmap; documentation must not describe planned components as implemented.
+The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core now contains the M1 contracts and runtime implementation: `Game`, bounded command mailbox/options, dedicated owner thread, typed handler registry, required centralized actor policy (`IActorPolicy`), structured policy decisions and explicit `AllowAllActorPolicy`, command event staging, atomic immutable snapshot publication and asynchronous ordered event delivery. Core tests cover policy evaluation on the owner thread, policy rejection before handler execution, concurrent submissions, FIFO order, cancellation before/after acceptance, publication-before-completion and event delivery isolation. Fixed-step clock/tick processing, timed operations and gameplay handlers remain planned.

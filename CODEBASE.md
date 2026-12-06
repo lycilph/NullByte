@@ -19,7 +19,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
-│   └── Persistence/             save snapshot and save-store contracts
+│   ├── Persistence/             save snapshot and save-store contracts
+│   └── GameRuntime/             M1 actor policy, command pipeline, snapshots, events and IGame runtime
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
@@ -28,7 +29,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Infrastructure/    persistence and authored-content adapters
-├── NullByte.Core.Tests/        Core tests (currently a minimal project)
+├── NullByte.Core.Tests/        Core tests for GameRuntime contracts, mailbox and event delivery
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
 ├── NullByte.Infrastructure.Tests/ infrastructure tests
@@ -47,12 +48,12 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | Project | Current contents/responsibility |
 |---|---|
 | `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
-| `NullByte.Core` | Terminal session/dispatcher and save snapshot/store contracts; no game runtime yet |
+| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts and initial GameRuntime contracts; execution loop not yet implemented |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
 | `NullByte.Infrastructure` | Versioned save serializer/storage and authored-content loading/adaptation |
-| `NullByte.Core.Tests` | Core test project; no substantive game-runtime test suite yet |
+| `NullByte.Core.Tests` | GameRuntime contract, concurrency, FIFO, owner-thread, cancellation and event-delivery tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
 | `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
@@ -85,14 +86,25 @@ Current Core code is limited to two small boundaries:
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
-This dispatcher is not the future game command pipeline. The terminal will parse input into typed game commands and submit them through IGame once M1 is implemented.
+### Game runtime
+
+- `GameRuntime/IGame.cs` — application-facing command submission, current snapshot and event stream.
+- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, batch processing, snapshot publication and lifecycle.
+- `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
+- `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
+- `GameRuntime/CommandContext.cs` — actor metadata and staged command events.
+- `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
+- `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity and maximum command batch size.
+- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs` and `GameEvent.cs` — runtime contracts.
+
+This dispatcher is not the game command pipeline. The terminal will parse input into typed game commands and submit them through IGame when terminal integration is implemented.
 
 ### Persistence contracts
 
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The current Core project does **not** contain IGame, Actor, ICommand, command handlers, CommandResult, GameView, GameEvent, a mailbox, game loop, game thread, clock, scheduler, GameSession or timed-operation runtime. Those are planned, not current source files.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots and event delivery. Fixed-step clock/tick processing, scheduler and timed-operation runtime remain planned.
 
 ## Infrastructure and content
 
@@ -126,7 +138,7 @@ Relevant test locations:
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
 - `Architecture.Tests/` — assembly dependency rules.
-- `NullByte.Core.Tests/` — application-layer tests; runtime coverage will grow with M1 onward.
+- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation and asynchronous event delivery.
 
 ## Where to start
 
