@@ -269,7 +269,7 @@ public sealed class GameExecutionTests
 
     private sealed class RejectingActorPolicy : IActorPolicy
     {
-        public ActorPolicyDecision Evaluate(Actor actor, object command, GameState state) =>
+        public ActorPolicyDecision Evaluate(Actor actor, ICommand command, GameState state) =>
             ActorPolicyDecision.Reject(
                 "actor-not-authorized",
                 "This actor is not allowed to execute the command.");
