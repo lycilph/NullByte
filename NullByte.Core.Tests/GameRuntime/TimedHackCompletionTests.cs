@@ -1,0 +1,222 @@
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain;
+using NullByte.Domain.Facts;
+using NullByte.Domain.Gameplay;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class TimedHackCompletionTests
+{
+    private static readonly Actor Terminal = new(ActorKind.Terminal, "");
+
+    [Fact]
+    public async Task HackCommand_UnsuccessfulAttempt_PublishesCompletionFactAndEventWithoutReward()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var state = CreateState();
+        var registry = CreateRegistry(
+            new HackConfiguration(TimeSpan.FromSeconds(1), 0.75, 0.10m, 0.1),
+            new FixedRandomSource(0.9));
+        var consequenceProcessor = new RecordingConsequenceProcessor();
+        await using var game = new Game(
+            state,
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            consequenceProcessor: consequenceProcessor);
+        var observer = new HackEventObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        var hackTask = game.SubmitAsync(
+            new HackCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await game.SubmitAsync(
+            new PingCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        var result = await hackTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var gameEvent = await observer.Received.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
+        Assert.False(result.Value.Succeeded);
+        Assert.Equal(0m, result.Value.MoneyTransferred);
+        Assert.Equal(0m, game.Current.PlayerMoney);
+        Assert.Equal(500m, game.Current.Servers.Single().Money);
+        Assert.Equal(1.1, game.Current.Servers.Single().Security, 10);
+        Assert.Equal(new[] { "hack.completed" }, consequenceProcessor.FactIds);
+        var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
+        Assert.Equal(1, hackEvent.Sequence);
+        Assert.Equal("target", hackEvent.TargetHostname);
+        Assert.False(hackEvent.Succeeded);
+        Assert.Equal(0m, hackEvent.MoneyTransferred);
+    }
+
+    [Fact]
+    public async Task HackCommand_RespectsPauseAndGameSpeed_WhenAdvancingTimedOperation()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var registry = CreateRegistry(
+            new HackConfiguration(TimeSpan.FromSeconds(1), 1, 0.10m, 0.1),
+            new FixedRandomSource(0));
+        await using var game = new Game(
+            CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider));
+
+        var hackTask = game.SubmitAsync(
+            new HackCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+
+        game.Clock.Pause();
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await game.SubmitAsync(
+            new PingCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(hackTask.IsCompleted);
+        Assert.Equal(TimeSpan.Zero, game.Current.Operations.Single().Elapsed);
+
+        game.Clock.Resume();
+        game.Clock.SetSpeedMultiplier(2);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(500));
+        await game.SubmitAsync(
+            new PingCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        var result = await hackTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value!.Succeeded);
+        Assert.Equal(TimeSpan.FromSeconds(1), game.Clock.SimulationTime);
+        Assert.Equal(50m, game.Current.PlayerMoney);
+    }
+
+    [Fact]
+    public async Task CancelOperationCommand_AfterCompletion_DoesNotUndoCompletedHack()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var registry = CreateRegistry(
+            new HackConfiguration(TimeSpan.FromSeconds(1), 1, 0.10m, 0.1),
+            new FixedRandomSource(0));
+        registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
+        await using var game = new Game(
+            CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider));
+
+        var hackTask = game.SubmitAsync(
+            new HackCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+        var operationId = game.Current.Operations.Single().Id;
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await game.SubmitAsync(
+            new PingCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        var completed = await hackTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var cancel = await game.SubmitAsync(
+            new CancelOperationCommand(operationId),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(completed.IsSuccess);
+        Assert.True(completed.Value!.Succeeded);
+        Assert.Equal(CommandResultStatus.Rejected, cancel.Status);
+        Assert.Equal(50m, game.Current.PlayerMoney);
+        Assert.Equal(450m, game.Current.Servers.Single().Money);
+    }
+
+    private static GameState CreateState()
+    {
+        var network = new Network();
+        network.AddServer(new Server(
+            new ServerId(Guid.NewGuid()),
+            "target",
+            money: 500,
+            maximumMoney: 1_000,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8));
+        return new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+    }
+
+    private static CommandHandlerRegistry CreateRegistry(
+        HackConfiguration configuration,
+        IRandomSource randomSource)
+    {
+        var registry = new CommandHandlerRegistry();
+        registry.Register<HackCommand, HackResult>(new HackCommandHandler(configuration, randomSource));
+        registry.Register<PingCommand, int>(new PingHandler());
+        return registry;
+    }
+
+    private static async Task WaitForActiveOperationAsync(Game game)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (game.Current.Operations.IsEmpty)
+            await Task.Delay(1, timeout.Token);
+    }
+
+    private sealed class FixedRandomSource(double value) : IRandomSource
+    {
+        public double NextDouble() => value;
+    }
+
+    private sealed record PingCommand : ICommand<int>;
+
+    private sealed class PingHandler : ICommandHandler<PingCommand, int>
+    {
+        public CommandResult<int> Handle(
+            PingCommand command,
+            GameState state,
+            CommandContext context) => CommandResult<int>.Success(1);
+    }
+
+    private sealed class RecordingConsequenceProcessor : IGameConsequenceProcessor
+    {
+        public IReadOnlyList<string> FactIds { get; private set; } = [];
+
+        public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context) =>
+            FactIds = facts.Select(fact => fact.Id).ToArray();
+    }
+
+    private sealed class HackEventObserver : IObserver<GameEvent>
+    {
+        public TaskCompletionSource<GameEvent> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+            if (value is HackCompletedEvent)
+                Received.TrySetResult(value);
+        }
+
+        public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted()
+        {
+            if (!Received.Task.IsCompleted)
+                Received.TrySetException(new InvalidOperationException("The event stream completed before the hack event was published."));
+        }
+    }
+}

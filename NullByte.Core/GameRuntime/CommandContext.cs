@@ -70,7 +70,8 @@ public sealed class CommandContext
         string type,
         string target,
         TimeSpan duration,
-        Func<GameState, TResult> completion)
+        Func<GameState, TResult> completion,
+        Action<TResult, Action<IGameFact>, Action<Func<long, GameEvent>>>? onCompleted = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
@@ -78,7 +79,7 @@ public sealed class CommandContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be registered while the handler is executing.");
 
-        var operation = new TimedOperation<TResult>(Actor, type, target, duration, completion);
+        var operation = new TimedOperation<TResult>(Actor, type, target, duration, completion, onCompleted);
         pendingOperations.Add(operation);
         return operation.Completion;
     }

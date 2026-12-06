@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.GameRuntime;
 
@@ -10,17 +11,28 @@ internal interface ITimedOperation
     string Target { get; }
     TimeSpan Duration { get; }
     TimeSpan Elapsed { get; }
-    bool Advance(GameState state, TimeSpan elapsedTime);
+    bool Advance(
+        GameState state,
+        TimeSpan elapsedTime,
+        Action<IGameFact> publishFact,
+        Action<Func<long, GameEvent>> publishEvent);
     bool Cancel();
 }
 
 internal sealed class TimedOperation<TResult> : ITimedOperation
 {
     private readonly Func<GameState, TResult> completion;
+    private readonly Action<TResult, Action<IGameFact>, Action<Func<long, GameEvent>>>? onCompleted;
     private TimeSpan elapsed;
     private bool completed;
 
-    public TimedOperation(Actor owner, string type, string target, TimeSpan duration, Func<GameState, TResult> completion)
+    public TimedOperation(
+        Actor owner,
+        string type,
+        string target,
+        TimeSpan duration,
+        Func<GameState, TResult> completion,
+        Action<TResult, Action<IGameFact>, Action<Func<long, GameEvent>>>? onCompleted)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
@@ -33,6 +45,7 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
         Target = target;
         Duration = duration;
         this.completion = completion;
+        this.onCompleted = onCompleted;
         Id = Guid.NewGuid().ToString("N");
         CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -56,7 +69,11 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
         return true;
     }
 
-    public bool Advance(GameState state, TimeSpan elapsedTime)
+    public bool Advance(
+        GameState state,
+        TimeSpan elapsedTime,
+        Action<IGameFact> publishFact,
+        Action<Func<long, GameEvent>> publishEvent)
     {
         if (completed)
             return true;
@@ -70,7 +87,9 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
         completed = true;
         try
         {
-            CompletionSource.TrySetResult(completion(state));
+            var result = completion(state);
+            onCompleted?.Invoke(result, publishFact, publishEvent);
+            CompletionSource.TrySetResult(result);
         }
         catch (Exception exception)
         {

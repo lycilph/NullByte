@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Gameplay;
 
@@ -58,6 +59,21 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
                         outcome.Succeeded,
                         outcome.MoneyTransferred,
                         outcome.SecurityAfter);
+                },
+                (result, publishFact, publishEvent) =>
+                {
+                    var fact = new HackCompletedFact(
+                        target.Hostname,
+                        result.Succeeded,
+                        result.MoneyTransferred,
+                        result.SecurityAfter);
+                    publishFact(fact);
+                    publishEvent(sequence => new HackCompletedEvent(
+                        sequence,
+                        fact.TargetHostname,
+                        fact.Succeeded,
+                        fact.MoneyTransferred,
+                        fact.SecurityAfter));
                 }));
     }
 }

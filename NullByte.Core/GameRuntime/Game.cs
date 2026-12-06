@@ -184,7 +184,12 @@ public sealed class Game : IGame
                     var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
                     ArgumentNullException.ThrowIfNull(simulationFacts);
 
-                    AdvanceOperations(options.FixedStepDuration);
+                    var operationFacts = new List<IGameFact>();
+                    var operationEvents = new List<GameEvent>();
+                    AdvanceOperations(
+                        options.FixedStepDuration,
+                        operationFacts.Add,
+                        eventFactory => operationEvents.Add(CreateEvent(eventFactory)));
                     var completedCommands = pendingCommands
                         .Where(command => command.ResolvePending())
                         .ToArray();
@@ -193,6 +198,7 @@ public sealed class Game : IGame
                     readyCommands.AddRange(completedCommands);
 
                     var tickFacts = new List<IGameFact>(pendingFacts);
+                    tickFacts.AddRange(operationFacts);
                     foreach (var fact in simulationFacts)
                     {
                         ValidateFact(fact);
@@ -200,6 +206,7 @@ public sealed class Game : IGame
                     }
 
                     var tickEvents = new List<GameEvent>(publishedEvents);
+                    tickEvents.AddRange(operationEvents);
                     ProcessConsequences(tickFacts, tickEvents);
 
                     // Build the immutable view before consuming time so projection failures
@@ -337,11 +344,14 @@ public sealed class Game : IGame
         return canceledCount;
     }
 
-    private void AdvanceOperations(TimeSpan elapsedTime)
+    private void AdvanceOperations(
+        TimeSpan elapsedTime,
+        Action<IGameFact> publishFact,
+        Action<Func<long, GameEvent>> publishEvent)
     {
         for (var index = activeOperations.Count - 1; index >= 0; index--)
         {
-            if (activeOperations[index].Advance(state, elapsedTime))
+            if (activeOperations[index].Advance(state, elapsedTime, publishFact, publishEvent))
                 activeOperations.RemoveAt(index);
         }
     }

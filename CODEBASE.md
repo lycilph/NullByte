@@ -27,7 +27,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── Players/                 Player and money operations
 │   ├── Networking/              Network, Server and ServerId
 │   ├── Gameplay/                initial hack rules and outcome
-│   ├── Facts/                   typed domain fact contract
+│   ├── Facts/                   typed domain facts, including hack completion
 │   └── Simulation/              synchronous simulation boundary returning step facts
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
@@ -75,6 +75,7 @@ Important current files:
 - `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
 - `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
 - `NullByte.Domain/Facts/IGameFact.cs` — typed fact contract with a stable code-owned identifier.
+- `NullByte.Domain/Facts/HackCompletedFact.cs` — fact emitted for completed hack attempts, successful or not.
 - `NullByte.Domain/Simulation/IGameSimulation.cs` and `GameSimulation.cs` — synchronous simulation boundary/coordinator returning facts produced by each step.
 
 Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under `NullByte.Domain.Tests/Infrastructure/`.
@@ -96,14 +97,14 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle.
 - `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
 - `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
-- `GameRuntime/CommandContext.cs` — actor metadata, staged command events and typed facts (facts are retained only for successful commands).
+- `GameRuntime/CommandContext.cs` — actor metadata, staged command events/facts and timed-operation registration with completion callbacks.
 - `GameRuntime/IGameConsequenceProcessor.cs` and `GameTickContext.cs` — owner-thread consequence processing and tick-scoped event staging.
 - `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
 - `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
 - `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
-- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts and immutable operation progress.
+- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts, immutable operation progress and completion publication.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
-- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs` and cancellation commands/handlers — the first timed gameplay operation and actor-owned cancellation.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
 
 The Infrastructure game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
@@ -112,7 +113,7 @@ The Infrastructure game-aware dispatcher maps terminal commands to the shared IG
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. No gameplay fact vocabulary or concrete progression/narrative processor is registered yet. Timed operations are now advanced by processed fixed steps, retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
 
 ## Infrastructure and content
 

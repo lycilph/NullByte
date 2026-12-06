@@ -199,7 +199,7 @@ The initial script language surface is intentionally minimal. General-purpose la
 
 ## Facts, progression and narrative
 
-Successful gameplay transitions produce typed facts. Facts describe what happened and carry only the data required by progression and narrative matching. They are buffered during processing and evaluated in the consequence phase of the tick.
+Completed gameplay transitions produce typed facts, including completed but unsuccessful attempts. Canceled operations produce no completion facts. Facts describe what happened and carry only the data required by progression and narrative matching. They are buffered during processing and evaluated in the consequence phase of the tick.
 
 Progression and narrative are separate concerns that react to facts:
 - Progression evaluates milestone eligibility and durable unlock consequences.
@@ -228,4 +228,4 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Current implementation boundary
 
-The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core contains the M1 command runtime and M2 fixed-step clock/simulation loop, typed fact buffering, optional owner-thread consequence processing, ordered event publication and per-step immutable snapshots. Domain owns the `IGameFact` contract and synchronous simulation boundary; Core owns the tick/consequence orchestration. Tests cover clock lifecycle and speed, fixed-step scheduling/fairness, all four tick phases, command/simulation fact aggregation, failed-command fact discard, event ordering, snapshot publication and simulation failure behavior. Timed operations remain planned for M3; the M4 scripting slice and later full scripting runtime are also planned.
+The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core contains the M1 command runtime, M2 fixed-step clock/simulation loop and M3 timed-operation lifecycle. Completed hacks produce a typed Domain `HackCompletedFact` and ordered Core `HackCompletedEvent`; the fact enters the tick consequence phase and the event is published with the resulting snapshot before the awaiting command completes. Cancellation produces neither. Tests cover successful and unsuccessful outcomes, pause/speed behavior, ownership, cancellation and post-completion behavior. In-flight operation persistence is deferred to M5. The M4 scripting slice and later full scripting runtime are planned.
