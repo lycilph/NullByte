@@ -32,7 +32,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Terminal, WPF, scripts and automated systems must use the same authoritative path. A single pipeline makes policy, ordering, costs, error semantics and publication guarantees consistent.
 
-**Consequences:** Commands are typed intentions. Handlers are synchronous and run on the game thread. They do not perform I/O, await or call back into IGame. The existing terminal input dispatcher remains separate and parses/forwards into the game API later.
+**Consequences:** Commands are typed intentions. Handlers are synchronous and run on the game thread. They do not perform I/O, await or call back into IGame. The Infrastructure terminal adapter parses terminal input into typed Core commands and submits them through IGame. Presentation owns only the terminal view and transcript projection.
 
 ## 5. Separate expected rejection from execution failure
 
@@ -92,7 +92,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Game actions must respect pause, speed, deterministic simulation and save/restore. Manual and scripted actions should share the same lifecycle and completion rules.
 
-**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes, is rejected or is canceled, and the relevant publication has occurred. Operation state is explicit and serializable; .NET tasks are process-local and never persisted. Stopping a script cancels all active operations owned by that script. Explicitly canceling one operation does not stop its still-running script; the awaited call completes as canceled and the script may catch OperationCanceledException and continue. Script-lifetime cancellation terminates the script and cancels all its operations, even if script code attempts to handle an individual operation cancellation. Manual timed actions use the same operation lifecycle, with Ctrl+C requesting cancellation of the active operation. Cancellation and completion race only on the game thread: whichever terminal transition is processed first wins. A canceled operation produces no gameplay outcome or completion facts and releases operation-scoped reservations; a completed operation applies its outcome exactly once. An unsuccessful completed hack attempt is distinct from a canceled hack. Cancellation before command acceptance prevents registration; after acceptance, owner/operation cancellation is delivered to the game runtime rather than merely abandoning the caller's wait.
+**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes, is rejected or is canceled, and the relevant publication has occurred. Operation state is explicit and exposed through immutable snapshots; M3 does not persist or restore in-flight operations. Persistence is deferred to M5. .NET tasks are process-local and never persisted. Stopping a script cancels all active operations owned by that script. Explicitly canceling one operation does not stop its still-running script; the awaited call completes as canceled and the script may catch OperationCanceledException and continue. Script-lifetime cancellation terminates the script and cancels all its operations, even if script code attempts to handle an individual operation cancellation. Manual timed actions use the same operation lifecycle, with terminal Ctrl+C requesting cancellation of all operations owned by that terminal actor. Cancellation and completion race only on the game thread: whichever terminal transition is processed first wins. A canceled operation produces no gameplay outcome or completion facts; a completed operation applies its outcome exactly once. An unsuccessful completed hack attempt is distinct from a canceled hack. Cancellation before command acceptance prevents registration; after acceptance, owner/operation cancellation is delivered to the game runtime rather than merely abandoning the caller's wait.
 
 ## 12. Facts drive progression and narrative
 
@@ -108,7 +108,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Raw clock elapsed time may include work not yet processed by simulation. Mixing the two creates inconsistent restore points.
 
-**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. Persist timed-operation data, not in-flight tasks.
+**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. M3 does not persist or restore in-flight operations. M5 will define the persisted operation-state contract; process-local tasks are never persisted.
 
 ## 14. Preserve the existing test and branch workflow
 
