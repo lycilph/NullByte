@@ -17,7 +17,7 @@ public partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private readonly ITerminalSession terminalSession;
-    private readonly CompositeDisposable subscriptions = [];
+    private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private int isDisposed;
 
