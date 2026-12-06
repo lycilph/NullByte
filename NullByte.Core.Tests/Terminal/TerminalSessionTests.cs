@@ -21,6 +21,14 @@ public sealed class TerminalSessionTests
     private sealed class RecordingDispatcher : ITerminalCommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
+        public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+        public TerminalOperationProgress? ActiveOperation { get; private set; }
+
+        public void SetOperation(TerminalOperationProgress? operation)
+        {
+            ActiveOperation = operation;
+            OperationProgressChanged?.Invoke(operation);
+        }
 
         public TerminalCommandResult Dispatch(string command) =>
             TerminalCommandResult.Continue();
