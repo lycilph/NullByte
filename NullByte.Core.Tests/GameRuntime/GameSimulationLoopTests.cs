@@ -84,6 +84,56 @@ public sealed class GameSimulationLoopTests
     }
 
 
+
+    [Fact]
+    public async Task GameLoop_PausedCommandBatch_ProcessesFactsWithoutWaitingForASimulationStep()
+    {
+        var processor = new FactCollectionProcessor();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<StageFactCommand, int>(new StageFactHandler());
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
+            consequenceProcessor: processor);
+        game.Clock.Pause();
+
+        try
+        {
+            var result = await game.SubmitAsync(
+                new StageFactCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var facts = await processor.ProcessedFacts.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { "command.completed" }, facts.Select(fact => fact.Id));
+            Assert.Equal(TimeSpan.Zero, game.Clock.SimulationTime);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed record StageFactCommand : ICommand<int>;
+
+    private sealed class StageFactHandler : ICommandHandler<StageFactCommand, int>
+    {
+        public CommandResult<int> Handle(
+            StageFactCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            context.PublishFact(new TestFact("command.completed"));
+            return CommandResult<int>.Success(1);
+        }
+    }
+
     [Fact]
     public async Task GameLoop_FailedCommand_DoesNotForwardStagedFactsToConsequences()
     {
