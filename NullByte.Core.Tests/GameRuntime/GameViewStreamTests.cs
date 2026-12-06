@@ -1,0 +1,189 @@
+using System.Collections.Concurrent;
+using System.Collections.Immutable;
+using NullByte.Core.GameRuntime;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class GameViewStreamTests
+{
+    [Fact]
+    public async Task Publish_SubscriberReceivesSnapshotOnDeliveryWorker()
+    {
+        var stream = new GameViewStream();
+        var observer = new RecordingObserver();
+        using var subscription = stream.Subscribe(observer);
+        var publishingThreadId = Environment.CurrentManagedThreadId;
+
+        var delivery = stream.RunAsync();
+        Assert.True(stream.Publish(CreateView(10)));
+        stream.Complete();
+
+        var received = await observer.Received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await delivery;
+
+        Assert.Equal(10m, received.PlayerMoney);
+        Assert.NotEqual(publishingThreadId, observer.DeliveryThreadId);
+        Assert.True(observer.Completed.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task Subscribe_AfterPublication_DoesNotReceiveHistoricalSnapshot()
+    {
+        var stream = new GameViewStream();
+        var originalObserver = new RecordingObserver();
+        var lateObserver = new RecordingObserver();
+        using var originalSubscription = stream.Subscribe(originalObserver);
+
+        var delivery = stream.RunAsync();
+        Assert.True(stream.Publish(CreateView(10)));
+        using var lateSubscription = stream.Subscribe(lateObserver);
+        Assert.True(stream.Publish(CreateView(20)));
+        stream.Complete();
+
+        await delivery;
+
+        Assert.Equal(10m, (await originalObserver.Received.Task).PlayerMoney);
+        Assert.Equal(20m, (await lateObserver.Received.Task).PlayerMoney);
+        Assert.Equal(2, originalObserver.Values.Count);
+        Assert.Single(lateObserver.Values);
+    }
+
+    [Fact]
+    public async Task Publish_WhenObserverIsSlow_CoalescesIntermediateSnapshots()
+    {
+        var stream = new GameViewStream();
+        using var callbackStarted = new ManualResetEventSlim();
+        using var releaseCallback = new ManualResetEventSlim();
+        var observer = new BlockingRecordingObserver(callbackStarted, releaseCallback);
+        using var subscription = stream.Subscribe(observer);
+        var delivery = stream.RunAsync();
+
+        try
+        {
+            Assert.True(stream.Publish(CreateView(1)));
+            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            Assert.True(stream.Publish(CreateView(2)));
+            Assert.True(stream.Publish(CreateView(3)));
+            releaseCallback.Set();
+            stream.Complete();
+
+            await delivery;
+
+            Assert.Equal(new[] { 1m, 3m }, observer.Values.ToArray());
+        }
+        finally
+        {
+            releaseCallback.Set();
+        }
+    }
+
+    [Fact]
+    public async Task DisposeSubscription_BeforeDelivery_SuppressesPendingNotifications()
+    {
+        var stream = new GameViewStream();
+        using var callbackStarted = new ManualResetEventSlim();
+        using var releaseCallback = new ManualResetEventSlim();
+        var blockingObserver = new BlockingRecordingObserver(callbackStarted, releaseCallback);
+        var disposedObserver = new RecordingObserver();
+        using var blockingSubscription = stream.Subscribe(blockingObserver);
+        var disposedSubscription = stream.Subscribe(disposedObserver);
+        var delivery = stream.RunAsync();
+
+        try
+        {
+            Assert.True(stream.Publish(CreateView(1)));
+            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            disposedSubscription.Dispose();
+            releaseCallback.Set();
+            stream.Complete();
+
+            await delivery;
+
+            Assert.Empty(disposedObserver.Values);
+        }
+        finally
+        {
+            releaseCallback.Set();
+            disposedSubscription.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Publish_WhenObserverThrows_NotifiesErrorAndContinuesForOtherObservers()
+    {
+        var stream = new GameViewStream();
+        var throwingObserver = new ThrowingObserver();
+        var recordingObserver = new RecordingObserver();
+        using var throwingSubscription = stream.Subscribe(throwingObserver);
+        using var recordingSubscription = stream.Subscribe(recordingObserver);
+        var delivery = stream.RunAsync();
+
+        Assert.True(stream.Publish(CreateView(42)));
+        stream.Complete();
+        await delivery;
+
+        Assert.IsType<InvalidOperationException>(await throwingObserver.Error.Task);
+        Assert.Equal(42m, (await recordingObserver.Received.Task).PlayerMoney);
+    }
+
+    private static GameView CreateView(decimal money) =>
+        new(money, ImmutableArray<GameServerView>.Empty);
+
+    private sealed class RecordingObserver : IObserver<GameView>
+    {
+        public ConcurrentQueue<GameView> Values { get; } = new();
+
+        public TaskCompletionSource<GameView> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Completed { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int DeliveryThreadId { get; private set; }
+
+        public void OnNext(GameView value)
+        {
+            DeliveryThreadId = Environment.CurrentManagedThreadId;
+            Values.Enqueue(value);
+            Received.TrySetResult(value);
+        }
+
+        public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted() => Completed.TrySetResult();
+    }
+
+    private sealed class BlockingRecordingObserver(
+        ManualResetEventSlim callbackStarted,
+        ManualResetEventSlim releaseCallback) : IObserver<GameView>
+    {
+        public ConcurrentQueue<decimal> Values { get; } = new();
+
+        public void OnNext(GameView value)
+        {
+            Values.Enqueue(value.PlayerMoney);
+            if (value.PlayerMoney == 1m)
+            {
+                callbackStarted.Set();
+                if (!releaseCallback.Wait(TimeSpan.FromSeconds(5)))
+                    throw new TimeoutException("The test did not release the observer.");
+            }
+        }
+
+        public void OnError(Exception error) => throw error;
+
+        public void OnCompleted() { }
+    }
+
+    private sealed class ThrowingObserver : IObserver<GameView>
+    {
+        public TaskCompletionSource<Exception> Error { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameView value) => throw new InvalidOperationException("Expected test exception.");
+
+        public void OnError(Exception error) => Error.TrySetResult(error);
+
+        public void OnCompleted() { }
+    }
+}
