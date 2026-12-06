@@ -190,6 +190,89 @@ public sealed class GameSimulationLoopTests
         }
     }
 
+
+    [Fact]
+    public async Task GameLoop_ProcessesQueuedCommandsBeforeCatchingUpSimulationBacklog()
+    {
+        var simulation = new BlockingBacklogSimulation();
+        var handler = new StepCountRecordingHandler(simulation);
+        var registry = new CommandHandlerRegistry();
+        registry.Register<ReadStepCountCommand, int>(handler);
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(
+                fixedStepDuration: TimeSpan.FromMilliseconds(10),
+                maximumSimulationStepsPerIteration: 1),
+            simulation);
+
+        try
+        {
+            await simulation.FirstStepStarted.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            var submission = game.SubmitAsync(
+                new ReadStepCountCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            simulation.ReleaseFirstStep.Set();
+            var result = await submission.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(1, handler.StepCountAtExecution);
+        }
+        finally
+        {
+            simulation.ReleaseFirstStep.Set();
+            await game.DisposeAsync();
+        }
+    }
+
+    private sealed record ReadStepCountCommand : ICommand<int>;
+
+    private sealed class StepCountRecordingHandler(BlockingBacklogSimulation simulation)
+        : ICommandHandler<ReadStepCountCommand, int>
+    {
+        public int StepCountAtExecution { get; private set; }
+
+        public CommandResult<int> Handle(
+            ReadStepCountCommand command,
+            GameState state,
+            CommandContext context)
+        {
+            StepCountAtExecution = simulation.StepCount;
+            return CommandResult<int>.Success(StepCountAtExecution);
+        }
+    }
+
+    private sealed class BlockingBacklogSimulation : IGameSimulation
+    {
+        private int stepCount;
+
+        public TaskCompletionSource FirstStepStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ManualResetEventSlim ReleaseFirstStep { get; } = new();
+
+        public int StepCount => Volatile.Read(ref stepCount);
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            var currentStep = Interlocked.Increment(ref stepCount);
+            if (currentStep == 1)
+            {
+                FirstStepStarted.TrySetResult();
+                if (!ReleaseFirstStep.Wait(TimeSpan.FromSeconds(5)))
+                    throw new TimeoutException("The test did not release the first simulation step.");
+            }
+        }
+    }
+
     private sealed class SnapshotObservingSimulation : IGameSimulation
     {
         private int stepCount;
