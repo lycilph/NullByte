@@ -123,14 +123,16 @@ public interface ICommandHandler<TCommand, TResult>
 }
 ```
 
-Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They apply one atomic domain transition and return an outcome. `CommandContext.PublishEvent` stages immutable events; staged events are published only when the command succeeds. The Core pipeline completes the request only after snapshot publication and event enqueueing.
+Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They should validate all expected rejection conditions before mutating state and keep each command's mutation sequence as simple as possible. `CommandContext.PublishEvent` stages immutable events; staged events are published only when the command succeeds. The Core pipeline completes the request only after snapshot publication and event enqueueing.
+
+The current runtime does not provide transactional rollback for a command. A handler that mutates part of `GameState` and then throws can leave those mutations in the live state, even though the command reports failure and its staged events are discarded. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic.
 
 `CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
 - **Rejected** — an expected gameplay/policy rejection (for example, insufficient money, missing capability or invalid target). This is normal gameplay, not an exception.
 - **Failure** — an unexpected execution failure. It is reported distinctly and includes safe diagnostic information; it must not be confused with a gameplay rejection.
 
-Avoid using exceptions for ordinary gameplay outcomes. Unexpected handler failures must not leave a partially applied transition. Domain operations should validate before mutation or otherwise guarantee atomicity.
+Avoid using exceptions for ordinary gameplay outcomes. Domain operations should validate before mutation wherever practical. Until transactional command execution is introduced, handlers and domain operations must take care not to throw after making partial changes. This is a coding discipline rather than a guarantee enforced by Core.
 
 ### Actor identity and policy
 
@@ -143,7 +145,7 @@ Actors identify who initiated a command:
 | `Script` | Script instance ID |
 | `System` | Automated game system; stable ID identifies the system when needed |
 
-The actor travels with the submission and is available to the Core command pipeline. A required `IActorPolicy` evaluates actor-specific permissions and costs against authoritative state on the game thread, before the handler runs. `Game` construction requires an explicit policy; the current stage uses the explicit `AllowAllActorPolicy.Instance` because no gameplay restrictions are defined yet. A policy returns an allow decision or a structured rejection (`code` and `message`). Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations must be deterministic and side-effect-free. This is where future capability checks, script RAM costs, rate limits and actor-specific restrictions belong.
+The actor travels with the submission and is available to the Core command pipeline. A required `IActorPolicy` evaluates actor-specific permissions and costs against authoritative state on the game thread, before the handler runs. `Game` construction requires an explicit policy; the current stage uses the explicit `AllowAllActorPolicy.Instance` because no gameplay restrictions are defined yet. A policy returns an allow decision or a structured rejection (`code` and `message`). Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations must be deterministic and side-effect-free. Core does not isolate policy evaluation from live state, so this requirement is important: a policy that mutates state would bypass the command handler's normal success/failure boundary. This is where future capability checks, script RAM costs, rate limits and actor-specific restrictions belong.
 
 Handlers do not branch on actor kind. The same gameplay command and handler should be usable from Terminal, WPF, scripts and automated systems; the policy pipeline determines whether that actor may perform it and what it costs. Keep actor policy centralized and test it independently.
 
