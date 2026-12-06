@@ -133,7 +133,7 @@ public sealed class GameExecutionTests
         using var handlerStarted = new ManualResetEventSlim();
         using var releaseHandler = new ManualResetEventSlim();
         var registry = new CommandHandlerRegistry();
-        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler));
+        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler, TestContext.Current.CancellationToken));
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
         await using var game = new Game(
@@ -168,7 +168,7 @@ public sealed class GameExecutionTests
         using var handlerStarted = new ManualResetEventSlim();
         using var releaseHandler = new ManualResetEventSlim();
         var registry = new CommandHandlerRegistry();
-        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler));
+        registry.Register<BlockCommand, decimal>(new BlockHandler(handlerStarted, releaseHandler, TestContext.Current.CancellationToken));
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
         var game = new Game(
