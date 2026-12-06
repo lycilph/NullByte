@@ -87,13 +87,14 @@ public sealed class GameViewStreamTests
         var blockingObserver = new BlockingRecordingObserver(callbackStarted, releaseCallback);
         var disposedObserver = new RecordingObserver();
         using var blockingSubscription = stream.Subscribe(blockingObserver);
-        var disposedSubscription = stream.Subscribe(disposedObserver);
         var delivery = stream.RunAsync();
 
         try
         {
             Assert.True(stream.Publish(CreateView(1)));
             Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            var disposedSubscription = stream.Subscribe(disposedObserver);
+            Assert.True(stream.Publish(CreateView(2)));
             disposedSubscription.Dispose();
             releaseCallback.Set();
             stream.Complete();
@@ -105,7 +106,6 @@ public sealed class GameViewStreamTests
         finally
         {
             releaseCallback.Set();
-            disposedSubscription.Dispose();
         }
     }
 
