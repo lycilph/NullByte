@@ -24,7 +24,9 @@ public sealed class Game : IGame
     private readonly List<ITimedOperation> activeOperations = [];
     private readonly List<QueuedCommand> pendingCommands = [];
     private readonly GameEventStream eventStream = new();
+    private readonly GameViewStream viewStream = new();
     private readonly Task eventDeliveryTask;
+    private readonly Task viewDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private GameView current;
     private Exception? executionFailure;
@@ -63,6 +65,7 @@ public sealed class Game : IGame
             });
 
         eventDeliveryTask = Task.Run(eventStream.RunAsync);
+        viewDeliveryTask = Task.Run(viewStream.RunAsync);
         var executionThread = new Thread(Run)
         {
             IsBackground = true,
@@ -72,6 +75,8 @@ public sealed class Game : IGame
     }
 
     public GameView Current => Volatile.Read(ref current);
+
+    public IObservable<GameView> Views => viewStream;
 
     public IObservable<GameEvent> Events => eventStream;
 
@@ -126,7 +131,7 @@ public sealed class Game : IGame
         }
         finally
         {
-            await eventDeliveryTask.ConfigureAwait(false);
+            await Task.WhenAll(eventDeliveryTask, viewDeliveryTask).ConfigureAwait(false);
         }
     }
 
@@ -309,6 +314,7 @@ public sealed class Game : IGame
         finally
         {
             eventStream.Complete();
+            viewStream.Complete();
         }
     }
 
@@ -386,6 +392,8 @@ public sealed class Game : IGame
     private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> publishedEvents)
     {
         Volatile.Write(ref current, snapshot);
+        if (!viewStream.Publish(snapshot))
+            throw new InvalidOperationException("The game snapshot stream is no longer accepting snapshots.");
 
         foreach (var gameEvent in publishedEvents)
         {
