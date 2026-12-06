@@ -10,10 +10,13 @@ namespace NullByte.ViewModels.Workspace;
 /// <summary>
 /// Presentation projection of the active game session's headline statistics.
 /// </summary>
-public partial class StatsViewModel : ObservableObject
+public partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private readonly Dispatcher dispatcher;
+    private readonly IDisposable viewSubscription;
+    private readonly ITerminalSession terminalSession;
+    private int isDisposed;
 
     public StatsViewModel(IGame game, ITerminalSession terminalSession)
     {
@@ -21,10 +24,11 @@ public partial class StatsViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(terminalSession);
 
         this.game = game;
+        this.terminalSession = terminalSession;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         terminalSession.OutputAdded += OnTerminalOutputAdded;
-        game.Views.Subscribe(new GameViewObserver(OnGameViewChanged));
+        viewSubscription = game.Views.Subscribe(new GameViewObserver(OnGameViewChanged));
         Refresh();
     }
 
@@ -37,10 +41,22 @@ public partial class StatsViewModel : ObservableObject
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
 
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref isDisposed, 1) != 0)
+            return;
+
+        terminalSession.OutputAdded -= OnTerminalOutputAdded;
+        viewSubscription.Dispose();
+    }
+
     private void OnTerminalOutputAdded(TerminalOutputEntry entry) => Refresh();
 
     private void OnGameViewChanged(GameView view)
     {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
         // Game snapshots are delivered on a background worker. Keep all view-model
         // notifications on the WPF dispatcher.
         dispatcher.BeginInvoke(new Action(Refresh));
@@ -48,6 +64,9 @@ public partial class StatsViewModel : ObservableObject
 
     private void Refresh()
     {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.Servers.Length;
