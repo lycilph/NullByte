@@ -11,23 +11,16 @@ public sealed class TerminalViewModelTests
 
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
-        public void SetOperation(TerminalOperationProgress? operation)
-        {
-            ActiveOperation = operation;
-            OperationProgressChanged?.Invoke(operation);
-        }
-        public event Action<TerminalOperationProgress?>? OperationProgressChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public TerminalOperationProgress? ActiveOperation => null;
-
         public event Action<TerminalOutputEntry>? OutputProduced
         {
             add { }
             remove { }
+        }
+
+        public void SetOperation(TerminalOperationProgress? operation)
+        {
+            ActiveOperation = operation;
+            OperationProgressChanged?.Invoke(operation);
         }
 
         public TerminalCommandResult Dispatch(string command) =>
