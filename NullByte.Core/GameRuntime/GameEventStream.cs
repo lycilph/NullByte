@@ -26,17 +26,26 @@ internal sealed class GameEventStream : IObservable<GameEvent>
     {
         ArgumentNullException.ThrowIfNull(observer);
 
-        long id;
+        long id = 0;
+        var notifyCompleted = false;
+
         lock (lifecycleLock)
         {
             if (isCompleted)
             {
-                NotifyCompleted(observer);
-                return new Subscription(static () => { });
+                notifyCompleted = true;
             }
+            else
+            {
+                id = Interlocked.Increment(ref nextObserverId);
+                observers.TryAdd(id, observer);
+            }
+        }
 
-            id = Interlocked.Increment(ref nextObserverId);
-            observers.TryAdd(id, observer);
+        if (notifyCompleted)
+        {
+            NotifyCompleted(observer);
+            return new Subscription(static () => { });
         }
 
         return new Subscription(() => observers.TryRemove(id, out _));
