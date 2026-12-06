@@ -164,6 +164,7 @@ public sealed class GameSimulationLoopTests
     public async Task GameLoop_PublishesEachCompletedSimulationStepBeforeTheNextStep()
     {
         var simulation = new SnapshotObservingSimulation();
+        using var simulationReady = simulation.Ready;
         var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             new CommandHandlerRegistry(),
@@ -171,6 +172,7 @@ public sealed class GameSimulationLoopTests
             new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(20)),
             simulation);
         simulation.GetCurrentView = () => game.Current;
+        simulation.Ready.Set();
 
         try
         {
@@ -265,6 +267,9 @@ public sealed class GameSimulationLoopTests
 
         public void Advance(GameState state, TimeSpan elapsedTime)
         {
+            if (!Ready.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The snapshot observer was not initialized.");
+
             var currentStep = Interlocked.Increment(ref stepCount);
             if (currentStep == 1)
             {
@@ -280,6 +285,8 @@ public sealed class GameSimulationLoopTests
         private int stepCount;
 
         public Func<GameView>? GetCurrentView { get; set; }
+
+        public ManualResetEventSlim Ready { get; } = new();
 
         public TaskCompletionSource<decimal> SecondStepPreviousSnapshot { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
