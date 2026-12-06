@@ -36,7 +36,7 @@ public sealed class GameViewStreamTests
 
         var delivery = stream.RunAsync();
         Assert.True(stream.Publish(CreateView(10)));
-        Assert.Equal(10m, (await originalObserver.Received.Task.WaitAsync(TimeSpan.FromSeconds(5))).PlayerMoney);
+        Assert.Equal(10m, (await originalObserver.Received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).PlayerMoney);
         using var lateSubscription = stream.Subscribe(lateObserver);
         Assert.True(stream.Publish(CreateView(20)));
         stream.Complete();
@@ -108,7 +108,7 @@ public sealed class GameViewStreamTests
         try
         {
             Assert.True(stream.Publish(CreateView(1)));
-            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5)));
+            Assert.True(callbackStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
             disposedSubscription = stream.Subscribe(disposedObserver);
             Assert.True(stream.Publish(CreateView(2)));
             disposedSubscription.Dispose();
