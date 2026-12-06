@@ -13,6 +13,7 @@
             <ColumnDefinition Width="260" />
         </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}"><ContentControl Content="{Binding Menu}" /></Border>
+        <!--<Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}"><ContentControl Content="{Binding Terminal}" /></Border>-->
         <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
             <Grid>
                 <Grid.RowDefinitions>
