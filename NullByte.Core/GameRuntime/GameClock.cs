@@ -105,7 +105,6 @@ public sealed class GameClock
             SampleElapsedTime();
             speedMultiplier = multiplier;
         }
-
     }
 
     internal TimeSpan AccumulateElapsedTime()
@@ -149,8 +148,11 @@ public sealed class GameClock
             if (remainingTicks <= 0)
                 return TimeSpan.Zero;
 
-            var realTicks = Math.Ceiling(remainingTicks / speedMultiplier);
-            return TimeSpan.FromTicks(Math.Max(1, (long)Math.Min(realTicks, TimeSpan.MaxValue.Ticks)));
+            var realTicks = remainingTicks / speedMultiplier;
+            if (!double.IsFinite(realTicks) || realTicks >= TimeSpan.MaxValue.Ticks)
+                return TimeSpan.MaxValue;
+
+            return TimeSpan.FromTicks(Math.Max(1, (long)Math.Ceiling(realTicks)));
         }
     }
 
@@ -161,7 +163,6 @@ public sealed class GameClock
             SampleElapsedTime();
             state = newState;
         }
-
     }
 
     private void SampleElapsedTime()
