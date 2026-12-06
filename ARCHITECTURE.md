@@ -52,7 +52,7 @@ The Domain model is intentionally small. Extend it with gameplay concepts when a
 
 **One dedicated Core game thread will be the sole owner of mutable live GameState.** Only that thread may mutate Domain state or invoke stateful domain operations. UI, terminal, scripts and background services communicate through Core APIs and immutable snapshots. No external consumer receives a reference to mutable Domain state. This ownership model removes the need for locks around game-state access; it does not mean every service in the application must run on the game thread.
 
-Domain remains synchronous and independent of threading. It receives explicit time-step inputs and deterministic inputs such as random values where required. It does not read the wall clock, perform I/O, await tasks or know about the game loop.
+Domain remains synchronous and independent of threading. `IGameSimulation.Advance` receives the fixed duration and returns typed `IGameFact` occurrences produced by that step. Domain receives deterministic inputs such as random values where required; it does not read the wall clock, perform I/O, await tasks or know about the game loop.
 
 ## Game application contract
 
@@ -126,7 +126,7 @@ public interface ICommandHandler<TCommand, TResult>
 
 Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They should validate all expected rejection conditions before mutating state and keep each command's mutation sequence as simple as possible. `CommandContext.PublishEvent` stages immutable events and `CommandContext.PublishFact` stages typed Domain facts; both are retained only when the command succeeds. Facts are transient inputs to the tick's consequence phase, not public events or a persisted history. The Core pipeline completes the request only after snapshot publication and event enqueueing.
 
-The current runtime does not provide transactional rollback for a command. A handler that mutates part of `GameState` and then throws can leave those mutations in the live state, even though the command reports failure and its staged events are discarded. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic. Event objects are also created and assigned sequence numbers when staged, so a command that later fails can leave gaps in the event sequence even though none of its staged events are delivered.
+The current runtime does not provide transactional rollback for commands, simulation steps or consequence processing. A handler, simulation system or consequence processor that mutates part of `GameState` and then throws can leave those mutations in the live state, even though its staged facts/events are discarded. For a failed simulation/consequence step, the clock does not consume the fixed duration and no new snapshot/events are published, but the live state may already have been partially mutated. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic. Event objects are also created and assigned sequence numbers when staged, so a command that later fails can leave gaps in the event sequence even though none of its staged events are delivered.
 
 `CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
