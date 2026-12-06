@@ -88,6 +88,7 @@ public interface IGame : IAsyncDisposable
         CancellationToken cancellationToken);
 
     GameView Current { get; }
+    IObservable<GameView> Views { get; }
     IObservable<GameEvent> Events { get; }
     GameClock Clock { get; }
 }
@@ -97,13 +98,14 @@ The exact supporting types and public visibility are introduced in M1. The contr
 
 - `SubmitAsync` is the state-changing entry point. Commands are accepted into a FIFO mailbox and processed by the game owner; callers never invoke handlers directly.
 - `Current` is the latest immutable, atomically published `GameView`. Reading it is safe from any thread, does not enter the mailbox and does not wait for a tick.
+- `Views` publishes each new immutable snapshot on a dedicated asynchronous worker. Like `Events`, it does not replay; a consumer reads `Current` first and then subscribes. Observer callbacks never execute on the game owner thread and cannot delay simulation or command processing.
 - `Events` exposes immutable facts and lifecycle/delivery notifications in a single ordered stream. Delivery is asynchronous and does not execute observer callbacks on the game thread. The initial implementation uses a separate event worker; a slow observer can delay other observers on that worker but cannot block command execution.
 - A new event subscriber receives no replay. It reads `Current` for the initial state and then observes subsequent events.
 - A successful command task completes only after the resulting state snapshot and that tick's events have been published. A caller can therefore read `Current` immediately after receiving a successful result and see the resulting state.
 - Event publication means that events have entered the ordered delivery stream; it does not mean that every subscriber has finished processing them. The game loop never waits for observer code.
 - `IGame` is asynchronously disposable. Shutdown stops accepting new work, drains commands already accepted by the mailbox, stops the owner thread and drains/completes event delivery. A command's cancellation token applies while waiting for mailbox acceptance; after acceptance the runtime owns execution and the caller receives its eventual result.
 
-`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after each completed simulation tick. A command batch received while paused or while only a fractional step is accumulated is also published as its own command-processing boundary. Consumers may retain old views indefinitely. The concrete `Game` runtime takes ownership of its initial `GameState`; the caller must not retain or use that mutable state after construction.
+`GameView` is a presentation-safe projection. It contains immutable values only: no Domain entities, mutable collections, services, dispatcher references or callbacks. Publish a new view atomically after each completed simulation tick and each command-processing boundary; publish the same snapshot to `Views` for asynchronous observation. A command batch received while paused or while only a fractional step is accumulated is also published as its own command-processing boundary. Consumers may retain old views indefinitely. The concrete `Game` runtime takes ownership of its initial `GameState`; the caller must not retain or use that mutable state after construction.
 
 `GameEvent` is an immutable description of an occurrence, not a mutable notification object. Events are ordered by the state transitions that produced them. The initial event vocabulary should remain small and grow with actual gameplay needs; do not introduce a generic event-bus framework.
 
@@ -221,7 +223,7 @@ Timed operations must be included in the save model before they are introduced a
 
 ## Consumer boundaries
 
-- **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline.
+- **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline. It observes `Views` to track operations owned by the terminal actor. While a manual timed operation is active, it blocks new command submission but continues to accept cancellation; script-owned operations do not lock the terminal.
 - **WPF:** submits as `Actor.Ui`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox.
 - **Scripts:** submit as `Actor.Script(id)` and read snapshots/explicit query results. Script execution is not allowed to access mutable Domain objects. Policy checks capabilities and RAM costs. Script execution runs outside the game thread except for the synchronous command transition; scripts must not block the game thread.
 - **Automated systems:** use `Actor.System`. Their generated commands are queued for a subsequent batch, never invoked inline during a tick.
