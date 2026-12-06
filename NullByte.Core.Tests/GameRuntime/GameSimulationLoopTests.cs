@@ -68,7 +68,6 @@ public sealed class GameSimulationLoopTests
         }
     }
 
-
     [Fact]
     public async Task GameLoop_PublishesCommandsWhileClockIsPaused()
     {
@@ -125,7 +124,6 @@ public sealed class GameSimulationLoopTests
         Assert.Equal(TimeSpan.Zero, game.Clock.SimulationTime);
         Assert.Same(initialView, game.Current);
     }
-
 
     [Fact]
     public async Task GameLoop_ProcessesCommandBatchBeforeAdvancingSimulation()
