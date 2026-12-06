@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1 is complete on `feature/game-runtime-m1`: IGame, typed commands/results/handlers, immutable snapshots, a bounded FIFO mailbox, dedicated owner thread, batch publication, asynchronous event delivery, centralized actor-policy evaluation, cancellation semantics and orderly disposal are implemented and covered by tests. Command mutation rollback is a documented limitation rather than an M1 guarantee.
+**Current implementation status:** M1 is complete. M2 is in progress on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, simulation integration and initial deterministic/integration tests are implemented. The full four-phase consequence pipeline and remaining fairness/publication acceptance tests are still outstanding. Command mutation rollback is a documented limitation rather than an M1 guarantee.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -29,9 +29,9 @@ The runtime contract, bounded command pipeline, actor-policy enforcement, immuta
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
 ## M2 — Tick processing, game clock and simulation
-**Status: Planned**
+**Status: In progress**
 
-Implement the four-phase tick lifecycle, monotonic fixed-step clock, pause and speed multiplier, fair bounded processing and deterministic simulation.
+The initial monotonic clock and fixed-step simulation loop are implemented on `feature/m2-game-clock-simulation`. The fixed step defaults to 50 ms; catch-up is bounded to four simulation steps per owner-loop iteration. Pause, resume, speed scaling, command-before-simulation ordering and failed-step time accounting have initial coverage. The remaining consequence phase and complete acceptance suite are still in progress.
 
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 
