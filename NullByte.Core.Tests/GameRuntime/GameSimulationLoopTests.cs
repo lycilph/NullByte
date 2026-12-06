@@ -251,7 +251,8 @@ public sealed class GameSimulationLoopTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            simulation: simulation);
+            new GameRuntimeOptions(maximumSimulationStepsPerIteration: 1),
+            simulation);
         simulation.Game = game;
         simulation.Ready.Set();
 
