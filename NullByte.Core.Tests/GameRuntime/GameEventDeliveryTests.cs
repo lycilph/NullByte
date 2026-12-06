@@ -31,6 +31,21 @@ public sealed class GameEventDeliveryTests
     }
 
     [Fact]
+    public async Task Subscribe_AfterGameDisposal_NotifiesObserverOfCompletion()
+    {
+        var registry = new CommandHandlerRegistry();
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+
+        await game.DisposeAsync();
+
+        var observer = new CompletionObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        await observer.Completed.Task.WaitAsync(
+            TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task SubmitAsync_SlowObserverDoesNotBlockCommandsAndLateSubscriberGetsNoReplay()
     {
         var registry = new CommandHandlerRegistry();
@@ -92,6 +107,20 @@ public sealed class GameEventDeliveryTests
             context.PublishEvent(sequence => new TestGameEvent(sequence));
             return CommandResult<int>.Success(1);
         }
+    }
+
+    private sealed class CompletionObserver : IObserver<GameEvent>
+    {
+        public TaskCompletionSource Completed { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+        }
+
+        public void OnError(Exception error) => Completed.TrySetException(error);
+
+        public void OnCompleted() => Completed.TrySetResult();
     }
 
     private sealed class RecordingObserver : IObserver<GameEvent>
