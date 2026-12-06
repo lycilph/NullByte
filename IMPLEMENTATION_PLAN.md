@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1 is in progress on `feature/game-runtime-m1`; contracts and the first command execution runtime slice are implemented.
+**Status:** M1 is in progress on `feature/game-runtime-m1`; contracts, bounded command execution and centralized actor-policy enforcement are implemented.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -77,7 +77,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M7 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
-**Status: In progress — contracts, bounded mailbox and owner-thread execution implemented**
+**Status: In progress — contracts, bounded mailbox, owner-thread execution and actor policy implemented**
 
 - [x] Define Actor/ActorKind and stable actor identity conventions.
 - [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
@@ -92,17 +92,16 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Define cancellation at the acceptance boundary: cancellation before acceptance prevents enqueue; accepted commands execute to completion.
 - [x] Drain accepted commands and event deliveries during asynchronous disposal.
 - [x] Add tests for concurrent submissions, FIFO order, owner-thread affinity, cancellation, publication ordering and event delivery isolation.
-- Implement actor policy evaluation on the owner thread, before handlers.
-- Ensure rejected commands do not mutate state and expected gameplay rejection is represented as a result.
+- [x] Implement actor policy evaluation on the owner thread, before handlers.
+- [x] Ensure policy-rejected commands do not mutate state or invoke handlers, and expected rejection is represented as a result.
 - Ensure query/read paths use Current and do not enter the mailbox.
-- Keep the existing terminal command dispatcher separate; add no game-specific commands until the pipeline is ready.
 - Keep the existing terminal command dispatcher separate; add no game-specific commands until the pipeline is ready.
 
 **Acceptance criteria**
 - Tests prove command handlers execute on one dedicated owner thread.
 - Concurrent callers submit safely and commands execute in FIFO acceptance order.
 - The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
-- Actor policy is evaluated against authoritative state and is not duplicated in handlers.
+- [x] Actor policy is evaluated against authoritative state before handlers and is not duplicated in handlers.
 - Rejected commands do not mutate state and do not throw for expected gameplay conditions.
 - Current is immutable and atomically replaced; readers never observe partial state.
 - A successful task result is not observable before the resulting Current snapshot and events have been published.
