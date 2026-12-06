@@ -18,33 +18,28 @@ internal sealed class GameEventStream : IObservable<GameEvent>
             AllowSynchronousContinuations = false
         });
 
+    private readonly object lifecycleLock = new();
     private long nextObserverId;
-    private int isCompleted;
+    private bool isCompleted;
 
     public IDisposable Subscribe(IObserver<GameEvent> observer)
     {
         ArgumentNullException.ThrowIfNull(observer);
 
-        if (Volatile.Read(ref isCompleted) != 0)
-            throw new InvalidOperationException("The game event stream has completed.");
-
-        var id = Interlocked.Increment(ref nextObserverId);
-        observers.TryAdd(id, observer);
-
-        if (Volatile.Read(ref isCompleted) == 0)
-            return new Subscription(() => observers.TryRemove(id, out _));
-
-        observers.TryRemove(id, out _);
-        try
+        long id;
+        lock (lifecycleLock)
         {
-            observer.OnCompleted();
-        }
-        catch
-        {
-            // A completed stream cannot be affected by a late observer callback.
+            if (isCompleted)
+            {
+                NotifyCompleted(observer);
+                return new Subscription(static () => { });
+            }
+
+            id = Interlocked.Increment(ref nextObserverId);
+            observers.TryAdd(id, observer);
         }
 
-        return new Subscription(static () => { });
+        return new Subscription(() => observers.TryRemove(id, out _));
     }
 
     public bool Publish(GameEvent gameEvent)
@@ -55,8 +50,26 @@ internal sealed class GameEventStream : IObservable<GameEvent>
 
     public void Complete()
     {
-        Interlocked.Exchange(ref isCompleted, 1);
-        events.Writer.TryComplete();
+        lock (lifecycleLock)
+        {
+            if (isCompleted)
+                return;
+
+            isCompleted = true;
+            events.Writer.TryComplete();
+        }
+    }
+
+    private static void NotifyCompleted(IObserver<GameEvent> observer)
+    {
+        try
+        {
+            observer.OnCompleted();
+        }
+        catch
+        {
+            // Observer callbacks cannot affect an already completed stream.
+        }
     }
 
     public async Task RunAsync()
