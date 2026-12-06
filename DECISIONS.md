@@ -133,3 +133,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** New subscribers initialize from Current and must not receive events that were published before they subscribed. Slow observers must not block command execution.
 
 **Consequences:** The initial event worker invokes observers sequentially. A slow observer can delay other observers on that worker, but not command processing. The event queue is unbounded so the game owner never waits for observer backpressure; event volume and subscriber behavior must be monitored before expanding the event stream.
+
+## 17. Validate the scripting boundary with the first gameplay slice
+
+**Decision:** After the first gameplay vertical slice, add a minimal scripting milestone that exposes only `hack(hostname)`. The terminal command and showcase script must invoke the same Core application operation/typed game command and handler. Script submissions identify themselves as `Actor.Script(id)` and pass through the normal actor-policy pipeline.
+
+**Rationale:** The first gameplay operation is the earliest useful point to verify that terminal and scripts are genuinely separate consumers of the same application API. Finding boundary problems here is less expensive than discovering them after the scripting API and gameplay surface have grown.
+
+**Consequences:** Keep the initial script host and language surface deliberately small. Validate shared gameplay behavior, result/event publication, ScriptApi isolation and script/operation cancellation. Do not introduce a second implementation of gameplay logic, expose mutable Domain state, or treat assembly separation as a security sandbox. Full language features, execution budgets, broader API coverage and additional scripted gameplay remain part of the later scripting milestone.
+

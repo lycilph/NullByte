@@ -48,7 +48,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | Project | Current contents/responsibility |
 |---|---|
 | `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
-| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts and initial GameRuntime contracts; execution loop not yet implemented |
+| `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts and M1 GameRuntime command pipeline; tick processing and gameplay handlers are planned |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId and initial simulation contract/coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
@@ -104,7 +104,7 @@ This dispatcher is not the game command pipeline. The terminal will parse input 
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots and event delivery. Fixed-step clock/tick processing, scheduler and timed-operation runtime remain planned.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots and event delivery. Fixed-step clock/tick processing and timed operations are planned for M2/M3. M3 will add the first gameplay operation and terminal command; M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
 
 ## Infrastructure and content
 
@@ -114,7 +114,7 @@ Infrastructure owns external mechanics:
 - Manifest-based authored content loading and validation.
 - Adapter from authored network definitions to Core-owned runtime content representations, where present in the current branch.
 
-Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is intentionally minimal and does not yet expose gameplay operations.
+Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is currently a minimal boundary and does not yet expose gameplay operations; M4 is planned to expose only `hack(hostname)` for the scripting architecture validation slice.
 
 ## WPF presentation
 
