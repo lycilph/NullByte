@@ -42,6 +42,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(CoreLayer, PresentationLayer);
         CheckLayerDoesNotDependOn(CoreLayer, ContentLayer);
         CheckLayerDoesNotDependOn(CoreLayer, InfrastructureLayer);
+        CheckLayerDoesNotDependOn(CoreLayer, ScriptApiLayer);
         CheckLayerDoesNotDependOn(CoreLayer, ScriptingLayer);
     }
 
@@ -82,6 +83,7 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(ScriptApiLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ScriptApiLayer, ContentLayer);
         CheckLayerDoesNotDependOn(ScriptApiLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ScriptApiLayer, InfrastructureLayer);
         CheckLayerDoesNotDependOn(ScriptApiLayer, ScriptingLayer);
     }
 
@@ -90,6 +92,7 @@ public class LayerTests : BaseTest
     {
         CheckLayerDoesNotDependOn(ScriptingLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ScriptingLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ScriptingLayer, ContentLayer);
         CheckLayerDoesNotDependOn(ScriptingLayer, InfrastructureLayer);
     }
 
