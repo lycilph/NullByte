@@ -87,7 +87,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and simple test/default dispatcher. The Infrastructure `GameTerminalCommandDispatcher` maps `network`, `status`, `hack` and `cancel` to typed game commands.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
@@ -106,7 +106,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
 
-The Infrastructure game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
+The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
 ### Persistence contracts
 
@@ -122,7 +122,6 @@ Infrastructure owns external mechanics:
 - Atomic local save storage implementing the Core save-store contract.
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
-- `Terminal/GameTerminalCommandDispatcher.cs` — translates terminal commands into the shared Core command pipeline.
 
 Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is currently a minimal boundary and does not yet expose gameplay operations; M4 is planned to expose only `hack(hostname)` for the scripting architecture validation slice.
 
@@ -134,7 +133,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. The Infrastructure dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. Ctrl+C requests cancellation of operations owned by the terminal actor.
+The terminal view model projects the Core terminal session and forwards input. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. Ctrl+C requests cancellation of operations owned by the terminal actor.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 

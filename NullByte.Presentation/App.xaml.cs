@@ -6,7 +6,6 @@ using NullByte.Core.Persistence;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Persistence;
-using NullByte.Infrastructure.Terminal;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
