@@ -225,7 +225,7 @@ Timed operations must be included in the save model before they are introduced a
 ## Consumer boundaries
 
 - **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline. It observes `Views` to track operations owned by the terminal actor. While a manual timed operation is active, it blocks new command submission but continues to accept cancellation; script-owned operations do not lock the terminal.
-- **WPF:** submits as `Actor.Ui`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox.
+- **WPF:** submits as `Actor.Ui`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox. Presentation view models may use Reactive Extensions to adapt and compose consumer notifications and schedule updates on the WPF dispatcher; their subscriptions are owned and disposed by the application composition root.
 - **Scripts:** submit as `Actor.Script(id)` and read snapshots/explicit query results. Script execution is not allowed to access mutable Domain objects. Policy checks capabilities and RAM costs. Script execution runs outside the game thread except for the synchronous command transition; scripts must not block the game thread.
 - **Automated systems:** use `Actor.System`. Their generated commands are queued for a subsequent batch, never invoked inline during a tick.
 
