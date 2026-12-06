@@ -19,8 +19,8 @@ public sealed class ScriptHostTests
         host.OutputProduced += output.Add;
 
         await host.RunAsync("""
-            ns.Print("before");
-            ns.Print("after");
+            nb.Print("before");
+            nb.Print("after");
             """, TestContext.Current.CancellationToken);
 
         Assert.Equal(["before", "after"], output);
@@ -36,7 +36,7 @@ public sealed class ScriptHostTests
 
         await host.RunAsync("""
             using System.Text;
-            ns.Print(ShowcaseMessage.Create());
+            nb.Print(ShowcaseMessage.Create());
             public static class ShowcaseMessage
             {
                 public static string Create() => new StringBuilder("compiled").ToString();
@@ -67,9 +67,9 @@ public sealed class ScriptHostTests
         host.OutputProduced += output.Add;
 
         await host.RunAsync("""
-            ns.Print("starting");
-            var result = await ns.HackAsync("foodnstuff");
-            ns.Print(result.Succeeded ? "hack complete" : "hack failed");
+            nb.Print("starting");
+            var result = await nb.HackAsync("foodnstuff");
+            nb.Print(result.Succeeded ? "hack complete" : "hack failed");
             """, TestContext.Current.CancellationToken);
 
         Assert.Equal(["starting", "hack complete"], output);
@@ -85,8 +85,8 @@ public sealed class ScriptHostTests
 
         var execution = host.RunAsync(
             """
-            await ns.HackAsync("foodnstuff");
-            ns.Print("should not be printed");
+            await nb.HackAsync("foodnstuff");
+            nb.Print("should not be printed");
             """,
             cancellation.Token);
 
@@ -101,7 +101,7 @@ public sealed class ScriptHostTests
     private static async Task WaitForPendingOperationAsync(IGame game, CancellationToken cancellationToken)
     {
         var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(3);
-        while (game.Current.Operations.Length == 0 && DateTime.UtcNow < timeout)
+        while (game.Current.Operationb.Length == 0 && DateTime.UtcNow < timeout)
             await Task.Delay(5, cancellationToken);
 
         Assert.NotEmpty(game.Current.Operations);
