@@ -7,6 +7,15 @@ public sealed class TerminalViewModelTests
 {
     private sealed class TestDispatcher : ITerminalCommandDispatcher
     {
+        public TerminalOperationProgress? ActiveOperation { get; private set; }
+
+        public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+
+        public void SetOperation(TerminalOperationProgress? operation)
+        {
+            ActiveOperation = operation;
+            OperationProgressChanged?.Invoke(operation);
+        }
         public event Action<TerminalOperationProgress?>? OperationProgressChanged
         {
             add { }
@@ -29,6 +38,34 @@ public sealed class TerminalViewModelTests
                 "clear" => TerminalCommandResult.Clear(),
                 _ => TerminalCommandResult.Continue()
             };
+    }
+
+    [Fact]
+    public void OperationStarted_ProjectsProgressAndDisablesCommandSubmission()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+
+        Assert.True(viewModel.IsBusy);
+        Assert.Equal("HACK  /  foodnstuff", viewModel.OperationDescription);
+        Assert.Equal(40, viewModel.OperationProgressPercent);
+        Assert.False(viewModel.SubmitCommandCommand.CanExecute(null));
+        Assert.True(viewModel.CancelOperationCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void OperationCompleted_RestoresCommandSubmission()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+
+        dispatcher.SetOperation(null);
+
+        Assert.False(viewModel.IsBusy);
+        Assert.True(viewModel.SubmitCommandCommand.CanExecute(null));
     }
 
     [Fact]
