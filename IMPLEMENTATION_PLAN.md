@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1 is in progress on `feature/game-runtime-m1`; contracts, bounded command execution and centralized actor-policy enforcement are implemented.
+**Status:** M1 is complete on `feature/game-runtime-m1`. The command runtime, immutable read snapshot, actor policy, cancellation and event-delivery lifecycle are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -77,7 +77,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M7 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
-**Status: In progress — contracts, bounded mailbox, owner-thread execution and actor policy implemented**
+**Status: Complete**
 
 - [x] Define Actor/ActorKind and stable actor identity conventions.
 - [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
@@ -106,12 +106,14 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
 - [x] Actor policy is evaluated against authoritative state before handlers and is not duplicated in handlers.
 - [x] Policy-rejected commands do not mutate state, invoke handlers or throw for expected gameplay conditions.
-- Current is immutable and atomically replaced; readers never observe partial state.
-- A successful task result is not observable before the resulting Current snapshot and events have been published.
-- Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
-- A new subscriber receives no replay and can initialize from Current.
-- Queries do not enqueue work or mutate state.
-- Disposal stops acceptance and resolves outstanding work according to the documented lifecycle contract.
+- [x] Current is immutable and atomically replaced after each processed batch.
+- [x] A successful task result is not observable before the resulting Current snapshot and events have been published.
+- [x] Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
+- [x] A new subscriber receives no replay and can initialize from Current.
+- [x] Queries use Current and do not enqueue work or mutate state.
+- [x] Disposal stops acceptance and resolves outstanding work according to the documented lifecycle contract.
+
+**Known limitation:** command execution is not transactional. A handler that mutates state and then throws can leave partial changes in live state. Failed commands discard staged events, but event sequence numbers may have gaps. Handlers should validate before mutation and avoid throwing after partial changes; this discipline is not enforced by Core.
 
 **Outcome:** one testable application API through which every actor can request state changes and observe consistent state.
 
