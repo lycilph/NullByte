@@ -12,6 +12,8 @@ public interface IGame : IAsyncDisposable
 
     GameView Current { get; }
 
+    IObservable<GameView> Views { get; }
+
     IObservable<GameEvent> Events { get; }
 
     GameClock Clock { get; }
