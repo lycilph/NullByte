@@ -140,6 +140,18 @@ public sealed class TerminalCommandDispatcherTests
             AllowAllActorPolicy.Instance);
     }
 
+    private sealed class EmptyObservable<T> : IObservable<T>
+    {
+        public static EmptyObservable<T> Instance { get; } = new();
+        public IDisposable Subscribe(IObserver<T> observer) => EmptyDisposable.Instance;
+    }
+
+    private sealed class EmptyDisposable : IDisposable
+    {
+        public static EmptyDisposable Instance { get; } = new();
+        public void Dispose() { }
+    }
+
     private sealed class StubGame : IGame
     {
         private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
@@ -149,6 +161,8 @@ public sealed class TerminalCommandDispatcherTests
             0,
             ImmutableArray<GameServerView>.Empty,
             ImmutableArray<GameOperationView>.Empty);
+
+        public IObservable<GameView> Views => EmptyObservable<GameView>.Instance;
 
         public IObservable<GameEvent> Events => null!;
 
