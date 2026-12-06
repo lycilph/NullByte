@@ -197,8 +197,10 @@ public sealed class Game : IGame
                 if (waitDuration == Timeout.InfiniteTimeSpan || waitDuration > TimeSpan.FromMilliseconds(50))
                     waitDuration = TimeSpan.FromMilliseconds(50);
 
-                var delay = Task.Delay(waitDuration, options.TimeProvider);
+                using var delayCancellation = new CancellationTokenSource();
+                var delay = Task.Delay(waitDuration, options.TimeProvider, delayCancellation.Token);
                 Task.WhenAny(waitToRead, delay).GetAwaiter().GetResult();
+                delayCancellation.Cancel();
 
                 if (waitToRead.IsCompleted)
                 {
