@@ -17,7 +17,7 @@ internal sealed class ScriptCompiler
         "System.Private.CoreLib.dll",
         "System.Runtime.dll",
         "System.Runtime.Extensionb.dll",
-        "System.Collectionb.dll",
+        "System.Collections.dll",
         "System.Linq.dll",
         "System.Text.dll",
         "System.Threading.dll",
@@ -65,7 +65,7 @@ internal sealed class ScriptCompiler
             #nullable enable
             {{usings}}
             using System;
-            using System.Collectionb.Generic;
+            using System.Collections.Generic;
             using System.Linq;
             using System.Threading;
             using System.Threading.Tasks;
