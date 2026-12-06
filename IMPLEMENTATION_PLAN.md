@@ -129,7 +129,8 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Integrate existing Domain simulation boundary without giving Domain clock/thread dependencies.
 - [ ] Buffer simulation facts/consequences and publish the resulting ordered event sequence (the M2 runtime currently publishes command events and one snapshot per completed simulation step).
 - [x] Add deterministic clock/time-provider test infrastructure.
-  **Initial runtime defaults:** 50 ms fixed step (20 steps per simulated second), with at most four simulation steps processed in one owner-loop iteration. Both values are configurable through `GameRuntimeOptions`.
+
+**Initial runtime defaults:** 50 ms fixed step (20 steps per simulated second), with at most four simulation steps processed in one owner-loop iteration. Both values are configurable through `GameRuntimeOptions`.
 
 **Acceptance criteria**
 - [ ] Tick phase order is tested explicitly across all four phases.
