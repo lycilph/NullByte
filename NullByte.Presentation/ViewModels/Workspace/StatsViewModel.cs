@@ -13,7 +13,7 @@ namespace NullByte.ViewModels.Workspace;
 /// <summary>
 /// Presentation projection of the active game session's headline statistics.
 /// </summary>
-public partial class StatsViewModel : ObservableObject, IDisposable
+public sealed partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
     private readonly ITerminalSession terminalSession;
