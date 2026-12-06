@@ -59,6 +59,20 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_CoreReference_IsNotAvailableToPlayerScript()
+    {
+        await using var game = CreateGame();
+        var host = new ScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptCompilationException>(
+            () => host.RunAsync(
+                "nb.Print(typeof(NullByte.Core.GameRuntime.IGame).Name);",
+                TestContext.Current.CancellationToken));
+
+        Assert.NotEmpty(exception.Diagnostics);
+    }
+
+    [Fact]
     public async Task RunAsync_AwaitedHack_PrintsOnlyAfterHackCompletes()
     {
         await using var game = CreateGame();
