@@ -13,6 +13,7 @@ public sealed class Game : IGame
 {
     private readonly GameState state;
     private readonly CommandHandlerRegistry handlers;
+    private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly GameEventStream eventStream = new();
@@ -25,13 +26,16 @@ public sealed class Game : IGame
     public Game(
         GameState initialState,
         CommandHandlerRegistry handlers,
+        IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
+        ArgumentNullException.ThrowIfNull(actorPolicy);
 
         this.state = initialState;
         this.handlers = handlers;
+        this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
         this.handlers.Seal();
 
@@ -235,6 +239,15 @@ public sealed class Game : IGame
         {
             try
             {
+                var policyDecision = actorPolicy.Evaluate(actor, command, state);
+                if (!policyDecision.IsAllowed)
+                {
+                    result = CommandResult<TResult>.Rejected(
+                        policyDecision.Code!,
+                        policyDecision.Message!);
+                    return [];
+                }
+
                 var commandResult = handlers.Handle(command, state, context);
                 result = commandResult;
                 return commandResult.IsSuccess ? context.PendingEvents : [];
