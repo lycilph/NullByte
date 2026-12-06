@@ -20,7 +20,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
 │   ├── Persistence/             save snapshot and save-store contracts
-│   └── GameRuntime/             M1 actor policy, command pipeline, snapshots, events and IGame runtime
+│   └── GameRuntime/             M1 command pipeline plus M2 game clock and fixed-step simulation loop
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
@@ -29,7 +29,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Infrastructure/    persistence and authored-content adapters
-├── NullByte.Core.Tests/        Core tests for GameRuntime contracts, mailbox and event delivery
+├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
 ├── NullByte.Infrastructure.Tests/ infrastructure tests
@@ -88,13 +88,14 @@ Current Core code is limited to two small boundaries:
 
 ### Game runtime
 
-- `GameRuntime/IGame.cs` — application-facing command submission, current snapshot and event stream.
-- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, batch processing, snapshot publication and lifecycle.
+- `GameRuntime/IGame.cs` — application-facing command submission, current snapshot, event stream and game clock.
+- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle.
 - `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
 - `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
 - `GameRuntime/CommandContext.cs` — actor metadata and staged command events.
 - `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
-- `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity and maximum command batch size.
+- `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
+- `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
 - `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs` and `GameEvent.cs` — runtime contracts.
 
 This dispatcher is not the game command pipeline. The terminal will parse input into typed game commands and submit them through IGame when terminal integration is implemented.
@@ -104,7 +105,7 @@ This dispatcher is not the game command pipeline. The terminal will parse input 
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots and event delivery. Fixed-step clock/tick processing and timed operations are planned for M2/M3. M3 will add the first gameplay operation and terminal command; M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the initial M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. The current consequence/facts phase remains an extension point, and timed operations are planned for M3. M3 will add the first gameplay operation and terminal command; M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
 
 ## Infrastructure and content
 
@@ -138,7 +139,8 @@ Relevant test locations:
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
 - `Architecture.Tests/` — assembly dependency rules.
-- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation and asynchronous event delivery.
+- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
+- `NullByte.Core.Tests/Infrastructure/ManualTimeProvider.cs` — deterministic monotonic time source for clock tests.
 
 ## Where to start
 
