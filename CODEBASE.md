@@ -20,7 +20,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
 │   ├── Persistence/             save snapshot and save-store contracts
-│   └── GameRuntime/             M1 actor, command, result, snapshot, event and IGame contracts
+│   └── GameRuntime/             M1 actor policy, command pipeline, snapshots, events and IGame runtime
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
@@ -91,6 +91,7 @@ Current Core code is limited to two small boundaries:
 - `GameRuntime/IGame.cs` — application-facing command submission, current snapshot and event stream.
 - `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, batch processing, snapshot publication and lifecycle.
 - `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
+- `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
 - `GameRuntime/CommandContext.cs` — actor metadata and staged command events.
 - `GameRuntime/GameEventStream.cs` — ordered asynchronous delivery on a separate worker; each event captures its subscribers at publication time so later subscribers do not receive replay.
 - `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity and maximum command batch size.
@@ -103,7 +104,7 @@ This dispatcher is not the game command pipeline. The terminal will parse input 
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project now contains `GameRuntime/Actor.cs`, `ActorKind.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandContext.cs`, `CommandResult.cs`, `CommandResultStatus.cs`, `GameServerView.cs`, `GameView.cs`, `GameEvent.cs` and `IGame.cs`. The mailbox, game loop/thread, actor policy, clock, scheduler and timed-operation runtime remain planned.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots and event delivery. Fixed-step clock/tick processing, scheduler and timed-operation runtime remain planned.
 
 ## Infrastructure and content
 
