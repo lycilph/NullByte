@@ -36,13 +36,14 @@ public sealed class GameViewStreamTests
 
         var delivery = stream.RunAsync();
         Assert.True(stream.Publish(CreateView(10)));
+        Assert.Equal(10m, (await originalObserver.Received.Task.WaitAsync(TimeSpan.FromSeconds(5))).PlayerMoney);
         using var lateSubscription = stream.Subscribe(lateObserver);
         Assert.True(stream.Publish(CreateView(20)));
         stream.Complete();
 
         await delivery;
 
-        Assert.Equal(10m, (await originalObserver.Received.Task).PlayerMoney);
+        Assert.Equal(10m, originalObserver.Values.First().PlayerMoney);
         Assert.Equal(20m, (await lateObserver.Received.Task).PlayerMoney);
         Assert.Equal(2, originalObserver.Values.Count);
         Assert.Single(lateObserver.Values);
