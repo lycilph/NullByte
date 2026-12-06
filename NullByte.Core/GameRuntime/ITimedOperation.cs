@@ -11,6 +11,7 @@ internal interface ITimedOperation
     TimeSpan Duration { get; }
     TimeSpan Elapsed { get; }
     bool Advance(GameState state, TimeSpan elapsedTime);
+    bool Cancel();
 }
 
 internal sealed class TimedOperation<TResult> : ITimedOperation
@@ -44,6 +45,16 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
     public TimeSpan Elapsed => elapsed;
     public Task<TResult> Completion => CompletionSource.Task;
     private TaskCompletionSource<TResult> CompletionSource { get; }
+
+    public bool Cancel()
+    {
+        if (completed)
+            return false;
+
+        completed = true;
+        CompletionSource.TrySetCanceled();
+        return true;
+    }
 
     public bool Advance(GameState state, TimeSpan elapsedTime)
     {

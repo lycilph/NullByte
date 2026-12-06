@@ -153,7 +153,7 @@ public sealed class Game : IGame
                 {
                     try
                     {
-                        var context = new CommandContext(queuedCommand.Actor, CreateEvent);
+                        var context = new CommandContext(queuedCommand.Actor, CreateEvent, CancelOperation, CancelOwnedOperations);
                         var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
                         publishedEvents.AddRange(execution.Events);
                         pendingFacts.AddRange(execution.Facts);
@@ -166,6 +166,12 @@ public sealed class Game : IGame
                         queuedCommand.SetUnexpectedFailure();
                     }
                 }
+
+                var readyCommands = pendingCommands
+                    .Where(command => command.ResolvePending())
+                    .ToList();
+                foreach (var readyCommand in readyCommands)
+                    pendingCommands.Remove(readyCommand);
 
                 clock.AccumulateElapsedTime();
                 var completedSteps = 0;
@@ -182,6 +188,9 @@ public sealed class Game : IGame
                     var completedCommands = pendingCommands
                         .Where(command => command.ResolvePending())
                         .ToArray();
+                    foreach (var completedCommand in completedCommands)
+                        pendingCommands.Remove(completedCommand);
+                    readyCommands.AddRange(completedCommands);
 
                     var tickFacts = new List<IGameFact>(pendingFacts);
                     foreach (var fact in simulationFacts)
@@ -200,11 +209,9 @@ public sealed class Game : IGame
                     completedSteps++;
 
                     PublishSnapshotAndEvents(snapshot, tickEvents);
-                    foreach (var completedCommand in completedCommands)
-                    {
-                        completedCommand.CompleteAfterPublication();
-                        pendingCommands.Remove(completedCommand);
-                    }
+                    foreach (var readyCommand in readyCommands)
+                        readyCommand.CompleteAfterPublication();
+                    readyCommands.Clear();
                     publishedEvents.Clear();
                     pendingFacts.Clear();
 
@@ -228,6 +235,9 @@ public sealed class Game : IGame
 
                     foreach (var queuedCommand in batch)
                         queuedCommand.CompleteAfterPublication();
+                    foreach (var readyCommand in readyCommands)
+                        readyCommand.CompleteAfterPublication();
+                    readyCommands.Clear();
                 }
 
                 if (batch.Count > 0 || completedSteps > 0)
@@ -297,6 +307,35 @@ public sealed class Game : IGame
 
     private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
         new("The game runtime has faulted and can no longer accept commands.", failure);
+
+    private bool CancelOperation(string operationId, Actor actor)
+    {
+        var operation = activeOperations.FirstOrDefault(candidate => candidate.Id == operationId);
+        if (operation is null || operation.Owner != actor || !operation.Cancel())
+            return false;
+
+        activeOperations.Remove(operation);
+        return true;
+    }
+
+    private int CancelOwnedOperations(Actor actor)
+    {
+        var ownedOperations = activeOperations
+            .Where(operation => operation.Owner == actor)
+            .ToArray();
+
+        var canceledCount = 0;
+        foreach (var operation in ownedOperations)
+        {
+            if (!operation.Cancel())
+                continue;
+
+            activeOperations.Remove(operation);
+            canceledCount++;
+        }
+
+        return canceledCount;
+    }
 
     private void AdvanceOperations(TimeSpan elapsedTime)
     {

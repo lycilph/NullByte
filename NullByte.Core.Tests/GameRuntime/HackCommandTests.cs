@@ -102,6 +102,80 @@ public sealed class HackCommandTests
         Assert.Empty(game.Current.Operations);
     }
 
+
+    [Fact]
+    public async Task CancelOperationCommand_CancelsOwnedHackWithoutApplyingGameplayEffects()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var network = new Network();
+        var target = new Server(
+            new ServerId(Guid.NewGuid()),
+            "target",
+            money: 500,
+            maximumMoney: 1_000,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8);
+        network.AddServer(target);
+
+        var registry = new CommandHandlerRegistry();
+        registry.Register<HackCommand, HackOutcome>(
+            new HackCommandHandler(
+                new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.1m, 0.5),
+                new FixedRandomSource(0)));
+        registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
+
+        await using var game = new Game(
+            new GameState(new Player(0), network, DateTimeOffset.UtcNow),
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider));
+
+        var hackTask = game.SubmitAsync(
+            new HackCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+
+        var operationId = game.Current.Operations.Single().Id;
+        var cancelResult = await game.SubmitAsync(
+            new CancelOperationCommand(operationId),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var hackResult = await hackTask.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(cancelResult.IsSuccess);
+        Assert.True(cancelResult.Value);
+        Assert.Equal(CommandResultStatus.Rejected, hackResult.Status);
+        Assert.Equal("operation-canceled", hackResult.Code);
+        Assert.Equal(0m, game.Current.PlayerMoney);
+        Assert.Equal(500m, game.Current.Servers.Single().Money);
+        Assert.Equal(1d, game.Current.Servers.Single().Security);
+        Assert.Empty(game.Current.Operations);
+    }
+
+    [Fact]
+    public async Task CancelOperationCommand_DifferentActorCannotCancelAnotherActorsOperation()
+    {
+        var registry = new CommandHandlerRegistry();
+        registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance);
+
+        var result = await game.SubmitAsync(
+            new CancelOperationCommand("unknown"),
+            new Actor(ActorKind.Script, "script-1"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("operation-not-found-or-not-owned", result.Code);
+    }
+
     private static async Task WaitForActiveOperationAsync(Game game)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

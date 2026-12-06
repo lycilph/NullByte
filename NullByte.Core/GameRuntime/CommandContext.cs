@@ -9,6 +9,8 @@ namespace NullByte.Core.GameRuntime;
 public sealed class CommandContext
 {
     private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
+    private readonly Func<string, Actor, bool> cancelOperation;
+    private readonly Func<Actor, int> cancelOwnedOperations;
     private readonly List<GameEvent> pendingEvents = [];
     private readonly List<IGameFact> pendingFacts = [];
     private readonly List<ITimedOperation> pendingOperations = [];
@@ -16,7 +18,9 @@ public sealed class CommandContext
 
     internal CommandContext(
         Actor actor,
-        Func<Func<long, GameEvent>, GameEvent> createEvent)
+        Func<Func<long, GameEvent>, GameEvent> createEvent,
+        Func<string, Actor, bool> cancelOperation,
+        Func<Actor, int> cancelOwnedOperations)
     {
         if (!actor.IsValid)
             throw new ArgumentException("The actor identity is invalid.", nameof(actor));
@@ -25,6 +29,8 @@ public sealed class CommandContext
 
         Actor = actor;
         this.createEvent = createEvent;
+        this.cancelOperation = cancelOperation;
+        this.cancelOwnedOperations = cancelOwnedOperations;
     }
 
     public Actor Actor { get; }
@@ -75,6 +81,23 @@ public sealed class CommandContext
         var operation = new TimedOperation<TResult>(Actor, type, target, duration, completion);
         pendingOperations.Add(operation);
         return operation.Completion;
+    }
+
+    public bool CancelOperation(string operationId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
+
+        return cancelOperation(operationId, Actor);
+    }
+
+    public int CancelOwnedOperations()
+    {
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
+
+        return cancelOwnedOperations(Actor);
     }
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
