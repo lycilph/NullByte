@@ -7,6 +7,14 @@ public sealed class TerminalViewModelTests
 {
     private sealed class TestDispatcher : ITerminalCommandDispatcher
     {
+        public event Action<TerminalOperationProgress?>? OperationProgressChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public TerminalOperationProgress? ActiveOperation => null;
+
         public event Action<TerminalOutputEntry>? OutputProduced
         {
             add { }
