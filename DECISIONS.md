@@ -151,3 +151,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Presentation consumers need prompt state-change notifications without polling or receiving progress updates as gameplay events. A bounded latest-state stream prevents slow observers from creating an unbounded queue and never blocks the game owner.
 
 **Consequences:** The terminal uses `Views` to project progress for operations owned by `Actor.Terminal`. While such an operation is active, terminal command input is read-only and Ctrl+C remains available for cancellation. Operations owned by scripts or other actors do not block terminal input.
+
+## 19. Keep stream delivery semantics explicit; defer Reactive Extensions
+
+**Decision:** Keep the Core snapshot and event streams implemented with their dedicated channel-based workers and expose them through the standard .NET `IObservable<T>` contract. Do not add `System.Reactive` to Core at this stage.
+
+**Rationale:** The two streams intentionally have different delivery policies. `Views` is bounded and coalesces stale snapshots; `Events` is ordered and unbounded so events are not dropped. Both capture subscribers at publication, avoid replay, isolate observer failures and keep callbacks off the game owner thread. Reactive Extensions provides useful composition operators, but its subjects and schedulers do not automatically reproduce these policies or their lifecycle guarantees.
+
+**Consequences:** Keep stream mechanics and guarantees in Core. Consumers may use ordinary observer implementations or compose streams in their own layer. Add `System.Reactive` only when a concrete consumer needs operators such as filtering, projection, combination or scheduling; keep that dependency out of Core unless a future architectural requirement demonstrates otherwise. Tests must protect the custom stream semantics directly.
