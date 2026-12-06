@@ -120,7 +120,7 @@ public sealed class GameClock
     internal bool HasAvailableStep(TimeSpan stepDuration)
     {
         lock (sync)
-            return accumulatedTime >= stepDuration;
+            return state == GameClockState.Running && speedMultiplier > 0 && accumulatedTime >= stepDuration;
     }
 
     internal void CompleteStep(TimeSpan stepDuration)
