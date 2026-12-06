@@ -5,6 +5,33 @@ namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class GameClockTests
 {
+
+    [Fact]
+    public void Constructor_DefaultsToNormalSpeedAndRunningState()
+    {
+        var clock = new GameClock(new ManualTimeProvider());
+
+        Assert.Equal(1.0, clock.SpeedMultiplier);
+        Assert.Equal(GameClockState.Running, clock.State);
+    }
+
+    [Fact]
+    public void Start_AfterStop_ExcludesStoppedDuration()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        clock.Stop();
+        timeProvider.Advance(TimeSpan.FromSeconds(2));
+        clock.Start();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(100), clock.AccumulatedTime);
+    }
+
     [Fact]
     public void AccumulateElapsedTime_RunningClock_UsesMonotonicElapsedTimeAndRetainsRemainder()
     {
@@ -40,7 +67,6 @@ public sealed class GameClockTests
         Assert.Equal(GameClockState.Running, clock.State);
     }
 
-
     [Fact]
     public void HasAvailableStep_PausedClock_RetainsBacklogUntilResumed()
     {
@@ -72,7 +98,7 @@ public sealed class GameClockTests
         clock.AccumulateElapsedTime();
 
         Assert.Equal(TimeSpan.FromMilliseconds(200), clock.AccumulatedTime);
-        Assert.Equal(2, clock.SpeedMultiplier);
+        Assert.Equal(2.0, clock.SpeedMultiplier);
     }
 
     [Fact]
