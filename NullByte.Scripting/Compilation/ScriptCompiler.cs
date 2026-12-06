@@ -97,7 +97,7 @@ internal sealed class ScriptCompiler
                 OutputKind.DynamicallyLinkedLibrary,
                 optimizationLevel: OptimizationLevel.Release,
                 allowUnsafe: false,
-                nullableContextOptions: NullableContextOptionb.Enable));
+                nullableContextOptions: NullableContextOptions.Enable));
 
         using var assemblyStream = new MemoryStream();
         var emitResult = compilation.Emit(assemblyStream);
