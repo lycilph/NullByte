@@ -1,0 +1,83 @@
+using NullByte.Core.GameRuntime;
+using NullByte.Core.Tests.Infrastructure;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class GameClockTests
+{
+    [Fact]
+    public void AccumulateElapsedTime_RunningClock_UsesMonotonicElapsedTimeAndRetainsRemainder()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(125));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(125), clock.AccumulatedTime);
+
+        clock.CompleteStep(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(TimeSpan.FromMilliseconds(50), clock.SimulationTime);
+        Assert.Equal(TimeSpan.FromMilliseconds(75), clock.AccumulatedTime);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_PausedClock_ExcludesPausedDuration()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(30));
+        clock.Pause();
+        timeProvider.Advance(TimeSpan.FromSeconds(5));
+        clock.Resume();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(20));
+
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(50), clock.AccumulatedTime);
+        Assert.Equal(GameClockState.Running, clock.State);
+    }
+
+    [Fact]
+    public void SetSpeedMultiplier_ChangesRateProspectively()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        clock.SetSpeedMultiplier(2);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(200), clock.AccumulatedTime);
+        Assert.Equal(2, clock.SpeedMultiplier);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_ZeroSpeed_DoesNotAdvanceGameTime()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        clock.SetSpeedMultiplier(0);
+
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.Zero, clock.AccumulatedTime);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void SetSpeedMultiplier_InvalidValue_ThrowsArgumentOutOfRangeException(double multiplier)
+    {
+        var clock = new GameClock(new ManualTimeProvider());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => clock.SetSpeedMultiplier(multiplier));
+    }
+}
