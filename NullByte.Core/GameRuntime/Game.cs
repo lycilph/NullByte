@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameRuntime;
@@ -17,6 +18,7 @@ public sealed class Game : IGame
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
     private readonly IGameSimulation simulation;
+    private readonly IGameConsequenceProcessor? consequenceProcessor;
     private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly GameEventStream eventStream = new();
@@ -31,7 +33,8 @@ public sealed class Game : IGame
         CommandHandlerRegistry handlers,
         IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null,
-        IGameSimulation? simulation = null)
+        IGameSimulation? simulation = null,
+        IGameConsequenceProcessor? consequenceProcessor = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -42,6 +45,7 @@ public sealed class Game : IGame
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
+        this.consequenceProcessor = consequenceProcessor;
         clock = new GameClock(this.options.TimeProvider);
         this.handlers.Seal();
 
@@ -132,13 +136,16 @@ public sealed class Game : IGame
                 }
 
                 var publishedEvents = new List<GameEvent>();
+                var pendingFacts = new List<IGameFact>();
 
                 foreach (var queuedCommand in batch)
                 {
                     try
                     {
                         var context = new CommandContext(queuedCommand.Actor, CreateEvent);
-                        publishedEvents.AddRange(queuedCommand.Execute(handlers, actorPolicy, state, context));
+                        var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
+                        publishedEvents.AddRange(execution.Events);
+                        pendingFacts.AddRange(execution.Facts);
                     }
                     catch (Exception)
                     {
@@ -154,13 +161,26 @@ public sealed class Game : IGame
                        clock.HasAvailableStep(options.FixedStepDuration))
                 {
                     // The clock consumes this duration only after the domain step succeeds.
-                    simulation.Advance(state, options.FixedStepDuration);
-                    EvaluateConsequences();
+                    var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
+                    ArgumentNullException.ThrowIfNull(simulationFacts);
+
+                    var tickFacts = new List<IGameFact>(pendingFacts);
+                    foreach (var fact in simulationFacts)
+                    {
+                        ValidateFact(fact);
+                        tickFacts.Add(fact);
+                    }
+
+                    var tickEvents = new List<GameEvent>(publishedEvents);
+                    ProcessConsequences(tickFacts, tickEvents);
+
+                    // Consume time only after simulation and consequence processing both succeed.
                     clock.CompleteStep(options.FixedStepDuration);
                     completedSteps++;
 
-                    PublishSnapshotAndEvents(publishedEvents);
+                    PublishSnapshotAndEvents(tickEvents);
                     publishedEvents.Clear();
+                    pendingFacts.Clear();
 
                     if (!commandsPublished)
                     {
@@ -176,6 +196,7 @@ public sealed class Game : IGame
                 // published as a complete command-processing boundary.
                 if (batch.Count > 0 && !commandsPublished)
                 {
+                    ProcessConsequences(pendingFacts, publishedEvents);
                     PublishSnapshotAndEvents(publishedEvents);
 
                     foreach (var queuedCommand in batch)
@@ -234,10 +255,31 @@ public sealed class Game : IGame
         }
     }
 
-    private static void EvaluateConsequences()
+    private void ProcessConsequences(
+        IReadOnlyList<IGameFact> facts,
+        List<GameEvent> publishedEvents)
     {
-        // M2 establishes the tick phase; gameplay facts, progression and narrative
-        // consequence processors are introduced in later milestones.
+        if (consequenceProcessor is null)
+            return;
+
+        var context = new GameTickContext(CreateEvent);
+        try
+        {
+            consequenceProcessor.Process(state, facts, context);
+            publishedEvents.AddRange(context.PendingEvents);
+        }
+        finally
+        {
+            context.Complete();
+        }
+    }
+
+    private static void ValidateFact(IGameFact fact)
+    {
+        ArgumentNullException.ThrowIfNull(fact);
+
+        if (string.IsNullOrWhiteSpace(fact.Id))
+            throw new InvalidOperationException("A simulation fact must have a stable identifier.");
     }
 
     private void PublishSnapshotAndEvents(IReadOnlyList<GameEvent> publishedEvents)
@@ -290,7 +332,7 @@ public sealed class Game : IGame
     {
         public Actor Actor { get; } = actor;
 
-        public abstract IReadOnlyList<GameEvent> Execute(
+        public abstract CommandExecution Execute(
             CommandHandlerRegistry handlers,
             IActorPolicy actorPolicy,
             GameState state,
@@ -303,6 +345,13 @@ public sealed class Game : IGame
         public abstract void SetException(Exception exception);
     }
 
+    private sealed record CommandExecution(
+        IReadOnlyList<GameEvent> Events,
+        IReadOnlyList<IGameFact> Facts)
+    {
+        public static CommandExecution Empty { get; } = new([], []);
+    }
+
     private sealed class QueuedCommand<TResult>(
         ICommand<TResult> command,
         Actor actor) : QueuedCommand(actor)
@@ -312,7 +361,7 @@ public sealed class Game : IGame
         public TaskCompletionSource<CommandResult<TResult>> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public override IReadOnlyList<GameEvent> Execute(
+        public override CommandExecution Execute(
             CommandHandlerRegistry handlers,
             IActorPolicy actorPolicy,
             GameState state,
@@ -326,12 +375,14 @@ public sealed class Game : IGame
                     result = CommandResult<TResult>.Rejected(
                         policyDecision.Code!,
                         policyDecision.Message!);
-                    return [];
+                    return CommandExecution.Empty;
                 }
 
                 var commandResult = handlers.Handle(command, state, context);
                 result = commandResult;
-                return commandResult.IsSuccess ? context.PendingEvents : [];
+                return commandResult.IsSuccess
+                    ? new CommandExecution(context.PendingEvents, context.PendingFacts)
+                    : CommandExecution.Empty;
             }
             finally
             {
