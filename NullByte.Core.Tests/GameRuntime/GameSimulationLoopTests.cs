@@ -355,6 +355,51 @@ public sealed class GameSimulationLoopTests
     }
 
     [Fact]
+    public async Task GameLoop_WhenSimulationStepFails_RejectsSubsequentSubmissions()
+    {
+        var simulation = new FailingSimulation();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<PingCommand, int>(new PingHandler());
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            simulation: simulation);
+        var observer = new CompletionObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        try
+        {
+            await simulation.Started.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+            await observer.Completed.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await game.SubmitAsync(
+                    new PingCommand(),
+                    new Actor(ActorKind.Terminal, ""),
+                    TestContext.Current.CancellationToken));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await game.DisposeAsync());
+        }
+        finally
+        {
+            try
+            {
+                await game.DisposeAsync();
+            }
+            catch (InvalidOperationException)
+            {
+                // The runtime failure is expected and has already been asserted.
+            }
+        }
+    }
+
+    [Fact]
     public async Task GameLoop_ProcessesCommandBatchBeforeAdvancingSimulation()
     {
         var simulation = new StateRecordingSimulation();
@@ -663,6 +708,20 @@ public sealed class GameSimulationLoopTests
             PingCommand command,
             GameState state,
             CommandContext context) => CommandResult<int>.Success(1);
+    }
+
+    private sealed class CompletionObserver : IObserver<GameEvent>
+    {
+        public TaskCompletionSource Completed { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+        }
+
+        public void OnError(Exception error) => Completed.TrySetException(error);
+
+        public void OnCompleted() => Completed.TrySetResult();
     }
 
     private sealed class FailingSimulation : IGameSimulation
