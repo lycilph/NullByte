@@ -133,7 +133,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. Ctrl+C requests cancellation of operations owned by the terminal actor.
+The terminal view model projects the Core terminal session and forwards input. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
