@@ -118,7 +118,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** one testable application API through which every actor can request state changes and observe consistent state.
 
 ### M2 — Tick processing, game clock and simulation
-**Status: In progress**
+**Status: Complete on `feature/m2-game-clock-simulation`**
 
 - [x] Establish the four-phase tick lifecycle, including an explicit consequence-evaluation extension point.
 - [x] Add monotonic game clock with stopped/running/paused states and SpeedMultiplier (default 1.0).
@@ -127,13 +127,13 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Bound catch-up work and command batch size so neither input nor simulation starves the other.
 - [x] Advance simulation time only when a fixed step succeeds.
 - [x] Integrate existing Domain simulation boundary without giving Domain clock/thread dependencies.
-- [ ] Buffer simulation facts/consequences and publish the resulting ordered event sequence (the M2 runtime currently publishes command events and one snapshot per completed simulation step).
+- [x] Buffer typed facts from successful commands and simulation steps, process them on the owner thread, and publish consequence events in deterministic sequence with the resulting snapshot.
 - [x] Add deterministic clock/time-provider test infrastructure.
 
 **Initial runtime defaults:** 50 ms fixed step (20 steps per simulated second), with at most four simulation steps processed in one owner-loop iteration. Both values are configurable through `GameRuntimeOptions`.
 
 **Acceptance criteria**
-- [ ] Tick phase order is tested explicitly across all four phases.
+- [x] Tick phase order is tested explicitly across all four phases, including snapshot/event publication before command completion.
 - [x] Bound command batches and catch-up steps; verify queued commands are processed ahead of accumulated simulation backlog.
 - [x] Failed simulation steps do not consume simulation time or publish partial state.
 - [x] Pause/resume/speed changes have deterministic, tested semantics.
