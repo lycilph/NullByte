@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1 is complete. M2 is in progress on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, simulation integration and initial deterministic/integration tests are implemented. The full four-phase consequence pipeline and remaining fairness/publication acceptance tests are still outstanding. Command mutation rollback is a documented limitation rather than an M1 guarantee.
+**Current implementation status:** M1 is complete. M2 is in progress on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, simulation integration and initial deterministic/integration tests are implemented. The consequence/facts processing remains an explicit no-op extension point; the remaining M2 acceptance work is an explicit test of all four phases and the future simulation-fact event buffer. Command mutation rollback is a documented limitation rather than an M1 guarantee.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
