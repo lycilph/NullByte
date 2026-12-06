@@ -76,7 +76,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Successful commands stage typed Domain facts; each simulation step returns its own typed facts. Core combines them into an immutable batch for an owner-thread consequence processor, which stages events published after direct command events and with the resulting snapshot. If a command batch has no simulation step, its facts are still processed before the command-boundary snapshot. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
 
 ## 10. Fixed-step game time includes pause and speed
 
