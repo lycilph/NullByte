@@ -53,7 +53,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Minimal script-facing marker contract |
 | `NullByte.Infrastructure` | Versioned save serializer/storage and authored-content loading/adaptation |
-| `NullByte.Core.Tests` | GameRuntime contract, concurrency, FIFO, owner-thread, cancellation and event-delivery tests |
+| `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
 | `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
