@@ -13,7 +13,7 @@ public sealed class GameEventDeliveryTests
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(handler);
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
         var observer = new RecordingObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -36,7 +36,7 @@ public sealed class GameEventDeliveryTests
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(new PublishingHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
         using var callbackStarted = new ManualResetEventSlim();
         using var releaseCallback = new ManualResetEventSlim();
         var blockingObserver = new BlockingObserver(
