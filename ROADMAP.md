@@ -29,9 +29,9 @@ The runtime contract, bounded command pipeline, actor-policy enforcement, immuta
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
 ## M2 — Tick processing, game clock and simulation
-**Status: In progress**
+**Status: Complete on `feature/m2-game-clock-simulation`**
 
-The initial monotonic clock and fixed-step simulation loop are implemented on `feature/m2-game-clock-simulation`. The fixed step defaults to 50 ms; catch-up is bounded to four simulation steps per owner-loop iteration. Pause, resume, speed scaling, command-before-simulation ordering and failed-step time accounting have initial coverage. The remaining consequence phase and complete acceptance suite are still in progress.
+The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. No gameplay fact vocabulary or concrete progression/narrative processor is registered; those remain outside M2.
 
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 
