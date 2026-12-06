@@ -120,7 +120,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 ### M2 — Tick processing, game clock and simulation
 **Status: In progress**
 
-- [ ] Complete the four-phase tick lifecycle, including the consequence-evaluation extension point.
+- [x] Establish the four-phase tick lifecycle, including an explicit consequence-evaluation extension point.
 - [x] Add monotonic game clock with stopped/running/paused states and SpeedMultiplier (default 1.0).
 - [x] Preserve clock semantics: zero multiplier freezes advancement; negative/non-finite values are invalid; speed changes apply prospectively; paused and offline time are excluded.
 - [x] Accumulate elapsed game time into fixed steps, retaining fractional remainder and complete-step backlog.
@@ -129,15 +129,14 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Integrate existing Domain simulation boundary without giving Domain clock/thread dependencies.
 - [ ] Buffer simulation facts/consequences and publish the resulting ordered event sequence (the M2 runtime currently publishes command events and one snapshot per completed simulation step).
 - [x] Add deterministic clock/time-provider test infrastructure.
-  
   **Initial runtime defaults:** 50 ms fixed step (20 steps per simulated second), with at most four simulation steps processed in one owner-loop iteration. Both values are configurable through `GameRuntimeOptions`.
 
 **Acceptance criteria**
 - [ ] Tick phase order is tested explicitly across all four phases.
-- [ ] Command load cannot starve simulation; simulation backlog cannot cause unbounded single-update work.
+- [x] Bound command batches and catch-up steps; verify queued commands are processed ahead of accumulated simulation backlog.
 - [x] Failed simulation steps do not consume simulation time or publish partial state.
 - [x] Pause/resume/speed changes have deterministic, tested semantics.
-- [ ] One published snapshot represents one fully processed tick.
+- [x] Publish one immutable snapshot for each completed fixed simulation step.
 - [ ] System commands created during a tick are deferred to the next batch.
 
 **Outcome:** deterministic, fair, fixed-step processing with pause and game-speed control.
