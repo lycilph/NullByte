@@ -43,9 +43,9 @@ The fixed-step timed-operation lifecycle, pending command completion, actor owne
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
 ## M4 — Minimal scripting framework and architecture validation
-**Status: Planned**
+**Status: In progress on `feature/m4-roslyn-scripting`**
 
-Build the smallest executable scripting slice around the M3 `hack` operation. A terminal command and a showcase script must reach the same Core gameplay use case and command handler through their respective entry points. Expose only `hack(hostname)` through ScriptApi, use `Actor.Script(id)`, and validate shared policy, completion, event publication and cancellation semantics. This is an architectural proof, not a full scripting language.
+Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByte.Scripting` project compiles top-level C# source into a collectible in-memory assembly and exposes only `HackAsync(hostname)` and `Print(message)` through ScriptApi. Script calls use `Actor.Script(id)` and the shared Core command pipeline. A WPF showcase action runs a script whose output is forwarded into the existing terminal transcript. This is an architectural proof, not the full scripting runtime; execution budgets, semantic safety analysis, RAM accounting and a broader API remain later work.
 
 **Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
 
