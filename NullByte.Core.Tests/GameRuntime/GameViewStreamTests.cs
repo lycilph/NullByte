@@ -12,12 +12,20 @@ public sealed class GameViewStreamTests
         var stream = new GameViewStream();
         var observer = new RecordingObserver();
         using var subscription = stream.Subscribe(observer);
-        var publishingThreadId = Environment.CurrentManagedThreadId;
+        var publishingThreadId = 0;
+        var published = false;
 
         var delivery = stream.RunAsync();
-        Assert.True(stream.Publish(CreateView(10)));
-        stream.Complete();
+        var publisher = new Thread(() =>
+        {
+            publishingThreadId = Environment.CurrentManagedThreadId;
+            published = stream.Publish(CreateView(10));
+            stream.Complete();
+        });
+        publisher.Start();
+        publisher.Join();
 
+        Assert.True(published);
         var received = await observer.Received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await delivery;
 
