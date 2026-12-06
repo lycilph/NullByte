@@ -66,6 +66,87 @@ public sealed class GameSimulationLoopTests
         }
     }
 
+
+    [Fact]
+    public async Task GameLoop_PublishesCommandsWhileClockIsPaused()
+    {
+        var simulation = new RecordingSimulation();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<PingCommand, int>(new PingHandler());
+        var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            registry,
+            AllowAllActorPolicy.Instance,
+            simulation: simulation);
+
+        try
+        {
+            await simulation.FirstStep.Task.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
+
+            game.Clock.Pause();
+            var stepCountAtPause = simulation.StepCount;
+            var result = await game.SubmitAsync(
+                new PingCommand(),
+                new Actor(ActorKind.Terminal, ""),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(stepCountAtPause, simulation.StepCount);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task GameLoop_WhenSimulationStepFails_DoesNotConsumeTimeOrPublishPartialState()
+    {
+        var initialState = GameRuntimeTestFactory.CreateState();
+        var simulation = new FailingSimulation();
+        var game = new Game(
+            initialState,
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            simulation: simulation);
+        var initialView = game.Current;
+
+        await simulation.Started.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await game.DisposeAsync());
+
+        Assert.Equal(TimeSpan.Zero, game.Clock.SimulationTime);
+        Assert.Same(initialView, game.Current);
+    }
+
+    private sealed record PingCommand : ICommand<int>;
+
+    private sealed class PingHandler : ICommandHandler<PingCommand, int>
+    {
+        public CommandResult<int> Handle(
+            PingCommand command,
+            GameState state,
+            CommandContext context) => CommandResult<int>.Success(1);
+    }
+
+    private sealed class FailingSimulation : IGameSimulation
+    {
+        public TaskCompletionSource Started { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Advance(GameState state, TimeSpan elapsedTime)
+        {
+            state.Player.AddMoney(100);
+            Started.TrySetResult();
+            throw new InvalidOperationException("Simulated step failure.");
+        }
+    }
+
     private sealed class RecordingSimulation : IGameSimulation
     {
         private readonly object sync = new();
