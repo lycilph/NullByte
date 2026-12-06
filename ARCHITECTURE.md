@@ -125,7 +125,7 @@ public interface ICommandHandler<TCommand, TResult>
 
 Handlers execute synchronously on the dedicated game thread. They must not perform I/O, await, block on other threads, call back into `IGame` or publish directly to external observers. They should validate all expected rejection conditions before mutating state and keep each command's mutation sequence as simple as possible. `CommandContext.PublishEvent` stages immutable events; staged events are published only when the command succeeds. The Core pipeline completes the request only after snapshot publication and event enqueueing.
 
-The current runtime does not provide transactional rollback for a command. A handler that mutates part of `GameState` and then throws can leave those mutations in the live state, even though the command reports failure and its staged events are discarded. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic.
+The current runtime does not provide transactional rollback for a command. A handler that mutates part of `GameState` and then throws can leave those mutations in the live state, even though the command reports failure and its staged events are discarded. The game-thread ownership model prevents concurrent observation of intermediate mutations, but it does not make a command's mutations atomic. Event objects are also created and assigned sequence numbers when staged, so a command that later fails can leave gaps in the event sequence even though none of its staged events are delivered.
 
 `CommandResult<T>` distinguishes:
 - **Success** — the requested state transition was applied and the result is available.
