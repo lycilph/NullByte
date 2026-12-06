@@ -138,7 +138,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Failed simulation steps do not consume simulation time or publish partial state.
 - [x] Pause/resume/speed changes have deterministic, tested semantics.
 - [x] Publish one immutable snapshot for each completed fixed simulation step.
-- [ ] System commands created during a tick are deferred to the next batch.
+- [x] System commands created during a tick are deferred to the next batch.
 
 **Outcome:** deterministic, fair, fixed-step processing with pause and game-speed control.
 
