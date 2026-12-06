@@ -115,7 +115,7 @@ public sealed class ScriptHostTests
     private static async Task WaitForPendingOperationAsync(IGame game, CancellationToken cancellationToken)
     {
         var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(3);
-        while (game.Current.Operationb.Length == 0 && DateTime.UtcNow < timeout)
+        while (game.Current.Operations.Length == 0 && DateTime.UtcNow < timeout)
             await Task.Delay(5, cancellationToken);
 
         Assert.NotEmpty(game.Current.Operations);
