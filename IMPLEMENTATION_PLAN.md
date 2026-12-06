@@ -162,7 +162,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Cancellation and completion races are deterministic: only one terminal transition wins on the game thread.
 - [x] Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
 - [x] A completed but unsuccessful hack attempt is reported separately from cancellation.
-- [x] Manual Ctrl+C cancels the active operation through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
+- [x] Manual terminal Ctrl+C cancels all operations owned by that terminal through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
 - [x] In-flight operations are not persisted or restored in M3; save/restore support is deferred to M5.
 - [x] The vertical slice is testable end to end through IGame without directly accessing Domain.
 
