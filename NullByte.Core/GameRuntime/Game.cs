@@ -25,6 +25,7 @@ public sealed class Game : IGame
     private readonly Task eventDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private GameView current;
+    private Exception? executionFailure;
     private long nextEventSequence;
     private int disposeStarted;
 
@@ -86,6 +87,10 @@ public sealed class Game : IGame
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        var failure = Volatile.Read(ref executionFailure);
+        if (failure is not null)
+            throw CreateRuntimeFailureException(failure);
+
         if (Volatile.Read(ref disposeStarted) != 0)
             throw new ObjectDisposedException(nameof(Game));
 
@@ -97,6 +102,10 @@ public sealed class Game : IGame
         }
         catch (ChannelClosedException)
         {
+            failure = Volatile.Read(ref executionFailure);
+            if (failure is not null)
+                throw CreateRuntimeFailureException(failure);
+
             throw new ObjectDisposedException(nameof(Game));
         }
 
@@ -244,6 +253,11 @@ public sealed class Game : IGame
         }
         catch (Exception exception)
         {
+            // Make the failure visible before closing the writer so concurrent submissions
+            // cannot be accepted after the owner thread has stopped.
+            Volatile.Write(ref executionFailure, exception);
+            mailbox.Writer.TryComplete(exception);
+
             while (mailbox.Reader.TryRead(out var queuedCommand))
                 queuedCommand.SetException(exception);
 
@@ -257,6 +271,9 @@ public sealed class Game : IGame
             eventStream.Complete();
         }
     }
+
+    private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
+        new("The game runtime has faulted and can no longer accept commands.", failure);
 
     private void ProcessConsequences(
         IReadOnlyList<IGameFact> facts,
