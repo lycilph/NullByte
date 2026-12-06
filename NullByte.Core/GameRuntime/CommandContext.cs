@@ -1,3 +1,5 @@
+using NullByte.Domain.Facts;
+
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
@@ -7,6 +9,7 @@ public sealed class CommandContext
 {
     private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
     private readonly List<GameEvent> pendingEvents = [];
+    private readonly List<IGameFact> pendingFacts = [];
     private int isOpen = 1;
 
     internal CommandContext(
@@ -39,7 +42,25 @@ public sealed class CommandContext
         pendingEvents.Add(createEvent(sequence => eventFactory(sequence)));
     }
 
+    /// <summary>
+    /// Stages a typed domain fact for consequence processing if the command succeeds.
+    /// </summary>
+    public void PublishFact(IGameFact fact)
+    {
+        ArgumentNullException.ThrowIfNull(fact);
+
+        if (string.IsNullOrWhiteSpace(fact.Id))
+            throw new ArgumentException("A game fact must have a stable identifier.", nameof(fact));
+
+        if (Volatile.Read(ref isOpen) == 0)
+            throw new InvalidOperationException("Command facts can only be staged while the handler is executing.");
+
+        pendingFacts.Add(fact);
+    }
+
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
+
+    internal IReadOnlyList<IGameFact> PendingFacts => pendingFacts;
 
     internal void Complete() => Volatile.Write(ref isOpen, 0);
 }
