@@ -92,6 +92,9 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Define cancellation at the acceptance boundary: cancellation before acceptance prevents enqueue; accepted commands execute to completion.
 - [x] Drain accepted commands and event deliveries during asynchronous disposal.
 - [x] Add tests for concurrent submissions, FIFO order, owner-thread affinity, cancellation, publication ordering and event delivery isolation.
+- [x] Require an explicit actor policy when constructing a Game instance.
+- [x] Evaluate policy on the owner thread against authoritative state before handler execution.
+- [x] Return structured policy rejection without invoking handlers or mutating state.
 - [x] Implement actor policy evaluation on the owner thread, before handlers.
 - [x] Ensure policy-rejected commands do not mutate state or invoke handlers, and expected rejection is represented as a result.
 - Ensure query/read paths use Current and do not enter the mailbox.
@@ -102,7 +105,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - Concurrent callers submit safely and commands execute in FIFO acceptance order.
 - The owner thread yields after each bounded batch; fixed-step fairness is completed with M2 tick processing.
 - [x] Actor policy is evaluated against authoritative state before handlers and is not duplicated in handlers.
-- Rejected commands do not mutate state and do not throw for expected gameplay conditions.
+- [x] Policy-rejected commands do not mutate state, invoke handlers or throw for expected gameplay conditions.
 - Current is immutable and atomically replaced; readers never observe partial state.
 - A successful task result is not observable before the resulting Current snapshot and events have been published.
 - Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
