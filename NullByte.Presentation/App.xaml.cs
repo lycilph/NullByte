@@ -111,7 +111,7 @@ public partial class App : Application
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
-        services.AddSingleton<ITerminalCommandDispatcher, GameTerminalCommandDispatcher>();
+        services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
