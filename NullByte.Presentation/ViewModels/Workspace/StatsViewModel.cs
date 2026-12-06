@@ -43,7 +43,7 @@ public partial class StatsViewModel : ObservableObject
     {
         // Game snapshots are delivered on a background worker. Keep all view-model
         // notifications on the WPF dispatcher.
-        dispatcher.BeginInvoke(Refresh);
+        dispatcher.BeginInvoke(new Action(Refresh));
     }
 
     private void Refresh()
