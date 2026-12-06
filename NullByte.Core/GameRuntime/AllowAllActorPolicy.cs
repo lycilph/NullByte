@@ -1,3 +1,5 @@
+using NullByte.Domain;
+
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
@@ -11,6 +13,6 @@ public sealed class AllowAllActorPolicy : IActorPolicy
     {
     }
 
-    public ActorPolicyDecision Evaluate(Actor actor, object command, NullByte.Domain.GameState state) =>
+    public ActorPolicyDecision Evaluate(Actor actor, ICommand command, GameState state) =>
         ActorPolicyDecision.Allow();
 }
