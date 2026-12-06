@@ -31,6 +31,8 @@ public sealed class GameClock
         state = GameClockState.Running;
     }
 
+    internal event Action? Changed;
+
     public GameClockState State
     {
         get
@@ -75,40 +77,22 @@ public sealed class GameClock
 
     public void Start()
     {
-        lock (sync)
-        {
-            SampleElapsedTime();
-            state = GameClockState.Running;
-        }
+        ChangeState(GameClockState.Running);
     }
 
     public void Pause()
     {
-        lock (sync)
-        {
-            SampleElapsedTime();
-            if (state == GameClockState.Running)
-                state = GameClockState.Paused;
-        }
+        ChangeState(GameClockState.Paused);
     }
 
     public void Resume()
     {
-        lock (sync)
-        {
-            SampleElapsedTime();
-            if (state == GameClockState.Paused)
-                state = GameClockState.Running;
-        }
+        ChangeState(GameClockState.Running);
     }
 
     public void Stop()
     {
-        lock (sync)
-        {
-            SampleElapsedTime();
-            state = GameClockState.Stopped;
-        }
+        ChangeState(GameClockState.Stopped);
     }
 
     public void SetSpeedMultiplier(double multiplier)
@@ -123,6 +107,8 @@ public sealed class GameClock
             SampleElapsedTime();
             speedMultiplier = multiplier;
         }
+
+        Changed?.Invoke();
     }
 
     internal TimeSpan AccumulateElapsedTime()
@@ -169,6 +155,17 @@ public sealed class GameClock
             var realTicks = Math.Ceiling(remainingTicks / speedMultiplier);
             return TimeSpan.FromTicks(Math.Max(1, (long)Math.Min(realTicks, TimeSpan.MaxValue.Ticks)));
         }
+    }
+
+    private void ChangeState(GameClockState newState)
+    {
+        lock (sync)
+        {
+            SampleElapsedTime();
+            state = newState;
+        }
+
+        Changed?.Invoke();
     }
 
     private void SampleElapsedTime()
