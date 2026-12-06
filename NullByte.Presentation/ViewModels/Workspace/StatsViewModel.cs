@@ -72,7 +72,7 @@ public partial class StatsViewModel : ObservableObject, IDisposable
             return;
 
         var view = game.Current;
-        MoneyDisplay = $"\u0024{view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
+        MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.Servers.Length;
         ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
     }
