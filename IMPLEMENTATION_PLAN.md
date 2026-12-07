@@ -230,42 +230,61 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Terminal command infrastructure
-**Status: In progress — M6.1–M6.3 complete**
+**Status: In progress — M6.1–M6.3 initial implementation complete; reconciliation extensions and M6.4–M6.5 remain**
 
-Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler for future gameplay commands, not a feature expansion: it must preserve the current behavior of the six commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and must not introduce new gameplay mechanics.
+Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler, not a gameplay feature expansion: preserve the externally observable behavior of the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
 
+The new command-object, parser and per-command-completer design remains authoritative. Use `Version0_8` as a functional reference, not as an architectural template. Restore useful capabilities through the new contracts rather than recreating the old monolithic command definition or central completion-kind catalogue.
+
+**M6 scope**
+
+- [ ] Extend command metadata and registration to support canonical names, aliases and multi-word command paths. Resolve aliases to one canonical command; reject ambiguous or duplicate registrations.
+- [ ] Add concise argument metadata (such as argument name, description and required/optional status) so help and completion can describe registered commands. Keep command-specific validation close to each command; do not introduce a generic validation framework without a concrete need.
 - [x] Define presentation-neutral command contracts, command metadata and registration.
-- [x] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
-- [x] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
-- [x] Add command-name completion and command-specific argument completion, including a server-hostname completion provider for `hack`.
-- [x] Keep completion data sourced from the current immutable game snapshot; do not expose mutable Domain objects.
-- [ ] Keep WPF responsible for input editing, Tab-key handling, cycling/selecting suggestions and displaying completion UI. Keep command metadata, parsing and completion logic in Core.
+- [x] Implement a shared shell-style tokenizer and parser with positional arguments, single/double-quoted arguments, empty quoted arguments and escaped characters.
+- [x] Ensure execution parsing rejects malformed/incomplete input while completion parsing accepts incomplete input and reports caret-relative replacement information.
+- [ ] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
+- [ ] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
+- [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
 - [ ] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
-- [ ] Keep command execution routed through the existing IGame command pipeline; terminal command adapters must not mutate Domain state directly.
-- [ ] Add focused parser, registration, dispatch, completion and regression tests. (Parser and hostname-provider tests added; dispatcher and migration regression tests remain for M6.4–M6.5.)
-- [ ] Update architecture/codebase documentation to reflect the command framework and ownership boundaries.
-
-**Explicitly out of scope:** command chaining, pipes, shell scripting, a general-purpose shell language, new gameplay mechanics and additional gameplay commands.
+- [ ] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
+- [ ] Integrate completion into WPF: input editing, Tab behavior, cycling/selecting suggestions, caret/replacement handling and suggestion presentation.
+- [ ] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
+- [ ] Update architecture and codebase documentation as implementation progresses.
 
 **Acceptance criteria**
-- [ ] All six existing commands retain their current externally observable behavior.
-- [ ] Commands are discovered through registration/metadata rather than a hardcoded dispatcher switch.
-- [ ] Quoted arguments are tokenized correctly, including spaces within quoted values.
-- [ ] Invalid syntax produces a useful terminal error and does not submit a game command.
-- [ ] Tab completion supports command names and `hack` target hostnames using the same tokenization rules as execution.
-- [ ] Completion supports incomplete quoted input without treating it as executable input.
-- [ ] Completion and command execution use immutable published state and the existing game API.
-- [ ] Core has no WPF dependency; the WPF layer owns interactive input and suggestion presentation.
-- [ ] Existing terminal session lifecycle, operation progress and Ctrl+C cancellation remain covered by tests.
+
+- [ ] Commands are discovered through registration and metadata rather than a hardcoded dispatcher switch.
+- [ ] Registering a command is sufficient for it to appear in generated help and command-name completion.
+- [ ] Aliases resolve to the canonical command and are handled consistently by dispatch, help and completion.
+- [ ] Multi-word command paths can be registered, resolved and completed without confusing argument parsing.
+- [ ] Argument metadata is available to help/completion; invalid arguments produce a useful terminal error and do not submit a game command.
+- [ ] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
+- [ ] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
+- [ ] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
+- [ ] The `hack` command offers hostname completion from the current immutable `GameView`.
+- [ ] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
+- [ ] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
+- [ ] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
+- [ ] Tests cover registration/resolution, parser behavior, dispatch, completion, lifecycle and the migrated commands.
+
+**Explicitly deferred**
+
+- Capability/program/debug-mode availability restrictions and hidden-command policy, until progression and debug-command requirements are concrete.
+- Hotkey bindings, until the application-level hotkey interaction is designed.
+- File/directory path completion and other domain-specific completion sources, until their corresponding commands are introduced.
+- Additional gameplay command families and their completion providers.
+- Command chaining, pipes, shell scripting and a general-purpose shell language.
 
 **Implementation steps**
-1. **M6.1 — Command contracts and registration: Complete.** Added command metadata, execution context, command interface, case-insensitive registry and focused registry tests.
-2. **M6.2 — Tokenizer and parser:** implement shell-style argument parsing with quoted arguments and malformed-input handling; add parser tests.
-3. **M6.3 — Completion infrastructure: Complete.** Shared tokenization supports incomplete input and caret-relative replacement ranges; Core provides command-name completion, a command-specific completer contract/service and immutable-snapshot server-hostname suggestions.
-4. **M6.4 — Migrate existing commands:** move all six commands to registered handlers and preserve current behavior.
-5. **M6.5 — WPF integration and verification:** wire Tab interaction and suggestion presentation, run regression/integration tests, and update documentation.
 
-**Outcome:** existing terminal functionality runs through an extensible, testable command system with argument parsing and contextual Tab completion.
+1. **M6.1 — Command contracts and registration:** initial contracts and registry are implemented. Extend descriptor/registry for aliases, multi-word paths and concise argument metadata; add focused resolution and ambiguity tests.
+2. **M6.2 — Tokenizer and parser:** shared strict/tolerant parser is implemented. Verify the execution dispatcher uses it as the sole tokenizer.
+3. **M6.3 — Completion infrastructure:** initial command-name and hostname completion are implemented. Extend matching and replacement behavior to the reconciled registration model.
+4. **M6.4 — Command migration:** migrate `help`, `clear`, `status`, `network`, `hack` and `cancel` to registered commands and remove hardcoded dispatch.
+5. **M6.5 — WPF integration and verification:** wire input/Tab interaction and suggestion presentation, run regression/integration tests, and finalize documentation.
+
+**Outcome:** existing terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help and contextual Tab completion.
 
 ### M7 — Progression, facts and narrative runtime
 **Status: Planned**
