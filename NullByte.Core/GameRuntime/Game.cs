@@ -101,24 +101,24 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         {
             var view = Current;
             var servers = view.Servers
-            .Select(server => new GameSaveServerSnapshot(
-                Guid.Parse(server.Id),
-                server.Hostname,
-                server.Money,
-                server.MaximumMoney,
-                server.MinimumSecurity,
-                server.Security,
-                server.RamGb,
-                server.HasRootAccess))
-            .ToImmutableArray();
-
-        var connections = view.Servers
-            .SelectMany(server => server.ConnectedServerIds
-                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
-                .Select(connectedId => new GameSaveConnectionSnapshot(
+                .Select(server => new GameSaveServerSnapshot(
                     Guid.Parse(server.Id),
-                    Guid.Parse(connectedId))))
-            .ToImmutableArray();
+                    server.Hostname,
+                    server.Money,
+                    server.MaximumMoney,
+                    server.MinimumSecurity,
+                    server.Security,
+                    server.RamGb,
+                    server.HasRootAccess))
+                .ToImmutableArray();
+
+            var connections = view.Servers
+                .SelectMany(server => server.ConnectedServerIds
+                    .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
+                    .Select(connectedId => new GameSaveConnectionSnapshot(
+                        Guid.Parse(server.Id),
+                        Guid.Parse(connectedId))))
+                .ToImmutableArray();
 
             var clockState = clock.CaptureRestoreState();
 
