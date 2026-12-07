@@ -10,6 +10,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 {
     private static readonly Actor TerminalActor = new(ActorKind.Terminal, "");
     private readonly IGameSession session;
+    private readonly TerminalCommandLineParser parser = new();
     private IGame game;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
@@ -57,9 +58,19 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     public TerminalCommandResult Dispatch(string command)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(command);
-        var arguments = command.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (arguments.Length == 0)
+        ArgumentNullException.ThrowIfNull(command);
+
+        var parsed = parser.Parse(command);
+        if (!parsed.IsSuccess)
+        {
+            return TerminalCommandResult.Continue(
+                new TerminalOutputEntry(
+                    $"Invalid command line: {parsed.ErrorMessage}",
+                    TerminalOutputKind.System));
+        }
+
+        var arguments = parsed.Arguments;
+        if (arguments.Count == 0)
             return TerminalCommandResult.Continue();
 
         return arguments[0].ToLowerInvariant() switch
@@ -83,7 +94,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         };
     }
 
-    private TerminalCommandResult ShowStatus(string[] arguments)
+    private TerminalCommandResult ShowStatus(IReadOnlyList<string> arguments)
     {
         if (arguments.Length != 1)
             return Usage("status");
@@ -110,7 +121,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         return new TerminalCommandResult(false, output);
     }
 
-    private TerminalCommandResult ShowNetwork(string[] arguments)
+    private TerminalCommandResult ShowNetwork(IReadOnlyList<string> arguments)
     {
         if (arguments.Length != 1)
             return Usage("network");
@@ -140,7 +151,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         return new TerminalCommandResult(false, output);
     }
 
-    private TerminalCommandResult StartHack(string[] arguments)
+    private TerminalCommandResult StartHack(IReadOnlyList<string> arguments)
     {
         if (arguments.Length != 2)
             return TerminalCommandResult.Continue(
@@ -154,7 +165,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
             new TerminalOutputEntry($"Initiating hack against {hostname}...", TerminalOutputKind.Narrative));
     }
 
-    private TerminalCommandResult CancelOperations(string[] arguments)
+    private TerminalCommandResult CancelOperations(IReadOnlyList<string> arguments)
     {
         if (arguments.Length != 1)
             return Usage("cancel");
