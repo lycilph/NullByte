@@ -25,7 +25,7 @@ public sealed class ServerHostnameTerminalCommandCompleterTests
         var suggestions = completer.GetCompletions(context);
 
         Assert.Equal(
-            new[] { "home", "foodnstuff" },
+            new[] { "foodnstuff", "home" },
             suggestions.Select(suggestion => suggestion.ReplacementText));
     }
 
