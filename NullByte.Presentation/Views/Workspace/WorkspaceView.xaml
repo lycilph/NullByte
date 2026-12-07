@@ -28,11 +28,13 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ContentControl Grid.Row="0" Content="{Binding Stats}" />
-                <views:DebugView Grid.Row="1" DataContext="{Binding Debug}" />
+                <views:DebugView Grid.Row="2"
+                                 VerticalAlignment="Bottom"
+                                 DataContext="{Binding Debug}" />
             </Grid>
         </Border>
     </Grid>
