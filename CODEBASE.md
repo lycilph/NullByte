@@ -109,9 +109,10 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalCommandDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs` and `TerminalCommandRegistry.cs` — M6.1 command metadata, execution contract, application context and case-insensitive registration.
+- The reconciled M6 target extends this registry model with aliases, multi-word command paths and argument metadata. These extensions are planned; do not assume they are already implemented.
 - `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command-name and command-specific completion contracts/service.
-- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. The existing dispatcher has not yet been migrated.
+- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. Completion infrastructure exists, but registry-driven command dispatch and WPF completion interaction remain M6 work.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 ### Game runtime
@@ -131,7 +132,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
+The current Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation. M6 is reconciling this behavior with the registered-command framework: the dispatcher must use the shared parser, help/completion must derive from registered metadata, and the six existing commands must be migrated without changing their observable behavior.
 
 ### Persistence
 
