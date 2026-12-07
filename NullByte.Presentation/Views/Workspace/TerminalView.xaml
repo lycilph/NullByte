@@ -253,9 +253,11 @@
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="Opacity" Value="1" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsBusy}" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                    <Setter Property="Opacity" Value="0.45" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
