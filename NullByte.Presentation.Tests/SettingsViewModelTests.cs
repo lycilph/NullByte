@@ -87,30 +87,75 @@ public sealed class SettingsViewModelTests
         Assert.Equal(AppTheme.Light, themeService.CurrentTheme);
     }
 
+    [Fact]
+    public async Task LoadSelectedSave_WhenConfirmationIsDeclined_DoesNotLoad()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession(), coordinator, dialogs);
+        var selected = new GameSaveSlotInfo("manual-1", DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5), false);
+        viewModel.SelectedSaveSlot = selected;
+
+        await viewModel.LoadSelectedSaveCommand.ExecuteAsync(null);
+
+        Assert.Null(coordinator.LoadedSlot);
+    }
+
+    [Fact]
+    public async Task DeleteSelectedSave_WhenAutosaveIsSelected_DoesNotDelete()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession(), coordinator);
+        viewModel.SelectedSaveSlot = new GameSaveSlotInfo(
+            GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true);
+
+        Assert.False(viewModel.CanDeleteSelectedSave);
+        await viewModel.DeleteSelectedSaveCommand.ExecuteAsync(null);
+
+        Assert.Null(coordinator.DeletedSlot);
+    }
+
     private static SettingsViewModel CreateViewModel(
         IThemeService themeService,
         ISettingsStore settingsStore,
-        IGameSession session) =>
+        IGameSession session,
+        FakeSaveCoordinator? coordinator = null,
+        FakeUserDialogService? dialogs = null) =>
         new(
             themeService,
             settingsStore,
             new FakeNavigationService(),
             session,
-            new FakeSaveCoordinator(),
+            coordinator ?? new FakeSaveCoordinator(),
             new FakeAutosaveStatus(),
-            new FakeUserDialogService());
+            dialogs ?? new FakeUserDialogService());
 
     private static IGameSession CreateSession(GameClock? clock = null) =>
         new GameSession(new FakeGame(clock ?? new GameClock()));
 
     private sealed class FakeSaveCoordinator : IGameSaveCoordinator
     {
+        public string? LoadedSlot { get; private set; }
+        public string? DeletedSlot { get; private set; }
+
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            LoadedSlot = slotName;
+            return Task.CompletedTask;
+        }
         public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
-        public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            DeletedSlot = slotName;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeAutosaveStatus : IAutosaveStatus
@@ -123,7 +168,8 @@ public sealed class SettingsViewModelTests
 
     private sealed class FakeUserDialogService : IUserDialogService
     {
-        public bool Confirm(string title, string message) => true;
+        public bool ConfirmationResult { get; init; } = true;
+        public bool Confirm(string title, string message) => ConfirmationResult;
         public void ShowError(string title, string message) { }
     }
 
