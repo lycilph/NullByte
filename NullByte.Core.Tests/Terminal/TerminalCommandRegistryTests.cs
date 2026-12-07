@@ -56,7 +56,7 @@ public sealed class TerminalCommandRegistryTests
         registry.Register(new TestCommand("hack"));
 
         Assert.Equal(
-            ["hack", "help", "network"],
+            new[] { "hack", "help", "network" },
             registry.Commands.Select(command => command.Descriptor.Name));
     }
 
