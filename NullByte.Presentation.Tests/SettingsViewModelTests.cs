@@ -115,7 +115,7 @@ public sealed class SettingsViewModelTests
 
     private sealed class FakeAutosaveStatus : IAutosaveStatus
     {
-        public event EventHandler? StatusChanged;
+        public event EventHandler? StatusChanged { add { } remove { } }
         public DateTimeOffset? LastAutosaveAt => null;
         public string? LastError => null;
         public bool IsSaving => false;
