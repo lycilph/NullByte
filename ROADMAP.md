@@ -50,11 +50,11 @@ Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByt
 **Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ## M5 — Persistence and restoration
-**Status: Planned**
+**Status: In progress**
 
-Adapt existing save infrastructure to the new runtime snapshot, including processed simulation time and timed operations.
+The Core save coordinator captures the currently modelled durable world state and complete clock progress, stores versioned snapshots through Infrastructure, and restores a separate runtime before replacing the active session. Named manual slots, a protected autosave slot, the five-minute autosave service and Settings-page save management are implemented on `feature/m5-persistence`. Active timed operations and running scripts are deliberately excluded; their persistence is a separate future design item.
 
-**Outcome:** validated, atomic save/restore of the new runtime.
+**Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves and periodic recovery.
 
 ## M6 — Progression, facts and narrative runtime
 **Status: Planned**
