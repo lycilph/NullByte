@@ -1,6 +1,6 @@
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Operations;
 
 /// <summary>
 /// The timed operations that are currently running. Owned by the game-state owner thread.

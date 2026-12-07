@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Time;
 
 /// <summary>
 /// Validated clock progress used when constructing a restored game session.

@@ -1,6 +1,6 @@
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Operations;
 
 internal interface ITimedOperation
 {

@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Time;
 
 /// <summary>
 /// Tracks scaled game time using a monotonic time source.

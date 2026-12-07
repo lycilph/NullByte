@@ -1,6 +1,6 @@
 using NullByte.Domain.Facts;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Operations;
 
 /// <summary>
 /// Stages the facts and events a timed operation publishes when it completes.

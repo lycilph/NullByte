@@ -1,6 +1,6 @@
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// What the runtime should do with the work a command staged while it executed.
