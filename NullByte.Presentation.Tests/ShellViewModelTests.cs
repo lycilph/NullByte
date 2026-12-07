@@ -1,3 +1,4 @@
+using NullByte.Core.GameRuntime;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Shell;
@@ -13,7 +14,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true));
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true), new GameClock());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -37,7 +38,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false));
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), new GameClock());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -53,10 +54,42 @@ public sealed class ShellViewModelTests
     {
         var navigation = new FakeNavigationService(new StartupViewModel());
 
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false));
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), new GameClock());
 
         Assert.IsNotType<StartupViewModel>(shell.Current);
         Assert.Equal(new[] { typeof(WorkspaceViewModel) }, navigation.NavigatedViewModels);
+    }
+
+    [Fact]
+    public void TogglePauseCommand_TogglesBetweenZeroAndPreviousSpeed()
+    {
+        var clock = new GameClock();
+        clock.SetSpeedMultiplier(4);
+        var shell = new ShellViewModel(
+            new FakeNavigationService(new StartupViewModel()),
+            new FakeSettingsStore(showStartupAnimation: false),
+            clock);
+
+        shell.TogglePauseCommand.Execute(null);
+        Assert.Equal(0, clock.SpeedMultiplier);
+
+        shell.TogglePauseCommand.Execute(null);
+        Assert.Equal(4, clock.SpeedMultiplier);
+    }
+
+    [Fact]
+    public void TogglePauseCommand_WhenInitiallyPaused_ResumesSavedSpeed()
+    {
+        var clock = new GameClock();
+        clock.SetSpeedMultiplier(0);
+        var shell = new ShellViewModel(
+            new FakeNavigationService(new StartupViewModel()),
+            new FakeSettingsStore(showStartupAnimation: false, gameSpeedMultiplier: 8),
+            clock);
+
+        shell.TogglePauseCommand.Execute(null);
+
+        Assert.Equal(8, clock.SpeedMultiplier);
     }
 
     private sealed class FakeNavigationService(StartupViewModel startupViewModel) : INavigationService
@@ -75,9 +108,9 @@ public sealed class ShellViewModelTests
         }
     }
 
-    private sealed class FakeSettingsStore(bool showStartupAnimation) : ISettingsStore
+    private sealed class FakeSettingsStore(bool showStartupAnimation, double gameSpeedMultiplier = 1) : ISettingsStore
     {
-        public AppSettings Load() => new() { ShowStartupAnimation = showStartupAnimation };
+        public AppSettings Load() => new() { ShowStartupAnimation = showStartupAnimation, GameSpeedMultiplier = gameSpeedMultiplier };
         public void Save(AppSettings settings) { }
     }
 }
