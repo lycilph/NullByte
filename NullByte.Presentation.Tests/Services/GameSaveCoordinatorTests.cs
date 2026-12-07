@@ -71,7 +71,7 @@ public sealed class GameSaveCoordinatorTests
         var store = new FakeSaveSlotStore { LoadException = new IOException("Disk read failed.") };
         var coordinator = CreateCoordinator(session, store);
 
-        await Assert.ThrowsAsync<IOException>(() => coordinator.LoadAsync("manual-1"));
+        await Assert.ThrowsAsync<IOException>(() => coordinator.LoadAsync("manual-1", TestContext.Current.CancellationToken));
 
         Assert.Same(original, session.Current);
         Assert.False(original.IsDisposed);
