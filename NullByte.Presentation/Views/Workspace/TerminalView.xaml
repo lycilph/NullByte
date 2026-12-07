@@ -246,11 +246,21 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Prompt}"
-                           Foreground="{DynamicResource AccentBrush}"
                            FontFamily="Consolas"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
+                           VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <TextBox x:Name="CommandInput"
                          Grid.Column="1"
                          IsReadOnly="{Binding IsBusy, Mode=OneWay}"
