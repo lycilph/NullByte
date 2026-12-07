@@ -180,7 +180,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 - [x] Execute a showcase script that awaits `HackAsync` and prints its result only after the timed operation completes.
 - [x] Keep the terminal `hack` command and script API as separate adapters into the same `HackCommand` and handler. Do not duplicate gameplay logic.
 - [x] Submit script-originated work as `Actor.Script(id)`; route it through `IGame` and centralized actor policy.
-- [x] Keep compiled scripts dependent on ScriptApi only. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
+- [x] Compile scripts against ScriptApi and a deliberately small allow-list of platform assemblies, without references to Core or Domain. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
 - [x] Forward script output through a Presentation adapter into the existing terminal transcript with a distinct output kind.
 - [x] Add temporary WPF Run showcase script and Stop script actions.
 - [x] Support script completion, compiler/runtime failure and script-lifetime cancellation. The WPF workspace provides Run and Stop actions; stopping a script cancels operations owned by its actor, and `RunAsync` waits for Core to process owner-scoped cancellation before returning.
@@ -189,7 +189,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Acceptance criteria**
 - [x] The same hack gameplay implementation is reached from both the terminal command and showcase script.
 - [x] A script's awaited hack completes only after its outcome, snapshot and event have been published.
-- [x] The script uses only ScriptApi contracts and cannot directly reference Core or Domain assemblies.
+- [x] Game-facing script calls use ScriptApi contracts; the script compilation references do not include Core or Domain assemblies.
 - [x] Script submissions use `Actor.Script(id)` and the normal centralized actor-policy pipeline.
 - [x] Script output appears in the existing terminal transcript with its own semantic output kind.
 - [x] Script cancellation cancels its pending actor-owned operation; compiler and runtime failures are surfaced without corrupting game state.
