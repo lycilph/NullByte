@@ -107,6 +107,8 @@ public partial class App : Application
         });
 
         services.AddSingleton<GameSaveSerializer>();
+        services.AddSingleton<GameSaveRestorer>();
+        services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
