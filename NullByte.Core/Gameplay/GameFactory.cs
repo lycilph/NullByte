@@ -80,10 +80,9 @@ public sealed class GameFactory : IGameFactory
     private IGame CreateGame(GameState state, GameClockRestoreState? clockRestoreState = null)
     {
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<HackCommand, HackResult>(
-            new HackCommandHandler(hackConfiguration, randomSource));
-        handlers.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
-        handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
+        handlers.Register(new HackCommandHandler(hackConfiguration, randomSource));
+        handlers.Register(new CancelOperationCommandHandler());
+        handlers.Register(new CancelOwnedOperationsCommandHandler());
 
         return new Game(
             state,
