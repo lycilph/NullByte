@@ -108,7 +108,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Raw clock elapsed time may include work not yet processed by simulation. Mixing the two creates inconsistent restore points.
 
-**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. M3 does not persist or restore in-flight operations. M5 will define the persisted operation-state contract; process-local tasks are never persisted.
+**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. M3 does not persist or restore in-flight operations. M5 deliberately excludes active timed operations and running scripts; process-local tasks and execution state are never persisted. Add a separate future design item for operation progress restoration, script interactions and exactly-once completion/reward semantics.
 
 ## 14. Preserve the existing test and branch workflow
 
@@ -176,3 +176,19 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Game speed at the point of saving is part of session progress, while the preferred startup speed is an application preference. Loading a save should not silently change the default for future new games.
 
 **Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the multiplier stored in the save. Changing the Settings slider updates both the active session and the persisted application setting.
+
+## 22. Keep application preferences separate from save-game state
+
+**Decision:** The application speed setting is the preferred speed for a newly created game. Loading a save restores the speed stored in that save without changing the application preference. An explicit speed change in Settings updates both the active game clock and the application preference.
+
+**Rationale:** A save captures the state of one game session; application preferences describe how a new session should start. Loading an older session must not silently change the user's default.
+
+**Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the persisted clock multiplier. Settings reflects the active session's speed after a load, but unrelated settings changes do not overwrite the application speed preference.
+
+## 23. Exclude active timed operations from M5 saves
+
+**Decision:** M5 persists durable world state and clock progress, but does not persist or restore active timed operations or running scripts.
+
+**Rationale:** The current operation lifecycle is process-local and coupled to pending command/script execution. Persisting only part of that lifecycle could cause lost, duplicated or incorrectly rewarded actions after restoration.
+
+**Consequences:** Session replacement or application shutdown interrupts active operations. Never serialize tasks, delegates, continuations or CLR script instances. Revisit this as a separate feature with explicit elapsed-progress, script/automation and exactly-once completion semantics.
