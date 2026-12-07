@@ -128,7 +128,7 @@ Infrastructure owns external mechanics:
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 
-Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to Core's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi only; the Scripting host references Core and ScriptApi.
+Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to Core's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
 ## WPF presentation
 
@@ -154,7 +154,7 @@ Relevant test locations:
 - `NullByte.Content.Tests/` — authored content and validation.
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
-- `NullByte.Scripting.Tests/` — Roslyn compilation, script execution, API behavior and awaited hack completion.
+- `NullByte.Scripting.Tests/` — Roslyn compilation, script execution, API behavior, awaited hack completion and script cancellation.
 - `Architecture.Tests/` — assembly dependency rules.
 - `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, snapshot stream coalescing/subscription/disposal/observer isolation, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
 - `NullByte.Core.Tests/Infrastructure/ManualTimeProvider.cs` — deterministic monotonic time source for clock tests.
