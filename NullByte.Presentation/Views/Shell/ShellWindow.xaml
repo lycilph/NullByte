@@ -23,6 +23,9 @@
         <KeyBinding Key="B"
                     Modifiers="Control"
                     Command="{Binding Current.Debug.TogglePanelCommand}" />
+        <KeyBinding Key="P"
+                    Modifiers="Control"
+                    Command="{Binding TogglePauseCommand}" />
     </mah:MetroWindow.InputBindings>
     <mah:MetroWindow.LeftWindowCommands>
         <mah:WindowCommands>
