@@ -109,7 +109,9 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
 - `Terminal/TerminalCommandDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs` and `TerminalCommandRegistry.cs` — M6.1 command metadata, execution contract, application context and case-insensitive registration.
-- `Terminal/TerminalCommandLineParser.cs` and `TerminalCommandLineParseResult.cs` — M6.2 shell-style argument parsing and structured parse failures. The existing dispatcher has not yet been migrated.
+- `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
+- `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command-name and command-specific completion contracts/service.
+- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. The existing dispatcher has not yet been migrated.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 ### Game runtime
@@ -171,7 +173,7 @@ Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions
 
 Relevant test locations:
 - `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation, initial game factory, session replacement/disposal and observable stream delivery guarantees.
-- `NullByte.Core.Tests/Terminal/` — terminal session output delivery, dispatcher rebinding after game replacement and command-registry and command-line parser tests.
+- `NullByte.Core.Tests/Terminal/` — terminal session output delivery, dispatcher rebinding after game replacement, command-registry and parser tests, and server-hostname completion tests.
 - `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
 - `NullByte.Content.Tests/` — authored content and validation.
