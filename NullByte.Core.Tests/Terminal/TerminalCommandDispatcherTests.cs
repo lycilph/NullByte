@@ -26,6 +26,29 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_MultiWordTestCommand_RecognizesCompleteCommandPath()
+    {
+        await using var game = CreateGame();
+
+        var result = new TerminalCommandDispatcher(game).Dispatch("test multi word");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text == "Multi-word command recognized: test multi word.");
+        Assert.Equal(TerminalOutputKind.Narrative, result.Output[0].Kind);
+    }
+
+    [Fact]
+    public async Task Dispatch_MultiWordTestCommand_RejectsIncompleteCommandPath()
+    {
+        await using var game = CreateGame();
+
+        var result = new TerminalCommandDispatcher(game).Dispatch("test multi");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text == "Usage: test multi word");
+    }
+
+    [Fact]
     public async Task Dispatch_StatusCommand_ReportsCurrentGameSnapshotAndClock()
     {
         await using var game = CreateGame(playerMoney: 125);
