@@ -208,6 +208,9 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                 var publishedEvents = new List<GameEvent>();
                 var pendingFacts = new List<IGameFact>();
 
+                Monitor.Enter(snapshotSync);
+                try
+                {
                 foreach (var queuedCommand in batch)
                 {
                     try
@@ -268,11 +271,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     // Build the immutable view before consuming time so projection failures
                     // cannot advance the clock without publishing a corresponding snapshot.
                     var snapshot = CreateView(state);
-                    lock (snapshotSync)
-                    {
-                        clock.CompleteStep(options.FixedStepDuration);
-                        PublishSnapshotAndEvents(snapshot, tickEvents);
-                    }
+                    clock.CompleteStep(options.FixedStepDuration);
+                    PublishSnapshotAndEvents(snapshot, tickEvents);
                     completedSteps++;
                     foreach (var readyCommand in readyCommands)
                         readyCommand.CompleteAfterPublication();
@@ -303,6 +303,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     foreach (var readyCommand in readyCommands)
                         readyCommand.CompleteAfterPublication();
                     readyCommands.Clear();
+                }
+
+                }
+                finally
+                {
+                    Monitor.Exit(snapshotSync);
                 }
 
                 if (batch.Count > 0 || completedSteps > 0)
