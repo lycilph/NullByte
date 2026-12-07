@@ -137,7 +137,9 @@ public sealed class FileGameSaveSlotStoreTests
         return new GameSaveSnapshot(
             DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
             1234.50m,
-            TimeSpan.FromMinutes(12),
+            TimeSpan.FromMinutes(11),
+            TimeSpan.FromMinutes(1),
+            1440,
             2,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
