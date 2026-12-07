@@ -31,6 +31,21 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void Constructor_LoadsAndAppliesSavedGameSpeed()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        store.Save(new AppSettings { GameSpeedMultiplier = 4 });
+        var clock = new GameClock();
+
+        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+
+        Assert.Equal(4.0, clock.SpeedMultiplier);
+        Assert.Equal(5, viewModel.GameSpeedIndex);
+        Assert.Equal("4×", viewModel.CurrentGameSpeed);
+    }
+
+    [Fact]
     public void GameSpeedIndexChanged_AppliesAndPersistsMultiplier()
     {
         using var directory = new TemporaryDirectory();
