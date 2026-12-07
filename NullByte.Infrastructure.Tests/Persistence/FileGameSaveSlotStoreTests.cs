@@ -21,10 +21,11 @@ public sealed class FileGameSaveSlotStoreTests
         Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.True(File.Exists(Path.Combine(directory.Path, "first run.json")));
+        Assert.False(File.Exists(Path.Combine(directory.Path, "first run.json.bak")));
     }
 
     [Fact]
-    public async Task Save_WhenSlotAlreadyExists_ReplacesOnlyThatSlot()
+    public async Task Save_WhenSlotAlreadyExists_ReplacesOnlyThatSlotAndBacksUpPreviousVersion()
     {
         using var directory = new TemporaryDirectory();
         var store = CreateStore(directory.Path);
@@ -38,6 +39,35 @@ public sealed class FileGameSaveSlotStoreTests
 
         Assert.Equal(replacement.PlayerMoney, (await store.LoadAsync("alpha", cancellationToken)).PlayerMoney);
         Assert.Equal(original.PlayerMoney, (await store.LoadAsync("beta", cancellationToken)).PlayerMoney);
+
+        var backupJson = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "alpha.json.bak"),
+            cancellationToken);
+        var backup = new GameSaveSerializer().Deserialize(backupJson);
+        Assert.Equal(original.PlayerMoney, backup.PlayerMoney);
+    }
+
+    [Fact]
+    public async Task Save_WhenSlotIsOverwrittenMultipleTimes_KeepsOnlyImmediatelyPreviousVersion()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = CreateStore(directory.Path);
+        var original = CreateSnapshot();
+        var second = original with { PlayerMoney = 2000m };
+        var third = original with { PlayerMoney = 3000m };
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await store.SaveAsync("alpha", original, cancellationToken);
+        await store.SaveAsync("alpha", second, cancellationToken);
+        await store.SaveAsync("alpha", third, cancellationToken);
+
+        Assert.Equal(third.PlayerMoney, (await store.LoadAsync("alpha", cancellationToken)).PlayerMoney);
+
+        var backupJson = await File.ReadAllTextAsync(
+            Path.Combine(directory.Path, "alpha.json.bak"),
+            cancellationToken);
+        var backup = new GameSaveSerializer().Deserialize(backupJson);
+        Assert.Equal(second.PlayerMoney, backup.PlayerMoney);
     }
 
     [Fact]
@@ -50,6 +80,7 @@ public sealed class FileGameSaveSlotStoreTests
 
         await store.SaveAsync("manual", snapshot, cancellationToken);
         await store.SaveAsync(FileGameSaveSlotStore.AutosaveSlotName, snapshot, cancellationToken);
+        await store.SaveAsync("manual", snapshot with { PlayerMoney = 2000m }, cancellationToken);
 
         var slots = await store.ListAsync(cancellationToken);
 
