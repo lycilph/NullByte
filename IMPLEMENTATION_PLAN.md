@@ -75,7 +75,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 
 ## 6. Milestones
 
-Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M8 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
+Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M9 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -229,7 +229,45 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
-### M6 — Progression, facts and narrative runtime
+### M6 — Terminal command infrastructure
+**Status: Planned**
+
+Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler for future gameplay commands, not a feature expansion: it must preserve the current behavior of the six commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and must not introduce new gameplay mechanics.
+
+- [ ] Define presentation-neutral command contracts, command metadata and registration.
+- [ ] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
+- [ ] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
+- [ ] Add command-name completion and command-specific argument completion, initially including server hostname suggestions for `hack`.
+- [ ] Keep completion data sourced from the current immutable game snapshot; do not expose mutable Domain objects.
+- [ ] Keep WPF responsible for input editing, Tab-key handling, cycling/selecting suggestions and displaying completion UI. Keep command metadata, parsing and completion logic in Core.
+- [ ] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
+- [ ] Keep command execution routed through the existing IGame command pipeline; terminal command adapters must not mutate Domain state directly.
+- [ ] Add focused parser, registration, dispatch, completion and regression tests.
+- [ ] Update architecture/codebase documentation to reflect the command framework and ownership boundaries.
+
+**Explicitly out of scope:** command chaining, pipes, shell scripting, a general-purpose shell language, new gameplay mechanics and additional gameplay commands.
+
+**Acceptance criteria**
+- [ ] All six existing commands retain their current externally observable behavior.
+- [ ] Commands are discovered through registration/metadata rather than a hardcoded dispatcher switch.
+- [ ] Quoted arguments are tokenized correctly, including spaces within quoted values.
+- [ ] Invalid syntax produces a useful terminal error and does not submit a game command.
+- [ ] Tab completion supports command names and `hack` target hostnames using the same tokenization rules as execution.
+- [ ] Completion supports incomplete quoted input without treating it as executable input.
+- [ ] Completion and command execution use immutable published state and the existing game API.
+- [ ] Core has no WPF dependency; the WPF layer owns interactive input and suggestion presentation.
+- [ ] Existing terminal session lifecycle, operation progress and Ctrl+C cancellation remain covered by tests.
+
+**Implementation steps**
+1. **M6.1 — Command contracts and registration:** define command metadata, execution context/result and registry; add unit tests.
+2. **M6.2 — Tokenizer and parser:** implement shell-style argument parsing with quoted arguments and malformed-input handling; add parser tests.
+3. **M6.3 — Completion infrastructure:** share tokenization between parsing and completion; implement command and argument completion providers, including hostname completion.
+4. **M6.4 — Migrate existing commands:** move all six commands to registered handlers and preserve current behavior.
+5. **M6.5 — WPF integration and verification:** wire Tab interaction and suggestion presentation, run regression/integration tests, and update documentation.
+
+**Outcome:** existing terminal functionality runs through an extensible, testable command system with argument parsing and contextual Tab completion.
+
+### M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
 - Establish a typed fact vocabulary from actual gameplay outcomes.
@@ -249,7 +287,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** authored progression and narrative react consistently to gameplay.
 
-### M7 — Scripting and extended gameplay
+### M8 — Scripting and extended gameplay
 **Status: Planned**
 
 - Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
@@ -273,7 +311,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** scripts and extended gameplay use the same authoritative runtime.
 
-### M8 — Content tooling and external integrations
+### M9 — Content tooling and external integrations
 **Status: Planned**
 
 - Rebuild the ContentEditor against Content definitions and validation, without coupling it to live Domain state.
