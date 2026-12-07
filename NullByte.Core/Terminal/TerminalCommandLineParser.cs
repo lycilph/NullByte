@@ -19,12 +19,15 @@ public sealed class TerminalCommandLineParser
             return TerminalCommandLineParseResult.Failure(
                 $"The {(scan.Quote == '\'' ? "single" : "double")} quoted argument is not closed.");
 
-        return TerminalCommandLineParseResult.Success(scan.Arguments);
+        var arguments = scan.TokenStarted
+            ? [.. scan.Arguments, scan.CurrentToken]
+            : scan.Arguments;
+        return TerminalCommandLineParseResult.Success(arguments);
     }
 
     /// <summary>
-    /// Parses the input prefix up to the caret. Unlike execution parsing, incomplete
-    /// quotes and escapes are accepted because the user may still be typing them.
+    /// Parses the input prefix up to the caret. Incomplete quotes and escapes are
+    /// accepted because the user may still be typing them.
     /// </summary>
     public TerminalCommandLineCompletionParseResult ParseForCompletion(string commandLine, int cursorPosition)
     {
@@ -32,25 +35,17 @@ public sealed class TerminalCommandLineParser
         ArgumentOutOfRangeException.ThrowIfNegative(cursorPosition);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(cursorPosition, commandLine.Length);
 
-        var prefix = commandLine[..cursorPosition];
-        var scan = Scan(prefix);
-        var arguments = scan.Arguments.ToArray();
-        var currentArgumentIndex = arguments.Length;
-
-        if (scan.TokenStarted)
-        {
-            currentArgumentIndex--;
-        }
-        else
-        {
-            arguments = [.. arguments, string.Empty];
-        }
+        var scan = Scan(commandLine[..cursorPosition]);
+        var arguments = scan.TokenStarted
+            ? [.. scan.Arguments, scan.CurrentToken]
+            : [.. scan.Arguments, string.Empty];
+        var currentArgumentIndex = arguments.Length - 1;
 
         return new TerminalCommandLineCompletionParseResult(
             arguments,
             currentArgumentIndex,
-            scan.TokenStart,
-            cursorPosition - scan.TokenStart,
+            scan.TokenStarted ? scan.TokenStart : cursorPosition,
+            scan.TokenStarted ? cursorPosition - scan.TokenStart : 0,
             scan.Quote);
     }
 
@@ -73,7 +68,6 @@ public sealed class TerminalCommandLineParser
                     quote = null;
                 else
                     token.Append(character);
-
                 continue;
             }
 
@@ -85,18 +79,11 @@ public sealed class TerminalCommandLineParser
                     escaped = false;
                 }
                 else if (character == '\\')
-                {
                     escaped = true;
-                }
                 else if (character == '"')
-                {
                     quote = null;
-                }
                 else
-                {
                     token.Append(character);
-                }
-
                 continue;
             }
 
@@ -138,8 +125,7 @@ public sealed class TerminalCommandLineParser
             tokenStarted = true;
         }
 
-        AddTokenIfStarted(arguments, token, ref tokenStarted);
-        return new ScanResult(arguments, tokenStarted, tokenStart, quote, escaped);
+        return new ScanResult(arguments, token.ToString(), tokenStarted, tokenStart, quote, escaped);
     }
 
     private static void AddTokenIfStarted(
@@ -157,6 +143,7 @@ public sealed class TerminalCommandLineParser
 
     private sealed record ScanResult(
         IReadOnlyList<string> Arguments,
+        string CurrentToken,
         bool TokenStarted,
         int TokenStart,
         char? Quote,
