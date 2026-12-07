@@ -20,17 +20,21 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 | `NullByte.Scripting` | Roslyn compilation, collectible script loading, execution lifecycle and Core adapter |
 | `NullByte.Infrastructure` | Persistence, filesystem access, content loading and external integrations |
 
-The intended dependency direction is:
+The intended dependency direction across all projects is shown in one graph:
 
-```text
-Presentation ───────> Core
-      │                ▲
-      ├──> Scripting ──┤
-      │       └────────────> ScriptApi
-      └──> Infrastructure ──> Core + Content
-
-Core ───────────────────────> Domain
+```mermaid
+flowchart TD
+    Presentation --> Core
+    Presentation --> Scripting
+    Presentation --> Infrastructure
+    Scripting --> Core
+    Scripting --> ScriptApi
+    Infrastructure --> Core
+    Infrastructure --> Content
+    Core --> Domain
 ```
+
+An arrow points from the depending project to the project it references. Projects with no outgoing dependencies in this graph (Domain, Content and ScriptApi) remain independent of the other application projects.
 
 - `NullByte.Presentation` depends on application-facing Core contracts. It must not access or mutate Domain entities.
 - Core owns orchestration and defines ports for external capabilities. Core may depend on Domain, but not on WPF, Content or Infrastructure.
