@@ -9,7 +9,7 @@ namespace NullByte.Infrastructure.Persistence;
 /// </summary>
 public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
 {
-    public const string AutosaveSlotName = "autosave";
+    public const string AutosaveSlotName = GameSaveSlotNames.Autosave;
 
     private const int MaximumSlotNameLength = 48;
     private readonly GameSaveSerializer serializer;
