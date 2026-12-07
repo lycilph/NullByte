@@ -230,12 +230,12 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Terminal command infrastructure
-**Status: In progress — M6.1 complete**
+**Status: In progress — M6.1 and M6.2 complete**
 
 Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler for future gameplay commands, not a feature expansion: it must preserve the current behavior of the six commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and must not introduce new gameplay mechanics.
 
 - [x] Define presentation-neutral command contracts, command metadata and registration.
-- [ ] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
+- [x] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
 - [ ] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
 - [ ] Add command-name completion and command-specific argument completion, initially including server hostname suggestions for `hack`.
 - [ ] Keep completion data sourced from the current immutable game snapshot; do not expose mutable Domain objects.
