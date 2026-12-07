@@ -39,7 +39,7 @@ public sealed class TerminalCommandLineParser
         IReadOnlyList<string> arguments = scan.TokenStarted
             ? [.. scan.Arguments, scan.CurrentToken]
             : [.. scan.Arguments, string.Empty];
-        var currentArgumentIndex = arguments.Length - 1;
+        var currentArgumentIndex = arguments.Count - 1;
 
         return new TerminalCommandLineCompletionParseResult(
             arguments,
