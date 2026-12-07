@@ -130,6 +130,17 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         await RunSaveOperationAsync(async () =>
         {
+            var existingSlots = await saveCoordinator.ListAsync();
+            var existingSlot = existingSlots.FirstOrDefault(slot =>
+                string.Equals(slot.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existingSlot is not null &&
+                !dialogs.Confirm(
+                    "Overwrite save",
+                    $"A save named “{name}” already exists. Overwrite it? The previous version will be kept as a backup."))
+            {
+                return;
+            }
+
             await saveCoordinator.SaveAsync(name);
             SaveStatusMessage = $"Saved “{name}”.";
             SaveSlotName = string.Empty;
