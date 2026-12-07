@@ -39,6 +39,21 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_AfterSessionReplacement_UsesNewGame()
+    {
+        var original = CreateGame(playerMoney: 10);
+        var replacement = CreateGame(playerMoney: 250);
+        await using var session = new GameSession(original);
+        using var dispatcher = new TerminalCommandDispatcher(session);
+
+        await session.ReplaceAsync(replacement);
+
+        var result = dispatcher.Dispatch("status");
+
+        Assert.Contains(result.Output, entry => entry.Text == "Player funds: $250");
+    }
+
+    [Fact]
     public async Task Dispatch_NetworkCommand_ListsDiscoveredServers()
     {
         await using var game = CreateGame();
