@@ -37,8 +37,9 @@ public sealed class ScriptHost : IScriptHost
             throw new ScriptCompilationException(compilation.Diagnostics);
 
         var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("N"));
+        var cancellationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellationRegistration = cancellationToken.Register(
-            () => _ = CancelOwnedOperationsAsync(actor));
+            () => _ = CancelOwnedOperationsAndCompleteAsync(actor, cancellationCompletion));
 
         var api = new ScriptApiAdapter(
             game,
@@ -46,7 +47,30 @@ public sealed class ScriptHost : IScriptHost
             cancellationToken,
             message => OutputProduced?.Invoke(message));
 
-        await runner.RunAsync(compilation, api, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await runner.RunAsync(compilation, api, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (cancellationToken.IsCancellationRequested)
+                await cancellationCompletion.Task.ConfigureAwait(false);
+        }
+    }
+
+    private async Task CancelOwnedOperationsAndCompleteAsync(
+        Actor actor,
+        TaskCompletionSource completion)
+    {
+        try
+        {
+            await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
+            completion.TrySetResult();
+        }
+        catch (Exception exception)
+        {
+            completion.TrySetException(exception);
+        }
     }
 
     private async Task CancelOwnedOperationsAsync(Actor actor)
