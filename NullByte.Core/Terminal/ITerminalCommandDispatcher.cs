@@ -6,4 +6,5 @@ public interface ITerminalCommandDispatcher
     event Action<TerminalOperationProgress?>? OperationProgressChanged;
     TerminalOperationProgress? ActiveOperation { get; }
     TerminalCommandResult Dispatch(string command);
+    TerminalCommandCompletionResult Complete(string input, int cursorPosition);
 }
