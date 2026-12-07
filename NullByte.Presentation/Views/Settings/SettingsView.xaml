@@ -112,7 +112,7 @@
                                      Margin="0,0,8,0" />
                             <Button Content="Save game"
                                     Command="{Binding SaveGameCommand}"
-                                    IsEnabled="{Binding IsSaveOperationInProgress, Converter={StaticResource InverseBooleanConverter}}"
+                                    IsEnabled="{Binding CanSaveManualSave}"
                                     MinWidth="100" />
                         </DockPanel>
 
@@ -141,14 +141,24 @@
                                                        FontWeight="SemiBold"
                                                        Foreground="{DynamicResource PrimaryTextBrush}" />
                                             <TextBlock Text="AUTOSAVE"
-                                                       Visibility="{Binding IsAutosave, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                        DockPanel.Dock="Right"
                                                        FontSize="10"
-                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                       Foreground="{DynamicResource SecondaryTextBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsAutosave}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </DockPanel>
                                         <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
                                                    FontSize="11">
-                                            <Run Text="{Binding SavedAt, StringFormat={}{0.ToLocalTime():g}}" />
+                                            <Run Text="{Binding SavedAt, StringFormat={}{0:g}}" />
                                             <Run Text="  ·  " />
                                             <Run Text="Play time: " />
                                             <Run Text="{Binding ElapsedGameTime, StringFormat={}{0:c}}" />
