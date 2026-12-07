@@ -6,7 +6,7 @@ namespace NullByte.Services;
 /// Runs periodic autosaves for the active game session. The first autosave occurs
 /// after one full interval; failed attempts are reported and do not stop later attempts.
 /// </summary>
-public sealed class AutosaveService : IAsyncDisposable
+public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
 {
     public static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
