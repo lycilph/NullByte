@@ -83,6 +83,12 @@ Every test project must have an `Infrastructure/` folder for reusable test setup
 - Infrastructure contains setup/support code, not test cases or assertions.
 - Keep tests focused on observable behavior.
 
+## Documentation and GitHub wiki
+
+- The Markdown files under `docs/` are the source of truth for project documentation.
+- The `wiki/` folder is generated output. A GitHub Actions workflow copies the Markdown files from `docs/` into `wiki/` and then publishes the changes to the GitHub wiki.
+- **Do not edit or update files under `wiki/` manually.** Make documentation changes in `docs/` only and let the workflow regenerate and publish the wiki copy.
+
 ## Before changing code
 
 1. Identify whether the change belongs to the WPF shell, an existing foundation or a planned runtime milestone.
