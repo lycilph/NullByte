@@ -75,6 +75,44 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_HackCommand_QuotedHostname_PreservesEmbeddedWhitespace()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+
+        var result = dispatcher.Dispatch("hack \"backup server\"");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text == "Initiating hack against backup server...");
+        var command = Assert.IsType<HackCommand>(game.LastCommand);
+        Assert.Equal("backup server", command.Hostname);
+    }
+
+    [Fact]
+    public async Task Dispatch_MalformedQuotedInput_ReturnsParseErrorWithoutSubmittingCommand()
+    {
+        await using var game = new StubGame();
+        var dispatcher = new TerminalCommandDispatcher(game);
+
+        var result = dispatcher.Dispatch("hack \"backup server");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text.Contains("double quoted argument is not closed", StringComparison.Ordinal));
+        Assert.Null(game.LastCommand);
+    }
+
+    [Fact]
+    public async Task Dispatch_WhitespaceOnlyInput_ReturnsNoOutput()
+    {
+        await using var game = CreateGame();
+
+        var result = new TerminalCommandDispatcher(game).Dispatch("  \t ");
+
+        Assert.False(result.ClearOutput);
+        Assert.Empty(result.Output);
+    }
+
+    [Fact]
     public async Task Dispatch_HackCommand_ReportsAsynchronousCompletion()
     {
         await using var game = new StubGame();
