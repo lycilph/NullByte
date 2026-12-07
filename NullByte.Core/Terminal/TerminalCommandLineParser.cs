@@ -19,7 +19,7 @@ public sealed class TerminalCommandLineParser
             return TerminalCommandLineParseResult.Failure(
                 $"The {(scan.Quote == '\'' ? "single" : "double")} quoted argument is not closed.");
 
-        var arguments = scan.TokenStarted
+        IReadOnlyList<string> arguments = scan.TokenStarted
             ? [.. scan.Arguments, scan.CurrentToken]
             : scan.Arguments;
         return TerminalCommandLineParseResult.Success(arguments);
@@ -36,7 +36,7 @@ public sealed class TerminalCommandLineParser
         ArgumentOutOfRangeException.ThrowIfGreaterThan(cursorPosition, commandLine.Length);
 
         var scan = Scan(commandLine[..cursorPosition]);
-        var arguments = scan.TokenStarted
+        IReadOnlyList<string> arguments = scan.TokenStarted
             ? [.. scan.Arguments, scan.CurrentToken]
             : [.. scan.Arguments, string.Empty];
         var currentArgumentIndex = arguments.Length - 1;
