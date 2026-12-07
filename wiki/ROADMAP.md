@@ -1,113 +1,95 @@
 # NullByte Roadmap
 
-This roadmap records the current development direction. Milestones are intended to represent coherent player-visible capabilities rather than arbitrary amounts of code.
+This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-## M0–M3 — Foundation
-**Status: Completed**
+`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M9 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
-Core game model, initial world/network, simulation infrastructure, console shell and foundational gameplay were established.
+## Existing foundations
 
-## M4 — Botnet
-**Status: Completed**
+<details>
+<summary>Completed before the runtime restart</summary>
 
-Botnet concepts, state, services and simulation were introduced.
+- WPF application shell, navigation, themes, startup experience and terminal presentation.
+- Core-owned terminal session and presentation-neutral terminal dispatcher.
+- Domain foundation: GameState, Player, Network, Server and stable ServerId.
+- Content and ScriptApi project boundaries with architecture tests.
+- Authored network/progression definitions and validation.
+- Infrastructure save serialization/storage and authored-content loading/adaptation.
+- Existing build, formatting, test and wiki synchronization workflows.
 
-## M5–M6 — C# scripting
-**Status: Completed**
+</details>
 
-The C# scripting pipeline was established around Roslyn, including compilation, runtime execution, RAM analysis and the in-game script API.
+**Current implementation status:** M1 is complete. M2 is complete on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented and covered by deterministic/integration tests. No gameplay fact vocabulary, progression rules or narrative processors are registered yet; those remain outside M2. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
-## M7 — Persistence and lifecycle
-**Status: Completed**
+## M1 — Game runtime contract and command pipeline
+**Status: Complete**
 
-Save/load, autosave, versioned save data and migration infrastructure were established. Runtime execution is reconstructed rather than serialized as live objects.
+The runtime contract, bounded command pipeline, actor-policy enforcement, immutable read snapshot and event-delivery lifecycle are implemented and tested. `Current` is the M1 read/query boundary; a separate query API is not needed at this stage. Transactional rollback for partially mutating failed handlers remains a known limitation.
 
-## M8 — VS Code integration
-**Status: Completed**
+**Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
-The external editor workflow was introduced, including the VS Code extension, virtual filesystem and language-service/editor features.
+## M2 — Tick processing, game clock and simulation
+**Status: Complete on `feature/m2-game-clock-simulation`**
 
-## M9 — Includes
-**Status: Completed**
+The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. No gameplay fact vocabulary or concrete progression/narrative processor is registered; those remain outside M2.
 
-Script includes and their source-resolution pipeline were added.
+**Outcome:** predictable simulation progress without starvation or partial snapshots.
 
-## M10 — Activities
-**Status: Completed**
+## M3 — Timed operations and first gameplay vertical slice
+**Status: Complete on `feature/m3-timed-operations-gameplay`**
 
-Study/training, jobs and crimes were introduced using a shared activity lifecycle with focused/background modes and persistence.
+The fixed-step timed-operation lifecycle, pending command completion, actor ownership and owner-scoped cancellation are implemented. The first hack mechanics and terminal/WPF path are wired against an authored `home`/`foodnstuff` network. Completed hack attempts publish a typed Domain fact and an ordered Core event with the resulting snapshot; cancellation publishes neither. Tests cover successful and unsuccessful outcomes, pause/speed behavior, cancellation, ownership and post-completion cancellation. In-flight operation persistence is excluded from M5 and remains a separate future feature. Manual Ctrl+C uses the same operation lifecycle; script-lifetime cancellation is validated in M4.
 
-## M11 — Editor workflow
-**Status: Completed**
+**Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
-The editor workflow has been expanded with:
+## M4 — Minimal scripting framework and architecture validation
+**Status: Complete on `feature/m4-roslyn-scripting`**
 
-- connected-editor status;
-- run-current-script from VS Code;
-- script RAM queries;
-- launching VS Code from the game;
-- full-range diagnostic underlining in the VS Code extension, including source-mapped spans for included files.
+Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByte.Scripting` project compiles top-level C# source into a collectible in-memory assembly and exposes only `HackAsync(hostname)` and `Print(message)` through ScriptApi. Script calls use `Actor.Script(id)` and the shared Core command pipeline. The WPF workspace provides Run showcase script and Stop script actions, and script output is forwarded into the existing terminal transcript. Stopping a script cancels its actor-owned operations through Core, and the host waits for that cancellation command to be processed before returning. This is an architectural proof, not the full scripting runtime; execution budgets, semantic safety analysis, RAM accounting and a broader API remain later work.
 
-## M12 — Sandbox and safety
-**Status: Completed**
+**Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
 
-- Allow-listed .NET references and semantic analysis of banned host APIs.
-- Diagnostics for common synchronous blocking APIs and non-cooperative loops.
-- Containment of script failures, including process state, RAM cleanup, load-context unloading and lifecycle observer isolation.
+## M5 — Persistence and restoration
+**Status: Complete on `feature/m5-persistence-reconciled`**
 
-See [Script sandbox and safety](ARCHITECTURE.md#script-sandbox-and-safety) for the security model and its limitations.
+The Core save coordinator captures the currently modelled durable world state and complete processed clock progress, stores versioned snapshots through Infrastructure, and restores a separate runtime before replacing the active session. Named manual slots, one protected autosave slot updated every five minutes, Settings-page save management, overwrite confirmation, and single-generation backups are implemented. Restore validates format and exact content identity before replacement; legacy saves with unknown identity are rejected. Coordinator tests cover failure-safe replacement and successful disposal/replacement, while snapshot tests cover publication-boundary consistency. Active timed operations and running scripts are deliberately excluded; their persistence remains a separate future design item.
 
-## M13 — Narrative progression and tutorial
-**Status: Completed**
+**Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
-The first player-facing narrative progression system was introduced:
-
-- New Tutorial and Freeplay progression modes.
-- Tutorial capabilities are unlocked gradually through successful gameplay events.
-- Commands and scripting APIs are runtime-gated by narrative capabilities.
-- Narrative messages and the journal explain newly available capabilities.
-- Narrative progression is persisted and migrated safely for existing saves.
-- Tutorial presentation is visually distinguished from normal terminal output.
-- Existing players and players who prefer to skip the tutorial can use Freeplay mode.
-- Reset and new-game startup can explicitly choose Freeplay with `--freeplay`; the flag requires an explicit new-game request.
-
-The implementation also establishes the narrative coordinator and event-driven progression infrastructure that later story content can build on.
-
-## M14 — Progression and balance
+## M6 — Terminal command infrastructure
 **Status: Planned**
 
-Planned work around progression, economy and balancing the available activities and hacking systems into a coherent player progression.
+Establish a reusable, presentation-neutral terminal command framework and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
 
-The exact feature set should be shaped by playtesting rather than prematurely locking the implementation.
+The milestone includes command metadata and registration, shell-style tokenization and argument parsing (including quoted arguments), and completion support for command names and command-specific arguments. The WPF terminal owns input editing and Tab-key interaction; Core owns the command contracts, parser and completion logic. Execution and completion share the same tokenizer so quoted and incomplete input are interpreted consistently.
 
-## M15 — First playable release
+Scope is deliberately limited to a small embedded command framework. Command chaining, pipes, shell scripting and a general-purpose command language are excluded.
+
+**Outcome:** existing terminal functionality runs through an extensible, testable command system with argument parsing and contextual Tab completion.
+
+## M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
-Bring the currently implemented systems together into a coherent first release with enough content and balance for a complete gameplay loop.
+Connect successful gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
 
-This milestone should prioritize player experience and stability over adding every planned system.
+**Outcome:** authored progression and narrative respond deterministically to gameplay.
 
-## Longer-term possibilities
+## M8 — Scripting and extended gameplay
+**Status: Planned**
 
-These are ideas rather than committed milestones:
+Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
 
-- WPF/AvalonEdit in-game editor;
-- larger and more varied networks;
-- additional infrastructure beyond the implemented cloud servers;
-- port-opening/network-access mechanics;
-- home infrastructure;
-- factions;
-- augmentations;
-- prestige;
-- stock market;
-- corporations;
-- gangs;
-- Sleeves;
-- offline progression;
-- richer script API/versioning;
-- multiplayer;
-- additional world and progression systems.
+**Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
-## Roadmap rule
+## M9 — Content tooling and external integrations
+**Status: Planned**
 
-A milestone should describe a meaningful player-facing capability or a clear architectural enabler. Avoid turning the roadmap into a list of individual classes or implementation tasks.
+Rebuild content authoring against the Content project and design new external integration contracts.
+
+**Outcome:** content and integrations evolve independently of the running game.
+
+---
+
+## Historical roadmap
+
+The previous implementation's milestones belong to `Version0_8`. Consult that branch when researching the old console implementation.
