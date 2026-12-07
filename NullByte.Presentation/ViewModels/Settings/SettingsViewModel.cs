@@ -15,19 +15,19 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IThemeService themeService;
     private readonly ISettingsStore settingsStore;
     private readonly INavigationService navigation;
-    private readonly IGame game;
+    private readonly GameClock gameClock;
     private bool isInitializing = true;
 
     public SettingsViewModel(
         IThemeService themeService,
         ISettingsStore settingsStore,
         INavigationService navigation,
-        IGame game)
+        GameClock gameClock)
     {
         this.themeService = themeService;
         this.settingsStore = settingsStore;
         this.navigation = navigation;
-        this.game = game;
+        this.gameClock = gameClock;
 
         var settings = settingsStore.Load();
         ShowStartupAnimation = settings.ShowStartupAnimation;
@@ -35,7 +35,7 @@ public partial class SettingsViewModel : ObservableObject
         GameSpeedIndex = GetGameSpeedIndex(settings.GameSpeedMultiplier);
         isInitializing = false;
 
-        game.Clock.SetSpeedMultiplier(gameSpeeds[GameSpeedIndex]);
+        gameClock.SetSpeedMultiplier(gameSpeeds[GameSpeedIndex]);
     }
 
     public IReadOnlyList<AppTheme> ThemeOptions { get; } = Enum.GetValues<AppTheme>();
@@ -82,7 +82,7 @@ public partial class SettingsViewModel : ObservableObject
         if (isInitializing)
             return;
 
-        game.Clock.SetSpeedMultiplier(gameSpeeds[value]);
+        gameClock.SetSpeedMultiplier(gameSpeeds[value]);
         SaveSettings();
     }
 
