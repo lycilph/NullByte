@@ -41,6 +41,10 @@ public partial class App : Application
         var themeService = services.GetRequiredService<IThemeService>();
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
+        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(
+            double.IsFinite(settings.GameSpeedMultiplier) && settings.GameSpeedMultiplier >= 0
+                ? settings.GameSpeedMultiplier
+                : 1.0);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
