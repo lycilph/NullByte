@@ -13,6 +13,16 @@ public partial class TerminalView : UserControl
         CommandInput.PreviewKeyDown += OnCommandInputPreviewKeyDown;
     }
 
+    private void OnCompletionMouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is not TerminalViewModel viewModel)
+            return;
+
+        CommandInput.CaretIndex = viewModel.ApplySelectedCompletion();
+        CommandInput.SelectionLength = 0;
+        CommandInput.Focus();
+    }
+
     private void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (DataContext is not TerminalViewModel viewModel)
