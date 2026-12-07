@@ -96,6 +96,7 @@ public sealed class DebugViewModelTests
         public TerminalOperationProgress? ActiveOperation => null;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged { add { } remove { } }
         public event Action<TerminalOutputEntry>? OutputProduced { add { } remove { } }
+        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) => new(0, 0, []);
         public TerminalCommandResult Dispatch(string command) => TerminalCommandResult.Continue();
     }
 
