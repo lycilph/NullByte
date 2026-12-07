@@ -16,7 +16,6 @@ namespace NullByte.ViewModels.Workspace;
 public sealed partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly ITerminalSession terminalSession;
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private int isDisposed;
@@ -27,7 +26,6 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(terminalSession);
 
         this.game = game;
-        this.terminalSession = terminalSession;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         var gameChanges = game.Views
