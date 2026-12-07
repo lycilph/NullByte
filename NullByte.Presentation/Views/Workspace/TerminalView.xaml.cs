@@ -1,3 +1,4 @@
+using NullByte.ViewModels.Workspace;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -9,5 +10,26 @@ public partial class TerminalView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => Keyboard.Focus(CommandInput);
+        CommandInput.PreviewKeyDown += OnCommandInputPreviewKeyDown;
+    }
+
+    private void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not TerminalViewModel viewModel)
+            return;
+
+        if (e.Key == Key.Tab)
+        {
+            e.Handled = true;
+            CommandInput.CaretIndex = viewModel.CompleteAt(
+                CommandInput.CaretIndex,
+                Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            CommandInput.SelectionLength = 0;
+        }
+        else if (e.Key == Key.Escape && viewModel.HasCompletionSuggestions)
+        {
+            e.Handled = true;
+            viewModel.DismissCompletions();
+        }
     }
 }
