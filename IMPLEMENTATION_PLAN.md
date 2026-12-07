@@ -146,7 +146,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 ### M3 — Timed operations and first gameplay vertical slice
 **Status: Complete on `feature/m3-timed-operations-gameplay`**
 
-- [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is deferred to M5.
+- [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is excluded from M5 and remains a separate future feature.
 - [x] Register operations through commands and advance them from fixed simulation steps.
 - [x] Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
 - [x] Define explicit interruption/cancellation semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
@@ -164,7 +164,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
 - [x] A completed but unsuccessful hack attempt is reported separately from cancellation.
 - [x] Manual terminal Ctrl+C cancels all operations owned by that terminal through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
-- [x] In-flight operations are not persisted or restored in M3; save/restore support is deferred to M5.
+- [x] In-flight operations are not persisted or restored in M3; their persistence remains a separate future feature beyond M5.
 - [x] The vertical slice is testable end to end through IGame without directly accessing Domain.
 
 **Outcome:** first playable gameplay action using the new runtime architecture.
