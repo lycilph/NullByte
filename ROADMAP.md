@@ -57,13 +57,13 @@ The Core save coordinator captures the currently modelled durable world state an
 **Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
 ## M6 — Terminal command infrastructure
-**Status: In progress — initial contracts, parsing and completion infrastructure implemented; reconciliation extensions and command/WPF integration remain**
+**Status: Complete**
 
-Reconcile the useful terminal functionality from `Version0_8` with the new Core-owned command-object architecture. Extend registration metadata for aliases, multi-word command paths and argument descriptions; use one parser for execution and completion; retain per-command completion providers over immutable `GameView` snapshots; and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`).
+The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. Execution and completion share the shell-style parser, and command-specific completion reads immutable `GameView` snapshots.
 
-The terminal remains a consumer of the game runtime: queries use published snapshots and gameplay actions submit typed commands through `IGame`. WPF owns input editing and suggestion interaction; Core owns command contracts, parsing, metadata and completion semantics.
+WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, longest-common-prefix expansion, Tab/Shift+Tab cycling and suggestion presentation. Suggestions are cleared when the input changes or Escape is pressed. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
 
-Defer capability/program visibility rules, hotkeys and specialized completion sources until their gameplay or presentation use cases are introduced. Command chaining, pipes, shell scripting and a general-purpose command language remain out of scope.
+Capability/program visibility rules, hotkeys, specialized file/directory completion, command chaining, pipes and general-purpose shell scripting remain deferred.
 
 **Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing and contextual completion.
 
