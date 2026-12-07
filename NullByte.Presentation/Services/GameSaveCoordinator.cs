@@ -1,7 +1,6 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Persistence;
-using NullByte.Infrastructure.Persistence;
 
 namespace NullByte.Services;
 
@@ -37,7 +36,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slotName);
-        if (string.Equals(slotName.Trim(), FileGameSaveSlotStore.AutosaveSlotName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(slotName.Trim(), GameSaveSlotNames.Autosave, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("The autosave slot is reserved for automatic saves.", nameof(slotName));
         }
