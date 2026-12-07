@@ -239,17 +239,24 @@ Active timed operations and running scripts are deliberately not persisted in M5
 
 ## Terminal command framework (M6)
 
-The terminal command framework is owned by Core and is separate from the gameplay command pipeline. A terminal command adapts user input to read-only queries over the current published `GameView` or to typed `IGame.SubmitAsync` requests; it must not mutate Domain state directly.
+The terminal command framework is owned by Core and is separate from the gameplay command pipeline. A terminal command adapts user input to read-only queries over the current published `GameView` or to typed `IGame.SubmitAsync` requests; it must not mutate Domain state directly. The `Version0_8` implementation is a functional reference only. Retain the new command-object and per-command-completer architecture rather than porting the old monolithic command definition or central completion-kind catalogue.
 
-M6.1 establishes the presentation-neutral contracts:
+The target command model has these responsibilities:
 
-- `TerminalCommandDescriptor` carries a command's name, description and usage metadata.
+- `TerminalCommandDescriptor` carries a canonical command name, description, usage and concise argument metadata. It may also declare aliases and a multi-word command path.
 - `ITerminalCommand` executes a command with already-tokenized arguments and a `TerminalCommandContext`.
 - `TerminalCommandContext` resolves the currently active `IGame` through `IGameSession`, exposes the terminal actor identity, and provides callbacks for asynchronous output and operation-progress updates.
-- `TerminalCommandRegistry` registers commands by case-insensitive name, rejects duplicate or malformed names, exposes deterministic name ordering for help/completion, and can be sealed once composition is complete.
-- `TerminalCommandLineParser` tokenizes whitespace-separated arguments, single- and double-quoted arguments, empty quoted arguments and escaped characters. Malformed quotes or a trailing escape return a parse failure with no executable arguments.
+- `TerminalCommandRegistry` registers commands, resolves canonical names and aliases case-insensitively, supports multi-word paths, rejects duplicate or ambiguous registrations, and exposes deterministic metadata for help and completion. Registration is sealed after composition.
+- Argument-specific validation remains with the command unless a repeated concrete use case justifies shared validation infrastructure.
+- `TerminalCommandLineParser` is the single tokenizer for execution and completion. It handles whitespace, single/double quotes, empty quoted arguments and escapes. Strict execution parsing rejects malformed quotes or trailing escapes without producing executable arguments.
+- Completion parsing accepts incomplete quotes/escapes and reports the active argument and caret-relative replacement range. `TerminalCommandCompletionService` uses registry metadata for command/alias/path suggestions and delegates argument suggestions to optional `ITerminalCommandCompleter` implementations.
+- Completion providers consume immutable `GameView` data, never mutable Domain entities. The initial server-hostname provider supplies suggestions for `hack`.
 
-The registry and contracts do not own input editing or WPF interaction. `TerminalCommandLineParser` shares one tokenizer between strict execution parsing and tolerant completion parsing. Completion parsing accepts incomplete quotes/escapes and reports the active argument plus a caret-relative replacement range. `TerminalCommandCompletionService` provides registry-based command-name suggestions and delegates argument suggestions to optional `ITerminalCommandCompleter` implementations. The initial server-hostname completer reads only the immutable current `GameView`; it never exposes Domain entities. The WPF layer remains responsible for input editing, Tab-key behavior, cycling/selecting suggestions and presentation; Core remains responsible for command metadata, parsing and completion semantics.
+The dispatcher must invoke the shared parser; it must not independently split the input string. Help and command-name completion are derived from registered metadata, not separate hardcoded command lists.
+
+The WPF layer owns input editing, caret management, Tab-key behavior, cycling/selecting suggestions and suggestion presentation. Core owns command metadata, parsing, resolution and completion semantics. The six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) are migrated as adapters over the same runtime; gameplay actions continue through `IGame`, and asynchronous operation progress/completion and terminal-owned cancellation retain the runtime lifecycle.
+
+Capability/program/debug-mode availability restrictions, hotkey bindings, file/directory completion and other gameplay-specific completion sources are deferred until their corresponding features are introduced. Command chaining, pipes and a general-purpose shell language are not part of M6.
 
 ## Consumer boundaries
 
