@@ -2,7 +2,6 @@
   <Folder Name="/Data/">
     <File Path="Content/manifest.json" />
     <File Path="Content/network.json" />
-    <File Path="Content/network_50_servers.json" />
     <File Path="Content/progression.json" />
   </Folder>
   <Folder Name="/Docs/">
