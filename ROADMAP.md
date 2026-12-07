@@ -43,9 +43,9 @@ The fixed-step timed-operation lifecycle, pending command completion, actor owne
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
 ## M4 — Minimal scripting framework and architecture validation
-**Status: In progress on `feature/m4-roslyn-scripting`**
+**Status: Complete on `feature/m4-roslyn-scripting`**
 
-Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByte.Scripting` project compiles top-level C# source into a collectible in-memory assembly and exposes only `HackAsync(hostname)` and `Print(message)` through ScriptApi. Script calls use `Actor.Script(id)` and the shared Core command pipeline. A WPF showcase action runs a script whose output is forwarded into the existing terminal transcript. This is an architectural proof, not the full scripting runtime; execution budgets, semantic safety analysis, RAM accounting and a broader API remain later work.
+Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByte.Scripting` project compiles top-level C# source into a collectible in-memory assembly and exposes only `HackAsync(hostname)` and `Print(message)` through ScriptApi. Script calls use `Actor.Script(id)` and the shared Core command pipeline. The WPF workspace provides Run showcase script and Stop script actions, and script output is forwarded into the existing terminal transcript. Stopping a script cancels its actor-owned operations through Core, and the host waits for that cancellation command to be processed before returning. This is an architectural proof, not the full scripting runtime; execution budgets, semantic safety analysis, RAM accounting and a broader API remain later work.
 
 **Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
 
@@ -66,7 +66,7 @@ Connect successful gameplay facts to authored milestones, capabilities, discover
 ## M7 — Scripting and extended gameplay
 **Status: Planned**
 
-Expose the game API through ScriptApi and add script execution/policy enforcement alongside further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
+Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
