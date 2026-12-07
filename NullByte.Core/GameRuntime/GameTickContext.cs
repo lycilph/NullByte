@@ -5,19 +5,19 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed class GameTickContext
 {
-    private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
+    private readonly Func<Func<long, GameEvent>, GameEvent> stageEvent;
     private readonly List<GameEvent> pendingEvents = [];
     private int isOpen = 1;
 
-    internal GameTickContext(Func<Func<long, GameEvent>, GameEvent> createEvent)
+    internal GameTickContext(Func<Func<long, GameEvent>, GameEvent> stageEvent)
     {
-        ArgumentNullException.ThrowIfNull(createEvent);
-        this.createEvent = createEvent;
+        ArgumentNullException.ThrowIfNull(stageEvent);
+        this.stageEvent = stageEvent;
     }
 
     /// <summary>
     /// Stages an immutable event for publication with the current tick.
-    /// The runtime assigns its sequence number.
+    /// The runtime assigns its sequence number when the event is published.
     /// </summary>
     public void PublishEvent<TEvent>(Func<long, TEvent> eventFactory)
         where TEvent : GameEvent
@@ -27,7 +27,7 @@ public sealed class GameTickContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Tick events can only be staged while consequences are being processed.");
 
-        pendingEvents.Add(createEvent(sequence => eventFactory(sequence)));
+        pendingEvents.Add(stageEvent(sequence => eventFactory(sequence)));
     }
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;

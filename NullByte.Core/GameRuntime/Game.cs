@@ -13,6 +13,8 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed class Game : IGame
 {
+    private const long provisionalSequence = 0;
+
     private readonly GameState state;
     private readonly CommandHandlerRegistry handlers;
     private readonly IActorPolicy actorPolicy;
@@ -23,6 +25,7 @@ public sealed class Game : IGame
     private readonly Channel<QueuedCommand> mailbox;
     private readonly List<ITimedOperation> activeOperations = [];
     private readonly List<QueuedCommand> pendingCommands = [];
+    private readonly List<QueuedCommand> readyCommands = [];
     private readonly GameEventStream eventStream = new();
     private readonly GameViewStream viewStream = new();
     private readonly Task eventDeliveryTask;
@@ -158,7 +161,7 @@ public sealed class Game : IGame
                 {
                     try
                     {
-                        var context = new CommandContext(queuedCommand.Actor, CreateEvent, CancelOperation, CancelOwnedOperations);
+                        var context = new CommandContext(queuedCommand.Actor, StageEvent, CancelOperation, CancelOwnedOperations);
                         var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
                         publishedEvents.AddRange(execution.Events);
                         pendingFacts.AddRange(execution.Facts);
@@ -166,17 +169,14 @@ public sealed class Game : IGame
                         if (queuedCommand.IsPending)
                             pendingCommands.Add(queuedCommand);
                     }
-                    catch (Exception)
+                    catch (Exception exception)
                     {
+                        ReportCommandException(exception);
                         queuedCommand.SetUnexpectedFailure();
                     }
                 }
 
-                var readyCommands = pendingCommands
-                    .Where(command => command.ResolvePending())
-                    .ToList();
-                foreach (var readyCommand in readyCommands)
-                    pendingCommands.Remove(readyCommand);
+                CollectResolvedCommands();
 
                 clock.AccumulateElapsedTime();
                 var completedSteps = 0;
@@ -194,16 +194,16 @@ public sealed class Game : IGame
                     AdvanceOperations(
                         options.FixedStepDuration,
                         operationFacts.Add,
-                        eventFactory => operationEvents.Add(CreateEvent(eventFactory)));
-                    var completedCommands = pendingCommands
-                        .Where(command => command.ResolvePending())
-                        .ToArray();
-                    foreach (var completedCommand in completedCommands)
-                        pendingCommands.Remove(completedCommand);
-                    readyCommands.AddRange(completedCommands);
+                        eventFactory => operationEvents.Add(StageEvent(eventFactory)));
+                    CollectResolvedCommands();
 
                     var tickFacts = new List<IGameFact>(pendingFacts);
-                    tickFacts.AddRange(operationFacts);
+                    foreach (var fact in operationFacts)
+                    {
+                        ValidateFact(fact);
+                        tickFacts.Add(fact);
+                    }
+
                     foreach (var fact in simulationFacts)
                     {
                         ValidateFact(fact);
@@ -239,7 +239,7 @@ public sealed class Game : IGame
                 // Commands remain responsive while the clock is paused or has only
                 // a fractional step accumulated. Their own state transition is still
                 // published as a complete command-processing boundary.
-                if (batch.Count > 0 && !commandsPublished)
+                if ((batch.Count > 0 || readyCommands.Count > 0) && !commandsPublished)
                 {
                     ProcessConsequences(pendingFacts, publishedEvents);
                     var snapshot = CreateView(state);
@@ -257,15 +257,7 @@ public sealed class Game : IGame
 
                 if (mailbox.Reader.Completion.IsCompleted)
                 {
-                    while (mailbox.Reader.TryRead(out var remainingCommand))
-                        remainingCommand.SetException(new ObjectDisposedException(nameof(Game)));
-
-                    foreach (var pendingCommand in pendingCommands)
-                        pendingCommand.SetException(new ObjectDisposedException(nameof(Game)));
-                    pendingCommands.Clear();
-                    activeOperations.Clear();
-
-                    executionCompletion.TrySetResult();
+                    CompleteShutdown();
                     break;
                 }
 
@@ -285,7 +277,7 @@ public sealed class Game : IGame
                 {
                     if (!waitToRead.GetAwaiter().GetResult())
                     {
-                        executionCompletion.TrySetResult();
+                        CompleteShutdown();
                         break;
                     }
 
@@ -300,14 +292,7 @@ public sealed class Game : IGame
             Volatile.Write(ref executionFailure, exception);
             mailbox.Writer.TryComplete(exception);
 
-            while (mailbox.Reader.TryRead(out var queuedCommand))
-                queuedCommand.SetException(exception);
-
-            foreach (var queuedCommand in batch)
-                queuedCommand.SetException(exception);
-            foreach (var pendingCommand in pendingCommands)
-                pendingCommand.SetException(exception);
-            pendingCommands.Clear();
+            FailOutstandingCommands(exception, batch);
 
             executionCompletion.TrySetException(exception);
         }
@@ -315,6 +300,55 @@ public sealed class Game : IGame
         {
             eventStream.Complete();
             viewStream.Complete();
+        }
+    }
+
+    private void CompleteShutdown()
+    {
+        FailOutstandingCommands(new ObjectDisposedException(nameof(Game)), []);
+        executionCompletion.TrySetResult();
+    }
+
+    /// <summary>
+    /// Completes every command that has not produced a result yet: queued, in the current batch,
+    /// resolved but not yet published, or still waiting for an operation.
+    /// </summary>
+    private void FailOutstandingCommands(Exception exception, IReadOnlyList<QueuedCommand> currentBatch)
+    {
+        while (mailbox.Reader.TryRead(out var queuedCommand))
+            queuedCommand.SetException(exception);
+
+        foreach (var queuedCommand in currentBatch)
+            queuedCommand.SetException(exception);
+        foreach (var readyCommand in readyCommands)
+            readyCommand.SetException(exception);
+        foreach (var pendingCommand in pendingCommands)
+            pendingCommand.SetException(exception);
+
+        readyCommands.Clear();
+        pendingCommands.Clear();
+        activeOperations.Clear();
+    }
+
+    private void CollectResolvedCommands() =>
+        pendingCommands.RemoveAll(command =>
+        {
+            if (!command.ResolvePending())
+                return false;
+
+            readyCommands.Add(command);
+            return true;
+        });
+
+    private void ReportCommandException(Exception exception)
+    {
+        try
+        {
+            options.CommandExceptionObserver?.Invoke(exception);
+        }
+        catch
+        {
+            // A diagnostics callback must never fault the game-state owner thread.
         }
     }
 
@@ -369,7 +403,7 @@ public sealed class Game : IGame
         if (consequenceProcessor is null)
             return;
 
-        var context = new GameTickContext(CreateEvent);
+        var context = new GameTickContext(StageEvent);
         try
         {
             consequenceProcessor.Process(state, facts.ToImmutableArray(), context);
@@ -395,21 +429,27 @@ public sealed class Game : IGame
         if (!viewStream.Publish(snapshot))
             throw new InvalidOperationException("The game snapshot stream is no longer accepting snapshots.");
 
-        foreach (var gameEvent in publishedEvents)
+        foreach (var stagedEvent in publishedEvents)
         {
+            // Sequence numbers are assigned here, in publication order, so events discarded
+            // with a rejected, failed or pending command never leave gaps.
+            var gameEvent = stagedEvent with { Sequence = checked(++nextEventSequence) };
             if (!eventStream.Publish(gameEvent))
                 throw new InvalidOperationException("The game event stream is no longer accepting events.");
         }
     }
 
-    private GameEvent CreateEvent(Func<long, GameEvent> create)
+    /// <summary>
+    /// Creates an event with a provisional sequence. The real sequence number is assigned
+    /// when the event is published.
+    /// </summary>
+    private static GameEvent StageEvent(Func<long, GameEvent> create)
     {
         ArgumentNullException.ThrowIfNull(create);
 
-        var sequence = checked(++nextEventSequence);
-        var gameEvent = create(sequence);
+        var gameEvent = create(provisionalSequence);
 
-        if (gameEvent is null || gameEvent.Sequence != sequence)
+        if (gameEvent is null || gameEvent.Sequence != provisionalSequence)
             throw new InvalidOperationException("The event factory must create an event with the supplied sequence.");
 
         return gameEvent;

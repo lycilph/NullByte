@@ -18,7 +18,7 @@ internal sealed class GameEventStream : IObservable<GameEvent>
             AllowSynchronousContinuations = false
         });
 
-    private readonly object lifecycleLock = new();
+    private readonly Lock lifecycleLock = new();
     private long nextObserverId;
     private bool isCompleted;
 
@@ -129,14 +129,9 @@ internal sealed class GameEventStream : IObservable<GameEvent>
         GameEvent Event,
         KeyValuePair<long, IObserver<GameEvent>>[] Observers);
 
-    private sealed class Subscription : IDisposable
+    private sealed class Subscription(Action dispose) : IDisposable
     {
-        private Action? dispose;
-
-        public Subscription(Action dispose)
-        {
-            this.dispose = dispose;
-        }
+        private Action? dispose = dispose;
 
         public void Dispose() => Interlocked.Exchange(ref dispose, null)?.Invoke();
     }
