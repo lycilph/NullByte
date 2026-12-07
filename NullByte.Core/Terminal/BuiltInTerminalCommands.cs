@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Views;
 
 namespace NullByte.Core.Terminal;
@@ -143,7 +144,7 @@ internal sealed class HackTerminalCommand : ITerminalCommand, ITerminalCommandCo
             {
                 context.SetActiveOperation(null);
                 context.PublishOutput(new TerminalOutputEntry(
-                    result.Code == "operation-canceled"
+                    result.Code == CommandResultCodes.OperationCanceled
                         ? $"Hack against {hostname} canceled."
                         : result.Message ?? $"Hack against {hostname} failed ({result.Code}).",
                     TerminalOutputKind.System));
