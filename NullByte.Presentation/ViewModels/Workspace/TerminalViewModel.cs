@@ -18,6 +18,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly ITerminalSession session;
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
+    private TerminalCommandCompletionResult? completionResult;
+    private string? completionSourceInput;
+    private string? lastAppliedCompletionInput;
+    private int completionSourceCaret;
+    private int lastAppliedCompletionCaret;
     private int isDisposed;
 
     public TerminalViewModel(ITerminalSession session)
@@ -29,6 +34,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
         OutputLines = new ObservableCollection<TerminalLineViewModel>(
             session.Output.Select(ToViewModel));
+        CompletionSuggestions = [];
 
         var outputAdded = Observable
             .FromEvent<TerminalOutputEntry>(
@@ -65,9 +71,13 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<TerminalLineViewModel> OutputLines { get; }
 
+    public ObservableCollection<TerminalCompletionSuggestionViewModel> CompletionSuggestions { get; }
+
     public string Prompt => session.Prompt;
 
     public bool IsBusy => session.IsBusy;
+
+    public bool HasCompletionSuggestions => CompletionSuggestions.Count > 0;
 
     public string OperationDescription => session.ActiveOperation is { } operation
         ? $"{operation.Type.ToUpperInvariant()}  /  {operation.Target}"
@@ -79,12 +89,88 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string CommandInput { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial int SelectedCompletionIndex { get; set; } = -1;
+
+    /// <summary>
+    /// Handles one Tab or Shift+Tab press and returns the caret position after completion.
+    /// </summary>
+    public int CompleteAt(int cursorPosition, bool reverse = false)
+    {
+        if (IsBusy)
+            return cursorPosition;
+
+        cursorPosition = Math.Clamp(cursorPosition, 0, CommandInput.Length);
+        var canCycle = completionResult is not null
+            && string.Equals(CommandInput, lastAppliedCompletionInput, StringComparison.Ordinal)
+            && cursorPosition == lastAppliedCompletionCaret;
+
+        if (!canCycle)
+        {
+            completionSourceInput = CommandInput;
+            completionSourceCaret = cursorPosition;
+            completionResult = session.Complete(CommandInput, cursorPosition);
+            SelectedCompletionIndex = -1;
+            CompletionSuggestions.Clear();
+
+            foreach (var suggestion in completionResult.Suggestions)
+                CompletionSuggestions.Add(new TerminalCompletionSuggestionViewModel(
+                    suggestion.DisplayText,
+                    suggestion.Description));
+
+            OnPropertyChanged(nameof(HasCompletionSuggestions));
+            if (CompletionSuggestions.Count == 0)
+            {
+                ResetCompletionCycle();
+                return cursorPosition;
+            }
+
+            var replacementStart = completionResult.ReplacementStart;
+            var currentText = completionSourceInput.Substring(
+                replacementStart,
+                completionResult.ReplacementLength);
+            var commonPrefix = GetCommonPrefix(completionResult.Suggestions
+                .Select(suggestion => suggestion.ReplacementText));
+
+            if (!reverse
+                && completionResult.Suggestions.Count > 1
+                && commonPrefix.Length > currentText.Length
+                && commonPrefix.StartsWith(currentText, StringComparison.OrdinalIgnoreCase))
+            {
+                return ApplyCompletion(commonPrefix);
+            }
+
+            SelectedCompletionIndex = reverse
+                ? CompletionSuggestions.Count - 1
+                : 0;
+            return ApplySelectedCompletion();
+        }
+
+        if (CompletionSuggestions.Count == 0)
+            return cursorPosition;
+
+        SelectedCompletionIndex = SelectedCompletionIndex < 0
+            ? (reverse ? CompletionSuggestions.Count - 1 : 0)
+            : (SelectedCompletionIndex + (reverse ? -1 : 1) + CompletionSuggestions.Count)
+                % CompletionSuggestions.Count;
+
+        return ApplySelectedCompletion();
+    }
+
+    public void DismissCompletions()
+    {
+        CompletionSuggestions.Clear();
+        OnPropertyChanged(nameof(HasCompletionSuggestions));
+        ResetCompletionCycle();
+    }
+
     [RelayCommand(CanExecute = nameof(CanSubmitCommand))]
     private void SubmitCommand()
     {
         if (string.IsNullOrWhiteSpace(CommandInput) || IsBusy)
             return;
 
+        DismissCompletions();
         session.SubmitCommand(CommandInput);
         CommandInput = string.Empty;
     }
@@ -104,6 +190,65 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             return;
 
         subscriptions.Dispose();
+    }
+
+    private int ApplySelectedCompletion()
+    {
+        if (completionResult is null || SelectedCompletionIndex < 0)
+            return completionSourceCaret;
+
+        var replacement = completionResult.Suggestions[SelectedCompletionIndex].ReplacementText;
+        return ApplyCompletion(replacement);
+    }
+
+    private int ApplyCompletion(string replacement)
+    {
+        if (completionResult is null || completionSourceInput is null)
+            return completionSourceCaret;
+
+        var start = completionResult.ReplacementStart;
+        var end = start + completionResult.ReplacementLength;
+        CommandInput = string.Concat(
+            completionSourceInput.AsSpan(0, start),
+            replacement,
+            completionSourceInput.AsSpan(end));
+        lastAppliedCompletionInput = CommandInput;
+        lastAppliedCompletionCaret = start + replacement.Length;
+        return lastAppliedCompletionCaret;
+    }
+
+    private static string GetCommonPrefix(IEnumerable<string> values)
+    {
+        using var enumerator = values.GetEnumerator();
+        if (!enumerator.MoveNext())
+            return string.Empty;
+
+        var prefix = enumerator.Current;
+        while (enumerator.MoveNext())
+        {
+            var value = enumerator.Current;
+            var length = 0;
+            while (length < prefix.Length
+                && length < value.Length
+                && char.ToUpperInvariant(prefix[length]) == char.ToUpperInvariant(value[length]))
+                length++;
+
+            prefix = prefix[..length];
+            if (prefix.Length == 0)
+                break;
+        }
+
+        return prefix;
+    }
+
+    private void ResetCompletionCycle()
+    {
+        completionResult = null;
+        completionSourceInput = null;
+        lastAppliedCompletionInput = null;
+        completionSourceCaret = 0;
+        lastAppliedCompletionCaret = 0;
+        SelectedCompletionIndex = -1;
     }
 
     private void RefreshOperationState()
@@ -129,6 +274,8 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 }
 
 public sealed record TerminalLineViewModel(string Text, TerminalLineKind Kind = TerminalLineKind.Output);
+
+public sealed record TerminalCompletionSuggestionViewModel(string DisplayText, string? Description);
 
 public enum TerminalLineKind
 {
