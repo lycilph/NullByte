@@ -19,6 +19,11 @@
                  WindowStartupLocation="CenterScreen"
                  BorderBrush="{DynamicResource PanelBorderBrush}"
                  BorderThickness="1">
+    <mah:MetroWindow.InputBindings>
+        <KeyBinding Key="B"
+                    Modifiers="Control"
+                    Command="{Binding Current.Debug.TogglePanelCommand}" />
+    </mah:MetroWindow.InputBindings>
     <mah:MetroWindow.LeftWindowCommands>
         <mah:WindowCommands>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,12,0">
