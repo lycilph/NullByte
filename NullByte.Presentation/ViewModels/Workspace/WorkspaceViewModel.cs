@@ -2,29 +2,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NullByte.ViewModels.Workspace;
 
-public partial class WorkspaceViewModel : ObservableObject
+public partial class WorkspaceViewModel(
+    WorkspaceMenuViewModel menu,
+    TerminalViewModel terminal,
+    StatsViewModel stats,
+    DebugViewModel debug) : ObservableObject
 {
     [ObservableProperty]
-    public partial WorkspaceMenuViewModel Menu { get; set; }
+    public partial WorkspaceMenuViewModel Menu { get; set; } = menu;
 
     [ObservableProperty]
-    public partial StatsViewModel Stats { get; set; }
+    public partial StatsViewModel Stats { get; set; } = stats;
 
     [ObservableProperty]
-    public partial DebugViewModel Debug { get; set; }
+    public partial DebugViewModel Debug { get; set; } = debug;
 
     [ObservableProperty]
-    public partial TerminalViewModel Terminal { get; set; }
-
-    public WorkspaceViewModel(
-        WorkspaceMenuViewModel menu,
-        TerminalViewModel terminal,
-        StatsViewModel stats,
-        DebugViewModel debug)
-    {
-        Menu = menu;
-        Terminal = terminal;
-        Stats = stats;
-        Debug = debug;
-    }
+    public partial TerminalViewModel Terminal { get; set; } = terminal;
 }
