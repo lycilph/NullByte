@@ -16,6 +16,7 @@ public sealed class AutosaveServiceTests
         service.StatusChanged += (_, _) => statusUpdated.TrySetResult();
 
         service.Start();
+        service.Start();
         await statusUpdated.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
         Assert.Equal(savedAt, service.LastAutosaveAt);
@@ -24,15 +25,45 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task AutosaveFailure_DoesNotStopLaterAttempts()
+    {
+        var secondAttempt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var coordinator = new FakeSaveCoordinator([]) { FailFirstAutosave = true, OnSecondAutosave = () => secondAttempt.TrySetResult() };
+        await using var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(20));
+
+        service.Start();
+        await secondAttempt.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.True(coordinator.AutosaveCallCount >= 2);
+        Assert.Null(service.LastError);
+        Assert.NotNull(service.LastAutosaveAt);
+    }
+
+    [Fact]
     public void DefaultInterval_IsFiveMinutes() =>
         Assert.Equal(TimeSpan.FromMinutes(5), AutosaveService.DefaultInterval);
 
     private sealed class FakeSaveCoordinator(IReadOnlyList<GameSaveSlotInfo> slots) : IGameSaveCoordinator
     {
+        private int autosaveCallCount;
+
         public int ListCallCount { get; private set; }
+        public int AutosaveCallCount => Volatile.Read(ref autosaveCallCount);
+        public bool FailFirstAutosave { get; init; }
+        public Action? OnSecondAutosave { get; init; }
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task AutosaveAsync(CancellationToken cancellationToken = default)
+        {
+            var call = Interlocked.Increment(ref autosaveCallCount);
+            if (call == 2)
+                OnSecondAutosave?.Invoke();
+            if (FailFirstAutosave && call == 1)
+                throw new IOException("Temporary storage failure.");
+            return Task.CompletedTask;
+        }
+
         public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default)
