@@ -9,8 +9,12 @@ namespace NullByte.Core.Persistence;
 public sealed record GameSaveSnapshot(
     DateTimeOffset CreatedAt,
     decimal PlayerMoney,
-    TimeSpan ElapsedGameTime,
+    TimeSpan SimulationTime,
+    TimeSpan AccumulatedTime,
+    long SimulationTick,
     double SpeedMultiplier,
+    /// <summary>Gets the total game time, including time waiting for a simulation step.</summary>
+    TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime,
     ImmutableArray<GameSaveServerSnapshot> Servers,
     ImmutableArray<GameSaveConnectionSnapshot> Connections,
     string ContentId,

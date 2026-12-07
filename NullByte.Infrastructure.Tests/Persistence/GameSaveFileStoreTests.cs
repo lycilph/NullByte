@@ -22,7 +22,9 @@ public sealed class GameSaveFileStoreTests
         Assert.True(File.Exists(filePath));
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
-        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
+        Assert.Equal(snapshot.AccumulatedTime, restored.AccumulatedTime);
+        Assert.Equal(snapshot.SimulationTick, restored.SimulationTick);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
@@ -123,7 +125,9 @@ public sealed class GameSaveFileStoreTests
         return new GameSaveSnapshot(
             DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
             1234.50m,
-            TimeSpan.FromMinutes(12),
+            TimeSpan.FromMinutes(11),
+            TimeSpan.FromMinutes(1),
+            1440,
             2,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),

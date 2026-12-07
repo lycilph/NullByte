@@ -8,7 +8,7 @@ namespace NullByte.Infrastructure.Persistence;
 /// </summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -23,6 +23,12 @@ internal sealed class SaveFormatMigrationPipeline
         {
             MigrateV1ToV2(document);
             version = 2;
+        }
+
+        if (version == 2)
+        {
+            MigrateV2ToV3(document);
+            version = 3;
         }
 
         if (version != CurrentVersion)
@@ -43,6 +49,25 @@ internal sealed class SaveFormatMigrationPipeline
         payload["contentId"] = "legacy.unknown";
         payload["contentVersion"] = "unknown";
         document["formatVersion"] = 2;
+    }
+
+    private static void MigrateV2ToV3(JsonObject document)
+    {
+        if (document["payload"] is not JsonObject payload)
+            throw new SaveFormatException("The save document is missing its payload.");
+
+        // V2 stored one elapsed-time value. Treat it as completed simulation time;
+        // there was no persisted accumulator or tick counter to recover.
+        if (payload["elapsedGameTimeTicks"] is not JsonValue elapsedNode ||
+            !elapsedNode.TryGetValue<long>(out var elapsedTicks) ||
+            elapsedTicks < 0)
+            throw new SaveFormatException("The save document contains invalid elapsed game time.");
+
+        payload.Remove("elapsedGameTimeTicks");
+        payload["simulationTimeTicks"] = elapsedTicks;
+        payload["accumulatedTimeTicks"] = 0;
+        payload["simulationTick"] = 0;
+        document["formatVersion"] = 3;
     }
 
     private static int ReadVersion(JsonObject document)
