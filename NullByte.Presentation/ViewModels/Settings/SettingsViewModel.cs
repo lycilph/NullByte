@@ -10,8 +10,6 @@ namespace NullByte.ViewModels.Settings;
 
 public partial class SettingsViewModel : ObservableObject
 {
-    private static readonly double[] gameSpeeds = [0, 0.25, 0.5, 1, 2, 4, 8, 16];
-
     private readonly IThemeService themeService;
     private readonly ISettingsStore settingsStore;
     private readonly INavigationService navigation;
@@ -35,7 +33,7 @@ public partial class SettingsViewModel : ObservableObject
         GameSpeedIndex = GetGameSpeedIndex(settings.GameSpeedMultiplier);
         isInitializing = false;
 
-        gameClock.SetSpeedMultiplier(gameSpeeds[GameSpeedIndex]);
+        gameClock.SetSpeedMultiplier(GameSpeedOptions.Multipliers[GameSpeedIndex]);
     }
 
     public IReadOnlyList<AppTheme> ThemeOptions { get; } = Enum.GetValues<AppTheme>();
@@ -74,7 +72,7 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnGameSpeedIndexChanged(int value)
     {
-        if (value < 0 || value >= gameSpeeds.Length)
+        if (value < 0 || value >= GameSpeedOptions.Multipliers.Count)
             return;
 
         OnPropertyChanged(nameof(CurrentGameSpeed));
@@ -90,7 +88,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         for (var index = 0; index < gameSpeeds.Length; index++)
         {
-            if (Math.Abs(gameSpeeds[index] - multiplier) < 0.000001)
+            if (Math.Abs(GameSpeedOptions.Multipliers[index] - multiplier) < 0.000001)
                 return index;
         }
 
