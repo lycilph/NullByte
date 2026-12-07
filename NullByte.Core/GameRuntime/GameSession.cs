@@ -64,7 +64,6 @@ public sealed class GameSession : IGameSession
         finally
         {
             replacementLock.Release();
-            replacementLock.Dispose();
         }
     }
 }
