@@ -207,6 +207,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
                 var publishedEvents = new List<GameEvent>();
                 var pendingFacts = new List<IGameFact>();
+                var completedSteps = 0;
 
                 Monitor.Enter(snapshotSync);
                 try
@@ -233,7 +234,6 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     CollectResolvedCommands();
 
                     clock.AccumulateElapsedTime();
-                    var completedSteps = 0;
                     var commandsPublished = false;
 
                     while (completedSteps < options.MaximumSimulationStepsPerIteration &&
