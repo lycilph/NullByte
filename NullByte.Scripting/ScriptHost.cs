@@ -11,14 +11,19 @@ namespace NullByte.Scripting;
 /// </summary>
 public sealed class ScriptHost : IScriptHost
 {
-    private readonly IGame game;
+    private readonly IGameSession session;
     private readonly ScriptCompiler compiler = new();
     private readonly ScriptRunner runner = new();
 
     public ScriptHost(IGame game)
+        : this(new GameSession(game))
     {
-        ArgumentNullException.ThrowIfNull(game);
-        this.game = game;
+    }
+
+    public ScriptHost(IGameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        this.session = session;
     }
 
     public event Action<string>? OutputProduced;
@@ -36,10 +41,11 @@ public sealed class ScriptHost : IScriptHost
         if (!compilation.Succeeded)
             throw new ScriptCompilationException(compilation.Diagnostics);
 
+        var game = session.Current;
         var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("N"));
         var cancellationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellationRegistration = cancellationToken.Register(
-            () => _ = CancelOwnedOperationsAndCompleteAsync(actor, cancellationCompletion));
+            () => _ = CancelOwnedOperationsAndCompleteAsync(game, actor, cancellationCompletion));
 
         var api = new ScriptApiAdapter(
             game,
@@ -59,12 +65,13 @@ public sealed class ScriptHost : IScriptHost
     }
 
     private async Task CancelOwnedOperationsAndCompleteAsync(
+        IGame game,
         Actor actor,
         TaskCompletionSource completion)
     {
         try
         {
-            await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
+            await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
             completion.TrySetResult();
         }
         catch (Exception exception)
@@ -73,7 +80,7 @@ public sealed class ScriptHost : IScriptHost
         }
     }
 
-    private async Task CancelOwnedOperationsAsync(Actor actor)
+    private async Task CancelOwnedOperationsAsync(IGame game, Actor actor)
     {
         try
         {
