@@ -4,6 +4,7 @@ using NullByte.Services;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
+using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 
@@ -14,7 +15,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true), new GameClock());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true), CreateSession());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -38,7 +39,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), new GameClock());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -65,10 +66,11 @@ public sealed class ShellViewModelTests
     {
         var clock = new GameClock();
         clock.SetSpeedMultiplier(4);
+        var session = CreateSession(clock);
         var shell = new ShellViewModel(
             new FakeNavigationService(new StartupViewModel()),
             new FakeSettingsStore(showStartupAnimation: false),
-            clock);
+            session);
 
         shell.TogglePauseCommand.Execute(null);
         Assert.Equal(0, clock.SpeedMultiplier);
@@ -82,14 +84,31 @@ public sealed class ShellViewModelTests
     {
         var clock = new GameClock();
         clock.SetSpeedMultiplier(0);
+        var session = CreateSession(clock);
         var shell = new ShellViewModel(
             new FakeNavigationService(new StartupViewModel()),
             new FakeSettingsStore(showStartupAnimation: false, gameSpeedMultiplier: 8),
-            clock);
+            session);
 
         shell.TogglePauseCommand.Execute(null);
 
         Assert.Equal(8, clock.SpeedMultiplier);
+    }
+
+    private static IGameSession CreateSession(GameClock? clock = null) =>
+        new GameSession(new FakeGame(clock ?? new GameClock()));
+
+    private sealed class FakeGame(GameClock clock) : IGame
+    {
+        public GameView Current { get; } = new(0, []);
+        public IObservable<GameView> Views => Observable.Empty<GameView>();
+        public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
+        public GameClock Clock { get; } = clock;
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeNavigationService(StartupViewModel startupViewModel) : INavigationService
