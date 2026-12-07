@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Model;
 
 /// <summary>
 /// Immutable application-level representation of the state required to restore a game.

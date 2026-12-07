@@ -1,7 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
 
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Restoration;
 
 /// <summary>
 /// A fully reconstructed state bundle that can be used to create a fresh runtime.

@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Capture;
 
 /// <summary>
 /// Captures a save snapshot from the latest published game state and its clock.

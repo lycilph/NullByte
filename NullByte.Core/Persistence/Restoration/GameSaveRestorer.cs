@@ -3,7 +3,7 @@ using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Restoration;
 
 /// <summary>
 /// Reconstructs fresh domain state from a validated, version-independent save snapshot.

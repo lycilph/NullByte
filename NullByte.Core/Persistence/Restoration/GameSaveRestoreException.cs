@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Restoration;
 
 /// <summary>
 /// Indicates that a save snapshot cannot be reconstructed into a valid game state.
