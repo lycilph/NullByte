@@ -84,7 +84,10 @@ public partial class App : Application
         {
             shutdownComplete = true;
             if (sender is Window window)
-                window.Close();
+            {
+                // Let the current Closing event unwind before initiating the final close.
+                await window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.Close));
+            }
         }
     }
 
