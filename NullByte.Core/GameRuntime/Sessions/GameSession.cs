@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Sessions;
 
 /// <summary>
 /// Owns one active game runtime and disposes the previous runtime after consumers

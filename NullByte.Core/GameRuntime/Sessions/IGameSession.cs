@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Sessions;
 
 /// <summary>
 /// Owns the active game runtime and coordinates replacement of game sessions.
