@@ -95,6 +95,27 @@ public sealed class ShellViewModelTests
         Assert.Equal(8, clock.SpeedMultiplier);
     }
 
+    [Fact]
+    public async Task TogglePauseCommand_AfterSessionReplacement_UsesReplacementClock()
+    {
+        var originalClock = new GameClock();
+        var session = CreateSession(originalClock);
+        var shell = new ShellViewModel(
+            new FakeNavigationService(new StartupViewModel()),
+            new FakeSettingsStore(showStartupAnimation: false),
+            session);
+        var replacementClock = new GameClock();
+        replacementClock.SetSpeedMultiplier(2);
+
+        await session.ReplaceAsync(new FakeGame(replacementClock));
+
+        shell.TogglePauseCommand.Execute(null);
+        Assert.Equal(0, replacementClock.SpeedMultiplier);
+
+        shell.TogglePauseCommand.Execute(null);
+        Assert.Equal(2, replacementClock.SpeedMultiplier);
+    }
+
     private static IGameSession CreateSession(GameClock? clock = null) =>
         new GameSession(new FakeGame(clock ?? new GameClock()));
 
