@@ -28,8 +28,13 @@ public sealed class AutosaveServiceTests
     public async Task AutosaveFailure_DoesNotStopLaterAttempts()
     {
         var secondAttempt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var coordinator = new FakeSaveCoordinator([]) { FailFirstAutosave = true, OnSecondAutosave = () => secondAttempt.TrySetResult() };
+        var coordinator = new FakeSaveCoordinator([]) { FailFirstAutosave = true };
         await using var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(20));
+        service.StatusChanged += (_, _) =>
+        {
+            if (!service.IsSaving && service.LastAutosaveAt is not null)
+                secondAttempt.TrySetResult();
+        };
 
         service.Start();
         await secondAttempt.Task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -50,15 +55,12 @@ public sealed class AutosaveServiceTests
         public int ListCallCount { get; private set; }
         public int AutosaveCallCount => Volatile.Read(ref autosaveCallCount);
         public bool FailFirstAutosave { get; init; }
-        public Action? OnSecondAutosave { get; init; }
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task AutosaveAsync(CancellationToken cancellationToken = default)
         {
             var call = Interlocked.Increment(ref autosaveCallCount);
-            if (call == 2)
-                OnSecondAutosave?.Invoke();
             if (FailFirstAutosave && call == 1)
                 throw new IOException("Temporary storage failure.");
             return Task.CompletedTask;
