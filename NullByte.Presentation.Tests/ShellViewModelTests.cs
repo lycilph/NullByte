@@ -55,7 +55,7 @@ public sealed class ShellViewModelTests
     {
         var navigation = new FakeNavigationService(new StartupViewModel());
 
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), new GameClock());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession());
 
         Assert.IsNotType<StartupViewModel>(shell.Current);
         Assert.Equal(new[] { typeof(WorkspaceViewModel) }, navigation.NavigatedViewModels);
