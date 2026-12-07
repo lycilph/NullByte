@@ -230,19 +230,19 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Terminal command infrastructure
-**Status: In progress — M6.1 and M6.2 complete**
+**Status: In progress — M6.1–M6.3 complete**
 
 Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler for future gameplay commands, not a feature expansion: it must preserve the current behavior of the six commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and must not introduce new gameplay mechanics.
 
 - [x] Define presentation-neutral command contracts, command metadata and registration.
 - [x] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
-- [ ] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
-- [ ] Add command-name completion and command-specific argument completion, initially including server hostname suggestions for `hack`.
-- [ ] Keep completion data sourced from the current immutable game snapshot; do not expose mutable Domain objects.
+- [x] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
+- [x] Add command-name completion and command-specific argument completion, including a server-hostname completion provider for `hack`.
+- [x] Keep completion data sourced from the current immutable game snapshot; do not expose mutable Domain objects.
 - [ ] Keep WPF responsible for input editing, Tab-key handling, cycling/selecting suggestions and displaying completion UI. Keep command metadata, parsing and completion logic in Core.
 - [ ] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
 - [ ] Keep command execution routed through the existing IGame command pipeline; terminal command adapters must not mutate Domain state directly.
-- [ ] Add focused parser, registration, dispatch, completion and regression tests.
+- [ ] Add focused parser, registration, dispatch, completion and regression tests. (Parser and hostname-provider tests added; dispatcher and migration regression tests remain for M6.4–M6.5.)
 - [ ] Update architecture/codebase documentation to reflect the command framework and ownership boundaries.
 
 **Explicitly out of scope:** command chaining, pipes, shell scripting, a general-purpose shell language, new gameplay mechanics and additional gameplay commands.
@@ -261,7 +261,7 @@ Build a reusable terminal command framework in Core and migrate the existing ter
 **Implementation steps**
 1. **M6.1 — Command contracts and registration: Complete.** Added command metadata, execution context, command interface, case-insensitive registry and focused registry tests.
 2. **M6.2 — Tokenizer and parser:** implement shell-style argument parsing with quoted arguments and malformed-input handling; add parser tests.
-3. **M6.3 — Completion infrastructure:** share tokenization between parsing and completion; implement command and argument completion providers, including hostname completion.
+3. **M6.3 — Completion infrastructure: Complete.** Shared tokenization supports incomplete input and caret-relative replacement ranges; Core provides command-name completion, a command-specific completer contract/service and immutable-snapshot server-hostname suggestions.
 4. **M6.4 — Migrate existing commands:** move all six commands to registered handlers and preserve current behavior.
 5. **M6.5 — WPF integration and verification:** wire Tab interaction and suggestion presentation, run regression/integration tests, and update documentation.
 
