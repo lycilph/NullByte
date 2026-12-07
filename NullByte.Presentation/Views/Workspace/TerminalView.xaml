@@ -253,7 +253,9 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <ListBox ItemsSource="{Binding CompletionSuggestions}"
+            <ListBox x:Name="CompletionList"
+                     MouseDoubleClick="OnCompletionMouseDoubleClick"
+                     ItemsSource="{Binding CompletionSuggestions}"
                      SelectedIndex="{Binding SelectedCompletionIndex, Mode=TwoWay}"
                      Background="Transparent"
                      BorderThickness="0"
