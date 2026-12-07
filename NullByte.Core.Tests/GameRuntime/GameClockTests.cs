@@ -13,6 +13,7 @@ public sealed class GameClockTests
 
         Assert.Equal(1.0, clock.SpeedMultiplier);
         Assert.Equal(GameClockState.Running, clock.State);
+        Assert.Equal(0, clock.SimulationTick);
     }
 
     [Fact]
@@ -46,7 +47,24 @@ public sealed class GameClockTests
         clock.CompleteStep(TimeSpan.FromMilliseconds(50));
 
         Assert.Equal(TimeSpan.FromMilliseconds(50), clock.SimulationTime);
+        Assert.Equal(1, clock.SimulationTick);
         Assert.Equal(TimeSpan.FromMilliseconds(75), clock.AccumulatedTime);
+    }
+
+    [Fact]
+    public void CompleteStep_MultipleSteps_IncrementsSimulationTickForEachCompletedStep()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(150));
+        clock.AccumulateElapsedTime();
+
+        clock.CompleteStep(TimeSpan.FromMilliseconds(50));
+        clock.CompleteStep(TimeSpan.FromMilliseconds(50));
+        clock.CompleteStep(TimeSpan.FromMilliseconds(50));
+
+        Assert.Equal(3, clock.SimulationTick);
+        Assert.Equal(TimeSpan.FromMilliseconds(150), clock.SimulationTime);
     }
 
     [Fact]
