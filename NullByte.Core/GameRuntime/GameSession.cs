@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
@@ -35,18 +37,40 @@ public sealed class GameSession : IGameSession
 
             Volatile.Write(ref current, replacement);
 
+            NotifyChanged(replacement);
             try
             {
-                Changed?.Invoke(replacement);
-            }
-            finally
-            {
                 await previous.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                // Replacement has already committed. Disposal failure must not make
+                // the caller believe that the previous session is still active.
+                Trace.TraceError("Could not dispose the previous game session: {0}", exception);
             }
         }
         finally
         {
             replacementLock.Release();
+        }
+    }
+
+    private void NotifyChanged(IGame replacement)
+    {
+        var handlers = Changed;
+        if (handlers is null)
+            return;
+
+        foreach (Action<IGame> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(replacement);
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError("A game-session change subscriber failed: {0}", exception);
+            }
         }
     }
 
