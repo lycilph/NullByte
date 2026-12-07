@@ -158,7 +158,7 @@
                                         </DockPanel>
                                         <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
                                                    FontSize="11">
-                                            <Run Text="{Binding SavedAt, StringFormat={}{0:g}}" />
+                                            <Run Text="{Binding LocalSavedAt, StringFormat={}{0:g}}" />
                                             <Run Text="  ·  " />
                                             <Run Text="Play time: " />
                                             <Run Text="{Binding ElapsedGameTime, StringFormat={}{0:c}}" />
