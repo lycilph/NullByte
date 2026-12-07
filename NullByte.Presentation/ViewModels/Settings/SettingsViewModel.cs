@@ -95,6 +95,8 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
+    public bool CanSaveManualSave => !string.IsNullOrWhiteSpace(SaveSlotName) && !IsSaveOperationInProgress;
+
     public bool CanLoadSelectedSave => SelectedSaveSlot is not null && !IsSaveOperationInProgress;
 
     public bool CanDeleteSelectedSave =>
@@ -103,7 +105,7 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSaveManualSave))]
     private async Task SaveGameAsync()
     {
         var name = SaveSlotName.Trim();
@@ -191,6 +193,8 @@ public partial class SettingsViewModel : ObservableObject
         SaveSettings(includeGameSpeedPreference: true);
     }
 
+    partial void OnSaveSlotNameChanged(string value) => SaveGameCommand.NotifyCanExecuteChanged();
+
     partial void OnSelectedSaveSlotChanged(GameSaveSlotInfo? value)
     {
         LoadSelectedSaveCommand.NotifyCanExecuteChanged();
@@ -202,6 +206,7 @@ public partial class SettingsViewModel : ObservableObject
         LoadSelectedSaveCommand.NotifyCanExecuteChanged();
         DeleteSelectedSaveCommand.NotifyCanExecuteChanged();
         SaveGameCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanSaveManualSave));
         RefreshSaveSlotsCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanLoadSelectedSave));
         OnPropertyChanged(nameof(CanDeleteSelectedSave));
