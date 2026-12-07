@@ -57,7 +57,7 @@ The Core save coordinator captures the currently modelled durable world state an
 **Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
 ## M6 — Terminal command infrastructure
-**Status: Planned**
+**Status: In progress (M6.1 complete)**
 
 Establish a reusable, presentation-neutral terminal command framework and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
 
