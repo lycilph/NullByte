@@ -20,9 +20,9 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
-│   ├── Persistence/             save coordinator, snapshot and save-store contracts
+│   ├── Persistence/             save coordination, capture projection, snapshot and save-store contracts
 │   ├── GameRuntime/             session ownership, command pipeline, fixed-step loop and timed operations
-│   └── Gameplay/                game factory, initial-world contracts and typed gameplay commands
+│   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
 │   ├── Players/                 Player and money operations
@@ -100,7 +100,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 - `GameRuntime/IGame.cs` — application-facing command submission, current snapshot, event stream and game clock.
 - `GameRuntime/IGameSession.cs` and `GameSession.cs` — active runtime ownership, replacement notification and previous-session disposal.
-- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle.
+- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle. Save capture remains synchronized at the runtime publication boundary; durable snapshot projection is delegated to `Persistence/Capture/GameSaveSnapshotFactory.cs`.
 - `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
 - `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
 - `GameRuntime/CommandContext.cs` and `OperationContext.cs` — actor metadata, staged command events/facts and timed-operation registration; an operation's completion callback stages its facts and events through `OperationContext`. Operations that complete in the same step publish in start order.
@@ -112,6 +112,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts, immutable operation progress and completion publication.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
+- `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
