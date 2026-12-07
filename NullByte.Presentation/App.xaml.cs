@@ -118,6 +118,7 @@ public partial class App : Application
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
+        services.AddSingleton(TerminalCommandRegistryFactory.CreateDefault());
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
