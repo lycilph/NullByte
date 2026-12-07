@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
+using NullByte.Core.Persistence;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 
@@ -11,7 +12,7 @@ namespace NullByte.Core.GameRuntime;
 /// The caller transfers ownership of the initial state to this instance and must not
 /// access or mutate it after construction.
 /// </summary>
-public sealed class Game : IGame
+public sealed class Game : IGame, IGameSaveSnapshotSource
 {
     private const long provisionalSequence = 0;
 
@@ -85,6 +86,55 @@ public sealed class Game : IGame
     public IObservable<GameEvent> Events => eventStream;
 
     public GameClock Clock => clock;
+
+    /// <summary>
+    /// Captures the latest immutable published state together with the clock progress.
+    /// Pending timed operations are intentionally excluded from persistence.
+    /// </summary>
+    public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
+
+        var view = Current;
+        var servers = view.Servers
+            .Select(server => new GameSaveServerSnapshot(
+                Guid.Parse(server.Id),
+                server.Hostname,
+                server.Money,
+                server.MaximumMoney,
+                server.MinimumSecurity,
+                server.Security,
+                server.RamGb,
+                server.HasRootAccess))
+            .ToImmutableArray();
+
+        var connections = view.Servers
+            .SelectMany(server => server.ConnectedServerIds
+                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
+                .Select(connectedId => new GameSaveConnectionSnapshot(
+                    Guid.Parse(server.Id),
+                    Guid.Parse(connectedId))))
+            .ToImmutableArray();
+
+        var clockState = new GameClockRestoreState(
+            clock.SimulationTime,
+            clock.AccumulatedTime,
+            clock.SimulationTick,
+            clock.SpeedMultiplier);
+
+        return new GameSaveSnapshot(
+            state.CreatedAt,
+            view.PlayerMoney,
+            clockState.SimulationTime,
+            clockState.AccumulatedTime,
+            clockState.SimulationTick,
+            clockState.SpeedMultiplier,
+            servers,
+            connections,
+            contentId,
+            contentVersion);
+    }
 
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
         ICommand<TResult> command,
