@@ -102,6 +102,53 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task SaveGame_WhenSlotAlreadyExistsAndOverwriteIsDeclined_DoesNotSave()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator
+        {
+            Slots = [new GameSaveSlotInfo("existing", DateTimeOffset.UtcNow, TimeSpan.Zero, false)]
+        };
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+        viewModel.SaveSlotName = "existing";
+
+        await viewModel.SaveGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, coordinator.SaveCount);
+        Assert.Equal("Overwrite save", dialogs.LastConfirmationTitle);
+        Assert.Contains("previous version will be kept as a backup", dialogs.LastConfirmationMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+    }
+
+    [Fact]
+    public async Task SaveGame_WhenSlotDoesNotExist_DoesNotAskForOverwriteConfirmation()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+        viewModel.SaveSlotName = "new-save";
+
+        await viewModel.SaveGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, coordinator.SaveCount);
+        Assert.Equal(0, dialogs.ConfirmationCount);
+    }
+
+    [Fact]
     public async Task LoadSelectedSave_WhenConfirmationIsDeclined_DoesNotLoad()
     {
         using var directory = new TemporaryDirectory();
@@ -153,10 +200,17 @@ public sealed class SettingsViewModelTests
 
     private sealed class FakeSaveCoordinator : IGameSaveCoordinator
     {
+        public IReadOnlyList<GameSaveSlotInfo> Slots { get; init; } = [];
+        public int SaveCount { get; private set; }
         public string? LoadedSlot { get; private set; }
         public string? DeletedSlot { get; private set; }
 
-        public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            SaveCount++;
+            return Task.CompletedTask;
+        }
+
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
         {
@@ -164,7 +218,7 @@ public sealed class SettingsViewModelTests
             return Task.CompletedTask;
         }
         public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
+            Task.FromResult(Slots);
         public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default)
         {
             DeletedSlot = slotName;
@@ -183,7 +237,18 @@ public sealed class SettingsViewModelTests
     private sealed class FakeUserDialogService : IUserDialogService
     {
         public bool ConfirmationResult { get; init; } = true;
-        public bool Confirm(string title, string message) => ConfirmationResult;
+        public int ConfirmationCount { get; private set; }
+        public string? LastConfirmationTitle { get; private set; }
+        public string? LastConfirmationMessage { get; private set; }
+
+        public bool Confirm(string title, string message)
+        {
+            ConfirmationCount++;
+            LastConfirmationTitle = title;
+            LastConfirmationMessage = message;
+            return ConfirmationResult;
+        }
+
         public void ShowError(string title, string message) { }
     }
 
