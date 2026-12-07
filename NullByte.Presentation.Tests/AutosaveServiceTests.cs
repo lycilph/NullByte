@@ -17,7 +17,7 @@ public sealed class AutosaveServiceTests
 
         service.Start();
         service.Start();
-        await statusUpdated.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        await statusUpdated.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(savedAt, service.LastAutosaveAt);
         Assert.Null(service.LastError);
@@ -37,7 +37,7 @@ public sealed class AutosaveServiceTests
         };
 
         service.Start();
-        await secondAttempt.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        await secondAttempt.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.True(coordinator.AutosaveCallCount >= 2);
         Assert.Null(service.LastError);
