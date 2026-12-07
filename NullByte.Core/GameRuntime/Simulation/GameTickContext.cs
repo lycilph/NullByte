@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Simulation;
 
 /// <summary>
 /// Stages ordered events produced while processing one tick's consequences.

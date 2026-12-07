@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Time;
 
 /// <summary>
 /// Lifecycle state of the game clock.

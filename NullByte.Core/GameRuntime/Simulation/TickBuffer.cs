@@ -1,6 +1,6 @@
 using NullByte.Domain.Facts;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Simulation;
 
 /// <summary>
 /// The facts and events staged for one publication boundary. Facts are validated on entry.

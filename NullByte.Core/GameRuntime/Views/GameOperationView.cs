@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Views;
 
 /// <summary>
 /// Immutable progress information for an active world-managed operation.
