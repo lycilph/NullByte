@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence;
 using NullByte.Navigation;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
@@ -21,7 +22,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = true
         });
         var themeService = new FakeThemeService(AppTheme.Light);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), CreateSession());
+        var viewModel = CreateViewModel(themeService, store, CreateSession());
 
         viewModel.ShowStartupAnimation = false;
 
@@ -40,11 +41,12 @@ public sealed class SettingsViewModelTests
         var clock = new GameClock();
         var session = CreateSession(clock);
 
-        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), session);
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, session);
 
         Assert.Equal(1.0, clock.SpeedMultiplier);
-        Assert.Equal(5, viewModel.GameSpeedIndex);
-        Assert.Equal("4×", viewModel.CurrentGameSpeed);
+        Assert.Equal(3, viewModel.GameSpeedIndex);
+        Assert.Equal("1×", viewModel.CurrentGameSpeed);
+        Assert.Equal(4.0, store.Load().GameSpeedMultiplier);
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = false
         });
         var themeService = new FakeThemeService(AppTheme.Dark);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), CreateSession());
+        var viewModel = CreateViewModel(themeService, store, CreateSession());
 
         viewModel.SelectedTheme = AppTheme.Light;
 
@@ -85,8 +87,45 @@ public sealed class SettingsViewModelTests
         Assert.Equal(AppTheme.Light, themeService.CurrentTheme);
     }
 
+    private static SettingsViewModel CreateViewModel(
+        IThemeService themeService,
+        ISettingsStore settingsStore,
+        IGameSession session) =>
+        new(
+            themeService,
+            settingsStore,
+            new FakeNavigationService(),
+            session,
+            new FakeSaveCoordinator(),
+            new FakeAutosaveStatus(),
+            new FakeUserDialogService());
+
     private static IGameSession CreateSession(GameClock? clock = null) =>
         new GameSession(new FakeGame(clock ?? new GameClock()));
+
+    private sealed class FakeSaveCoordinator : IGameSaveCoordinator
+    {
+        public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
+        public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class FakeAutosaveStatus : IAutosaveStatus
+    {
+        public event EventHandler? StatusChanged;
+        public DateTimeOffset? LastAutosaveAt => null;
+        public string? LastError => null;
+        public bool IsSaving => false;
+    }
+
+    private sealed class FakeUserDialogService : IUserDialogService
+    {
+        public bool Confirm(string title, string message) => true;
+        public void ShowError(string title, string message) { }
+    }
 
     private sealed class FakeGame(GameClock clock) : IGame
     {
