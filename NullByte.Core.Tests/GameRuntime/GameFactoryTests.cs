@@ -43,7 +43,7 @@ public sealed class GameFactoryTests
             TimeSpan.FromMinutes(11),
             TimeSpan.FromMinutes(1),
             1440,
-            2,
+            0,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
             ImmutableArray<GameSaveConnectionSnapshot>.Empty,
@@ -60,7 +60,7 @@ public sealed class GameFactoryTests
         Assert.Equal(TimeSpan.FromMinutes(11), game.Clock.SimulationTime);
         Assert.Equal(TimeSpan.FromMinutes(1), game.Clock.AccumulatedTime);
         Assert.Equal(1440, game.Clock.SimulationTick);
-        Assert.Equal(2, game.Clock.SpeedMultiplier);
+        Assert.Equal(0, game.Clock.SpeedMultiplier);
     }
 
     private sealed class StaticInitialNetworkProvider(InitialNetworkDefinition definition)
