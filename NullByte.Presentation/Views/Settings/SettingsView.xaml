@@ -8,207 +8,230 @@
              mc:Ignorable="d">
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="32" MaxWidth="720" HorizontalAlignment="Left">
+            <StackPanel Margin="32" MaxWidth="1280" HorizontalAlignment="Stretch">
                 <Button Content="Back to workspace"
                         Command="{Binding ShowWorkspaceCommand}"
                         HorizontalAlignment="Left"
                         Margin="0,0,0,20"
                         Style="{StaticResource NavigationButtonStyle}" />
+
                 <TextBlock Text="Settings"
                            Style="{StaticResource TitleTextStyle}"
                            Margin="0,0,0,8" />
                 <TextBlock Text="Configure the application and manage game saves."
-                           Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,28" />
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="0,0,0,24" />
 
-                <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Appearance"
-                                   Style="{StaticResource HeadingTextStyle}"
-                                   Margin="0,0,0,4" />
-                        <TextBlock Text="Choose the application colour theme."
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   Margin="0,0,0,16" />
-                        <ComboBox Width="180"
-                                  HorizontalAlignment="Left"
-                                  ItemsSource="{Binding ThemeOptions}"
-                                  SelectedItem="{Binding SelectedTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                  Background="{DynamicResource PanelBackgroundBrush}"
-                                  Foreground="{DynamicResource PrimaryTextBrush}"
-                                  BorderBrush="{DynamicResource PanelBorderBrush}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.15*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Application settings -->
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Appearance"
+                                           Style="{StaticResource HeadingTextStyle}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="Choose the application colour theme."
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           Margin="0,0,0,16" />
+                                <ComboBox Width="180"
+                                          HorizontalAlignment="Left"
+                                          ItemsSource="{Binding ThemeOptions}"
+                                          SelectedItem="{Binding SelectedTheme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Background="{DynamicResource PanelBackgroundBrush}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"
+                                          BorderBrush="{DynamicResource PanelBorderBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Game speed"
+                                           Style="{StaticResource HeadingTextStyle}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="Control how quickly simulation time advances. Changing this value also updates the default for new games."
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12" />
+                                <DockPanel LastChildFill="True" Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               Text="{Binding CurrentGameSpeed}"
+                                               Style="{StaticResource HeadingTextStyle}"
+                                               MinWidth="48"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="Current speed"
+                                               Style="{StaticResource SecondaryTextStyle}"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Slider Minimum="0"
+                                        Maximum="7"
+                                        TickFrequency="1"
+                                        IsSnapToTickEnabled="True"
+                                        TickPlacement="BottomRight"
+                                        Value="{Binding GameSpeedIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Margin="4,4,4,0" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="0×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Left" />
+                                    <TextBlock Grid.Column="1" Text="¼×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="½×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="1×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="2×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Text="4×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="6" Text="8×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Grid.Column="7" Text="16×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Startup"
+                                           Style="{StaticResource HeadingTextStyle}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="Choose whether to show the animated system initialization when NullByte starts."
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,16" />
+                                <CheckBox Content="Show startup animation"
+                                          IsChecked="{Binding ShowStartupAnimation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
 
-                <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Game speed"
-                                   Style="{StaticResource HeadingTextStyle}"
-                                   Margin="0,0,0,4" />
-                        <TextBlock Text="Control how quickly simulation time advances. Changing this value also updates the default for new games."
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,12" />
-                        <DockPanel LastChildFill="True" Margin="0,0,0,8">
-                            <TextBlock DockPanel.Dock="Right"
-                                       Text="{Binding CurrentGameSpeed}"
+                    <!-- Save management -->
+                    <Border Grid.Column="1"
+                            Style="{StaticResource PanelBorderStyle}"
+                            Padding="20"
+                            Margin="12,0,0,16"
+                            VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="Game saves"
                                        Style="{StaticResource HeadingTextStyle}"
-                                       MinWidth="48"
-                                       TextAlignment="Right"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="Current speed"
+                                       Margin="0,0,0,4" />
+                            <TextBlock Text="Create named saves, restore a previous session, or remove a manual save. The autosave slot is managed automatically and cannot be deleted."
                                        Style="{StaticResource SecondaryTextStyle}"
-                                       VerticalAlignment="Center" />
-                        </DockPanel>
-                        <Slider Minimum="0"
-                                Maximum="7"
-                                TickFrequency="1"
-                                IsSnapToTickEnabled="True"
-                                TickPlacement="BottomRight"
-                                Value="{Binding GameSpeedIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                Margin="4,4,4,0" />
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="0×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Left" />
-                            <TextBlock Grid.Column="1" Text="¼×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="½×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="1×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="2×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="4×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="6" Text="8×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="7" Text="16×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Right" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,20" />
 
-                <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Game saves"
-                                   Style="{StaticResource HeadingTextStyle}"
-                                   Margin="0,0,0,4" />
-                        <TextBlock Text="Create named saves, restore a previous session, or remove a manual save. The autosave slot is managed automatically and cannot be deleted."
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,16" />
+                            <TextBlock Text="Create manual save"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       Margin="0,0,0,6" />
+                            <Grid Margin="0,0,0,20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0"
+                                         Height="32"
+                                         VerticalContentAlignment="Center"
+                                         Text="{Binding SaveSlotName, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource PanelBackgroundBrush}"
+                                         Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderBrush="{DynamicResource PanelBorderBrush}"
+                                         Margin="0,0,8,0" />
+                                <Button Grid.Column="1"
+                                        Content="Save game"
+                                        Command="{Binding SaveGameCommand}"
+                                        IsEnabled="{Binding CanSaveManualSave}"
+                                        MinWidth="100" />
+                            </Grid>
 
-                        <TextBlock Text="Create manual save"
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   Margin="0,0,0,6" />
-                        <DockPanel LastChildFill="False" Margin="0,0,0,16">
-                            <TextBox Width="260"
-                                     Height="32"
-                                     VerticalContentAlignment="Center"
-                                     Text="{Binding SaveSlotName, UpdateSourceTrigger=PropertyChanged}"
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="Available saves"
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Button Content="Refresh"
+                                        Command="{Binding RefreshSaveSlotsCommand}"
+                                        IsEnabled="{Binding CanRefreshSaveSlots}"
+                                        DockPanel.Dock="Right"
+                                        MinWidth="76" />
+                            </DockPanel>
+
+                            <ListBox ItemsSource="{Binding SaveSlots}"
+                                     SelectedItem="{Binding SelectedSaveSlot, Mode=TwoWay}"
+                                     MinHeight="140"
+                                     MaxHeight="360"
                                      Background="{DynamicResource PanelBackgroundBrush}"
                                      Foreground="{DynamicResource PrimaryTextBrush}"
-                                     BorderBrush="{DynamicResource PanelBorderBrush}"
-                                     Margin="0,0,8,0" />
-                            <Button Content="Save game"
-                                    Command="{Binding SaveGameCommand}"
-                                    IsEnabled="{Binding CanSaveManualSave}"
-                                    MinWidth="100" />
-                        </DockPanel>
-
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock Text="Available saves"
-                                       Style="{StaticResource SecondaryTextStyle}"
-                                       VerticalAlignment="Center" />
-                            <Button Content="Refresh"
-                                    Command="{Binding RefreshSaveSlotsCommand}"
-                                    DockPanel.Dock="Right"
-                                    MinWidth="76" />
-                        </DockPanel>
-
-                        <ListBox ItemsSource="{Binding SaveSlots}"
-                                 SelectedItem="{Binding SelectedSaveSlot, Mode=TwoWay}"
-                                 MinHeight="90"
-                                 MaxHeight="220"
-                                 Background="{DynamicResource PanelBackgroundBrush}"
-                                 Foreground="{DynamicResource PrimaryTextBrush}"
-                                 BorderBrush="{DynamicResource PanelBorderBrush}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="4">
-                                        <DockPanel>
-                                            <TextBlock Text="{Binding Name}"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
-                                            <TextBlock Text="AUTOSAVE"
-                                                       DockPanel.Dock="Right"
-                                                       FontSize="10"
-                                                       Foreground="{DynamicResource SecondaryTextBrush}">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsAutosave}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
+                                     BorderBrush="{DynamicResource PanelBorderBrush}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="4">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                <TextBlock Text="AUTOSAVE"
+                                                           DockPanel.Dock="Right"
+                                                           FontSize="10"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAutosave}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DockPanel>
+                                            <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       FontSize="11">
+                                                <Run Text="{Binding LocalSavedAt, Mode=OneWay, StringFormat={}{0:g}}" />
+                                                <Run Text="  ·  " />
+                                                <Run Text="Play time: " />
+                                                <Run Text="{Binding ElapsedGameTime, Mode=OneWay, StringFormat={}{0:c}}" />
                                             </TextBlock>
-                                        </DockPanel>
-                                        <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
-                                                   FontSize="11">
-                                            <Run Text="{Binding LocalSavedAt, Mode=OneWay, StringFormat={}{0:g}}" />
-                                            <Run Text="  ·  " />
-                                            <Run Text="Play time: " />
-                                            <Run Text="{Binding ElapsedGameTime, Mode=OneWay, StringFormat={}{0:c}}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <Button Content="Load selected"
-                                    Command="{Binding LoadSelectedSaveCommand}"
-                                    IsEnabled="{Binding CanLoadSelectedSave}"
-                                    MinWidth="110"
-                                    Margin="0,0,8,0" />
-                            <Button Content="Delete selected"
-                                    Command="{Binding DeleteSelectedSaveCommand}"
-                                    IsEnabled="{Binding CanDeleteSelectedSave}"
-                                    MinWidth="110" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="Load selected"
+                                        Command="{Binding LoadSelectedSaveCommand}"
+                                        IsEnabled="{Binding CanLoadSelectedSave}"
+                                        MinWidth="110"
+                                        Margin="0,0,8,0" />
+                                <Button Content="Delete selected"
+                                        Command="{Binding DeleteSelectedSaveCommand}"
+                                        IsEnabled="{Binding CanDeleteSelectedSave}"
+                                        MinWidth="110" />
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding SaveStatusMessage}"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,12,0,0" />
+                            <TextBlock Text="{Binding AutosaveStatus}"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,8,0,0" />
+                            <TextBlock Text="Autosave runs every five minutes while the application is open."
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-
-                        <TextBlock Text="{Binding SaveStatusMessage}"
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,12,0,0" />
-                        <TextBlock Text="{Binding AutosaveStatus}"
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,8,0,0" />
-                        <TextBlock Text="Autosave runs every five minutes while the application is open."
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,4,0,0" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Startup"
-                                   Style="{StaticResource HeadingTextStyle}"
-                                   Margin="0,0,0,4" />
-                        <TextBlock Text="Choose whether to show the animated system initialization when NullByte starts."
-                                   Style="{StaticResource SecondaryTextStyle}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,16" />
-                        <CheckBox Content="Show startup animation"
-                                  IsChecked="{Binding ShowStartupAnimation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                  Foreground="{DynamicResource PrimaryTextBrush}" />
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
     </Grid>
