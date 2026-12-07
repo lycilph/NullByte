@@ -1,10 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Workspace;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Windows;
 
 namespace NullByte.ViewModels.Settings;
 
@@ -14,31 +17,46 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ISettingsStore settingsStore;
     private readonly INavigationService navigation;
     private readonly IGameSession session;
+    private readonly IGameSaveCoordinator saveCoordinator;
+    private readonly AutosaveService autosaveService;
+    private readonly IUserDialogService dialogs;
     private bool isInitializing = true;
+    private bool isApplyingSessionSpeed;
 
     public SettingsViewModel(
         IThemeService themeService,
         ISettingsStore settingsStore,
         INavigationService navigation,
-        IGameSession session)
+        IGameSession session,
+        IGameSaveCoordinator saveCoordinator,
+        AutosaveService autosaveService,
+        IUserDialogService dialogs)
     {
         this.themeService = themeService;
         this.settingsStore = settingsStore;
         this.navigation = navigation;
         this.session = session;
+        this.saveCoordinator = saveCoordinator;
+        this.autosaveService = autosaveService;
+        this.dialogs = dialogs;
 
         var settings = settingsStore.Load();
         ShowStartupAnimation = settings.ShowStartupAnimation;
         SelectedTheme = themeService.CurrentTheme;
-        GameSpeedIndex = GetGameSpeedIndex(settings.GameSpeedMultiplier);
+        GameSpeedIndex = GetGameSpeedIndex(session.Current.Clock.SpeedMultiplier);
         isInitializing = false;
 
+        session.Changed += OnSessionChanged;
+        autosaveService.StatusChanged += OnAutosaveStatusChanged;
+        _ = RefreshSaveSlotsAsync();
     }
 
     public IReadOnlyList<AppTheme> ThemeOptions { get; } = Enum.GetValues<AppTheme>();
 
     public IReadOnlyList<string> GameSpeedLabels { get; } =
         ["0×", "¼×", "½×", "1×", "2×", "4×", "8×", "16×"];
+
+    public ObservableCollection<GameSaveSlotInfo> SaveSlots { get; } = [];
 
     [ObservableProperty]
     public partial AppTheme SelectedTheme { get; set; }
@@ -49,10 +67,111 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial int GameSpeedIndex { get; set; }
 
+    [ObservableProperty]
+    public partial string SaveSlotName { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial GameSaveSlotInfo? SelectedSaveSlot { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSaveOperationInProgress { get; set; }
+
+    [ObservableProperty]
+    public partial string SaveStatusMessage { get; set; } = string.Empty;
+
     public string CurrentGameSpeed => GameSpeedLabels[GameSpeedIndex];
+
+    public string AutosaveStatus
+    {
+        get
+        {
+            if (autosaveService.IsSaving)
+                return "Autosaving…";
+            if (!string.IsNullOrWhiteSpace(autosaveService.LastError))
+                return $"Last autosave failed: {autosaveService.LastError}";
+            return autosaveService.LastAutosaveAt is { } savedAt
+                ? $"Last autosave: {savedAt.ToLocalTime():g}"
+                : "No autosave has completed yet";
+        }
+    }
+
+    public bool CanLoadSelectedSave => SelectedSaveSlot is not null && !IsSaveOperationInProgress;
+
+    public bool CanDeleteSelectedSave =>
+        SelectedSaveSlot is { IsAutosave: false } && !IsSaveOperationInProgress;
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+
+    [RelayCommand]
+    private async Task SaveGameAsync()
+    {
+        var name = SaveSlotName.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        await RunSaveOperationAsync(async () =>
+        {
+            await saveCoordinator.SaveAsync(name);
+            SaveStatusMessage = $"Saved “{name}”.";
+            SaveSlotName = string.Empty;
+            await RefreshSaveSlotsAsync();
+        });
+    }
+
+    [RelayCommand]
+    private async Task LoadSelectedSaveAsync()
+    {
+        var selected = SelectedSaveSlot;
+        if (selected is null)
+            return;
+
+        if (!dialogs.Confirm(
+            "Load save",
+            $"Load “{selected.Name}”? The current game session will be replaced."))
+        {
+            return;
+        }
+
+        await RunSaveOperationAsync(async () =>
+        {
+            await saveCoordinator.LoadAsync(selected.Name);
+            SaveStatusMessage = $"Loaded “{selected.Name}”.";
+            await RefreshSaveSlotsAsync();
+        });
+    }
+
+    [RelayCommand]
+    private async Task DeleteSelectedSaveAsync()
+    {
+        var selected = SelectedSaveSlot;
+        if (selected is null || selected.IsAutosave)
+            return;
+
+        if (!dialogs.Confirm("Delete save", $"Permanently delete “{selected.Name}”?"))
+            return;
+
+        await RunSaveOperationAsync(async () =>
+        {
+            await saveCoordinator.DeleteAsync(selected.Name);
+            SaveStatusMessage = $"Deleted “{selected.Name}”.";
+            await RefreshSaveSlotsAsync();
+        });
+    }
+
+    [RelayCommand]
+    private Task RefreshSaveSlotsAsync() => RunSaveOperationAsync(async () =>
+    {
+        var selectedName = SelectedSaveSlot?.Name;
+        var slots = await saveCoordinator.ListAsync();
+        SaveSlots.Clear();
+        foreach (var slot in slots)
+            SaveSlots.Add(slot);
+
+        SelectedSaveSlot = selectedName is null
+            ? null
+            : SaveSlots.FirstOrDefault(slot => string.Equals(slot.Name, selectedName, StringComparison.OrdinalIgnoreCase));
+    }, showErrors: false);
 
     partial void OnSelectedThemeChanged(AppTheme value)
     {
@@ -76,11 +195,92 @@ public partial class SettingsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(CurrentGameSpeed));
 
-        if (isInitializing)
+        if (isInitializing || isApplyingSessionSpeed)
             return;
 
         session.Current.Clock.SetSpeedMultiplier(GameSpeedOptions.Multipliers[value]);
-        SaveSettings();
+        SaveSettings(includeGameSpeedPreference: true);
+    }
+
+    partial void OnSelectedSaveSlotChanged(GameSaveSlotInfo? value)
+    {
+        LoadSelectedSaveCommand.NotifyCanExecuteChanged();
+        DeleteSelectedSaveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsSaveOperationInProgressChanged(bool value)
+    {
+        LoadSelectedSaveCommand.NotifyCanExecuteChanged();
+        DeleteSelectedSaveCommand.NotifyCanExecuteChanged();
+        SaveGameCommand.NotifyCanExecuteChanged();
+        RefreshSaveSlotsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanLoadSelectedSave));
+        OnPropertyChanged(nameof(CanDeleteSelectedSave));
+    }
+
+    private async Task RunSaveOperationAsync(Func<Task> operation, bool showErrors = true)
+    {
+        if (IsSaveOperationInProgress)
+            return;
+
+        IsSaveOperationInProgress = true;
+        try
+        {
+            await operation();
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Game save operation failed: {0}", exception);
+            SaveStatusMessage = exception.Message;
+            if (showErrors)
+                dialogs.ShowError("Save operation failed", exception.Message);
+        }
+        finally
+        {
+            IsSaveOperationInProgress = false;
+            OnPropertyChanged(nameof(AutosaveStatus));
+        }
+    }
+
+    private async Task RefreshSaveSlotsCoreAsync()
+    {
+        var slots = await saveCoordinator.ListAsync();
+        SaveSlots.Clear();
+        foreach (var slot in slots)
+            SaveSlots.Add(slot);
+    }
+
+    private void OnSessionChanged(IGame game)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        void UpdateSpeed()
+        {
+            isApplyingSessionSpeed = true;
+            try
+            {
+                GameSpeedIndex = GetGameSpeedIndex(game.Clock.SpeedMultiplier);
+            }
+            finally
+            {
+                isApplyingSessionSpeed = false;
+            }
+        }
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            UpdateSpeed();
+        else
+            dispatcher.BeginInvoke(UpdateSpeed);
+    }
+
+    private void OnAutosaveStatusChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        void RefreshStatus() => OnPropertyChanged(nameof(AutosaveStatus));
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            RefreshStatus();
+        else
+            dispatcher.BeginInvoke(RefreshStatus);
     }
 
     private static int GetGameSpeedIndex(double multiplier)
@@ -94,14 +294,15 @@ public partial class SettingsViewModel : ObservableObject
         return 3;
     }
 
-    private void SaveSettings()
+    private void SaveSettings(bool includeGameSpeedPreference = false)
     {
         try
         {
             var settings = settingsStore.Load();
             settings.Theme = SelectedTheme;
             settings.ShowStartupAnimation = ShowStartupAnimation;
-            settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
+            if (includeGameSpeedPreference)
+                settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
             settingsStore.Save(settings);
         }
         catch (Exception exception)
