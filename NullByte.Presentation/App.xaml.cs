@@ -115,7 +115,6 @@ public partial class App : Application
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
-        services.AddSingleton<ScriptOutputForwarder>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -131,7 +130,6 @@ public partial class App : Application
         services.AddTransient<ShellWindow>();
 
         var provider = services.BuildServiceProvider();
-        _ = provider.GetRequiredService<ScriptOutputForwarder>();
         return provider;
     }
 

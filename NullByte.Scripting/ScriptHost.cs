@@ -21,11 +21,10 @@ public sealed class ScriptHost : IScriptHost
         this.game = game;
     }
 
-    public event Action<string>? OutputProduced;
-
-    public async Task RunAsync(string source, CancellationToken cancellationToken = default)
+    public async Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
 
         var compilation = await Task.Run(
@@ -45,7 +44,7 @@ public sealed class ScriptHost : IScriptHost
             game,
             actor,
             cancellationToken,
-            message => OutputProduced?.Invoke(message));
+            output);
 
         try
         {
@@ -53,8 +52,12 @@ public sealed class ScriptHost : IScriptHost
         }
         finally
         {
+            // A script's lifetime bounds the lifetime of its operations: whatever it left running,
+            // whether it was never awaited or the script failed, is canceled when the script ends.
             if (cancellationToken.IsCancellationRequested)
                 await cancellationCompletion.Task.ConfigureAwait(false);
+            else
+                await CancelOwnedOperationsAsync(actor).ConfigureAwait(false);
         }
     }
 
@@ -115,12 +118,12 @@ public sealed class ScriptHost : IScriptHost
                         result.Value.Succeeded,
                         result.Value.MoneyTransferred,
                         result.Value.SecurityAfter),
-                CommandResultStatus.Rejected when result.Code == "operation-canceled" =>
+                CommandResultStatus.Rejected when result.Code == CommandResultCodes.OperationCanceled =>
                     throw new OperationCanceledException(cancellationToken),
-                CommandResultStatus.Rejected =>
-                    throw new InvalidOperationException(result.Message ?? "The hack command was rejected."),
-                CommandResultStatus.Failed =>
-                    throw new InvalidOperationException(result.Message ?? "The hack command failed."),
+                CommandResultStatus.Rejected or CommandResultStatus.Failed =>
+                    throw new ScriptApiException(
+                        result.Code ?? "unknown",
+                        result.Message ?? "The hack command could not be completed."),
                 _ => throw new InvalidOperationException("The hack command returned an unexpected result.")
             };
         }

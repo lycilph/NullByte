@@ -145,7 +145,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
             {
                 SetActiveOperation(null);
                 Publish(new TerminalOutputEntry(
-                    result.Code == "operation-canceled"
+                    result.Code == CommandResultCodes.OperationCanceled
                         ? $"Hack against {hostname} canceled."
                         : result.Message ?? $"Hack against {hostname} failed ({result.Code}).",
                     TerminalOutputKind.System));
