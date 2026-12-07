@@ -44,8 +44,8 @@ internal sealed class SaveFormatMigrationPipeline
             throw new SaveFormatException("The save document is missing its payload.");
 
         // V1 did not persist content identity. Preserve that fact explicitly instead
-        // of guessing which authored content set the save belongs to. Core will reject
-        // this sentinel identity as incompatible with any selected content set.
+        // of guessing which authored content set the save belongs to. Core rejects
+        // this sentinel identity because compatibility cannot be established.
         payload["contentId"] = "legacy.unknown";
         payload["contentVersion"] = "unknown";
         document["formatVersion"] = 2;
