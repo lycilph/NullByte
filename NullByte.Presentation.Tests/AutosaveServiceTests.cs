@@ -46,6 +46,29 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task StatusChangedSubscriberFailure_DoesNotStopAutosaves()
+    {
+        var savedAt = DateTimeOffset.Parse("2026-12-01T10:30:00Z");
+        var coordinator = new FakeSaveCoordinator(
+            [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, savedAt, TimeSpan.FromHours(2), true)]);
+        await using var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(20));
+        var autosaveCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.StatusChanged += (_, _) => throw new InvalidOperationException("Subscriber failure.");
+        service.StatusChanged += (_, _) =>
+        {
+            if (!service.IsSaving && coordinator.AutosaveCallCount > 0 && service.LastAutosaveAt > savedAt)
+                autosaveCompleted.TrySetResult();
+        };
+
+        service.Start();
+        await autosaveCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(coordinator.AutosaveCallCount > 0);
+        Assert.True(service.LastAutosaveAt > savedAt);
+        Assert.Null(service.LastError);
+    }
+
+    [Fact]
     public void DefaultInterval_IsFiveMinutes() =>
         Assert.Equal(TimeSpan.FromMinutes(5), AutosaveService.DefaultInterval);
 
