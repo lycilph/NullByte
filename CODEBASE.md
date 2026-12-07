@@ -20,7 +20,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
-│   ├── Persistence/             save snapshot and save-store contracts
+│   ├── Persistence/             save coordinator, snapshot and save-store contracts
 │   ├── GameRuntime/             session ownership, command pipeline, fixed-step loop and timed operations
 │   └── Gameplay/                game factory, initial-world contracts and typed gameplay commands
 ├── NullByte.Domain/            runtime domain model
@@ -54,7 +54,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | Project | Current contents/responsibility |
 |---|---|
 | `NullByte.Presentation` | WPF executable, presentation, navigation, application settings/services and composition root |
-| `NullByte.Core` | Active game-session ownership, terminal session/dispatcher, save snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
+| `NullByte.Core` | Active game-session ownership, terminal session/dispatcher, save coordinator/snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
@@ -122,13 +122,13 @@ The Core game-aware dispatcher maps terminal commands to the shared IGame comman
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4's `NullByte.Scripting` host invokes that same hack operation through `NullByte.ScriptApi`; it does not duplicate gameplay logic.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded. M4's `NullByte.Scripting` host invokes that same hack operation through `NullByte.ScriptApi`; it does not duplicate gameplay logic.
 
 ## Infrastructure and content
 
 Infrastructure owns external mechanics:
 - Versioned save serialization and migration.
-- Atomic local save storage implementing the Core save-store contract.
+- Versioned save serialization/migration and atomic named-slot storage implementing the Core slot-store contract. The reserved autosave slot is protected from deletion.
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 
@@ -136,7 +136,7 @@ Content owns authored network and progression definitions, typed condition defin
 
 ## WPF presentation
 
-- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`.
+- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.\n- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.\n- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
