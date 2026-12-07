@@ -4,6 +4,7 @@ using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
 using System.IO;
+using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 
@@ -20,7 +21,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = true
         });
         var themeService = new FakeThemeService(AppTheme.Light);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
+        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), CreateSession());
 
         viewModel.ShowStartupAnimation = false;
 
@@ -31,16 +32,17 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public void Constructor_LoadsAndAppliesSavedGameSpeed()
+    public void Constructor_LoadsSavedGameSpeedWithoutOverridingActiveSession()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         store.Save(new AppSettings { GameSpeedMultiplier = 4 });
         var clock = new GameClock();
+        var session = CreateSession(clock);
 
-        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), session);
 
-        Assert.Equal(4.0, clock.SpeedMultiplier);
+        Assert.Equal(1.0, clock.SpeedMultiplier);
         Assert.Equal(5, viewModel.GameSpeedIndex);
         Assert.Equal("4×", viewModel.CurrentGameSpeed);
     }
@@ -71,7 +73,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = false
         });
         var themeService = new FakeThemeService(AppTheme.Dark);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
+        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), CreateSession());
 
         viewModel.SelectedTheme = AppTheme.Light;
 
@@ -80,6 +82,22 @@ public sealed class SettingsViewModelTests
         Assert.False(savedSettings.ShowStartupAnimation);
         Assert.Equal(1.0, savedSettings.GameSpeedMultiplier);
         Assert.Equal(AppTheme.Light, themeService.CurrentTheme);
+    }
+
+    private static IGameSession CreateSession(GameClock? clock = null) =>
+        new GameSession(new FakeGame(clock ?? new GameClock()));
+
+    private sealed class FakeGame(GameClock clock) : IGame
+    {
+        public GameView Current { get; } = new(0, []);
+        public IObservable<GameView> Views => Observable.Empty<GameView>();
+        public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
+        public GameClock Clock { get; } = clock;
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeThemeService(AppTheme currentTheme) : IThemeService
