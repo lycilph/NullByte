@@ -45,17 +45,15 @@ public sealed class GameSaveSerializerTests
     }
 
     [Fact]
-    public void Deserialize_CurrentV1Fixture_MapsCurrentJsonShapeToSnapshot()
+    public void Deserialize_V1Fixture_MigratesClockAndContentFields()
     {
         const string json = """
             {
-              "formatVersion": 2,
+              "formatVersion": 1,
               "payload": {
                 "createdAt": "2026-12-01T10:15:00+00:00",
                 "playerMoney": 250.75,
                 "elapsedGameTimeTicks": 450000000,
-                "contentId": "nullbyte.default",
-                "contentVersion": "1.0.0",
                 "speedMultiplier": 3,
                 "servers": [
                   {
@@ -106,7 +104,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

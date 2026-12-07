@@ -13,12 +13,14 @@ public sealed record GameSaveSnapshot(
     TimeSpan AccumulatedTime,
     long SimulationTick,
     double SpeedMultiplier,
-    /// <summary>Gets the total game time, including time waiting for a simulation step.</summary>
-    TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime,
     ImmutableArray<GameSaveServerSnapshot> Servers,
     ImmutableArray<GameSaveConnectionSnapshot> Connections,
     string ContentId,
-    string ContentVersion);
+    string ContentVersion)
+{
+    /// <summary>Gets the total game time, including time waiting for a simulation step.</summary>
+    public TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime;
+}
 
 /// <summary>
 /// Immutable persisted values for one server, including its stable identifier.
