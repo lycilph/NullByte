@@ -10,6 +10,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
     private readonly IGameSession session;
     private readonly TerminalCommandRegistry registry;
     private readonly TerminalCommandLineParser parser = new();
+    private readonly TerminalCommandCompletionService completionService;
     private readonly TerminalCommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
@@ -31,6 +32,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
         this.session = session;
         this.registry = registry;
+        completionService = new TerminalCommandCompletionService(registry, parser);
         commandContext = new TerminalCommandContext(session, Publish, SetActiveOperation);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
@@ -47,6 +49,9 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         session.Changed -= OnSessionChanged;
         gameViewSubscription?.Dispose();
     }
+
+    public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+        completionService.Complete(input, cursorPosition, commandContext);
 
     public TerminalCommandResult Dispatch(string command)
     {
