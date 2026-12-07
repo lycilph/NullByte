@@ -88,6 +88,20 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task RefreshSaveSlots_CompletesAndReplacesWorkingStatus()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession());
+
+        await viewModel.RefreshSaveSlotsCommand.ExecuteAsync(null);
+
+        Assert.Equal("Save list refreshed.", viewModel.SaveStatusMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+        Assert.True(viewModel.CanRefreshSaveSlots);
+    }
+
+    [Fact]
     public async Task LoadSelectedSave_WhenConfirmationIsDeclined_DoesNotLoad()
     {
         using var directory = new TemporaryDirectory();
