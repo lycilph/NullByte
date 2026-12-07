@@ -31,7 +31,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   │   ├── Sessions/             active runtime ownership and replacement
 │   │   ├── Operations/           live timed-operation lifecycle
 │   │   ├── Time/                 game clock and restore checkpoint
-│   │   ├── Simulation/           tick context and consequence processing
+│   │   ├── Simulation/           tick context and fact processing
 │   │   ├── Views/                immutable consumer projections and streams
 │   │   ├── Events/               ordered game event stream
 │   │   └── Streaming/            shared asynchronous broadcast primitive
@@ -118,7 +118,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Sessions/` — active runtime ownership, replacement notification and previous-session disposal.
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
-- `GameRuntime/Simulation/` — tick context, staged facts/events and consequence processing.
+- `GameRuntime/Simulation/` — tick context, staged facts/events and fact processing.
 - `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
@@ -137,7 +137,7 @@ The Core game-aware dispatcher maps terminal commands to the shared IGame comman
 - `Persistence/Restoration/` — validates and reconstructs a fresh `GameState` and `GameClockRestoreState`; live timed operations are not restored.
 - `Persistence/Coordination/` — save/load orchestration, serialized slot operations and active-session replacement.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional facts processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded.
 
 ## Infrastructure and content
 

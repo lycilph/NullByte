@@ -143,7 +143,7 @@ public sealed class GameFailureTests
     private static Game CreateGame(
         StartOperationHandler handler,
         GameRuntimeOptions options,
-        IGameConsequenceProcessor? consequenceProcessor = null)
+        IFactsProcessor? factsProcessor = null)
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<StartOperationCommand, int>(handler);
@@ -153,7 +153,7 @@ public sealed class GameFailureTests
             registry,
             AllowAllActorPolicy.Instance,
             options,
-            consequenceProcessor: consequenceProcessor);
+            factsProcessor: factsProcessor);
     }
 
     private static async Task WaitForActiveOperationAsync(Game game)
@@ -198,7 +198,7 @@ public sealed class GameFailureTests
         }
     }
 
-    private sealed class FailOnFactProcessor(string factId) : IGameConsequenceProcessor
+    private sealed class FailOnFactProcessor(string factId) : IFactsProcessor
     {
         public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context)
         {

@@ -45,7 +45,7 @@ public sealed class GameSimulationLoopTests
         var timeProvider = new ManualTimeProvider();
         var phases = new List<string>();
         var simulation = new FactProducingSimulation(phases);
-        var processor = new RecordingConsequenceProcessor(phases);
+        var processor = new RecordingFactsProcessor(phases);
         var handler = new FactProducingCommandHandler(timeProvider, phases);
         var registry = new CommandHandlerRegistry();
         registry.Register<ProduceFactCommand, int>(handler);
@@ -97,7 +97,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
-            consequenceProcessor: processor);
+            factsProcessor: processor);
         game.Clock.Pause();
 
         try
@@ -146,7 +146,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
-            consequenceProcessor: processor);
+            factsProcessor: processor);
 
         try
         {
@@ -181,7 +181,7 @@ public sealed class GameSimulationLoopTests
         }
     }
 
-    private sealed class FactCollectionProcessor : IGameConsequenceProcessor
+    private sealed class FactCollectionProcessor : IFactsProcessor
     {
         public TaskCompletionSource<IReadOnlyList<IGameFact>> ProcessedFacts { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -222,8 +222,8 @@ public sealed class GameSimulationLoopTests
         }
     }
 
-    private sealed class RecordingConsequenceProcessor(List<string> phases)
-        : IGameConsequenceProcessor
+    private sealed class RecordingFactsProcessor(List<string> phases)
+        : IFactsProcessor
     {
         public IReadOnlyList<string> FactIds { get; private set; } = [];
 

@@ -25,7 +25,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
     private readonly IGameSimulation simulation;
-    private readonly IGameConsequenceProcessor? consequenceProcessor;
+    private readonly IFactsProcessor? factsProcessor;
     private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly OperationRegistry operations = new();
@@ -49,7 +49,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
-        IGameConsequenceProcessor? consequenceProcessor = null,
+        IFactsProcessor? factsProcessor = null,
         GameClockRestoreState? clockRestoreState = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
@@ -61,7 +61,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
-        this.consequenceProcessor = consequenceProcessor;
+        this.factsProcessor = factsProcessor;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState);
         this.handlers.Seal();
 
@@ -329,7 +329,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     /// </summary>
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedCommand> commandsToComplete, bool consumesStep)
     {
-        ProcessConsequences(tick);
+        ProcessFacts(tick);
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
@@ -385,15 +385,15 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
             return true;
         });
 
-    private void ProcessConsequences(TickBuffer tick)
+    private void ProcessFacts(TickBuffer tick)
     {
-        if (consequenceProcessor is null)
+        if (factsProcessor is null)
             return;
 
         var context = new GameTickContext(StageEvent);
         try
         {
-            consequenceProcessor.Process(state, tick.Facts.ToImmutableArray(), context);
+            factsProcessor.Process(state, tick.Facts.ToImmutableArray(), context);
             tick.Events.AddRange(context.PendingEvents);
         }
         finally
