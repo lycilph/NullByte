@@ -1,5 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence;
+using System.Collections.Immutable;
 using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Tests.GameRuntime;
@@ -29,6 +31,36 @@ public sealed class GameFactoryTests
         Assert.Contains(target.Id, home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
         Assert.Equal(500m, target.Money);
+    }
+
+    [Fact]
+    public async Task CreateRestoredGame_RestoredState_CreatesRuntimeWithRestoredClock()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = new GameSaveSnapshot(
+            DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
+            1234m,
+            TimeSpan.FromMinutes(11),
+            TimeSpan.FromMinutes(1),
+            1440,
+            2,
+            ImmutableArray.Create(
+                new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
+            ImmutableArray<GameSaveConnectionSnapshot>.Empty,
+            "nullbyte.default",
+            "1.0.0");
+        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(new InitialNetworkDefinition([], [])));
+
+        await using var game = factory.CreateRestoredGame(restored);
+
+        Assert.Equal(1234m, game.Current.PlayerMoney);
+        Assert.Single(game.Current.Servers);
+        Assert.Equal(TimeSpan.FromMinutes(11), game.Clock.SimulationTime);
+        Assert.Equal(TimeSpan.FromMinutes(1), game.Clock.AccumulatedTime);
+        Assert.Equal(1440, game.Clock.SimulationTick);
+        Assert.Equal(2, game.Clock.SpeedMultiplier);
     }
 
     private sealed class StaticInitialNetworkProvider(InitialNetworkDefinition definition)
