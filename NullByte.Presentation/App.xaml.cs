@@ -108,6 +108,7 @@ public partial class App : Application
 
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
+        services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
