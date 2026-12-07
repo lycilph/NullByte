@@ -8,7 +8,6 @@ namespace NullByte.Views.Workspace;
 
 public partial class DebugView : UserControl
 {
-    private const double AnimationDurationMilliseconds = 180;
     private DebugViewModel? viewModel;
 
     public DebugView()
@@ -22,16 +21,7 @@ public partial class DebugView : UserControl
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         AttachViewModel(DataContext as DebugViewModel);
-        if (viewModel?.IsPanelVisible == true)
-        {
-            Visibility = Visibility.Visible;
-            Height = double.NaN;
-        }
-        else
-        {
-            Visibility = Visibility.Collapsed;
-            Height = double.NaN;
-        }
+        SetInitialPanelState();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => AttachViewModel(null);
@@ -39,22 +29,34 @@ public partial class DebugView : UserControl
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsLoaded)
+        {
             AttachViewModel(e.NewValue as DebugViewModel);
+            SetInitialPanelState();
+        }
     }
 
     private void AttachViewModel(DebugViewModel? next)
     {
         if (viewModel is not null)
             viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+
         viewModel = next;
+
         if (viewModel is not null)
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    private void SetInitialPanelState()
+    {
+        Height = double.NaN;
+        Visibility = viewModel?.IsPanelVisible == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(DebugViewModel.IsPanelVisible))
             return;
+
         Dispatcher.BeginInvoke(() =>
         {
             if (viewModel?.IsPanelVisible == true)
@@ -68,41 +70,44 @@ public partial class DebugView : UserControl
     {
         if (!IsLoaded)
             return;
+
         Visibility = Visibility.Visible;
         BeginAnimation(HeightProperty, null);
         Height = 0;
         UpdateLayout();
+
         PanelContent.Measure(new Size(Math.Max(0, ActualWidth), double.PositiveInfinity));
-        var targetHeight = PanelContent.DesiredSize.Height;
-        var animation = new DoubleAnimation(0, targetHeight, TimeSpan.FromMilliseconds(AnimationDurationMilliseconds))
-        {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        };
-        animation.Completed += (_, _) =>
+        AnimateHeight("ExpandPanelAnimation", 0, PanelContent.DesiredSize.Height, () =>
         {
             BeginAnimation(HeightProperty, null);
             Height = double.NaN;
-        };
-        BeginAnimation(HeightProperty, animation);
+        });
     }
 
     private void CollapsePanel()
     {
         if (!IsLoaded || Visibility != Visibility.Visible)
             return;
+
         var currentHeight = ActualHeight;
         BeginAnimation(HeightProperty, null);
         Height = currentHeight;
-        var animation = new DoubleAnimation(currentHeight, 0, TimeSpan.FromMilliseconds(AnimationDurationMilliseconds))
-        {
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-        };
-        animation.Completed += (_, _) =>
+
+        AnimateHeight("CollapsePanelAnimation", currentHeight, 0, () =>
         {
             BeginAnimation(HeightProperty, null);
             Height = double.NaN;
             Visibility = Visibility.Collapsed;
-        };
+        });
+    }
+
+    private void AnimateHeight(string resourceKey, double from, double to, Action completed)
+    {
+        var animation = (DoubleAnimation)FindResource(resourceKey);
+        animation = animation.Clone();
+        animation.From = from;
+        animation.To = to;
+        animation.Completed += (_, _) => completed();
         BeginAnimation(HeightProperty, animation);
     }
 }
