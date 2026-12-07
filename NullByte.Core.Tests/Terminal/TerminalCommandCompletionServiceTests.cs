@@ -67,7 +67,7 @@ public sealed class TerminalCommandCompletionServiceTests
         registry.Register(new TestCommand(
             "network scan",
             aliases: ["net scan"],
-            completer));
+            completer: completer));
         var service = new TerminalCommandCompletionService(
             registry,
             new TerminalCommandLineParser());
@@ -101,7 +101,7 @@ public sealed class TerminalCommandCompletionServiceTests
             CreateContext(session));
 
         Assert.Equal("remote-host", Assert.Single(result.Suggestions).ReplacementText);
-        Assert.Equal(0, completer.Context?.ArgumentIndex);
+        Assert.Equal(0, completer.Context!.ArgumentIndex);
     }
 
     private static TerminalCommandContext CreateContext(GameSession session) =>
@@ -121,7 +121,7 @@ public sealed class TerminalCommandCompletionServiceTests
             hasRootAccess: true));
 
         return new Game(
-            new GameState(new Player(), network, DateTimeOffset.UtcNow),
+            new GameState(new Player(0), network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance);
     }
