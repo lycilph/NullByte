@@ -5,7 +5,13 @@ namespace NullByte.Scripting;
 /// </summary>
 public interface IScriptHost
 {
-    event Action<string>? OutputProduced;
-
-    Task RunAsync(string source, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Compiles and runs one script. Every line the script prints is passed to <paramref name="output"/>,
+    /// so concurrent runs never share an output stream. The callback runs on the script's execution
+    /// thread, not the caller's, and must be thread-safe.
+    /// </summary>
+    /// <remarks>
+    /// When the script ends for any reason, the operations it started are canceled.
+    /// </remarks>
+    Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default);
 }

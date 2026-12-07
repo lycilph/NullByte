@@ -140,7 +140,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** The first gameplay operation is the earliest useful point to verify that terminal and scripts are genuinely separate consumers of the same application API. Finding boundary problems here is less expensive than discovering them after the scripting API and gameplay surface have grown.
 
-**Consequences:** Keep the initial script host and language surface deliberately small. Validate shared gameplay behavior, result/event publication, ScriptApi isolation and script/operation cancellation. Script-lifetime cancellation completes only after Core has processed cancellation of that actor's operations. Do not introduce a second implementation of gameplay logic, expose mutable Domain state, or treat assembly separation as a security sandbox. Full language features, execution budgets, broader API coverage and additional scripted gameplay remain part of the later scripting milestone.
+**Consequences:** Keep the initial script host and language surface deliberately small. Validate shared gameplay behavior, result/event publication, ScriptApi isolation and script/operation cancellation. Script-lifetime cancellation completes only after Core has processed cancellation of that actor's operations, and the same owner-scoped cancellation runs when a script ends for any reason. Do not introduce a second implementation of gameplay logic, expose mutable Domain state, or treat assembly separation as a security sandbox. Full language features, execution budgets, broader API coverage and additional scripted gameplay remain part of the later scripting milestone.
 
 
 

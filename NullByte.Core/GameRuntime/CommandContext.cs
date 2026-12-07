@@ -9,8 +9,7 @@ namespace NullByte.Core.GameRuntime;
 public sealed class CommandContext
 {
     private readonly Func<Func<long, GameEvent>, GameEvent> stageEvent;
-    private readonly Func<string, Actor, bool> cancelOperation;
-    private readonly Func<Actor, int> cancelOwnedOperations;
+    private readonly OperationRegistry operations;
     private readonly List<GameEvent> pendingEvents = [];
     private readonly List<IGameFact> pendingFacts = [];
     private readonly List<ITimedOperation> pendingOperations = [];
@@ -19,18 +18,17 @@ public sealed class CommandContext
     internal CommandContext(
         Actor actor,
         Func<Func<long, GameEvent>, GameEvent> stageEvent,
-        Func<string, Actor, bool> cancelOperation,
-        Func<Actor, int> cancelOwnedOperations)
+        OperationRegistry operations)
     {
         if (!actor.IsValid)
             throw new ArgumentException("The actor identity is invalid.", nameof(actor));
 
         ArgumentNullException.ThrowIfNull(stageEvent);
+        ArgumentNullException.ThrowIfNull(operations);
 
         Actor = actor;
         this.stageEvent = stageEvent;
-        this.cancelOperation = cancelOperation;
-        this.cancelOwnedOperations = cancelOwnedOperations;
+        this.operations = operations;
     }
 
     public Actor Actor { get; }
@@ -71,7 +69,7 @@ public sealed class CommandContext
         string target,
         TimeSpan duration,
         Func<GameState, TResult> completion,
-        Action<TResult, Action<IGameFact>, Action<Func<long, GameEvent>>>? onCompleted = null)
+        Action<TResult, OperationContext>? onCompleted = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
@@ -90,7 +88,7 @@ public sealed class CommandContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
 
-        return cancelOperation(operationId, Actor);
+        return operations.Cancel(operationId, Actor);
     }
 
     public int CancelOwnedOperations()
@@ -98,7 +96,7 @@ public sealed class CommandContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
 
-        return cancelOwnedOperations(Actor);
+        return operations.CancelOwnedBy(Actor);
     }
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;

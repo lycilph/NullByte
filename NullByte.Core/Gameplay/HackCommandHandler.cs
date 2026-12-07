@@ -60,15 +60,15 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
                         outcome.MoneyTransferred,
                         outcome.SecurityAfter);
                 },
-                (result, publishFact, publishEvent) =>
+                (result, operation) =>
                 {
                     var fact = new HackCompletedFact(
                         target.Hostname,
                         result.Succeeded,
                         result.MoneyTransferred,
                         result.SecurityAfter);
-                    publishFact(fact);
-                    publishEvent(sequence => new HackCompletedEvent(
+                    operation.PublishFact(fact);
+                    operation.PublishEvent(sequence => new HackCompletedEvent(
                         sequence,
                         fact.TargetHostname,
                         fact.Succeeded,
