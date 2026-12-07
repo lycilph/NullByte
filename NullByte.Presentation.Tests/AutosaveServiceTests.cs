@@ -56,15 +56,18 @@ public sealed class AutosaveServiceTests
         service.StatusChanged += (_, _) => throw new InvalidOperationException("Subscriber failure.");
         service.StatusChanged += (_, _) =>
         {
-            if (!service.IsSaving && coordinator.AutosaveCallCount > 0 && service.LastAutosaveAt > savedAt)
+            if (!service.IsSaving && coordinator.AutosaveCallCount > 0 &&
+                service.LastAutosaveAt is { } lastAutosaveAt && lastAutosaveAt > savedAt)
+            {
                 autosaveCompleted.TrySetResult();
+            }
         };
 
         service.Start();
         await autosaveCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.True(coordinator.AutosaveCallCount > 0);
-        Assert.True(service.LastAutosaveAt > savedAt);
+        Assert.True(service.LastAutosaveAt is { } lastAutosaveAt && lastAutosaveAt > savedAt);
         Assert.Null(service.LastError);
     }
 
