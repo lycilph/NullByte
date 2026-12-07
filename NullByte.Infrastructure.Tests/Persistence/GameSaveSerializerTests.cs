@@ -17,7 +17,9 @@ public sealed class GameSaveSerializerTests
         var snapshot = new GameSaveSnapshot(
             createdAt,
             9876.50m,
-            TimeSpan.FromTicks(123456789),
+            TimeSpan.FromTicks(100000000),
+            TimeSpan.FromTicks(23456789),
+            42,
             2.5,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
@@ -29,10 +31,12 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 2", json);
+        Assert.Contains("\"formatVersion\": 3", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
-        Assert.Equal(snapshot.ElapsedGameTime, restored.ElapsedGameTime);
+        Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
+        Assert.Equal(snapshot.AccumulatedTime, restored.AccumulatedTime);
+        Assert.Equal(snapshot.SimulationTick, restored.SimulationTick);
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
@@ -41,7 +45,7 @@ public sealed class GameSaveSerializerTests
     }
 
     [Fact]
-    public void Deserialize_CurrentV1Fixture_MapsCurrentJsonShapeToSnapshot()
+    public void Deserialize_V1Fixture_MigratesClockAndContentFields()
     {
         const string json = """
             {
@@ -71,7 +75,9 @@ public sealed class GameSaveSerializerTests
         var snapshot = serializer.Deserialize(json);
 
         Assert.Equal(250.75m, snapshot.PlayerMoney);
-        Assert.Equal(TimeSpan.FromSeconds(45), snapshot.ElapsedGameTime);
+        Assert.Equal(TimeSpan.FromSeconds(45), snapshot.SimulationTime);
+        Assert.Equal(TimeSpan.Zero, snapshot.AccumulatedTime);
+        Assert.Equal(0, snapshot.SimulationTick);
         Assert.Equal(3, snapshot.SpeedMultiplier);
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
@@ -98,7 +104,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""
@@ -118,11 +124,13 @@ public sealed class GameSaveSerializerTests
     {
         const string json = """
             {
-              "formatVersion": 1,
+              "formatVersion": 2,
               "payload": {
                 "createdAt": "2026-12-01T10:15:00+00:00",
                 "playerMoney": 10,
                 "elapsedGameTimeTicks": 0,
+                "contentId": "nullbyte.default",
+                "contentVersion": "1.0.0",
                 "speedMultiplier": 1,
                 "servers": []
               }

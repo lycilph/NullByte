@@ -30,6 +30,23 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_AfterSessionReplacement_UsesReplacementGame()
+    {
+        var original = CreateGame(TimeProvider.System);
+        var replacement = CreateGame(TimeProvider.System);
+        await using var session = new GameSession(original);
+        var host = new ScriptHost(session);
+
+        await session.ReplaceAsync(replacement);
+        await host.RunAsync(
+            "await nb.HackAsync(\"foodnstuff\");",
+            _ => { },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(replacement.Current.PlayerMoney > 0);
+    }
+
+    [Fact]
     public async Task RunAsync_UsingDirectiveAndTypeDeclaration_CompilesAndExecutes()
     {
         await using var game = CreateGame(new ManualTimeProvider());

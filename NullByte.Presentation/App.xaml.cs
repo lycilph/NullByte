@@ -42,7 +42,8 @@ public partial class App : Application
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
         var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
-        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(gameSpeed);
+        services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
+        services.GetRequiredService<AutosaveService>().Start();
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -83,7 +84,10 @@ public partial class App : Application
         {
             shutdownComplete = true;
             if (sender is Window window)
-                window.Close();
+            {
+                // Let the current Closing event unwind before initiating the final close.
+                await window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.Close));
+            }
         }
     }
 
@@ -107,11 +111,17 @@ public partial class App : Application
         });
 
         services.AddSingleton<GameSaveSerializer>();
+        services.AddSingleton<GameSaveRestorer>();
+        services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
+        services.AddSingleton<AutosaveService>();
+        services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
+        services.AddSingleton<IUserDialogService, WpfUserDialogService>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
+        services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
-        services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
-        services.AddSingleton(provider => provider.GetRequiredService<IGame>().Clock);
+        services.AddSingleton<IGameSession>(provider =>
+            new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
@@ -137,6 +147,7 @@ public partial class App : Application
     {
         HandleUnhandledException(e.Exception);
         e.Handled = true;
+        shutdownInProgress = true;
         try
         {
             await DisposeServicesAsync();
@@ -147,6 +158,9 @@ public partial class App : Application
         }
         finally
         {
+            // Application.Shutdown closes the main window itself; its Closing handler must not
+            // start a second asynchronous close/disposal sequence.
+            shutdownComplete = true;
             Current.Shutdown(1);
         }
     }

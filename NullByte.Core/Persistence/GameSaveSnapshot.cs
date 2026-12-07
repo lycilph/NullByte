@@ -9,12 +9,18 @@ namespace NullByte.Core.Persistence;
 public sealed record GameSaveSnapshot(
     DateTimeOffset CreatedAt,
     decimal PlayerMoney,
-    TimeSpan ElapsedGameTime,
+    TimeSpan SimulationTime,
+    TimeSpan AccumulatedTime,
+    long SimulationTick,
     double SpeedMultiplier,
     ImmutableArray<GameSaveServerSnapshot> Servers,
     ImmutableArray<GameSaveConnectionSnapshot> Connections,
     string ContentId,
-    string ContentVersion);
+    string ContentVersion)
+{
+    /// <summary>Gets the total game time, including time waiting for a simulation step.</summary>
+    public TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime;
+}
 
 /// <summary>
 /// Immutable persisted values for one server, including its stable identifier.

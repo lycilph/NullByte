@@ -1,9 +1,11 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence;
 using NullByte.Navigation;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
 using System.IO;
+using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 
@@ -20,7 +22,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = true
         });
         var themeService = new FakeThemeService(AppTheme.Light);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
+        var viewModel = CreateViewModel(themeService, store, CreateSession());
 
         viewModel.ShowStartupAnimation = false;
 
@@ -31,18 +33,20 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public void Constructor_LoadsAndAppliesSavedGameSpeed()
+    public void Constructor_LoadsSavedGameSpeedWithoutOverridingActiveSession()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         store.Save(new AppSettings { GameSpeedMultiplier = 4 });
         var clock = new GameClock();
+        var session = CreateSession(clock);
 
-        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, session);
 
-        Assert.Equal(4.0, clock.SpeedMultiplier);
-        Assert.Equal(5, viewModel.GameSpeedIndex);
-        Assert.Equal("4×", viewModel.CurrentGameSpeed);
+        Assert.Equal(1.0, clock.SpeedMultiplier);
+        Assert.Equal(3, viewModel.GameSpeedIndex);
+        Assert.Equal("1×", viewModel.CurrentGameSpeed);
+        Assert.Equal(4.0, store.Load().GameSpeedMultiplier);
     }
 
     [Fact]
@@ -51,7 +55,8 @@ public sealed class SettingsViewModelTests
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         var clock = new GameClock();
-        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+        var session = CreateSession(clock);
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, session);
 
         viewModel.GameSpeedIndex = 6;
 
@@ -71,7 +76,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = false
         });
         var themeService = new FakeThemeService(AppTheme.Dark);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
+        var viewModel = CreateViewModel(themeService, store, CreateSession());
 
         viewModel.SelectedTheme = AppTheme.Light;
 
@@ -80,6 +85,184 @@ public sealed class SettingsViewModelTests
         Assert.False(savedSettings.ShowStartupAnimation);
         Assert.Equal(1.0, savedSettings.GameSpeedMultiplier);
         Assert.Equal(AppTheme.Light, themeService.CurrentTheme);
+    }
+
+    [Fact]
+    public async Task RefreshSaveSlots_CompletesAndReplacesWorkingStatus()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession());
+
+        await viewModel.RefreshSaveSlotsCommand.ExecuteAsync(null);
+
+        Assert.Equal("Save list refreshed.", viewModel.SaveStatusMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+        Assert.True(viewModel.CanRefreshSaveSlots);
+    }
+
+    [Fact]
+    public async Task SaveGame_WhenSlotAlreadyExistsAndOverwriteIsDeclined_DoesNotSave()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator
+        {
+            Slots = [new GameSaveSlotInfo("existing", DateTimeOffset.UtcNow, TimeSpan.Zero, false)]
+        };
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+        viewModel.SaveSlotName = "existing";
+
+        await viewModel.SaveGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, coordinator.SaveCount);
+        Assert.Equal("Overwrite save", dialogs.LastConfirmationTitle);
+        Assert.Contains("previous version will be kept as a backup", dialogs.LastConfirmationMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+    }
+
+    [Fact]
+    public async Task SaveGame_WhenSlotDoesNotExist_DoesNotAskForOverwriteConfirmation()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+        viewModel.SaveSlotName = "new-save";
+
+        await viewModel.SaveGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, coordinator.SaveCount);
+        Assert.Equal(0, dialogs.ConfirmationCount);
+    }
+
+    [Fact]
+    public async Task LoadSelectedSave_WhenConfirmationIsDeclined_DoesNotLoad()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession(), coordinator, dialogs);
+        var selected = new GameSaveSlotInfo("manual-1", DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5), false);
+        viewModel.SelectedSaveSlot = selected;
+
+        await viewModel.LoadSelectedSaveCommand.ExecuteAsync(null);
+
+        Assert.Null(coordinator.LoadedSlot);
+    }
+
+    [Fact]
+    public async Task DeleteSelectedSave_WhenAutosaveIsSelected_DoesNotDelete()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Dark), store, CreateSession(), coordinator);
+        viewModel.SelectedSaveSlot = new GameSaveSlotInfo(
+            GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true);
+
+        Assert.False(viewModel.CanDeleteSelectedSave);
+        await viewModel.DeleteSelectedSaveCommand.ExecuteAsync(null);
+
+        Assert.Null(coordinator.DeletedSlot);
+    }
+
+    private static SettingsViewModel CreateViewModel(
+        IThemeService themeService,
+        ISettingsStore settingsStore,
+        IGameSession session,
+        FakeSaveCoordinator? coordinator = null,
+        FakeUserDialogService? dialogs = null) =>
+        new(
+            themeService,
+            settingsStore,
+            new FakeNavigationService(),
+            session,
+            coordinator ?? new FakeSaveCoordinator(),
+            new FakeAutosaveStatus(),
+            dialogs ?? new FakeUserDialogService());
+
+    private static IGameSession CreateSession(GameClock? clock = null) =>
+        new GameSession(new FakeGame(clock ?? new GameClock()));
+
+    private sealed class FakeSaveCoordinator : IGameSaveCoordinator
+    {
+        public IReadOnlyList<GameSaveSlotInfo> Slots { get; init; } = [];
+        public int SaveCount { get; private set; }
+        public string? LoadedSlot { get; private set; }
+        public string? DeletedSlot { get; private set; }
+
+        public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            SaveCount++;
+            return Task.CompletedTask;
+        }
+
+        public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            LoadedSlot = slotName;
+            return Task.CompletedTask;
+        }
+        public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Slots);
+        public Task DeleteAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            DeletedSlot = slotName;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeAutosaveStatus : IAutosaveStatus
+    {
+        public event EventHandler? StatusChanged { add { } remove { } }
+        public DateTimeOffset? LastAutosaveAt => null;
+        public string? LastError => null;
+        public bool IsSaving => false;
+    }
+
+    private sealed class FakeUserDialogService : IUserDialogService
+    {
+        public bool ConfirmationResult { get; init; } = true;
+        public int ConfirmationCount { get; private set; }
+        public string? LastConfirmationTitle { get; private set; }
+        public string? LastConfirmationMessage { get; private set; }
+
+        public bool Confirm(string title, string message)
+        {
+            ConfirmationCount++;
+            LastConfirmationTitle = title;
+            LastConfirmationMessage = message;
+            return ConfirmationResult;
+        }
+
+        public void ShowError(string title, string message) { }
+    }
+
+    private sealed class FakeGame(GameClock clock) : IGame
+    {
+        public GameView Current { get; } = new(0, []);
+        public IObservable<GameView> Views => Observable.Empty<GameView>();
+        public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
+        public GameClock Clock { get; } = clock;
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeThemeService(AppTheme currentTheme) : IThemeService

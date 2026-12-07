@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
@@ -67,13 +68,28 @@ public sealed class GameFactory : IGameFactory
         }
 
         var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+        return CreateGame(state);
+    }
+
+    public IGame CreateRestoredGame(RestoredGameState restoredGame)
+    {
+        ArgumentNullException.ThrowIfNull(restoredGame);
+        return CreateGame(restoredGame.State, restoredGame.Clock);
+    }
+
+    private IGame CreateGame(GameState state, GameClockRestoreState? clockRestoreState = null)
+    {
         var handlers = new CommandHandlerRegistry();
         handlers.Register<HackCommand, HackResult>(
             new HackCommandHandler(hackConfiguration, randomSource));
         handlers.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
 
-        return new Game(state, handlers, AllowAllActorPolicy.Instance);
+        return new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            clockRestoreState: clockRestoreState);
     }
 
     private static Guid CreateStableServerId(string hostname)

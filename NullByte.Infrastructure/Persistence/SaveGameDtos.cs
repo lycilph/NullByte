@@ -17,7 +17,11 @@ internal sealed class SaveGamePayloadDto
 
     public required decimal PlayerMoney { get; init; }
 
-    public required long ElapsedGameTimeTicks { get; init; }
+    public required long SimulationTimeTicks { get; init; }
+
+    public required long AccumulatedTimeTicks { get; init; }
+
+    public required long SimulationTick { get; init; }
 
     public required double SpeedMultiplier { get; init; }
 

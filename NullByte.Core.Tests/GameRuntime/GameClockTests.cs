@@ -132,6 +132,63 @@ public sealed class GameClockTests
         Assert.Equal(TimeSpan.Zero, clock.AccumulatedTime);
     }
 
+
+    [Fact]
+    public void Constructor_RestoresSimulationProgressAndSpeed()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var restoreState = new GameClockRestoreState(
+            TimeSpan.FromSeconds(12),
+            TimeSpan.FromMilliseconds(25),
+            240,
+            4);
+
+        var clock = new GameClock(timeProvider, restoreState);
+
+        Assert.Equal(TimeSpan.FromSeconds(12), clock.SimulationTime);
+        Assert.Equal(TimeSpan.FromMilliseconds(25), clock.AccumulatedTime);
+        Assert.Equal(240, clock.SimulationTick);
+        Assert.Equal(4, clock.SpeedMultiplier);
+        Assert.Equal(GameClockState.Running, clock.State);
+    }
+
+    [Fact]
+    public void Constructor_RestoredClock_DoesNotIncludeTimeBeforeConstruction()
+    {
+        var timeProvider = new ManualTimeProvider();
+        timeProvider.Advance(TimeSpan.FromSeconds(30));
+        var clock = new GameClock(timeProvider, new GameClockRestoreState(
+            TimeSpan.FromSeconds(12),
+            TimeSpan.Zero,
+            240,
+            1));
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromMilliseconds(50), clock.AccumulatedTime);
+    }
+
+    [Theory]
+    [InlineData(-1, 0, 0, 1)]
+    [InlineData(0, -1, 0, 1)]
+    [InlineData(0, 0, -1, 1)]
+    [InlineData(0, 0, 0, -1)]
+    [InlineData(0, 0, 0, double.NaN)]
+    [InlineData(0, 0, 0, double.PositiveInfinity)]
+    public void RestoreState_InvalidValues_ThrowsArgumentOutOfRangeException(
+        int simulationSeconds,
+        int accumulatedMilliseconds,
+        long simulationTick,
+        double speedMultiplier)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GameClockRestoreState(
+            TimeSpan.FromSeconds(simulationSeconds),
+            TimeSpan.FromMilliseconds(accumulatedMilliseconds),
+            simulationTick,
+            speedMultiplier));
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(double.NaN)]

@@ -1,5 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using System.Collections.Immutable;
+using NullByte.Core.Persistence;
 using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Tests.GameRuntime;
@@ -29,6 +31,64 @@ public sealed class GameFactoryTests
         Assert.Contains(target.Id, home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
         Assert.Equal(500m, target.Money);
+    }
+
+    [Fact]
+    public async Task CreateRestoredGame_RestoredState_CreatesRuntimeWithRestoredClock()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = new GameSaveSnapshot(
+            DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
+            1234m,
+            TimeSpan.FromMinutes(11),
+            TimeSpan.FromMinutes(1),
+            1440,
+            0,
+            ImmutableArray.Create(
+                new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
+            ImmutableArray<GameSaveConnectionSnapshot>.Empty,
+            "nullbyte.default",
+            "1.0.0");
+        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(new InitialNetworkDefinition([], [])));
+
+        await using var game = factory.CreateRestoredGame(restored);
+
+        Assert.Equal(1234m, game.Current.PlayerMoney);
+        Assert.Single(game.Current.Servers);
+        Assert.Equal(TimeSpan.FromMinutes(11), game.Clock.SimulationTime);
+        Assert.Equal(TimeSpan.FromMinutes(1), game.Clock.AccumulatedTime);
+        Assert.Equal(1440, game.Clock.SimulationTick);
+        Assert.Equal(0, game.Clock.SpeedMultiplier);
+    }
+
+    [Fact]
+    public async Task CaptureSaveSnapshot_UsesPublishedStateAndClockProgress()
+    {
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition));
+
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshot(GameSaveContentIdentity.Id, GameSaveContentIdentity.Version);
+
+        Assert.Equal(0m, snapshot.PlayerMoney);
+        Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Single(snapshot.Connections);
+        Assert.Equal("nullbyte.default", snapshot.ContentId);
+        Assert.Equal("1.0.0", snapshot.ContentVersion);
+        Assert.Equal(game.Clock.SimulationTime, snapshot.SimulationTime);
+        Assert.Equal(game.Clock.AccumulatedTime, snapshot.AccumulatedTime);
+        Assert.Equal(game.Clock.SimulationTick, snapshot.SimulationTick);
+        Assert.Equal(0, snapshot.SpeedMultiplier);
     }
 
     private sealed class StaticInitialNetworkProvider(InitialNetworkDefinition definition)

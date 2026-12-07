@@ -92,7 +92,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Game actions must respect pause, speed, deterministic simulation and save/restore. Manual and scripted actions should share the same lifecycle and completion rules.
 
-**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes, is rejected or is canceled, and the relevant publication has occurred. Operation state is explicit and exposed through immutable snapshots; M3 does not persist or restore in-flight operations. Persistence is deferred to M5. .NET tasks are process-local and never persisted. Stopping a script cancels all active operations owned by that script. Explicitly canceling one operation does not stop its still-running script; the awaited call completes as canceled and the script may catch OperationCanceledException and continue. Script-lifetime cancellation terminates the script and cancels all its operations, even if script code attempts to handle an individual operation cancellation. Manual timed actions use the same operation lifecycle, with terminal Ctrl+C requesting cancellation of all operations owned by that terminal actor. Cancellation and completion race only on the game thread: whichever terminal transition is processed first wins. A canceled operation produces no gameplay outcome or completion facts; a completed operation applies its outcome exactly once. An unsuccessful completed hack attempt is distinct from a canceled hack. Cancellation before command acceptance prevents registration; after acceptance, owner/operation cancellation is delivered to the game runtime rather than merely abandoning the caller's wait.
+**Consequences:** The SubmitAsync task for a timed action remains pending until the operation completes, is rejected or is canceled, and the relevant publication has occurred. Operation state is explicit and exposed through immutable snapshots; M3 does not persist or restore in-flight operations. Their persistence remains a separate future feature beyond M5. .NET tasks are process-local and never persisted. Stopping a script cancels all active operations owned by that script. Explicitly canceling one operation does not stop its still-running script; the awaited call completes as canceled and the script may catch OperationCanceledException and continue. Script-lifetime cancellation terminates the script and cancels all its operations, even if script code attempts to handle an individual operation cancellation. Manual timed actions use the same operation lifecycle, with terminal Ctrl+C requesting cancellation of all operations owned by that terminal actor. Cancellation and completion race only on the game thread: whichever terminal transition is processed first wins. A canceled operation produces no gameplay outcome or completion facts; a completed operation applies its outcome exactly once. An unsuccessful completed hack attempt is distinct from a canceled hack. Cancellation before command acceptance prevents registration; after acceptance, owner/operation cancellation is delivered to the game runtime rather than merely abandoning the caller's wait.
 
 ## 12. Facts drive progression and narrative
 
@@ -108,7 +108,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Raw clock elapsed time may include work not yet processed by simulation. Mixing the two creates inconsistent restore points.
 
-**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. M3 does not persist or restore in-flight operations. M5 will define the persisted operation-state contract; process-local tasks are never persisted.
+**Consequences:** Save/load must not persist unprocessed clock time as if it were applied game state. Validate content identity and save version before replacing active state. M3 does not persist or restore in-flight operations. M5 deliberately excludes active timed operations and running scripts; process-local tasks and execution state are never persisted. Add a separate future design item for operation progress restoration, script interactions and exactly-once completion/reward semantics.
 
 ## 14. Preserve the existing test and branch workflow
 
@@ -159,3 +159,45 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** The two Core streams intentionally have different delivery policies. `Views` is bounded and coalesces stale snapshots; `Events` is ordered and unbounded so events are not dropped. Both capture subscribers at publication, avoid replay, isolate observer failures and keep callbacks off the game owner thread. Rx operators are useful for combining and scheduling presentation updates, but Rx does not replace or automatically reproduce those Core delivery guarantees. Using Rx in Presentation is also an intentional learning objective for this project.
 
 **Consequences:** Core owns stream mechanics and guarantees and remains independent of Reactive Extensions. Presentation may adapt .NET events to observables, compose streams with operators such as `Select`, `Merge` and `StartWith`, schedule UI updates with `ObserveOn`, and own subscription lifetimes with `CompositeDisposable`. CommunityToolkit.Mvvm continues to own view-model property notification. Tests must protect the custom Core stream semantics directly.
+
+
+## 20. Own the active runtime through an explicit game session
+
+**Decision:** The application composition root owns one `IGameSession`, implemented by `GameSession`. Long-lived consumers depend on this session boundary rather than retaining a singleton `IGame` or `GameClock`. A replacement runtime is constructed and validated before `ReplaceAsync`; consumers are notified of the new runtime before the previous runtime is disposed.
+
+**Rationale:** Loading a save replaces the complete runtime, not just its Domain state. Terminal dispatch, scripts, shell controls and presentation projections must all follow the same active runtime. Replacing only the DI registration would leave stale references and subscriptions.
+
+**Consequences:** `IGameSession.Current` is the authoritative runtime for new work. Consumers rebind to `Changed` when they hold subscriptions or controls tied to a specific runtime. Construction, migration or validation failure occurs before replacement and leaves the current runtime untouched. Session replacement disposes the previous runtime, interrupting its in-memory timed operations; those operations and running script execution state are not persisted in M5.
+
+## 21. Keep application speed preference separate from saved game speed
+
+**Decision:** The application setting is the preferred speed for a newly created game. A loaded save restores its own speed multiplier without changing that preference. An explicit user change in Settings applies to the active clock and updates the application preference.
+
+**Rationale:** Game speed at the point of saving is part of session progress, while the preferred startup speed is an application preference. Loading a save should not silently change the default for future new games.
+
+**Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the multiplier stored in the save. Changing the Settings slider updates both the active session and the persisted application setting.
+
+## 22. Use named manual save slots and a reserved autosave slot
+
+**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running. The autosave slot cannot be deleted or overwritten through the manual-save operation.
+
+**Rationale:** Manual saves give players explicit control over checkpoints, while one predictable autosave slot provides regular recovery without generating an unbounded series of automatic files.
+
+**Consequences:** The slot store performs staged writes before replacing a destination. The Settings page lists both manual and autosave slots, distinguishes the autosave, and protects it from deletion. Autosave failures are reported but do not stop subsequent scheduled attempts.
+
+## 23. Exclude active timed operations from M5 saves
+
+**Decision:** M5 persists durable world state and clock progress, but does not persist or restore active timed operations or running scripts.
+
+**Rationale:** The current operation lifecycle is process-local and coupled to pending command/script execution. Persisting only part of that lifecycle could cause lost, duplicated or incorrectly rewarded actions after restoration.
+
+**Consequences:** Session replacement or application shutdown interrupts active operations. Never serialize tasks, delegates, continuations or CLR script instances. Revisit this as a separate feature with explicit elapsed-progress, script/automation and exactly-once completion semantics.
+
+
+## 24. Reject legacy saves with unknown content identity
+
+**Decision:** A save whose content identity is missing or unknown cannot be restored into the current content set. Format migration preserves unknown identity rather than assigning the current content identity.
+
+**Rationale:** A format migration can transform the serialized representation, but it cannot establish which authored content a historical save was created against. Assuming compatibility risks loading world state against incompatible server definitions or progression data.
+
+**Consequences:** V1 saves are migrated with the explicit `legacy.unknown` identity and are rejected by `GameSaveRestorer`. Saves with a known identity continue to require an exact content ID and version match. Supporting selected historical content versions requires an explicit compatibility or content-migration policy; it must not be inferred from a missing identity.

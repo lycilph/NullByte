@@ -79,7 +79,9 @@ public sealed class GameSaveSerializer
         {
             CreatedAt = snapshot.CreatedAt,
             PlayerMoney = snapshot.PlayerMoney,
-            ElapsedGameTimeTicks = snapshot.ElapsedGameTime.Ticks,
+            SimulationTimeTicks = snapshot.SimulationTime.Ticks,
+            AccumulatedTimeTicks = snapshot.AccumulatedTime.Ticks,
+            SimulationTick = snapshot.SimulationTick,
             SpeedMultiplier = snapshot.SpeedMultiplier,
             ContentId = snapshot.ContentId,
             ContentVersion = snapshot.ContentVersion,
@@ -134,7 +136,9 @@ public sealed class GameSaveSerializer
         return new GameSaveSnapshot(
             payload.CreatedAt,
             payload.PlayerMoney,
-            TimeSpan.FromTicks(payload.ElapsedGameTimeTicks),
+            TimeSpan.FromTicks(payload.SimulationTimeTicks),
+            TimeSpan.FromTicks(payload.AccumulatedTimeTicks),
+            payload.SimulationTick,
             payload.SpeedMultiplier,
             servers,
             connections,

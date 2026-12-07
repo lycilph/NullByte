@@ -16,7 +16,7 @@ namespace NullByte.ViewModels.Workspace;
 /// <summary>Presentation projection of runtime diagnostics and developer-only showcase controls.</summary>
 public partial class DebugViewModel : ObservableObject, IDisposable
 {
-    private readonly IGame game;
+    private readonly IGameSession session;
     private readonly IScriptHost scriptHost;
     private readonly ITerminalSession terminalSession;
     private readonly CompositeDisposable subscriptions = new();
@@ -25,12 +25,17 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     private int isDisposed;
 
     public DebugViewModel(IGame game, IScriptHost scriptHost, ITerminalSession terminalSession)
+        : this(new GameSession(game), scriptHost, terminalSession)
     {
-        ArgumentNullException.ThrowIfNull(game);
+    }
+
+    public DebugViewModel(IGameSession session, IScriptHost scriptHost, ITerminalSession terminalSession)
+    {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(scriptHost);
         ArgumentNullException.ThrowIfNull(terminalSession);
 
-        this.game = game;
+        this.session = session;
         this.scriptHost = scriptHost;
         this.terminalSession = terminalSession;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
@@ -40,15 +45,12 @@ public partial class DebugViewModel : ObservableObject, IDisposable
         IsPanelVisible = false;
 #endif
 
-        var gameChanges = game.Views.Select(_ => Unit.Default);
-        var refreshTimer = Observable.Interval(TimeSpan.FromMilliseconds(250)).Select(_ => Unit.Default);
-        subscriptions.Add(
-            Observable.Merge(gameChanges, refreshTimer)
-                .StartWith(Unit.Default)
-                .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
-                .Subscribe(
-                    _ => Refresh(),
-                    error => System.Diagnostics.Trace.TraceError("Debug diagnostics stream failed: {0}", error)));
+        var refreshTimer = Observable.Interval(TimeSpan.FromMilliseconds(250))
+            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+            .Subscribe(_ => Refresh());
+        subscriptions.Add(refreshTimer);
+        session.Changed += OnSessionChanged;
+        Refresh();
     }
 
     [ObservableProperty]
@@ -130,6 +132,7 @@ public partial class DebugViewModel : ObservableObject, IDisposable
         if (Interlocked.Exchange(ref isDisposed, 1) != 0)
             return;
         scriptCancellation?.Cancel();
+        session.Changed -= OnSessionChanged;
         subscriptions.Dispose();
     }
 
@@ -138,11 +141,23 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     private void WriteScriptOutput(string message) =>
         terminalSession.AppendOutput(new TerminalOutputEntry(message, TerminalOutputKind.Script));
 
+    private void OnSessionChanged(IGame game)
+    {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
+        if (dispatcher.CheckAccess())
+            Refresh();
+        else
+            dispatcher.BeginInvoke(Refresh);
+    }
+
     private void Refresh()
     {
         if (Volatile.Read(ref isDisposed) != 0)
             return;
 
+        var game = session.Current;
         var view = game.Current;
         var clock = game.Clock;
         SimulationTimeDisplay = clock.SimulationTime.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);

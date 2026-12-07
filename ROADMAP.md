@@ -38,7 +38,7 @@ The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling,
 ## M3 — Timed operations and first gameplay vertical slice
 **Status: Complete on `feature/m3-timed-operations-gameplay`**
 
-The fixed-step timed-operation lifecycle, pending command completion, actor ownership and owner-scoped cancellation are implemented. The first hack mechanics and terminal/WPF path are wired against an authored `home`/`foodnstuff` network. Completed hack attempts publish a typed Domain fact and an ordered Core event with the resulting snapshot; cancellation publishes neither. Tests cover successful and unsuccessful outcomes, pause/speed behavior, cancellation, ownership and post-completion cancellation. In-flight operation persistence is deferred to M5. Manual Ctrl+C uses the same operation lifecycle; script-lifetime cancellation is validated in M4.
+The fixed-step timed-operation lifecycle, pending command completion, actor ownership and owner-scoped cancellation are implemented. The first hack mechanics and terminal/WPF path are wired against an authored `home`/`foodnstuff` network. Completed hack attempts publish a typed Domain fact and an ordered Core event with the resulting snapshot; cancellation publishes neither. Tests cover successful and unsuccessful outcomes, pause/speed behavior, cancellation, ownership and post-completion cancellation. In-flight operation persistence is excluded from M5 and remains a separate future feature. Manual Ctrl+C uses the same operation lifecycle; script-lifetime cancellation is validated in M4.
 
 **Outcome:** a playable action whose result, events and published state have consistent completion semantics.
 
@@ -50,11 +50,11 @@ Introduce the initial C# scripting vertical slice using Roslyn. The new `NullByt
 **Outcome:** a working terminal-and-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ## M5 — Persistence and restoration
-**Status: Planned**
+**Status: Complete on `feature/m5-persistence-reconciled`**
 
-Adapt existing save infrastructure to the new runtime snapshot, including processed simulation time and timed operations.
+The Core save coordinator captures the currently modelled durable world state and complete processed clock progress, stores versioned snapshots through Infrastructure, and restores a separate runtime before replacing the active session. Named manual slots, one protected autosave slot updated every five minutes, Settings-page save management, overwrite confirmation, and single-generation backups are implemented. Restore validates format and exact content identity before replacement; legacy saves with unknown identity are rejected. Coordinator tests cover failure-safe replacement and successful disposal/replacement, while snapshot tests cover publication-boundary consistency. Active timed operations and running scripts are deliberately excluded; their persistence remains a separate future design item.
 
-**Outcome:** validated, atomic save/restore of the new runtime.
+**Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
 ## M6 — Progression, facts and narrative runtime
 **Status: Planned**

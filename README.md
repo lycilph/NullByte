@@ -2,7 +2,7 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current development line has a runnable WPF shell with MVVM views and view models, an application-owned terminal slice in `NullByte.Core`, and separate architectural projects for Domain, Content and ScriptApi. The M1 game-runtime command pipeline is implemented; tick processing, timed gameplay and the first terminal/script gameplay slice are planned in M2–M4.
+The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, and versioned save/restore with named slots and autosave. The M1–M5 runtime milestones are complete; progression and narrative runtime work follows in M6.
 
 ## Documentation
 

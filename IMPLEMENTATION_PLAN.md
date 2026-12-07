@@ -146,7 +146,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 ### M3 — Timed operations and first gameplay vertical slice
 **Status: Complete on `feature/m3-timed-operations-gameplay`**
 
-- [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is deferred to M5.
+- [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is excluded from M5 and remains a separate future feature.
 - [x] Register operations through commands and advance them from fixed simulation steps.
 - [x] Keep original SubmitAsync tasks pending until their timed operation completes and its completion tick is published.
 - [x] Define explicit interruption/cancellation semantics: operations record their initiating Actor, can be canceled individually or by owner lifetime, and resolve cancellation/completion serially on the game thread.
@@ -164,7 +164,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Canceling a running operation prevents its gameplay outcome and completion facts; it does not roll back an already completed operation.
 - [x] A completed but unsuccessful hack attempt is reported separately from cancellation.
 - [x] Manual terminal Ctrl+C cancels all operations owned by that terminal through the same owner-serialized operation lifecycle. Script-lifetime cancellation is validated in M4.
-- [x] In-flight operations are not persisted or restored in M3; save/restore support is deferred to M5.
+- [x] In-flight operations are not persisted or restored in M3; their persistence remains a separate future feature beyond M5.
 - [x] The vertical slice is testable end to end through IGame without directly accessing Domain.
 
 **Outcome:** first playable gameplay action using the new runtime architecture.
@@ -199,23 +199,35 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** a working terminal-and-C#-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ### M5 — Persistence and restoration
-**Status: Planned**
+**Status: Complete on `feature/m5-persistence-reconciled`**
 
-- Adapt existing Infrastructure save serialization/storage to the new runtime save snapshot.
-- Persist a consistent state corresponding to processed simulation time, including timed operations.
-- Preserve content identity and explicit save-version migration.
-- Restore state, clock and pending operations as one validated transition.
-- Define behavior for process-local pending SubmitAsync waiters across save/load and shutdown; never attempt to serialize .NET tasks.
-- Ensure failed restore leaves the active game unchanged.
+- [x] Adapt Infrastructure versioned serialization and atomic storage to the new runtime snapshot.
+- [x] Persist the durable state currently modelled by the runtime (player money, servers, network connections, creation time and complete clock progress).
+- [x] Preserve content identity and explicit save-version migrations. Saves with missing or unknown content identity are rejected; format migration does not infer compatibility.
+- [x] Restore state and clock as one validated transition, replacing the active session only after a new runtime has been reconstructed.
+- [x] Provide unlimited named manual slots and one reserved autosave slot updated every five minutes.
+- [x] Retain one backup generation when replacing an existing save slot, including autosave; do not expose backups as slots.
+- [x] Confirm before overwriting an existing manual save.
+- [x] Provide Settings UI for creating, listing, loading and deleting saves, including confirmations and autosave status.
+- [x] Keep application preferences separate from game saves; a loaded save's speed takes precedence for that session without changing the new-game default.
+- [x] Do not persist active timed operations or running scripts in M5. Their persistence remains a separate future feature; never serialize .NET tasks or execution continuations.
+- [x] Ensure failed restore leaves the active game unchanged.
 
 **Acceptance criteria**
-- Save/load round-trips the M3 vertical slice and in-flight timed operations.
-- Restore validates save version and content identity before replacing state.
-- No mixture of wall-clock elapsed time and unprocessed simulation time is persisted.
-- Restore failure is atomic.
-- Existing persistence tests are retained or updated to the new snapshot contract.
+- [x] Save/load round-trips the currently modelled player, network and clock state.
+- [x] Restore validates save version and exact content identity before replacing state; legacy saves with unknown identity are rejected.
+- [x] No mixture of wall-clock elapsed time and unprocessed simulation time is persisted.
+- [x] Malformed saves, content-identity failures, runtime-construction failures and cancellation before replacement leave the active session untouched.
+- [x] Successful restore replaces the active runtime and disposes the previous game.
+- [x] Manual slots can be created, listed and deleted; autosave is protected from deletion.
+- [x] Replacing a slot retains the immediately previous save as a single-generation backup; backup staging failure leaves the current save untouched.
+- [x] Existing manual saves require overwrite confirmation.
+- [x] Autosave runs every five minutes, reports status/failure and continues after an unsuccessful attempt.
+- [x] Settings exposes save management and preserves the application speed preference when loading a save.
+- [x] Snapshot tests verify consistency at publication boundaries, between ticks, during an in-progress simulation step and after speed changes.
+- [x] Active timed operations and script execution state are not serialized or restored.
 
-**Outcome:** reliable save/restore of the new runtime state.
+**Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Progression, facts and narrative runtime
 **Status: Planned**

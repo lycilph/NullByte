@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
+using NullByte.Core.Persistence;
 using NullByte.Domain;
 using NullByte.Domain.Simulation;
 
@@ -10,7 +11,7 @@ namespace NullByte.Core.GameRuntime;
 /// The caller transfers ownership of the initial state to this instance and must not
 /// access or mutate it after construction.
 /// </summary>
-public sealed class Game : IGame
+public sealed class Game : IGame, IGameSaveSnapshotSource
 {
     private const long provisionalSequence = 0;
 
@@ -35,6 +36,7 @@ public sealed class Game : IGame
     private readonly Task viewDeliveryTask;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private GameView current;
+    private GameSaveSnapshot publishedSaveSnapshot;
     private Exception? executionFailure;
     private Task<bool>? waitToRead;
     private long nextEventSequence;
@@ -46,7 +48,8 @@ public sealed class Game : IGame
         IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
-        IGameConsequenceProcessor? consequenceProcessor = null)
+        IGameConsequenceProcessor? consequenceProcessor = null,
+        GameClockRestoreState? clockRestoreState = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -58,10 +61,11 @@ public sealed class Game : IGame
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
         this.consequenceProcessor = consequenceProcessor;
-        clock = new GameClock(this.options.TimeProvider);
+        clock = new GameClock(this.options.TimeProvider, clockRestoreState);
         this.handlers.Seal();
 
         current = GameViewFactory.Create(initialState, operations.Active);
+        publishedSaveSnapshot = CreateSaveSnapshot(current);
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -88,6 +92,36 @@ public sealed class Game : IGame
     public IObservable<GameEvent> Events => eventStream;
 
     public GameClock Clock => clock;
+
+    /// <summary>
+    /// Returns the latest published durable state. Timed operations are deliberately excluded.
+    /// Clock progress is refreshed only when its processed simulation boundary still matches the
+    /// published game state; a step in progress is therefore saved as pending accumulated time.
+    /// </summary>
+    public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
+
+        var snapshot = Volatile.Read(ref publishedSaveSnapshot);
+        var clockState = clock.CaptureRestoreState();
+
+        if (clockState.SimulationTime == snapshot.SimulationTime &&
+            clockState.SimulationTick == snapshot.SimulationTick)
+        {
+            snapshot = snapshot with
+            {
+                AccumulatedTime = clockState.AccumulatedTime,
+                SpeedMultiplier = clockState.SpeedMultiplier
+            };
+        }
+
+        return snapshot with
+        {
+            ContentId = contentId,
+            ContentVersion = contentVersion
+        };
+    }
 
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
         ICommand<TResult> command,
@@ -302,6 +336,7 @@ public sealed class Game : IGame
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
+        Volatile.Write(ref publishedSaveSnapshot, CreateSaveSnapshot(snapshot));
         PublishSnapshotAndEvents(snapshot, tick.Events);
 
         foreach (var queuedCommand in commandsToComplete)
@@ -364,6 +399,42 @@ public sealed class Game : IGame
         {
             context.Complete();
         }
+    }
+
+    private GameSaveSnapshot CreateSaveSnapshot(GameView view)
+    {
+        var clockState = clock.CaptureRestoreState();
+        var servers = view.Servers
+            .Select(server => new GameSaveServerSnapshot(
+                Guid.Parse(server.Id),
+                server.Hostname,
+                server.Money,
+                server.MaximumMoney,
+                server.MinimumSecurity,
+                server.Security,
+                server.RamGb,
+                server.HasRootAccess))
+            .ToImmutableArray();
+
+        var connections = view.Servers
+            .SelectMany(server => server.ConnectedServerIds
+                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
+                .Select(connectedId => new GameSaveConnectionSnapshot(
+                    Guid.Parse(server.Id),
+                    Guid.Parse(connectedId))))
+            .ToImmutableArray();
+
+        return new GameSaveSnapshot(
+            state.CreatedAt,
+            view.PlayerMoney,
+            clockState.SimulationTime,
+            clockState.AccumulatedTime,
+            clockState.SimulationTick,
+            clockState.SpeedMultiplier,
+            servers,
+            connections,
+            string.Empty,
+            string.Empty);
     }
 
     private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> stagedEvents)

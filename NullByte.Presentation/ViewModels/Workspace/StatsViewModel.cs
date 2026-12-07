@@ -15,36 +15,35 @@ namespace NullByte.ViewModels.Workspace;
 /// </summary>
 public sealed partial class StatsViewModel : ObservableObject, IDisposable
 {
-    private readonly IGame game;
+    private readonly IGameSession session;
+    private IDisposable? gameSubscription;
     private readonly CompositeDisposable subscriptions = [];
     private readonly Dispatcher dispatcher;
     private int isDisposed;
 
     public StatsViewModel(IGame game, ITerminalSession terminalSession)
+        : this(new GameSession(game), terminalSession)
     {
-        ArgumentNullException.ThrowIfNull(game);
+    }
+
+    public StatsViewModel(IGameSession session, ITerminalSession terminalSession)
+    {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(terminalSession);
 
-        this.game = game;
+        this.session = session;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-
-        var gameChanges = game.Views
-            .Select(_ => Unit.Default);
 
         var terminalOutput = Observable
             .FromEvent<TerminalOutputEntry>(
                 handler => terminalSession.OutputAdded += handler,
                 handler => terminalSession.OutputAdded -= handler)
-            .Select(_ => Unit.Default);
+            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+            .Subscribe(_ => Refresh());
 
-        subscriptions.Add(
-            Observable.Merge(gameChanges, terminalOutput)
-                .StartWith(Unit.Default)
-                .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
-                .Subscribe(
-                    _ => Refresh(),
-                    error => System.Diagnostics.Trace.TraceError(
-                        "Workspace statistics stream failed: {0}", error)));
+        subscriptions.Add(terminalOutput);
+        session.Changed += OnSessionChanged;
+        SubscribeToGame(session.Current);
     }
 
     [ObservableProperty]
@@ -61,7 +60,32 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         if (Interlocked.Exchange(ref isDisposed, 1) != 0)
             return;
 
+        session.Changed -= OnSessionChanged;
+        gameSubscription?.Dispose();
         subscriptions.Dispose();
+    }
+
+    private void OnSessionChanged(IGame game)
+    {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
+        if (dispatcher.CheckAccess())
+            SubscribeToGame(game);
+        else
+            dispatcher.BeginInvoke(() => SubscribeToGame(game));
+    }
+
+    private void SubscribeToGame(IGame game)
+    {
+        gameSubscription?.Dispose();
+        gameSubscription = game.Views
+            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+            .Subscribe(
+                _ => Refresh(),
+                error => System.Diagnostics.Trace.TraceError(
+                    "Workspace statistics stream failed: {0}", error));
+        Refresh();
     }
 
     private void Refresh()
@@ -69,6 +93,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         if (Volatile.Read(ref isDisposed) != 0)
             return;
 
+        var game = session.Current;
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.Servers.Length;

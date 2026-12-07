@@ -1,0 +1,17 @@
+namespace NullByte.Core.Persistence;
+
+/// <summary>
+/// Coordinates capture, storage, restoration and replacement of the active game session.
+/// </summary>
+public interface IGameSaveCoordinator
+{
+    Task SaveAsync(string slotName, CancellationToken cancellationToken = default);
+
+    Task AutosaveAsync(CancellationToken cancellationToken = default);
+
+    Task LoadAsync(string slotName, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(string slotName, CancellationToken cancellationToken = default);
+}
