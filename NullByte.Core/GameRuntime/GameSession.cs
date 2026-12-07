@@ -61,8 +61,9 @@ public sealed class GameSession : IGameSession
         if (handlers is null)
             return;
 
-        foreach (Action<IGame> handler in handlers.GetInvocationList())
+        foreach (var callback in handlers.GetInvocationList())
         {
+            var handler = (Action<IGame>)callback;
             try
             {
                 handler(replacement);
