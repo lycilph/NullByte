@@ -1,7 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Persistence;
-using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -34,7 +32,7 @@ public sealed class GameSaveSnapshotTests
             Assert.True(inProgressSnapshot.AccumulatedTime >= TimeSpan.FromMilliseconds(20));
 
             simulation.Release.Set();
-            await WaitForSimulationTickAsync(game, 1);
+            await WaitForPublishedMoneyAsync(game, 1m);
 
             var publishedSnapshot = game.CaptureSaveSnapshot(
                 GameSaveContentIdentity.Id,
@@ -77,7 +75,7 @@ public sealed class GameSaveSnapshotTests
             Assert.Equal(TimeSpan.Zero, snapshot.SimulationTime);
             Assert.Equal(0L, snapshot.SimulationTick);
             Assert.Equal(TimeSpan.FromMilliseconds(50), snapshot.AccumulatedTime);
-            Assert.Equal(2, snapshot.SpeedMultiplier);
+            Assert.Equal(2d, snapshot.SpeedMultiplier);
         }
         finally
         {
@@ -105,10 +103,10 @@ public sealed class GameSaveSnapshotTests
             simulation);
     }
 
-    private static async Task WaitForSimulationTickAsync(Game game, long expectedTick)
+    private static async Task WaitForPublishedMoneyAsync(Game game, decimal expectedMoney)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (game.Clock.SimulationTick < expectedTick)
+        while (game.Current.PlayerMoney < expectedMoney)
             await Task.Delay(1, timeout.Token);
     }
 
