@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Model;
 
 /// <summary>
 /// Identity of the currently shipped game content. Update the version when authored

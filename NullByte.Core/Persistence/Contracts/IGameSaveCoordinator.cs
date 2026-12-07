@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Contracts;
 
 /// <summary>
 /// Coordinates capture, storage, restoration and replacement of the active game session.

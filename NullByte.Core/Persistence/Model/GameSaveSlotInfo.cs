@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Model;
 
 /// <summary>
 /// Describes a save slot without exposing its serialized contents.

@@ -1,4 +1,4 @@
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Contracts;
 
 /// <summary>
 /// Manages named game-save slots. The reserved autosave slot is managed by the

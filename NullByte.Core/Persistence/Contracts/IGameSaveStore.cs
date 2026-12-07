@@ -1,4 +1,4 @@
-﻿namespace NullByte.Core.Persistence;
+﻿namespace NullByte.Core.Persistence.Contracts;
 
 /// <summary>
 /// Reads and writes immutable game save snapshots.
