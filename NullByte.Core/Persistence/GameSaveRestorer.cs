@@ -10,9 +10,6 @@ namespace NullByte.Core.Persistence;
 /// </summary>
 public sealed class GameSaveRestorer
 {
-    private const string LegacyContentId = "legacy.unknown";
-    private const string LegacyContentVersion = "unknown";
-
     public RestoredGameState Restore(
         GameSaveSnapshot snapshot,
         string expectedContentId,
@@ -80,12 +77,6 @@ public sealed class GameSaveRestorer
         string expectedContentId,
         string expectedContentVersion)
     {
-        if (string.Equals(snapshot.ContentId, LegacyContentId, StringComparison.Ordinal) &&
-            string.Equals(snapshot.ContentVersion, LegacyContentVersion, StringComparison.Ordinal))
-        {
-            return;
-        }
-
         if (!string.Equals(snapshot.ContentId, expectedContentId, StringComparison.Ordinal) ||
             !string.Equals(snapshot.ContentVersion, expectedContentVersion, StringComparison.Ordinal))
         {
