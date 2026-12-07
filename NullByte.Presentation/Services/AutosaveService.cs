@@ -66,6 +66,29 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
+        try
+        {
+            var existingAutosave = (await saveCoordinator.ListAsync(cancellationToken).ConfigureAwait(false))
+                .FirstOrDefault(slot => slot.IsAutosave);
+            if (existingAutosave is not null)
+            {
+                lock (sync)
+                    lastAutosaveAt = existingAutosave.SavedAt;
+                StatusChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Could not read previous autosave status: {0}", exception);
+            lock (sync)
+                lastError = exception.Message;
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         using var timer = new PeriodicTimer(interval);
         try
         {
