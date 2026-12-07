@@ -203,7 +203,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         subscriptions.Dispose();
     }
 
-    private int ApplySelectedCompletion()
+    public int ApplySelectedCompletion()
     {
         if (completionResult is null || SelectedCompletionIndex < 0)
             return completionSourceCaret;
