@@ -20,8 +20,21 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
-│   ├── Persistence/             save coordination, capture projection, snapshot and save-store contracts
-│   ├── GameRuntime/             session ownership, command pipeline, fixed-step loop and timed operations
+│   ├── Persistence/             save contracts, models, capture, restoration and coordination
+│   │   ├── Contracts/            save-store and coordinator ports
+│   │   ├── Model/                durable save snapshot and slot metadata
+│   │   ├── Capture/              runtime snapshot capture contract and projection factory
+│   │   ├── Restoration/          reconstruction of a fresh runtime state
+│   │   └── Coordination/         save/load workflow orchestration
+│   ├── GameRuntime/             game owner and focused runtime subsystems
+│   │   ├── Commands/             command contracts, actors and policy
+│   │   ├── Sessions/             active runtime ownership and replacement
+│   │   ├── Operations/           live timed-operation lifecycle
+│   │   ├── Time/                 game clock and restore checkpoint
+│   │   ├── Simulation/           tick context and consequence processing
+│   │   ├── Views/                immutable consumer projections and streams
+│   │   ├── Events/               ordered game event stream
+│   │   └── Streaming/            shared asynchronous broadcast primitive
 │   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
@@ -33,7 +46,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
-├── NullByte.Infrastructure/    persistence, validated authored-network provider and terminal adapter
+├── NullByte.Infrastructure/    external adapters and persistence mechanics
+│   └── Persistence/             Serialization/, Migration/ and Storage/
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
@@ -98,18 +112,15 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 ### Game runtime
 
-- `GameRuntime/IGame.cs` — application-facing command submission, current snapshot, event stream and game clock.
-- `GameRuntime/IGameSession.cs` and `GameSession.cs` — active runtime ownership, replacement notification and previous-session disposal.
+- `GameRuntime/IGame.cs` and `GameRuntime/GameRuntimeOptions.cs` — public runtime contract and owner-loop configuration.
 - `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle. Save capture remains synchronized at the runtime publication boundary; durable snapshot projection is delegated to `Persistence/Capture/GameSaveSnapshotFactory.cs`.
-- `GameRuntime/CommandHandlerRegistry.cs` — typed handler registration, sealed when a Game instance is created.
-- `GameRuntime/IActorPolicy.cs`, `ActorPolicyDecision.cs` and `AllowAllActorPolicy.cs` — required centralized policy contract, structured allow/reject decision and explicit permissive policy for the current stage.
-- `GameRuntime/CommandContext.cs` and `OperationContext.cs` — actor metadata, staged command events/facts and timed-operation registration; an operation's completion callback stages its facts and events through `OperationContext`. Operations that complete in the same step publish in start order.
-- `GameRuntime/IGameConsequenceProcessor.cs` and `GameTickContext.cs` — owner-thread consequence processing and tick-scoped event staging.
-- `GameRuntime/BroadcastStream.cs` — shared asynchronous delivery on a separate worker; each publication captures its subscribers at publication time. `GameEventStream.cs` uses the ordered mode (unbounded queue, so events are not dropped).
-- `GameRuntime/GameViewStream.cs` — latest-snapshot delivery using the latest-only mode (bounded capacity-one queue with drop-oldest coalescing).
-- `GameRuntime/GameRuntimeOptions.cs` — mailbox capacity, command batch size, fixed-step duration (50 ms default), simulation catch-up bound (four steps per loop iteration) and time provider.
-- `GameRuntime/GameClock.cs` and `GameClockState.cs` — monotonic scaled game time, stopped/running/paused lifecycle, retained accumulator and processed simulation time.
-- `GameRuntime/Actor.cs`, `ICommand.cs`, `ICommandHandler.cs`, `CommandResult.cs`, `GameView.cs`, `GameOperationView.cs`, `ITimedOperation.cs` and `GameEvent.cs` — runtime contracts, immutable operation progress and completion publication.
+- `GameRuntime/Commands/` — typed command pipeline, actor identity, command results and actor-policy contracts.
+- `GameRuntime/Sessions/` — active runtime ownership, replacement notification and previous-session disposal.
+- `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
+- `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
+- `GameRuntime/Simulation/` — tick context, staged facts/events and consequence processing.
+- `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream.
+- `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
@@ -118,18 +129,22 @@ The `GameSession` owns the current `IGame`; long-lived consumers resolve the act
 
 The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
-### Persistence contracts
+### Persistence
 
-- `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
-- `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
+- `Persistence/Contracts/` — Core-owned save-store, slot-store and save-coordinator ports.
+- `Persistence/Model/` — immutable durable save snapshot, content identity and slot metadata.
+- `Persistence/Capture/` — `IGameSaveSnapshotSource` plus `GameSaveSnapshotFactory`; the runtime owns capture timing and publication consistency, while the factory maps the published view into the durable save model.
+- `Persistence/Restoration/` — validates and reconstructs a fresh `GameState` and `GameClockRestoreState`; live timed operations are not restored.
+- `Persistence/Coordination/` — save/load orchestration, serialized slot operations and active-session replacement.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded. M4's `NullByte.Scripting` host invokes that same hack operation through `NullByte.ScriptApi`; it does not duplicate gameplay logic.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded.
 
 ## Infrastructure and content
 
 Infrastructure owns external mechanics:
-- Versioned save serialization and migration.
-- Versioned save serialization/migration and atomic named-slot storage implementing the Core slot-store contract. The reserved autosave slot is protected from deletion.
+- `Persistence/Serialization/` — current save DTOs, JSON serializer and format exceptions.
+- `Persistence/Migration/` — versioned save-format migration pipeline.
+- `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 

@@ -2,251 +2,187 @@
 
 ## Purpose
 
-This file is a compact map of the repository. It answers **where to look first** when changing a feature; it is not intended to document every class.
+This document maps the repository as it exists on the current WPF development line. It is a navigation aid, not a claim that planned runtime components already exist. For target design see `ARCHITECTURE.md`; for implementation scope see `IMPLEMENTATION_PLAN.md`.
 
-## Top-level structure
+## Current repository structure
+
+The current source tree is intentionally smaller than the earlier runtime documentation described:
 
 ```text
 /
-├── NullByte.slnx            solution (groups projects into virtual src/ and test/ folders)
-├── NullByte.Core/           game domain and rules
-├── NullByte.Scripting/      Roslyn pipeline and script runtime
-├── NullByte.Shell/          session and persistence lifecycle
-├── NullByte.ConsoleUI/      console executable
-├── NullByte.Editor/         external-editor server
-├── NullByte.vscode/         VS Code extension (TypeScript)
-├── NullByte/                minimal WPF shell
-├── NullByte.*.Tests/        one test project per layer above (except vscode/WPF)
-└── *.md                     README, ARCHITECTURE, CODEBASE, DECISIONS, DEVELOPMENT,
-                             ROADMAP, todo, AIPrompts, Game Design Document
+├── .github/workflows/          CI and wiki publication workflows
+├── NullByte.slnx               solution
+├── NullByte.Presentation/      WPF application and presentation
+│   ├── App.xaml(.cs)            resources and composition root
+│   ├── Views/                   feature-organized WPF views
+│   ├── ViewModels/              MVVM presentation projections
+│   ├── Services/                application settings, theme and presentation services
+│   └── Resources/               themes, styles and templates
+├── NullByte.Core/              application contracts and use cases
+│   ├── Terminal/                terminal session and input dispatcher
+│   ├── Persistence/             save contracts, models, capture, restoration and coordination
+│   │   ├── Contracts/            save-store and coordinator ports
+│   │   ├── Model/                durable save snapshot and slot metadata
+│   │   ├── Capture/              runtime snapshot capture contract and projection factory
+│   │   ├── Restoration/          reconstruction of a fresh runtime state
+│   │   └── Coordination/         save/load workflow orchestration
+│   ├── GameRuntime/             game owner and focused runtime subsystems
+│   │   ├── Commands/             command contracts, actors and policy
+│   │   ├── Sessions/             active runtime ownership and replacement
+│   │   ├── Operations/           live timed-operation lifecycle
+│   │   ├── Time/                 game clock and restore checkpoint
+│   │   ├── Simulation/           tick context and consequence processing
+│   │   ├── Views/                immutable consumer projections and streams
+│   │   ├── Events/               ordered game event stream
+│   │   └── Streaming/            shared asynchronous broadcast primitive
+│   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
+├── NullByte.Domain/            runtime domain model
+│   ├── GameState.cs             session aggregate root
+│   ├── Players/                 Player and money operations
+│   ├── Networking/              Network, Server and ServerId
+│   ├── Gameplay/                initial hack rules and outcome
+│   ├── Facts/                   typed domain facts, including hack completion
+│   └── Simulation/              synchronous simulation boundary returning step facts
+├── NullByte.Content/           authored definitions and validation
+├── NullByte.ScriptApi/          script-facing contract boundary
+├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
+├── NullByte.Infrastructure/    external adapters and persistence mechanics
+│   └── Persistence/             Serialization/, Migration/ and Storage/
+├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
+├── NullByte.Domain.Tests/      domain behavior tests
+├── NullByte.Content.Tests/     authored-content validation tests
+├── NullByte.Infrastructure.Tests/ infrastructure tests
+├── NullByte.Presentation.Tests/ WPF presentation/integration tests
+├── NullByte.Scripting.Tests/    Roslyn compilation and script runtime tests
+├── Architecture.Tests/         dependency architecture tests
+├── NullByte.vscode/             separately maintained VS Code extension
+├── Scripts/                     repository scripts
+├── wiki/                        generated/published wiki source copy
+└── *.md                         architecture and project documentation
 ```
 
-All projects are siblings at the repository root. The `src/` and `test/` folders exist only inside `NullByte.slnx`, not on disk.
+The solution's `src/` and `Test/` folders, where present, are virtual solution folders rather than physical directories.
 
-The important architectural split is:
+## Project responsibilities
 
-| Area | Responsibility |
+| Project | Current contents/responsibility |
 |---|---|
-| `NullByte.Core` | Game domain, gameplay rules, simulation, VFS, persistence models, scripting API |
-| `NullByte.Scripting` | Roslyn compilation, includes, RAM analysis, script runtime and language services |
-| `NullByte.Shell` | Game session and persistence lifecycle |
-| `NullByte.ConsoleUI` | Console executable, host lifecycle, commands and terminal UI |
-| `NullByte.Editor` | External-editor server, protocol and adapters |
-| `NullByte.vscode` | VS Code extension |
-| `NullByte` | Minimal WPF shell; currently not part of the playable runtime composition |
-| `NullByte.*.Tests` | Automated tests for the corresponding layers |
+| `NullByte.Presentation` | WPF executable, presentation, navigation, application settings/services and composition root |
+| `NullByte.Core` | Active game-session ownership, terminal session/dispatcher, save coordinator/snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
+| `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
+| `NullByte.Content` | Authored network/progression definitions, conditions and validation |
+| `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
+| `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
+| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored-network provider |
+| `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
+| `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
+| `NullByte.Content.Tests` | Content validation tests |
+| `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
+| `NullByte.Presentation.Tests` | WPF view-model and presentation integration tests |
+| `NullByte.Scripting.Tests` | C# compilation, API execution, awaited gameplay and output tests |
+| `Architecture.Tests` | Automated project dependency rules |
+
+The WPF project targets Windows. Core and Domain are plain .NET projects and must remain independent of WPF.
+
+## Domain
+
+Important current files:
+
+- `NullByte.Domain/GameState.cs` — aggregate root for Player and Network.
+- `NullByte.Domain/Players/Player.cs` — player state and decimal money operations.
+- `NullByte.Domain/Networking/Network.cs` — server ownership, ID/hostname lookup and undirected connections.
+- `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
+- `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
+- `NullByte.Domain/Facts/IGameFact.cs` — typed fact contract with a stable code-owned identifier.
+- `NullByte.Domain/Facts/HackCompletedFact.cs` — fact emitted for completed hack attempts, successful or not.
+- `NullByte.Domain/Simulation/IGameSimulation.cs` and `GameSimulation.cs` — synchronous simulation boundary/coordinator returning facts produced by each step.
+
+Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under `NullByte.Domain.Tests/Infrastructure/`.
 
 ## Core
 
-### Domain
+Current Core code is organized around the terminal, game-runtime and persistence boundaries:
 
-Look in `NullByte.Core/Domain` for persistent game concepts:
+### Terminal
 
-- `GameState.cs` — root mutable game state.
-- `Player.cs`, `PlayerSkills.cs` — player state and skills.
-- `Server.cs`, `Network.cs` — network/server world model.
-- `VirtualFileSystem.cs`, `VirtualPath.cs`, `PathResolver.cs` — player files, folders and path handling.
-- `Botnet.cs`, `BotnetNode.cs` — botnet state.
-- `Domain/Activities/` — activity state and definitions.
+- `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
+- `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
+- `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
-### Gameplay services
+### Game runtime
 
-Look in `NullByte.Core/Services` for operations over the domain:
+- `GameRuntime/IGame.cs` and `GameRuntime/GameRuntimeOptions.cs` — public runtime contract and owner-loop configuration.
+- `GameRuntime/Game.cs` — dedicated owner thread, bounded FIFO mailbox, fixed-step simulation scheduling, per-tick snapshot publication and lifecycle. Save capture remains synchronized at the runtime publication boundary; durable snapshot projection is delegated to `Persistence/Capture/GameSaveSnapshotFactory.cs`.
+- `GameRuntime/Commands/` — typed command pipeline, actor identity, command results and actor-policy contracts.
+- `GameRuntime/Sessions/` — active runtime ownership, replacement notification and previous-session disposal.
+- `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
+- `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
+- `GameRuntime/Simulation/` — tick context, staged facts/events and consequence processing.
+- `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream.
+- `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
+- `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
+- `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 
-- `ServerActions.cs` — server actions such as hacking-related operations.
-- `NetworkService.cs` — network operations.
-- `ActivityService.cs` — activity lifecycle and attempts.
-- `CrimeAttempt.cs` — crime resolution.
-- `BotnetService.cs` — botnet operations.
-- `CloudServerService.cs` — cloud-server purchase, upgrade and rename operations.
-- `CloudServerOperationResult.cs` — cloud-server operation results.
-- `WorkingDirectory.cs` — current-directory/path behavior.
+The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-New gameplay rules go here (or in formulas/systems), not in adapters. See `ARCHITECTURE.md`.
-
-### Formulas
-
-The formula areas contain deterministic calculations for server operations, networking, skills, botnets, activities and crimes.
-
-When changing balance, first locate the existing formula rather than embedding a new calculation in a caller.
-
-### Simulation, threading and time
-
-- `Simulation/GameLoop.cs` — main simulation loop.
-- `Simulation/IGameThread.cs` — game-thread abstraction.
-- `Threading/GameSynchronizationContext.cs` — game-thread dispatch.
-- `Time/IGameClock.cs` — game-time abstraction.
-- `Time/RealGameClock.cs`, `FakeGameClock.cs` — real/test clocks.
-- `Time/GameScheduler.cs` — scheduled game-time work.
-- `Systems/ActivitySystem.cs`, `BotnetSystem.cs` — recurring simulation systems.
-
-Game-thread ownership rules are in `ARCHITECTURE.md`.
-
-### Core scripting API
-
-Look in `NullByte.Core/Scripting` for the public API exposed to player scripts:
-
-- `INullByteApi.cs`, `NullByteApi.cs`
-- file and botnet APIs
-- activity APIs
-- cloud-server APIs (`INullByteCloudApi`, `NullByteCloudApi`) and their result/info DTOs
-- `IScript.cs`, `IScriptOperations.cs`
-- process information/state
-- `RamCostAttribute.cs`
-
-### Persistence and world data
-
-- `Persistence/SaveGame.cs` — versioned save representation.
-- `Persistence/SaveGameMapper.cs` — live state ↔ save model.
-- `Persistence/SaveGameSerializer.cs` — serialization.
-- `Persistence/SaveMigration.cs` — migration abstraction.
-- `Persistence/Migrations/` — version-to-version migrations (`VnToVm`); the highest number is the current save version.
-- `Data/initial-network.json` — initial network data.
-- `Data/activities.json` — activity definitions.
-- `InitialGameStateFactory.cs` — initial world construction.
-
-## Scripting
-
-### Compilation and analysis
-
-Look in `NullByte.Scripting/Compilation`:
-
-- `ScriptCompiler.cs` — Roslyn compilation.
-- `ScriptSourceGenerator.cs` — generated script wrapper/source.
-- `ScriptRamAnalyzer.cs` — RAM analysis.
-- `ScriptSecurityAnalyzer.cs` — sandbox checks: banned APIs (NB1007), blocking APIs (NB1008) and loops that never yield (NB1009).
-- `ScriptDiagnostic.cs` — script diagnostics.
-- `IncludeScanner.cs`, `IncludeResolver.cs` — include handling.
-- `SourceSnapshot.cs` — immutable source input for background work.
-
-### Runtime
-
-Look in `NullByte.Scripting/Runtime`:
-
-- `IScriptService.cs`, `ScriptService.cs` — compile/start/restore and RAM coordination.
-- `ScriptRunner.cs` — execution.
-- `ScriptProcess.cs` — process state.
-- `ScriptProcessManager.cs` — running-process tracking.
-- `ServerSourceProvider.cs` — source lookup.
-
-### Loading and language services
-
-- `Loading/ScriptAssemblyLoader.cs`, `ScriptLoadContext.cs` — assembly loading/isolation.
-- `LanguageService/ScriptLanguageService.cs` — editor-facing language features.
-
-## Shell and console
-
-### Shell
-
-`NullByte.Shell` owns the game session and persistence lifecycle:
-
-- `GameSession.cs`
-- `Persistence/SaveManager.cs`
-- `Persistence/AutosaveService.cs`
-- `Persistence/ISaveStore.cs`
-- `Persistence/FileSaveStore.cs`
-
-### Console host
-
-`NullByte.ConsoleUI` contains:
-
-- `Program.cs` — executable entry point.
-- `GameHost.cs` — runtime composition and session ownership.
-- `HostRequest.cs`, `HostRequestMailbox.cs` — host-level lifecycle requests.
-- command groups for action, activity, botnet, debug, file, network, persistence, player, script and system operations.
-- `Terminal/` — the console terminal. `ThreadSafeConsoleTerminal` is the thread-safe front and the UI loop; its pieces are `TerminalState` (what the loop owns), `TerminalRequests` (changes posted from other threads), `LineEditor`, `OutputHistory`, `FullScreenController`, `TextEditor` and `TextBuffer` (the nano-style editor behind the `edit` command, run as a mode of the terminal), `TerminalRenderer` and `ITerminalConsole`/`SystemConsole` (the only code that touches `System.Console`). Completion, input history, hotkeys and live panels live beside them. Command hotkeys are declared with command definitions and dispatched through the normal command loop.
-- `NetworkMap/NetworkMapLayout.cs` builds a layered layout of discovered servers; `NetworkMapRenderer.cs` routes and draws orthogonal connections; `NetworkMapController.cs` opens the full-screen map and initially focuses the current server. The `network` command opens or refreshes it, and Ctrl+M invokes that same command.
-- configuration under `Configuration/`.
-- the startup sequence under `Startup/`; it renders boot progress while required compiler and (when enabled) editor language-service warm-ups run, and completes before the interactive terminal takes ownership of the console.
-
-Load/reset/shutdown go through `HostRequestMailbox` (see `ARCHITECTURE.md`, Host lifecycle).
-
-## External editor
-
-`NullByte.Editor` contains:
-
-- `EditorServer.cs` — WebSocket server.
-- `EditorProtocol.cs` — JSON protocol.
-- `EditorConnection.cs`, `EditorConnectionFile.cs` — connections.
-- `EditorFileService.cs` — file operations.
-- `EditorToken.cs` — authentication.
-- `IExternalEditorStatus.cs`, `ExternalEditorStatus.cs`, `ExternalEditorConnectionInfo.cs` — narrow status model.
-
-The editor crosses into the game through the same services used by the game itself.
-
-## VS Code extension
-
-`NullByte.vscode/src` contains:
-
-- `extension.ts` — extension activation and dependency wiring.
-- `connection.ts` — connection-file path resolution and validation.
-- `client.ts` — editor protocol client.
-- `commands.ts` — command class and command behavior.
-- `argumentParser.ts` — shell-style script argument parsing.
-- `codeLens.ts` — run and RAM-cost actions.
-- `filesystem.ts`, `paths.ts` — virtual filesystem/path mapping.
-- `status.ts` — connection/status UI.
-- `diagnostics.ts` — diagnostics.
-- `completion.ts`, `hover.ts`, `signature.ts`, `definition.ts` — language features.
-
-## Where to look by feature
-
-### Hack / grow / weaken
-
-1. Core domain/server model.
-2. `NullByte.Core/Services/ServerActions.cs`.
-3. Relevant formula.
-4. Console command or script API adapter.
-5. Corresponding Core tests.
-
-### Activities
-
-1. `Domain/Activities/`.
-2. `ActivityService.cs`.
-3. `Systems/ActivitySystem.cs`.
-4. Activity formulas/data.
-5. `NullByte.Activities` scripting API.
-6. Focused/background tests.
-
-### Scripts
-
-1. `Compilation/`.
-2. `Runtime/`.
-3. Core scripting API.
-4. Script-related tests.
-
-### Includes
-
-Start with `IncludeScanner.cs`, `IncludeResolver.cs` and `SourceSnapshot.cs`, then inspect compiler/runtime tests.
-
-### Files and folders
-
-Start with `VirtualFileSystem.cs`, `VirtualPath.cs`, `PathResolver.cs`, then the editor file service and console file commands.
-
-### Servers and cloud infrastructure
-
-Start with `Domain/Server.cs`, `Domain/ServerId.cs`, `Domain/Network.cs`, then `Services/CloudServerService.cs` and `Formulas/CloudServerFormulas.cs`. The console adapter is under `NullByte.ConsoleUI/Commands/Groups/CloudCommands.cs`; the player-script surface is under `NullByte.Core/Scripting`.
+The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
 
 ### Persistence
 
-Start with `SaveGame.cs`, `SaveGameMapper.cs`, `SaveGameSerializer.cs`, `SaveMigration.cs` and the relevant migration. Then inspect `SaveManager` and migration/golden-file tests.
+- `Persistence/Contracts/` — Core-owned save-store, slot-store and save-coordinator ports.
+- `Persistence/Model/` — immutable durable save snapshot, content identity and slot metadata.
+- `Persistence/Capture/` — `IGameSaveSnapshotSource` plus `GameSaveSnapshotFactory`; the runtime owns capture timing and publication consistency, while the factory maps the published view into the durable save model.
+- `Persistence/Restoration/` — validates and reconstructs a fresh `GameState` and `GameClockRestoreState`; live timed operations are not restored.
+- `Persistence/Coordination/` — save/load orchestration, serialized slot operations and active-session replacement.
 
-### Game lifecycle
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded.
 
-Start with `GameHost.cs`, `HostRequestMailbox.cs`, `GameSession.cs` and `SaveManager.cs`.
+## Infrastructure and content
 
-### Editor integration
+Infrastructure owns external mechanics:
+- `Persistence/Serialization/` — current save DTOs, JSON serializer and format exceptions.
+- `Persistence/Migration/` — versioned save-format migration pipeline.
+- `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
+- Manifest-based authored content loading and validation.
+- `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 
-Start with `NullByte.Editor/EditorServer.cs`, then the protocol/client and the relevant Core/Scripting service.
+Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
-## Context-loading rule
+## WPF presentation
 
-For a normal change, the useful working set is:
+- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.\n- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.\n- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
+- `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
+- `NullByte.Presentation/Views/` — feature-organized WPF views.
+- `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
+- `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
+- `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-1. `ARCHITECTURE.md`
-2. The relevant section of this file.
-3. The current implementation files.
-4. The corresponding tests.
-5. `DECISIONS.md` if an architectural choice is involved.
+The debug view model passes `IScriptHost.RunAsync` an output callback that adapts script output into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input. It adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges active-session `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. The debug panel and shell pause control also resolve the current session instead of retaining a clock or game instance across replacement. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
 
-Avoid loading the entire repository or a full Repomix dump unless a cross-cutting investigation genuinely requires it.
+See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
+
+## Tests and development
+
+Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions. Every test project keeps reusable setup in its own `Infrastructure/` folder. Test method names follow `MethodName_StateUnderTest_ExpectedBehavior`.
+
+Relevant test locations:
+- `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation, initial game factory, session replacement/disposal and observable stream delivery guarantees.
+- `NullByte.Core.Tests/Terminal/` — terminal session output delivery and dispatcher rebinding after game replacement.
+- `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
+- `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
+- `NullByte.Content.Tests/` — authored content and validation.
+- `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
+- `NullByte.Presentation.Tests/` — WPF presentation and integration.
+- `NullByte.Scripting.Tests/` — Roslyn compilation, script execution, API behavior, awaited hack completion, script cancellation and active-session resolution.
+- `Architecture.Tests/` — assembly dependency rules.
+- `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, snapshot stream coalescing/subscription/disposal/observer isolation, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
+- `NullByte.Core.Tests/Infrastructure/ManualTimeProvider.cs` — deterministic monotonic time source for clock tests.
+
+## Where to start
+
+- WPF layout or behavior: inspect the relevant view, view model and presentation tests.
+- Domain behavior: inspect the owning Domain type and its Domain.Tests.
+- Persistence/content loading: inspect the Core contract, Infrastructure implementation and Infrastructure.Tests.
+- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. Do not assume the previous game-session/threading implementation exists in this branch.
