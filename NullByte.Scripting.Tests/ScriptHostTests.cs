@@ -59,6 +59,20 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_RuntimeFailure_PropagatesScriptException()
+    {
+        await using var game = CreateGame();
+        var host = new ScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => host.RunAsync(
+                "throw new InvalidOperationException(\"script failed\");",
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("script failed", exception.Message);
+    }
+
+    [Fact]
     public async Task RunAsync_CoreReference_IsNotAvailableToPlayerScript()
     {
         await using var game = CreateGame();
