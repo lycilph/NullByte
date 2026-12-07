@@ -18,7 +18,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly INavigationService navigation;
     private readonly IGameSession session;
     private readonly IGameSaveCoordinator saveCoordinator;
-    private readonly AutosaveService autosaveService;
+    private readonly IAutosaveStatus autosaveService;
     private readonly IUserDialogService dialogs;
     private bool isInitializing = true;
     private bool isApplyingSessionSpeed;
@@ -29,7 +29,7 @@ public partial class SettingsViewModel : ObservableObject
         INavigationService navigation,
         IGameSession session,
         IGameSaveCoordinator saveCoordinator,
-        AutosaveService autosaveService,
+        IAutosaveStatus autosaveService,
         IUserDialogService dialogs)
     {
         this.themeService = themeService;
