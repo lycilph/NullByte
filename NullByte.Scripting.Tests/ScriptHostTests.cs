@@ -32,8 +32,8 @@ public sealed class ScriptHostTests
     [Fact]
     public async Task RunAsync_AfterSessionReplacement_UsesReplacementGame()
     {
-        var original = CreateGame(new ManualTimeProvider());
-        var replacement = CreateGame(new ManualTimeProvider());
+        var original = CreateGame(TimeProvider.System);
+        var replacement = CreateGame(TimeProvider.System);
         await using var session = new GameSession(original);
         var host = new ScriptHost(session);
 
