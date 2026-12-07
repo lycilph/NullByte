@@ -54,13 +54,13 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
 
     public void Start()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
         lock (sync)
         {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
             if (runTask is not null)
                 return;
 
-            runTask = RunAsync(cancellation.Token);
+            runTask = Task.Run(() => RunAsync(cancellation.Token));
         }
     }
 
