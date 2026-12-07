@@ -2,7 +2,7 @@
 
 This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M8 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
+`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M9 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
 ## Existing foundations
 
@@ -56,21 +56,32 @@ The Core save coordinator captures the currently modelled durable world state an
 
 **Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
-## M6 — Progression, facts and narrative runtime
+## M6 — Terminal command infrastructure
+**Status: Planned**
+
+Establish a reusable, presentation-neutral terminal command framework and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
+
+The milestone includes command metadata and registration, shell-style tokenization and argument parsing (including quoted arguments), and completion support for command names and command-specific arguments. The WPF terminal owns input editing and Tab-key interaction; Core owns the command contracts, parser and completion logic. Execution and completion share the same tokenizer so quoted and incomplete input are interpreted consistently.
+
+Scope is deliberately limited to a small embedded command framework. Command chaining, pipes, shell scripting and a general-purpose command language are excluded.
+
+**Outcome:** existing terminal functionality runs through an extensible, testable command system with argument parsing and contextual Tab completion.
+
+## M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
 Connect successful gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
 
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
-## M7 — Scripting and extended gameplay
+## M8 — Scripting and extended gameplay
 **Status: Planned**
 
 Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
-## M8 — Content tooling and external integrations
+## M9 — Content tooling and external integrations
 **Status: Planned**
 
 Rebuild content authoring against the Content project and design new external integration contracts.
