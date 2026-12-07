@@ -1,8 +1,7 @@
-using System.Collections.Immutable;
-using System.Threading.Channels;
-using NullByte.Core.Persistence;
 using NullByte.Domain;
 using NullByte.Domain.Simulation;
+using System.Collections.Immutable;
+using System.Threading.Channels;
 
 namespace NullByte.Core.GameRuntime;
 
@@ -24,7 +23,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
     private readonly IGameSimulation simulation;
-    private readonly IGameConsequenceProcessor? consequenceProcessor;
+    private readonly IFactsProcessor? factsProcessor;
     private readonly GameClock clock;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly OperationRegistry operations = new();
@@ -48,7 +47,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
-        IGameConsequenceProcessor? consequenceProcessor = null,
+        IFactsProcessor? factsProcessor = null,
         GameClockRestoreState? clockRestoreState = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
@@ -60,12 +59,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
-        this.consequenceProcessor = consequenceProcessor;
+        this.factsProcessor = factsProcessor;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState);
         this.handlers.Seal();
 
         current = GameViewFactory.Create(initialState, operations.Active);
-        publishedSaveSnapshot = CreateSaveSnapshot(current);
+        publishedSaveSnapshot = GameSaveSnapshotFactory.Create(state.CreatedAt, current, clock.CaptureRestoreState());
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -328,7 +327,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     /// </summary>
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedCommand> commandsToComplete, bool consumesStep)
     {
-        ProcessConsequences(tick);
+        ProcessFacts(tick);
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
@@ -336,7 +335,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        Volatile.Write(ref publishedSaveSnapshot, CreateSaveSnapshot(snapshot));
+        Volatile.Write(ref publishedSaveSnapshot, GameSaveSnapshotFactory.Create(state.CreatedAt, snapshot, clock.CaptureRestoreState()));
         PublishSnapshotAndEvents(snapshot, tick.Events);
 
         foreach (var queuedCommand in commandsToComplete)
@@ -384,57 +383,21 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
             return true;
         });
 
-    private void ProcessConsequences(TickBuffer tick)
+    private void ProcessFacts(TickBuffer tick)
     {
-        if (consequenceProcessor is null)
+        if (factsProcessor is null)
             return;
 
         var context = new GameTickContext(StageEvent);
         try
         {
-            consequenceProcessor.Process(state, tick.Facts.ToImmutableArray(), context);
+            factsProcessor.Process(state, tick.Facts.ToImmutableArray(), context);
             tick.Events.AddRange(context.PendingEvents);
         }
         finally
         {
             context.Complete();
         }
-    }
-
-    private GameSaveSnapshot CreateSaveSnapshot(GameView view)
-    {
-        var clockState = clock.CaptureRestoreState();
-        var servers = view.Servers
-            .Select(server => new GameSaveServerSnapshot(
-                Guid.Parse(server.Id),
-                server.Hostname,
-                server.Money,
-                server.MaximumMoney,
-                server.MinimumSecurity,
-                server.Security,
-                server.RamGb,
-                server.HasRootAccess))
-            .ToImmutableArray();
-
-        var connections = view.Servers
-            .SelectMany(server => server.ConnectedServerIds
-                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
-                .Select(connectedId => new GameSaveConnectionSnapshot(
-                    Guid.Parse(server.Id),
-                    Guid.Parse(connectedId))))
-            .ToImmutableArray();
-
-        return new GameSaveSnapshot(
-            state.CreatedAt,
-            view.PlayerMoney,
-            clockState.SimulationTime,
-            clockState.AccumulatedTime,
-            clockState.SimulationTick,
-            clockState.SpeedMultiplier,
-            servers,
-            connections,
-            string.Empty,
-            string.Empty);
     }
 
     private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> stagedEvents)

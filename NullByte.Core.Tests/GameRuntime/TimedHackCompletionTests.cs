@@ -21,13 +21,13 @@ public sealed class TimedHackCompletionTests
         var registry = CreateRegistry(
             new HackConfiguration(TimeSpan.FromSeconds(1), 0.75, 0.10m, 0.1),
             new FixedRandomSource(0.9));
-        var consequenceProcessor = new RecordingConsequenceProcessor();
+        var factsProcessor = new RecordingFactsProcessor();
         await using var game = new Game(
             state,
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
-            consequenceProcessor: consequenceProcessor);
+            factsProcessor: factsProcessor);
         var observer = new HackEventObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -55,7 +55,7 @@ public sealed class TimedHackCompletionTests
         Assert.Equal(0m, game.Current.PlayerMoney);
         Assert.Equal(500m, game.Current.Servers.Single().Money);
         Assert.Equal(1.1, game.Current.Servers.Single().Security, 10);
-        Assert.Equal(new[] { "hack.completed" }, consequenceProcessor.FactIds);
+        Assert.Equal(new[] { "hack.completed" }, factsProcessor.FactIds);
         var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
         Assert.Equal(1, hackEvent.Sequence);
         Assert.Equal("target", hackEvent.TargetHostname);
@@ -153,12 +153,12 @@ public sealed class TimedHackCompletionTests
             new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.10m, 0.1),
             new FixedRandomSource(0));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
-        var consequenceProcessor = new RecordingConsequenceProcessor();
+        var factsProcessor = new RecordingFactsProcessor();
         await using var game = new Game(
             CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            consequenceProcessor: consequenceProcessor);
+            factsProcessor: factsProcessor);
         var observer = new HackEventObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -178,7 +178,7 @@ public sealed class TimedHackCompletionTests
         Assert.True(cancel.IsSuccess);
         Assert.True(cancel.Value);
         Assert.Equal("operation-canceled", hack.Code);
-        Assert.Empty(consequenceProcessor.FactIds);
+        Assert.Empty(factsProcessor.FactIds);
         Assert.False(observer.Received.Task.IsCompleted);
     }
 
@@ -228,7 +228,7 @@ public sealed class TimedHackCompletionTests
             CommandContext context) => CommandResult<int>.Success(1);
     }
 
-    private sealed class RecordingConsequenceProcessor : IGameConsequenceProcessor
+    private sealed class RecordingFactsProcessor : IFactsProcessor
     {
         public IReadOnlyList<string> FactIds { get; private set; } = [];
 

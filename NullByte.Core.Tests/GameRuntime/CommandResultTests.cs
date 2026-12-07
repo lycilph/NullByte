@@ -1,5 +1,3 @@
-using NullByte.Core.GameRuntime;
-
 namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class CommandResultTests

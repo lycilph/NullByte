@@ -5,9 +5,8 @@ using NullByte.Core.Terminal;
 using NullByte.Scripting;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
 
