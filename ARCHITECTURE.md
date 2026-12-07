@@ -249,7 +249,7 @@ M6.1 establishes the presentation-neutral contracts:
 - `TerminalCommandRegistry` registers commands by case-insensitive name, rejects duplicate or malformed names, exposes deterministic name ordering for help/completion, and can be sealed once composition is complete.
 - `TerminalCommandLineParser` tokenizes whitespace-separated arguments, single- and double-quoted arguments, empty quoted arguments and escaped characters. Malformed quotes or a trailing escape return a parse failure with no executable arguments.
 
-The registry and contracts do not own input editing, parsing or WPF interaction. The parser and completion model are introduced in later M6 steps. The WPF layer remains responsible for interactive input and suggestion presentation; Core remains responsible for command metadata, parsing and completion semantics.
+The registry and contracts do not own input editing or WPF interaction. `TerminalCommandLineParser` shares one tokenizer between strict execution parsing and tolerant completion parsing. Completion parsing accepts incomplete quotes/escapes and reports the active argument plus a caret-relative replacement range. `TerminalCommandCompletionService` provides registry-based command-name suggestions and delegates argument suggestions to optional `ITerminalCommandCompleter` implementations. The initial server-hostname completer reads only the immutable current `GameView`; it never exposes Domain entities. The WPF layer remains responsible for input editing, Tab-key behavior, cycling/selecting suggestions and presentation; Core remains responsible for command metadata, parsing and completion semantics.
 
 ## Consumer boundaries
 
