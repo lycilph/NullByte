@@ -199,23 +199,29 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** a working terminal-and-C#-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ### M5 — Persistence and restoration
-**Status: Planned**
+**Status: In progress**
 
-- Adapt existing Infrastructure save serialization/storage to the new runtime save snapshot.
-- Persist a consistent state corresponding to processed simulation time, including timed operations.
-- Preserve content identity and explicit save-version migration.
-- Restore state, clock and pending operations as one validated transition.
-- Define behavior for process-local pending SubmitAsync waiters across save/load and shutdown; never attempt to serialize .NET tasks.
+- Adapt Infrastructure versioned serialization and atomic storage to the new runtime snapshot.
+- Persist the durable state currently modelled by the runtime (player money, servers, network connections, creation time and complete clock progress).
+- Preserve content identity and explicit save-version migrations.
+- Restore state and clock as one validated transition, replacing the active session only after a new runtime has been reconstructed.
+- Provide unlimited named manual slots and one reserved autosave slot updated every five minutes.
+- Provide Settings UI for creating, listing, loading and deleting saves, including confirmations and autosave status.
+- Keep application preferences separate from game saves; a loaded save's speed takes precedence for that session without changing the new-game default.
+- Do not persist active timed operations or running scripts in M5. Investigate these separately later; never serialize .NET tasks or execution continuations.
 - Ensure failed restore leaves the active game unchanged.
 
 **Acceptance criteria**
-- Save/load round-trips the M3 vertical slice and in-flight timed operations.
+- Save/load round-trips the currently modelled player, network and clock state.
 - Restore validates save version and content identity before replacing state.
 - No mixture of wall-clock elapsed time and unprocessed simulation time is persisted.
-- Restore failure is atomic.
-- Existing persistence tests are retained or updated to the new snapshot contract.
+- Restore failure leaves the active session untouched.
+- Manual slots can be created, listed, loaded and deleted; autosave is protected from deletion.
+- Autosave runs every five minutes, reports status/failure and continues after an unsuccessful attempt.
+- Settings exposes save management and preserves the application speed preference when loading a save.
+- Active timed operations and script execution state are not serialized or restored.
 
-**Outcome:** reliable save/restore of the new runtime state.
+**Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Progression, facts and narrative runtime
 **Status: Planned**
