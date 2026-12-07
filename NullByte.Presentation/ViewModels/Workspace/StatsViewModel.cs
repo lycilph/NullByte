@@ -16,7 +16,7 @@ namespace NullByte.ViewModels.Workspace;
 public sealed partial class StatsViewModel : ObservableObject, IDisposable
 {
     private readonly IGame game;
-    private readonly CompositeDisposable subscriptions = new();
+    private readonly CompositeDisposable subscriptions = [];
     private readonly Dispatcher dispatcher;
     private int isDisposed;
 
