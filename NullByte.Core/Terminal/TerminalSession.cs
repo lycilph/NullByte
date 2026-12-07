@@ -49,6 +49,9 @@ public sealed class TerminalSession : ITerminalSession
 
     public event Action? OperationStateChanged;
 
+    public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+        commandDispatcher.Complete(input, cursorPosition);
+
     public void SubmitCommand(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
