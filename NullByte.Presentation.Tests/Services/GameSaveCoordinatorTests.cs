@@ -77,6 +77,60 @@ public sealed class GameSaveCoordinatorTests
     }
 
     [Fact]
+    public async Task LoadAsync_WhenSnapshotIsMalformed_LeavesActiveSessionUntouched()
+    {
+        var original = new FakeGame(CreateSnapshot());
+        var session = new GameSession(original);
+        var malformedSnapshot = CreateSnapshot() with { PlayerMoney = -1m };
+        var store = new FakeSaveSlotStore { SnapshotToLoad = malformedSnapshot };
+        var factory = new FakeGameFactory();
+        var coordinator = CreateCoordinator(session, store, factory);
+
+        await Assert.ThrowsAsync<GameSaveRestoreException>(
+            () => coordinator.LoadAsync("manual-1", TestContext.Current.CancellationToken));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.Null(factory.CreatedGame);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenRuntimeConstructionFails_LeavesActiveSessionUntouched()
+    {
+        var original = new FakeGame(CreateSnapshot());
+        var session = new GameSession(original);
+        var store = new FakeSaveSlotStore { SnapshotToLoad = CreateSnapshot() };
+        var factory = new FakeGameFactory { CreateException = new InvalidOperationException("Runtime construction failed.") };
+        var coordinator = CreateCoordinator(session, store, factory);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => coordinator.LoadAsync("manual-1", TestContext.Current.CancellationToken));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.Null(factory.CreatedGame);
+    }
+
+    [Fact]
+    public async Task LoadAsync_WhenCancelledAfterRuntimeConstruction_DisposesReplacementAndKeepsActiveSession()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var original = new FakeGame(CreateSnapshot());
+        var session = new GameSession(original);
+        var store = new FakeSaveSlotStore { SnapshotToLoad = CreateSnapshot() };
+        var factory = new FakeGameFactory { AfterCreate = cancellation.Cancel };
+        var coordinator = CreateCoordinator(session, store, factory);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => coordinator.LoadAsync("manual-1", cancellation.Token));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.NotNull(factory.CreatedGame);
+        Assert.True(factory.CreatedGame!.IsDisposed);
+    }
+
+    [Fact]
     public async Task SaveAsync_RejectsReservedAutosaveSlot()
     {
         var session = new GameSession(new FakeGame(CreateSnapshot()));
@@ -141,11 +195,16 @@ public sealed class GameSaveCoordinatorTests
     {
         public RestoredGameState? RestoredState { get; private set; }
         public FakeGame? CreatedGame { get; private set; }
+        public Exception? CreateException { get; init; }
+        public Action? AfterCreate { get; init; }
 
         public IGame CreateNewGame() => throw new NotSupportedException();
 
         public IGame CreateRestoredGame(RestoredGameState restoredGame)
         {
+            if (CreateException is not null)
+                throw CreateException;
+
             RestoredState = restoredGame;
             var server = restoredGame.State.Network.Servers.Single();
             var snapshot = new GameSaveSnapshot(
@@ -168,6 +227,7 @@ public sealed class GameSaveCoordinatorTests
                 GameSaveContentIdentity.Id,
                 GameSaveContentIdentity.Version);
             CreatedGame = new FakeGame(snapshot);
+            AfterCreate?.Invoke();
             return CreatedGame;
         }
     }
