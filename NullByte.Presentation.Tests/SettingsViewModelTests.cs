@@ -56,7 +56,7 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = false
         });
         var themeService = new FakeThemeService(AppTheme.Dark);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService());
+        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
 
         viewModel.SelectedTheme = AppTheme.Light;
 
