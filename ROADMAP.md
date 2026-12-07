@@ -57,15 +57,15 @@ The Core save coordinator captures the currently modelled durable world state an
 **Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
 ## M6 — Terminal command infrastructure
-**Status: In progress (M6.1–M6.3 complete)**
+**Status: In progress — initial contracts, parsing and completion infrastructure implemented; reconciliation extensions and command/WPF integration remain**
 
-Establish a reusable, presentation-neutral terminal command framework and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
+Reconcile the useful terminal functionality from `Version0_8` with the new Core-owned command-object architecture. Extend registration metadata for aliases, multi-word command paths and argument descriptions; use one parser for execution and completion; retain per-command completion providers over immutable `GameView` snapshots; and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`).
 
-The milestone includes command metadata and registration, shell-style tokenization and argument parsing (including quoted arguments), and completion support for command names and command-specific arguments. M6.1–M6.3 have added the Core contracts, strict execution parser, tolerant caret-prefix completion parser, completion service and server-hostname provider over the immutable GameView. The WPF terminal owns input editing and Tab-key interaction; Core owns the command contracts, parser and completion logic. Execution and completion share the same tokenizer so quoted and incomplete input are interpreted consistently. The existing dispatcher migration and WPF integration remain.
+The terminal remains a consumer of the game runtime: queries use published snapshots and gameplay actions submit typed commands through `IGame`. WPF owns input editing and suggestion interaction; Core owns command contracts, parsing, metadata and completion semantics.
 
-Scope is deliberately limited to a small embedded command framework. Command chaining, pipes, shell scripting and a general-purpose command language are excluded.
+Defer capability/program visibility rules, hotkeys and specialized completion sources until their gameplay or presentation use cases are introduced. Command chaining, pipes, shell scripting and a general-purpose command language remain out of scope.
 
-**Outcome:** existing terminal functionality runs through an extensible, testable command system with argument parsing and contextual Tab completion.
+**Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing and contextual completion.
 
 ## M7 — Progression, facts and narrative runtime
 **Status: Planned**
