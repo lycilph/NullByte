@@ -42,7 +42,8 @@ public sealed class Game : IGame
         IActorPolicy actorPolicy,
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
-        IGameConsequenceProcessor? consequenceProcessor = null)
+        IGameConsequenceProcessor? consequenceProcessor = null,
+        GameClockRestoreState? clockRestoreState = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -54,7 +55,7 @@ public sealed class Game : IGame
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
         this.consequenceProcessor = consequenceProcessor;
-        clock = new GameClock(this.options.TimeProvider);
+        clock = new GameClock(this.options.TimeProvider, clockRestoreState);
         this.handlers.Seal();
 
         current = CreateView(initialState);
