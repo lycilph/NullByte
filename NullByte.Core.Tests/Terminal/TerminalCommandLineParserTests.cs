@@ -55,7 +55,7 @@ public sealed class TerminalCommandLineParserTests
     [Fact]
     public void Parse_EscapedQuoteInsideDoubleQuotes_PreservesQuote()
     {
-        var result = parser.Parse("""say "the \"backup\" server"""");
+        var result = parser.Parse("say \"the \\\"backup\\\" server\"");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(new[] { "say", "the \"backup\" server" }, result.Arguments);
