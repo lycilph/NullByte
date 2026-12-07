@@ -15,7 +15,8 @@ public sealed class GameSaveCoordinatorTests
         var factory = new StubGameFactory();
         var coordinator = CreateCoordinator(session, factory, CreateSnapshot() with { PlayerMoney = -1m });
 
-        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("slot"));
+        await Assert.ThrowsAsync<GameSaveRestoreException>(
+            () => coordinator.LoadAsync("slot", TestContext.Current.CancellationToken));
 
         Assert.Same(original, session.Current);
         Assert.False(original.IsDisposed);
@@ -34,7 +35,8 @@ public sealed class GameSaveCoordinatorTests
             factory,
             CreateSnapshot() with { ContentVersion = "2.0.0" });
 
-        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("slot"));
+        await Assert.ThrowsAsync<GameSaveRestoreException>(
+            () => coordinator.LoadAsync("slot", TestContext.Current.CancellationToken));
 
         Assert.Same(original, session.Current);
         Assert.False(original.IsDisposed);
@@ -54,7 +56,7 @@ public sealed class GameSaveCoordinatorTests
         var coordinator = CreateCoordinator(session, factory, CreateSnapshot());
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => coordinator.LoadAsync("slot"));
+            () => coordinator.LoadAsync("slot", TestContext.Current.CancellationToken));
 
         Assert.Equal("Runtime construction failed.", exception.Message);
         Assert.Same(original, session.Current);
@@ -71,7 +73,7 @@ public sealed class GameSaveCoordinatorTests
         var factory = new StubGameFactory { Replacement = replacement };
         var coordinator = CreateCoordinator(session, factory, CreateSnapshot());
 
-        await coordinator.LoadAsync("slot");
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
 
         Assert.Same(replacement, session.Current);
         Assert.True(original.IsDisposed);
@@ -83,7 +85,8 @@ public sealed class GameSaveCoordinatorTests
     [Fact]
     public async Task LoadAsync_CancelledAfterRuntimeConstruction_DoesNotReplaceSessionAndDisposesReplacement()
     {
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
         var original = new StubGame();
         var replacement = new StubGame();
         var session = new GameSession(original);
