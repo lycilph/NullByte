@@ -1,0 +1,206 @@
+using System.Collections.Immutable;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Persistence;
+
+namespace NullByte.Core.Tests.Persistence;
+
+public sealed class GameSaveCoordinatorTests
+{
+    [Fact]
+    public async Task LoadAsync_MalformedSave_LeavesActiveSessionUntouched()
+    {
+        var original = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory();
+        var coordinator = CreateCoordinator(session, factory, CreateSnapshot() with { PlayerMoney = -1m });
+
+        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("slot"));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.Equal(0, factory.CreateRestoredGameCount);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_ContentIdentityMismatch_LeavesActiveSessionUntouched()
+    {
+        var original = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory();
+        var coordinator = CreateCoordinator(
+            session,
+            factory,
+            CreateSnapshot() with { ContentVersion = "2.0.0" });
+
+        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("slot"));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.Equal(0, factory.CreateRestoredGameCount);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_RuntimeConstructionFails_LeavesActiveSessionUntouched()
+    {
+        var original = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory
+        {
+            CreateException = new InvalidOperationException("Runtime construction failed.")
+        };
+        var coordinator = CreateCoordinator(session, factory, CreateSnapshot());
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => coordinator.LoadAsync("slot"));
+
+        Assert.Equal("Runtime construction failed.", exception.Message);
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_ValidSave_ReplacesSessionAndDisposesPreviousGame()
+    {
+        var original = new StubGame();
+        var replacement = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory { Replacement = replacement };
+        var coordinator = CreateCoordinator(session, factory, CreateSnapshot());
+
+        await coordinator.LoadAsync("slot");
+
+        Assert.Same(replacement, session.Current);
+        Assert.True(original.IsDisposed);
+        Assert.False(replacement.IsDisposed);
+        await session.DisposeAsync();
+        Assert.True(replacement.IsDisposed);
+    }
+
+    [Fact]
+    public async Task LoadAsync_CancelledAfterRuntimeConstruction_DoesNotReplaceSessionAndDisposesReplacement()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var original = new StubGame();
+        var replacement = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory
+        {
+            Replacement = replacement,
+            AfterCreate = cancellation.Cancel
+        };
+        var coordinator = CreateCoordinator(session, factory, CreateSnapshot());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => coordinator.LoadAsync("slot", cancellation.Token));
+
+        Assert.Same(original, session.Current);
+        Assert.False(original.IsDisposed);
+        Assert.True(replacement.IsDisposed);
+        await session.DisposeAsync();
+    }
+
+    private static GameSaveCoordinator CreateCoordinator(
+        IGameSession session,
+        IGameFactory factory,
+        GameSaveSnapshot snapshot) =>
+        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer());
+
+    private static GameSaveSnapshot CreateSnapshot() =>
+        new(
+            DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
+            100m,
+            TimeSpan.FromMinutes(1),
+            TimeSpan.Zero,
+            60,
+            1,
+            ImmutableArray<GameSaveServerSnapshot>.Empty,
+            ImmutableArray<GameSaveConnectionSnapshot>.Empty,
+            GameSaveContentIdentity.Id,
+            GameSaveContentIdentity.Version);
+
+    private sealed class StubGameFactory : IGameFactory
+    {
+        public IGame? Replacement { get; init; }
+        public Exception? CreateException { get; init; }
+        public Action? AfterCreate { get; init; }
+        public int CreateRestoredGameCount { get; private set; }
+
+        public IGame CreateNewGame() => throw new NotSupportedException();
+
+        public IGame CreateRestoredGame(RestoredGameState restoredGame)
+        {
+            CreateRestoredGameCount++;
+            if (CreateException is not null)
+                throw CreateException;
+
+            var game = Replacement ?? new StubGame();
+            AfterCreate?.Invoke();
+            return game;
+        }
+    }
+
+    private sealed class StubSaveSlotStore(GameSaveSnapshot snapshot) : IGameSaveSlotStore
+    {
+        public Task SaveAsync(
+            string slotName,
+            GameSaveSnapshot saveSnapshot,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<GameSaveSnapshot> LoadAsync(
+            string slotName,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(snapshot);
+
+        public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
+
+        public Task DeleteAsync(
+            string slotName,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
+    private sealed class StubGame : IGame
+    {
+        public bool IsDisposed { get; private set; }
+        public GameView Current { get; } = new(
+            0,
+            ImmutableArray<GameServerView>.Empty,
+            ImmutableArray<GameOperationView>.Empty);
+        public IObservable<GameView> Views => EmptyObservable<GameView>.Instance;
+        public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
+        public GameClock Clock { get; } = new();
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public ValueTask DisposeAsync()
+        {
+            IsDisposed = true;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class EmptyObservable<T> : IObservable<T>
+    {
+        public static EmptyObservable<T> Instance { get; } = new();
+
+        public IDisposable Subscribe(IObserver<T> observer) => EmptySubscription.Instance;
+    }
+
+    private sealed class EmptySubscription : IDisposable
+    {
+        public static EmptySubscription Instance { get; } = new();
+
+        public void Dispose() { }
+    }
+}
