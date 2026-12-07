@@ -42,7 +42,7 @@ public partial class App : Application
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
         var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
-        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(gameSpeed);
+        services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -111,8 +111,8 @@ public partial class App : Application
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
-        services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
-        services.AddSingleton(provider => provider.GetRequiredService<IGame>().Clock);
+        services.AddSingleton<IGameSession>(provider =>
+            new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
