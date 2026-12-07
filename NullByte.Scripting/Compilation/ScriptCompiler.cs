@@ -16,7 +16,7 @@ internal sealed class ScriptCompiler
     [
         "System.Private.CoreLib.dll",
         "System.Runtime.dll",
-        "System.Runtime.Extensionb.dll",
+        "System.Runtime.Extensions.dll",
         "System.Collections.dll",
         "System.Linq.dll",
         "System.Text.dll",
