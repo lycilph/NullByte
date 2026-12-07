@@ -1,7 +1,7 @@
 using NullByte.Core.Persistence;
 using System.Text;
 
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Storage;
 
 /// <summary>
 /// Stores the current game save in one deterministic local file.

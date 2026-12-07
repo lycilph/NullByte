@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Migration;
 
 /// <summary>
 /// Advances a versioned save document to the current serialized format before it is

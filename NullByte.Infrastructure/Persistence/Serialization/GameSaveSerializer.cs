@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Serialization;
 
 /// <summary>
 /// Serializes Core save snapshots using the current versioned JSON save format.

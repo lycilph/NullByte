@@ -1,6 +1,6 @@
 using NullByte.Core.Persistence;
 
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Storage;
 
 /// <summary>
 /// Stores each save slot as an independent versioned JSON document.

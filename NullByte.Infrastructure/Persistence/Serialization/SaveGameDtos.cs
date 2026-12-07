@@ -1,4 +1,4 @@
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Serialization;
 
 /// <summary>
 /// DTOs for the current on-disk save format. These are intentionally independent of

@@ -1,4 +1,4 @@
-namespace NullByte.Infrastructure.Persistence;
+namespace NullByte.Infrastructure.Persistence.Serialization;
 
 /// <summary>
 /// Indicates that a save document is malformed, incompatible, or cannot be mapped
