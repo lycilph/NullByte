@@ -6,4 +6,6 @@ namespace NullByte.Core.Terminal;
 public sealed record TerminalCommandDescriptor(
     string Name,
     string Description,
-    string Usage);
+    string Usage,
+    IReadOnlyList<string>? Aliases = null,
+    IReadOnlyList<TerminalCommandArgumentDescriptor>? Arguments = null);
