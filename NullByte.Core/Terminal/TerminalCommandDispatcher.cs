@@ -82,8 +82,10 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
                 new TerminalOutputEntry("  network          List discovered servers and connections."),
                 new TerminalOutputEntry("  hack <hostname>  Start a timed hack operation."),
                 new TerminalOutputEntry("  cancel           Cancel operations owned by this terminal."),
-                new TerminalOutputEntry("  clear            Clear the terminal output.")),
+                new TerminalOutputEntry("  clear            Clear the terminal output."),
+                new TerminalOutputEntry("  test multi word  Verify multi-word command parsing.")),
             "clear" => TerminalCommandResult.Clear(),
+            "test" => TestCommand(arguments),
             "status" => ShowStatus(arguments),
             "network" => ShowNetwork(arguments),
             "hack" => StartHack(arguments),
@@ -92,6 +94,22 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
                 new TerminalOutputEntry($"Unknown command: {command}", TerminalOutputKind.System),
                 new TerminalOutputEntry("Type 'help' to see the available commands.", TerminalOutputKind.System))
         };
+    }
+
+    private static TerminalCommandResult TestCommand(IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 3
+            || !string.Equals(arguments[1], "multi", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(arguments[2], "word", StringComparison.OrdinalIgnoreCase))
+        {
+            return TerminalCommandResult.Continue(
+                new TerminalOutputEntry("Usage: test multi word", TerminalOutputKind.System));
+        }
+
+        return TerminalCommandResult.Continue(
+            new TerminalOutputEntry(
+                "Multi-word command recognized: test multi word.",
+                TerminalOutputKind.Narrative));
     }
 
     private TerminalCommandResult ShowStatus(IReadOnlyList<string> arguments)
