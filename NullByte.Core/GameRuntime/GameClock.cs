@@ -61,6 +61,13 @@ public sealed class GameClock
     /// <summary>Gets the amount of game time successfully simulated.</summary>
     public TimeSpan SimulationTime { get { lock (sync) return simulationTime; } }
 
+    /// <summary>Captures all persisted clock values under one synchronization boundary.</summary>
+    public GameClockRestoreState CaptureRestoreState()
+    {
+        lock (sync)
+            return new GameClockRestoreState(simulationTime, accumulatedTime, simulationTick, speedMultiplier);
+    }
+
     public void Start() => ChangeState(GameClockState.Running);
     public void Pause() => ChangeState(GameClockState.Paused);
     public void Resume() => ChangeState(GameClockState.Running);
