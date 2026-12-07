@@ -229,20 +229,20 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                             queuedCommand.SetUnexpectedFailure();
                         }
                     }
-    
+
                     CollectResolvedCommands();
-    
+
                     clock.AccumulateElapsedTime();
                     var completedSteps = 0;
                     var commandsPublished = false;
-    
+
                     while (completedSteps < options.MaximumSimulationStepsPerIteration &&
                            clock.HasAvailableStep(options.FixedStepDuration))
                     {
                         // The clock consumes this duration only after the domain step succeeds.
                         var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
                         ArgumentNullException.ThrowIfNull(simulationFacts);
-    
+
                         var operationFacts = new List<IGameFact>();
                         var operationEvents = new List<GameEvent>();
                         AdvanceOperations(
@@ -250,24 +250,24 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                             operationFacts.Add,
                             eventFactory => operationEvents.Add(StageEvent(eventFactory)));
                         CollectResolvedCommands();
-    
+
                         var tickFacts = new List<IGameFact>(pendingFacts);
                         foreach (var fact in operationFacts)
                         {
                             ValidateFact(fact);
                             tickFacts.Add(fact);
                         }
-    
+
                         foreach (var fact in simulationFacts)
                         {
                             ValidateFact(fact);
                             tickFacts.Add(fact);
                         }
-    
+
                         var tickEvents = new List<GameEvent>(publishedEvents);
                         tickEvents.AddRange(operationEvents);
                         ProcessConsequences(tickFacts, tickEvents);
-    
+
                         // Build the immutable view before consuming time so projection failures
                         // cannot advance the clock without publishing a corresponding snapshot.
                         var snapshot = CreateView(state);
@@ -279,16 +279,16 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                         readyCommands.Clear();
                         publishedEvents.Clear();
                         pendingFacts.Clear();
-    
+
                         if (!commandsPublished)
                         {
                             foreach (var queuedCommand in batch)
                                 queuedCommand.CompleteAfterPublication();
-    
+
                             commandsPublished = true;
                         }
                     }
-    
+
                     // Commands remain responsive while the clock is paused or has only
                     // a fractional step accumulated. Their own state transition is still
                     // published as a complete command-processing boundary.
@@ -297,14 +297,14 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                         ProcessConsequences(pendingFacts, publishedEvents);
                         var snapshot = CreateView(state);
                         PublishSnapshotAndEvents(snapshot, publishedEvents);
-    
+
                         foreach (var queuedCommand in batch)
                             queuedCommand.CompleteAfterPublication();
                         foreach (var readyCommand in readyCommands)
                             readyCommand.CompleteAfterPublication();
                         readyCommands.Clear();
                     }
-    
+
                 }
                 finally
                 {
