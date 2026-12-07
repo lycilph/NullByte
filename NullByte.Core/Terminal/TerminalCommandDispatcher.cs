@@ -67,6 +67,13 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         if (!registry.TryResolveCommand(parsed.Arguments, out var registeredCommand, out var consumedTokenCount)
             || registeredCommand is null)
         {
+            var incompleteCommand = FindIncompleteCommandPath(parsed.Arguments);
+            if (incompleteCommand is not null)
+            {
+                return TerminalCommandResult.Continue(
+                    new TerminalOutputEntry($"Usage: {incompleteCommand.Descriptor.Usage}", TerminalOutputKind.System));
+            }
+
             return TerminalCommandResult.Continue(
                 new TerminalOutputEntry($"Unknown command: {command}", TerminalOutputKind.System),
                 new TerminalOutputEntry("Type 'help' to see the available commands.", TerminalOutputKind.System));
@@ -74,6 +81,34 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
         var arguments = parsed.Arguments.Skip(consumedTokenCount).ToArray();
         return registeredCommand.Execute(commandContext, arguments);
+    }
+
+    private ITerminalCommand? FindIncompleteCommandPath(IReadOnlyList<string> arguments)
+    {
+        foreach (var command in registry.Commands)
+        {
+            var paths = new[] { command.Descriptor.Name }
+                .Concat(command.Descriptor.Aliases ?? []);
+
+            foreach (var path in paths)
+            {
+                var tokens = path.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (arguments.Count >= tokens.Length)
+                    continue;
+
+                var isPrefix = arguments
+                    .Select((argument, index) => string.Equals(
+                        argument,
+                        tokens[index],
+                        StringComparison.OrdinalIgnoreCase))
+                    .All(matches => matches);
+
+                if (isPrefix)
+                    return command;
+            }
+        }
+
+        return null;
     }
 
     private void OnSessionChanged(IGame replacement) => SubscribeToGame(replacement);
