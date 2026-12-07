@@ -23,6 +23,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly IGameSimulation simulation;
     private readonly IGameConsequenceProcessor? consequenceProcessor;
     private readonly GameClock clock;
+    private readonly object snapshotSync = new();
     private readonly Channel<QueuedCommand> mailbox;
     private readonly List<ITimedOperation> activeOperations = [];
     private readonly List<QueuedCommand> pendingCommands = [];
@@ -96,8 +97,10 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
 
-        var view = Current;
-        var servers = view.Servers
+        lock (snapshotSync)
+        {
+            var view = Current;
+            var servers = view.Servers
             .Select(server => new GameSaveServerSnapshot(
                 Guid.Parse(server.Id),
                 server.Hostname,
@@ -117,19 +120,20 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     Guid.Parse(connectedId))))
             .ToImmutableArray();
 
-        var clockState = clock.CaptureRestoreState();
+            var clockState = clock.CaptureRestoreState();
 
-        return new GameSaveSnapshot(
-            state.CreatedAt,
-            view.PlayerMoney,
-            clockState.SimulationTime,
-            clockState.AccumulatedTime,
-            clockState.SimulationTick,
-            clockState.SpeedMultiplier,
-            servers,
-            connections,
-            contentId,
-            contentVersion);
+            return new GameSaveSnapshot(
+                state.CreatedAt,
+                view.PlayerMoney,
+                clockState.SimulationTime,
+                clockState.AccumulatedTime,
+                clockState.SimulationTick,
+                clockState.SpeedMultiplier,
+                servers,
+                connections,
+                contentId,
+                contentVersion);
+        }
     }
 
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
@@ -264,10 +268,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     // Build the immutable view before consuming time so projection failures
                     // cannot advance the clock without publishing a corresponding snapshot.
                     var snapshot = CreateView(state);
-                    clock.CompleteStep(options.FixedStepDuration);
+                    lock (snapshotSync)
+                    {
+                        clock.CompleteStep(options.FixedStepDuration);
+                        PublishSnapshotAndEvents(snapshot, tickEvents);
+                    }
                     completedSteps++;
-
-                    PublishSnapshotAndEvents(snapshot, tickEvents);
                     foreach (var readyCommand in readyCommands)
                         readyCommand.CompleteAfterPublication();
                     readyCommands.Clear();
