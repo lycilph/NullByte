@@ -5,7 +5,8 @@ namespace NullByte.Infrastructure.Persistence;
 /// <summary>
 /// Stores each save slot as an independent versioned JSON document.
 /// Writes are staged in the destination directory and moved into place only
-/// after the complete document has been flushed and closed.
+/// after the complete document has been flushed and closed. Replacements retain
+/// the previous document as a single-generation backup.
 /// </summary>
 public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
 {
@@ -64,6 +65,9 @@ public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
         var temporaryPath = Path.Combine(
             directoryPath,
             $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.tmp");
+        var temporaryBackupPath = Path.Combine(
+            directoryPath,
+            $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.backup.tmp");
 
         try
         {
@@ -81,11 +85,19 @@ public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
                 stream.Flush(flushToDisk: true);
             }
 
+            if (File.Exists(destinationPath))
+            {
+                var backupPath = GetBackupPath(validatedName);
+                File.Copy(destinationPath, temporaryBackupPath);
+                File.Move(temporaryBackupPath, backupPath, overwrite: true);
+            }
+
             File.Move(temporaryPath, destinationPath, overwrite: true);
         }
         finally
         {
             TryDeleteTemporaryFile(temporaryPath);
+            TryDeleteTemporaryFile(temporaryBackupPath);
         }
     }
 
@@ -165,6 +177,9 @@ public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
 
     private string GetSlotPath(string slotName) =>
         Path.Combine(directoryPath, $"{slotName}.json");
+
+    private string GetBackupPath(string slotName) =>
+        $"{GetSlotPath(slotName)}.bak";
 
     private static string ValidateSlotName(string slotName)
     {
