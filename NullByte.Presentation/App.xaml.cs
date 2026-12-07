@@ -84,7 +84,10 @@ public partial class App : Application
         {
             shutdownComplete = true;
             if (sender is Window window)
-                window.Close();
+            {
+                // Let the current Closing event unwind before initiating the final close.
+                window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.Close));
+            }
         }
     }
 
@@ -146,6 +149,7 @@ public partial class App : Application
     {
         HandleUnhandledException(e.Exception);
         e.Handled = true;
+        shutdownInProgress = true;
         try
         {
             await DisposeServicesAsync();
@@ -156,6 +160,9 @@ public partial class App : Application
         }
         finally
         {
+            // Application.Shutdown closes the main window itself; its Closing handler must not
+            // start a second asynchronous close/disposal sequence.
+            shutdownComplete = true;
             Current.Shutdown(1);
         }
     }
