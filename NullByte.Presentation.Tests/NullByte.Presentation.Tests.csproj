@@ -25,10 +25,12 @@
   <ItemGroup>
     <ProjectReference Include="../NullByte.Presentation/NullByte.Presentation.csproj" />
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
+    <ProjectReference Include="../NullByte.Scripting/NullByte.Scripting.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Folder Include="Infrastructure\" />
   </ItemGroup>
 
 </Project>

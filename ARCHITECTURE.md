@@ -17,30 +17,34 @@ The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.
 | `NullByte.Domain` | Live game state, entities, gameplay rules and deterministic domain operations |
 | `NullByte.Content` | Authored definitions, content schema and validation |
 | `NullByte.ScriptApi` | Narrow, stable contracts and DTOs exposed to player scripts |
+| `NullByte.Scripting` | Roslyn compilation, collectible script loading, execution lifecycle and Core adapter |
 | `NullByte.Infrastructure` | Persistence, filesystem access, content loading and external integrations |
 
-The intended dependency direction is:
+The intended dependency direction across all projects is shown in one graph:
 
-```text
-        NullByte.Presentation (WPF composition root)
-             │                 │
-             ▼                 ▼
-        NullByte.Core ◄── NullByte.Infrastructure
-             │                 │
-             ▼                 ▼
-        NullByte.Domain    NullByte.Content
-
-        Script runtime ───────> NullByte.ScriptApi
+```mermaid
+flowchart TD
+    Presentation --> Core
+    Presentation --> Scripting
+    Presentation --> Infrastructure
+    Scripting --> Core
+    Scripting --> ScriptApi
+    Infrastructure --> Core
+    Infrastructure --> Content
+    Core --> Domain
 ```
+
+An arrow points from the depending project to the project it references. Projects with no outgoing dependencies in this graph (Domain, Content and ScriptApi) remain independent of the other application projects.
 
 - `NullByte.Presentation` depends on application-facing Core contracts. It must not access or mutate Domain entities.
 - Core owns orchestration and defines ports for external capabilities. Core may depend on Domain, but not on WPF, Content or Infrastructure.
 - Domain owns live game state and rules. It must not depend on Core, WPF, Content, persistence technology or Infrastructure.
 - Content is an authored definition model, not live runtime state. It remains independent of Domain and Core.
 - Infrastructure implements Core-owned ports and may use Content definitions. It must not become a dependency of Core or Domain.
-- The script runtime references ScriptApi, not Domain or WPF.
+- `NullByte.Scripting` references Core for the `IGame` application boundary and ScriptApi for the public script contract. It must not reference Domain, Infrastructure or Presentation. Compiled player scripts reference ScriptApi only; they do not receive Core services or mutable state.
+- `NullByte.ScriptApi` remains independent of all implementation projects. It contains only script-facing contracts and immutable DTOs.
 
-Keep the existing project boundaries. Do not introduce another project solely to host the game API or runtime unless a concrete dependency requirement justifies it. Architecture tests enforce the dependency direction.
+Architecture tests enforce these dependency directions.
 
 ## Domain model and ownership
 
@@ -194,11 +198,13 @@ Cancellation is part of the operation lifecycle and is processed by the game own
 
 ## Minimal scripting slice (M4)
 
-M4 validates the script consumer boundary with one deliberately narrow operation exposed through `NullByte.ScriptApi`: `hack(hostname)`. A showcase script invokes and awaits the same hack operation that is available through the terminal.
+M4 introduces a deliberately small C# scripting vertical slice using Roslyn. `NullByte.Scripting` parses C# source, generates an async entry-point wrapper, compiles an in-memory assembly and executes it in a collectible `AssemblyLoadContext`. The initial public surface in `NullByte.ScriptApi` contains only `HackAsync(hostname)`, its immutable `ScriptHackResult` DTO and `Print(message)`.
 
-The terminal command handler and script host are separate adapters, not separate gameplay implementations. Both submit the same typed game command/use case through Core's `IGame` pipeline; the script submission identifies itself as `Actor.Script(id)` and is subject to the same centralized actor policy. The script runtime references ScriptApi and must not access mutable Domain state or internal Core services.
+The terminal command handler and script host are separate adapters, not separate gameplay implementations. Both submit the same `HackCommand` through Core's `IGame` pipeline; script submissions identify themselves as `Actor.Script(id)` and pass through the same actor-policy evaluation. The script compilation references ScriptApi plus a deliberately small allow-list of platform assemblies; Core and Domain are not compiler references. The Scripting host translates ScriptApi calls to Core commands and does not expose Core or Domain objects to script code.
 
-The initial script language surface is intentionally minimal. General-purpose language features, a broad API, execution budgets and additional gameplay operations belong to the later scripting milestone. The M4 slice validates API shape, shared execution, result/event publication and cancellation; assembly separation is not a security sandbox.
+Script output is raised as a scripting-host notification. Presentation adapts it to a distinct terminal output kind and appends it to the existing `ITerminalSession` transcript. The script host does not depend on WPF or the terminal implementation.
+
+The initial compiler references a small allow-list of platform assemblies plus ScriptApi. This reduces accidental API exposure but is **not a security sandbox**: in-process .NET code can potentially reach host capabilities through reflection or other runtime behavior. CPU execution limits, semantic safety analysis, RAM accounting, includes and broader APIs are later work. Script-lifetime cancellation submits owner-scoped cancellation through Core, and the script host waits for that cancellation command to be processed before returning from a canceled run. Cancellation cannot forcibly interrupt arbitrary synchronous CPU-bound script code.
 
 ## Facts, progression and narrative
 
@@ -226,9 +232,9 @@ Timed operations must be included in the save model before they are introduced a
 
 - **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline. It observes `Views` to track operations owned by the terminal actor. While a manual timed operation is active, it blocks new command submission but continues to accept cancellation; script-owned operations do not lock the terminal.
 - **WPF:** submits as `Actor.Ui`, binds to immutable snapshots and observes events. View models do not access handlers, Domain state or the mailbox. Presentation view models may use Reactive Extensions to adapt and compose consumer notifications and schedule updates on the WPF dispatcher; their subscriptions are owned and disposed by the application composition root.
-- **Scripts:** submit as `Actor.Script(id)` and read snapshots/explicit query results. Script execution is not allowed to access mutable Domain objects. Policy checks capabilities and RAM costs. Script execution runs outside the game thread except for the synchronous command transition; scripts must not block the game thread.
+- **Scripts:** player C# source is compiled and executed by `NullByte.Scripting`. The script receives only `IScriptApi`; its `HackAsync` adapter submits `HackCommand` as `Actor.Script(id)` through `IGame`, and `Print` publishes output for Presentation to append to the terminal session. Script execution runs outside the game thread. The compiler's reference allow-list is not a security boundary.
 - **Automated systems:** use `Actor.System`. Their generated commands are queued for a subsequent batch, never invoked inline during a tick.
 
 ## Current implementation boundary
 
-The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi marker contract, save snapshot/store contracts and Infrastructure persistence/content adapters. Core contains the M1 command runtime, M2 fixed-step clock/simulation loop and M3 timed-operation lifecycle. Completed hacks produce a typed Domain `HackCompletedFact` and ordered Core `HackCompletedEvent`; the fact enters the tick consequence phase and the event is published with the resulting snapshot before the awaiting command completes. Cancellation produces neither. Tests cover successful and unsuccessful outcomes, pause/speed behavior, ownership, cancellation and post-completion behavior. In-flight operation persistence is deferred to M5. The M4 scripting slice and later full scripting runtime are planned.
+The current repository contains the WPF shell, terminal session/dispatcher, Domain state model, authored Content definitions, ScriptApi contracts, Roslyn-backed Scripting project, save snapshot/store contracts and Infrastructure persistence/content adapters. Core contains the M1 command runtime, M2 fixed-step clock/simulation loop and M3 timed-operation lifecycle. M4 adds the initial C# script host, the `HackAsync`/`Print` API, script actor identity, owner-scoped cancellation, terminal output forwarding and a WPF showcase action. The script host is intentionally minimal; execution budgets, semantic safety analysis, RAM accounting, persistence and a broader API remain later work.

@@ -123,6 +123,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             TerminalOutputKind.System => TerminalLineKind.System,
             TerminalOutputKind.Narrative => TerminalLineKind.Narrative,
             TerminalOutputKind.Command => TerminalLineKind.Command,
+            TerminalOutputKind.Script => TerminalLineKind.Script,
             _ => TerminalLineKind.Output
         });
 }
@@ -134,5 +135,6 @@ public enum TerminalLineKind
     Output,
     System,
     Narrative,
-    Command
+    Command,
+    Script
 }

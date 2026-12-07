@@ -25,6 +25,7 @@
     <Project Path="NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
     <Project Path="NullByte.Presentation/NullByte.Presentation.csproj" />
     <Project Path="NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
+    <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="Architecture.Tests/Architecture.Tests.csproj" Id="37dc5b66-da7c-4307-a6b7-4af910fe8264" />
@@ -33,5 +34,6 @@
     <Project Path="NullByte.Domain.Tests/NullByte.Domain.Tests.csproj" />
     <Project Path="NullByte.Infrastructure.Tests/NullByte.Infrastructure.Tests.csproj" />
     <Project Path="NullByte.Presentation.Tests/NullByte.Presentation.Tests.csproj" />
+    <Project Path="NullByte.Scripting.Tests/NullByte.Scripting.Tests.csproj" />
   </Folder>
 </Solution>

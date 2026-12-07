@@ -47,9 +47,10 @@ Do not reintroduce the old Core game-session/thread/scheduler design as a port. 
 | `NullByte.Domain` | Mutable game state, entities, rules and deterministic domain operations |
 | `NullByte.Content` | Authored definitions, schema and validation |
 | `NullByte.ScriptApi` | Explicit public script contracts and DTOs |
+| `NullByte.Scripting` | Roslyn compilation, script loading/execution and Core adapter |
 | `NullByte.Infrastructure` | Persistence, filesystem/content loading and external integrations |
 
-No new project is required for the initial runtime. Core owns orchestration; Domain owns gameplay rules; Infrastructure implements Core ports. Presentation must not reference Domain directly.
+Core owns orchestration; Domain owns gameplay rules; Infrastructure implements Core ports. `NullByte.Scripting` depends on Core and ScriptApi, while compiled scripts reference ScriptApi only. Presentation composes the scripting host but does not expose Domain state. Presentation must not reference Domain directly.
 
 ## 5. Runtime contract and invariants
 
@@ -169,31 +170,33 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** first playable gameplay action using the new runtime architecture.
 
 ### M4 — Minimal scripting framework and architecture validation
-**Status: Planned**
+**Status: Complete on `feature/m4-roslyn-scripting`**
 
-Build a deliberately small scripting slice on top of the M3 gameplay operation. This milestone validates that scripts and terminal commands can use the same application functionality; it is not the full scripting implementation.
+Build the smallest executable C# scripting slice around the M3 hack operation. Roslyn compiles player-authored C# statements into an in-memory assembly; a generated async entry point runs the script against the narrow ScriptApi contract. The assembly is loaded into a collectible context and unloaded when execution finishes.
 
-- Add the minimum executable script host/runtime needed to run one simple script.
-- Expose one operation through `NullByte.ScriptApi`: `hack(hostname)`.
-- Execute a showcase script that invokes `hack` and awaits the operation's completion.
-- Keep the terminal `hack` command and script `hack` call as separate entry points into the same Core application use case/typed game command and handler. Do not duplicate gameplay logic.
-- Submit script-originated work as `Actor.Script(id)`; route it through the normal command pipeline and centralized actor policy.
-- Keep scripts isolated from mutable Domain state and internal Core implementation details. ScriptApi exposes only explicit contracts and DTOs.
-- Support script completion, failure and cancellation. Stopping a script cancels operations owned by that script; an individually canceled operation remains distinguishable from script-lifetime cancellation.
-- Keep the language surface minimal: no general-purpose variables, loops, conditionals, functions, modules or broad standard library are required.
-- Do not claim that assembly separation is a security sandbox; execution limits and stronger isolation remain part of the later scripting milestone.
+- [x] Introduce `NullByte.Scripting` and `NullByte.Scripting.Tests`.
+- [x] Expose only `HackAsync(hostname)`, an immutable `ScriptHackResult` and `Print(message)` through `NullByte.ScriptApi`.
+- [x] Compile C# source with Roslyn, including ordinary using directives and type declarations needed by a simple script.
+- [x] Execute a showcase script that awaits `HackAsync` and prints its result only after the timed operation completes.
+- [x] Keep the terminal `hack` command and script API as separate adapters into the same `HackCommand` and handler. Do not duplicate gameplay logic.
+- [x] Submit script-originated work as `Actor.Script(id)`; route it through `IGame` and centralized actor policy.
+- [x] Compile scripts against ScriptApi and a deliberately small allow-list of platform assemblies, without references to Core or Domain. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
+- [x] Forward script output through a Presentation adapter into the existing terminal transcript with a distinct output kind.
+- [x] Add temporary WPF Run showcase script and Stop script actions.
+- [x] Support script completion, compiler/runtime failure and script-lifetime cancellation. The WPF workspace provides Run and Stop actions; stopping a script cancels operations owned by its actor, and `RunAsync` waits for Core to process owner-scoped cancellation before returning.
+- [x] Keep the compiler reference list deliberately small. It is an API exposure measure, not a security sandbox; execution budgets and stronger isolation are later work.
 
 **Acceptance criteria**
-- The same hack gameplay implementation is reached from both the terminal command and the showcase script.
-- Integration tests demonstrate equivalent game-state changes and gameplay events for equivalent terminal and script requests.
-- Script calls use the public ScriptApi boundary and cannot access mutable Domain entities.
-- Script commands are subject to the same centralized actor-policy pipeline as other actors.
-- Awaiting `hack` completes only after the timed operation's outcome and resulting snapshot/event publication are complete.
-- Canceling a script prevents its pending hack from applying a gameplay effect; canceling an individual operation does not silently terminate the script.
-- Script errors and rejected gameplay results are surfaced without corrupting game state.
-- The implementation remains small and does not pre-empt the full language/runtime design in M7.
+- [x] The same hack gameplay implementation is reached from both the terminal command and showcase script.
+- [x] A script's awaited hack completes only after its outcome, snapshot and event have been published.
+- [x] Game-facing script calls use ScriptApi contracts; the script compilation references do not include Core or Domain assemblies.
+- [x] Script submissions use `Actor.Script(id)` and the normal centralized actor-policy pipeline.
+- [x] Script output appears in the existing terminal transcript with its own semantic output kind.
+- [x] Script cancellation cancels its pending actor-owned operation; compiler and runtime failures are surfaced without corrupting game state.
+- [x] The collectible script load context is released after execution.
+- [x] Tests cover compilation, script API execution, awaited hack completion, output ordering and architecture boundaries.
 
-**Outcome:** a working terminal-and-script vertical slice that demonstrates the application architecture supports multiple consumers of the same gameplay API.
+**Outcome:** a working terminal-and-C#-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ### M5 — Persistence and restoration
 **Status: Planned**

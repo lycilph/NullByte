@@ -11,10 +11,11 @@ The .NET solution contains:
 - `NullByte.Domain` — dependency-independent runtime domain model.
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — script-facing contract boundary.
+- `NullByte.Scripting` — Roslyn compiler, collectible script loader and runtime adapter.
 - `NullByte.Infrastructure` — persistence and content-loading adapters.
-- `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests` and `Architecture.Tests`.
+- `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime includes the M1 IGame command pipeline and M2 monotonic clock/fixed-step simulation loop, including typed fact buffering and owner-thread consequence processing. Timed operations remain planned for M3; see CODEBASE.md for the precise current source baseline. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The new game runtime includes the M1 IGame command pipeline, M2 monotonic clock/fixed-step simulation loop and M3 timed hack operation. M4 is being implemented on `feature/m4-roslyn-scripting` with Roslyn-backed C# compilation, a narrow ScriptApi and a WPF showcase action; see CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 

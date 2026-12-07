@@ -1,13 +1,14 @@
 namespace NullByte.ScriptApi;
 
 /// <summary>
-/// Marks the public entry point for the API exposed to player scripts.
+/// The deliberately small API exposed to player-authored C# scripts.
+/// Implementations are supplied by the scripting host.
 /// </summary>
-/// <remarks>
-/// This interface intentionally has no members yet. Script-facing operations will be
-/// added when the scripting runtime and its first use cases are designed.
-/// Implementations belong at the application boundary, not in Domain or WPF.
-/// </remarks>
 public interface IScriptApi
 {
+    /// <summary>Starts a hack against the named host and completes when the game operation finishes.</summary>
+    Task<ScriptHackResult> HackAsync(string hostname);
+
+    /// <summary>Writes a line to the script's output stream.</summary>
+    void Print(string message);
 }

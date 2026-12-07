@@ -4,6 +4,7 @@ using NullByte.Core;
 using NullByte.Infrastructure;
 using NullByte.Presentation;
 using NullByte.ScriptApi;
+using NullByte.Scripting;
 using System.Reflection;
 
 namespace Architecture.Tests.Infrastructure;
@@ -15,6 +16,7 @@ public abstract class BaseTest
     protected static readonly Assembly DomainAssembly = typeof(DomainAssemblyMarker).Assembly;
     protected static readonly Assembly ContentAssembly = typeof(ContentAssemblyMarker).Assembly;
     protected static readonly Assembly ScriptApiAssembly = typeof(ScriptApiAssemblyMarker).Assembly;
+    protected static readonly Assembly ScriptingAssembly = typeof(ScriptingAssemblyMarker).Assembly;
     protected static readonly Assembly InfrastructureAssembly = typeof(InfrastructureAssemblyMarker).Assembly;
 
     protected static readonly ArchUnitNET.Domain.Architecture Architecture = new ArchLoader()
@@ -24,6 +26,7 @@ public abstract class BaseTest
             DomainAssembly,
             ContentAssembly,
             ScriptApiAssembly,
+            ScriptingAssembly,
             InfrastructureAssembly)
         .Build();
 }

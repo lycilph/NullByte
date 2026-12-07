@@ -31,12 +31,14 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Simulation/              synchronous simulation boundary returning step facts
 ├── NullByte.Content/           authored definitions and validation
 ├── NullByte.ScriptApi/          script-facing contract boundary
+├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
 ├── NullByte.Infrastructure/    persistence, validated authored-network provider and terminal adapter
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
 ├── NullByte.Content.Tests/     authored-content validation tests
 ├── NullByte.Infrastructure.Tests/ infrastructure tests
 ├── NullByte.Presentation.Tests/ WPF presentation/integration tests
+├── NullByte.Scripting.Tests/    Roslyn compilation and script runtime tests
 ├── Architecture.Tests/         dependency architecture tests
 ├── NullByte.vscode/             separately maintained VS Code extension
 ├── Scripts/                     repository scripts
@@ -54,13 +56,15 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |
-| `NullByte.ScriptApi` | Minimal script-facing marker contract |
+| `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
+| `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
 | `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored-network provider |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
 | `NullByte.Infrastructure.Tests` | Persistence, content-loading and architecture-boundary tests |
 | `NullByte.Presentation.Tests` | WPF view-model and presentation integration tests |
+| `NullByte.Scripting.Tests` | C# compilation, API execution, awaited gameplay and output tests |
 | `Architecture.Tests` | Automated project dependency rules |
 
 The WPF project targets Windows. Core and Domain are plain .NET projects and must remain independent of WPF.
@@ -114,7 +118,7 @@ The Core game-aware dispatcher maps terminal commands to the shared IGame comman
 - `Persistence/GameSaveSnapshot.cs` — Core-facing save snapshot contract.
 - `Persistence/IGameSaveStore.cs` — persistence port implemented by Infrastructure.
 
-The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4 will add a minimal script host using `NullByte.ScriptApi` to invoke that same operation. The full scripting runtime remains a later milestone.
+The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and the M2 fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional consequence processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. Infrastructure validates authored network content and maps it to Core-owned DTOs; Core creates the Domain game state. In-flight operation persistence is deferred to M5. M4's `NullByte.Scripting` host invokes that same hack operation through `NullByte.ScriptApi`; it does not duplicate gameplay logic.
 
 ## Infrastructure and content
 
@@ -124,7 +128,7 @@ Infrastructure owns external mechanics:
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 
-Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi is currently a minimal boundary and does not yet expose gameplay operations; M4 is planned to expose only `hack(hostname)` for the scripting architecture validation slice.
+Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to Core's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
 ## WPF presentation
 
@@ -134,7 +138,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
 
-The terminal view model projects the Core terminal session and forwards input. It adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
+The `ScriptOutputForwarder` adapts script-host output notifications into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input. It adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
@@ -150,6 +154,7 @@ Relevant test locations:
 - `NullByte.Content.Tests/` — authored content and validation.
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration.
+- `NullByte.Scripting.Tests/` — Roslyn compilation, script execution, API behavior, awaited hack completion and script cancellation.
 - `Architecture.Tests/` — assembly dependency rules.
 - `NullByte.Core.Tests/GameRuntime/` — tests for actor identity, command-result semantics, immutable snapshots, concurrent submissions, FIFO execution, dedicated owner-thread affinity, cancellation, asynchronous event delivery, snapshot stream coalescing/subscription/disposal/observer isolation, monotonic clock semantics, fixed-step scheduling, pause/resume, command ordering and failed-step behavior.
 - `NullByte.Core.Tests/Infrastructure/ManualTimeProvider.cs` — deterministic monotonic time source for clock tests.

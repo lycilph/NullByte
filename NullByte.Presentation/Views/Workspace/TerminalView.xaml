@@ -29,6 +29,10 @@
                             <DataTrigger Binding="{Binding Kind}" Value="Command">
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Script">
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                <Setter Property="FontStyle" Value="Italic" />
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
