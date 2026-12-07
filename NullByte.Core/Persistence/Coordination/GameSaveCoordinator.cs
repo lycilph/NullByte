@@ -1,7 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Gameplay;
 
-namespace NullByte.Core.Persistence;
+namespace NullByte.Core.Persistence.Coordination;
 
 /// <summary>
 /// Coordinates save capture, slot storage, restoration and active-session replacement.

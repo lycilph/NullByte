@@ -7,3 +7,8 @@ global using NullByte.Core.GameRuntime.Simulation;
 global using NullByte.Core.GameRuntime.Streaming;
 global using NullByte.Core.GameRuntime.Time;
 global using NullByte.Core.GameRuntime.Views;
+global using NullByte.Core.Persistence.Capture;
+global using NullByte.Core.Persistence.Contracts;
+global using NullByte.Core.Persistence.Coordination;
+global using NullByte.Core.Persistence.Model;
+global using NullByte.Core.Persistence.Restoration;
