@@ -177,13 +177,13 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the multiplier stored in the save. Changing the Settings slider updates both the active session and the persisted application setting.
 
-## 22. Keep application preferences separate from save-game state
+## 22. Use named manual save slots and a reserved autosave slot
 
-**Decision:** The application speed setting is the preferred speed for a newly created game. Loading a save restores the speed stored in that save without changing the application preference. An explicit speed change in Settings updates both the active game clock and the application preference.
+**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running. The autosave slot cannot be deleted or overwritten through the manual-save operation.
 
-**Rationale:** A save captures the state of one game session; application preferences describe how a new session should start. Loading an older session must not silently change the user's default.
+**Rationale:** Manual saves give players explicit control over checkpoints, while one predictable autosave slot provides regular recovery without generating an unbounded series of automatic files.
 
-**Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the persisted clock multiplier. Settings reflects the active session's speed after a load, but unrelated settings changes do not overwrite the application speed preference.
+**Consequences:** The slot store performs staged writes before replacing a destination. The Settings page lists both manual and autosave slots, distinguishes the autosave, and protects it from deletion. Autosave failures are reported but do not stop subsequent scheduled attempts.
 
 ## 23. Exclude active timed operations from M5 saves
 
