@@ -25,14 +25,15 @@ public partial class ShellViewModel : ObservableObject
     {
         this.navigation = navigation;
         this.gameClock = gameClock;
+        var settings = settingsStore.Load();
         resumeSpeedMultiplier = gameClock.SpeedMultiplier > 0
             ? gameClock.SpeedMultiplier
-            : settingsStore.Load().GameSpeedMultiplier > 0
-                ? settingsStore.Load().GameSpeedMultiplier
+            : settings.GameSpeedMultiplier > 0
+                ? settings.GameSpeedMultiplier
                 : 1.0;
         this.navigation.CurrentViewModelChanged += OnCurrentViewModelChanged;
 
-        if (settingsStore.Load().ShowStartupAnimation)
+        if (settings.ShowStartupAnimation)
             this.navigation.NavigateTo<StartupViewModel>();
         else
             this.navigation.NavigateTo<WorkspaceViewModel>();
