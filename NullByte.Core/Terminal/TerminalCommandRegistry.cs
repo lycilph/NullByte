@@ -43,7 +43,15 @@ public sealed class TerminalCommandRegistry
     public bool TryGetCommand(string name, out ITerminalCommand? command)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return commands.TryGetValue(name, out command);
+
+        if (commands.TryGetValue(name, out var registered))
+        {
+            command = registered;
+            return true;
+        }
+
+        command = null;
+        return false;
     }
 
     public void Seal() => isSealed = true;
