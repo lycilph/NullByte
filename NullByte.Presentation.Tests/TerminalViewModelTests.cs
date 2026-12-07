@@ -10,6 +10,9 @@ public sealed class TerminalViewModelTests
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
+        public TerminalCommandCompletionResult CompletionResult { get; set; } =
+            new(0, 0, []);
+
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
         public event Action<TerminalOutputEntry>? OutputProduced
@@ -23,6 +26,8 @@ public sealed class TerminalViewModelTests
             ActiveOperation = operation;
             OperationProgressChanged?.Invoke(operation);
         }
+
+        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) => CompletionResult;
 
         public TerminalCommandResult Dispatch(string command) =>
             command.Trim().ToLowerInvariant() switch
@@ -121,6 +126,63 @@ public sealed class TerminalViewModelTests
         FlushDispatcher();
 
         Assert.Empty(viewModel.OutputLines);
+    }
+
+    [Fact]
+    public void CompleteAt_MultipleMatches_ExtendsCommonPrefixThenCyclesSuggestions()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                5,
+                1,
+                [
+                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff", "Known server"),
+                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup", "Known server")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "hack f"
+        };
+
+        var caret = viewModel.CompleteAt(6);
+
+        Assert.Equal("hack foodnstuff", viewModel.CommandInput);
+        Assert.Equal(15, caret);
+        Assert.True(viewModel.HasCompletionSuggestions);
+        Assert.Equal(-1, viewModel.SelectedCompletionIndex);
+
+        caret = viewModel.CompleteAt(caret);
+        Assert.Equal("hack foodnstuff", viewModel.CommandInput);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
+
+        caret = viewModel.CompleteAt(caret);
+        Assert.Equal("hack foodnstuff-backup", viewModel.CommandInput);
+        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+        Assert.Equal(23, caret);
+    }
+
+    [Fact]
+    public void DismissCompletions_HidesSuggestionList()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                0,
+                [new TerminalCommandSuggestion("help", "help")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        viewModel.CompleteAt(2);
+        viewModel.DismissCompletions();
+
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
     }
 
     private static void FlushDispatcher()
