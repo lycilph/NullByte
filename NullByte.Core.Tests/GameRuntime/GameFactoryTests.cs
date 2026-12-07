@@ -63,6 +63,34 @@ public sealed class GameFactoryTests
         Assert.Equal(0, game.Clock.SpeedMultiplier);
     }
 
+    [Fact]
+    public async Task CaptureSaveSnapshot_UsesPublishedStateAndClockProgress()
+    {
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition));
+
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshot(GameSaveContentIdentity.Id, GameSaveContentIdentity.Version);
+
+        Assert.Equal(0m, snapshot.PlayerMoney);
+        Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Single(snapshot.Connections);
+        Assert.Equal("nullbyte.default", snapshot.ContentId);
+        Assert.Equal("1.0.0", snapshot.ContentVersion);
+        Assert.Equal(game.Clock.SimulationTime, snapshot.SimulationTime);
+        Assert.Equal(game.Clock.AccumulatedTime, snapshot.AccumulatedTime);
+        Assert.Equal(game.Clock.SimulationTick, snapshot.SimulationTick);
+        Assert.Equal(0, snapshot.SpeedMultiplier);
+    }
+
     private sealed class StaticInitialNetworkProvider(InitialNetworkDefinition definition)
         : IInitialNetworkProvider
     {
