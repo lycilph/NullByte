@@ -193,12 +193,18 @@ public partial class SettingsViewModel : ObservableObject
         SaveSettings(includeGameSpeedPreference: true);
     }
 
-    partial void OnSaveSlotNameChanged(string value) => SaveGameCommand.NotifyCanExecuteChanged();
+    partial void OnSaveSlotNameChanged(string value)
+    {
+        SaveGameCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanSaveManualSave));
+    }
 
     partial void OnSelectedSaveSlotChanged(GameSaveSlotInfo? value)
     {
         LoadSelectedSaveCommand.NotifyCanExecuteChanged();
         DeleteSelectedSaveCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanLoadSelectedSave));
+        OnPropertyChanged(nameof(CanDeleteSelectedSave));
     }
 
     partial void OnIsSaveOperationInProgressChanged(bool value)
