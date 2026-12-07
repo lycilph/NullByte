@@ -117,11 +117,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                     Guid.Parse(connectedId))))
             .ToImmutableArray();
 
-        var clockState = new GameClockRestoreState(
-            clock.SimulationTime,
-            clock.AccumulatedTime,
-            clock.SimulationTick,
-            clock.SpeedMultiplier);
+        var clockState = clock.CaptureRestoreState();
 
         return new GameSaveSnapshot(
             state.CreatedAt,
