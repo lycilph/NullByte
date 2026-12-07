@@ -55,12 +55,14 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         try
         {
             var snapshot = await saveStore.LoadAsync(slotName, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             var restoredState = restorer.Restore(
                 snapshot,
                 GameSaveContentIdentity.Id,
                 GameSaveContentIdentity.Version);
 
             replacement = gameFactory.CreateRestoredGame(restoredState);
+            cancellationToken.ThrowIfCancellationRequested();
             await session.ReplaceAsync(replacement).ConfigureAwait(false);
             replacement = null;
         }
