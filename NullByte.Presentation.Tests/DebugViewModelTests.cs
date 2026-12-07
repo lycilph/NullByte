@@ -51,6 +51,17 @@ public sealed class DebugViewModelTests
         Assert.Equal(TerminalOutputKind.Script, terminalSession.Output[^1].Kind);
     }
 
+    [Fact]
+    public async Task RunShowcaseScript_ScriptOutput_AppendsToTheTerminalTranscriptAsScriptOutput()
+    {
+        using var viewModel = CreateViewModel(new PrintingScriptHost("script message"), out var terminalSession, out _);
+
+        await viewModel.RunShowcaseScriptCommand.ExecuteAsync(null);
+
+        var entry = Assert.Single(terminalSession.Output, output => output.Text == "script message");
+        Assert.Equal(TerminalOutputKind.Script, entry.Kind);
+    }
+
     private static DebugViewModel CreateViewModel(IScriptHost scriptHost, out ITerminalSession terminalSession, out FakeGame game)
     {
         terminalSession = new TerminalSession(new TestDispatcher());
@@ -58,13 +69,21 @@ public sealed class DebugViewModelTests
         return new DebugViewModel(game, scriptHost, terminalSession);
     }
 
+    private sealed class PrintingScriptHost(string message) : IScriptHost
+    {
+        public Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default)
+        {
+            output(message);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class BlockingScriptHost : IScriptHost
     {
         public TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool CancellationRequested { get; private set; }
-        public event Action<string>? OutputProduced { add { } remove { } }
 
-        public async Task RunAsync(string source, CancellationToken cancellationToken = default)
+        public async Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default)
         {
             Started.TrySetResult(true);
             try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }

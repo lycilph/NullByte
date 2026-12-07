@@ -192,7 +192,7 @@ public sealed class GameFailureTests
                 "test-target",
                 duration ?? TimeSpan.FromMilliseconds(10),
                 _ => 1,
-                (_, publishFact, _) => publishFact(new TestFact(completionFactId)));
+                (_, operation) => operation.PublishFact(new TestFact(completionFactId)));
 
             return CommandResult<int>.Pending(completion);
         }

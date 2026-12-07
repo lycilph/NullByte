@@ -102,7 +102,7 @@ public partial class DebugViewModel : ObservableObject, IDisposable
 
         try
         {
-            await scriptHost.RunAsync(source, cancellation.Token);
+            await scriptHost.RunAsync(source, WriteScriptOutput, cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -137,6 +137,9 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     }
 
     private bool CanRunShowcaseScript() => !IsScriptRunning;
+
+    private void WriteScriptOutput(string message) =>
+        terminalSession.AppendOutput(new TerminalOutputEntry(message, TerminalOutputKind.Script));
 
     private void OnSessionChanged(IGame game)
     {
