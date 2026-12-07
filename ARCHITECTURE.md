@@ -247,6 +247,7 @@ M6.1 establishes the presentation-neutral contracts:
 - `ITerminalCommand` executes a command with already-tokenized arguments and a `TerminalCommandContext`.
 - `TerminalCommandContext` resolves the currently active `IGame` through `IGameSession`, exposes the terminal actor identity, and provides callbacks for asynchronous output and operation-progress updates.
 - `TerminalCommandRegistry` registers commands by case-insensitive name, rejects duplicate or malformed names, exposes deterministic name ordering for help/completion, and can be sealed once composition is complete.
+- `TerminalCommandLineParser` tokenizes whitespace-separated arguments, single- and double-quoted arguments, empty quoted arguments and escaped characters. Malformed quotes or a trailing escape return a parse failure with no executable arguments.
 
 The registry and contracts do not own input editing, parsing or WPF interaction. The parser and completion model are introduced in later M6 steps. The WPF layer remains responsible for interactive input and suggestion presentation; Core remains responsible for command metadata, parsing and completion semantics.
 
