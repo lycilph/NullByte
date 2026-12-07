@@ -53,7 +53,8 @@ public sealed class SettingsViewModelTests
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         var clock = new GameClock();
-        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+        var session = CreateSession(clock);
+        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), session);
 
         viewModel.GameSpeedIndex = 6;
 
