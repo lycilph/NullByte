@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.Gameplay.Randomness;
 
 /// <summary>
 /// Supplies deterministic or production random values to gameplay use cases.

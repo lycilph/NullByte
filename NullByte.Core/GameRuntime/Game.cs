@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Core.Persistence;
+using NullByte.Core.Persistence.Capture;
 using NullByte.Domain;
 using NullByte.Domain.Simulation;
 
@@ -65,7 +66,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.handlers.Seal();
 
         current = GameViewFactory.Create(initialState, operations.Active);
-        publishedSaveSnapshot = CreateSaveSnapshot(current);
+        publishedSaveSnapshot = GameSaveSnapshotFactory.Create(state.CreatedAt, current, clock.CaptureRestoreState());
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -336,7 +337,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        Volatile.Write(ref publishedSaveSnapshot, CreateSaveSnapshot(snapshot));
+        Volatile.Write(ref publishedSaveSnapshot, GameSaveSnapshotFactory.Create(state.CreatedAt, snapshot, clock.CaptureRestoreState()));
         PublishSnapshotAndEvents(snapshot, tick.Events);
 
         foreach (var queuedCommand in commandsToComplete)
@@ -399,42 +400,6 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         {
             context.Complete();
         }
-    }
-
-    private GameSaveSnapshot CreateSaveSnapshot(GameView view)
-    {
-        var clockState = clock.CaptureRestoreState();
-        var servers = view.Servers
-            .Select(server => new GameSaveServerSnapshot(
-                Guid.Parse(server.Id),
-                server.Hostname,
-                server.Money,
-                server.MaximumMoney,
-                server.MinimumSecurity,
-                server.Security,
-                server.RamGb,
-                server.HasRootAccess))
-            .ToImmutableArray();
-
-        var connections = view.Servers
-            .SelectMany(server => server.ConnectedServerIds
-                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
-                .Select(connectedId => new GameSaveConnectionSnapshot(
-                    Guid.Parse(server.Id),
-                    Guid.Parse(connectedId))))
-            .ToImmutableArray();
-
-        return new GameSaveSnapshot(
-            state.CreatedAt,
-            view.PlayerMoney,
-            clockState.SimulationTime,
-            clockState.AccumulatedTime,
-            clockState.SimulationTick,
-            clockState.SpeedMultiplier,
-            servers,
-            connections,
-            string.Empty,
-            string.Empty);
     }
 
     private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> stagedEvents)
