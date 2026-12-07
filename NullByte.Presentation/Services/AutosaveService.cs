@@ -87,7 +87,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             Trace.TraceError("Could not read previous autosave status: {0}", exception);
             lock (sync)
                 lastError = exception.Message;
-            StatusChanged?.Invoke(this, EventArgs.Empty);
+            RaiseStatusChanged();
         }
 
         using var timer = new PeriodicTimer(interval);
@@ -106,7 +106,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     {
         lock (sync)
             isSaving = true;
-        StatusChanged?.Invoke(this, EventArgs.Empty);
+        RaiseStatusChanged();
 
         try
         {
@@ -131,7 +131,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
         {
             lock (sync)
                 isSaving = false;
-            StatusChanged?.Invoke(this, EventArgs.Empty);
+            RaiseStatusChanged();
         }
     }
 
