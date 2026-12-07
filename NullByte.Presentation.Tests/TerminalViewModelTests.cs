@@ -160,7 +160,7 @@ public sealed class TerminalViewModelTests
         caret = viewModel.CompleteAt(caret);
         Assert.Equal("hack foodnstuff-backup", viewModel.CommandInput);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
-        Assert.Equal(23, caret);
+        Assert.Equal(22, caret);
     }
 
     [Fact]
