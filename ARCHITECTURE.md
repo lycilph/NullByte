@@ -237,6 +237,19 @@ The Settings page is the presentation surface for creating, listing, loading and
 
 Active timed operations and running scripts are deliberately not persisted in M5. They are interrupted when the session is replaced or the application closes. Do not serialize tasks, delegates, continuations or script execution state. Investigate timed-operation persistence as a separate future feature, including elapsed progress, script/automation interactions and prevention of duplicate completion or rewards.
 
+## Terminal command framework (M6)
+
+The terminal command framework is owned by Core and is separate from the gameplay command pipeline. A terminal command adapts user input to read-only queries over the current published `GameView` or to typed `IGame.SubmitAsync` requests; it must not mutate Domain state directly.
+
+M6.1 establishes the presentation-neutral contracts:
+
+- `TerminalCommandDescriptor` carries a command's name, description and usage metadata.
+- `ITerminalCommand` executes a command with already-tokenized arguments and a `TerminalCommandContext`.
+- `TerminalCommandContext` resolves the currently active `IGame` through `IGameSession`, exposes the terminal actor identity, and provides callbacks for asynchronous output and operation-progress updates.
+- `TerminalCommandRegistry` registers commands by case-insensitive name, rejects duplicate or malformed names, exposes deterministic name ordering for help/completion, and can be sealed once composition is complete.
+
+The registry and contracts do not own input editing, parsing or WPF interaction. The parser and completion model are introduced in later M6 steps. The WPF layer remains responsible for interactive input and suggestion presentation; Core remains responsible for command metadata, parsing and completion semantics.
+
 ## Consumer boundaries
 
 - **Terminal:** parses input into typed commands, submits as `Actor.Terminal`, and formats typed results/events. The terminal session remains a presentation/input concern; it is not the game command pipeline. It observes `Views` to track operations owned by the terminal actor. While a manual timed operation is active, it blocks new command submission but continues to accept cancellation; script-owned operations do not lock the terminal.
