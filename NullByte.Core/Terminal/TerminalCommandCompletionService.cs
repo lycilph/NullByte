@@ -62,6 +62,17 @@ public sealed class TerminalCommandCompletionService
             suggestions = [];
         }
 
+        if (parsed.QuoteCharacter is char quote)
+        {
+            var quoteText = quote.ToString();
+            suggestions = suggestions
+                .Select(suggestion => suggestion with
+                {
+                    ReplacementText = quoteText + suggestion.ReplacementText + quoteText
+                })
+                .ToArray();
+        }
+
         return new TerminalCommandCompletionResult(
             parsed.ReplacementStart,
             parsed.ReplacementLength,
