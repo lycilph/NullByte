@@ -41,6 +41,9 @@ public sealed class TerminalSessionTests
         public event Action<TerminalOutputEntry>? OutputProduced;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
+
+        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+            new(0, 0, []);
         public string? LastCommand { get; private set; }
 
         public void SetOperation(TerminalOperationProgress? operation)
