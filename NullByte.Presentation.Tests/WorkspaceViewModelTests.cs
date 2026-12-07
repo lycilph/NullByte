@@ -15,7 +15,7 @@ public sealed class WorkspaceViewModelTests
         var viewModel = new WorkspaceViewModel(null!, null!, null!, scriptHost, terminalSession);
 
         var runTask = viewModel.RunShowcaseScriptCommand.ExecuteAsync(null);
-        await scriptHost.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await scriptHost.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.True(viewModel.IsScriptRunning);
         Assert.False(viewModel.RunShowcaseScriptCommand.CanExecute(null));
