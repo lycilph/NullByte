@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// The result of evaluating an actor's permission to execute a command.

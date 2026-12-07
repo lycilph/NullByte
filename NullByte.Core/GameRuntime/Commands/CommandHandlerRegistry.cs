@@ -1,6 +1,6 @@
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// Holds the command handlers used by one game instance.

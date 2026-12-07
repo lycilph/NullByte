@@ -1,7 +1,7 @@
 using NullByte.Domain;
 using NullByte.Domain.Facts;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// Authoritative metadata and event staging associated with one accepted command.
