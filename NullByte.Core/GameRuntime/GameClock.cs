@@ -20,11 +20,32 @@ public sealed class GameClock
 
     public GameClock() : this(TimeProvider.System) { }
 
+    public GameClock(GameClockRestoreState restoreState)
+        : this(TimeProvider.System, restoreState)
+    {
+    }
+
     internal GameClock(TimeProvider timeProvider)
+        : this(timeProvider, null)
+    {
+    }
+
+    internal GameClock(TimeProvider timeProvider, GameClockRestoreState? restoreState)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         this.timeProvider = timeProvider;
         lastTimestamp = timeProvider.GetTimestamp();
+
+        if (restoreState is not null)
+        {
+            simulationTime = restoreState.SimulationTime;
+            accumulatedTime = restoreState.AccumulatedTime;
+            simulationTick = restoreState.SimulationTick;
+            speedMultiplier = restoreState.SpeedMultiplier;
+        }
+
+        // A restored session starts running. The save captures simulation progress and
+        // speed, not an in-memory pause state or any pending operations.
         state = GameClockState.Running;
     }
 
