@@ -43,6 +43,7 @@ public partial class App : Application
         themeService.Apply(settings.Theme);
         var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
         services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
+        services.GetRequiredService<AutosaveService>().Start();
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -109,6 +110,9 @@ public partial class App : Application
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<GameSaveRestorer>();
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
+        services.AddSingleton<AutosaveService>();
+        services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
+        services.AddSingleton<IUserDialogService, WpfUserDialogService>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
