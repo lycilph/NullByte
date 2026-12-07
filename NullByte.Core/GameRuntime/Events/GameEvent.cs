@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Events;
 
 /// <summary>
 /// Immutable occurrence published after its state transition has been applied.

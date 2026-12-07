@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Events;
 
 /// <summary>
 /// Delivers events on a dedicated asynchronous worker, never on the game-state owner.

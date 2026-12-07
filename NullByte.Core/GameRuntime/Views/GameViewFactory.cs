@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Views;
 
 /// <summary>
 /// Projects the authoritative game state into an immutable snapshot.

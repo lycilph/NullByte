@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Views;
 
 /// <summary>
 /// Delivers immutable game snapshots on a dedicated worker, never on the game-state owner.

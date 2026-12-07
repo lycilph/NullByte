@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Streaming;
 
 /// <summary>
 /// How a <see cref="BroadcastStream{T}"/> treats values that its observers have not consumed yet.

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Views;
 
 /// <summary>
 /// Immutable snapshot of the latest published game state.
