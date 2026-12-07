@@ -170,31 +170,31 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** first playable gameplay action using the new runtime architecture.
 
 ### M4 — Minimal scripting framework and architecture validation
-**Status: In progress on `feature/m4-roslyn-scripting`**
+**Status: Complete on `feature/m4-roslyn-scripting`**
 
 Build the smallest executable C# scripting slice around the M3 hack operation. Roslyn compiles player-authored C# statements into an in-memory assembly; a generated async entry point runs the script against the narrow ScriptApi contract. The assembly is loaded into a collectible context and unloaded when execution finishes.
 
-- Introduce `NullByte.Scripting` and `NullByte.Scripting.Tests`.
-- Expose only `HackAsync(hostname)`, an immutable `ScriptHackResult` and `Print(message)` through `NullByte.ScriptApi`.
-- Compile C# source with Roslyn, including ordinary using directives and type declarations needed by a simple script.
-- Execute a showcase script that awaits `HackAsync` and prints its result only after the timed operation completes.
-- Keep the terminal `hack` command and script API as separate adapters into the same `HackCommand` and handler. Do not duplicate gameplay logic.
-- Submit script-originated work as `Actor.Script(id)`; route it through `IGame` and centralized actor policy.
-- Keep compiled scripts dependent on ScriptApi only. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
-- Forward script output through a Presentation adapter into the existing terminal transcript with a distinct output kind.
-- Add a temporary WPF action to run the showcase script.
-- Support script completion, compiler/runtime failure and script-lifetime cancellation. Stopping a script cancels operations owned by its actor.
-- Keep the compiler reference list deliberately small. It is an API exposure measure, not a security sandbox; execution budgets and stronger isolation are later work.
+- [x] Introduce `NullByte.Scripting` and `NullByte.Scripting.Tests`.
+- [x] Expose only `HackAsync(hostname)`, an immutable `ScriptHackResult` and `Print(message)` through `NullByte.ScriptApi`.
+- [x] Compile C# source with Roslyn, including ordinary using directives and type declarations needed by a simple script.
+- [x] Execute a showcase script that awaits `HackAsync` and prints its result only after the timed operation completes.
+- [x] Keep the terminal `hack` command and script API as separate adapters into the same `HackCommand` and handler. Do not duplicate gameplay logic.
+- [x] Submit script-originated work as `Actor.Script(id)`; route it through `IGame` and centralized actor policy.
+- [x] Keep compiled scripts dependent on ScriptApi only. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
+- [x] Forward script output through a Presentation adapter into the existing terminal transcript with a distinct output kind.
+- [x] Add temporary WPF Run showcase script and Stop script actions.
+- [x] Support script completion, compiler/runtime failure and script-lifetime cancellation. The WPF workspace provides Run and Stop actions; stopping a script cancels operations owned by its actor, and `RunAsync` waits for Core to process owner-scoped cancellation before returning.
+- [x] Keep the compiler reference list deliberately small. It is an API exposure measure, not a security sandbox; execution budgets and stronger isolation are later work.
 
 **Acceptance criteria**
-- The same hack gameplay implementation is reached from both the terminal command and showcase script.
-- A script's awaited hack completes only after its outcome, snapshot and event have been published.
-- The script uses only ScriptApi contracts and cannot directly reference Core or Domain assemblies.
-- Script submissions use `Actor.Script(id)` and the normal centralized actor-policy pipeline.
-- Script output appears in the existing terminal transcript with its own semantic output kind.
-- Script cancellation cancels its pending actor-owned operation; compiler and runtime failures are surfaced without corrupting game state.
-- The collectible script load context is released after execution.
-- Tests cover compilation, script API execution, awaited hack completion, output ordering and architecture boundaries.
+- [x] The same hack gameplay implementation is reached from both the terminal command and showcase script.
+- [x] A script's awaited hack completes only after its outcome, snapshot and event have been published.
+- [x] The script uses only ScriptApi contracts and cannot directly reference Core or Domain assemblies.
+- [x] Script submissions use `Actor.Script(id)` and the normal centralized actor-policy pipeline.
+- [x] Script output appears in the existing terminal transcript with its own semantic output kind.
+- [x] Script cancellation cancels its pending actor-owned operation; compiler and runtime failures are surfaced without corrupting game state.
+- [x] The collectible script load context is released after execution.
+- [x] Tests cover compilation, script API execution, awaited hack completion, output ordering and architecture boundaries.
 
 **Outcome:** a working terminal-and-C#-script vertical slice that proves both consumers share the same gameplay implementation.
 
