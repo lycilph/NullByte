@@ -1,7 +1,7 @@
 namespace NullByte.Core.Terminal;
 
 /// <summary>
-/// Coordinates command-name and command-specific argument completion.
+/// Coordinates command-path and command-specific argument completion.
 /// </summary>
 public sealed class TerminalCommandCompletionService
 {
@@ -29,37 +29,32 @@ public sealed class TerminalCommandCompletionService
 
         var parsed = parser.ParseForCompletion(input, cursorPosition);
         var currentArgument = parsed.Arguments[parsed.CurrentArgumentIndex];
-        IReadOnlyList<TerminalCommandSuggestion> suggestions;
+        var precedingArguments = parsed.Arguments
+            .Take(parsed.CurrentArgumentIndex)
+            .ToArray();
 
-        if (parsed.CurrentArgumentIndex == 0)
-        {
-            suggestions = registry.Commands
-                .Where(command => command.Descriptor.Name.StartsWith(
-                    currentArgument, StringComparison.OrdinalIgnoreCase))
-                .Select(command => new TerminalCommandSuggestion(
-                    command.Descriptor.Name,
-                    command.Descriptor.Name,
-                    command.Descriptor.Description))
-                .ToArray();
-        }
-        else if (registry.TryGetCommand(parsed.Arguments[0], out var command)
+        var suggestions = GetCommandPathSuggestions(
+            precedingArguments,
+            currentArgument);
+
+        if (registry.TryResolveCommand(
+            precedingArguments,
+            out var command,
+            out var consumedTokenCount)
             && command is ITerminalCommandCompleter completer)
         {
             var context = new TerminalCommandCompletionContext(
-                parsed.Arguments.Take(parsed.CurrentArgumentIndex).ToArray(),
+                precedingArguments.Skip(consumedTokenCount).ToArray(),
                 currentArgument,
-                parsed.CurrentArgumentIndex,
+                parsed.CurrentArgumentIndex - consumedTokenCount,
                 commandContext.Game.Current,
                 parsed.QuoteCharacter);
 
-            suggestions = completer.GetCompletions(context)
-                .Where(suggestion => suggestion.ReplacementText.StartsWith(
-                    currentArgument, StringComparison.OrdinalIgnoreCase))
+            suggestions = suggestions
+                .Concat(completer.GetCompletions(context)
+                    .Where(suggestion => suggestion.ReplacementText.StartsWith(
+                        currentArgument, StringComparison.OrdinalIgnoreCase)))
                 .ToArray();
-        }
-        else
-        {
-            suggestions = [];
         }
 
         if (parsed.QuoteCharacter is char quote)
@@ -77,5 +72,43 @@ public sealed class TerminalCommandCompletionService
             parsed.ReplacementStart,
             parsed.ReplacementLength,
             suggestions);
+    }
+
+    private IReadOnlyList<TerminalCommandSuggestion> GetCommandPathSuggestions(
+        IReadOnlyList<string> precedingArguments,
+        string currentArgument)
+    {
+        return registry.Commands
+            .SelectMany(command =>
+            {
+                var paths = new[] { command.Descriptor.Name }
+                    .Concat(command.Descriptor.Aliases ?? []);
+
+                return paths.Select(path => new
+                {
+                    Command = command,
+                    Path = path,
+                    Tokens = path.Split(
+                        (char[]?)null,
+                        StringSplitOptions.RemoveEmptyEntries)
+                });
+            })
+            .Where(candidate =>
+                precedingArguments.Count < candidate.Tokens.Length
+                && precedingArguments
+                    .Select((argument, index) => string.Equals(
+                        argument,
+                        candidate.Tokens[index],
+                        StringComparison.OrdinalIgnoreCase))
+                    .All(matches => matches)
+                && candidate.Tokens[precedingArguments.Count].StartsWith(
+                    currentArgument,
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(candidate => new TerminalCommandSuggestion(
+                candidate.Path,
+                candidate.Tokens[precedingArguments.Count],
+                candidate.Command.Descriptor.Description))
+            .OrderBy(suggestion => suggestion.DisplayText, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }
