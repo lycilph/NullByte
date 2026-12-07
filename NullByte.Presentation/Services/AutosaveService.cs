@@ -75,7 +75,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             {
                 lock (sync)
                     lastAutosaveAt = existingAutosave.SavedAt;
-                StatusChanged?.Invoke(this, EventArgs.Empty);
+                RaiseStatusChanged();
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -132,6 +132,25 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             lock (sync)
                 isSaving = false;
             StatusChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void RaiseStatusChanged()
+    {
+        var handlers = StatusChanged;
+        if (handlers is null)
+            return;
+
+        foreach (var callback in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((EventHandler)callback)(this, EventArgs.Empty);
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError("An autosave status subscriber failed: {0}", exception);
+            }
         }
     }
 
