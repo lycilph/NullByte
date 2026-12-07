@@ -8,7 +8,7 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed class CommandContext
 {
-    private readonly Func<Func<long, GameEvent>, GameEvent> createEvent;
+    private readonly Func<Func<long, GameEvent>, GameEvent> stageEvent;
     private readonly Func<string, Actor, bool> cancelOperation;
     private readonly Func<Actor, int> cancelOwnedOperations;
     private readonly List<GameEvent> pendingEvents = [];
@@ -18,17 +18,17 @@ public sealed class CommandContext
 
     internal CommandContext(
         Actor actor,
-        Func<Func<long, GameEvent>, GameEvent> createEvent,
+        Func<Func<long, GameEvent>, GameEvent> stageEvent,
         Func<string, Actor, bool> cancelOperation,
         Func<Actor, int> cancelOwnedOperations)
     {
         if (!actor.IsValid)
             throw new ArgumentException("The actor identity is invalid.", nameof(actor));
 
-        ArgumentNullException.ThrowIfNull(createEvent);
+        ArgumentNullException.ThrowIfNull(stageEvent);
 
         Actor = actor;
-        this.createEvent = createEvent;
+        this.stageEvent = stageEvent;
         this.cancelOperation = cancelOperation;
         this.cancelOwnedOperations = cancelOwnedOperations;
     }
@@ -37,7 +37,7 @@ public sealed class CommandContext
 
     /// <summary>
     /// Stages an immutable event for publication if the command succeeds.
-    /// The runtime assigns its sequence number.
+    /// The runtime assigns its sequence number when the event is published.
     /// </summary>
     public void PublishEvent<TEvent>(Func<long, TEvent> eventFactory)
         where TEvent : GameEvent
@@ -47,7 +47,7 @@ public sealed class CommandContext
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Command events can only be staged while the handler is executing.");
 
-        pendingEvents.Add(createEvent(sequence => eventFactory(sequence)));
+        pendingEvents.Add(stageEvent(sequence => eventFactory(sequence)));
     }
 
     /// <summary>

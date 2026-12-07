@@ -10,7 +10,8 @@ public sealed record GameRuntimeOptions
         int maximumCommandsPerBatch = 32,
         TimeSpan? fixedStepDuration = null,
         int maximumSimulationStepsPerIteration = 4,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Action<Exception>? commandExceptionObserver = null)
     {
         if (mailboxCapacity <= 0)
             throw new ArgumentOutOfRangeException(nameof(mailboxCapacity));
@@ -30,6 +31,7 @@ public sealed record GameRuntimeOptions
         FixedStepDuration = resolvedFixedStepDuration;
         MaximumSimulationStepsPerIteration = maximumSimulationStepsPerIteration;
         TimeProvider = timeProvider ?? TimeProvider.System;
+        CommandExceptionObserver = commandExceptionObserver;
     }
 
     public int MailboxCapacity { get; }
@@ -39,6 +41,13 @@ public sealed record GameRuntimeOptions
     public TimeSpan FixedStepDuration { get; }
 
     public int MaximumSimulationStepsPerIteration { get; }
+
+    /// <summary>
+    /// Receives exceptions thrown by command handlers or the actor policy. The command still
+    /// completes as failed; this callback exists so the cause is not lost. It runs on the
+    /// game-state owner thread and must not block.
+    /// </summary>
+    public Action<Exception>? CommandExceptionObserver { get; }
 
     internal TimeProvider TimeProvider { get; }
 }

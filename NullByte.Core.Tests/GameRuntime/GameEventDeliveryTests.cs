@@ -69,6 +69,7 @@ public sealed class GameEventDeliveryTests
         var receivedEvents = observer.Events.ToArray();
         var received = Assert.Single(receivedEvents);
         Assert.Equal("Succeeded", received.Name);
+        Assert.Equal(1, received.Sequence);
     }
 
     [Fact]
