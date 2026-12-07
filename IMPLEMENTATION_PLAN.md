@@ -230,43 +230,43 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Terminal command infrastructure
-**Status: In progress — M6.1–M6.3 initial implementation complete; reconciliation extensions and M6.4–M6.5 remain**
+**Status: Complete**
 
 Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler, not a gameplay feature expansion: preserve the externally observable behavior of the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
 
-The new command-object, parser and per-command-completer design remains authoritative. Use `Version0_8` as a functional reference, not as an architectural template. Restore useful capabilities through the new contracts rather than recreating the old monolithic command definition or central completion-kind catalogue.
+The new command-object, parser and per-command-completer design remains authoritative. Use `Version0_8` as a functional reference, not as an architectural template. The Core registry now owns canonical names, aliases, multi-word paths and argument metadata. Dispatch, generated help and completion all use that registry.
 
 **M6 scope**
 
-- [ ] Extend command metadata and registration to support canonical names, aliases and multi-word command paths. Resolve aliases to one canonical command; reject ambiguous or duplicate registrations.
-- [ ] Add concise argument metadata (such as argument name, description and required/optional status) so help and completion can describe registered commands. Keep command-specific validation close to each command; do not introduce a generic validation framework without a concrete need.
+- [x] Extend command metadata and registration to support canonical names, aliases and multi-word command paths. Resolve aliases to one canonical command; reject ambiguous or duplicate registrations.
+- [x] Add concise argument metadata (such as argument name, description and required/optional status) so help and completion can describe registered commands. Keep command-specific validation close to each command; do not introduce a generic validation framework without a concrete need.
 - [x] Define presentation-neutral command contracts, command metadata and registration.
 - [x] Implement a shared shell-style tokenizer and parser with positional arguments, single/double-quoted arguments, empty quoted arguments and escaped characters.
 - [x] Ensure execution parsing rejects malformed/incomplete input while completion parsing accepts incomplete input and reports caret-relative replacement information.
-- [ ] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
-- [ ] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
+- [x] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
+- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
 - [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
-- [ ] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
-- [ ] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
-- [ ] Integrate completion into WPF: input editing, Tab behavior, cycling/selecting suggestions, caret/replacement handling and suggestion presentation.
-- [ ] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
-- [ ] Update architecture and codebase documentation as implementation progresses.
+- [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
+- [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
+- [x] Integrate completion into WPF: input editing, Tab/Shift+Tab behavior, longest-common-prefix expansion, cycling/selecting suggestions, caret/replacement handling and suggestion presentation.
+- [x] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
+- [x] Update architecture and codebase documentation as implementation progresses.
 
 **Acceptance criteria**
 
-- [ ] Commands are discovered through registration and metadata rather than a hardcoded dispatcher switch.
-- [ ] Registering a command is sufficient for it to appear in generated help and command-name completion.
-- [ ] Aliases resolve to the canonical command and are handled consistently by dispatch, help and completion.
-- [ ] Multi-word command paths can be registered, resolved and completed without confusing argument parsing.
-- [ ] Argument metadata is available to help/completion; invalid arguments produce a useful terminal error and do not submit a game command.
-- [ ] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
-- [ ] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
-- [ ] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
-- [ ] The `hack` command offers hostname completion from the current immutable `GameView`.
-- [ ] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
-- [ ] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
-- [ ] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
-- [ ] Tests cover registration/resolution, parser behavior, dispatch, completion, lifecycle and the migrated commands.
+- [x] Commands are discovered through registration and metadata rather than a hardcoded dispatcher switch.
+- [x] Registering a command is sufficient for it to appear in generated help and command-name completion.
+- [x] Aliases resolve to the canonical command and are handled consistently by dispatch, help and completion.
+- [x] Multi-word command paths can be registered, resolved and completed without confusing argument parsing.
+- [x] Argument metadata is available to help/completion; invalid arguments produce a useful terminal error and do not submit a game command.
+- [x] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
+- [x] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
+- [x] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
+- [x] The `hack` command offers hostname completion from the current immutable `GameView`.
+- [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
+- [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
+- [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
+- [x] Tests cover registration/resolution, parser behavior, dispatch, completion, lifecycle and the migrated commands.
 
 **Explicitly deferred**
 
@@ -278,11 +278,11 @@ The new command-object, parser and per-command-completer design remains authorit
 
 **Implementation steps**
 
-1. **M6.1 — Command contracts and registration:** initial contracts and registry are implemented. Extend descriptor/registry for aliases, multi-word paths and concise argument metadata; add focused resolution and ambiguity tests.
-2. **M6.2 — Tokenizer and parser:** shared strict/tolerant parser is implemented. Verify the execution dispatcher uses it as the sole tokenizer.
-3. **M6.3 — Completion infrastructure:** initial command-name and hostname completion are implemented. Extend matching and replacement behavior to the reconciled registration model.
-4. **M6.4 — Command migration:** migrate `help`, `clear`, `status`, `network`, `hack` and `cancel` to registered commands and remove hardcoded dispatch.
-5. **M6.5 — WPF integration and verification:** wire input/Tab interaction and suggestion presentation, run regression/integration tests, and finalize documentation.
+1. **M6.1 — Command contracts and registration:** complete. Descriptor/registry support aliases, multi-word paths and concise argument metadata, with focused resolution and ambiguity tests.
+2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
+3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
+4. **M6.4 — Command migration:** complete. `help`, `clear`, `status`, `network`, `hack` and `cancel` are registered command objects.
+5. **M6.5 — WPF integration and verification:** complete. WPF delegates completion to Core, performs caret-aware prefix replacement and Tab/Shift+Tab cycling, displays suggestions, and dismisses them when input changes or Escape is pressed.
 
 **Outcome:** existing terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help and contextual Tab completion.
 
