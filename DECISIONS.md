@@ -192,3 +192,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** The current operation lifecycle is process-local and coupled to pending command/script execution. Persisting only part of that lifecycle could cause lost, duplicated or incorrectly rewarded actions after restoration.
 
 **Consequences:** Session replacement or application shutdown interrupts active operations. Never serialize tasks, delegates, continuations or CLR script instances. Revisit this as a separate feature with explicit elapsed-progress, script/automation and exactly-once completion semantics.
+
+
+## 24. Reject legacy saves with unknown content identity
+
+**Decision:** A save whose content identity is missing or unknown cannot be restored into the current content set. Format migration preserves unknown identity rather than assigning the current content identity.
+
+**Rationale:** A format migration can transform the serialized representation, but it cannot establish which authored content a historical save was created against. Assuming compatibility risks loading world state against incompatible server definitions or progression data.
+
+**Consequences:** V1 saves are migrated with the explicit `legacy.unknown` identity and are rejected by `GameSaveRestorer`. Saves with a known identity continue to require an exact content ID and version match. Supporting selected historical content versions requires an explicit compatibility or content-migration policy; it must not be inferred from a missing identity.
