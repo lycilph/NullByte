@@ -99,4 +99,69 @@ public sealed class TerminalCommandLineParserTests
         Assert.True(result.IsSuccess);
         Assert.Empty(result.Arguments);
     }
+
+    [Fact]
+    public void ParseForCompletion_PartialCommand_ReturnsActiveTokenAndReplacementRange()
+    {
+        const string input = "ha";
+
+        var result = parser.ParseForCompletion(input, input.Length);
+
+        Assert.Equal(new[] { "ha" }, result.Arguments);
+        Assert.Equal(0, result.CurrentArgumentIndex);
+        Assert.Equal(0, result.ReplacementStart);
+        Assert.Equal(2, result.ReplacementLength);
+        Assert.Null(result.QuoteCharacter);
+    }
+
+    [Fact]
+    public void ParseForCompletion_TrailingWhitespace_ReturnsEmptyNextArgument()
+    {
+        const string input = "hack ";
+
+        var result = parser.ParseForCompletion(input, input.Length);
+
+        Assert.Equal(new[] { "hack", string.Empty }, result.Arguments);
+        Assert.Equal(1, result.CurrentArgumentIndex);
+        Assert.Equal(input.Length, result.ReplacementStart);
+        Assert.Equal(0, result.ReplacementLength);
+    }
+
+    [Fact]
+    public void ParseForCompletion_UnclosedDoubleQuote_AcceptsPartialArgument()
+    {
+        const string input = "hack \"backup";
+
+        var result = parser.ParseForCompletion(input, input.Length);
+
+        Assert.Equal(new[] { "hack", "backup" }, result.Arguments);
+        Assert.Equal(1, result.CurrentArgumentIndex);
+        Assert.Equal(5, result.ReplacementStart);
+        Assert.Equal(7, result.ReplacementLength);
+        Assert.Equal('"', result.QuoteCharacter);
+    }
+
+    [Fact]
+    public void ParseForCompletion_CaretAtEndOfEscapedArgument_AcceptsTrailingEscape()
+    {
+        const string input = "hack backup\\";
+
+        var result = parser.ParseForCompletion(input, input.Length);
+
+        Assert.Equal(new[] { "hack", "backup" }, result.Arguments);
+        Assert.Equal(1, result.CurrentArgumentIndex);
+    }
+
+    [Fact]
+    public void ParseForCompletion_CaretBeforeRemainingInput_OnlyParsesPrefix()
+    {
+        const string input = "hack foodnstuff";
+
+        var result = parser.ParseForCompletion(input, 7);
+
+        Assert.Equal(new[] { "hack", "fo" }, result.Arguments);
+        Assert.Equal(1, result.CurrentArgumentIndex);
+        Assert.Equal(5, result.ReplacementStart);
+        Assert.Equal(2, result.ReplacementLength);
+    }
 }
