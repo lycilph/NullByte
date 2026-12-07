@@ -11,7 +11,7 @@ using System.Windows;
 
 namespace NullByte.ViewModels.Settings;
 
-public partial class SettingsViewModel : ObservableObject
+public partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private readonly IThemeService themeService;
     private readonly ISettingsStore settingsStore;
@@ -22,6 +22,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IUserDialogService dialogs;
     private bool isInitializing = true;
     private bool isApplyingSessionSpeed;
+    private int isDisposed;
 
     public SettingsViewModel(
         IThemeService themeService,
@@ -103,7 +104,20 @@ public partial class SettingsViewModel : ObservableObject
         SelectedSaveSlot is { IsAutosave: false } && !IsSaveOperationInProgress;
 
     [RelayCommand]
-    private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+    private void ShowWorkspace()
+    {
+        Dispose();
+        navigation.NavigateTo<WorkspaceViewModel>();
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref isDisposed, 1) != 0)
+            return;
+
+        session.Changed -= OnSessionChanged;
+        autosaveService.StatusChanged -= OnAutosaveStatusChanged;
+    }
 
     [RelayCommand(CanExecute = nameof(CanSaveManualSave))]
     private async Task SaveGameAsync()
@@ -224,6 +238,7 @@ public partial class SettingsViewModel : ObservableObject
             return;
 
         IsSaveOperationInProgress = true;
+        SaveStatusMessage = "Working…";
         try
         {
             await operation();
