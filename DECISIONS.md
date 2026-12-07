@@ -159,3 +159,20 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** The two Core streams intentionally have different delivery policies. `Views` is bounded and coalesces stale snapshots; `Events` is ordered and unbounded so events are not dropped. Both capture subscribers at publication, avoid replay, isolate observer failures and keep callbacks off the game owner thread. Rx operators are useful for combining and scheduling presentation updates, but Rx does not replace or automatically reproduce those Core delivery guarantees. Using Rx in Presentation is also an intentional learning objective for this project.
 
 **Consequences:** Core owns stream mechanics and guarantees and remains independent of Reactive Extensions. Presentation may adapt .NET events to observables, compose streams with operators such as `Select`, `Merge` and `StartWith`, schedule UI updates with `ObserveOn`, and own subscription lifetimes with `CompositeDisposable`. CommunityToolkit.Mvvm continues to own view-model property notification. Tests must protect the custom Core stream semantics directly.
+
+
+## 20. Own the active runtime through an explicit game session
+
+**Decision:** The application composition root owns one `IGameSession`, implemented by `GameSession`. Long-lived consumers depend on this session boundary rather than retaining a singleton `IGame` or `GameClock`. A replacement runtime is constructed and validated before `ReplaceAsync`; consumers are notified of the new runtime before the previous runtime is disposed.
+
+**Rationale:** Loading a save replaces the complete runtime, not just its Domain state. Terminal dispatch, scripts, shell controls and presentation projections must all follow the same active runtime. Replacing only the DI registration would leave stale references and subscriptions.
+
+**Consequences:** `IGameSession.Current` is the authoritative runtime for new work. Consumers rebind to `Changed` when they hold subscriptions or controls tied to a specific runtime. Construction, migration or validation failure occurs before replacement and leaves the current runtime untouched. Session replacement disposes the previous runtime, interrupting its in-memory timed operations; those operations and running script execution state are not persisted in M5.
+
+## 21. Keep application speed preference separate from saved game speed
+
+**Decision:** The application setting is the preferred speed for a newly created game. A loaded save restores its own speed multiplier without changing that preference. An explicit user change in Settings applies to the active clock and updates the application preference.
+
+**Rationale:** Game speed at the point of saving is part of session progress, while the preferred startup speed is an application preference. Loading a save should not silently change the default for future new games.
+
+**Consequences:** Startup applies the application preference to the initial new session. Save restoration uses the multiplier stored in the save. Changing the Settings slider updates both the active session and the persisted application setting.
