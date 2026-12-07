@@ -16,6 +16,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── App.xaml(.cs)            resources and composition root
 │   ├── Views/                   feature-organized WPF views
 │   ├── ViewModels/              MVVM presentation projections
+│   ├── Services/                application settings, theme and presentation services
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
 │   ├── Terminal/                terminal session and input dispatcher
@@ -52,7 +53,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 
 | Project | Current contents/responsibility |
 |---|---|
-| `NullByte.Presentation` | WPF executable, presentation, navigation and composition root |
+| `NullByte.Presentation` | WPF executable, presentation, navigation, application settings/services and composition root |
 | `NullByte.Core` | Terminal session/dispatcher, save snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
 | `NullByte.Content` | Authored network/progression definitions, conditions and validation |

@@ -37,6 +37,55 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Game speed"
+                               Style="{StaticResource HeadingTextStyle}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="Control how quickly simulation time advances."
+                               Style="{StaticResource SecondaryTextStyle}"
+                               Margin="0,0,0,12" />
+                    <DockPanel LastChildFill="True" Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding CurrentGameSpeed}"
+                                   Style="{StaticResource HeadingTextStyle}"
+                                   MinWidth="48"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Current speed"
+                                   Style="{StaticResource SecondaryTextStyle}"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Slider Minimum="0"
+                            Maximum="7"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            TickPlacement="BottomRight"
+                            Value="{Binding GameSpeedIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            Margin="4,4,4,0" />
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="0×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="¼×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="½×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="1×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="2×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="4×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="6" Text="8×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="7" Text="16×" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource PanelBorderStyle}" Padding="20">
                 <StackPanel>
                     <TextBlock Text="Startup"

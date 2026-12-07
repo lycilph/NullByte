@@ -1,0 +1,82 @@
+<UserControl x:Class="NullByte.Views.Workspace.DebugView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Workspace"
+             d:DataContext="{d:DesignInstance Type=viewmodels:DebugViewModel}"
+             mc:Ignorable="d"
+             ClipToBounds="True">
+    <UserControl.Resources>
+        <DoubleAnimation x:Key="ExpandPanelAnimation" Duration="0:0:0.18">
+            <DoubleAnimation.EasingFunction>
+                <QuadraticEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation x:Key="CollapsePanelAnimation" Duration="0:0:0.18">
+            <DoubleAnimation.EasingFunction>
+                <QuadraticEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+    </UserControl.Resources>
+    <Border x:Name="PanelContent"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="0,16,0,0"
+            Margin="0,16,0,0">
+        <StackPanel>
+            <DockPanel LastChildFill="False" Margin="0,0,0,12">
+                <TextBlock Text="DEBUG" Style="{StaticResource TitleTextStyle}" FontSize="16" VerticalAlignment="Center" />
+                <Button Content="Hide" Command="{Binding TogglePanelCommand}" Style="{StaticResource NavigationButtonStyle}" DockPanel.Dock="Right" />
+            </DockPanel>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="SIMULATION TIME" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="{Binding SimulationTimeDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="18" FontWeight="SemiBold" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                    <TextBlock Text="TICK" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="{Binding SimulationTick, StringFormat={}{0:N0}}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="CLOCK" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="{Binding ClockStateDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                    <TextBlock Text="GAME SPEED" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Text="{Binding SpeedMultiplierDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Text="{Binding ActiveOperationCount, StringFormat=ACTIVE OPERATIONS ({0})}" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding ActiveOperations}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Foreground="{DynamicResource PrimaryTextBrush}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" Margin="0,2" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="None" Foreground="{DynamicResource SecondaryTextBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActiveOperationCount}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="SHOWCASE SCRIPT" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding ScriptStatusDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8" />
+                <Button Content="Run showcase script" Command="{Binding RunShowcaseScriptCommand}" Margin="0,0,0,6" />
+                <Button Content="Cancel showcase script" Command="{Binding StopScriptCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

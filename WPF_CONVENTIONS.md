@@ -76,7 +76,7 @@ A template used only by one view should stay in that view's `UserControl.Resourc
 
 Use `DynamicResource` for theme-dependent brushes so changing the active theme updates existing controls. Keep the merge order in `App.xaml` deliberate: theme brushes are loaded before styles and templates that consume them.
 
-## Adding a feature
+## Application settings and global controls\n\n- `Services/AppSettings.cs` defines persisted user preferences; `ISettingsStore` owns loading and saving them.\n- `Services/GameSpeedOptions.cs` is the authoritative list of supported game-speed multipliers. Keep the settings UI and startup validation/normalization on this shared definition rather than duplicating the values. The selected multiplier is persisted through `AppSettings.GameSpeedMultiplier`.\n- Settings that affect the running game should be applied immediately through the relevant Core runtime contract, while persistence remains an application concern.\n- Shell-wide keyboard shortcuts belong to the shell window so they remain available regardless of which workspace page currently has focus.\n\n## Adding a feature
 
 1. Add its view under `Views/<Feature>` and its view model under `ViewModels/<Feature>`.
 2. Keep the two namespaces aligned with their folders.

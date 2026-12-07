@@ -1,3 +1,4 @@
+using NullByte.Core.GameRuntime;
 using NullByte.Navigation;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
@@ -19,13 +20,44 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = true
         });
         var themeService = new FakeThemeService(AppTheme.Light);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService());
+        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
 
         viewModel.ShowStartupAnimation = false;
 
         var savedSettings = store.Load();
         Assert.False(savedSettings.ShowStartupAnimation);
         Assert.Equal(AppTheme.Light, savedSettings.Theme);
+        Assert.Equal(1.0, savedSettings.GameSpeedMultiplier);
+    }
+
+    [Fact]
+    public void Constructor_LoadsAndAppliesSavedGameSpeed()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        store.Save(new AppSettings { GameSpeedMultiplier = 4 });
+        var clock = new GameClock();
+
+        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+
+        Assert.Equal(4.0, clock.SpeedMultiplier);
+        Assert.Equal(5, viewModel.GameSpeedIndex);
+        Assert.Equal("4×", viewModel.CurrentGameSpeed);
+    }
+
+    [Fact]
+    public void GameSpeedIndexChanged_AppliesAndPersistsMultiplier()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var clock = new GameClock();
+        var viewModel = new SettingsViewModel(new FakeThemeService(AppTheme.Dark), store, new FakeNavigationService(), clock);
+
+        viewModel.GameSpeedIndex = 6;
+
+        Assert.Equal(8.0, clock.SpeedMultiplier);
+        Assert.Equal("8×", viewModel.CurrentGameSpeed);
+        Assert.Equal(8.0, store.Load().GameSpeedMultiplier);
     }
 
     [Fact]
@@ -39,13 +71,14 @@ public sealed class SettingsViewModelTests
             ShowStartupAnimation = false
         });
         var themeService = new FakeThemeService(AppTheme.Dark);
-        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService());
+        var viewModel = new SettingsViewModel(themeService, store, new FakeNavigationService(), new GameClock());
 
         viewModel.SelectedTheme = AppTheme.Light;
 
         var savedSettings = store.Load();
         Assert.Equal(AppTheme.Light, savedSettings.Theme);
         Assert.False(savedSettings.ShowStartupAnimation);
+        Assert.Equal(1.0, savedSettings.GameSpeedMultiplier);
         Assert.Equal(AppTheme.Light, themeService.CurrentTheme);
     }
 

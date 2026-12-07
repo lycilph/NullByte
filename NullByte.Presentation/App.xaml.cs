@@ -41,14 +41,14 @@ public partial class App : Application
         var themeService = services.GetRequiredService<IThemeService>();
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
+        var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
+        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(gameSpeed);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
         shell.Closing += OnMainWindowClosing;
         MainWindow = shell;
 
-        // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
-        // Reapply the saved theme after loading so its caption buttons receive the initial update.
         shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
     }
@@ -100,7 +100,6 @@ public partial class App : Application
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
-
         services.AddLogging(builder =>
         {
             builder.SetMinimumLevel(LogLevel.Debug);
@@ -112,6 +111,7 @@ public partial class App : Application
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGame>(provider => provider.GetRequiredService<IGameFactory>().CreateNewGame());
+        services.AddSingleton(provider => provider.GetRequiredService<IGame>().Clock);
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
@@ -122,6 +122,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
+        services.AddSingleton<DebugViewModel>();
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
@@ -152,10 +153,8 @@ public partial class App : Application
         }
     }
 
-    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
-    {
+    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e) =>
         HandleUnhandledException(e.ExceptionObject as Exception);
-    }
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {

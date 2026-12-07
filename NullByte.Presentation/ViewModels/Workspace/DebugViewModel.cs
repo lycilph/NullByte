@@ -1,0 +1,160 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.Terminal;
+using NullByte.Scripting;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Reactive;
+using System.Reactive.Linq;
+using System.Reactive.Disposables;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace NullByte.ViewModels.Workspace;
+
+/// <summary>Presentation projection of runtime diagnostics and developer-only showcase controls.</summary>
+public partial class DebugViewModel : ObservableObject, IDisposable
+{
+    private readonly IGame game;
+    private readonly IScriptHost scriptHost;
+    private readonly ITerminalSession terminalSession;
+    private readonly CompositeDisposable subscriptions = new();
+    private readonly Dispatcher dispatcher;
+    private CancellationTokenSource? scriptCancellation;
+    private int isDisposed;
+
+    public DebugViewModel(IGame game, IScriptHost scriptHost, ITerminalSession terminalSession)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(scriptHost);
+        ArgumentNullException.ThrowIfNull(terminalSession);
+
+        this.game = game;
+        this.scriptHost = scriptHost;
+        this.terminalSession = terminalSession;
+        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+#if DEBUG
+        IsPanelVisible = true;
+#else
+        IsPanelVisible = false;
+#endif
+
+        var gameChanges = game.Views.Select(_ => Unit.Default);
+        var refreshTimer = Observable.Interval(TimeSpan.FromMilliseconds(250)).Select(_ => Unit.Default);
+        subscriptions.Add(
+            Observable.Merge(gameChanges, refreshTimer)
+                .StartWith(Unit.Default)
+                .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+                .Subscribe(
+                    _ => Refresh(),
+                    error => System.Diagnostics.Trace.TraceError("Debug diagnostics stream failed: {0}", error)));
+    }
+
+    [ObservableProperty]
+    public partial bool IsPanelVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsScriptRunning { get; set; }
+
+    [ObservableProperty]
+    public partial string SimulationTimeDisplay { get; set; } = "00:00:00";
+
+    [ObservableProperty]
+    public partial long SimulationTick { get; set; }
+
+    [ObservableProperty]
+    public partial string ClockStateDisplay { get; set; } = GameClockState.Running.ToString();
+
+    [ObservableProperty]
+    public partial string SpeedMultiplierDisplay { get; set; } = "1.0x";
+
+    [ObservableProperty]
+    public partial int ActiveOperationCount { get; set; }
+
+    public ObservableCollection<string> ActiveOperations { get; } = [];
+
+    public string ScriptStatusDisplay => IsScriptRunning ? "Running" : "Idle";
+
+    partial void OnIsScriptRunningChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ScriptStatusDisplay));
+        RunShowcaseScriptCommand.NotifyCanExecuteChanged();
+        StopScriptCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void TogglePanel() => IsPanelVisible = !IsPanelVisible;
+
+    [RelayCommand(CanExecute = nameof(CanRunShowcaseScript))]
+    private async Task RunShowcaseScriptAsync()
+    {
+        const string source = """
+            var result = await nb.HackAsync("foodnstuff");
+            nb.Print($"Hack completed: {result.Succeeded}; {result.MoneyTransferred:N2} transferred.");
+            """;
+
+        using var cancellation = new CancellationTokenSource();
+        scriptCancellation = cancellation;
+        IsScriptRunning = true;
+
+        try
+        {
+            await scriptHost.RunAsync(source, cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            terminalSession.AppendOutput(new TerminalOutputEntry("Script stopped.", TerminalOutputKind.Script));
+        }
+        catch (ScriptCompilationException exception)
+        {
+            foreach (var diagnostic in exception.Diagnostics)
+                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+        }
+        catch (Exception exception)
+        {
+            terminalSession.AppendOutput(new TerminalOutputEntry($"Script failed: {exception.Message}", TerminalOutputKind.System));
+        }
+        finally
+        {
+            scriptCancellation = null;
+            IsScriptRunning = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsScriptRunning))]
+    private void StopScript() => scriptCancellation?.Cancel();
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref isDisposed, 1) != 0)
+            return;
+        scriptCancellation?.Cancel();
+        subscriptions.Dispose();
+    }
+
+    private bool CanRunShowcaseScript() => !IsScriptRunning;
+
+    private void Refresh()
+    {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+
+        var view = game.Current;
+        var clock = game.Clock;
+        SimulationTimeDisplay = clock.SimulationTime.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+        SimulationTick = clock.SimulationTick;
+        ClockStateDisplay = clock.State.ToString();
+        SpeedMultiplierDisplay = $"{clock.SpeedMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}x";
+        ActiveOperationCount = view.Operations.Length;
+
+        ActiveOperations.Clear();
+        foreach (var operation in view.Operations)
+        {
+            ActiveOperations.Add(
+                $"{operation.Type.ToUpperInvariant()} / {operation.Target}  " +
+                $"{operation.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)}s / " +
+                $"{operation.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)}s");
+        }
+    }
+}
