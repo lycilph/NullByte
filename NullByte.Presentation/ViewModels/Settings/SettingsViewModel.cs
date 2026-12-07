@@ -160,18 +160,7 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task RefreshSaveSlotsAsync() => RunSaveOperationAsync(async () =>
-    {
-        var selectedName = SelectedSaveSlot?.Name;
-        var slots = await saveCoordinator.ListAsync();
-        SaveSlots.Clear();
-        foreach (var slot in slots)
-            SaveSlots.Add(slot);
-
-        SelectedSaveSlot = selectedName is null
-            ? null
-            : SaveSlots.FirstOrDefault(slot => string.Equals(slot.Name, selectedName, StringComparison.OrdinalIgnoreCase));
-    }, showErrors: false);
+    private Task RefreshSaveSlots() => RunSaveOperationAsync(RefreshSaveSlotsAsync, showErrors: false);
 
     partial void OnSelectedThemeChanged(AppTheme value)
     {
@@ -242,12 +231,25 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private async Task RefreshSaveSlotsCoreAsync()
+    private async Task RefreshSaveSlotsAsync()
     {
-        var slots = await saveCoordinator.ListAsync();
-        SaveSlots.Clear();
-        foreach (var slot in slots)
-            SaveSlots.Add(slot);
+        try
+        {
+            var selectedName = SelectedSaveSlot?.Name;
+            var slots = await saveCoordinator.ListAsync();
+            SaveSlots.Clear();
+            foreach (var slot in slots)
+                SaveSlots.Add(slot);
+
+            SelectedSaveSlot = selectedName is null
+                ? null
+                : SaveSlots.FirstOrDefault(slot => string.Equals(slot.Name, selectedName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Could not list game saves: {0}", exception);
+            SaveStatusMessage = exception.Message;
+        }
     }
 
     private void OnSessionChanged(IGame game)
