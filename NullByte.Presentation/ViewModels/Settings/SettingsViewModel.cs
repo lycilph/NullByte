@@ -80,13 +80,13 @@ public partial class SettingsViewModel : ObservableObject
         if (isInitializing)
             return;
 
-        gameClock.SetSpeedMultiplier(gameSpeeds[value]);
+        gameClock.SetSpeedMultiplier(GameSpeedOptions.Multipliers[value]);
         SaveSettings();
     }
 
     private static int GetGameSpeedIndex(double multiplier)
     {
-        for (var index = 0; index < gameSpeeds.Length; index++)
+        for (var index = 0; index < GameSpeedOptions.Multipliers.Count; index++)
         {
             if (Math.Abs(GameSpeedOptions.Multipliers[index] - multiplier) < 0.000001)
                 return index;
@@ -102,7 +102,7 @@ public partial class SettingsViewModel : ObservableObject
             var settings = settingsStore.Load();
             settings.Theme = SelectedTheme;
             settings.ShowStartupAnimation = ShowStartupAnimation;
-            settings.GameSpeedMultiplier = gameSpeeds[GameSpeedIndex];
+            settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
             settingsStore.Save(settings);
         }
         catch (Exception exception)
