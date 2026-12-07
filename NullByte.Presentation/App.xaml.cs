@@ -47,8 +47,6 @@ public partial class App : Application
         shell.Closing += OnMainWindowClosing;
         MainWindow = shell;
 
-        // MetroWindow subscribes to MahApps theme changes in its own Loaded handler.
-        // Reapply the saved theme after loading so its caption buttons receive the initial update.
         shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
     }
@@ -100,7 +98,6 @@ public partial class App : Application
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
-
         services.AddLogging(builder =>
         {
             builder.SetMinimumLevel(LogLevel.Debug);
@@ -122,6 +119,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
+        services.AddSingleton<DebugViewModel>();
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
@@ -152,10 +150,8 @@ public partial class App : Application
         }
     }
 
-    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
-    {
+    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e) =>
         HandleUnhandledException(e.ExceptionObject as Exception);
-    }
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
