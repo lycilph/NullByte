@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// The outcome of processing a command. Expected gameplay rejections are values,

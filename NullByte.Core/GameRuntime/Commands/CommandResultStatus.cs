@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// Describes how a command was resolved.

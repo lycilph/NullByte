@@ -1,4 +1,4 @@
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// Stable result codes the runtime itself assigns. Handlers and the actor policy define their own codes.

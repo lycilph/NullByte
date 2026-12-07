@@ -1,6 +1,6 @@
 using NullByte.Domain;
 
-namespace NullByte.Core.GameRuntime;
+namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
 /// Evaluates whether an actor may submit a command against the authoritative game state.
