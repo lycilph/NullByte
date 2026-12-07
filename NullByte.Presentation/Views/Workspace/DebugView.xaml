@@ -7,6 +7,18 @@
              d:DataContext="{d:DesignInstance Type=viewmodels:DebugViewModel}"
              mc:Ignorable="d"
              ClipToBounds="True">
+    <UserControl.Resources>
+        <DoubleAnimation x:Key="ExpandPanelAnimation" Duration="0:0:0.18">
+            <DoubleAnimation.EasingFunction>
+                <QuadraticEase EasingMode="EaseOut" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+        <DoubleAnimation x:Key="CollapsePanelAnimation" Duration="0:0:0.18">
+            <DoubleAnimation.EasingFunction>
+                <QuadraticEase EasingMode="EaseIn" />
+            </DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+    </UserControl.Resources>
     <Border x:Name="PanelContent"
             BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="0,1,0,0"
