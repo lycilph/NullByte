@@ -23,6 +23,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private string? lastAppliedCompletionInput;
     private int completionSourceCaret;
     private int lastAppliedCompletionCaret;
+    private bool isApplyingCompletion;
     private int isDisposed;
 
     public TerminalViewModel(ITerminalSession session)
@@ -175,6 +176,16 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         CommandInput = string.Empty;
     }
 
+    partial void OnCommandInputChanged(string value)
+    {
+        if (isApplyingCompletion)
+            return;
+
+        CompletionSuggestions.Clear();
+        OnPropertyChanged(nameof(HasCompletionSuggestions));
+        ResetCompletionCycle();
+    }
+
     private bool CanSubmitCommand() => !IsBusy;
 
     [RelayCommand]
@@ -208,10 +219,16 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
         var start = completionResult.ReplacementStart;
         var end = start + completionResult.ReplacementLength;
-        CommandInput = string.Concat(
-            completionSourceInput.AsSpan(0, start),
-            replacement,
-            completionSourceInput.AsSpan(end));
+        isApplyingCompletion = true;
+        try
+        {
+            CommandInput = completionSourceInput[..start] + replacement + completionSourceInput[end..];
+        }
+        finally
+        {
+            isApplyingCompletion = false;
+        }
+
         lastAppliedCompletionInput = CommandInput;
         lastAppliedCompletionCaret = start + replacement.Length;
         return lastAppliedCompletionCaret;
