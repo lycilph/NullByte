@@ -211,100 +211,100 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                 Monitor.Enter(snapshotSync);
                 try
                 {
-                foreach (var queuedCommand in batch)
-                {
-                    try
+                    foreach (var queuedCommand in batch)
                     {
-                        var context = new CommandContext(queuedCommand.Actor, StageEvent, CancelOperation, CancelOwnedOperations);
-                        var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
-                        publishedEvents.AddRange(execution.Events);
-                        pendingFacts.AddRange(execution.Facts);
-                        activeOperations.AddRange(execution.Operations);
-                        if (queuedCommand.IsPending)
-                            pendingCommands.Add(queuedCommand);
+                        try
+                        {
+                            var context = new CommandContext(queuedCommand.Actor, StageEvent, CancelOperation, CancelOwnedOperations);
+                            var execution = queuedCommand.Execute(handlers, actorPolicy, state, context);
+                            publishedEvents.AddRange(execution.Events);
+                            pendingFacts.AddRange(execution.Facts);
+                            activeOperations.AddRange(execution.Operations);
+                            if (queuedCommand.IsPending)
+                                pendingCommands.Add(queuedCommand);
+                        }
+                        catch (Exception exception)
+                        {
+                            ReportCommandException(exception);
+                            queuedCommand.SetUnexpectedFailure();
+                        }
                     }
-                    catch (Exception exception)
-                    {
-                        ReportCommandException(exception);
-                        queuedCommand.SetUnexpectedFailure();
-                    }
-                }
-
-                CollectResolvedCommands();
-
-                clock.AccumulateElapsedTime();
-                var completedSteps = 0;
-                var commandsPublished = false;
-
-                while (completedSteps < options.MaximumSimulationStepsPerIteration &&
-                       clock.HasAvailableStep(options.FixedStepDuration))
-                {
-                    // The clock consumes this duration only after the domain step succeeds.
-                    var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
-                    ArgumentNullException.ThrowIfNull(simulationFacts);
-
-                    var operationFacts = new List<IGameFact>();
-                    var operationEvents = new List<GameEvent>();
-                    AdvanceOperations(
-                        options.FixedStepDuration,
-                        operationFacts.Add,
-                        eventFactory => operationEvents.Add(StageEvent(eventFactory)));
+    
                     CollectResolvedCommands();
-
-                    var tickFacts = new List<IGameFact>(pendingFacts);
-                    foreach (var fact in operationFacts)
+    
+                    clock.AccumulateElapsedTime();
+                    var completedSteps = 0;
+                    var commandsPublished = false;
+    
+                    while (completedSteps < options.MaximumSimulationStepsPerIteration &&
+                           clock.HasAvailableStep(options.FixedStepDuration))
                     {
-                        ValidateFact(fact);
-                        tickFacts.Add(fact);
+                        // The clock consumes this duration only after the domain step succeeds.
+                        var simulationFacts = simulation.Advance(state, options.FixedStepDuration);
+                        ArgumentNullException.ThrowIfNull(simulationFacts);
+    
+                        var operationFacts = new List<IGameFact>();
+                        var operationEvents = new List<GameEvent>();
+                        AdvanceOperations(
+                            options.FixedStepDuration,
+                            operationFacts.Add,
+                            eventFactory => operationEvents.Add(StageEvent(eventFactory)));
+                        CollectResolvedCommands();
+    
+                        var tickFacts = new List<IGameFact>(pendingFacts);
+                        foreach (var fact in operationFacts)
+                        {
+                            ValidateFact(fact);
+                            tickFacts.Add(fact);
+                        }
+    
+                        foreach (var fact in simulationFacts)
+                        {
+                            ValidateFact(fact);
+                            tickFacts.Add(fact);
+                        }
+    
+                        var tickEvents = new List<GameEvent>(publishedEvents);
+                        tickEvents.AddRange(operationEvents);
+                        ProcessConsequences(tickFacts, tickEvents);
+    
+                        // Build the immutable view before consuming time so projection failures
+                        // cannot advance the clock without publishing a corresponding snapshot.
+                        var snapshot = CreateView(state);
+                        clock.CompleteStep(options.FixedStepDuration);
+                        PublishSnapshotAndEvents(snapshot, tickEvents);
+                        completedSteps++;
+                        foreach (var readyCommand in readyCommands)
+                            readyCommand.CompleteAfterPublication();
+                        readyCommands.Clear();
+                        publishedEvents.Clear();
+                        pendingFacts.Clear();
+    
+                        if (!commandsPublished)
+                        {
+                            foreach (var queuedCommand in batch)
+                                queuedCommand.CompleteAfterPublication();
+    
+                            commandsPublished = true;
+                        }
                     }
-
-                    foreach (var fact in simulationFacts)
+    
+                    // Commands remain responsive while the clock is paused or has only
+                    // a fractional step accumulated. Their own state transition is still
+                    // published as a complete command-processing boundary.
+                    if ((batch.Count > 0 || readyCommands.Count > 0) && !commandsPublished)
                     {
-                        ValidateFact(fact);
-                        tickFacts.Add(fact);
-                    }
-
-                    var tickEvents = new List<GameEvent>(publishedEvents);
-                    tickEvents.AddRange(operationEvents);
-                    ProcessConsequences(tickFacts, tickEvents);
-
-                    // Build the immutable view before consuming time so projection failures
-                    // cannot advance the clock without publishing a corresponding snapshot.
-                    var snapshot = CreateView(state);
-                    clock.CompleteStep(options.FixedStepDuration);
-                    PublishSnapshotAndEvents(snapshot, tickEvents);
-                    completedSteps++;
-                    foreach (var readyCommand in readyCommands)
-                        readyCommand.CompleteAfterPublication();
-                    readyCommands.Clear();
-                    publishedEvents.Clear();
-                    pendingFacts.Clear();
-
-                    if (!commandsPublished)
-                    {
+                        ProcessConsequences(pendingFacts, publishedEvents);
+                        var snapshot = CreateView(state);
+                        PublishSnapshotAndEvents(snapshot, publishedEvents);
+    
                         foreach (var queuedCommand in batch)
                             queuedCommand.CompleteAfterPublication();
-
-                        commandsPublished = true;
+                        foreach (var readyCommand in readyCommands)
+                            readyCommand.CompleteAfterPublication();
+                        readyCommands.Clear();
                     }
-                }
-
-                // Commands remain responsive while the clock is paused or has only
-                // a fractional step accumulated. Their own state transition is still
-                // published as a complete command-processing boundary.
-                if ((batch.Count > 0 || readyCommands.Count > 0) && !commandsPublished)
-                {
-                    ProcessConsequences(pendingFacts, publishedEvents);
-                    var snapshot = CreateView(state);
-                    PublishSnapshotAndEvents(snapshot, publishedEvents);
-
-                    foreach (var queuedCommand in batch)
-                        queuedCommand.CompleteAfterPublication();
-                    foreach (var readyCommand in readyCommands)
-                        readyCommand.CompleteAfterPublication();
-                    readyCommands.Clear();
-                }
-
+    
                 }
                 finally
                 {
