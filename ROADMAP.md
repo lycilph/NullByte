@@ -57,11 +57,11 @@ The Core save coordinator captures the currently modelled durable world state an
 **Outcome:** validated, atomic save/restore of the currently modelled runtime state, with named saves, backup protection and periodic recovery.
 
 ## M6 — Terminal command infrastructure
-**Status: In progress (M6.1–M6.2 complete)**
+**Status: In progress (M6.1–M6.3 complete)**
 
 Establish a reusable, presentation-neutral terminal command framework and migrate the six existing commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) without introducing new gameplay mechanics.
 
-The milestone includes command metadata and registration, shell-style tokenization and argument parsing (including quoted arguments), and completion support for command names and command-specific arguments. The WPF terminal owns input editing and Tab-key interaction; Core owns the command contracts, parser and completion logic. Execution and completion share the same tokenizer so quoted and incomplete input are interpreted consistently.
+The milestone includes command metadata and registration, shell-style tokenization and argument parsing (including quoted arguments), and completion support for command names and command-specific arguments. M6.1–M6.3 have added the Core contracts, strict execution parser, tolerant caret-prefix completion parser, completion service and server-hostname provider over the immutable GameView. The WPF terminal owns input editing and Tab-key interaction; Core owns the command contracts, parser and completion logic. Execution and completion share the same tokenizer so quoted and incomplete input are interpreted consistently. The existing dispatcher migration and WPF integration remain.
 
 Scope is deliberately limited to a small embedded command framework. Command chaining, pipes, shell scripting and a general-purpose command language are excluded.
 
