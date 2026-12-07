@@ -19,7 +19,7 @@ public sealed class GameSaveCoordinatorTests
         var store = new FakeSaveSlotStore();
         var coordinator = CreateCoordinator(session, store);
 
-        await coordinator.SaveAsync("manual-1");
+        await coordinator.SaveAsync("manual-1", TestContext.Current.CancellationToken);
 
         Assert.Equal("manual-1", store.SavedSlotName);
         Assert.Same(snapshot, store.SavedSnapshot);
@@ -37,7 +37,7 @@ public sealed class GameSaveCoordinatorTests
         var factory = new FakeGameFactory();
         var coordinator = CreateCoordinator(session, store, factory);
 
-        await coordinator.LoadAsync("manual-1");
+        await coordinator.LoadAsync("manual-1", TestContext.Current.CancellationToken);
 
         Assert.NotNull(factory.RestoredState);
         Assert.NotSame(original, session.Current);
@@ -56,7 +56,7 @@ public sealed class GameSaveCoordinatorTests
         var factory = new FakeGameFactory();
         var coordinator = CreateCoordinator(session, store, factory);
 
-        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("manual-1"));
+        await Assert.ThrowsAsync<GameSaveRestoreException>(() => coordinator.LoadAsync("manual-1", TestContext.Current.CancellationToken));
 
         Assert.Same(original, session.Current);
         Assert.False(original.IsDisposed);
@@ -83,7 +83,7 @@ public sealed class GameSaveCoordinatorTests
         var session = new GameSession(new FakeGame(CreateSnapshot()));
         var coordinator = CreateCoordinator(session, new FakeSaveSlotStore());
 
-        await Assert.ThrowsAsync<ArgumentException>(() => coordinator.SaveAsync("autosave"));
+        await Assert.ThrowsAsync<ArgumentException>(() => coordinator.SaveAsync("autosave", TestContext.Current.CancellationToken));
     }
 
     private static GameSaveCoordinator CreateCoordinator(
