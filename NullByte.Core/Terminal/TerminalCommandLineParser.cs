@@ -3,7 +3,7 @@ using System.Text;
 namespace NullByte.Core.Terminal;
 
 /// <summary>
-/// Tokenizes a terminal command line into arguments using shell-style quoting and escaping.
+/// Tokenizes terminal input for execution and completion using the same quoting rules.
 /// </summary>
 public sealed class TerminalCommandLineParser
 {
@@ -11,14 +11,62 @@ public sealed class TerminalCommandLineParser
     {
         ArgumentNullException.ThrowIfNull(commandLine);
 
+        var scan = Scan(commandLine);
+        if (scan.IsEscaped)
+            return TerminalCommandLineParseResult.Failure("The command line ends with an escape character.");
+
+        if (scan.Quote is not null)
+            return TerminalCommandLineParseResult.Failure(
+                $"The {(scan.Quote == '\'' ? "single" : "double")} quoted argument is not closed.");
+
+        return TerminalCommandLineParseResult.Success(scan.Arguments);
+    }
+
+    /// <summary>
+    /// Parses the input prefix up to the caret. Unlike execution parsing, incomplete
+    /// quotes and escapes are accepted because the user may still be typing them.
+    /// </summary>
+    public TerminalCommandLineCompletionParseResult ParseForCompletion(string commandLine, int cursorPosition)
+    {
+        ArgumentNullException.ThrowIfNull(commandLine);
+        ArgumentOutOfRangeException.ThrowIfNegative(cursorPosition);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(cursorPosition, commandLine.Length);
+
+        var prefix = commandLine[..cursorPosition];
+        var scan = Scan(prefix);
+        var arguments = scan.Arguments.ToArray();
+        var currentArgumentIndex = arguments.Length;
+
+        if (scan.TokenStarted)
+        {
+            currentArgumentIndex--;
+        }
+        else
+        {
+            arguments = [.. arguments, string.Empty];
+        }
+
+        return new TerminalCommandLineCompletionParseResult(
+            arguments,
+            currentArgumentIndex,
+            scan.TokenStart,
+            cursorPosition - scan.TokenStart,
+            scan.Quote);
+    }
+
+    private static ScanResult Scan(string commandLine)
+    {
         List<string> arguments = [];
         var token = new StringBuilder();
         char? quote = null;
         var tokenStarted = false;
         var escaped = false;
+        var tokenStart = 0;
 
-        foreach (var character in commandLine)
+        for (var index = 0; index < commandLine.Length; index++)
         {
+            var character = commandLine[index];
+
             if (quote == '\'')
             {
                 if (character == '\'')
@@ -62,6 +110,8 @@ public sealed class TerminalCommandLineParser
 
             if (character == '\\')
             {
+                if (!tokenStarted)
+                    tokenStart = index;
                 escaped = true;
                 tokenStarted = true;
                 continue;
@@ -69,6 +119,8 @@ public sealed class TerminalCommandLineParser
 
             if (character is '\'' or '"')
             {
+                if (!tokenStarted)
+                    tokenStart = index;
                 quote = character;
                 tokenStarted = true;
                 continue;
@@ -80,20 +132,14 @@ public sealed class TerminalCommandLineParser
                 continue;
             }
 
+            if (!tokenStarted)
+                tokenStart = index;
             token.Append(character);
             tokenStarted = true;
         }
 
-        if (escaped)
-            return TerminalCommandLineParseResult.Failure(
-                "The command line ends with an escape character.");
-
-        if (quote is not null)
-            return TerminalCommandLineParseResult.Failure(
-                $"The {GetQuoteName(quote.Value)} quoted argument is not closed.");
-
         AddTokenIfStarted(arguments, token, ref tokenStarted);
-        return TerminalCommandLineParseResult.Success(arguments);
+        return new ScanResult(arguments, tokenStarted, tokenStart, quote, escaped);
     }
 
     private static void AddTokenIfStarted(
@@ -109,6 +155,10 @@ public sealed class TerminalCommandLineParser
         tokenStarted = false;
     }
 
-    private static string GetQuoteName(char quote) =>
-        quote == '\'' ? "single" : "double";
+    private sealed record ScanResult(
+        IReadOnlyList<string> Arguments,
+        bool TokenStarted,
+        int TokenStart,
+        char? Quote,
+        bool IsEscaped);
 }
