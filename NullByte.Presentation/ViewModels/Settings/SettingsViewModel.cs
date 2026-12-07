@@ -103,6 +103,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public bool CanDeleteSelectedSave =>
         SelectedSaveSlot is { IsAutosave: false } && !IsSaveOperationInProgress;
 
+    public bool CanRefreshSaveSlots => !IsSaveOperationInProgress;
+
     [RelayCommand]
     private void ShowWorkspace()
     {
@@ -175,8 +177,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         });
     }
 
-    [RelayCommand]
-    private Task RefreshSaveSlots() => RunSaveOperationAsync(RefreshSaveSlotsAsync, showErrors: false);
+    [RelayCommand(CanExecute = nameof(CanRefreshSaveSlots))]
+    private Task RefreshSaveSlots() => RunSaveOperationAsync(async () =>
+    {
+        if (await RefreshSaveSlotsAsync())
+            SaveStatusMessage = "Save list refreshed.";
+    }, showErrors: false);
 
     partial void OnSelectedThemeChanged(AppTheme value)
     {
@@ -228,6 +234,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         SaveGameCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveManualSave));
         RefreshSaveSlotsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanRefreshSaveSlots));
         OnPropertyChanged(nameof(CanLoadSelectedSave));
         OnPropertyChanged(nameof(CanDeleteSelectedSave));
     }
@@ -252,12 +259,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
         finally
         {
+            if (SaveStatusMessage == "Working…")
+                SaveStatusMessage = string.Empty;
+
             IsSaveOperationInProgress = false;
             OnPropertyChanged(nameof(AutosaveStatus));
         }
     }
 
-    private async Task RefreshSaveSlotsAsync()
+    private async Task<bool> RefreshSaveSlotsAsync()
     {
         try
         {
@@ -270,11 +280,13 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             SelectedSaveSlot = selectedName is null
                 ? null
                 : SaveSlots.FirstOrDefault(slot => string.Equals(slot.Name, selectedName, StringComparison.OrdinalIgnoreCase));
+            return true;
         }
         catch (Exception exception)
         {
             Trace.TraceError("Could not list game saves: {0}", exception);
             SaveStatusMessage = exception.Message;
+            return false;
         }
     }
 
