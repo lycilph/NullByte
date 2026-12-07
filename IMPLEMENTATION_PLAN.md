@@ -230,11 +230,11 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
 ### M6 — Terminal command infrastructure
-**Status: Planned**
+**Status: In progress — M6.1 complete**
 
 Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler for future gameplay commands, not a feature expansion: it must preserve the current behavior of the six commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and must not introduce new gameplay mechanics.
 
-- [ ] Define presentation-neutral command contracts, command metadata and registration.
+- [x] Define presentation-neutral command contracts, command metadata and registration.
 - [ ] Implement a shared shell-style tokenizer and parser with positional arguments and quoted arguments.
 - [ ] Ensure execution rejects malformed/incomplete input cleanly while completion can operate on incomplete input.
 - [ ] Add command-name completion and command-specific argument completion, initially including server hostname suggestions for `hack`.
@@ -259,7 +259,7 @@ Build a reusable terminal command framework in Core and migrate the existing ter
 - [ ] Existing terminal session lifecycle, operation progress and Ctrl+C cancellation remain covered by tests.
 
 **Implementation steps**
-1. **M6.1 — Command contracts and registration:** define command metadata, execution context/result and registry; add unit tests.
+1. **M6.1 — Command contracts and registration: Complete.** Added command metadata, execution context, command interface, case-insensitive registry and focused registry tests.
 2. **M6.2 — Tokenizer and parser:** implement shell-style argument parsing with quoted arguments and malformed-input handling; add parser tests.
 3. **M6.3 — Completion infrastructure:** share tokenization between parsing and completion; implement command and argument completion providers, including hostname completion.
 4. **M6.4 — Migrate existing commands:** move all six commands to registered handlers and preserve current behavior.
