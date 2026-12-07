@@ -96,7 +96,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     private TerminalCommandResult ShowStatus(IReadOnlyList<string> arguments)
     {
-        if (arguments.Length != 1)
+        if (arguments.Count != 1)
             return Usage("status");
 
         var currentGame = CurrentGame;
@@ -123,7 +123,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     private TerminalCommandResult ShowNetwork(IReadOnlyList<string> arguments)
     {
-        if (arguments.Length != 1)
+        if (arguments.Count != 1)
             return Usage("network");
 
         var servers = CurrentGame.Current.Servers;
@@ -153,7 +153,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     private TerminalCommandResult StartHack(IReadOnlyList<string> arguments)
     {
-        if (arguments.Length != 2)
+        if (arguments.Count != 2)
             return TerminalCommandResult.Continue(
                 new TerminalOutputEntry("Usage: hack <hostname>", TerminalOutputKind.System));
 
@@ -167,7 +167,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     private TerminalCommandResult CancelOperations(IReadOnlyList<string> arguments)
     {
-        if (arguments.Length != 1)
+        if (arguments.Count != 1)
             return Usage("cancel");
 
         _ = ReportCancellationAsync();
