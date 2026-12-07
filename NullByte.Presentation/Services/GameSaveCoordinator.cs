@@ -45,7 +45,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     }
 
     public Task AutosaveAsync(CancellationToken cancellationToken = default) =>
-        SaveToSlotAsync(FileGameSaveSlotStore.AutosaveSlotName, cancellationToken);
+        SaveToSlotAsync(GameSaveSlotNames.Autosave, cancellationToken);
 
     public async Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
     {
