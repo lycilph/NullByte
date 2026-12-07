@@ -35,7 +35,7 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
-    public void Restore_LegacyUnknownContentIdentity_AllowsMigrationToCurrentContent()
+    public void Restore_LegacyUnknownContentIdentity_ThrowsRestoreException()
     {
         var snapshot = CreateSnapshot() with
         {
@@ -43,9 +43,10 @@ public sealed class GameSaveRestorerTests
             ContentVersion = "unknown"
         };
 
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var exception = Assert.Throws<GameSaveRestoreException>(
+            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
 
-        Assert.Equal(snapshot.PlayerMoney, restored.State.Player.Money);
+        Assert.Contains("targets content", exception.Message);
     }
 
     [Fact]
