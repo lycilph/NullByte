@@ -6,18 +6,26 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Translates terminal input into application queries and typed game commands.
 /// </summary>
-public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
+public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDisposable
 {
     private static readonly Actor TerminalActor = new(ActorKind.Terminal, "");
-    private readonly IGame game;
+    private readonly IGameSession session;
+    private IGame game;
+    private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
 
     public TerminalCommandDispatcher(IGame game)
+        : this(new GameSession(game))
     {
-        ArgumentNullException.ThrowIfNull(game);
-        this.game = game;
-        _ = game.Views.Subscribe(new GameViewObserver(this));
-        OnGameViewChanged(game.Current);
+    }
+
+    public TerminalCommandDispatcher(IGameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        this.session = session;
+        game = session.Current;
+        session.Changed += OnSessionChanged;
+        SubscribeToGame(game);
     }
 
     public event Action<TerminalOutputEntry>? OutputProduced;
@@ -25,6 +33,27 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
     public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
     public TerminalOperationProgress? ActiveOperation => Volatile.Read(ref activeOperation);
+
+    public void Dispose()
+    {
+        session.Changed -= OnSessionChanged;
+        gameViewSubscription?.Dispose();
+    }
+
+    private void OnSessionChanged(IGame replacement)
+    {
+        Volatile.Write(ref game, replacement);
+        SubscribeToGame(replacement);
+    }
+
+    private void SubscribeToGame(IGame currentGame)
+    {
+        gameViewSubscription?.Dispose();
+        gameViewSubscription = currentGame.Views.Subscribe(new GameViewObserver(this));
+        OnGameViewChanged(currentGame.Current);
+    }
+
+    private IGame CurrentGame => Volatile.Read(ref game);
 
     public TerminalCommandResult Dispatch(string command)
     {
@@ -59,14 +88,15 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
         if (arguments.Length != 1)
             return Usage("status");
 
-        var view = game.Current;
-        var elapsed = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
+        var currentGame = CurrentGame;
+        var view = currentGame.Current;
+        var elapsed = currentGame.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
         List<TerminalOutputEntry> output =
         [
             new($"Player funds: ${view.PlayerMoney:N0}"),
             new($"Discovered servers: {view.Servers.Length}"),
             new($"Game time: {elapsed}"),
-            new($"Game speed: {game.Clock.SpeedMultiplier:0.##}x"),
+            new($"Game speed: {currentGame.Clock.SpeedMultiplier:0.##}x"),
             new($"Active operations: {view.Operations.Length}")
         ];
 
@@ -85,7 +115,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
         if (arguments.Length != 1)
             return Usage("network");
 
-        var servers = game.Current.Servers;
+        var servers = CurrentGame.Current.Servers;
         var namesById = servers.ToDictionary(server => server.Id, server => server.Hostname);
         List<TerminalOutputEntry> output =
         [
@@ -118,7 +148,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
 
         var hostname = arguments[1];
         SetActiveOperation(new TerminalOperationProgress("hack", hostname, 0));
-        var operation = game.SubmitAsync(new HackCommand(hostname), TerminalActor);
+        var operation = CurrentGame.SubmitAsync(new HackCommand(hostname), TerminalActor);
         _ = ReportHackCompletionAsync(hostname, operation);
         return TerminalCommandResult.Continue(
             new TerminalOutputEntry($"Initiating hack against {hostname}...", TerminalOutputKind.Narrative));
@@ -175,7 +205,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher
     {
         try
         {
-            var result = await game.SubmitAsync(
+            var result = await CurrentGame.SubmitAsync(
                 new CancelOwnedOperationsCommand(),
                 TerminalActor).ConfigureAwait(false);
 
