@@ -7,11 +7,6 @@
              xmlns:views="clr-namespace:NullByte.Views.Workspace"
              d:DataContext="{d:DesignInstance Type=viewmodels:WorkspaceViewModel}"
              mc:Ignorable="d">
-    <UserControl.InputBindings>
-        <KeyBinding Key="B"
-                    Modifiers="Control"
-                    Command="{Binding Debug.TogglePanelCommand}" />
-    </UserControl.InputBindings>
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
