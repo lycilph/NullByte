@@ -200,7 +200,7 @@ The terminal command handler and script host are separate adapters, not separate
 
 Script output is raised as a scripting-host notification. Presentation adapts it to a distinct terminal output kind and appends it to the existing `ITerminalSession` transcript. The script host does not depend on WPF or the terminal implementation.
 
-The initial compiler references a small allow-list of platform assemblies plus ScriptApi. This reduces accidental API exposure but is **not a security sandbox**: in-process .NET code can potentially reach host capabilities through reflection or other runtime behavior. CPU execution limits, semantic safety analysis, RAM accounting, includes and broader APIs are later work. Script-lifetime cancellation submits owner-scoped cancellation through Core; cancellation cannot forcibly interrupt arbitrary synchronous CPU-bound script code.
+The initial compiler references a small allow-list of platform assemblies plus ScriptApi. This reduces accidental API exposure but is **not a security sandbox**: in-process .NET code can potentially reach host capabilities through reflection or other runtime behavior. CPU execution limits, semantic safety analysis, RAM accounting, includes and broader APIs are later work. Script-lifetime cancellation submits owner-scoped cancellation through Core, and the script host waits for that cancellation command to be processed before returning from a canceled run. Cancellation cannot forcibly interrupt arbitrary synchronous CPU-bound script code.
 
 ## Facts, progression and narrative
 
