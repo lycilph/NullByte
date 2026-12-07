@@ -41,10 +41,11 @@ public partial class App : Application
         var themeService = services.GetRequiredService<IThemeService>();
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
-        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(
-            double.IsFinite(settings.GameSpeedMultiplier) && settings.GameSpeedMultiplier >= 0
-                ? settings.GameSpeedMultiplier
-                : 1.0);
+        var supportedGameSpeeds = new[] { 0d, 0.25d, 0.5d, 1d, 2d, 4d, 8d, 16d };
+        var gameSpeed = supportedGameSpeeds.Contains(settings.GameSpeedMultiplier)
+            ? settings.GameSpeedMultiplier
+            : 1.0;
+        services.GetRequiredService<IGame>().Clock.SetSpeedMultiplier(gameSpeed);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
