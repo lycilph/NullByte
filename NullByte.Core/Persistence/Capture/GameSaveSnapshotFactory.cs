@@ -1,6 +1,4 @@
 using System.Collections.Immutable;
-using NullByte.Core.GameRuntime;
-using NullByte.Core.Persistence;
 
 namespace NullByte.Core.Persistence.Capture;
 

@@ -1,10 +1,10 @@
-using System.Collections.Immutable;
-using NullByte.Core.GameRuntime;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Terminal;
 
