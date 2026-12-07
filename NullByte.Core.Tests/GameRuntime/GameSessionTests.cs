@@ -26,6 +26,22 @@ public sealed class GameSessionTests
     }
 
     [Fact]
+    public async Task ReplaceAsync_NotificationFailure_DoesNotAbortReplacement()
+    {
+        var original = new StubGame();
+        var replacement = new StubGame();
+        var session = new GameSession(original);
+        session.Changed += _ => throw new InvalidOperationException("Observer failed.");
+
+        await session.ReplaceAsync(replacement);
+
+        Assert.Same(replacement, session.Current);
+        Assert.True(original.IsDisposed);
+        Assert.False(replacement.IsDisposed);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
     public async Task ReplaceAsync_SameGame_DoesNotDisposeActiveGame()
     {
         var game = new StubGame();
