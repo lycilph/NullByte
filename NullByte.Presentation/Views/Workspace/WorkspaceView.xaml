@@ -17,7 +17,7 @@
             <ContentControl Content="{Binding Menu}" />
         </Border>
         <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
-            <ContentControl Content="{Binding Terminal}" />
+            <ContentControl Content="{Binding MainContent}" />
         </Border>
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <Grid>

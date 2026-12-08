@@ -2,21 +2,35 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NullByte.ViewModels.Workspace;
 
-public partial class WorkspaceViewModel(
-    WorkspaceMenuViewModel menu,
-    TerminalViewModel terminal,
-    StatsViewModel stats,
-    DebugViewModel debug) : ObservableObject
+public partial class WorkspaceViewModel : ObservableObject
 {
-    [ObservableProperty]
-    public partial WorkspaceMenuViewModel Menu { get; set; } = menu;
+    private readonly TerminalViewModel terminal;
+
+    public WorkspaceViewModel(
+        WorkspaceMenuViewModel menu,
+        TerminalViewModel terminal,
+        StatsViewModel stats,
+        DebugViewModel debug)
+    {
+        Menu = menu;
+        this.terminal = terminal;
+        Stats = stats;
+        Debug = debug;
+        MainContent = terminal;
+        Menu.SpikeViewRequested += ShowSpikeView;
+    }
 
     [ObservableProperty]
-    public partial StatsViewModel Stats { get; set; } = stats;
+    public partial WorkspaceMenuViewModel Menu { get; set; }
 
     [ObservableProperty]
-    public partial DebugViewModel Debug { get; set; } = debug;
+    public partial StatsViewModel Stats { get; set; }
 
     [ObservableProperty]
-    public partial TerminalViewModel Terminal { get; set; } = terminal;
+    public partial DebugViewModel Debug { get; set; }
+
+    [ObservableProperty]
+    public partial object MainContent { get; set; }
+
+    private void ShowSpikeView() => MainContent = new AvalonEditSpikeViewModel();
 }

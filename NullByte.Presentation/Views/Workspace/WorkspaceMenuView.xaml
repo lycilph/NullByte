@@ -23,8 +23,20 @@
                                               Width="16"
                                               Height="16"
                                               Margin="0,0,8,0"
-                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}" />
                     <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowSpikeViewCommand}"
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Code"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Editor Spike" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button Command="{Binding ReplayStartupCommand}"
