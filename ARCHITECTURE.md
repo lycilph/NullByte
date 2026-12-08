@@ -8,7 +8,15 @@ This document describes the agreed architecture and distinguishes implemented fo
 
 The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Current milestone status is in [ROADMAP.md](ROADMAP.md), and concrete source navigation is in [CODEBASE.md](CODEBASE.md).
 
-M7.4 implements a per-server, host-independent Domain virtual file system and the `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` terminal commands through typed Core commands. Save format v5 persists files, directories, timestamps and the player's working directory; existing v4 saves migrate to an empty file system at root. This file-management slice does not call narrative components and adds no scripting, editing, capability or progression behavior.
+M7.4 implements a per-server, host-independent Domain virtual file system and the `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` terminal commands through typed Core commands. Save format v5 persists files, directories, timestamps and the player's working directory; existing v4 saves migrate to an empty file system at root. The file-management commands remain independent of narrative, capability and progression behavior. The WPF AvalonEdit workspace is layered on top through M7.5: typed Core editor-file commands read and write the same Domain VFS on the game owner thread, while Presentation owns document state, dirty tracking and UI behavior. No second editor storage model is introduced.
+
+## WPF text editor and virtual file access
+
+The WPF editor is a general-purpose text workspace with C# syntax highlighting as its initial language support. AvalonEdit is a Presentation control; its document synchronization, search, replace and theme adaptation remain in the view layer, while `EditorViewModel` owns the current document text, file identity and unsaved-change state.
+
+Editor persistence crosses the same owner-thread boundary as terminal file operations. `EditorFileCommand` and `EditorFileCommandHandler` provide typed read/write requests through `IGame.SubmitAsync`. The handler resolves paths against the player's current working directory and current server, then delegates to the Domain `VirtualFileSystem`. The editor never receives `GameState` or a VFS reference.
+
+A file opened from a server retains that immutable server ID. Saving the same path is rejected if the player has switched servers, preventing an edit from silently being written to a different server. Changing the path permits an explicit save-as copy on the active server. Failed reads and writes leave the in-memory document intact; opening another file or creating a new document prompts before discarding dirty content.
 
 ## Project responsibilities and dependencies
 
