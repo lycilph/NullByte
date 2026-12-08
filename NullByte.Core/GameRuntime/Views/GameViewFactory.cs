@@ -11,6 +11,7 @@ internal static class GameViewFactory
 {
     public static GameView Create(GameState state, IReadOnlyList<ITimedOperation> activeOperations)
     {
+        var discoveredServerIds = state.Player.DiscoveredServerIds.ToHashSet();
         var servers = state.Network.Servers
             .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
             .Select(server => new GameServerView(
@@ -23,6 +24,7 @@ internal static class GameViewFactory
                 server.RamGb,
                 server.HasRootAccess,
                 state.Network.GetConnectedServers(server.Id)
+                    .Where(connected => discoveredServerIds.Contains(connected.Id))
                     .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                     .Select(connected => connected.Id.ToString())
                     .ToImmutableArray()))

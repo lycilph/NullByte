@@ -19,6 +19,18 @@ public sealed class TerminalCommandRegistryFactoryTests
     }
 
     [Fact]
+    public void CreateDefault_RegistersNetworkingCommandsAndOmitsNetworkListingCommand()
+    {
+        var registry = TerminalCommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        Assert.True(registry.TryGetCommand("scan", out _));
+        Assert.True(registry.TryGetCommand("analyze", out _));
+        Assert.True(registry.TryGetCommand("connect", out _));
+        Assert.True(registry.TryGetCommand("home", out _));
+        Assert.False(registry.TryGetCommand("network", out _));
+    }
+
+    [Fact]
     public void CreateDefault_SealsRegistry()
     {
         var registry = TerminalCommandRegistryFactory.CreateDefault(new StubApplicationLifetime());

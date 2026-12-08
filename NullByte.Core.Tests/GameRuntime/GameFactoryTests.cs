@@ -11,7 +11,7 @@ public sealed class GameFactoryTests
     {
         var definition = new InitialNetworkDefinition(
             [
-                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);
@@ -29,6 +29,22 @@ public sealed class GameFactoryTests
         Assert.Contains(target.Id, home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
         Assert.Equal(500m, target.Money);
+        Assert.Equal(home.Id, first.Current.HomeServerId);
+        Assert.Equal(home.Id, first.Current.CurrentServerId);
+        Assert.Equal(new[] { home.Id }, first.Current.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public void CreateNewGame_InitialNetworkWithoutExactlyOneHomeServer_Throws()
+    {
+        var definition = new InitialNetworkDefinition(
+            [new InitialServerDefinition("server", 0, 0, 1, 1, 8, true)],
+            []);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition));
+
+        var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateNewGame());
+
+        Assert.Contains("exactly one home server", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -66,7 +82,7 @@ public sealed class GameFactoryTests
     {
         var definition = new InitialNetworkDefinition(
             [
-                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);

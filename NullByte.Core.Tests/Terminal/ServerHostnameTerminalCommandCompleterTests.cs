@@ -12,7 +12,8 @@ public sealed class ServerHostnameTerminalCommandCompleterTests
             0,
             ImmutableArray.Create(
                 CreateServer("1", "home"),
-                CreateServer("2", "foodnstuff")));
+                CreateServer("2", "foodnstuff")),
+            discoveredServerIds: ImmutableArray.Create("1", "2"));
         var context = new TerminalCommandCompletionContext(
             ["hack"],
             "foo",
