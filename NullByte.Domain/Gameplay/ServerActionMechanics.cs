@@ -15,7 +15,7 @@ public sealed class ServerActionMechanics
         this.random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
-    public HackOutcome Hack(Player player, Server server, int threads = 1)
+    public ServerHackOutcome Hack(Player player, Server server, int threads = 1)
     {
         Validate(player, server, threads);
         if (formulas.GetHackingLevel(player) < server.RequiredHackingLevel)
@@ -30,7 +30,7 @@ public sealed class ServerActionMechanics
         {
             var failedExperience = experience * formulas.FailedHackExperienceFactor;
             player.Skills.AddExperience(SkillKind.Hacking, failedExperience);
-            return new HackOutcome(false, 0, failedExperience, 0);
+            return new ServerHackOutcome(false, 0, failedExperience, 0);
         }
 
         var stolen = server.RemoveMoney(formulas.CalculateHackAmount(player, server, threads));
