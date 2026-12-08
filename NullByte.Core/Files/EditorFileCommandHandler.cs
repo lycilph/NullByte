@@ -16,6 +16,9 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
+        if (string.IsNullOrWhiteSpace(command.Path))
+            return CommandResult<EditorFileResult>.Rejected("invalid-file-path", "A file path is required.");
+
         if (state.Player.CurrentServerId is not { } serverId)
             return CommandResult<EditorFileResult>.Rejected(
                 "player-not-connected",
