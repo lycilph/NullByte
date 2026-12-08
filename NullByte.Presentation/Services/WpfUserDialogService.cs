@@ -1,10 +1,13 @@
 using MahApps.Metro.Controls.Dialogs;
+using NullByte.ViewModels.Shell;
 
 namespace NullByte.Services;
 
-public sealed class WpfUserDialogService(IDialogCoordinator dialogCoordinator) : IUserDialogService
+public sealed class WpfUserDialogService(
+    IDialogCoordinator dialogCoordinator,
+    ShellViewModel shellViewModel) : IUserDialogService
 {
-    public async Task<bool> ConfirmAsync(object context, string title, string message)
+    public async Task<bool> ConfirmAsync(string title, string message)
     {
         var settings = new MetroDialogSettings
         {
@@ -21,7 +24,7 @@ public sealed class WpfUserDialogService(IDialogCoordinator dialogCoordinator) :
         };
 
         var result = await dialogCoordinator.ShowMessageAsync(
-            context,
+            shellViewModel,
             title,
             message,
             MessageDialogStyle.AffirmativeAndNegative,
@@ -30,11 +33,11 @@ public sealed class WpfUserDialogService(IDialogCoordinator dialogCoordinator) :
         return result == MessageDialogResult.Affirmative;
     }
 
-    public Task ShowInformationAsync(object context, string title, string message) =>
-        dialogCoordinator.ShowMessageAsync(context, title, message, MessageDialogStyle.Affirmative);
+    public Task ShowInformationAsync(string title, string message) =>
+        dialogCoordinator.ShowMessageAsync(shellViewModel, title, message, MessageDialogStyle.Affirmative);
 
-    public async Task ShowErrorAsync(object context, string title, string message)
+    public async Task ShowErrorAsync(string title, string message)
     {
-        await dialogCoordinator.ShowMessageAsync(context, title, message, MessageDialogStyle.Affirmative);
+        await dialogCoordinator.ShowMessageAsync(shellViewModel, title, message, MessageDialogStyle.Affirmative);
     }
 }
