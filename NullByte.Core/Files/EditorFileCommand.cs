@@ -6,7 +6,8 @@ namespace NullByte.Core.Files;
 public sealed record EditorFileCommand(
     EditorFileOperation Operation,
     string Path,
-    string? Content = null) : ICommand<EditorFileResult>;
+    string? Content = null,
+    string? ExpectedServerId = null) : ICommand<EditorFileResult>;
 
 public enum EditorFileOperation
 {
