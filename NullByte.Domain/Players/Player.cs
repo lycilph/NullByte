@@ -1,5 +1,5 @@
-using NullByte.Domain.Networking;
 using System.Diagnostics;
+using NullByte.Domain.Networking;
 
 namespace NullByte.Domain.Players;
 
