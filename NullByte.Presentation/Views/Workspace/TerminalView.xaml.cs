@@ -41,5 +41,16 @@ public partial class TerminalView : UserControl
             e.Handled = true;
             viewModel.DismissCompletions();
         }
+        else if (viewModel.HasCompletionSuggestions && e.Key is Key.Up or Key.Down)
+        {
+            e.Handled = true;
+            viewModel.MoveCompletionSelection(e.Key == Key.Down ? 1 : -1);
+        }
+        else if (viewModel.HasCompletionSuggestions && e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            CommandInput.CaretIndex = viewModel.ApplySelectedCompletion();
+            CommandInput.SelectionLength = 0;
+        }
     }
 }
