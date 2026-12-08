@@ -13,7 +13,10 @@ public sealed class GameSaveSerializerTests
         var remoteId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
         var snapshot = new GameSaveSnapshot(
-            createdAt, 9876.50m, TimeSpan.FromTicks(100000000), TimeSpan.FromTicks(23456789),
+            createdAt,
+            9876.50m,
+            TimeSpan.FromTicks(100000000),
+            TimeSpan.FromTicks(23456789),
             42, 2.5,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
