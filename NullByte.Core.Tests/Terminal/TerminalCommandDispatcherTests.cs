@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
@@ -14,7 +15,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task Dispatch_HelpCommand_ListsSupportedGameCommands()
     {
         await using var game = CreateGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
 
         var result = dispatcher.Dispatch("help");
 
@@ -30,7 +31,7 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame(playerMoney: 125);
 
-        var result = new TerminalCommandDispatcher(game).Dispatch("status");
+        var result = CreateDispatcher(game).Dispatch("status");
 
         Assert.Contains(result.Output, entry => entry.Text == "Player funds: $125");
         Assert.Contains(result.Output, entry => entry.Text == "Discovered servers: 1");
@@ -44,7 +45,7 @@ public sealed class TerminalCommandDispatcherTests
         var original = CreateGame(playerMoney: 10);
         var replacement = CreateGame(playerMoney: 250);
         await using var session = new GameSession(original);
-        using var dispatcher = new TerminalCommandDispatcher(session);
+        using var dispatcher = new TerminalCommandDispatcher(session, CreateRegistry());
 
         await session.ReplaceAsync(replacement);
 
@@ -58,7 +59,7 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
 
-        var result = new TerminalCommandDispatcher(game).Dispatch("network");
+        var result = CreateDispatcher(game).Dispatch("network");
 
         Assert.Equal("Discovered network:", result.Output[0].Text);
         Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
@@ -69,7 +70,7 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
 
-        var result = new TerminalCommandDispatcher(game).Dispatch("hack");
+        var result = CreateDispatcher(game).Dispatch("hack");
 
         Assert.Contains(result.Output, entry => entry.Text == "Usage: hack <hostname>");
     }
@@ -78,7 +79,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task Dispatch_HackCommand_QuotedHostname_PreservesEmbeddedWhitespace()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
 
         var result = dispatcher.Dispatch("hack \"backup server\"");
 
@@ -92,7 +93,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task Dispatch_MalformedQuotedInput_ReturnsParseErrorWithoutSubmittingCommand()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
 
         var result = dispatcher.Dispatch("hack \"backup server");
 
@@ -106,7 +107,7 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
 
-        var result = new TerminalCommandDispatcher(game).Dispatch("  \t ");
+        var result = CreateDispatcher(game).Dispatch("  \t ");
 
         Assert.False(result.ClearOutput);
         Assert.Empty(result.Output);
@@ -116,7 +117,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task Dispatch_HackCommand_ReportsAsynchronousCompletion()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
         var completion = new TaskCompletionSource<TerminalOutputEntry>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         dispatcher.OutputProduced += entry =>
@@ -143,7 +144,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task GameViewChanged_TerminalOwnedOperation_ProjectsProgress()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
 
         dispatcher.Dispatch("hack foodnstuff");
         game.PublishView(new GameView(
@@ -166,7 +167,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task GameViewChanged_ScriptOwnedOperation_DoesNotBlockTerminal()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
 
         dispatcher.Dispatch("hack foodnstuff");
         game.PublishView(new GameView(
@@ -187,7 +188,7 @@ public sealed class TerminalCommandDispatcherTests
     public async Task Dispatch_CancelCommand_ReportsAsynchronousCancellationResult()
     {
         await using var game = new StubGame();
-        var dispatcher = new TerminalCommandDispatcher(game);
+        var dispatcher = CreateDispatcher(game);
         var completion = new TaskCompletionSource<TerminalOutputEntry>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         dispatcher.OutputProduced += entry =>
@@ -212,10 +213,82 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
 
-        var result = new TerminalCommandDispatcher(game).Dispatch("clear");
+        var result = CreateDispatcher(game).Dispatch("clear");
 
         Assert.True(result.ClearOutput);
         Assert.Empty(result.Output);
+    }
+
+
+    [Fact]
+    public async Task Dispatch_ExitCommand_RequestsShutdownAndReportsStatus()
+    {
+        await using var game = CreateGame();
+        var applicationLifetime = new RecordingApplicationLifetime();
+        using var dispatcher = new TerminalCommandDispatcher(
+            game,
+            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+
+        var result = dispatcher.Dispatch("exit");
+
+        Assert.Equal(1, applicationLifetime.RequestCount);
+        var output = Assert.Single(result.Output);
+        Assert.Equal("Shutting down...", output.Text);
+        Assert.Equal(TerminalOutputKind.System, output.Kind);
+    }
+
+    [Fact]
+    public async Task Dispatch_ExitAlias_RequestsShutdown()
+    {
+        await using var game = CreateGame();
+        var applicationLifetime = new RecordingApplicationLifetime();
+        using var dispatcher = new TerminalCommandDispatcher(
+            game,
+            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+
+        var result = dispatcher.Dispatch("quit");
+
+        Assert.Equal(1, applicationLifetime.RequestCount);
+        Assert.Contains(result.Output, entry => entry.Text == "Shutting down...");
+    }
+
+    [Fact]
+    public async Task Dispatch_ExitCommandWithArguments_ReturnsUsageWithoutRequestingShutdown()
+    {
+        await using var game = CreateGame();
+        var applicationLifetime = new RecordingApplicationLifetime();
+        using var dispatcher = new TerminalCommandDispatcher(
+            game,
+            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+
+        var result = dispatcher.Dispatch("exit now");
+
+        Assert.Equal(0, applicationLifetime.RequestCount);
+        Assert.Contains(result.Output, entry => entry.Text == "Usage: exit");
+    }
+
+    [Fact]
+    public async Task Dispatch_HelpCommand_IncludesExitCommand()
+    {
+        await using var game = CreateGame();
+        using var dispatcher = CreateDispatcher(game);
+
+        var result = dispatcher.Dispatch("help");
+
+        Assert.Contains(result.Output, entry => entry.Text.Contains("exit", StringComparison.Ordinal));
+    }
+
+    private static TerminalCommandDispatcher CreateDispatcher(IGame game) =>
+        new(game, CreateRegistry());
+
+    private static TerminalCommandRegistry CreateRegistry() =>
+        TerminalCommandRegistryFactory.CreateDefault(new RecordingApplicationLifetime());
+
+    private sealed class RecordingApplicationLifetime : IApplicationLifetime
+    {
+        public int RequestCount { get; private set; }
+
+        public void RequestShutdown() => RequestCount++;
     }
 
     private static Game CreateGame(decimal playerMoney = 0)
