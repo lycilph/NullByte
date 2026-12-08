@@ -107,8 +107,10 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
         cursorPosition = Math.Clamp(cursorPosition, 0, CommandInput.Length);
         var canCycle = completionResult is not null
-            && string.Equals(CommandInput, lastAppliedCompletionInput, StringComparison.Ordinal)
-            && cursorPosition == lastAppliedCompletionCaret;
+            && (string.Equals(CommandInput, completionSourceInput, StringComparison.Ordinal)
+                && cursorPosition == completionSourceCaret
+                || string.Equals(CommandInput, lastAppliedCompletionInput, StringComparison.Ordinal)
+                && cursorPosition == lastAppliedCompletionCaret);
 
         if (!canCycle)
         {
@@ -139,25 +141,10 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
             OnPropertyChanged(nameof(HasCompletionSuggestions));
 
-            var replacementStart = completionResult.ReplacementStart;
-            var currentText = completionSourceInput.Substring(
-                replacementStart,
-                completionResult.ReplacementLength);
-            var commonPrefix = GetCommonPrefix(completionResult.Suggestions
-                .Select(suggestion => suggestion.ReplacementText));
-
-            if (!reverse
-                && completionResult.Suggestions.Count > 1
-                && commonPrefix.Length > currentText.Length
-                && commonPrefix.StartsWith(currentText, StringComparison.OrdinalIgnoreCase))
-            {
-                return ApplyCompletion(commonPrefix);
-            }
-
             SelectedCompletionIndex = reverse
                 ? CompletionSuggestions.Count - 1
                 : 0;
-            return ApplySelectedCompletion();
+            return cursorPosition;
         }
 
         if (CompletionSuggestions.Count == 0)
