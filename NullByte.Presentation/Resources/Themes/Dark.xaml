@@ -26,6 +26,4 @@
     <SolidColorBrush x:Key="EditorNumberBrush" Color="#B9A0F0" />
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
-    <SolidColorBrush x:Key="EditorSyntaxDefaultBrush" Color="#DCE8DF" />
-    <sys:String x:Key="EditorSyntaxTheme" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dark</sys:String>
 </ResourceDictionary>
