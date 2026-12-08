@@ -5,30 +5,30 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Parses terminal input and delegates execution to registered terminal commands.
 /// </summary>
-public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDisposable
+public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 {
     private readonly IGameSession session;
-    private readonly TerminalCommandRegistry registry;
-    private readonly TerminalCommandLineParser parser = new();
-    private readonly TerminalCommandCompletionService completionService;
-    private readonly TerminalCommandContext commandContext;
+    private readonly CommandRegistry registry;
+    private readonly CommandLineParser parser = new();
+    private readonly CompletionService completionService;
+    private readonly CommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
 
-    public TerminalCommandDispatcher(IGame game, TerminalCommandRegistry registry)
+    public CommandDispatcher(IGame game, CommandRegistry registry)
         : this(new GameSession(game), registry)
     {
     }
 
-    public TerminalCommandDispatcher(IGameSession session, TerminalCommandRegistry registry)
+    public CommandDispatcher(IGameSession session, CommandRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(registry);
 
         this.session = session;
         this.registry = registry;
-        completionService = new TerminalCommandCompletionService(registry, parser);
-        commandContext = new TerminalCommandContext(session, Publish, SetActiveOperation);
+        completionService = new CompletionService(registry, parser);
+        commandContext = new CommandContext(session, Publish, SetActiveOperation);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
     }
@@ -45,24 +45,24 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         gameViewSubscription?.Dispose();
     }
 
-    public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+    public CompletionResult Complete(string input, int cursorPosition) =>
         completionService.Complete(input, cursorPosition, commandContext);
 
-    public TerminalCommandResult Dispatch(string command)
+    public TerminalResult Dispatch(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         var parsed = parser.Parse(command);
         if (!parsed.IsSuccess)
         {
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry(
                     $"Invalid command line: {parsed.ErrorMessage}",
                     TerminalOutputKind.System));
         }
 
         if (parsed.Arguments.Count == 0)
-            return TerminalCommandResult.Continue();
+            return TerminalResult.Continue();
 
         if (!registry.TryResolveCommand(parsed.Arguments, out var registeredCommand, out var consumedTokenCount)
             || registeredCommand is null)
@@ -70,11 +70,11 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
             var incompleteCommand = FindIncompleteCommandPath(parsed.Arguments);
             if (incompleteCommand is not null)
             {
-                return TerminalCommandResult.Continue(
+                return TerminalResult.Continue(
                     new TerminalOutputEntry($"Usage: {incompleteCommand.Descriptor.Usage}", TerminalOutputKind.System));
             }
 
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry($"Unknown command: {command}", TerminalOutputKind.System),
                 new TerminalOutputEntry("Type 'help' to see the available commands.", TerminalOutputKind.System));
         }
@@ -83,7 +83,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
         return registeredCommand.Execute(commandContext, arguments);
     }
 
-    private ITerminalCommand? FindIncompleteCommandPath(IReadOnlyList<string> arguments)
+    private ICommand? FindIncompleteCommandPath(IReadOnlyList<string> arguments)
     {
         foreach (var command in registry.Commands)
         {
@@ -149,7 +149,7 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
 
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
 
-    private sealed class GameViewObserver(TerminalCommandDispatcher dispatcher) : IObserver<GameView>
+    private sealed class GameViewObserver(CommandDispatcher dispatcher) : IObserver<GameView>
     {
         public void OnNext(GameView value) => dispatcher.OnGameViewChanged(value);
         public void OnError(Exception error) => dispatcher.SetActiveOperation(null);

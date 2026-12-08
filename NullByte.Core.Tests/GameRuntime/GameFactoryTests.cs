@@ -11,7 +11,7 @@ public sealed class GameFactoryTests
     {
         var definition = new InitialNetworkDefinition(
             [
-                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);
@@ -23,12 +23,26 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        Assert.Equal(2, first.Current.Servers.Length);
+        Assert.Single(first.Current.Servers);
         var home = Assert.Single(first.Current.Servers, server => server.Hostname == "home");
-        var target = Assert.Single(first.Current.Servers, server => server.Hostname == "target");
-        Assert.Contains(target.Id, home.ConnectedServerIds);
+        Assert.Empty(home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
-        Assert.Equal(500m, target.Money);
+        Assert.Equal(home.Id.ToString(), first.Current.HomeServerId);
+        Assert.Equal(home.Id.ToString(), first.Current.CurrentServerId);
+        Assert.Equal(new[] { home.Id.ToString() }, first.Current.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public void CreateNewGame_InitialNetworkWithoutExactlyOneHomeServer_Throws()
+    {
+        var definition = new InitialNetworkDefinition(
+            [new InitialServerDefinition("server", 0, 0, 1, 1, 8, true)],
+            []);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition));
+
+        var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateNewGame());
+
+        Assert.Contains("exactly one home server", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -46,7 +60,12 @@ public sealed class GameFactoryTests
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
             ImmutableArray<GameSaveConnectionSnapshot>.Empty,
             "nullbyte.default",
-            "1.0.0");
+            "1.0.0")
+        {
+            HomeServerId = homeId,
+            CurrentServerId = homeId,
+            DiscoveredServerIds = ImmutableArray.Create(homeId)
+        };
         var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(new InitialNetworkDefinition([], [])));
@@ -66,7 +85,7 @@ public sealed class GameFactoryTests
     {
         var definition = new InitialNetworkDefinition(
             [
-                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true),
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);
@@ -80,6 +99,7 @@ public sealed class GameFactoryTests
 
         Assert.Equal(0m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Equal(500m, Assert.Single(snapshot.Servers, server => server.Hostname == "target").Money);
         Assert.Single(snapshot.Connections);
         Assert.Equal("nullbyte.default", snapshot.ContentId);
         Assert.Equal("1.0.0", snapshot.ContentVersion);

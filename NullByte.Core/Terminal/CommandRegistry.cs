@@ -5,11 +5,11 @@ namespace NullByte.Core.Terminal;
 /// using case-insensitive, whitespace-normalized command paths.
 /// Register all commands during composition, then seal the registry before dispatch begins.
 /// </summary>
-public sealed class TerminalCommandRegistry
+public sealed class CommandRegistry
 {
-    private readonly Dictionary<string, ITerminalCommand> commands =
+    private readonly Dictionary<string, ICommand> canonicalCommands =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ITerminalCommand> lookup =
+    private readonly Dictionary<string, ICommand> commandsByName =
         new(StringComparer.OrdinalIgnoreCase);
     private bool isSealed;
 
@@ -17,12 +17,12 @@ public sealed class TerminalCommandRegistry
     /// Gets the registered commands in deterministic canonical-name order.
     /// Aliases are not included.
     /// </summary>
-    public IReadOnlyList<ITerminalCommand> Commands =>
-        commands.Values
+    public IReadOnlyList<ICommand> Commands =>
+        canonicalCommands.Values
             .OrderBy(command => command.Descriptor.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    public void Register(ITerminalCommand command)
+    public void Register(ICommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -55,25 +55,25 @@ public sealed class TerminalCommandRegistry
 
         foreach (var path in paths)
         {
-            if (lookup.ContainsKey(path))
+            if (commandsByName.ContainsKey(path))
                 throw new InvalidOperationException(
                     $"A terminal command named '{path}' is already registered.");
         }
 
-        commands.Add(name, command);
+        canonicalCommands.Add(name, command);
         foreach (var path in paths)
-            lookup.Add(path, command);
+            commandsByName.Add(path, command);
     }
 
     /// <summary>
     /// Resolves a canonical command name or alias. Whitespace is normalized
     /// and matching is case-insensitive.
     /// </summary>
-    public bool TryGetCommand(string name, out ITerminalCommand? command)
+    public bool TryGetCommand(string name, out ICommand? command)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        if (lookup.TryGetValue(NormalizeCommandPath(name), out var registered))
+        if (commandsByName.TryGetValue(NormalizeCommandPath(name), out var registered))
         {
             command = registered;
             return true;
@@ -88,7 +88,7 @@ public sealed class TerminalCommandRegistry
     /// </summary>
     public bool TryResolveCommand(
         IReadOnlyList<string> arguments,
-        out ITerminalCommand? command,
+        out ICommand? command,
         out int consumedTokenCount)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -99,7 +99,7 @@ public sealed class TerminalCommandRegistry
         for (var tokenCount = arguments.Count; tokenCount > 0; tokenCount--)
         {
             var path = NormalizeCommandPath(string.Join(' ', arguments.Take(tokenCount)));
-            if (!lookup.TryGetValue(path, out var registered))
+            if (!commandsByName.TryGetValue(path, out var registered))
                 continue;
 
             command = registered;
@@ -118,7 +118,7 @@ public sealed class TerminalCommandRegistry
             : string.Join(' ', path.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static void ValidateArguments(
-        IReadOnlyList<TerminalCommandArgumentDescriptor>? arguments,
+        IReadOnlyList<CommandArgumentDescriptor>? arguments,
         string parameterName)
     {
         if (arguments is null)

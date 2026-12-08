@@ -1,8 +1,11 @@
+using System.Diagnostics;
+
 namespace NullByte.Content.Progression;
 
 /// <summary>
 /// Defines a progression milestone triggered by a code-owned gameplay fact.
 /// </summary>
+[DebuggerDisplay("{Id,nq}: {Name,nq}")]
 public sealed record MilestoneDefinition
 {
     public string Id { get; init; } = string.Empty;

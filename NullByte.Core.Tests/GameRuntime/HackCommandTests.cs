@@ -27,7 +27,7 @@ public sealed class HackCommandTests
             ramGb: 8);
         network.AddServer(target);
 
-        var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+        var state = new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow);
         var configuration = new HackConfiguration(
             TimeSpan.FromSeconds(1),
             successChance: 0.75,
@@ -126,7 +126,7 @@ public sealed class HackCommandTests
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
 
         await using var game = new Game(
-            new GameState(new Player(0), network, DateTimeOffset.UtcNow),
+            new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow),
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider));
@@ -160,14 +160,15 @@ public sealed class HackCommandTests
     public async Task CancelOperationCommand_DifferentActorCannotCancelAnotherActorsOperation()
     {
         var network = new Network();
-        network.AddServer(new Server(
+        var target = new Server(
             new ServerId(Guid.NewGuid()),
             "target",
             money: 500,
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8));
+            ramGb: 8);
+        network.AddServer(target);
 
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
@@ -178,7 +179,7 @@ public sealed class HackCommandTests
         registry.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
 
         await using var game = new Game(
-            new GameState(new Player(0), network, DateTimeOffset.UtcNow),
+            new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow),
             registry,
             AllowAllActorPolicy.Instance);
 

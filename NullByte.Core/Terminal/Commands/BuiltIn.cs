@@ -1,17 +1,20 @@
 using NullByte.Core.Gameplay;
+using GameplayHackCommand = NullByte.Core.Gameplay.HackCommand;
 using NullByte.Core.Lifecycle;
 
-namespace NullByte.Core.Terminal;
+using NullByte.Core.Terminal;
 
-internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : ITerminalCommand
+namespace NullByte.Core.Terminal.Commands;
+
+internal sealed class Help(CommandRegistry registry) : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("help", "Show the available terminal commands.", "help");
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: help", TerminalOutputKind.System));
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: help", TerminalOutputKind.System));
 
         var output = new List<TerminalOutputEntry>
         {
@@ -25,51 +28,51 @@ internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : IT
                 $"  {command.Descriptor.Usage,-18} {command.Descriptor.Description} {aliases}"));
         }
 
-        return new TerminalCommandResult(false, output);
+        return new TerminalResult(false, output);
     }
 }
 
-internal sealed class ExitTerminalCommand(IApplicationLifetime applicationLifetime) : ITerminalCommand
+internal sealed class Exit(IApplicationLifetime applicationLifetime) : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("exit", "Exits the game.", "exit", ["quit", "bye"]);
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count > 0)
         {
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry($"Usage: {Descriptor.Usage}", TerminalOutputKind.System));
         }
 
         applicationLifetime.RequestShutdown();
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry("Shutting down...", TerminalOutputKind.System));
     }
 }
 
 
-internal sealed class ClearTerminalCommand : ITerminalCommand
+internal sealed class Clear : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("clear", "Clear the terminal output.", "clear", ["cls"]);
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments) =>
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments) =>
         arguments.Count == 0
-            ? TerminalCommandResult.Clear()
-            : TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: clear", TerminalOutputKind.System));
+            ? TerminalResult.Clear()
+            : TerminalResult.Continue(new TerminalOutputEntry("Usage: clear", TerminalOutputKind.System));
 }
 
-internal sealed class StatusTerminalCommand : ITerminalCommand
+internal sealed class Status : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("status", "Show player and runtime status.", "status");
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: status", TerminalOutputKind.System));
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: status", TerminalOutputKind.System));
 
         var game = context.Game;
         var view = game.Current;
@@ -77,7 +80,7 @@ internal sealed class StatusTerminalCommand : ITerminalCommand
         List<TerminalOutputEntry> output =
         [
             new($"Player funds: ${view.PlayerMoney:N0}"),
-            new($"Discovered servers: {view.Servers.Length}"),
+            new($"Discovered servers: {view.DiscoveredServerIds.Length}"),
             new($"Game time: {elapsed}"),
             new($"Game speed: {game.Clock.SpeedMultiplier:0.##}x"),
             new($"Active operations: {view.Operations.Length}")
@@ -89,71 +92,38 @@ internal sealed class StatusTerminalCommand : ITerminalCommand
             output.Add(new TerminalOutputEntry($"  {operation.Type} {operation.Target}: {progress:0}%"));
         }
 
-        return new TerminalCommandResult(false, output);
+        return new TerminalResult(false, output);
     }
 }
 
-internal sealed class NetworkTerminalCommand : ITerminalCommand
+internal sealed class Hack : ICommand, ICommandCompleter
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
-        new("network", "List discovered servers and connections.", "network");
+    private readonly ServerHostnameCompleter completer = new();
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
-    {
-        if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: network", TerminalOutputKind.System));
-
-        var servers = context.Game.Current.Servers;
-        var namesById = servers.ToDictionary(server => server.Id, server => server.Hostname);
-        List<TerminalOutputEntry> output = [new("Discovered network:", TerminalOutputKind.Narrative)];
-
-        foreach (var server in servers.OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase))
-        {
-            var connections = server.ConnectedServerIds
-                .Where(namesById.ContainsKey)
-                .Select(id => namesById[id])
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            output.Add(new TerminalOutputEntry(
-                $"  {server.Hostname,-16} {(server.HasRootAccess ? "[root]" : "[no access]"),-12} " +
-                $"money ${server.Money:N0}/${server.MaximumMoney:N0}"));
-            output.Add(new TerminalOutputEntry(
-                $"    connections: {(connections.Length > 0 ? string.Join(", ", connections) : "none")}"));
-        }
-
-        return new TerminalCommandResult(false, output);
-    }
-}
-
-internal sealed class HackTerminalCommand : ITerminalCommand, ITerminalCommandCompleter
-{
-    private readonly ServerHostnameTerminalCommandCompleter completer = new();
-
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("hack", "Start a timed hack operation.", "hack <hostname>",
             Arguments: [new("hostname", "Target server hostname.", true)]);
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 1)
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: hack <hostname>", TerminalOutputKind.System));
 
         var hostname = arguments[0];
         context.SetActiveOperation(new TerminalOperationProgress("hack", hostname, 0));
         _ = ReportCompletionAsync(context, hostname,
-            context.Game.SubmitAsync(new HackCommand(hostname), TerminalCommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayHackCommand(hostname), CommandContext.TerminalActor));
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry($"Initiating hack against {hostname}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<TerminalCommandSuggestion> GetCompletions(TerminalCommandCompletionContext context) =>
+    public IReadOnlyList<CommandSuggestion> GetCompletions(CompletionContext context) =>
         completer.GetCompletions(context);
 
     private static async Task ReportCompletionAsync(
-        TerminalCommandContext context,
+        CommandContext context,
         string hostname,
         Task<CommandResult<HackResult>> operation)
     {
@@ -191,27 +161,27 @@ internal sealed class HackTerminalCommand : ITerminalCommand, ITerminalCommandCo
     }
 }
 
-internal sealed class CancelTerminalCommand : ITerminalCommand
+internal sealed class Cancel : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("cancel", "Cancel operations owned by this terminal.", "cancel");
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: cancel", TerminalOutputKind.System));
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: cancel", TerminalOutputKind.System));
 
         _ = ReportCancellationAsync(context);
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry("Cancellation requested for terminal-owned operations.", TerminalOutputKind.System));
     }
 
-    private static async Task ReportCancellationAsync(TerminalCommandContext context)
+    private static async Task ReportCancellationAsync(CommandContext context)
     {
         try
         {
             var result = await context.Game.SubmitAsync(
-                new CancelOwnedOperationsCommand(), TerminalCommandContext.TerminalActor).ConfigureAwait(false);
+                new CancelOwnedOperationsCommand(), CommandContext.TerminalActor).ConfigureAwait(false);
             context.PublishOutput(new TerminalOutputEntry(
                 result.IsSuccess
                     ? $"Canceled {result.Value} terminal-owned operation(s)."

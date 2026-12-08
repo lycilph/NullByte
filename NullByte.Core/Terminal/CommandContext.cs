@@ -5,7 +5,7 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Provides the application services and terminal notifications available to a command.
 /// </summary>
-public sealed class TerminalCommandContext
+public sealed class CommandContext
 {
     public static Actor TerminalActor { get; } = new(ActorKind.Terminal, string.Empty);
 
@@ -13,7 +13,7 @@ public sealed class TerminalCommandContext
     private readonly Action<TerminalOutputEntry> publishOutput;
     private readonly Action<TerminalOperationProgress?> setActiveOperation;
 
-    public TerminalCommandContext(
+    public CommandContext(
         IGameSession session,
         Action<TerminalOutputEntry> publishOutput,
         Action<TerminalOperationProgress?> setActiveOperation)

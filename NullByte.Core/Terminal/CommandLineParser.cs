@@ -5,31 +5,31 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Tokenizes terminal input for execution and completion using the same quoting rules.
 /// </summary>
-public sealed class TerminalCommandLineParser
+public sealed class CommandLineParser
 {
-    public TerminalCommandLineParseResult Parse(string commandLine)
+    public CommandLineParseResult Parse(string commandLine)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
 
         var scan = Scan(commandLine);
         if (scan.IsEscaped)
-            return TerminalCommandLineParseResult.Failure("The command line ends with an escape character.");
+            return CommandLineParseResult.Failure("The command line ends with an escape character.");
 
         if (scan.Quote is not null)
-            return TerminalCommandLineParseResult.Failure(
+            return CommandLineParseResult.Failure(
                 $"The {(scan.Quote == '\'' ? "single" : "double")} quoted argument is not closed.");
 
         IReadOnlyList<string> arguments = scan.TokenStarted
             ? [.. scan.Arguments, scan.CurrentToken]
             : scan.Arguments;
-        return TerminalCommandLineParseResult.Success(arguments);
+        return CommandLineParseResult.Success(arguments);
     }
 
     /// <summary>
     /// Parses the input prefix up to the caret. Incomplete quotes and escapes are
     /// accepted because the user may still be typing them.
     /// </summary>
-    public TerminalCommandLineCompletionParseResult ParseForCompletion(string commandLine, int cursorPosition)
+    public CommandLineCompletionParseResult ParseForCompletion(string commandLine, int cursorPosition)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
         ArgumentOutOfRangeException.ThrowIfNegative(cursorPosition);
@@ -41,7 +41,7 @@ public sealed class TerminalCommandLineParser
             : [.. scan.Arguments, string.Empty];
         var currentArgumentIndex = arguments.Count - 1;
 
-        return new TerminalCommandLineCompletionParseResult(
+        return new CommandLineCompletionParseResult(
             arguments,
             currentArgumentIndex,
             scan.TokenStarted ? scan.TokenStart : cursorPosition,

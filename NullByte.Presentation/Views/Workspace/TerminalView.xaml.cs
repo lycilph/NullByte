@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -10,9 +11,47 @@ public partial class TerminalView : UserControl
     public TerminalView()
     {
         InitializeComponent();
-        Loaded += (_, _) => Keyboard.Focus(CommandInput);
+        Loaded += OnLoaded;
+        DataContextChanged += OnDataContextChanged;
         CommandInput.PreviewKeyDown += OnCommandInputPreviewKeyDown;
         CompletionList.PreviewKeyDown += OnCompletionListPreviewKeyDown;
+    }
+
+    private TerminalViewModel? observedViewModel;
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Keyboard.Focus(CommandInput);
+        ScrollOutputToEnd();
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (observedViewModel is not null)
+            observedViewModel.OutputLines.CollectionChanged -= OnOutputLinesCollectionChanged;
+
+        observedViewModel = e.NewValue as TerminalViewModel;
+        if (observedViewModel is not null)
+        {
+            observedViewModel.OutputLines.CollectionChanged += OnOutputLinesCollectionChanged;
+            ScrollOutputToEnd();
+        }
+    }
+
+    private void OnOutputLinesCollectionChanged(
+        object? sender,
+        System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
+        ScrollOutputToEnd();
+
+    private void ScrollOutputToEnd()
+    {
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.ContextIdle,
+            new Action(() =>
+            {
+                if (IsLoaded)
+                    OutputScrollViewer.ScrollToEnd();
+            }));
     }
 
     private void OnCompletionMouseDoubleClick(object sender, MouseButtonEventArgs e)

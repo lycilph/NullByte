@@ -1,3 +1,4 @@
+using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Tests.Infrastructure;
 
@@ -9,6 +10,55 @@ public sealed class PlayerTests
     public void Constructor_NegativeMoney_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new Player(-1));
+    }
+
+    [Fact]
+    public void Constructor_HomeServer_SetsHomeAndCurrentServerAndDiscoversHome()
+    {
+        var home = DomainFactory.CreateServer("home");
+        var player = new Player(10, home.Id);
+
+        Assert.Equal(home.Id, player.HomeServerId);
+        Assert.Equal(home.Id, player.CurrentServerId);
+        Assert.True(player.HasDiscoveredServer(home.Id));
+        Assert.Single(player.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public void DiscoverServer_AlreadyDiscoveredServer_ReturnsFalse()
+    {
+        var home = DomainFactory.CreateServer("home");
+        var player = new Player(0, home.Id);
+
+        var discovered = player.DiscoverServer(home.Id);
+
+        Assert.False(discovered);
+        Assert.Single(player.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public void ConnectToServer_UndiscoveredServer_ThrowsAndLeavesCurrentServerUnchanged()
+    {
+        var home = DomainFactory.CreateServer("home");
+        var target = DomainFactory.CreateServer("target");
+        var player = new Player(0, home.Id);
+
+        Assert.Throws<InvalidOperationException>(() => player.ConnectToServer(target.Id));
+        Assert.Equal(home.Id, player.CurrentServerId);
+    }
+
+    [Fact]
+    public void ReturnHome_AfterConnectingToDiscoveredServer_RestoresHomeLocation()
+    {
+        var home = DomainFactory.CreateServer("home");
+        var target = DomainFactory.CreateServer("target");
+        var player = new Player(0, home.Id);
+        player.DiscoverServer(target.Id);
+        player.ConnectToServer(target.Id);
+
+        player.ReturnHome();
+
+        Assert.Equal(home.Id, player.CurrentServerId);
     }
 
     [Fact]

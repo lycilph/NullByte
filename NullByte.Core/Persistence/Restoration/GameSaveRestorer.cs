@@ -23,7 +23,6 @@ public sealed class GameSaveRestorer
 
         try
         {
-            var player = new Player(snapshot.PlayerMoney);
             var network = new Network();
 
             foreach (var serverSnapshot in snapshot.Servers)
@@ -44,6 +43,32 @@ public sealed class GameSaveRestorer
                 network.Connect(
                     new ServerId(connection.First),
                     new ServerId(connection.Second));
+            }
+
+            Player player;
+            if (snapshot.HomeServerId is { } homeServerId)
+            {
+                if (!network.Contains(new ServerId(homeServerId)))
+                    throw new GameSaveRestoreException("The saved home server does not exist in the saved network.");
+
+                player = new Player(snapshot.PlayerMoney, new ServerId(homeServerId));
+                foreach (var discoveredId in snapshot.DiscoveredServerIds)
+                {
+                    if (!network.Contains(new ServerId(discoveredId)))
+                        throw new GameSaveRestoreException("The save references a discovered server that does not exist.");
+                    player.DiscoverServer(new ServerId(discoveredId));
+                }
+
+                var currentServerId = snapshot.CurrentServerId ?? homeServerId;
+                if (!network.Contains(new ServerId(currentServerId)))
+                    throw new GameSaveRestoreException("The saved current server does not exist in the saved network.");
+                if (!player.HasDiscoveredServer(new ServerId(currentServerId)))
+                    throw new GameSaveRestoreException("The saved current server has not been discovered.");
+                player.ConnectToServer(new ServerId(currentServerId));
+            }
+            else
+            {
+                player = new Player(snapshot.PlayerMoney);
             }
 
             var state = new GameState(player, network, snapshot.CreatedAt);

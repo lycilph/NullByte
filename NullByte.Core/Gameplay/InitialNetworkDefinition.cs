@@ -14,6 +14,9 @@ public sealed record InitialServerDefinition(
     double MinimumSecurity,
     double StartingSecurity,
     double RamGb,
-    bool HasRootAccess);
+    bool HasRootAccess)
+{
+    public bool IsHomeServer { get; init; }
+}
 
 public sealed record InitialConnectionDefinition(string From, string To);

@@ -193,7 +193,10 @@ public sealed class TimedHackCompletionTests
             minimumSecurity: 1,
             security: 1,
             ramGb: 8));
-        return new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+        var player = new Player(0, network.Servers.First().Id);
+        foreach (var server in network.Servers)
+            player.DiscoverServer(server.Id);
+        return new GameState(player, network, DateTimeOffset.UtcNow);
     }
 
     private static CommandHandlerRegistry CreateRegistry(

@@ -1,5 +1,8 @@
+using System.Diagnostics;
+
 namespace NullByte.Domain.Networking;
 
+[DebuggerDisplay("{ToString(),nq}")]
 public readonly record struct ServerId
 {
     public ServerId(Guid value)

@@ -3,14 +3,14 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Coordinates command-path and command-specific argument completion.
 /// </summary>
-public sealed class TerminalCommandCompletionService
+public sealed class CompletionService
 {
-    private readonly TerminalCommandRegistry registry;
-    private readonly TerminalCommandLineParser parser;
+    private readonly CommandRegistry registry;
+    private readonly CommandLineParser parser;
 
-    public TerminalCommandCompletionService(
-        TerminalCommandRegistry registry,
-        TerminalCommandLineParser parser)
+    public CompletionService(
+        CommandRegistry registry,
+        CommandLineParser parser)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(parser);
@@ -19,10 +19,10 @@ public sealed class TerminalCommandCompletionService
         this.parser = parser;
     }
 
-    public TerminalCommandCompletionResult Complete(
+    public CompletionResult Complete(
         string input,
         int cursorPosition,
-        TerminalCommandContext commandContext)
+        CommandContext commandContext)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commandContext);
@@ -41,9 +41,9 @@ public sealed class TerminalCommandCompletionService
             precedingArguments,
             out var command,
             out var consumedTokenCount)
-            && command is ITerminalCommandCompleter completer)
+            && command is ICommandCompleter completer)
         {
-            var context = new TerminalCommandCompletionContext(
+            var context = new CompletionContext(
                 precedingArguments.Skip(consumedTokenCount).ToArray(),
                 currentArgument,
                 parsed.CurrentArgumentIndex - consumedTokenCount,
@@ -68,13 +68,13 @@ public sealed class TerminalCommandCompletionService
                 .ToArray();
         }
 
-        return new TerminalCommandCompletionResult(
+        return new CompletionResult(
             parsed.ReplacementStart,
             parsed.ReplacementLength,
             suggestions);
     }
 
-    private IReadOnlyList<TerminalCommandSuggestion> GetCommandPathSuggestions(
+    private IReadOnlyList<CommandSuggestion> GetCommandPathSuggestions(
         IReadOnlyList<string> precedingArguments,
         string currentArgument)
     {
@@ -104,7 +104,7 @@ public sealed class TerminalCommandCompletionService
                 && candidate.Tokens[precedingArguments.Count].StartsWith(
                     currentArgument,
                     StringComparison.OrdinalIgnoreCase))
-            .Select(candidate => new TerminalCommandSuggestion(
+            .Select(candidate => new CommandSuggestion(
                 candidate.Path,
                 candidate.Tokens[precedingArguments.Count],
                 candidate.Command.Descriptor.Description))

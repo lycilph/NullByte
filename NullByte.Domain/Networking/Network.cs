@@ -1,5 +1,8 @@
+using System.Diagnostics;
+
 namespace NullByte.Domain.Networking;
 
+[DebuggerDisplay("{servers.Count} servers")]
 public sealed class Network
 {
     private readonly Dictionary<ServerId, Server> servers = [];
@@ -75,6 +78,13 @@ public sealed class Network
         var removed = connections[first].Remove(second);
         connections[second].Remove(first);
         return removed;
+    }
+
+    public bool AreConnected(ServerId first, ServerId second)
+    {
+        EnsureServerExists(first);
+        EnsureServerExists(second);
+        return connections[first].Contains(second);
     }
 
     public IReadOnlyCollection<Server> GetConnectedServers(ServerId serverId)

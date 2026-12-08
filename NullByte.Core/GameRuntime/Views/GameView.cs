@@ -1,13 +1,22 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 
 namespace NullByte.Core.GameRuntime.Views;
 
 /// <summary>
 /// Immutable snapshot of the latest published game state.
 /// </summary>
+[DebuggerDisplay("$={PlayerMoney,nq} | Servers={Servers.Length} | Operations={Operations.Length}")]
 public sealed record GameView
 {
-    public GameView(decimal playerMoney, ImmutableArray<GameServerView> servers, ImmutableArray<GameOperationView> operations = default)
+    public GameView(
+        decimal playerMoney,
+        ImmutableArray<GameServerView> servers,
+        ImmutableArray<GameOperationView> operations = default,
+        string? homeServerId = null,
+        string? currentServerId = null,
+        ImmutableArray<string> discoveredServerIds = default,
+        ImmutableArray<GameServerView> allServers = default)
     {
         if (playerMoney < 0)
             throw new ArgumentOutOfRangeException(nameof(playerMoney));
@@ -18,11 +27,25 @@ public sealed record GameView
         PlayerMoney = playerMoney;
         Servers = servers;
         Operations = operations.IsDefault ? [] : operations;
+        HomeServerId = homeServerId;
+        CurrentServerId = currentServerId;
+        DiscoveredServerIds = discoveredServerIds.IsDefault ? [] : discoveredServerIds;
+        AllServers = allServers.IsDefault ? servers : allServers;
     }
 
     public decimal PlayerMoney { get; }
 
+    public string? HomeServerId { get; }
+
+    public string? CurrentServerId { get; }
+
+    public ImmutableArray<string> DiscoveredServerIds { get; }
+
+    public ImmutableArray<GameServerView> DiscoveredServers => Servers;
+
     public ImmutableArray<GameServerView> Servers { get; }
+
+    internal ImmutableArray<GameServerView> AllServers { get; }
 
     public ImmutableArray<GameOperationView> Operations { get; }
 }

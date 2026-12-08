@@ -1,5 +1,8 @@
+using System.Diagnostics;
+
 namespace NullByte.Domain.Networking;
 
+[DebuggerDisplay("{Hostname,nq} | $={Money,nq}/{MaximumMoney,nq} | Sec={Security,nq} | Root={HasRootAccess}")]
 public sealed class Server
 {
     public Server(

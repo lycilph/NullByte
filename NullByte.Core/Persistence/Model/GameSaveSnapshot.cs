@@ -20,6 +20,12 @@ public sealed record GameSaveSnapshot(
 {
     /// <summary>Gets the total game time, including time waiting for a simulation step.</summary>
     public TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime;
+
+    public Guid? HomeServerId { get; init; }
+
+    public Guid? CurrentServerId { get; init; }
+
+    public ImmutableArray<Guid> DiscoveredServerIds { get; init; } = [];
 }
 
 /// <summary>

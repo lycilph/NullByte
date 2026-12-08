@@ -209,3 +209,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Browsing suggestions is exploratory. Dismissing the list must not have an unintended editing side effect.
 
 **Consequences:** Tab and Shift+Tab open or cycle the list and update only the highlighted index. Enter or double-click applies the highlighted suggestion. Escape dismisses the list and preserves the original input. A single unambiguous suggestion is still applied automatically without opening the list.
+
+
+## 26. Model network discovery and navigation as player state
+
+**Decision:** The Domain `Player` owns the explicitly configured home server, current server and discovered-server IDs. The authored network must identify exactly one home server; Core does not infer it from a hostname. Scanning discovers only the current server's immediate neighbours. Connecting requires a discovered server directly adjacent to the current location. Returning home uses the stored home-server ID.
+
+**Rationale:** Discovery and location are player progression state, not intrinsic properties of the network topology. Keeping them on Player allows multiple players or save states to share the same authored network rules without conflating what exists with what a player knows.
+
+**Consequences:** Public `GameView` server data contains only discovered servers and connections between discovered servers. The complete network remains available only to Core's save-capture projection so persistence does not discard undiscovered content. The old terminal `network` listing is removed; the graphical map is a later Program. Timed analysis uses the existing operation lifecycle and a clearly named temporary two-second duration until balance formulas are ported; no analyze formula is introduced in this slice.

@@ -1,3 +1,5 @@
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
@@ -6,18 +8,18 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class TerminalCommandCompletionServiceTests
+public sealed class CompletionServiceTests
 {
     [Fact]
     public async Task Complete_PartialMultiWordCommand_SuggestsNextPathToken()
     {
         await using var session = new GameSession(CreateGame());
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network scan"));
         registry.Register(new TestCommand("network status"));
-        var service = new TerminalCommandCompletionService(
+        var service = new CompletionService(
             registry,
-            new TerminalCommandLineParser());
+            new CommandLineParser());
 
         var result = service.Complete(
             "network s",
@@ -38,11 +40,11 @@ public sealed class TerminalCommandCompletionServiceTests
     public async Task Complete_PartialMultiWordAlias_SuggestsRemainingAliasToken()
     {
         await using var session = new GameSession(CreateGame());
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network scan", aliases: ["net scan"]));
-        var service = new TerminalCommandCompletionService(
+        var service = new CompletionService(
             registry,
-            new TerminalCommandLineParser());
+            new CommandLineParser());
 
         var result = service.Complete(
             "net s",
@@ -61,14 +63,14 @@ public sealed class TerminalCommandCompletionServiceTests
     {
         await using var session = new GameSession(CreateGame());
         var completer = new RecordingCompleter();
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand(
             "network scan",
             aliases: ["net scan"],
             completer: completer));
-        var service = new TerminalCommandCompletionService(
+        var service = new CompletionService(
             registry,
-            new TerminalCommandLineParser());
+            new CommandLineParser());
 
         var result = service.Complete(
             "net scan rem",
@@ -87,11 +89,11 @@ public sealed class TerminalCommandCompletionServiceTests
     {
         await using var session = new GameSession(CreateGame());
         var completer = new RecordingCompleter();
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network scan", completer: completer));
-        var service = new TerminalCommandCompletionService(
+        var service = new CompletionService(
             registry,
-            new TerminalCommandLineParser());
+            new CommandLineParser());
 
         var result = service.Complete(
             "network scan remote",
@@ -102,7 +104,7 @@ public sealed class TerminalCommandCompletionServiceTests
         Assert.Equal(0, completer.Context!.ArgumentIndex);
     }
 
-    private static TerminalCommandContext CreateContext(GameSession session) =>
+    private static CommandContext CreateContext(GameSession session) =>
         new(session, _ => { }, _ => { });
 
     private static Game CreateGame()
@@ -127,30 +129,30 @@ public sealed class TerminalCommandCompletionServiceTests
     private sealed class TestCommand(
         string name,
         IReadOnlyList<string>? aliases = null,
-        ITerminalCommandCompleter? completer = null) : ITerminalCommand, ITerminalCommandCompleter
+        ICommandCompleter? completer = null) : TerminalCommand, ICommandCompleter
     {
-        public TerminalCommandDescriptor Descriptor { get; } =
+        public CommandDescriptor Descriptor { get; } =
             new(name, $"The {name} command", name, aliases);
 
-        public TerminalCommandResult Execute(
-            TerminalCommandContext context,
+        public TerminalResult Execute(
+            CommandContext context,
             IReadOnlyList<string> arguments) =>
-            TerminalCommandResult.Continue();
+            TerminalResult.Continue();
 
-        public IReadOnlyList<TerminalCommandSuggestion> GetCompletions(
-            TerminalCommandCompletionContext context) =>
+        public IReadOnlyList<CommandSuggestion> GetCompletions(
+            CompletionContext context) =>
             completer?.GetCompletions(context) ?? [];
     }
 
-    private sealed class RecordingCompleter : ITerminalCommandCompleter
+    private sealed class RecordingCompleter : ICommandCompleter
     {
-        public TerminalCommandCompletionContext? Context { get; private set; }
+        public CompletionContext? Context { get; private set; }
 
-        public IReadOnlyList<TerminalCommandSuggestion> GetCompletions(
-            TerminalCommandCompletionContext context)
+        public IReadOnlyList<CommandSuggestion> GetCompletions(
+            CompletionContext context)
         {
             Context = context;
-            return [new TerminalCommandSuggestion("remote-host", "remote-host")];
+            return [new CommandSuggestion("remote-host", "remote-host")];
         }
     }
 }

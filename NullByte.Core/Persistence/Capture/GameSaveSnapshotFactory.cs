@@ -15,7 +15,7 @@ public static class GameSaveSnapshotFactory
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(clockState);
 
-        var servers = view.Servers
+        var servers = view.AllServers
             .Select(server => new GameSaveServerSnapshot(
                 Guid.Parse(server.Id),
                 server.Hostname,
@@ -27,7 +27,7 @@ public static class GameSaveSnapshotFactory
                 server.HasRootAccess))
             .ToImmutableArray();
 
-        var connections = view.Servers
+        var connections = view.AllServers
             .SelectMany(server => server.ConnectedServerIds
                 .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
                 .Select(connectedId => new GameSaveConnectionSnapshot(
@@ -45,6 +45,11 @@ public static class GameSaveSnapshotFactory
             servers,
             connections,
             string.Empty,
-            string.Empty);
+            string.Empty)
+        {
+            HomeServerId = view.HomeServerId is null ? null : Guid.Parse(view.HomeServerId),
+            CurrentServerId = view.CurrentServerId is null ? null : Guid.Parse(view.CurrentServerId),
+            DiscoveredServerIds = view.DiscoveredServerIds.Select(Guid.Parse).ToImmutableArray()
+        };
     }
 }

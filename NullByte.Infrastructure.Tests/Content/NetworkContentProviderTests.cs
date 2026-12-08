@@ -24,7 +24,8 @@ public sealed class NetworkContentProviderTests
                       "minimumSecurity": 1,
                       "startingSecurity": 1,
                       "maximumRam": 8,
-                      "hasRootAccess": true
+                      "hasRootAccess": true,
+                      "isHomeServer": true
                     },
                     {
                       "hostname": "target",
@@ -43,6 +44,8 @@ public sealed class NetworkContentProviderTests
             var definition = new NetworkContentProvider(path).Load();
 
             Assert.Equal(2, definition.Servers.Count);
+            Assert.True(definition.Servers[0].IsHomeServer);
+            Assert.False(definition.Servers[1].IsHomeServer);
             Assert.Equal("target", definition.Servers[1].Hostname);
             Assert.Equal(500m, definition.Servers[1].StartingMoney);
             Assert.Equal(

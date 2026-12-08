@@ -21,6 +21,7 @@ public static class NetworkContentFactory
         RequiredHackingLevel = 0,
         GrowthParameter = 1,
         MaximumRam = 8,
+        IsHomeServer = string.Equals(hostname, "home", StringComparison.OrdinalIgnoreCase),
         Ports = [],
         RequiredPorts = 0
     };

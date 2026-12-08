@@ -19,7 +19,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private readonly List<string> commandHistory = [];
-    private TerminalCommandCompletionResult? completionResult;
+    private CompletionResult? completionResult;
     private string? completionSourceInput;
     private string? lastAppliedCompletionInput;
     private int completionSourceCaret;

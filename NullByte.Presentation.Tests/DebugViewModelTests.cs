@@ -91,13 +91,13 @@ public sealed class DebugViewModelTests
         }
     }
 
-    private sealed class TestDispatcher : ITerminalCommandDispatcher
+    private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation => null;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged { add { } remove { } }
         public event Action<TerminalOutputEntry>? OutputProduced { add { } remove { } }
-        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) => new(0, 0, []);
-        public TerminalCommandResult Dispatch(string command) => TerminalCommandResult.Continue();
+        public CompletionResult Complete(string input, int cursorPosition) => new(0, 0, []);
+        public TerminalResult Dispatch(string command) => TerminalResult.Continue();
     }
 
     private sealed class FakeGame : IGame

@@ -1,13 +1,15 @@
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class TerminalCommandRegistryTests
+public sealed class CommandRegistryTests
 {
     [Fact]
     public void Register_CommandNameIsCaseInsensitive_ResolvesSameCommand()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand("status");
 
         registry.Register(command);
@@ -19,7 +21,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_DuplicateCommandName_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("status"));
 
         var exception = Assert.Throws<InvalidOperationException>(
@@ -31,7 +33,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_MultiWordCommandName_NormalizesWhitespace()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand("network scan");
 
         registry.Register(command);
@@ -43,7 +45,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_Alias_ResolvesToSameCommand()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand("network scan", aliases: ["scan", "net scan"]);
 
         registry.Register(command);
@@ -55,7 +57,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_AliasCollidingWithAnotherCommand_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network", aliases: ["net"]));
 
         var exception = Assert.Throws<InvalidOperationException>(
@@ -67,7 +69,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_AliasMatchingItsCanonicalName_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("status", aliases: ["STATUS"])));
@@ -76,7 +78,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void TryResolveCommand_MultipleMatchingPaths_UsesLongestMatch()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var network = new TestCommand("network");
         var scan = new TestCommand("network scan");
         registry.Register(network);
@@ -95,7 +97,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void TryResolveCommand_AliasPath_ResolvesAndReportsConsumedTokens()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand("network scan", aliases: ["net scan"]);
         registry.Register(command);
 
@@ -112,7 +114,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void TryResolveCommand_NoMatch_ReturnsFalseAndZeroConsumedTokens()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network scan"));
 
         var found = registry.TryResolveCommand(
@@ -128,7 +130,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_CommandNameContainsOnlyWhitespace_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("   ")));
@@ -137,7 +139,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_AfterRegistryIsSealed_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Seal();
 
         Assert.Throws<InvalidOperationException>(
@@ -147,7 +149,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Commands_RegisteredInDifferentOrder_ReturnsCanonicalCommandsSorted()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         registry.Register(new TestCommand("network", aliases: ["net"]));
         registry.Register(new TestCommand("help"));
         registry.Register(new TestCommand("hack"));
@@ -160,7 +162,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_MissingCommandMetadata_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("status", description: "")));
@@ -169,7 +171,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_InvalidArgumentMetadata_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand(
             "connect",
             arguments:
@@ -184,7 +186,7 @@ public sealed class TerminalCommandRegistryTests
     [Fact]
     public void Register_ArgumentNameContainsWhitespace_Throws()
     {
-        var registry = new TerminalCommandRegistry();
+        var registry = new CommandRegistry();
         var command = new TestCommand(
             "connect",
             arguments: [new("target host", "Target host", true)]);
@@ -196,14 +198,14 @@ public sealed class TerminalCommandRegistryTests
         string name,
         string description = "A test command",
         IReadOnlyList<string>? aliases = null,
-        IReadOnlyList<TerminalCommandArgumentDescriptor>? arguments = null) : ITerminalCommand
+        IReadOnlyList<CommandArgumentDescriptor>? arguments = null) : TerminalCommand
     {
-        public TerminalCommandDescriptor Descriptor { get; } =
+        public CommandDescriptor Descriptor { get; } =
             new(name, description, name, aliases, arguments);
 
-        public TerminalCommandResult Execute(
-            TerminalCommandContext context,
+        public TerminalResult Execute(
+            CommandContext context,
             IReadOnlyList<string> arguments) =>
-            TerminalCommandResult.Continue();
+            TerminalResult.Continue();
     }
 }
