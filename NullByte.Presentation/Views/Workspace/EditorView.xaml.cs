@@ -61,6 +61,7 @@ public partial class EditorView : UserControl
     {
         ThemeManager.Current.ThemeChanged += OnThemeChanged;
         ApplyEditorTheme();
+        AttachViewModel();
         SynchronizeFromViewModel();
         UpdateUndoState();
         Editor.Focus();
@@ -69,22 +70,29 @@ public partial class EditorView : UserControl
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
-        DetachViewModel();
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         DetachViewModel();
-        observedViewModel = e.NewValue as EditorViewModel;
-        if (observedViewModel is null)
+        if (IsLoaded)
+        {
+            AttachViewModel();
+            SynchronizeFromViewModel();
+            UpdateUndoState();
+        }
+    }
+
+    private void AttachViewModel()
+    {
+        if (observedViewModel is not null || DataContext is not EditorViewModel viewModel)
             return;
 
+        observedViewModel = viewModel;
         observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
         observedViewModel.UndoRequested += OnUndoRequested;
         observedViewModel.RedoRequested += OnRedoRequested;
         observedViewModel.SearchRequested += OnSearchRequested;
-        SynchronizeFromViewModel();
-        UpdateUndoState();
     }
 
     private void DetachViewModel()
@@ -194,10 +202,13 @@ public partial class EditorView : UserControl
 
     private (int Offset, int Length)? Find(string query, int start, bool forward)
     {
+        var text = Editor.Text;
+        if (query.Length == 0 || text.Length == 0)
+            return null;
+
         var comparison = observedViewModel!.MatchCase
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
-        var text = Editor.Text;
         var index = forward
             ? text.IndexOf(query, Math.Clamp(start, 0, text.Length), comparison)
             : text.LastIndexOf(query, Math.Clamp(start, 0, text.Length), comparison);
@@ -289,8 +300,8 @@ public partial class EditorView : UserControl
         else if (e.Key == Key.H)
         {
             e.Handled = true;
-            FindTextBox.Focus();
-            FindTextBox.SelectAll();
+            ReplaceTextBox.Focus();
+            ReplaceTextBox.SelectAll();
         }
         else if (e.Key == Key.Z)
         {
