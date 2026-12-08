@@ -114,7 +114,8 @@ public sealed class HackCommandTests
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8);
+            ramGb: 8,
+            hasRootAccess: true);
         network.AddServer(target);
 
         var registry = new CommandHandlerRegistry();
@@ -164,7 +165,8 @@ public sealed class HackCommandTests
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8);
+            ramGb: 8,
+            hasRootAccess: true);
         network.AddServer(target);
 
         var registry = new CommandHandlerRegistry();
