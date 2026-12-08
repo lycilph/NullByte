@@ -77,7 +77,7 @@ internal sealed class StatusTerminalCommand : ITerminalCommand
         List<TerminalOutputEntry> output =
         [
             new($"Player funds: ${view.PlayerMoney:N0}"),
-            new($"Discovered servers: {view.Servers.Length}"),
+            new($"Discovered servers: {view.DiscoveredServerIds.Length}"),
             new($"Game time: {elapsed}"),
             new($"Game speed: {game.Clock.SpeedMultiplier:0.##}x"),
             new($"Active operations: {view.Operations.Length}")
@@ -87,39 +87,6 @@ internal sealed class StatusTerminalCommand : ITerminalCommand
         {
             var progress = operation.Elapsed.TotalSeconds / operation.Duration.TotalSeconds * 100;
             output.Add(new TerminalOutputEntry($"  {operation.Type} {operation.Target}: {progress:0}%"));
-        }
-
-        return new TerminalCommandResult(false, output);
-    }
-}
-
-internal sealed class NetworkTerminalCommand : ITerminalCommand
-{
-    public TerminalCommandDescriptor Descriptor { get; } =
-        new("network", "List discovered servers and connections.", "network");
-
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
-    {
-        if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(new TerminalOutputEntry("Usage: network", TerminalOutputKind.System));
-
-        var servers = context.Game.Current.Servers;
-        var namesById = servers.ToDictionary(server => server.Id, server => server.Hostname);
-        List<TerminalOutputEntry> output = [new("Discovered network:", TerminalOutputKind.Narrative)];
-
-        foreach (var server in servers.OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase))
-        {
-            var connections = server.ConnectedServerIds
-                .Where(namesById.ContainsKey)
-                .Select(id => namesById[id])
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            output.Add(new TerminalOutputEntry(
-                $"  {server.Hostname,-16} {(server.HasRootAccess ? "[root]" : "[no access]"),-12} " +
-                $"money ${server.Money:N0}/${server.MaximumMoney:N0}"));
-            output.Add(new TerminalOutputEntry(
-                $"    connections: {(connections.Length > 0 ? string.Join(", ", connections) : "none")}"));
         }
 
         return new TerminalCommandResult(false, output);

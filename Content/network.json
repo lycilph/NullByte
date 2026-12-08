@@ -12,7 +12,8 @@
       "maximumRam": 8,
       "hasRootAccess": true,
       "ports": [],
-      "requiredPorts": 0
+      "requiredPorts": 0,
+      "isHomeServer": true
     },
     {
       "hostname": "n00dles",
@@ -53,7 +54,9 @@
       "growthParameter": 25,
       "maximumRam": 8,
       "hasRootAccess": false,
-      "ports": [ "smtp" ],
+      "ports": [
+        "smtp"
+      ],
       "requiredPorts": 1
     },
     {
@@ -67,7 +70,10 @@
       "growthParameter": 21,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "http", "sql" ],
+      "ports": [
+        "http",
+        "sql"
+      ],
       "requiredPorts": 1
     },
     {
@@ -81,7 +87,10 @@
       "growthParameter": 22,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh" ],
+      "ports": [
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 2
     },
     {
@@ -95,7 +104,10 @@
       "growthParameter": 16,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp" ],
+      "ports": [
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 2
     },
     {
@@ -109,7 +121,12 @@
       "growthParameter": 15,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 3
     },
     {
@@ -123,7 +140,12 @@
       "growthParameter": 8,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 4
     },
     {
@@ -165,7 +187,9 @@
       "growthParameter": 20,
       "maximumRam": 8,
       "hasRootAccess": false,
-      "ports": [ "ssh" ],
+      "ports": [
+        "ssh"
+      ],
       "requiredPorts": 1
     },
     {
@@ -179,7 +203,9 @@
       "growthParameter": 20,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "ftp" ],
+      "ports": [
+        "ftp"
+      ],
       "requiredPorts": 1
     },
     {
@@ -193,7 +219,11 @@
       "growthParameter": 20,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 2
     },
     {
@@ -207,7 +237,11 @@
       "growthParameter": 15,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 3
     },
     {
@@ -221,7 +255,11 @@
       "growthParameter": 16,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh", "ftp" ],
+      "ports": [
+        "sql",
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 3
     },
     {
@@ -235,7 +273,13 @@
       "growthParameter": 8,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ssh",
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 4
     },
     {
@@ -277,7 +321,10 @@
       "growthParameter": 20,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "http", "sql" ],
+      "ports": [
+        "http",
+        "sql"
+      ],
       "requiredPorts": 1
     },
     {
@@ -291,7 +338,9 @@
       "growthParameter": 20,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "sql" ],
+      "ports": [
+        "sql"
+      ],
       "requiredPorts": 1
     },
     {
@@ -305,7 +354,10 @@
       "growthParameter": 15,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp" ],
+      "ports": [
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 2
     },
     {
@@ -319,7 +371,12 @@
       "growthParameter": 15,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 3
     },
     {
@@ -333,7 +390,12 @@
       "growthParameter": 16,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 4
     },
     {
@@ -347,7 +409,13 @@
       "growthParameter": 12,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh", "ftp", "smtp" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh",
+        "ftp",
+        "smtp"
+      ],
       "requiredPorts": 5
     },
     {
@@ -375,7 +443,9 @@
       "growthParameter": 20,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "ssh" ],
+      "ports": [
+        "ssh"
+      ],
       "requiredPorts": 1
     },
     {
@@ -389,7 +459,9 @@
       "growthParameter": 20,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "ftp" ],
+      "ports": [
+        "ftp"
+      ],
       "requiredPorts": 1
     },
     {
@@ -403,7 +475,11 @@
       "growthParameter": 20,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 2
     },
     {
@@ -417,7 +493,10 @@
       "growthParameter": 35,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "http", "sql" ],
+      "ports": [
+        "http",
+        "sql"
+      ],
       "requiredPorts": 2
     },
     {
@@ -431,7 +510,11 @@
       "growthParameter": 16,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh", "ftp" ],
+      "ports": [
+        "sql",
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 3
     },
     {
@@ -445,7 +528,13 @@
       "growthParameter": 12,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ssh",
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 4
     },
     {
@@ -459,7 +548,13 @@
       "growthParameter": 35,
       "maximumRam": 512,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "ftp",
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 5
     },
     {
@@ -473,7 +568,9 @@
       "growthParameter": 23,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "smtp" ],
+      "ports": [
+        "smtp"
+      ],
       "requiredPorts": 1
     },
     {
@@ -487,7 +584,11 @@
       "growthParameter": 19,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 2
     },
     {
@@ -501,7 +602,10 @@
       "growthParameter": 18,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh" ],
+      "ports": [
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 2
     },
     {
@@ -515,7 +619,11 @@
       "growthParameter": 14,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp", "smtp" ],
+      "ports": [
+        "ssh",
+        "ftp",
+        "smtp"
+      ],
       "requiredPorts": 3
     },
     {
@@ -529,7 +637,12 @@
       "growthParameter": 35,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 3
     },
     {
@@ -543,7 +656,12 @@
       "growthParameter": 16,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 4
     },
     {
@@ -557,7 +675,12 @@
       "growthParameter": 12,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh", "ftp" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 4
     },
     {
@@ -571,7 +694,13 @@
       "growthParameter": 13,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh", "ftp", "smtp", "http" ],
+      "ports": [
+        "sql",
+        "ssh",
+        "ftp",
+        "smtp",
+        "http"
+      ],
       "requiredPorts": 5
     },
     {
@@ -585,7 +714,9 @@
       "growthParameter": 18,
       "maximumRam": 16,
       "hasRootAccess": false,
-      "ports": [ "ssh" ],
+      "ports": [
+        "ssh"
+      ],
       "requiredPorts": 1
     },
     {
@@ -599,7 +730,10 @@
       "growthParameter": 19,
       "maximumRam": 32,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp" ],
+      "ports": [
+        "ftp",
+        "smtp"
+      ],
       "requiredPorts": 2
     },
     {
@@ -613,7 +747,12 @@
       "growthParameter": 19,
       "maximumRam": 64,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 3
     },
     {
@@ -627,7 +766,11 @@
       "growthParameter": 35,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 3
     },
     {
@@ -641,7 +784,12 @@
       "growthParameter": 15,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "sql", "ssh", "ftp", "smtp" ],
+      "ports": [
+        "sql",
+        "ssh",
+        "ftp",
+        "smtp"
+      ],
       "requiredPorts": 4
     },
     {
@@ -655,7 +803,13 @@
       "growthParameter": 12,
       "maximumRam": 128,
       "hasRootAccess": false,
-      "ports": [ "ssh", "ftp", "smtp", "http", "sql" ],
+      "ports": [
+        "ssh",
+        "ftp",
+        "smtp",
+        "http",
+        "sql"
+      ],
       "requiredPorts": 4
     },
     {
@@ -669,7 +823,13 @@
       "growthParameter": 13,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "ftp", "smtp", "http", "sql", "ssh" ],
+      "ports": [
+        "ftp",
+        "smtp",
+        "http",
+        "sql",
+        "ssh"
+      ],
       "requiredPorts": 5
     },
     {
@@ -683,7 +843,13 @@
       "growthParameter": 14,
       "maximumRam": 256,
       "hasRootAccess": false,
-      "ports": [ "smtp", "http", "sql", "ssh", "ftp" ],
+      "ports": [
+        "smtp",
+        "http",
+        "sql",
+        "ssh",
+        "ftp"
+      ],
       "requiredPorts": 5
     },
     {
@@ -697,7 +863,13 @@
       "growthParameter": 11,
       "maximumRam": 512,
       "hasRootAccess": false,
-      "ports": [ "http", "sql", "ssh", "ftp", "smtp" ],
+      "ports": [
+        "http",
+        "sql",
+        "ssh",
+        "ftp",
+        "smtp"
+      ],
       "requiredPorts": 5
     }
   ],

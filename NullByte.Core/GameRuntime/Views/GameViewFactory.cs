@@ -34,6 +34,13 @@ internal static class GameViewFactory
             .OrderBy(operation => operation.Id, StringComparer.Ordinal)
             .ToImmutableArray();
 
-        return new GameView(state.Player.Money, servers, operations);
+        return new GameView(
+            state.Player.Money,
+            servers,
+            operations,
+            state.Player.HomeServerId?.ToString(),
+            state.Player.CurrentServerId?.ToString(),
+            state.Player.DiscoveredServerIds.Select(id => id.ToString())
+                .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray());
     }
 }

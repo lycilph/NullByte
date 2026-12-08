@@ -14,7 +14,10 @@ public static class TerminalCommandRegistryFactory
         registry.Register(new ExitTerminalCommand(applicationLifetime));
         registry.Register(new ClearTerminalCommand());
         registry.Register(new StatusTerminalCommand());
-        registry.Register(new NetworkTerminalCommand());
+        registry.Register(new ScanTerminalCommand());
+        registry.Register(new AnalyzeTerminalCommand());
+        registry.Register(new ConnectTerminalCommand());
+        registry.Register(new HomeTerminalCommand());
         registry.Register(new HackTerminalCommand());
         registry.Register(new CancelTerminalCommand());
         registry.Seal();

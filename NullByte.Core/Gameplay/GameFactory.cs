@@ -43,6 +43,9 @@ public sealed class GameFactory : IGameFactory
         ArgumentNullException.ThrowIfNull(definition.Servers);
         ArgumentNullException.ThrowIfNull(definition.Connections);
 
+        if (definition.Servers.Count(server => server.IsHomeServer) != 1)
+            throw new InvalidOperationException("The initial network must define exactly one home server.");
+
         var network = new Network();
         foreach (var serverDefinition in definition.Servers)
         {
@@ -66,7 +69,10 @@ public sealed class GameFactory : IGameFactory
             network.Connect(first.Id, second.Id);
         }
 
-        var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+        var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
+        var homeServer = network.FindByHostname(homeDefinition.Hostname)
+            ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
+        var state = new GameState(new Player(0, homeServer.Id), network, DateTimeOffset.UtcNow);
         return CreateGame(state);
     }
 
@@ -80,6 +86,10 @@ public sealed class GameFactory : IGameFactory
     {
         var handlers = new CommandHandlerRegistry();
         handlers.Register(new HackCommandHandler(hackConfiguration, randomSource));
+        handlers.Register(new ScanCommandHandler());
+        handlers.Register(new AnalyzeCommandHandler());
+        handlers.Register(new ConnectCommandHandler());
+        handlers.Register(new HomeCommandHandler());
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
 

@@ -45,6 +45,11 @@ public static class GameSaveSnapshotFactory
             servers,
             connections,
             string.Empty,
-            string.Empty);
+            string.Empty)
+        {
+            HomeServerId = view.HomeServerId is null ? null : Guid.Parse(view.HomeServerId),
+            CurrentServerId = view.CurrentServerId is null ? null : Guid.Parse(view.CurrentServerId),
+            DiscoveredServerIds = view.DiscoveredServerIds.Select(Guid.Parse).ToImmutableArray()
+        };
     }
 }

@@ -7,7 +7,13 @@ namespace NullByte.Core.GameRuntime.Views;
 /// </summary>
 public sealed record GameView
 {
-    public GameView(decimal playerMoney, ImmutableArray<GameServerView> servers, ImmutableArray<GameOperationView> operations = default)
+    public GameView(
+        decimal playerMoney,
+        ImmutableArray<GameServerView> servers,
+        ImmutableArray<GameOperationView> operations = default,
+        string? homeServerId = null,
+        string? currentServerId = null,
+        ImmutableArray<string> discoveredServerIds = default)
     {
         if (playerMoney < 0)
             throw new ArgumentOutOfRangeException(nameof(playerMoney));
@@ -18,9 +24,22 @@ public sealed record GameView
         PlayerMoney = playerMoney;
         Servers = servers;
         Operations = operations.IsDefault ? [] : operations;
+        HomeServerId = homeServerId;
+        CurrentServerId = currentServerId;
+        DiscoveredServerIds = discoveredServerIds.IsDefault ? [] : discoveredServerIds;
     }
 
     public decimal PlayerMoney { get; }
+
+    public string? HomeServerId { get; }
+
+    public string? CurrentServerId { get; }
+
+    public ImmutableArray<string> DiscoveredServerIds { get; }
+
+    public ImmutableArray<GameServerView> DiscoveredServers => Servers
+        .Where(server => DiscoveredServerIds.Contains(server.Id, StringComparer.Ordinal))
+        .ToImmutableArray();
 
     public ImmutableArray<GameServerView> Servers { get; }
 
