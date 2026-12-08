@@ -4,6 +4,8 @@ namespace NullByte.ViewModels.Workspace;
 
 public partial class WorkspaceViewModel : ObservableObject
 {
+    private readonly EditorViewModel editor;
+
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
@@ -12,6 +14,7 @@ public partial class WorkspaceViewModel : ObservableObject
         DebugViewModel debug)
     {
         Menu = menu;
+        this.editor = editor;
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
@@ -30,7 +33,5 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
-    private void ShowEditor() => MainContent = EditorViewModelInstance;
-
-    private EditorViewModel EditorViewModelInstance { get; } 
+    private void ShowEditor() => MainContent = editor;
 }
