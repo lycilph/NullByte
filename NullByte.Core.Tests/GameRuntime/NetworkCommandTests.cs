@@ -104,8 +104,11 @@ public sealed class AnalyzeCommandTests
         var player = new Player(0, home.Id);
         player.DiscoverServer(target.Id);
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
+        var balance = new BalanceConfig();
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        var analyzeDuration = formulas.CalculateHackDuration(player, target);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(formulas));
         registry.Register<PingCommand, int>(new PingHandler());
         await using var game = new Game(
             state,
@@ -117,9 +120,9 @@ public sealed class AnalyzeCommandTests
         await WaitForActiveOperationAsync(game);
 
         Assert.Equal("analyze", Assert.Single(game.Current.Operations).Type);
-        Assert.Equal(AnalyzeCommandHandler.TemporaryAnalyzeDuration, game.Current.Operations[0].Duration);
+        Assert.Equal(analyzeDuration, game.Current.Operations[0].Duration);
 
-        timeProvider.Advance(AnalyzeCommandHandler.TemporaryAnalyzeDuration);
+        timeProvider.Advance(analyzeDuration);
         await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
 
         var result = await analysisTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
