@@ -1,3 +1,5 @@
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 
@@ -46,7 +48,7 @@ public sealed class CommandRegistryFactoryTests
         }
     }
 
-    private sealed class StubCommand : ICommand
+    private sealed class StubCommand : TerminalCommand
     {
         public CommandDescriptor Descriptor { get; } =
             new("test", "Test command.", "test");

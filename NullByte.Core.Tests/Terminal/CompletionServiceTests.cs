@@ -1,3 +1,5 @@
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
@@ -127,7 +129,7 @@ public sealed class CompletionServiceTests
     private sealed class TestCommand(
         string name,
         IReadOnlyList<string>? aliases = null,
-        ICommandCompleter? completer = null) : ICommand, ICommandCompleter
+        ICommandCompleter? completer = null) : TerminalCommand, ICommandCompleter
     {
         public CommandDescriptor Descriptor { get; } =
             new(name, $"The {name} command", name, aliases);
@@ -142,7 +144,7 @@ public sealed class CompletionServiceTests
             completer?.GetCompletions(context) ?? [];
     }
 
-    private sealed class RecordingCompleter : ICommandCompleter
+    private sealed class RecordingCompleter : TerminalCommandCompleter
     {
         public CompletionContext? Context { get; private set; }
 

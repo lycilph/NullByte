@@ -6,11 +6,11 @@ namespace NullByte.Presentation.Tests;
 
 public sealed class TerminalViewModelTests
 {
-    private sealed class TestDispatcher : ITerminalCommandDispatcher
+    private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
-        public TerminalCommandCompletionResult CompletionResult { get; set; } =
+        public CompletionResult CompletionResult { get; set; } =
             new(0, 0, []);
 
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
@@ -27,15 +27,15 @@ public sealed class TerminalViewModelTests
             OperationProgressChanged?.Invoke(operation);
         }
 
-        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) => CompletionResult;
+        public CompletionResult Complete(string input, int cursorPosition) => CompletionResult;
 
-        public TerminalCommandResult Dispatch(string command) =>
+        public TerminalResult Dispatch(string command) =>
             command.Trim().ToLowerInvariant() switch
             {
-                "help" => TerminalCommandResult.Continue(
+                "help" => TerminalResult.Continue(
                     new TerminalOutputEntry("Available commands:", TerminalOutputKind.Narrative)),
-                "clear" => TerminalCommandResult.Clear(),
-                _ => TerminalCommandResult.Continue()
+                "clear" => TerminalResult.Clear(),
+                _ => TerminalResult.Continue()
             };
     }
 
@@ -201,7 +201,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 5,
                 1,
                 [
@@ -236,7 +236,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 5,
                 1,
                 [
@@ -262,7 +262,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 0,
                 2,
                 [new TerminalCommandSuggestion("help", "help")])
@@ -286,7 +286,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 0,
                 2,
                 [
@@ -319,7 +319,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 0,
                 2,
                 [new TerminalCommandSuggestion("help", "help"), new TerminalCommandSuggestion("hex", "hex")])
@@ -341,7 +341,7 @@ public sealed class TerminalViewModelTests
     {
         var dispatcher = new TestDispatcher
         {
-            CompletionResult = new TerminalCommandCompletionResult(
+            CompletionResult = new CompletionResult(
                 0,
                 0,
                 [new TerminalCommandSuggestion("help", "help")])

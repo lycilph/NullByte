@@ -1,3 +1,5 @@
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Tests.Terminal;
@@ -196,7 +198,7 @@ public sealed class CommandRegistryTests
         string name,
         string description = "A test command",
         IReadOnlyList<string>? aliases = null,
-        IReadOnlyList<CommandArgumentDescriptor>? arguments = null) : ICommand
+        IReadOnlyList<CommandArgumentDescriptor>? arguments = null) : TerminalCommand
     {
         public CommandDescriptor Descriptor { get; } =
             new(name, description, name, aliases, arguments);
