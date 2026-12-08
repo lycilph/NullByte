@@ -7,6 +7,7 @@ public partial class WorkspaceViewModel : ObservableObject
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
+        EditorViewModel editor,
         StatsViewModel stats,
         DebugViewModel debug)
     {
@@ -14,7 +15,7 @@ public partial class WorkspaceViewModel : ObservableObject
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
-        Menu.SpikeViewRequested += ShowSpikeView;
+        Menu.EditorRequested += ShowEditor;
     }
 
     [ObservableProperty]
@@ -29,5 +30,7 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
-    private void ShowSpikeView() => MainContent = new AvalonEditSpikeViewModel();
+    private void ShowEditor() => MainContent = EditorViewModelInstance;
+
+    private EditorViewModel EditorViewModelInstance { get; } 
 }
