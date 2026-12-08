@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M6 are complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M6 are complete; M7 gameplay porting is in progress. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**

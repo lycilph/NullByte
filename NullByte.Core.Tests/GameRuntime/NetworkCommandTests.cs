@@ -23,6 +23,7 @@ public sealed class NetworkCommandTests
         Assert.Equal(home.Id.ToString(), game.Current.HomeServerId);
         Assert.Equal(home.Id.ToString(), game.Current.CurrentServerId);
         Assert.Equal(new[] { home.Id.ToString() }, game.Current.DiscoveredServerIds);
+        Assert.Single(game.Current.Servers);
 
         var scanHome = await game.SubmitAsync(new ScanCommand(), Terminal);
         Assert.True(scanHome.IsSuccess);
@@ -30,6 +31,8 @@ public sealed class NetworkCommandTests
         Assert.Equal(new[] { target.Hostname }, scanHome.Value.ConnectedHostnames);
         Assert.Contains(target.Id.ToString(), game.Current.DiscoveredServerIds);
         Assert.DoesNotContain(leaf.Id.ToString(), game.Current.DiscoveredServerIds);
+        Assert.Equal(2, game.Current.Servers.Length);
+        Assert.Contains(target.Id.ToString(), game.Current.Servers.Single(server => server.Id == home.Id.ToString()).ConnectedServerIds);
 
         var connectTarget = await game.SubmitAsync(new ConnectCommand(target.Hostname), Terminal);
         Assert.True(connectTarget.IsSuccess);
