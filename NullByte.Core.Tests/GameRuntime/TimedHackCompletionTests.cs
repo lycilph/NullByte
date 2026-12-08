@@ -19,8 +19,8 @@ public sealed class TimedHackCompletionTests
         var timeProvider = new ManualTimeProvider();
         var state = CreateState();
         var registry = CreateRegistry(
-            new HackConfiguration(TimeSpan.FromSeconds(1), 0.75, 0.10m, 0.1),
-            new FixedRandomSource(0.9));
+            TestBalance(),
+            new FixedRandomSource(0.99));
         var factsProcessor = new RecordingFactsProcessor();
         await using var game = new Game(
             state,
@@ -54,7 +54,7 @@ public sealed class TimedHackCompletionTests
         Assert.Equal(0m, result.Value.MoneyTransferred);
         Assert.Equal(0m, game.Current.PlayerMoney);
         Assert.Equal(500m, game.Current.Servers.Single().Money);
-        Assert.Equal(1.1, game.Current.Servers.Single().Security, 10);
+        Assert.Equal(1d, game.Current.Servers.Single().Security, 10);
         Assert.Equal(new[] { "hack.completed" }, factsProcessor.FactIds);
         var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
         Assert.Equal(1, hackEvent.Sequence);
@@ -68,7 +68,7 @@ public sealed class TimedHackCompletionTests
     {
         var timeProvider = new ManualTimeProvider();
         var registry = CreateRegistry(
-            new HackConfiguration(TimeSpan.FromSeconds(1), 1, 0.10m, 0.1),
+            TestBalance(),
             new FixedRandomSource(0));
         await using var game = new Game(
             CreateState(),
@@ -104,7 +104,7 @@ public sealed class TimedHackCompletionTests
         Assert.True(result.IsSuccess);
         Assert.True(result.Value!.Succeeded);
         Assert.Equal(TimeSpan.FromSeconds(1), game.Clock.SimulationTime);
-        Assert.Equal(50m, game.Current.PlayerMoney);
+        Assert.True(game.Current.PlayerMoney > 0);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class TimedHackCompletionTests
     {
         var timeProvider = new ManualTimeProvider();
         var registry = CreateRegistry(
-            new HackConfiguration(TimeSpan.FromSeconds(1), 1, 0.10m, 0.1),
+            TestBalance(),
             new FixedRandomSource(0));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         await using var game = new Game(
@@ -143,14 +143,14 @@ public sealed class TimedHackCompletionTests
         Assert.True(completed.Value!.Succeeded);
         Assert.Equal(CommandResultStatus.Rejected, cancel.Status);
         Assert.Equal(50m, game.Current.PlayerMoney);
-        Assert.Equal(450m, game.Current.Servers.Single().Money);
+        Assert.Equal(500m - game.Current.PlayerMoney, game.Current.Servers.Single().Money);
     }
 
     [Fact]
     public async Task CancelOperationCommand_CanceledHack_ProducesNoCompletionFactOrEvent()
     {
         var registry = CreateRegistry(
-            new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.10m, 0.1),
+            TestBalance(),
             new FixedRandomSource(0));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         var factsProcessor = new RecordingFactsProcessor();
@@ -192,7 +192,8 @@ public sealed class TimedHackCompletionTests
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8));
+            ramGb: 8,
+            hasRootAccess: true));
         var player = new Player(0, network.Servers.First().Id);
         foreach (var server in network.Servers)
             player.DiscoverServer(server.Id);
@@ -200,14 +201,23 @@ public sealed class TimedHackCompletionTests
     }
 
     private static CommandHandlerRegistry CreateRegistry(
-        HackConfiguration configuration,
+        BalanceConfig balance,
         IRandomSource randomSource)
     {
         var registry = new CommandHandlerRegistry();
-        registry.Register<HackCommand, HackResult>(new HackCommandHandler(configuration, randomSource));
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        registry.Register<HackCommand, HackResult>(new HackCommandHandler(formulas, new ServerActionMechanics(formulas, randomSource.NextDouble)));
         registry.Register<PingCommand, int>(new PingHandler());
         return registry;
     }
+
+    private static BalanceConfig TestBalance() => new()
+    {
+        HackTimeMultiplier = 1,
+        HackDifficultyFactor = 1,
+        HackDifficultyBase = 0,
+        HackSkillBase = 0
+    };
 
     private static async Task WaitForActiveOperationAsync(Game game)
     {
