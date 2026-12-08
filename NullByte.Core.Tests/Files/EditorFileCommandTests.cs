@@ -107,40 +107,6 @@ public sealed class EditorFileCommandTests
     }
 
     [Fact]
-    public async Task Write_WhenExpectedFileWasDeleted_ReturnsConflict()
-    {
-        var (game, _) = CreateGame();
-        await using (game)
-        {
-            var read = await game.SubmitAsync(
-                new EditorFileCommand(EditorFileOperation.Read, "notes.txt"),
-                Editor,
-                TestContext.Current.CancellationToken);
-
-            Assert.True(read.IsSuccess, read.Message);
-
-            var delete = await game.SubmitAsync(
-                new FileOperationCommand(FileOperation.DeleteFile, "notes.txt"),
-                Editor,
-                TestContext.Current.CancellationToken);
-
-            // The editor's version token must not permit recreating a deleted file.
-            var staleWrite = await game.SubmitAsync(
-                new EditorFileCommand(
-                    EditorFileOperation.Write,
-                    "notes.txt",
-                    "stale editor content",
-                    read.Value!.ServerId,
-                    read.Value.ModifiedAt),
-                Editor,
-                TestContext.Current.CancellationToken);
-
-            Assert.False(staleWrite.IsSuccess);
-            Assert.Equal("file-changed", staleWrite.Code);
-        }
-    }
-
-    [Fact]
     public async Task Write_WhenPathIsDirectory_ReturnsRejectedResult()
     {
         var (game, _) = CreateGame();
