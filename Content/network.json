@@ -25,7 +25,7 @@
       "requiredHackingLevel": 1,
       "growthParameter": 28,
       "maximumRam": 4,
-      "hasRootAccess": false,
+      "hasRootAccess": true,
       "ports": [],
       "requiredPorts": 0
     },

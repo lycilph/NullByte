@@ -5,6 +5,7 @@
     <File Path="Content/progression.json" />
   </Folder>
   <Folder Name="/Docs/">
+    <File Path="AGENTS.md" />
     <File Path="AIPromptsTemplate.md" />
     <File Path="ARCHITECTURE.md" />
     <File Path="CODEBASE.md" />
