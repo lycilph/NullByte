@@ -33,7 +33,7 @@
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Center"
                                                   x:Name="InformationIcon" />
-                        <iconPacks:PackIconLucide Kind="AlertTriangle"
+                        <iconPacks:PackIconLucide Kind="TriangleAlert"
                                                   Width="16"
                                                   Height="16"
                                                   Foreground="{DynamicResource AccentBrush}"
@@ -41,7 +41,7 @@
                                                   VerticalAlignment="Center"
                                                   x:Name="ErrorIcon"
                                                   Visibility="Collapsed" />
-                        <iconPacks:PackIconLucide Kind="CircleHelp"
+                        <iconPacks:PackIconLucide Kind="CircleQuestionMark"
                                                   Width="16"
                                                   Height="16"
                                                   Foreground="{DynamicResource AccentBrush}"
