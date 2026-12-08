@@ -16,6 +16,7 @@ public partial class EditorViewModel : ObservableObject
     private string savedText = string.Empty;
     private string? openedServerId;
     private string? openedPath;
+    private IGame? openedGame;
 
     public EditorViewModel(IUserDialogService dialogs, IGameSession? session = null)
     {
@@ -76,6 +77,7 @@ public partial class EditorViewModel : ObservableObject
         FilePath = string.Empty;
         openedServerId = null;
         openedPath = null;
+        openedGame = null;
         DocumentServerName = string.Empty;
         FileStatus = "New document.";
         ResetEditorState();
@@ -124,6 +126,7 @@ public partial class EditorViewModel : ObservableObject
         FilePath = file.Path;
         openedServerId = file.ServerId;
         openedPath = file.Path;
+        openedGame = game;
         DocumentServerName = file.Hostname;
         FileStatus = $"Opened {file.Path} on {file.Hostname}.";
         CanUndo = false;
@@ -155,11 +158,13 @@ public partial class EditorViewModel : ObservableObject
 
         var isSavingOpenedFile = openedServerId is not null
             && string.Equals(FilePath, openedPath, StringComparison.Ordinal);
-        if (isSavingOpenedFile && !string.Equals(currentServerId, openedServerId, StringComparison.Ordinal))
+        if (isSavingOpenedFile
+            && (!ReferenceEquals(game, openedGame)
+                || !string.Equals(currentServerId, openedServerId, StringComparison.Ordinal)))
         {
             await dialogs.ShowErrorAsync(
                 "Save file failed",
-                $"'{openedPath}' belongs to {DocumentServerName}. The active server has changed. Return to that server or change the path to save a copy on the current server.");
+                $"'{openedPath}' belongs to {DocumentServerName} in the game session where it was opened. The active server or game session has changed. Return to the original session and server, or change the path to save a copy in the current session.");
             return;
         }
 
@@ -186,6 +191,7 @@ public partial class EditorViewModel : ObservableObject
         FilePath = file.Path;
         openedPath = file.Path;
         openedServerId = file.ServerId;
+        openedGame = game;
         DocumentName = file.Path;
         DocumentServerName = file.Hostname;
         MarkSaved();
