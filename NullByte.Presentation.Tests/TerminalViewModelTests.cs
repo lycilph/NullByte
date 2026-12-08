@@ -164,6 +164,30 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void CompleteAt_SingleMatch_AppliesCompletionWithoutShowingSuggestions()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [new TerminalCommandSuggestion("help", "help")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        var caret = viewModel.CompleteAt(2);
+
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.Equal(4, caret);
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
+        Assert.Equal(-1, viewModel.SelectedCompletionIndex);
+    }
+
+    [Fact]
     public void MoveCompletionSelection_NavigatesSuggestionsAndAppliesSelectedCompletion()
     {
         var dispatcher = new TestDispatcher
