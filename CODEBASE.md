@@ -134,7 +134,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
 - `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis using the shared hack-duration formula.
-- `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `AnalyzeCommand.cs`, `AnalyzeCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery, timed analysis and navigation. Analyze currently uses a named temporary duration pending later balance work.
+- `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
