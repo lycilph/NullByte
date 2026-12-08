@@ -19,7 +19,10 @@ public sealed class GameSaveSerializerTests
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
                 new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)
                 {
-                    BaseDifficulty = 20, RequiredHackingLevel = 15, GrowthParameter = 40, HasBackdoor = true
+                    BaseDifficulty = 20,
+                    RequiredHackingLevel = 15,
+                    GrowthParameter = 40,
+                    HasBackdoor = true
                 }),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default", "1.0.0")
