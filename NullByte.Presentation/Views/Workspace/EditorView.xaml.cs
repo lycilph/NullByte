@@ -247,7 +247,7 @@ public partial class EditorView : UserControl
             Editor.SelectionStart,
             Editor.SelectionLength,
             viewModel.ReplaceText);
-        observedViewModel.SetSearchStatus("Replaced one occurrence.");
+        viewModel.SetSearchStatus("Replaced one occurrence.");
         FindNext();
     }
 
