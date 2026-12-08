@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+>
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F3F7F4" />
     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="StartupPanelBackgroundBrush" Color="#B3FFFFFF" />
@@ -27,6 +27,4 @@
     <SolidColorBrush x:Key="EditorNumberBrush" Color="#098658" />
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#AF00DB" />
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#795E26" />
-    <SolidColorBrush x:Key="EditorSyntaxDefaultBrush" Color="#17251C" />
-    <sys:String x:Key="EditorSyntaxTheme">Light</sys:String>
 </ResourceDictionary>
