@@ -12,13 +12,13 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     public WorkspaceMenuViewModel(INavigationService navigation) => this.navigation = navigation;
 
-    public event Action? SpikeViewRequested;
+    public event Action? EditorRequested;
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     [RelayCommand]
-    private void ShowSpikeView() => SpikeViewRequested?.Invoke();
+    private void ShowEditor() => EditorRequested?.Invoke();
 
     [RelayCommand]
     private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();
