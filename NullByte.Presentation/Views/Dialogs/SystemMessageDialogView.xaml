@@ -41,7 +41,7 @@
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            VerticalAlignment="Center"
-                           Margin="Auto,0,0,0" />
+                           Margin="12,0,0,0" />
             </StackPanel>
 
             <Border Grid.Row="1"
