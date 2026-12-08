@@ -1,7 +1,12 @@
-using System.Diagnostics;
 using NullByte.Content.Conditions;
+using System.Diagnostics;
+
 namespace NullByte.Content.Progression;
-/// <summary>Defines an action or feature that may become available to the player. Availability is derived from runtime state by evaluating this optional condition.</summary>
+
+/// <summary>
+/// Defines an action or feature that may become available to the player.
+/// Availability is derived from runtime state by evaluating this optional condition.
+/// </summary>
 [DebuggerDisplay("{Id,nq}: {Name,nq}")]
 public sealed record CapabilityDefinition
 {

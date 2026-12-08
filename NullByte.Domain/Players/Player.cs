@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using NullByte.Domain.Networking;
+using System.Diagnostics;
 
 namespace NullByte.Domain.Players;
 
@@ -7,42 +7,72 @@ namespace NullByte.Domain.Players;
 public sealed class Player
 {
     private readonly HashSet<ServerId> discoveredServerIds = [];
-    public Player(decimal money) : this(money, null) { }
+
+    public Player(decimal money)
+        : this(money, null)
+    {
+    }
+
     public Player(decimal money, ServerId? homeServerId)
     {
-        if (money < 0) throw new ArgumentOutOfRangeException(nameof(money), "Money cannot be negative.");
-        Money = money; HomeServerId = homeServerId; CurrentServerId = homeServerId;
-        if (homeServerId is { } home) discoveredServerIds.Add(home);
+        if (money < 0)
+            throw new ArgumentOutOfRangeException(nameof(money), "Money cannot be negative.");
+
+        Money = money;
+        HomeServerId = homeServerId;
+        CurrentServerId = homeServerId;
+        if (homeServerId is { } home)
+            discoveredServerIds.Add(home);
     }
+
     public ServerId? HomeServerId { get; }
+
     public ServerId? CurrentServerId { get; private set; }
+
     public IReadOnlyCollection<ServerId> DiscoveredServerIds => discoveredServerIds.ToArray();
+
     public bool HasDiscoveredServer(ServerId serverId) => discoveredServerIds.Contains(serverId);
+
     public bool DiscoverServer(ServerId serverId)
     {
-        if (serverId.Value == Guid.Empty) throw new ArgumentException("A server ID cannot be empty.", nameof(serverId));
+        if (serverId.Value == Guid.Empty)
+            throw new ArgumentException("A server ID cannot be empty.", nameof(serverId));
         return discoveredServerIds.Add(serverId);
     }
+
     public void ConnectToServer(ServerId serverId)
     {
-        if (!discoveredServerIds.Contains(serverId)) throw new InvalidOperationException($"Server '{serverId}' has not been discovered.");
+        if (!discoveredServerIds.Contains(serverId))
+            throw new InvalidOperationException($"Server '{serverId}' has not been discovered.");
         CurrentServerId = serverId;
     }
+
     public void ReturnHome()
     {
-        if (HomeServerId is not { } homeServerId) throw new InvalidOperationException("The player does not have a home server.");
+        if (HomeServerId is not { } homeServerId)
+            throw new InvalidOperationException("The player does not have a home server.");
         CurrentServerId = homeServerId;
     }
+
     public decimal Money { get; private set; }
+
     public void AddMoney(decimal amount)
     {
-        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
+
         Money += amount;
     }
+
     public bool TrySubtractMoney(decimal amount)
     {
-        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
-        if (Money < amount) return false;
-        Money -= amount; return true;
+        if (amount < 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
+
+        if (Money < amount)
+            return false;
+
+        Money -= amount;
+        return true;
     }
 }
