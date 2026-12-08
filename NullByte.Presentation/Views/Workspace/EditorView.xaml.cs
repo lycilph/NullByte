@@ -198,7 +198,7 @@ public partial class EditorView : UserControl
         var match = start >= 0
             ? Find(viewModel.FindText, start, forward: false)
             : null;
-        match ??= Find(viewModel.FindText, Editor.Text.Length, forward: false);
+        match ??= Find(viewModel.FindText, Editor.Text.Length - 1, forward: false);
 
         SelectMatch(match);
     }
@@ -214,7 +214,7 @@ public partial class EditorView : UserControl
             : StringComparison.OrdinalIgnoreCase;
         var index = forward
             ? text.IndexOf(query, Math.Clamp(start, 0, text.Length), comparison)
-            : text.LastIndexOf(query, Math.Clamp(start, 0, text.Length), comparison);
+            : text.LastIndexOf(query, Math.Clamp(start, 0, text.Length - 1), comparison);
 
         return index < 0 ? null : (index, query.Length);
     }
