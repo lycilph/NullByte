@@ -4,8 +4,6 @@ namespace NullByte.ViewModels.Workspace;
 
 public partial class WorkspaceViewModel : ObservableObject
 {
-    private readonly TerminalViewModel terminal;
-
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
@@ -13,7 +11,6 @@ public partial class WorkspaceViewModel : ObservableObject
         DebugViewModel debug)
     {
         Menu = menu;
-        this.terminal = terminal;
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
