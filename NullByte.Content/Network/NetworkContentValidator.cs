@@ -32,7 +32,7 @@ public sealed class NetworkContentValidator
             ValidateNonNegative(server.BaseDifficulty, $"{path}.baseDifficulty");
             ValidateNonNegative(server.MinimumSecurity, $"{path}.minimumSecurity");
             ValidateRange(server.StartingSecurity, server.MinimumSecurity, double.MaxValue, $"{path}.startingSecurity");
-            ValidateNonNegativeInteger(server.RequiredHackingLevel, $"{path}.requiredHackingLevel");
+            ValidatePositiveInteger(server.RequiredHackingLevel, $"{path}.requiredHackingLevel");
             ValidateNonNegative(server.GrowthParameter, $"{path}.growthParameter");
             ValidateNonNegative(server.MaximumRam, $"{path}.maximumRam");
 
@@ -107,11 +107,11 @@ public sealed class NetworkContentValidator
             }
         }
 
-        void ValidateNonNegativeInteger(int value, string path)
+        void ValidatePositiveInteger(int value, string path)
         {
-            if (value < 0)
+            if (value < 1)
             {
-                Add("value.nonNegative", path, "Value must be non-negative.");
+                Add("value.positive", path, "Value must be at least one.");
             }
         }
 
