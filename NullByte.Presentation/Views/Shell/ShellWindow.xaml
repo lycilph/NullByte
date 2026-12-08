@@ -7,6 +7,7 @@
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
+                 mah:DialogParticipation.Register="{Binding}"
                  mc:Ignorable="d"
                  Title="An Incremental by Ly Cilph"
                  TitleCharacterCasing="Normal"
