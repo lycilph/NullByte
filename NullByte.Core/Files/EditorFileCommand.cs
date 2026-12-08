@@ -7,7 +7,8 @@ public sealed record EditorFileCommand(
     EditorFileOperation Operation,
     string Path,
     string? Content = null,
-    string? ExpectedServerId = null) : ICommand<EditorFileResult>;
+    string? ExpectedServerId = null,
+    DateTimeOffset? ExpectedModifiedAt = null) : ICommand<EditorFileResult>;
 
 public enum EditorFileOperation
 {
@@ -20,4 +21,5 @@ public sealed record EditorFileResult(
     string ServerId,
     string Hostname,
     string Path,
-    string Content);
+    string Content,
+    DateTimeOffset ModifiedAt);
