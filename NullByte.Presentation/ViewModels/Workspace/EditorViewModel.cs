@@ -12,12 +12,12 @@ namespace NullByte.ViewModels.Workspace;
 public partial class EditorViewModel : ObservableObject
 {
     private readonly IUserDialogService dialogs;
-    private readonly IGameSession session;
+    private readonly IGameSession? session;
     private string savedText = string.Empty;
     private string? openedServerId;
     private string? openedPath;
 
-    public EditorViewModel(IUserDialogService dialogs, IGameSession session)
+    public EditorViewModel(IUserDialogService dialogs, IGameSession? session = null)
     {
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.session = session ?? throw new ArgumentNullException(nameof(session));
@@ -92,6 +92,18 @@ public partial class EditorViewModel : ObservableObject
 
         if (!await ConfirmDiscardIfDirtyAsync("open another file"))
             return;
+
+        if (session is null)
+        {
+            await dialogs.ShowErrorAsync("Open file failed", "The game session is not available.");
+            return;
+        }
+
+        if (session is null)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The game session is not available.");
+            return;
+        }
 
         var game = session.Current;
         var result = await game.SubmitAsync(
