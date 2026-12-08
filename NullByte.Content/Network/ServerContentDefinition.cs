@@ -1,5 +1,6 @@
+using System.Diagnostics;
 namespace NullByte.Content.Network;
-
+[DebuggerDisplay("{Hostname,nq} | RAM={MaximumRam,nq}GB | Home={IsHomeServer}")]
 public sealed record ServerContentDefinition
 {
     public string Hostname { get; init; } = string.Empty;
