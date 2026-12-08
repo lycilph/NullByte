@@ -17,7 +17,7 @@ public sealed class GameFactoryTests
             [new InitialConnectionDefinition("home", "target")]);
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(definition),
-            new HackConfiguration(TimeSpan.FromSeconds(1), 0.75, 0.1m, 0.1),
+            new BalanceConfig(),
             new FixedRandomSource(0.5));
 
         await using var first = factory.CreateNewGame();
