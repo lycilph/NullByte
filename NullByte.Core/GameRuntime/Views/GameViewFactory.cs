@@ -1,15 +1,17 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
+using NullByte.Domain.Gameplay;
+using NullByte.Domain.Players;
 
 namespace NullByte.Core.GameRuntime.Views;
 
-/// <summary>
-/// Projects the authoritative game state into an immutable snapshot.
-/// Must be called on the game-state owner thread.
-/// </summary>
+/// <summary>Projects authoritative game state into an immutable snapshot on the owner thread.</summary>
 internal static class GameViewFactory
 {
-    public static GameView Create(GameState state, IReadOnlyList<ITimedOperation> activeOperations)
+    public static GameView Create(
+        GameState state,
+        IReadOnlyList<ITimedOperation> activeOperations,
+        SkillFormulas skillFormulas)
     {
         var discoveredServerIds = state.Player.DiscoveredServerIds.ToHashSet();
         var allServers = state.Network.Servers
@@ -26,7 +28,11 @@ internal static class GameViewFactory
                 state.Network.GetConnectedServers(server.Id)
                     .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                     .Select(connected => connected.Id.ToString())
-                    .ToImmutableArray()))
+                    .ToImmutableArray(),
+                server.BaseDifficulty,
+                server.RequiredHackingLevel,
+                server.GrowthParameter,
+                server.HasBackdoor))
             .ToImmutableArray();
         var servers = allServers
             .Where(server => discoveredServerIds.Contains(new NullByte.Domain.Networking.ServerId(Guid.Parse(server.Id))))
@@ -45,6 +51,13 @@ internal static class GameViewFactory
             .OrderBy(operation => operation.Id, StringComparer.Ordinal)
             .ToImmutableArray();
 
+        var skillExperience = Enum.GetValues<SkillKind>()
+            .ToImmutableDictionary(kind => kind.ToString(), kind => state.Player.Skills.GetExperience(kind));
+        var skillLevels = Enum.GetValues<SkillKind>()
+            .ToImmutableDictionary(
+                kind => kind.ToString(),
+                kind => skillFormulas.CalculateLevel(kind, state.Player.Skills.GetExperience(kind)));
+
         return new GameView(
             state.Player.Money,
             servers,
@@ -53,6 +66,8 @@ internal static class GameViewFactory
             state.Player.CurrentServerId?.ToString(),
             state.Player.DiscoveredServerIds.Select(id => id.ToString())
                 .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray(),
-            allServers);
+            allServers,
+            skillExperience,
+            skillLevels);
     }
 }

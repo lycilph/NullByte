@@ -2,7 +2,7 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Runtime milestones M1–M6 are complete; progression and narrative runtime work is planned for M7.
+The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Runtime milestones M1–M6 are complete; M7 gameplay porting is in progress. M7.1 network discovery/navigation is implemented, and M7.2 adds player skill experience, server-action formulas and mechanics, and timed hack integration.
 
 ## Documentation
 

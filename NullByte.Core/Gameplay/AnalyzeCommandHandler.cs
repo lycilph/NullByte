@@ -1,15 +1,23 @@
 using NullByte.Domain;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>
-/// Starts the timed analysis operation. Its duration is deliberately temporary until
-/// the gameplay balance formulas are ported in a later milestone slice.
-/// </summary>
+/// <summary>Starts a timed analysis using the same duration calculation as a hack against the target.</summary>
 public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, AnalyzeResult>
 {
-    public static readonly TimeSpan TemporaryAnalyzeDuration = TimeSpan.FromSeconds(2);
+    private readonly ServerOperationFormulas formulas;
+
+    public AnalyzeCommandHandler()
+        : this(CreateDefaultFormulas())
+    {
+    }
+
+    public AnalyzeCommandHandler(ServerOperationFormulas formulas)
+    {
+        this.formulas = formulas ?? throw new ArgumentNullException(nameof(formulas));
+    }
 
     public CommandResult<AnalyzeResult> Handle(
         AnalyzeCommand command,
@@ -34,10 +42,11 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
                 $"Server '{target.Hostname}' has not been discovered.");
 
         var targetId = target.Id;
+        var duration = formulas.CalculateHackDuration(state.Player, target);
         return CommandResult<AnalyzeResult>.Pending(context.StartOperation(
             "analyze",
             target.Hostname,
-            TemporaryAnalyzeDuration,
+            duration,
             gameState =>
             {
                 var server = gameState.Network.GetServer(targetId);
@@ -50,6 +59,12 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
                     server.MinimumSecurity,
                     server.RamGb);
             }));
+    }
+
+    private static ServerOperationFormulas CreateDefaultFormulas()
+    {
+        var balance = new BalanceConfig();
+        return new ServerOperationFormulas(balance, new SkillFormulas(balance));
     }
 
     private static Server? ResolveTarget(AnalyzeCommand command, GameState state)

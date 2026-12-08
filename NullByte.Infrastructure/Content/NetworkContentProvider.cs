@@ -4,9 +4,7 @@ using NullByte.Core.Gameplay;
 
 namespace NullByte.Infrastructure.Content;
 
-/// <summary>
-/// Loads and validates the authored network file, then maps it to Core-owned initial-world DTOs.
-/// </summary>
+/// <summary>Loads authored network content and maps it to Core-owned initial-world DTOs.</summary>
 public sealed class NetworkContentProvider : IInitialNetworkProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -52,7 +50,12 @@ public sealed class NetworkContentProvider : IInitialNetworkProvider
                 server.MaximumRam,
                 server.HasRootAccess)
             {
-                IsHomeServer = server.IsHomeServer
+                IsHomeServer = server.IsHomeServer,
+                BaseDifficulty = server.BaseDifficulty,
+                RequiredHackingLevel = server.RequiredHackingLevel,
+                GrowthParameter = server.GrowthParameter,
+                Ports = server.Ports,
+                RequiredPorts = server.RequiredPorts
             }).ToArray(),
             definition.Connections.Select(connection => new InitialConnectionDefinition(
                 connection.From,

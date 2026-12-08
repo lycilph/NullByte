@@ -1,6 +1,10 @@
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -17,7 +21,7 @@ public sealed class GameFactoryTests
             [new InitialConnectionDefinition("home", "target")]);
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(definition),
-            new HackConfiguration(TimeSpan.FromSeconds(1), 0.75, 0.1m, 0.1),
+            new BalanceConfig(),
             new FixedRandomSource(0.5));
 
         await using var first = factory.CreateNewGame();
@@ -30,6 +34,43 @@ public sealed class GameFactoryTests
         Assert.Equal(home.Id.ToString(), first.Current.HomeServerId);
         Assert.Equal(home.Id.ToString(), first.Current.CurrentServerId);
         Assert.Equal(new[] { home.Id.ToString() }, first.Current.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public async Task GameView_SkillExperience_ProjectsLevelsForEverySkill()
+    {
+        var network = new Network();
+        var home = new Server(
+            new ServerId(Guid.NewGuid()),
+            "home",
+            money: 0,
+            maximumMoney: 0,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8,
+            hasRootAccess: true);
+        network.AddServer(home);
+        var player = new Player(0, home.Id);
+        player.Skills.AddExperience(SkillKind.Hacking, 10_000);
+        player.Skills.AddExperience(SkillKind.Strength, 2_000);
+        var balance = new BalanceConfig
+        {
+            HackingSkillMultiplier = 2,
+            StrengthSkillMultiplier = 0.5
+        };
+        var formulas = new SkillFormulas(balance);
+        await using var game = new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            skillFormulas: formulas);
+
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), game.Current.SkillLevels["Hacking"]);
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), game.Current.SkillLevels["Strength"]);
+        Assert.Equal(1, game.Current.SkillLevels["Defense"]);
+        Assert.Equal(1, game.Current.SkillLevels["Dexterity"]);
+        Assert.Equal(1, game.Current.SkillLevels["Agility"]);
+        Assert.Equal(1, game.Current.SkillLevels["Charisma"]);
     }
 
     [Fact]

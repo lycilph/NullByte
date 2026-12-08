@@ -15,7 +15,7 @@ The .NET solution contains:
 - `NullByte.Infrastructure` — persistence and content-loading adapters.
 - `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime foundation milestones M1–M6 are complete. M7 ports the legacy gameplay systems into the new Domain/Core runtime; M7.1 covers player network state and network navigation. Progression and narrative runtime is now M8. See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The new game runtime foundation milestones M1–M6 are complete. M7 ports legacy gameplay into the new Domain/Core runtime; M7.1 network discovery/navigation is complete, and M7.2 server-action work is in progress. M7.2 currently includes six-skill experience, shared balance/skill/server-action formulas, Hack/Grow/Weaken/Backdoor Domain mechanics, and timed Hack/Analyze integration. Progression and narrative runtime is M8. See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 

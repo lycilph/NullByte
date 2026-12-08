@@ -8,28 +8,22 @@ public sealed class Player
 {
     private readonly HashSet<ServerId> discoveredServerIds = [];
 
-    public Player(decimal money)
-        : this(money, null)
-    {
-    }
+    public Player(decimal money) : this(money, null) { }
 
     public Player(decimal money, ServerId? homeServerId)
     {
         if (money < 0)
             throw new ArgumentOutOfRangeException(nameof(money), "Money cannot be negative.");
-
         Money = money;
         HomeServerId = homeServerId;
         CurrentServerId = homeServerId;
-        if (homeServerId is { } home)
-            discoveredServerIds.Add(home);
+        if (homeServerId is { } home) discoveredServerIds.Add(home);
     }
 
     public ServerId? HomeServerId { get; }
-
     public ServerId? CurrentServerId { get; private set; }
-
     public IReadOnlyCollection<ServerId> DiscoveredServerIds => discoveredServerIds.ToArray();
+    public PlayerSkills Skills { get; } = new();
 
     public bool HasDiscoveredServer(ServerId serverId) => discoveredServerIds.Contains(serverId);
 
@@ -58,20 +52,14 @@ public sealed class Player
 
     public void AddMoney(decimal amount)
     {
-        if (amount < 0)
-            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
-
+        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
         Money += amount;
     }
 
     public bool TrySubtractMoney(decimal amount)
     {
-        if (amount < 0)
-            throw new ArgumentOutOfRangeException(nameof(amount), "Amount cannot be negative.");
-
-        if (Money < amount)
-            return false;
-
+        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+        if (Money < amount) return false;
         Money -= amount;
         return true;
     }
