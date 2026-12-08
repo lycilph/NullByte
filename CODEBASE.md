@@ -39,7 +39,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root
-│   ├── Players/                 Player and money operations
+│   ├── Players/                 Player money, home/current server and discovery state
 │   ├── Networking/              Network, Server and ServerId
 │   ├── Gameplay/                initial hack rules and outcome
 │   ├── Facts/                   typed domain facts, including hack completion
@@ -112,7 +112,8 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Terminal/TerminalCommandDescriptor.cs`, `TerminalCommandArgumentDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs`, `TerminalCommandRegistry.cs` and `TerminalCommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
 - `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
-- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. Completion is exposed through the dispatcher and terminal session to WPF.
+- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — hostname suggestions limited to discovered servers in the immutable current GameView.
+- `Terminal/NetworkingTerminalCommands.cs` — `scan`, `analyze`, `connect` and `home` terminal adapters. `connect` completion is limited to discovered adjacent servers.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 ### Game runtime
@@ -124,15 +125,16 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
 - `GameRuntime/Simulation/` — tick context, staged facts/events and fact processing.
-- `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream.
+- `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream. Public server collections contain only discovered servers and discovered-to-discovered links; the internal complete network projection is retained for save capture.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
+- `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `AnalyzeCommand.cs`, `AnalyzeCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery, timed analysis and navigation. Analyze currently uses a named temporary duration pending later balance work.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay commands use the existing IGame request pipeline, asynchronous hack output/progress, session-replacement behavior and owner-scoped Ctrl+C cancellation. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`. Completion requests use the tolerant parser and immutable current GameView.
+The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay commands use the existing IGame request pipeline, asynchronous operation output/progress, session-replacement behavior and owner-scoped Ctrl+C cancellation. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`. Completion requests use the tolerant parser and immutable current GameView.
 
 ### Persistence
 
