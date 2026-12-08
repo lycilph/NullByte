@@ -20,6 +20,8 @@ public partial class AvalonEditSpikeView : UserControl
             ["String"] = "EditorStringBrush",
             ["Char"] = "EditorStringBrush",
             ["Keywords"] = "EditorKeywordBrush",
+            ["ParameterModifiers"] = "EditorKeywordBrush",
+            ["Punctuation"] = "EditorForegroundBrush",
             ["Keyword"] = "EditorKeywordBrush",
             ["Visibility"] = "EditorKeywordBrush",
             ["Types"] = "EditorTypeBrush",
