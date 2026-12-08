@@ -70,6 +70,7 @@ public partial class EditorView : UserControl
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
+        DetachViewModel();
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -192,10 +193,12 @@ public partial class EditorView : UserControl
     {
         var viewModel = observedViewModel!;
         var start = Editor.SelectionLength > 0
-            ? Editor.SelectionStart
-            : Editor.CaretOffset;
-        var match = Find(viewModel.FindText, start, forward: false)
-            ?? Find(viewModel.FindText, Editor.Text.Length, forward: false);
+            ? Editor.SelectionStart - 1
+            : Editor.CaretOffset - 1;
+        var match = start >= 0
+            ? Find(viewModel.FindText, start, forward: false)
+            : null;
+        match ??= Find(viewModel.FindText, Editor.Text.Length, forward: false);
 
         SelectMatch(match);
     }
