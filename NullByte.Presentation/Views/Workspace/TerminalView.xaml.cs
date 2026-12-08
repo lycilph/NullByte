@@ -11,6 +11,7 @@ public partial class TerminalView : UserControl
         InitializeComponent();
         Loaded += (_, _) => Keyboard.Focus(CommandInput);
         CommandInput.PreviewKeyDown += OnCommandInputPreviewKeyDown;
+        CompletionList.PreviewKeyDown += OnCompletionListPreviewKeyDown;
     }
 
     private void OnCompletionMouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -20,38 +21,69 @@ public partial class TerminalView : UserControl
 
         CommandInput.CaretIndex = viewModel.ApplySelectedCompletion();
         CommandInput.SelectionLength = 0;
-        CommandInput.Focus();
+        viewModel.DismissCompletions();
+        FocusCommandInput();
     }
 
     private void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (DataContext is not TerminalViewModel viewModel)
+        if (DataContext is not TerminalViewModel viewModel || e.Key != Key.Tab)
             return;
 
-        if (e.Key == Key.Tab)
+        e.Handled = true;
+        CommandInput.CaretIndex = viewModel.CompleteAt(
+            CommandInput.CaretIndex,
+            Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        CommandInput.SelectionLength = 0;
+
+        if (viewModel.HasCompletionSuggestions)
+            FocusCompletionList();
+    }
+
+    private void OnCompletionListPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not TerminalViewModel viewModel || !viewModel.HasCompletionSuggestions)
+            return;
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            e.Handled = true;
+            viewModel.MoveCompletionSelection(e.Key == Key.Down ? 1 : -1);
+        }
+        else if (e.Key == Key.Tab)
         {
             e.Handled = true;
             CommandInput.CaretIndex = viewModel.CompleteAt(
                 CommandInput.CaretIndex,
                 Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
             CommandInput.SelectionLength = 0;
+            FocusCompletionList();
         }
-        else if (e.Key == Key.Escape && viewModel.HasCompletionSuggestions)
-        {
-            e.Handled = true;
-            viewModel.DismissCompletions();
-        }
-        else if (viewModel.HasCompletionSuggestions && e.Key is Key.Up or Key.Down)
-        {
-            e.Handled = true;
-            viewModel.MoveCompletionSelection(e.Key == Key.Down ? 1 : -1);
-        }
-        else if (viewModel.HasCompletionSuggestions && e.Key == Key.Enter)
+        else if (e.Key == Key.Enter)
         {
             e.Handled = true;
             CommandInput.CaretIndex = viewModel.ApplySelectedCompletion();
             CommandInput.SelectionLength = 0;
             viewModel.DismissCompletions();
+            FocusCommandInput();
         }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            viewModel.DismissCompletions();
+            FocusCommandInput();
+        }
+    }
+
+    private void FocusCompletionList()
+    {
+        CompletionList.Focus();
+        Keyboard.Focus(CompletionList);
+    }
+
+    private void FocusCommandInput()
+    {
+        CommandInput.Focus();
+        Keyboard.Focus(CommandInput);
     }
 }
