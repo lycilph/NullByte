@@ -79,9 +79,10 @@ Use `DynamicResource` for theme-dependent brushes so changing the active theme u
 ## Dialogs
 
 - Use `IUserDialogService` for user-facing messages initiated by presentation view models; keep MahApps-specific types in the WPF service and views.
-- The shell `MetroWindow` registers its current `DataContext` through `DialogParticipation.Register`. Pass the calling view model as the context to `ShowInformationAsync`; MahApps uses that registration to display the dialog in the owning window.
-- Use the asynchronous dialog APIs and await them from asynchronous commands. Do not block the UI thread or access the shell window directly from a view model.
-- The shell configures the built-in `MessageDialog` through `MetroDialogOptions`, using the active MahApps theme, subtle show/hide animations and the application's acknowledgement label. Keep these options shared at the shell rather than duplicating settings at call sites.
+- The shell `MetroWindow` registers its current `DataContext` through `DialogParticipation.Register`. Pass the calling view model as the context to `ConfirmAsync`, `ShowInformationAsync` and `ShowErrorAsync`; MahApps uses that registration to display the dialog in the owning window.
+- All dialog APIs are asynchronous and must be awaited from asynchronous commands. Do not block the UI thread or access the shell window directly from a view model.
+- Confirmations use the built-in `MessageDialog` with explicit YES/NO labels, NO as the default focused action, and Escape mapped to NO. Information and error messages use the single ACKNOWLEDGE action.
+- The shell configures the built-in `MessageDialog` through `MetroDialogOptions`, using the active MahApps theme and show/hide animations. Keep common options shared at the shell rather than duplicating settings at call sites.
 
 ## Application settings and global controls
 
