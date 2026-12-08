@@ -173,7 +173,7 @@ public sealed class TerminalViewModelTests
                 2,
                 [
                     new TerminalCommandSuggestion("help", "help"),
-                    new TerminalCommandSuggestion("hello", "hello")
+                    new TerminalCommandSuggestion("hex", "hex")
                 ])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
@@ -192,8 +192,8 @@ public sealed class TerminalViewModelTests
 
         var caret = viewModel.ApplySelectedCompletion();
 
-        Assert.Equal("hello", viewModel.CommandInput);
-        Assert.Equal(5, caret);
+        Assert.Equal("hex", viewModel.CommandInput);
+        Assert.Equal(3, caret);
     }
 
     [Fact]
