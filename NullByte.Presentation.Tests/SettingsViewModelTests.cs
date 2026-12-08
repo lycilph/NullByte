@@ -267,7 +267,7 @@ public sealed class SettingsViewModelTests
         public string? LastErrorTitle { get; private set; }
         public string? LastErrorMessage { get; private set; }
 
-        public Task<bool> ConfirmAsync(object context, string title, string message)
+        public Task<bool> ConfirmAsync(string title, string message)
         {
             ConfirmationCount++;
             LastConfirmationTitle = title;
@@ -275,9 +275,9 @@ public sealed class SettingsViewModelTests
             return Task.FromResult(ConfirmationResult);
         }
 
-        public Task ShowInformationAsync(object context, string title, string message) => Task.CompletedTask;
+        public Task ShowInformationAsync(string title, string message) => Task.CompletedTask;
 
-        public Task ShowErrorAsync(object context, string title, string message)
+        public Task ShowErrorAsync(string title, string message)
         {
             LastErrorTitle = title;
             LastErrorMessage = message;
