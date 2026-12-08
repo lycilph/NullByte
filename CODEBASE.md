@@ -163,7 +163,8 @@ Content owns authored network and progression definitions, typed condition defin
 - `Services/IUserDialogService.cs` and `WpfUserDialogService.cs` — presentation-facing asynchronous dialog contract; MahApps-backed confirmation/error messages and the custom NullByte information dialog. The shell registers its view-model context with MahApps `DialogParticipation`.
 - `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
-- `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware system-message content hosted by a MahApps `CustomDialog`.\n- `NullByte.Presentation/Views/` — feature-organized WPF views.
+- `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware system-message content hosted by a MahApps `CustomDialog`.
+- `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
