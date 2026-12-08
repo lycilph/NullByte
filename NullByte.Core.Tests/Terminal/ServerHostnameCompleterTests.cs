@@ -4,7 +4,7 @@ using NullByte.Core.Terminal.Commands;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class ServerHostnameTerminalCommandCompleterTests
+public sealed class ServerHostnameCompleterTests
 {
     [Fact]
     public void GetCompletions_CurrentGameViewContainsServers_ReturnsTheirHostnames()
@@ -15,13 +15,13 @@ public sealed class ServerHostnameTerminalCommandCompleterTests
                 CreateServer("1", "home"),
                 CreateServer("2", "foodnstuff")),
             discoveredServerIds: ImmutableArray.Create("1", "2"));
-        var context = new TerminalCommandCompletionContext(
+        var context = new CompletionContext(
             ["hack"],
             "foo",
             0,
             gameView,
             null);
-        var completer = new ServerHostnameTerminalCommandCompleter();
+        var completer = new ServerHostnameCompleter();
 
         var suggestions = completer.GetCompletions(context);
 
@@ -40,13 +40,13 @@ public sealed class ServerHostnameTerminalCommandCompleterTests
                 CreateServer("1", "home"),
                 CreateServer("2", "foodnstuff")),
             discoveredServerIds: ImmutableArray.Create("1", "2"));
-        var context = new TerminalCommandCompletionContext(
+        var context = new CompletionContext(
             ["hack", "home"],
             "",
             1,
             gameView,
             null);
-        var completer = new ServerHostnameTerminalCommandCompleter();
+        var completer = new ServerHostnameCompleter();
 
         var suggestions = completer.GetCompletions(context);
 
@@ -63,15 +63,15 @@ public sealed class ServerHostnameTerminalCommandCompleterTests
                 CreateServer("1", "home", ["2"]),
                 CreateServer("2", "foodnstuff")),
             currentServerId: "1");
-        var completer = new ConnectTerminalCommand();
+        var completer = new Connect();
 
-        var firstArgument = completer.GetCompletions(new TerminalCommandCompletionContext(
+        var firstArgument = completer.GetCompletions(new CompletionContext(
             ["connect"],
             "",
             0,
             gameView,
             null));
-        var secondArgument = completer.GetCompletions(new TerminalCommandCompletionContext(
+        var secondArgument = completer.GetCompletions(new CompletionContext(
             ["connect", "foodnstuff"],
             "",
             1,

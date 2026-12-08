@@ -6,7 +6,7 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public sealed class TerminalSession : ITerminalSession
 {
-    private readonly ITerminalCommandDispatcher commandDispatcher;
+    private readonly ICommandDispatcher commandDispatcher;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
     private readonly Lock sync = new();
 
@@ -20,7 +20,7 @@ public sealed class TerminalSession : ITerminalSession
         new("Status")
     ];
 
-    public TerminalSession(ITerminalCommandDispatcher commandDispatcher)
+    public TerminalSession(ICommandDispatcher commandDispatcher)
     {
         ArgumentNullException.ThrowIfNull(commandDispatcher);
         this.commandDispatcher = commandDispatcher;
@@ -49,7 +49,7 @@ public sealed class TerminalSession : ITerminalSession
 
     public event Action? OperationStateChanged;
 
-    public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+    public CompletionResult Complete(string input, int cursorPosition) =>
         commandDispatcher.Complete(input, cursorPosition);
 
     public void SubmitCommand(string command)

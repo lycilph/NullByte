@@ -1,30 +1,34 @@
 using NullByte.Core.Gameplay;
+using GameplayAnalyzeCommand = NullByte.Core.Gameplay.AnalyzeCommand;
+using GameplayConnectCommand = NullByte.Core.Gameplay.ConnectCommand;
+using GameplayHomeCommand = NullByte.Core.Gameplay.HomeCommand;
+using GameplayScanCommand = NullByte.Core.Gameplay.ScanCommand;
 
 using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Terminal.Commands;
 
-internal sealed class ScanTerminalCommand : ITerminalCommand
+internal sealed class Scan : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("scan", "Discover servers directly connected to the current server.", "scan");
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: scan", TerminalOutputKind.System));
 
         _ = ReportScanAsync(
             context,
-            context.Game.SubmitAsync(new ScanCommand(), TerminalCommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor));
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative));
     }
 
     private static async Task ReportScanAsync(
-        TerminalCommandContext context,
+        CommandContext context,
         Task<CommandResult<ScanResult>> operation)
     {
         try
@@ -60,18 +64,18 @@ internal sealed class ScanTerminalCommand : ITerminalCommand
     }
 }
 
-internal sealed class AnalyzeTerminalCommand : ITerminalCommand, ITerminalCommandCompleter
+internal sealed class Analyze : ICommand, ICommandCompleter
 {
-    private readonly ServerHostnameTerminalCommandCompleter completer = new();
+    private readonly ServerHostnameCompleter completer = new();
 
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("analyze", "Analyze a discovered server.", "analyze [hostname]",
             Arguments: [new("hostname", "Target server hostname; defaults to the current server.", false)]);
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count > 1)
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: analyze [hostname]", TerminalOutputKind.System));
 
         var hostname = arguments.Count == 1
@@ -83,15 +87,15 @@ internal sealed class AnalyzeTerminalCommand : ITerminalCommand, ITerminalComman
             context,
             hostname,
             context.Game.SubmitAsync(
-                new AnalyzeCommand(arguments.Count == 1 ? arguments[0] : null),
-                TerminalCommandContext.TerminalActor));
+                new GameplayAnalyzeCommand(arguments.Count == 1 ? arguments[0] : null),
+                CommandContext.TerminalActor));
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry($"Analyzing {hostname}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<TerminalCommandSuggestion> GetCompletions(
-        TerminalCommandCompletionContext context) => completer.GetCompletions(context);
+    public IReadOnlyList<CommandSuggestion> GetCompletions(
+        CompletionContext context) => completer.GetCompletions(context);
 
     private static string? FindCurrentHostname(GameView view) =>
         view.DiscoveredServers
@@ -99,7 +103,7 @@ internal sealed class AnalyzeTerminalCommand : ITerminalCommand, ITerminalComman
             ?.Hostname;
 
     private static async Task ReportAnalysisAsync(
-        TerminalCommandContext context,
+        CommandContext context,
         string hostname,
         Task<CommandResult<AnalyzeResult>> operation)
     {
@@ -135,31 +139,31 @@ internal sealed class AnalyzeTerminalCommand : ITerminalCommand, ITerminalComman
     }
 }
 
-internal sealed class ConnectTerminalCommand : ITerminalCommand, ITerminalCommandCompleter
+internal sealed class Connect : ICommand, ICommandCompleter
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("connect", "Connect to an adjacent discovered server.", "connect <hostname>",
             Arguments: [new("hostname", "Adjacent discovered server hostname.", true)]);
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 1)
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: connect <hostname>", TerminalOutputKind.System));
 
         _ = ReportConnectionAsync(
             context,
             arguments[0],
             context.Game.SubmitAsync(
-                new ConnectCommand(arguments[0]),
-                TerminalCommandContext.TerminalActor));
+                new GameplayConnectCommand(arguments[0]),
+                CommandContext.TerminalActor));
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<TerminalCommandSuggestion> GetCompletions(
-        TerminalCommandCompletionContext context)
+    public IReadOnlyList<CommandSuggestion> GetCompletions(
+        CompletionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -175,12 +179,12 @@ internal sealed class ConnectTerminalCommand : ITerminalCommand, ITerminalComman
         return context.GameView.DiscoveredServers
             .Where(server => server.Id != current.Id && adjacentIds.Contains(server.Id))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-            .Select(server => new TerminalCommandSuggestion(server.Hostname, server.Hostname))
+            .Select(server => new CommandSuggestion(server.Hostname, server.Hostname))
             .ToArray();
     }
 
     private static async Task ReportConnectionAsync(
-        TerminalCommandContext context,
+        CommandContext context,
         string hostname,
         Task<CommandResult<ConnectResult>> operation)
     {
@@ -202,26 +206,26 @@ internal sealed class ConnectTerminalCommand : ITerminalCommand, ITerminalComman
     }
 }
 
-internal sealed class HomeTerminalCommand : ITerminalCommand
+internal sealed class Home : ICommand
 {
-    public TerminalCommandDescriptor Descriptor { get; } =
+    public CommandDescriptor Descriptor { get; } =
         new("home", "Return to the home server.", "home");
 
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
-            return TerminalCommandResult.Continue(
+            return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: home", TerminalOutputKind.System));
 
         _ = ReportHomeAsync(context,
-            context.Game.SubmitAsync(new HomeCommand(), TerminalCommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor));
 
-        return TerminalCommandResult.Continue(
+        return TerminalResult.Continue(
             new TerminalOutputEntry("Returning home...", TerminalOutputKind.Narrative));
     }
 
     private static async Task ReportHomeAsync(
-        TerminalCommandContext context,
+        CommandContext context,
         Task<CommandResult<HomeResult>> operation)
     {
         try

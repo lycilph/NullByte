@@ -5,11 +5,11 @@ namespace NullByte.Core.Terminal;
 /// using case-insensitive, whitespace-normalized command paths.
 /// Register all commands during composition, then seal the registry before dispatch begins.
 /// </summary>
-public sealed class TerminalCommandRegistry
+public sealed class CommandRegistry
 {
-    private readonly Dictionary<string, ITerminalCommand> commands =
+    private readonly Dictionary<string, ICommand> commands =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ITerminalCommand> lookup =
+    private readonly Dictionary<string, ICommand> lookup =
         new(StringComparer.OrdinalIgnoreCase);
     private bool isSealed;
 
@@ -17,12 +17,12 @@ public sealed class TerminalCommandRegistry
     /// Gets the registered commands in deterministic canonical-name order.
     /// Aliases are not included.
     /// </summary>
-    public IReadOnlyList<ITerminalCommand> Commands =>
+    public IReadOnlyList<ICommand> Commands =>
         commands.Values
             .OrderBy(command => command.Descriptor.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    public void Register(ITerminalCommand command)
+    public void Register(ICommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -69,7 +69,7 @@ public sealed class TerminalCommandRegistry
     /// Resolves a canonical command name or alias. Whitespace is normalized
     /// and matching is case-insensitive.
     /// </summary>
-    public bool TryGetCommand(string name, out ITerminalCommand? command)
+    public bool TryGetCommand(string name, out ICommand? command)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -88,7 +88,7 @@ public sealed class TerminalCommandRegistry
     /// </summary>
     public bool TryResolveCommand(
         IReadOnlyList<string> arguments,
-        out ITerminalCommand? command,
+        out ICommand? command,
         out int consumedTokenCount)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -118,7 +118,7 @@ public sealed class TerminalCommandRegistry
             : string.Join(' ', path.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static void ValidateArguments(
-        IReadOnlyList<TerminalCommandArgumentDescriptor>? arguments,
+        IReadOnlyList<CommandArgumentDescriptor>? arguments,
         string parameterName)
     {
         if (arguments is null)

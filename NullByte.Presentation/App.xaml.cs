@@ -123,8 +123,8 @@ public partial class App : Application
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
-            TerminalCommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
-        services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
+            CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
+        services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
         services.AddSingleton<INavigationService, NavigationService>();

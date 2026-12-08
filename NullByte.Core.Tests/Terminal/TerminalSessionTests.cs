@@ -36,13 +36,13 @@ public sealed class TerminalSessionTests
         Assert.Equal("Operation completed.", Assert.Single(added).Text);
     }
 
-    private sealed class RecordingDispatcher : ITerminalCommandDispatcher
+    private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
-        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+        public CompletionResult Complete(string input, int cursorPosition) =>
             new(0, 0, []);
         public string? LastCommand { get; private set; }
 
@@ -52,10 +52,10 @@ public sealed class TerminalSessionTests
             OperationProgressChanged?.Invoke(operation);
         }
 
-        public TerminalCommandResult Dispatch(string command)
+        public TerminalResult Dispatch(string command)
         {
             LastCommand = command;
-            return TerminalCommandResult.Continue();
+            return TerminalResult.Continue();
         }
 
         public void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);

@@ -3,12 +3,12 @@ using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class TerminalCommandRegistryFactoryTests
+public sealed class CommandRegistryFactoryTests
 {
     [Fact]
     public void CreateDefault_RegistersExitCommandAndQuitAlias()
     {
-        var registry = TerminalCommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.True(registry.TryGetCommand("exit", out var exitCommand));
         Assert.NotNull(exitCommand);
@@ -21,7 +21,7 @@ public sealed class TerminalCommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_RegistersNetworkingCommandsAndOmitsNetworkListingCommand()
     {
-        var registry = TerminalCommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.True(registry.TryGetCommand("scan", out _));
         Assert.True(registry.TryGetCommand("analyze", out _));
@@ -33,7 +33,7 @@ public sealed class TerminalCommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_SealsRegistry()
     {
-        var registry = TerminalCommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.Throws<InvalidOperationException>(
             () => registry.Register(new StubCommand()));
@@ -46,14 +46,14 @@ public sealed class TerminalCommandRegistryFactoryTests
         }
     }
 
-    private sealed class StubCommand : ITerminalCommand
+    private sealed class StubCommand : ICommand
     {
-        public TerminalCommandDescriptor Descriptor { get; } =
+        public CommandDescriptor Descriptor { get; } =
             new("test", "Test command.", "test");
 
-        public TerminalCommandResult Execute(
-            TerminalCommandContext context,
+        public TerminalResult Execute(
+            CommandContext context,
             IReadOnlyList<string> arguments) =>
-            TerminalCommandResult.Continue();
+            TerminalResult.Continue();
     }
 }

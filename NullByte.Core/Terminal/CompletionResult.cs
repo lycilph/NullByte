@@ -3,7 +3,7 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Completion candidates and the input range they replace.
 /// </summary>
-public sealed record TerminalCommandCompletionResult(
+public sealed record CompletionResult(
     int ReplacementStart,
     int ReplacementLength,
-    IReadOnlyList<TerminalCommandSuggestion> Suggestions);
+    IReadOnlyList<CommandSuggestion> Suggestions);

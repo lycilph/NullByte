@@ -9,7 +9,7 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class TerminalCommandDispatcherTests
+public sealed class CommandDispatcherTests
 {
     [Fact]
     public async Task Dispatch_HelpCommand_ListsSupportedGameCommands()
@@ -49,7 +49,7 @@ public sealed class TerminalCommandDispatcherTests
         var original = CreateGame(playerMoney: 10);
         var replacement = CreateGame(playerMoney: 250);
         await using var session = new GameSession(original);
-        using var dispatcher = new TerminalCommandDispatcher(session, CreateRegistry());
+        using var dispatcher = new CommandDispatcher(session, CreateRegistry());
 
         await session.ReplaceAsync(replacement);
 
@@ -228,9 +228,9 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new TerminalCommandDispatcher(
+        using var dispatcher = new CommandDispatcher(
             game,
-            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+            CommandRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("exit");
 
@@ -245,9 +245,9 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new TerminalCommandDispatcher(
+        using var dispatcher = new CommandDispatcher(
             game,
-            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+            CommandRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("quit");
 
@@ -260,9 +260,9 @@ public sealed class TerminalCommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new TerminalCommandDispatcher(
+        using var dispatcher = new CommandDispatcher(
             game,
-            TerminalCommandRegistryFactory.CreateDefault(applicationLifetime));
+            CommandRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("exit now");
 
@@ -281,11 +281,11 @@ public sealed class TerminalCommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text.Contains("exit", StringComparison.Ordinal));
     }
 
-    private static TerminalCommandDispatcher CreateDispatcher(IGame game) =>
+    private static CommandDispatcher CreateDispatcher(IGame game) =>
         new(game, CreateRegistry());
 
-    private static TerminalCommandRegistry CreateRegistry() =>
-        TerminalCommandRegistryFactory.CreateDefault(new RecordingApplicationLifetime());
+    private static CommandRegistry CreateRegistry() =>
+        CommandRegistryFactory.CreateDefault(new RecordingApplicationLifetime());
 
     private sealed class RecordingApplicationLifetime : IApplicationLifetime
     {

@@ -2,9 +2,9 @@ using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class TerminalCommandLineParserTests
+public sealed class CommandLineParserTests
 {
-    private readonly TerminalCommandLineParser parser = new();
+    private readonly CommandLineParser parser = new();
 
     [Fact]
     public void Parse_WhitespaceSeparatedInput_ReturnsArguments()
