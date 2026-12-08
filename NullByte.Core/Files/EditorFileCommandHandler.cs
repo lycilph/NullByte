@@ -1,0 +1,67 @@
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Domain;
+using NullByte.Domain.Files;
+
+namespace NullByte.Core.Files;
+
+/// <summary>Executes editor file operations on the game-state owner thread.</summary>
+public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand, EditorFileResult>
+{
+    public CommandResult<EditorFileResult> Handle(
+        EditorFileCommand command,
+        GameState state,
+        CommandContext context)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (state.Player.CurrentServerId is not { } serverId)
+            return CommandResult<EditorFileResult>.Rejected(
+                "player-not-connected",
+                "The player is not connected to a server.");
+
+        if (!new WorkingDirectory(state).TryResolveFile(command.Path, out var path, out var error))
+            return CommandResult<EditorFileResult>.Rejected("invalid-file-path", error);
+
+        var server = state.Network.GetServer(serverId);
+        if (command.Operation == EditorFileOperation.Read)
+        {
+            if (!state.FileSystem.TryReadFile(serverId, path, out var content) || content is null)
+            {
+                var message = state.FileSystem.DirectoryExists(serverId, path)
+                    ? $"'{command.Path}' is a directory."
+                    : $"File not found: {command.Path}";
+                return CommandResult<EditorFileResult>.Rejected("file-not-found", message);
+            }
+
+            return CommandResult<EditorFileResult>.Success(
+                new EditorFileResult(serverId.ToString(), server.Hostname, path, content));
+        }
+
+        if (command.Operation != EditorFileOperation.Write)
+            return CommandResult<EditorFileResult>.Rejected("invalid-file-operation", "The requested file operation is not supported.");
+
+        if (command.Content is null)
+            return CommandResult<EditorFileResult>.Rejected("missing-file-content", "File content cannot be null.");
+
+        if (state.FileSystem.DirectoryExists(serverId, path))
+            return CommandResult<EditorFileResult>.Rejected("path-is-directory", $"'{command.Path}' is a directory.");
+
+        try
+        {
+            state.FileSystem.WriteFile(serverId, path, command.Content);
+        }
+        catch (ArgumentException exception)
+        {
+            return CommandResult<EditorFileResult>.Rejected("invalid-file-path", exception.Message);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return CommandResult<EditorFileResult>.Rejected("file-write-failed", exception.Message);
+        }
+
+        return CommandResult<EditorFileResult>.Success(
+            new EditorFileResult(serverId.ToString(), server.Hostname, path, command.Content));
+    }
+}
