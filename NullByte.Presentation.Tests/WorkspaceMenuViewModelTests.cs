@@ -1,0 +1,34 @@
+using NullByte.Navigation;
+using NullByte.ViewModels.Settings;
+using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.Workspace;
+
+namespace NullByte.Presentation.Tests;
+
+public sealed class WorkspaceMenuViewModelTests
+{
+    [Fact]
+    public void ShowEditorCommand_RaisesEditorRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.EditorRequested += () => requestCount++;
+
+        viewModel.ShowEditorCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
+    private sealed class FakeNavigationService : INavigationService
+    {
+        public object? CurrentViewModel { get; private set; }
+
+        public event EventHandler? CurrentViewModelChanged;
+
+        public void NavigateTo<TViewModel>() where TViewModel : class
+        {
+            CurrentViewModel = typeof(TViewModel);
+            CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
