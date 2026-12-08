@@ -123,7 +123,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
             if (completionResult.Suggestions.Count == 1)
             {
-                var caret = ApplyCompletion(completionResult.Suggestions[0].ReplacementText);
+                var caret = ApplyCompletion(completionResult.Suggestions[0].ReplacementText, appendTrailingWhitespace: true);
                 DismissCompletions();
                 return caret;
             }
@@ -238,20 +238,28 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             SelectedCompletionIndex = 0;
 
         var replacement = completionResult.Suggestions[SelectedCompletionIndex].ReplacementText;
-        return ApplyCompletion(replacement);
+        return ApplyCompletion(replacement, appendTrailingWhitespace: true);
     }
 
-    private int ApplyCompletion(string replacement)
+    private int ApplyCompletion(string replacement, bool appendTrailingWhitespace = false)
     {
         if (completionResult is null || completionSourceInput is null)
             return completionSourceCaret;
 
         var start = completionResult.ReplacementStart;
         var end = start + completionResult.ReplacementLength;
+        var suffix = completionSourceInput[end..];
+        var hasFollowingWhitespace = suffix.Length > 0 && char.IsWhiteSpace(suffix[0]);
+        var completionSuffix = appendTrailingWhitespace && !hasFollowingWhitespace
+            ? " "
+            : string.Empty;
         isApplyingCompletion = true;
         try
         {
-            CommandInput = completionSourceInput[..start] + replacement + completionSourceInput[end..];
+            CommandInput = completionSourceInput[..start]
+                + replacement
+                + completionSuffix
+                + suffix;
         }
         finally
         {
@@ -259,7 +267,8 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         }
 
         lastAppliedCompletionInput = CommandInput;
-        lastAppliedCompletionCaret = start + replacement.Length;
+        lastAppliedCompletionCaret = start + replacement.Length + completionSuffix.Length
+            + (appendTrailingWhitespace && hasFollowingWhitespace ? 1 : 0);
         return lastAppliedCompletionCaret;
     }
 
