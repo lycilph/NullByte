@@ -249,6 +249,7 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
 - [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
 - [x] Integrate completion into WPF: input editing, Tab/Shift+Tab behavior, longest-common-prefix expansion, cycling/selecting suggestions, caret/replacement handling and suggestion presentation.
+- [ ] Polish terminal input interaction: append whitespace after accepting a completion, auto-apply a single suggestion, keep the selected suggestion visible while navigating, and support session-only command history with Up/Down navigation and draft restoration.
 - [x] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
 - [x] Update architecture and codebase documentation as implementation progresses.
 
@@ -266,6 +267,9 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
 - [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
 - [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
+- [ ] Completion acceptance appends a separator when needed so the next argument can be completed immediately; a single suggestion is accepted without displaying the list.
+- [ ] Keyboard navigation keeps the selected completion visible, and Up/Down browse submitted commands when the completion list is not active.
+- [ ] Command history is scoped to the application session, ignores empty input and consecutive duplicates, and restores the unfinished input when navigating back to the newest entry.
 - [x] Tests cover registration/resolution, parser behavior, dispatch, completion, lifecycle and the migrated commands.
 
 **Explicitly deferred**
@@ -282,7 +286,8 @@ The new command-object, parser and per-command-completer design remains authorit
 2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
 3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
 4. **M6.4 — Command migration:** complete. `help`, `clear`, `status`, `network`, `hack` and `cancel` are registered command objects.
-5. **M6.5 — WPF integration and verification:** complete. WPF delegates completion to Core, performs caret-aware prefix replacement and Tab/Shift+Tab cycling, displays suggestions, and dismisses them when input changes or Escape is pressed.
+5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, performs caret-aware prefix replacement and Tab/Shift+Tab cycling, displays suggestions, and dismisses them when input changes or Escape is pressed.
+6. **M6.6 — Terminal input polish and command history:** in progress. Complete accepted suggestions with a trailing separator, auto-accept a unique suggestion, keep keyboard selection visible, and add session-only Up/Down command history with draft restoration and consecutive-duplicate suppression.
 
 **Outcome:** existing terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help and contextual Tab completion.
 
