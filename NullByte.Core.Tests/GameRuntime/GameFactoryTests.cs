@@ -27,10 +27,9 @@ public sealed class GameFactoryTests
         var home = Assert.Single(first.Current.Servers, server => server.Hostname == "home");
         Assert.Empty(home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
-        Assert.Equal(500m, target.Money);
-        Assert.Equal(home.Id, first.Current.HomeServerId);
-        Assert.Equal(home.Id, first.Current.CurrentServerId);
-        Assert.Equal(new[] { home.Id }, first.Current.DiscoveredServerIds);
+        Assert.Equal(home.Id.ToString(), first.Current.HomeServerId);
+        Assert.Equal(home.Id.ToString(), first.Current.CurrentServerId);
+        Assert.Equal(new[] { home.Id.ToString() }, first.Current.DiscoveredServerIds);
     }
 
     [Fact]
@@ -95,6 +94,7 @@ public sealed class GameFactoryTests
 
         Assert.Equal(0m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
+        Assert.Equal(500m, Assert.Single(snapshot.Servers, server => server.Hostname == "target").Money);
         Assert.Single(snapshot.Connections);
         Assert.Equal("nullbyte.default", snapshot.ContentId);
         Assert.Equal("1.0.0", snapshot.ContentVersion);

@@ -2,7 +2,7 @@
 
 This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M9 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
+`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M10 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
 ## Existing foundations
 
@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M6 are complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M7. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M6 are complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -31,7 +31,7 @@ The runtime contract, bounded command pipeline, actor-policy enforcement, immuta
 ## M2 — Tick processing, game clock and simulation
 **Status: Complete on `feature/m2-game-clock-simulation`**
 
-The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. At the M2 milestone, no gameplay fact vocabulary or concrete progression/narrative processor was registered. The initial hack-completion fact was introduced with M3; progression and narrative processing remain planned for M7.
+The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. At the M2 milestone, no gameplay fact vocabulary or concrete progression/narrative processor was registered. The initial hack-completion fact was introduced with M3; progression and narrative processing remain planned for M8.
 
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 
@@ -67,6 +67,13 @@ Capability/program visibility rules, hotkeys, specialized file/directory complet
 
 **Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing, explicit completion selection and session-only command history.
 
+## M7 — Gameplay feature port
+**Status: In progress**
+
+Port legacy gameplay into the new Domain/Core runtime in independently testable slices. The first slice adds player discovery/location and network navigation; later slices cover server actions, programs/network map, files, botnet and cloud servers.
+
+**Outcome:** legacy gameplay becomes available through the new runtime without carrying forward the console architecture.
+
 ## M8 — Progression, facts and narrative runtime
 **Status: Planned**
 
@@ -95,6 +102,4 @@ Rebuild content authoring against the Content project and design new external in
 The previous implementation's milestones belong to `Version0_8`. Consult that branch when researching the old console implementation.
 
 
-## New gameplay milestone
 
-- **M7 — Gameplay feature port:** in progress. First slice is player network state and navigation (`scan`, timed `analyze`, `connect`, `home`); subsequent slices cover server actions, programs/network map, files, botnet and cloud servers.

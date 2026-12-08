@@ -128,6 +128,28 @@ public sealed class AnalyzeCommandTests
         Assert.Equal(16, result.Value.RamGb);
     }
 
+    [Fact]
+    public async Task AnalyzeCommand_UndiscoveredTarget_IsRejectedWithoutStartingOperation()
+    {
+        var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
+        var target = new Server(new ServerId(Guid.NewGuid()), "target", 0, 0, 1, 1, 8);
+        var network = new Network();
+        network.AddServer(home);
+        network.AddServer(target);
+        var registry = new CommandHandlerRegistry();
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
+        await using var game = new Game(
+            new GameState(new Player(0, home.Id), network, DateTimeOffset.UtcNow),
+            registry,
+            AllowAllActorPolicy.Instance);
+
+        var result = await game.SubmitAsync(new AnalyzeCommand("target"), Terminal);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("server-not-discovered", result.Code);
+        Assert.Empty(game.Current.Operations);
+    }
+
     private static async Task WaitForActiveOperationAsync(Game game)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));

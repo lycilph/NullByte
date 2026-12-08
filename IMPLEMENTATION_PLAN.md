@@ -288,7 +288,7 @@ The new command-object, parser and per-command-completer design remains authorit
 1. **M6.1 — Command contracts and registration:** complete. Descriptor/registry support aliases, multi-word paths and concise argument metadata, with focused resolution and ambiguity tests.
 2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
 3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
-4. **M6.4 — Command migration:** complete. `help`, `clear`, `status`, `network`, `hack` and `cancel` are registered command objects.
+4. **M6.4 — Command migration:** complete at the M6 baseline. `help`, `clear`, `status`, `network`, `hack` and `cancel` were migrated; M7.1 later removes `network` and adds the navigation commands.
 5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, opens and cycles the suggestion list with Tab/Shift+Tab without applying a multi-match suggestion, applies only an explicitly selected suggestion, and dismisses suggestions when input changes or Escape is pressed.
 6. **M6.6 — Terminal input polish and command history:** complete. Enter and double-click apply the highlighted suggestion; Escape dismisses the list without changing the input. Accepted suggestions add a trailing separator, unique suggestions are auto-accepted, keyboard selection stays visible, and session-only Up/Down history restores the unfinished draft and suppresses consecutive duplicates. The registered `exit` command (aliases `quit` and `bye`) requests shutdown through the application-lifecycle abstraction.
 
