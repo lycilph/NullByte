@@ -1,10 +1,10 @@
+using System.IO;
+using System.Reactive.Linq;
 using NullByte.Core.GameRuntime;
 using NullByte.Navigation;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
-using System.IO;
-using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 

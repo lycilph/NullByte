@@ -15,13 +15,8 @@ public sealed class TerminalCommandDispatcher : ITerminalCommandDispatcher, IDis
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
 
-    public TerminalCommandDispatcher(IGame game)
-        : this(new GameSession(game), TerminalCommandRegistryFactory.CreateDefault())
-    {
-    }
-
-    public TerminalCommandDispatcher(IGameSession session)
-        : this(session, TerminalCommandRegistryFactory.CreateDefault())
+    public TerminalCommandDispatcher(IGame game, TerminalCommandRegistry registry)
+        : this(new GameSession(game), registry)
     {
     }
 

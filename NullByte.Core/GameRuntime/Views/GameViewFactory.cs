@@ -1,5 +1,5 @@
-using NullByte.Domain;
 using System.Collections.Immutable;
+using NullByte.Domain;
 
 namespace NullByte.Core.GameRuntime.Views;
 

@@ -1,3 +1,5 @@
+using NullByte.Core.Lifecycle;
+
 namespace NullByte.Core.Terminal;
 
 /// <summary>
@@ -5,10 +7,11 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public static class TerminalCommandRegistryFactory
 {
-    public static TerminalCommandRegistry CreateDefault()
+    public static TerminalCommandRegistry CreateDefault(IApplicationLifetime applicationLifetime)
     {
         var registry = new TerminalCommandRegistry();
         registry.Register(new HelpTerminalCommand(registry));
+        registry.Register(new ExitTerminalCommand(applicationLifetime));
         registry.Register(new ClearTerminalCommand());
         registry.Register(new StatusTerminalCommand());
         registry.Register(new NetworkTerminalCommand());

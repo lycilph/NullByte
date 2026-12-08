@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Terminal;
 
 namespace NullByte.Core.Tests.Terminal;

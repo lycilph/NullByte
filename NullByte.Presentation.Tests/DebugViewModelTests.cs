@@ -1,8 +1,8 @@
+using System.Reactive.Linq;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Scripting;
 using NullByte.ViewModels.Workspace;
-using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 

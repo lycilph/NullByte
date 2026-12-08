@@ -1,5 +1,5 @@
-using NullByte.Infrastructure.Tests.Infrastructure;
 using System.Collections.Immutable;
+using NullByte.Infrastructure.Tests.Infrastructure;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
 

@@ -1,12 +1,12 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Workspace;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Windows;
 
 namespace NullByte.ViewModels.Settings;
 

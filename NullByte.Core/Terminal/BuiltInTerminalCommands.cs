@@ -1,7 +1,5 @@
 using NullByte.Core.Gameplay;
-using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Commands;
-using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Lifecycle;
 
 namespace NullByte.Core.Terminal;
 
@@ -29,6 +27,27 @@ internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : IT
         return new TerminalCommandResult(false, output);
     }
 }
+
+internal sealed class ExitTerminalCommand(IApplicationLifetime applicationLifetime) : ITerminalCommand
+{
+    public TerminalCommandDescriptor Descriptor { get; } =
+        new("exit", "Exits the game.", "exit", ["quit"]);
+
+    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count > 0)
+        {
+            return TerminalCommandResult.Continue(
+                new TerminalOutputEntry($"Usage: {Descriptor.Usage}", TerminalOutputKind.System));
+        }
+
+        applicationLifetime.RequestShutdown();
+
+        return TerminalCommandResult.Continue(
+            new TerminalOutputEntry("Shutting down...", TerminalOutputKind.System));
+    }
+}
+
 
 internal sealed class ClearTerminalCommand : ITerminalCommand
 {
