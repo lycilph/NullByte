@@ -16,7 +16,7 @@ The WPF editor is a general-purpose text workspace with C# syntax highlighting a
 
 Editor persistence crosses the same owner-thread boundary as terminal file operations. `EditorFileCommand` and `EditorFileCommandHandler` provide typed read/write requests through `IGame.SubmitAsync`. The handler resolves paths against the player's current working directory and current server, then delegates to the Domain `VirtualFileSystem`. The editor never receives `GameState` or a VFS reference.
 
-A file opened from a server retains that immutable server ID. Saving the same path is rejected if the player has switched servers, preventing an edit from silently being written to a different server. Changing the path permits an explicit save-as copy on the active server. Failed reads and writes leave the in-memory document intact; opening another file or creating a new document prompts before discarding dirty content.
+A file opened from a server retains its originating game instance and immutable server ID. Saving the same path is rejected if the game session or active server has changed, preventing an edit from silently being written into a different game or server. Changing the path permits an explicit save-as copy on the active server. Failed reads and writes leave the in-memory document intact; opening another file or creating a new document prompts before discarding dirty content.
 
 ## Project responsibilities and dependencies
 
