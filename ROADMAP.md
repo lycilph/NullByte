@@ -67,21 +67,21 @@ Capability/program visibility rules, hotkeys, specialized file/directory complet
 
 **Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing, explicit completion selection and session-only command history.
 
-## M7 — Progression, facts and narrative runtime
+## M8 — Progression, facts and narrative runtime
 **Status: Planned**
 
 Connect completed gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
 
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
-## M8 — Scripting and extended gameplay
+## M9 — Scripting and extended gameplay
 **Status: Planned**
 
 Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
-## M9 — Content tooling and external integrations
+## M10 — Content tooling and external integrations
 **Status: Planned**
 
 Rebuild content authoring against the Content project and design new external integration contracts.
@@ -93,3 +93,8 @@ Rebuild content authoring against the Content project and design new external in
 ## Historical roadmap
 
 The previous implementation's milestones belong to `Version0_8`. Consult that branch when researching the old console implementation.
+
+
+## New gameplay milestone
+
+- **M7 — Gameplay feature port:** in progress. First slice is player network state and navigation (`scan`, timed `analyze`, `connect`, `home`); subsequent slices cover server actions, programs/network map, files, botnet and cloud servers.

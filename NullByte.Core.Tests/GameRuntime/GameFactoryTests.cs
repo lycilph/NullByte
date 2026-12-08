@@ -23,10 +23,9 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        Assert.Equal(2, first.Current.Servers.Length);
+        Assert.Single(first.Current.Servers);
         var home = Assert.Single(first.Current.Servers, server => server.Hostname == "home");
-        var target = Assert.Single(first.Current.Servers, server => server.Hostname == "target");
-        Assert.Contains(target.Id, home.ConnectedServerIds);
+        Assert.Empty(home.ConnectedServerIds);
         Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
         Assert.Equal(500m, target.Money);
         Assert.Equal(home.Id, first.Current.HomeServerId);

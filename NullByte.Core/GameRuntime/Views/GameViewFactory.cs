@@ -12,7 +12,7 @@ internal static class GameViewFactory
     public static GameView Create(GameState state, IReadOnlyList<ITimedOperation> activeOperations)
     {
         var discoveredServerIds = state.Player.DiscoveredServerIds.ToHashSet();
-        var servers = state.Network.Servers
+        var allServers = state.Network.Servers
             .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
             .Select(server => new GameServerView(
                 server.Id.ToString(),
@@ -24,10 +24,19 @@ internal static class GameViewFactory
                 server.RamGb,
                 server.HasRootAccess,
                 state.Network.GetConnectedServers(server.Id)
-                    .Where(connected => discoveredServerIds.Contains(connected.Id))
                     .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                     .Select(connected => connected.Id.ToString())
                     .ToImmutableArray()))
+            .ToImmutableArray();
+        var servers = allServers
+            .Where(server => discoveredServerIds.Contains(new NullByte.Domain.Networking.ServerId(Guid.Parse(server.Id))))
+            .Select(server => server with
+            {
+                ConnectedServerIds = server.ConnectedServerIds
+                    .Where(connectedId => discoveredServerIds.Contains(
+                        new NullByte.Domain.Networking.ServerId(Guid.Parse(connectedId))))
+                    .ToImmutableArray()
+            })
             .ToImmutableArray();
 
         var operations = activeOperations
@@ -43,6 +52,7 @@ internal static class GameViewFactory
             state.Player.HomeServerId?.ToString(),
             state.Player.CurrentServerId?.ToString(),
             state.Player.DiscoveredServerIds.Select(id => id.ToString())
-                .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray());
+                .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray(),
+            allServers);
     }
 }

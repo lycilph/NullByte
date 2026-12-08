@@ -13,7 +13,8 @@ public sealed record GameView
         ImmutableArray<GameOperationView> operations = default,
         string? homeServerId = null,
         string? currentServerId = null,
-        ImmutableArray<string> discoveredServerIds = default)
+        ImmutableArray<string> discoveredServerIds = default,
+        ImmutableArray<GameServerView> allServers = default)
     {
         if (playerMoney < 0)
             throw new ArgumentOutOfRangeException(nameof(playerMoney));
@@ -27,6 +28,7 @@ public sealed record GameView
         HomeServerId = homeServerId;
         CurrentServerId = currentServerId;
         DiscoveredServerIds = discoveredServerIds.IsDefault ? [] : discoveredServerIds;
+        AllServers = allServers.IsDefault ? servers : allServers;
     }
 
     public decimal PlayerMoney { get; }
@@ -37,11 +39,11 @@ public sealed record GameView
 
     public ImmutableArray<string> DiscoveredServerIds { get; }
 
-    public ImmutableArray<GameServerView> DiscoveredServers => Servers
-        .Where(server => DiscoveredServerIds.Contains(server.Id, StringComparer.Ordinal))
-        .ToImmutableArray();
+    public ImmutableArray<GameServerView> DiscoveredServers => Servers;
 
     public ImmutableArray<GameServerView> Servers { get; }
+
+    internal ImmutableArray<GameServerView> AllServers { get; }
 
     public ImmutableArray<GameOperationView> Operations { get; }
 }
