@@ -133,7 +133,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             var existingSlot = existingSlots.FirstOrDefault(slot =>
                 string.Equals(slot.Name, name, StringComparison.OrdinalIgnoreCase));
             if (existingSlot is not null &&
-                !dialogs.Confirm(
+                !await dialogs.ConfirmAsync(
                     "Overwrite save",
                     $"A save named “{name}” already exists. Overwrite it? The previous version will be kept as a backup."))
             {
@@ -154,7 +154,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         if (selected is null)
             return;
 
-        if (!dialogs.Confirm(
+        if (!await dialogs.ConfirmAsync(
             "Load save",
             $"Load “{selected.Name}”? The current game session will be replaced."))
         {
@@ -176,7 +176,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         if (selected is null || selected.IsAutosave)
             return;
 
-        if (!dialogs.Confirm("Delete save", $"Permanently delete “{selected.Name}”?"))
+        if (!await dialogs.ConfirmAsync("Delete save", $"Permanently delete “{selected.Name}”?"))
             return;
 
         await RunSaveOperationAsync(async () =>
@@ -265,7 +265,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             Trace.TraceError("Game save operation failed: {0}", exception);
             SaveStatusMessage = exception.Message;
             if (showErrors)
-                dialogs.ShowError("Save operation failed", exception.Message);
+                await dialogs.ShowErrorAsync("Save operation failed", exception.Message);
         }
         finally
         {

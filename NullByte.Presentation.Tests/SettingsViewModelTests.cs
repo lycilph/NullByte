@@ -179,6 +179,28 @@ public sealed class SettingsViewModelTests
         Assert.Null(coordinator.DeletedSlot);
     }
 
+    [Fact]
+    public async Task SaveGame_WhenSavingFails_ShowsTheErrorDialog()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator { SaveException = new IOException("Disk is full.") };
+        var dialogs = new FakeUserDialogService();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+        viewModel.SaveSlotName = "new-save";
+
+        await viewModel.SaveGameCommand.ExecuteAsync(null);
+
+        Assert.Equal("Save operation failed", dialogs.LastErrorTitle);
+        Assert.Equal("Disk is full.", dialogs.LastErrorMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+    }
+
     private static SettingsViewModel CreateViewModel(
         IThemeService themeService,
         ISettingsStore settingsStore,
@@ -201,13 +223,16 @@ public sealed class SettingsViewModelTests
     {
         public IReadOnlyList<GameSaveSlotInfo> Slots { get; init; } = [];
         public int SaveCount { get; private set; }
+        public Exception? SaveException { get; init; }
         public string? LoadedSlot { get; private set; }
         public string? DeletedSlot { get; private set; }
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
         {
             SaveCount++;
-            return Task.CompletedTask;
+            return SaveException is { } exception
+                ? Task.FromException(exception)
+                : Task.CompletedTask;
         }
 
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -239,16 +264,25 @@ public sealed class SettingsViewModelTests
         public int ConfirmationCount { get; private set; }
         public string? LastConfirmationTitle { get; private set; }
         public string? LastConfirmationMessage { get; private set; }
+        public string? LastErrorTitle { get; private set; }
+        public string? LastErrorMessage { get; private set; }
 
-        public bool Confirm(string title, string message)
+        public Task<bool> ConfirmAsync(string title, string message)
         {
             ConfirmationCount++;
             LastConfirmationTitle = title;
             LastConfirmationMessage = message;
-            return ConfirmationResult;
+            return Task.FromResult(ConfirmationResult);
         }
 
-        public void ShowError(string title, string message) { }
+        public Task ShowInformationAsync(string title, string message) => Task.CompletedTask;
+
+        public Task ShowErrorAsync(string title, string message)
+        {
+            LastErrorTitle = title;
+            LastErrorMessage = message;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeGame(GameClock clock) : IGame

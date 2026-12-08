@@ -1,11 +1,22 @@
 namespace NullByte.Services;
 
 /// <summary>
-/// Provides confirmation and error dialogs to presentation view models.
+/// Provides confirmation, information and error dialogs to presentation view models.
 /// </summary>
 public interface IUserDialogService
 {
-    bool Confirm(string title, string message);
+    /// <summary>
+    /// Shows a confirmation dialog in the application shell.
+    /// </summary>
+    Task<bool> ConfirmAsync(string title, string message);
 
-    void ShowError(string title, string message);
+    /// <summary>
+    /// Shows an informational message in the application shell.
+    /// </summary>
+    Task ShowInformationAsync(string title, string message);
+
+    /// <summary>
+    /// Shows an error message in the application shell.
+    /// </summary>
+    Task ShowErrorAsync(string title, string message);
 }

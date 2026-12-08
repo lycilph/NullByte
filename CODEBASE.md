@@ -160,8 +160,10 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.
 - `Services/WpfApplicationLifecycle.cs` — adapts Core's `IApplicationLifetime` port to a dispatcher-scheduled `MainWindow.Close()`. `App.OnMainWindowClosing` intercepts the first close, asynchronously disposes the service provider, then schedules the final close after disposal. The `exit` command therefore follows the same cleanup path as the window close button.
 - `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.
+- `Services/IUserDialogService.cs` and `WpfUserDialogService.cs` — presentation-facing asynchronous dialog contract; all information, error and confirmation messages use the shared custom NullByte dialog hosted by MahApps. The shell registers its view-model context with MahApps `DialogParticipation`.
 - `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
+- `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware, rounded system-message content with information, error and confirmation variants, hosted by a MahApps `CustomDialog`.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.

@@ -1,0 +1,163 @@
+<UserControl x:Class="NullByte.Views.Dialogs.SystemMessageDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             PreviewKeyDown="OnPreviewKeyDown"
+             Loaded="OnLoaded"
+             Focusable="True">
+    <Border Width="520"
+            Background="{DynamicResource PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="28">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="28"
+                        Height="28"
+                        Background="{DynamicResource NavigationHoverBrush}"
+                        CornerRadius="4"
+                        Margin="0,0,10,0">
+                    <Grid>
+                        <iconPacks:PackIconLucide Kind="Info"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="InformationIcon" />
+                        <iconPacks:PackIconLucide Kind="TriangleAlert"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="ErrorIcon"
+                                                  Visibility="Collapsed" />
+                        <iconPacks:PackIconLucide Kind="CircleQuestionMark"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="ConfirmationIcon"
+                                                  Visibility="Collapsed" />
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="DialogHeader"
+                           Text="NULLBYTE  //  SYSTEM MESSAGE"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border Grid.Row="1"
+                    Height="1"
+                    Background="{DynamicResource PanelBorderBrush}"
+                    Margin="0,20,0,22" />
+
+            <StackPanel Grid.Row="2">
+                <TextBlock x:Name="MessageTitle"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,12" />
+                <TextBlock x:Name="MessageText"
+                           FontSize="14"
+                           LineHeight="22"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="3"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="0,28,0,0">
+                <Button x:Name="CancelButton"
+                        Content="NO"
+                        MinWidth="100"
+                        Height="38"
+                        Padding="18,0"
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Background="{DynamicResource NavigationHoverBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        Visibility="Collapsed"
+                        Click="OnCancelClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}"
+                                    CornerRadius="3">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface"
+                                            Property="Background"
+                                            Value="{DynamicResource NavigationPressedBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button x:Name="AcknowledgeButton"
+                        Content="ACKNOWLEDGE"
+                        MinWidth="148"
+                        Height="38"
+                        Margin="10,0,0,0"
+                        Padding="18,0"
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="#07110B"
+                        Background="{DynamicResource AccentBrush}"
+                        BorderThickness="0"
+                        IsDefault="True"
+                        Click="OnAcknowledgeClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface"
+                                    Background="{TemplateBinding Background}"
+                                    Padding="{TemplateBinding Padding}"
+                                    CornerRadius="3">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface"
+                                            Property="Background"
+                                            Value="{DynamicResource AccentHoverBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.8" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ButtonSurface"
+                                            Property="BorderBrush"
+                                            Value="{DynamicResource PrimaryTextBrush}" />
+                                    <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="1" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

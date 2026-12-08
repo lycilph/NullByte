@@ -11,6 +11,9 @@ NullByte.Presentation/
 ├── Views/
 │   ├── Shell/
 │   │   └── ShellWindow.xaml
+│   ├── Dialogs/
+│   │   ├── SystemMessageDialogView.xaml
+│   │   └── SystemMessageDialogView.xaml.cs
 │   ├── Startup/
 │   │   ├── StartupView.xaml
 │   │   ├── MatrixRain.cs
@@ -75,6 +78,16 @@ A template used only by one view should stay in that view's `UserControl.Resourc
 - Keep resources local when they have only one owner and are not intended for reuse.
 
 Use `DynamicResource` for theme-dependent brushes so changing the active theme updates existing controls. Keep the merge order in `App.xaml` deliberate: theme brushes are loaded before styles and templates that consume them.
+
+## Dialogs
+
+- Use `IUserDialogService` for user-facing messages initiated by presentation view models; keep MahApps-specific types in the WPF service and views.
+- The shell `MetroWindow` registers its `ShellViewModel` through `DialogParticipation.Register`. `WpfUserDialogService` uses that same shell view model as the MahApps dialog context; callers must not pass their own feature view models as contexts, because those objects are not registered with the window.
+- All dialog APIs are asynchronous and must be awaited from asynchronous commands. Do not block the UI thread or access the shell window directly from a view model.
+- Information, error and confirmation messages use a shared MahApps `CustomDialog` containing `SystemMessageDialogView`. The view owns the NullByte system-message layout, type-specific header/icon, rounded panel, action buttons and Escape handling; `WpfUserDialogService` owns showing, awaiting and hiding the dialog.
+- Confirmation dialogs expose YES and NO actions, focus NO by default, and map Escape to NO. Information and error dialogs expose ACKNOWLEDGE; Escape dismisses them.
+- Set the custom dialog host surface background to transparent so MahApps' full-width host does not appear as a horizontal band; the view supplies the visible panel background.
+- Custom dialogs receive their own `MetroDialogSettings` from the presentation service, including the active MahApps theme and show/hide animations.
 
 ## Application settings and global controls
 
