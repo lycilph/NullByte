@@ -106,9 +106,9 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
-- `Terminal/TerminalCommandDescriptor.cs`, `TerminalCommandArgumentDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs`, `TerminalCommandRegistry.cs` and `TerminalCommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration.
+- `Terminal/TerminalCommandDescriptor.cs`, `TerminalCommandArgumentDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs`, `TerminalCommandRegistry.cs` and `TerminalCommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
 - `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
 - `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. Completion is exposed through the dispatcher and terminal session to WPF.
@@ -156,7 +156,8 @@ Content owns authored network and progression definitions, typed condition defin
 
 ## WPF presentation
 
-- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.\n- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.\n- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
+- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.
+- `Services/WpfApplicationLifecycle.cs` — adapts Core's `IApplicationLifetime` port to a dispatcher-scheduled `MainWindow.Close()`. `App.OnMainWindowClosing` intercepts the first close, asynchronously disposes the service provider, then schedules the final close after disposal. The `exit` command therefore follows the same cleanup path as the window close button.\n- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.\n- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
