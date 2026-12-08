@@ -7,7 +7,7 @@
       "baseDifficulty": 0,
       "minimumSecurity": 1,
       "startingSecurity": 1,
-      "requiredHackingLevel": 0,
+      "requiredHackingLevel": 1,
       "growthParameter": 0,
       "maximumRam": 8,
       "hasRootAccess": true,
