@@ -182,7 +182,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `ViewModels/Workspace/EditorViewModel.cs` and `Views/Workspace/EditorView.xaml` — AvalonEdit document workspace with C# highlighting, theme-aware syntax colors, search/replace, dirty-state tracking and Core-backed virtual file open/save.
-- Editor persistence is submitted through `IGameSession.Current` as typed Core commands; Presentation does not access Domain or the VFS directly. An opened file retains its originating game-session and server identity. Saving it is rejected after either changes (unless the path is changed to save a copy).
+- Editor persistence is submitted through `IGameSession.Current` as typed Core commands; Presentation does not access Domain or the VFS directly. An opened file retains its originating game-session and server identity plus its last-observed modification timestamp. Opening is rejected if the session changes during the read; saving is rejected after a session/server change or external file modification (unless the path is changed to save a copy).
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
 
