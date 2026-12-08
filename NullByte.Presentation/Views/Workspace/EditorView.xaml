@@ -47,6 +47,31 @@
             </StackPanel>
         </DockPanel>
 
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <TextBox Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
+                     MinWidth="260"
+                     MaxWidth="520"
+                     Padding="6,4"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Virtual file path, relative to the current working directory" />
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="Open"
+                        Command="{Binding OpenFileCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="6,0,0,0" />
+                <Button Content="Save"
+                        Command="{Binding SaveFileCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="4,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="{Binding DocumentServerName}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       VerticalAlignment="Center"
+                       Margin="12,0,0,0" />
+        </DockPanel>
+
         <Border Grid.Row="2"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,0,0,1"
@@ -125,7 +150,6 @@
                        FontSize="11" />
             <TextBlock Text="{Binding SearchStatus}"
                    Foreground="{DynamicResource SecondaryTextBrush}"
-                   FontSize="11"
                    FontSize="11" />
         </StackPanel>
     </Grid>
