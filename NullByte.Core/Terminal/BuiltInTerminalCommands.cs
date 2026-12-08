@@ -206,16 +206,3 @@ internal sealed class CancelTerminalCommand : ITerminalCommand
         }
     }
 }
-
-internal sealed class MultiWordTestTerminalCommand : ITerminalCommand
-{
-    public TerminalCommandDescriptor Descriptor { get; } =
-        new("test multi word", "Verify multi-word command parsing.", "test multi word");
-
-    public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments) =>
-        arguments.Count == 0
-            ? TerminalCommandResult.Continue(new TerminalOutputEntry(
-                "Multi-word command recognized: test multi word.", TerminalOutputKind.Narrative))
-            : TerminalCommandResult.Continue(new TerminalOutputEntry(
-                "Usage: test multi word", TerminalOutputKind.System));
-}
