@@ -161,6 +161,9 @@ internal sealed class ConnectTerminalCommand : ITerminalCommand, ITerminalComman
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        if (context.ArgumentIndex != 0)
+            return [];
+
         var current = context.GameView.DiscoveredServers
             .FirstOrDefault(server => server.Id == context.GameView.CurrentServerId);
         if (current is null)

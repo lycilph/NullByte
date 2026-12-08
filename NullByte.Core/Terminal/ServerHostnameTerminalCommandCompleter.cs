@@ -10,6 +10,9 @@ public sealed class ServerHostnameTerminalCommandCompleter : ITerminalCommandCom
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        if (context.ArgumentIndex != 0)
+            return [];
+
         return context.GameView.DiscoveredServers
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .Select(server => new TerminalCommandSuggestion(
