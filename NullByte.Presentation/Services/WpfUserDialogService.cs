@@ -8,7 +8,7 @@ namespace NullByte.Services;
 
 public sealed class WpfUserDialogService(
     IDialogCoordinator dialogCoordinator,
-    ShellViewModel shellViewModel) : IUserDialogService
+    Func<ShellViewModel> shellViewModelFactory) : IUserDialogService
 {
     public Task<bool> ConfirmAsync(string title, string message) =>
         ShowCustomDialogAsync(title, message, SystemMessageDialogKind.Confirmation);
@@ -28,6 +28,7 @@ public sealed class WpfUserDialogService(
         string message,
         SystemMessageDialogKind kind)
     {
+        var shellViewModel = shellViewModelFactory();
         var view = new SystemMessageDialogView(title, message, kind);
         var dialog = new CustomDialog
         {
