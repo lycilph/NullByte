@@ -26,12 +26,16 @@
         </Border>
 
         <Border Grid.Row="1"
-                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderBrush="{DynamicResource EditorBorderBrush}"
+                Background="{DynamicResource EditorBackgroundBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
                 Padding="8"
                 ClipToBounds="True">
             <avalonEdit:TextEditor x:Name="Editor"
+                                   Background="{DynamicResource EditorBackgroundBrush}"
+                                   Foreground="{DynamicResource EditorForegroundBrush}"
+                                   LineNumbersForeground="{DynamicResource EditorLineNumberBrush}"
                                    FontFamily="Consolas"
                                    FontSize="13"
                                    ShowLineNumbers="True"
