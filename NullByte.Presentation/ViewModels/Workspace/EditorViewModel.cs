@@ -17,6 +17,7 @@ public partial class EditorViewModel : ObservableObject
     private string? openedServerId;
     private string? openedPath;
     private IGame? openedGame;
+    private DateTimeOffset? openedFileModifiedAt;
 
     public EditorViewModel(IUserDialogService dialogs, IGameSession? session = null)
     {
@@ -78,6 +79,7 @@ public partial class EditorViewModel : ObservableObject
         openedServerId = null;
         openedPath = null;
         openedGame = null;
+        openedFileModifiedAt = null;
         DocumentServerName = string.Empty;
         FileStatus = "New document.";
         ResetEditorState();
@@ -115,6 +117,14 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
+        if (!ReferenceEquals(session.Current, game))
+        {
+            await dialogs.ShowErrorAsync(
+                "Open file failed",
+                "The active game session changed while the file was being opened. Retry the operation.");
+            return;
+        }
+
         if (!result.IsSuccess || result.Value is null)
         {
             await dialogs.ShowErrorAsync("Open file failed", result.Message ?? "The file could not be opened.");
@@ -127,6 +137,7 @@ public partial class EditorViewModel : ObservableObject
         openedServerId = file.ServerId;
         openedPath = file.Path;
         openedGame = game;
+        openedFileModifiedAt = file.ModifiedAt;
         DocumentServerName = file.Hostname;
         FileStatus = $"Opened {file.Path} on {file.Hostname}.";
         CanUndo = false;
@@ -172,7 +183,12 @@ public partial class EditorViewModel : ObservableObject
         try
         {
             result = await game.SubmitAsync(
-                new EditorFileCommand(EditorFileOperation.Write, FilePath, Text, currentServerId),
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    FilePath,
+                    Text,
+                    currentServerId,
+                    isSavingOpenedFile ? openedFileModifiedAt : null),
                 new Actor(ActorKind.Ui, string.Empty));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
@@ -192,6 +208,7 @@ public partial class EditorViewModel : ObservableObject
         openedPath = file.Path;
         openedServerId = file.ServerId;
         openedGame = game;
+        openedFileModifiedAt = file.ModifiedAt;
         DocumentName = file.Path;
         DocumentServerName = file.Hostname;
         MarkSaved();
