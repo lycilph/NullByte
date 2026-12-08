@@ -60,7 +60,12 @@ public sealed class GameFactoryTests
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
             ImmutableArray<GameSaveConnectionSnapshot>.Empty,
             "nullbyte.default",
-            "1.0.0");
+            "1.0.0")
+        {
+            HomeServerId = homeId,
+            CurrentServerId = homeId,
+            DiscoveredServerIds = ImmutableArray.Create(homeId)
+        };
         var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(new InitialNetworkDefinition([], [])));
