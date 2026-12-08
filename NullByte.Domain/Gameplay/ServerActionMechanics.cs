@@ -38,7 +38,7 @@ public sealed class ServerActionMechanics
         var security = formulas.CalculateHackSecurityIncrease(threads);
         server.IncreaseSecurity(security);
         player.Skills.AddExperience(SkillKind.Hacking, experience);
-        return new HackOutcome(true, stolen, experience, security);
+        return new ServerHackOutcome(true, stolen, experience, security);
     }
 
     public GrowOutcome Grow(Player player, Server server, int threads = 1)
