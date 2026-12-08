@@ -230,7 +230,9 @@ public sealed class SettingsViewModelTests
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
         {
             SaveCount++;
-            return SaveException is null ? Task.CompletedTask : Task.FromException(SaveException);
+            return SaveException is { } exception
+                ? Task.FromException(exception)
+                : Task.CompletedTask;
         }
 
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
