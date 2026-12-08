@@ -20,7 +20,7 @@ public partial class EditorViewModel : ObservableObject
     public EditorViewModel(IUserDialogService dialogs, IGameSession? session = null)
     {
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
-        this.session = session ?? throw new ArgumentNullException(nameof(session));
+        this.session = session;
     }
 
     public event Action? UndoRequested;
@@ -99,12 +99,6 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
-        if (session is null)
-        {
-            await dialogs.ShowErrorAsync("Save file failed", "The game session is not available.");
-            return;
-        }
-
         var game = session.Current;
         var result = await game.SubmitAsync(
             new EditorFileCommand(EditorFileOperation.Read, FilePath),
@@ -133,6 +127,12 @@ public partial class EditorViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(FilePath))
         {
             await dialogs.ShowInformationAsync("Save file", "Enter a virtual file path first.");
+            return;
+        }
+
+        if (session is null)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The game session is not available.");
             return;
         }
 
