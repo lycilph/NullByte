@@ -171,6 +171,23 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void NavigateCommandHistory_OperationRunning_DoesNotChangeInput()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "current input";
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+        FlushDispatcher();
+
+        Assert.False(viewModel.NavigateCommandHistory(-1));
+        Assert.False(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("current input", viewModel.CommandInput);
+    }
+
+    [Fact]
     public void NavigateCommandHistory_NoSubmittedCommands_ReturnsFalse()
     {
         var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
