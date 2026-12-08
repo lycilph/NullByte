@@ -240,6 +240,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(CommandInput) || IsBusy)
             return;
 
+        var submittedCommand = CommandInput;
         AddCommandToHistory(submittedCommand);
         DismissCompletions();
         session.SubmitCommand(submittedCommand);
