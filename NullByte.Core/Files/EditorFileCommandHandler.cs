@@ -44,8 +44,11 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
                 return CommandResult<EditorFileResult>.Rejected("file-not-found", message);
             }
 
+            if (!state.FileSystem.TryGetFileTimes(serverId, path, out var fileTimes))
+                return CommandResult<EditorFileResult>.Rejected("file-not-found", $"File not found: {command.Path}");
+
             return CommandResult<EditorFileResult>.Success(
-                new EditorFileResult(serverId.ToString(), server.Hostname, path, content));
+                new EditorFileResult(serverId.ToString(), server.Hostname, path, content, fileTimes.Modified));
         }
 
         if (command.Operation != EditorFileOperation.Write)
@@ -56,6 +59,15 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
 
         if (state.FileSystem.DirectoryExists(serverId, path))
             return CommandResult<EditorFileResult>.Rejected("path-is-directory", $"'{command.Path}' is a directory.");
+
+        if (command.ExpectedModifiedAt is { } expectedModifiedAt)
+        {
+            if (!state.FileSystem.TryGetFileTimes(serverId, path, out var currentFileTimes)
+                || currentFileTimes.Modified != expectedModifiedAt)
+                return CommandResult<EditorFileResult>.Rejected(
+                    "file-changed",
+                    $"'{command.Path}' has changed since it was opened. Reopen the file before saving.");
+        }
 
         try
         {
@@ -70,7 +82,10 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
             return CommandResult<EditorFileResult>.Rejected("file-write-failed", exception.Message);
         }
 
+        if (!state.FileSystem.TryGetFileTimes(serverId, path, out var savedFileTimes))
+            return CommandResult<EditorFileResult>.Rejected("file-write-failed", "The saved file could not be verified.");
+
         return CommandResult<EditorFileResult>.Success(
-            new EditorFileResult(serverId.ToString(), server.Hostname, path, command.Content));
+            new EditorFileResult(serverId.ToString(), server.Hostname, path, command.Content, savedFileTimes.Modified));
     }
 }
