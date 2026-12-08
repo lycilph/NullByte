@@ -20,8 +20,9 @@ internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : IT
 
         foreach (var command in registry.Commands)
         {
+            var aliases = command.Descriptor.Aliases?.Count > 0 ? " (Aliases: " + string.Join(", ", command.Descriptor.Aliases) + ")" : "";
             output.Add(new TerminalOutputEntry(
-                $"  {command.Descriptor.Usage,-18} {command.Descriptor.Description}"));
+                $"  {command.Descriptor.Usage,-18} {command.Descriptor.Description} {aliases}"));
         }
 
         return new TerminalCommandResult(false, output);
@@ -31,7 +32,7 @@ internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : IT
 internal sealed class ExitTerminalCommand(IApplicationLifetime applicationLifetime) : ITerminalCommand
 {
     public TerminalCommandDescriptor Descriptor { get; } =
-        new("exit", "Exits the game.", "exit", ["quit"]);
+        new("exit", "Exits the game.", "exit", ["quit", "bye"]);
 
     public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments)
     {
@@ -52,7 +53,7 @@ internal sealed class ExitTerminalCommand(IApplicationLifetime applicationLifeti
 internal sealed class ClearTerminalCommand : ITerminalCommand
 {
     public TerminalCommandDescriptor Descriptor { get; } =
-        new("clear", "Clear the terminal output.", "clear");
+        new("clear", "Clear the terminal output.", "clear", ["cls"]);
 
     public TerminalCommandResult Execute(TerminalCommandContext context, IReadOnlyList<string> arguments) =>
         arguments.Count == 0
