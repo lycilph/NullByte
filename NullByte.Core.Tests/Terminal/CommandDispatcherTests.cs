@@ -43,14 +43,25 @@ public sealed class CommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text == "Player funds: $125");
         Assert.Contains(result.Output, entry => entry.Text == "Discovered servers: 1");
         Assert.Contains(result.Output, entry => entry.Text == "Skills:");
-        Assert.Contains(result.Output, entry => entry.Text == "  Hacking: 1");
-        Assert.Contains(result.Output, entry => entry.Text == "  Strength: 1");
-        Assert.Contains(result.Output, entry => entry.Text == "  Defense: 1");
-        Assert.Contains(result.Output, entry => entry.Text == "  Dexterity: 1");
-        Assert.Contains(result.Output, entry => entry.Text == "  Agility: 1");
-        Assert.Contains(result.Output, entry => entry.Text == "  Charisma: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Hacking: 1 (XP: 0)");
+        Assert.Contains(result.Output, entry => entry.Text == "  Strength: 1 (XP: 0)");
+        Assert.Contains(result.Output, entry => entry.Text == "  Defense: 1 (XP: 0)");
+        Assert.Contains(result.Output, entry => entry.Text == "  Dexterity: 1 (XP: 0)");
+        Assert.Contains(result.Output, entry => entry.Text == "  Agility: 1 (XP: 0)");
+        Assert.Contains(result.Output, entry => entry.Text == "  Charisma: 1 (XP: 0)");
         Assert.Contains(result.Output, entry => entry.Text == "Game speed: 1x");
         Assert.Contains(result.Output, entry => entry.Text == "Active operations: 0");
+    }
+
+    [Fact]
+    public async Task Dispatch_StatusCommand_ReportsAccumulatedSkillExperience()
+    {
+        await using var game = CreateGame(hackingExperience: 1250);
+
+        var result = CreateDispatcher(game).Dispatch("status");
+
+        Assert.Contains(result.Output, entry =>
+            entry.Text == $"  Hacking: 1 (XP: {1250d:N0})");
     }
 
     [Fact]
@@ -304,7 +315,7 @@ public sealed class CommandDispatcherTests
         public void RequestShutdown() => RequestCount++;
     }
 
-    private static Game CreateGame(decimal playerMoney = 0)
+    private static Game CreateGame(decimal playerMoney = 0, double hackingExperience = 0)
     {
         var network = new Network();
         var home = new Server(
@@ -318,8 +329,11 @@ public sealed class CommandDispatcherTests
             hasRootAccess: true);
         network.AddServer(home);
 
+        var player = new Player(playerMoney, home.Id);
+        player.Skills.AddExperience(SkillKind.Hacking, hackingExperience);
+
         return new Game(
-            new GameState(new Player(playerMoney, home.Id), network, DateTimeOffset.UtcNow),
+            new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance);
     }

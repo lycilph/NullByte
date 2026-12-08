@@ -83,7 +83,7 @@ internal sealed class Status : ICommand
             new($"Discovered servers: {view.DiscoveredServerIds.Length}"),
             new("Skills:"),
             .. Enum.GetValues<NullByte.Domain.Players.SkillKind>().Select(kind =>
-                new TerminalOutputEntry($"  {kind}: {view.SkillLevels.GetValueOrDefault(kind.ToString(), 1)}")),
+                new TerminalOutputEntry($"  {kind}: {view.SkillLevels.GetValueOrDefault(kind.ToString(), 1)} (XP: {view.SkillExperience.GetValueOrDefault(kind.ToString()):N0})")),
             new($"Game time: {elapsed}"),
             new($"Game speed: {game.Clock.SpeedMultiplier:0.##}x"),
             new($"Active operations: {view.Operations.Length}")
