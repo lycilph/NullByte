@@ -71,9 +71,9 @@ public sealed class ServerActionMechanicsTests
             new ServerOperationFormulas(new BalanceConfig(), new SkillFormulas(new BalanceConfig())),
             () => 0);
 
-        mechanics.Backdoor(server);
+        mechanics.Backdoor(new Player(0), server);
         Assert.True(server.HasBackdoor);
-        Assert.Throws<InvalidOperationException>(() => mechanics.Backdoor(server));
+        Assert.Throws<InvalidOperationException>(() => mechanics.Backdoor(new Player(0), server));
     }
 
     private static Server CreateServer()
