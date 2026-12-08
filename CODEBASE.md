@@ -38,7 +38,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   │   └── Streaming/            shared asynchronous broadcast primitive
 │   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
 ├── NullByte.Domain/            runtime domain model
-│   ├── GameState.cs             session aggregate root
+│   ├── GameState.cs             session aggregate root and virtual file-system owner
 │   ├── Players/                 Player money, home/current server and discovery state
 │   ├── Networking/              Network, Server and ServerId
 │   ├── Gameplay/                initial hack rules and outcome
@@ -89,7 +89,9 @@ The WPF project targets Windows. Core and Domain are plain .NET projects and mus
 
 Important current files:
 
-- `NullByte.Domain/GameState.cs` — aggregate root for Player and Network.
+- `NullByte.Domain/GameState.cs` — aggregate root for Player, Network and VirtualFileSystem.
+- `NullByte.Domain/Files/` — virtual file and directory storage, path validation/resolution and working-directory rules.
+- `NullByte.Domain/Players/Player.cs` — includes the current directory and resets it when the connected server changes.
 - `NullByte.Domain/Players/Player.cs` — player state, decimal money operations and six-skill experience collection.
 - `NullByte.Domain/Players/PlayerSkills.cs` and `SkillKind.cs` — per-skill accumulated experience and the six supported skill kinds.
 - `NullByte.Domain/Gameplay/BalanceConfig.cs`, `SkillFormulas.cs`, `ServerOperationFormulas.cs` and `ServerActionMechanics.cs` — shared balance values, derived skill levels, server-action calculations and state transitions for Hack/Grow/Weaken/Backdoor.
@@ -113,6 +115,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Terminal/ICommandDispatcher.cs` and `Terminal/CommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
 - `Terminal/TerminalResult.cs` — terminal-specific dispatch result.
 - `Terminal/CommandDescriptor.cs`, `CommandArgumentDescriptor.cs`, `ICommand.cs`, `CommandContext.cs`, `CommandRegistry.cs` and `CommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
+- `Terminal/Commands/FileSystemTerminalCommand.cs` — thin adapters and current-server path completion for the nine M7.4 file commands.
 - `Terminal/CommandLineParser.cs`, `CommandLineParseResult.cs` and `CommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `ICommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
 - `Terminal/ServerHostnameCompleter.cs` — hostname suggestions limited to discovered servers in the immutable current GameView.
@@ -136,10 +139,12 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis using the shared hack-duration formula.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
+- `Files/FileOperationCommand.cs` and `FileOperationCommandHandler.cs` — typed owner-thread operations for listing, navigation, reading, creating, deleting, moving and copying virtual files/directories.
+- `GameRuntime/Views/GameFileView.cs` — immutable current-server file listing; the complete per-server projection is internal to save capture.
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay commands use the existing IGame request pipeline, asynchronous operation output/progress, session-replacement behavior and owner-scoped Ctrl+C cancellation. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`. Completion requests use the tolerant parser and immutable current GameView.
+The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay and file commands use the existing IGame request pipeline. `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` are thin adapters over Core handlers and Domain virtual-file operations. Completion requests use the tolerant parser and immutable current GameView. M7.4 has no narrative or scripting integration. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`.
 
 ### Persistence
 
@@ -148,6 +153,8 @@ The Core terminal dispatcher resolves registered command objects after parsing i
 - `Persistence/Capture/` — `IGameSaveSnapshotSource` plus `GameSaveSnapshotFactory`; the runtime owns capture timing and publication consistency, while the factory maps the published view into the durable save model.
 - `Persistence/Restoration/` — validates and reconstructs a fresh `GameState` and `GameClockRestoreState`; live timed operations are not restored.
 - `Persistence/Coordination/` — save/load orchestration, serialized slot operations and active-session replacement.
+
+Save format v5 stores per-server file contents, empty and non-empty directories, file timestamps and the player's working directory. The v4-to-v5 migration adds empty file/directory collections and a root working directory; older formats pass through this migration after their existing ordered upgrades.
 
 The Core project contains the `GameRuntime` command pipeline, actor-policy contracts, bounded mailbox, dedicated owner thread, immutable snapshots, asynchronous event delivery and fixed-step clock/simulation loop. The clock uses a monotonic `TimeProvider`, defaults to 50 ms steps and retains backlog; catch-up is bounded to four steps per owner-loop iteration. Command, operation-completion and simulation facts are combined per tick and passed to an optional facts processor before ordered events and the snapshot are published. The initial hack handler delegates tunable rules to Domain and uses an injectable random source. Completed hack attempts publish a typed Domain fact and ordered Core event; canceled attempts publish neither. Timed operations retain their initiating Actor, appear in immutable GameView snapshots and keep command tasks pending until completion publication. Individual and actor-owned cancellation are serialized on the game thread. M5 persists the currently modelled durable world state and clock progress; active timed operations and script execution state are deliberately excluded.
 

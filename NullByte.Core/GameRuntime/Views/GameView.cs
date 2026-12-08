@@ -16,7 +16,9 @@ public sealed record GameView
         ImmutableArray<string> discoveredServerIds = default,
         ImmutableArray<GameServerView> allServers = default,
         ImmutableDictionary<string, double>? skillExperience = null,
-        ImmutableDictionary<string, int>? skillLevels = null)
+        ImmutableDictionary<string, int>? skillLevels = null,
+        ImmutableArray<GameFileView> files = default,
+        string currentDirectory = "")
     {
         if (playerMoney < 0) throw new ArgumentOutOfRangeException(nameof(playerMoney));
         if (servers.IsDefault) throw new ArgumentException("The server collection must be initialized.", nameof(servers));
@@ -29,6 +31,8 @@ public sealed record GameView
         AllServers = allServers.IsDefault ? servers : allServers;
         SkillExperience = skillExperience ?? ImmutableDictionary<string, double>.Empty;
         SkillLevels = skillLevels ?? ImmutableDictionary<string, int>.Empty;
+        Files = files.IsDefault ? [] : files;
+        CurrentDirectory = currentDirectory;
     }
 
     public decimal PlayerMoney { get; }
@@ -41,4 +45,7 @@ public sealed record GameView
     public ImmutableArray<GameOperationView> Operations { get; }
     public ImmutableDictionary<string, double> SkillExperience { get; }
     public ImmutableDictionary<string, int> SkillLevels { get; }
+    public ImmutableArray<GameFileView> Files { get; }
+    internal ImmutableArray<GameFileView> AllFiles { get; init; } = [];
+    public string CurrentDirectory { get; }
 }

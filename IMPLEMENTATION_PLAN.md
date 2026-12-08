@@ -320,7 +320,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 1. **M7.1 — Player network state and navigation:** current slice. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
 2. **M7.2 — Server actions:** in progress. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
 3. **M7.3 — Programs and network map:** port `nuke`, port-opening programs and the graphical discovered-network map.
-4. **M7.4 — Files and scripts:** port file/directory operations and their unlock/progression integration.
+4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
 5. **M7.5 — Botnet and cloud servers:** port botnet management and player-owned cloud-server mechanics.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.

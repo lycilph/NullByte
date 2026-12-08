@@ -58,6 +58,16 @@ internal static class GameViewFactory
                 kind => kind.ToString(),
                 kind => skillFormulas.CalculateLevel(kind, state.Player.Skills.GetExperience(kind)));
 
+        var allFiles = state.Network.Servers.SelectMany(server =>
+            state.FileSystem.ListDirectories(server.Id).Select(path => new GameFileView(server.Id.ToString(), path, true))
+                .Concat(state.FileSystem.ListFiles(server.Id).Select(path =>
+                {
+                    state.FileSystem.TryReadFile(server.Id, path, out var content);
+                    state.FileSystem.TryGetFileTimes(server.Id, path, out var times);
+                    return new GameFileView(server.Id.ToString(), path, false, content, times.Created, times.Modified);
+                }))).ToImmutableArray();
+
+        var currentServerId = state.Player.CurrentServerId?.ToString();
         return new GameView(
             state.Player.Money,
             servers,
@@ -68,6 +78,11 @@ internal static class GameViewFactory
                 .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray(),
             allServers,
             skillExperience,
-            skillLevels);
+            skillLevels,
+            allFiles.Where(file => file.ServerId == currentServerId).ToImmutableArray(),
+            state.Player.CurrentDirectory)
+        {
+            AllFiles = allFiles
+        };
     }
 }

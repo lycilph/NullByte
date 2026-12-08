@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Files;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
@@ -91,6 +92,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new HomeCommandHandler());
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
+        handlers.Register(new FileOperationCommandHandler());
 
         return new Game(
             state,

@@ -19,6 +19,27 @@ internal sealed class SaveGamePayloadDto
     public required List<SaveGameServerDto> Servers { get; init; }
     public required List<SaveGameConnectionDto> Connections { get; init; }
     public Dictionary<string, double>? PlayerSkillExperience { get; init; }
+    public required List<SaveGameFileDto> Files { get; init; }
+    public required List<SaveGameDirectoryDto> Directories { get; init; }
+    public required string PlayerWorkingDirectory { get; init; }
+    public string? HomeServerId { get; init; }
+    public string? CurrentServerId { get; init; }
+    public List<string>? DiscoveredServerIds { get; init; }
+}
+
+internal sealed class SaveGameFileDto
+{
+    public required string ServerId { get; init; }
+    public required string Path { get; init; }
+    public required string Content { get; init; }
+    public required DateTimeOffset Created { get; init; }
+    public required DateTimeOffset Modified { get; init; }
+}
+
+internal sealed class SaveGameDirectoryDto
+{
+    public required string ServerId { get; init; }
+    public required string Path { get; init; }
 }
 
 internal sealed class SaveGameServerDto
