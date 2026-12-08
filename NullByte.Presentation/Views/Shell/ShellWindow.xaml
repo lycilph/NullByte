@@ -20,6 +20,15 @@
                  WindowStartupLocation="CenterScreen"
                  BorderBrush="{DynamicResource PanelBorderBrush}"
                  BorderThickness="1">
+    <mah:MetroWindow.MetroDialogOptions>
+        <mah:MetroDialogSettings ColorScheme="Theme"
+                                 AnimateShow="True"
+                                 AnimateHide="True"
+                                 AffirmativeButtonText="ACKNOWLEDGE"
+                                 DialogTitleFontSize="16"
+                                 DialogMessageFontSize="14"
+                                 DialogButtonFontSize="12" />
+    </mah:MetroWindow.MetroDialogOptions>
     <mah:MetroWindow.InputBindings>
         <KeyBinding Key="B"
                     Modifiers="Control"
