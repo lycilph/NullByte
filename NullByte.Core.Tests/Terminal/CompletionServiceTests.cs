@@ -144,7 +144,7 @@ public sealed class CompletionServiceTests
             completer?.GetCompletions(context) ?? [];
     }
 
-    private sealed class RecordingCompleter : TerminalCommandCompleter
+    private sealed class RecordingCompleter : ICommandCompleter
     {
         public CompletionContext? Context { get; private set; }
 

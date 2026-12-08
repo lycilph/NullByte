@@ -1,3 +1,4 @@
+using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
 using TerminalCommand = NullByte.Core.Terminal.ICommand;
 using CommandContext = NullByte.Core.Terminal.CommandContext;
 using System.Collections.Immutable;

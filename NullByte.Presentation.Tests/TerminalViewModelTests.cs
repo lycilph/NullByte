@@ -205,8 +205,8 @@ public sealed class TerminalViewModelTests
                 5,
                 1,
                 [
-                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff", "Known server"),
-                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup", "Known server")
+                    new CommandSuggestion("foodnstuff", "foodnstuff", "Known server"),
+                    new CommandSuggestion("foodnstuff-backup", "foodnstuff-backup", "Known server")
                 ])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
@@ -240,8 +240,8 @@ public sealed class TerminalViewModelTests
                 5,
                 1,
                 [
-                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff"),
-                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup")
+                    new CommandSuggestion("foodnstuff", "foodnstuff"),
+                    new CommandSuggestion("foodnstuff-backup", "foodnstuff-backup")
                 ])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
@@ -265,7 +265,7 @@ public sealed class TerminalViewModelTests
             CompletionResult = new CompletionResult(
                 0,
                 2,
-                [new TerminalCommandSuggestion("help", "help")])
+                [new CommandSuggestion("help", "help")])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
         {
@@ -290,8 +290,8 @@ public sealed class TerminalViewModelTests
                 0,
                 2,
                 [
-                    new TerminalCommandSuggestion("help", "help"),
-                    new TerminalCommandSuggestion("hex", "hex")
+                    new CommandSuggestion("help", "help"),
+                    new CommandSuggestion("hex", "hex")
                 ])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
@@ -322,7 +322,7 @@ public sealed class TerminalViewModelTests
             CompletionResult = new CompletionResult(
                 0,
                 2,
-                [new TerminalCommandSuggestion("help", "help"), new TerminalCommandSuggestion("hex", "hex")])
+                [new CommandSuggestion("help", "help"), new CommandSuggestion("hex", "hex")])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
         {
@@ -344,7 +344,7 @@ public sealed class TerminalViewModelTests
             CompletionResult = new CompletionResult(
                 0,
                 0,
-                [new TerminalCommandSuggestion("help", "help")])
+                [new CommandSuggestion("help", "help")])
         };
         var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
         {
