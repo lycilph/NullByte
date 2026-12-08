@@ -85,6 +85,30 @@ public sealed class EditorFileCommandTests
         }
     }
 
+
+    [Fact]
+    public async Task Write_WhenExpectedServerIsNoLongerActive_ReturnsRejectedResult()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var otherServerId = Guid.NewGuid().ToString();
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "notes.txt",
+                    "must not be written",
+                    otherServerId),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("server-changed", result.Code);
+            Assert.Contains(game.Current.Files, file =>
+                file.Path == "notes.txt" && file.Content == "initial content");
+        }
+    }
+
     private static (Game Game, Server Home) CreateGame()
     {
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
