@@ -154,13 +154,14 @@ public sealed class TerminalViewModelTests
         Assert.Equal(-1, viewModel.SelectedCompletionIndex);
 
         caret = viewModel.CompleteAt(caret);
-        Assert.Equal("hack foodnstuff", viewModel.CommandInput);
+        Assert.Equal("hack foodnstuff ", viewModel.CommandInput);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
+        Assert.Equal(16, caret);
 
         caret = viewModel.CompleteAt(caret);
-        Assert.Equal("hack foodnstuff-backup", viewModel.CommandInput);
+        Assert.Equal("hack foodnstuff-backup ", viewModel.CommandInput);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
-        Assert.Equal(22, caret);
+        Assert.Equal(23, caret);
     }
 
     [Fact]
