@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
+using NullByte.Domain.Players;
 
 namespace NullByte.Core.GameRuntime.Views;
 
@@ -46,6 +47,9 @@ internal static class GameViewFactory
             .OrderBy(operation => operation.Id, StringComparer.Ordinal)
             .ToImmutableArray();
 
+        var skillExperience = Enum.GetValues<SkillKind>()
+            .ToImmutableDictionary(kind => kind.ToString(), kind => state.Player.Skills.GetExperience(kind));
+
         return new GameView(
             state.Player.Money,
             servers,
@@ -54,6 +58,7 @@ internal static class GameViewFactory
             state.Player.CurrentServerId?.ToString(),
             state.Player.DiscoveredServerIds.Select(id => id.ToString())
                 .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray(),
-            allServers);
+            allServers,
+            skillExperience);
     }
 }

@@ -3,9 +3,7 @@ using System.Diagnostics;
 
 namespace NullByte.Core.GameRuntime.Views;
 
-/// <summary>
-/// Immutable snapshot of the latest published game state.
-/// </summary>
+/// <summary>Immutable snapshot of the latest published game state.</summary>
 [DebuggerDisplay("$={PlayerMoney,nq} | Servers={Servers.Length} | Operations={Operations.Length}")]
 public sealed record GameView
 {
@@ -16,14 +14,11 @@ public sealed record GameView
         string? homeServerId = null,
         string? currentServerId = null,
         ImmutableArray<string> discoveredServerIds = default,
-        ImmutableArray<GameServerView> allServers = default)
+        ImmutableArray<GameServerView> allServers = default,
+        ImmutableDictionary<string, double>? skillExperience = null)
     {
-        if (playerMoney < 0)
-            throw new ArgumentOutOfRangeException(nameof(playerMoney));
-
-        if (servers.IsDefault)
-            throw new ArgumentException("The server collection must be initialized.", nameof(servers));
-
+        if (playerMoney < 0) throw new ArgumentOutOfRangeException(nameof(playerMoney));
+        if (servers.IsDefault) throw new ArgumentException("The server collection must be initialized.", nameof(servers));
         PlayerMoney = playerMoney;
         Servers = servers;
         Operations = operations.IsDefault ? [] : operations;
@@ -31,21 +26,16 @@ public sealed record GameView
         CurrentServerId = currentServerId;
         DiscoveredServerIds = discoveredServerIds.IsDefault ? [] : discoveredServerIds;
         AllServers = allServers.IsDefault ? servers : allServers;
+        SkillExperience = skillExperience ?? ImmutableDictionary<string, double>.Empty;
     }
 
     public decimal PlayerMoney { get; }
-
     public string? HomeServerId { get; }
-
     public string? CurrentServerId { get; }
-
     public ImmutableArray<string> DiscoveredServerIds { get; }
-
     public ImmutableArray<GameServerView> DiscoveredServers => Servers;
-
     public ImmutableArray<GameServerView> Servers { get; }
-
     internal ImmutableArray<GameServerView> AllServers { get; }
-
     public ImmutableArray<GameOperationView> Operations { get; }
+    public ImmutableDictionary<string, double> SkillExperience { get; }
 }
