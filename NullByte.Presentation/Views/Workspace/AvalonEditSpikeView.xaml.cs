@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ControlzEx.Theming;
 using ICSharpCode.AvalonEdit.Highlighting;
-using NullByte.Services;
 
 namespace NullByte.Views.Workspace;
 
@@ -78,9 +77,7 @@ public partial class AvalonEditSpikeView : UserControl
     {
         ApplyEditorBrushes();
 
-        var themeName = Application.Current.TryFindResource("EditorSyntaxTheme") as string;
-        var isLightTheme = string.Equals(themeName, "Light", StringComparison.OrdinalIgnoreCase);
-        ApplySyntaxColors(isLightTheme);
+        ApplySyntaxColors();
 
         if (csharpHighlighting is not null)
             Editor.SyntaxHighlighting = csharpHighlighting;
@@ -97,7 +94,7 @@ public partial class AvalonEditSpikeView : UserControl
         Editor.TextArea.TextView.CurrentLineBorder = new Pen(GetBrush("EditorCurrentLineBrush"), 1);
     }
 
-    private void ApplySyntaxColors(bool isLightTheme)
+    private void ApplySyntaxColors()
     {
         if (csharpHighlighting is null)
             return;
