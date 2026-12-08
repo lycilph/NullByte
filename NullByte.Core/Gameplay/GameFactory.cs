@@ -81,7 +81,10 @@ public sealed class GameFactory : IGameFactory
     private IGame CreateGame(GameState state, GameClockRestoreState? clockRestoreState = null)
     {
         var handlers = new CommandHandlerRegistry();
-        var skills = new SkillFormulas(balance);\n        var formulas = new ServerOperationFormulas(balance, skills);\n        var mechanics = new ServerActionMechanics(formulas, randomSource.NextDouble);\n        handlers.Register(new HackCommandHandler(formulas, mechanics));
+        var skills = new SkillFormulas(balance);
+        var formulas = new ServerOperationFormulas(balance, skills);
+        var mechanics = new ServerActionMechanics(formulas, randomSource.NextDouble);
+        handlers.Register(new HackCommandHandler(formulas, mechanics));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler(formulas));
         handlers.Register(new ConnectCommandHandler());
