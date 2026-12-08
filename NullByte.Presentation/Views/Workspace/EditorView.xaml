@@ -13,6 +13,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -46,7 +47,7 @@
             </StackPanel>
         </DockPanel>
 
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="0,0,0,8"
@@ -98,7 +99,7 @@
             </WrapPanel>
         </Border>
 
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 BorderBrush="{DynamicResource EditorBorderBrush}"
                 Background="{DynamicResource EditorBackgroundBrush}"
                 BorderThickness="1"
@@ -118,10 +119,14 @@
                                    IsReadOnly="False" />
         </Border>
 
-        <TextBlock Grid.Row="3"
-                   Text="{Binding SearchStatus}"
+        <StackPanel Grid.Row="4" Margin="2,6,0,0">
+            <TextBlock Text="{Binding FileStatus}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       FontSize="11" />
+            <TextBlock Text="{Binding SearchStatus}"
                    Foreground="{DynamicResource SecondaryTextBrush}"
                    FontSize="11"
-                   Margin="2,6,0,0" />
+                   FontSize="11" />
+        </StackPanel>
     </Grid>
 </UserControl>
