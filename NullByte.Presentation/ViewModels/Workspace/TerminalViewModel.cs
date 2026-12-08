@@ -201,7 +201,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool NavigateCommandHistory(int direction)
     {
-        if (direction == 0 || commandHistory.Count == 0)
+        if (IsBusy || direction == 0 || commandHistory.Count == 0)
             return false;
 
         if (direction < 0)
