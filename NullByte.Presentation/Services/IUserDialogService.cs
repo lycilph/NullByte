@@ -6,17 +6,17 @@ namespace NullByte.Services;
 public interface IUserDialogService
 {
     /// <summary>
-    /// Shows a confirmation dialog in the window associated with the supplied view-model context.
+    /// Shows a confirmation dialog in the application shell.
     /// </summary>
-    Task<bool> ConfirmAsync(object context, string title, string message);
+    Task<bool> ConfirmAsync(string title, string message);
 
     /// <summary>
-    /// Shows an informational message in the window associated with the supplied view-model context.
+    /// Shows an informational message in the application shell.
     /// </summary>
-    Task ShowInformationAsync(object context, string title, string message);
+    Task ShowInformationAsync(string title, string message);
 
     /// <summary>
-    /// Shows an error message in the window associated with the supplied view-model context.
+    /// Shows an error message in the application shell.
     /// </summary>
-    Task ShowErrorAsync(object context, string title, string message);
+    Task ShowErrorAsync(string title, string message);
 }
