@@ -13,23 +13,24 @@ public sealed class GameSaveSerializerTests
         var remoteId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
         var snapshot = new GameSaveSnapshot(
-            createdAt,
-            9876.50m,
-            TimeSpan.FromTicks(100000000),
-            TimeSpan.FromTicks(23456789),
-            42,
-            2.5,
+            createdAt, 9876.50m, TimeSpan.FromTicks(100000000), TimeSpan.FromTicks(23456789),
+            42, 2.5,
             ImmutableArray.Create(
                 new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true),
-                new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)),
+                new GameSaveServerSnapshot(remoteId, "remote", 125m, 500m, 2, 3.5, 16, false)
+                {
+                    BaseDifficulty = 20, RequiredHackingLevel = 15, GrowthParameter = 40, HasBackdoor = true
+                }),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
-            "nullbyte.default",
-            "1.0.0");
+            "nullbyte.default", "1.0.0")
+        {
+            PlayerSkillExperience = ImmutableDictionary<string, double>.Empty.Add("Hacking", 123.5).Add("Strength", 4)
+        };
 
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 3", json);
+        Assert.Contains("\"formatVersion\": 4", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
@@ -40,6 +41,7 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
+        Assert.Equal(snapshot.PlayerSkillExperience, restored.PlayerSkillExperience);
     }
 
     [Fact]
@@ -71,7 +73,6 @@ public sealed class GameSaveSerializerTests
             """;
 
         var snapshot = serializer.Deserialize(json);
-
         Assert.Equal(250.75m, snapshot.PlayerMoney);
         Assert.Equal(TimeSpan.FromSeconds(45), snapshot.SimulationTime);
         Assert.Equal(TimeSpan.Zero, snapshot.AccumulatedTime);
@@ -79,6 +80,7 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(3, snapshot.SpeedMultiplier);
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
+        Assert.Empty(snapshot.PlayerSkillExperience);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
         Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
@@ -86,23 +88,19 @@ public sealed class GameSaveSerializerTests
 
     [Fact]
     public void Deserialize_WhenJsonIsMalformed_ThrowsSaveFormatException()
-    {
-        Assert.Throws<SaveFormatException>(() => serializer.Deserialize("{ not-json"));
-    }
+        => Assert.Throws<SaveFormatException>(() => serializer.Deserialize("{ not-json"));
 
     [Fact]
     public void Deserialize_WhenFormatVersionIsMissing_ThrowsSaveFormatException()
     {
         const string json = """{ "payload": {} }""";
-
         var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
-
         Assert.Contains("formatVersion", exception.Message);
     }
 
     [Theory]
     [InlineData(0)]
-    [InlineData(4)]
+    [InlineData(5)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""
@@ -111,9 +109,7 @@ public sealed class GameSaveSerializerTests
               "payload": {}
             }
             """;
-
         var exception = Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
-
         Assert.Contains("version", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -134,7 +130,6 @@ public sealed class GameSaveSerializerTests
               }
             }
             """;
-
         Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
     }
 
@@ -165,7 +160,6 @@ public sealed class GameSaveSerializerTests
               }
             }
             """;
-
         Assert.Throws<SaveFormatException>(() => serializer.Deserialize(json));
     }
 }
