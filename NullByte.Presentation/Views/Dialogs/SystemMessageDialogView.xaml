@@ -9,6 +9,7 @@
             Background="{DynamicResource PanelBackgroundBrush}"
             BorderBrush="{DynamicResource PanelBorderBrush}"
             BorderThickness="1"
+            CornerRadius="8"
             Padding="28">
         <Grid>
             <Grid.RowDefinitions>
@@ -24,14 +25,34 @@
                         Background="{DynamicResource NavigationHoverBrush}"
                         CornerRadius="4"
                         Margin="0,0,10,0">
-                    <iconPacks:PackIconLucide Kind="Info"
-                                              Width="16"
-                                              Height="16"
-                                              Foreground="{DynamicResource AccentBrush}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
+                    <Grid>
+                        <iconPacks:PackIconLucide Kind="Info"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="InformationIcon" />
+                        <iconPacks:PackIconLucide Kind="AlertTriangle"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="ErrorIcon"
+                                                  Visibility="Collapsed" />
+                        <iconPacks:PackIconLucide Kind="CircleHelp"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Foreground="{DynamicResource AccentBrush}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  x:Name="ConfirmationIcon"
+                                                  Visibility="Collapsed" />
+                    </Grid>
                 </Border>
-                <TextBlock Text="NULLBYTE  //  SYSTEM MESSAGE"
+                <TextBlock x:Name="DialogHeader"
+                           Text="NULLBYTE  //  SYSTEM MESSAGE"
                            FontSize="11"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource AccentBrush}"
@@ -61,10 +82,45 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         Margin="0,28,0,0">
+                <Button x:Name="CancelButton"
+                        Content="NO"
+                        MinWidth="100"
+                        Height="38"
+                        Padding="18,0"
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Background="{DynamicResource NavigationHoverBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        Visibility="Collapsed"
+                        Click="OnCancelClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}"
+                                    CornerRadius="3">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface"
+                                            Property="Background"
+                                            Value="{DynamicResource NavigationPressedBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <Button x:Name="AcknowledgeButton"
                         Content="ACKNOWLEDGE"
                         MinWidth="148"
                         Height="38"
+                        Margin="10,0,0,0"
                         Padding="18,0"
                         FontSize="11"
                         FontWeight="Bold"
