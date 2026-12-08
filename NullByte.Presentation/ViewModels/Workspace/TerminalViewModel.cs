@@ -155,7 +155,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             : (SelectedCompletionIndex + (reverse ? -1 : 1) + CompletionSuggestions.Count)
                 % CompletionSuggestions.Count;
 
-        return ApplySelectedCompletion();
+        return cursorPosition;
     }
 
     public void MoveCompletionSelection(int direction)
