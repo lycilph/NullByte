@@ -41,6 +41,7 @@ public sealed class WpfUserDialogService(
         var dialog = new CustomDialog
         {
             Content = view,
+            Background = Brushes.Transparent,
             DialogContentWidth = new GridLength(520),
             DialogContentMargin = new GridLength(1, GridUnitType.Star)
         };
