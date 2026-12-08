@@ -338,14 +338,20 @@ public sealed class ScriptHostTests
             1,
             1,
             4,
-            false));
+            true));
 
         var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<HackCommand, HackResult>(
-            new HackCommandHandler(
-                new HackConfiguration(HackDuration, 1, 0.10m, 0.1),
-                new FixedRandomSource()));
+        var balance = new BalanceConfig
+        {
+            HackTimeMultiplier = 0.1,
+            HackDifficultyFactor = 0,
+            HackDifficultyBase = 1,
+            HackSkillBase = 0
+        };
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        var mechanics = new ServerActionMechanics(formulas, new FixedRandomSource().NextDouble);
+        handlers.Register<HackCommand, HackResult>(new HackCommandHandler(formulas, mechanics));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
 
         return new Game(
