@@ -18,8 +18,8 @@
     <DataTemplate DataType="{x:Type workspaceVm:TerminalViewModel}">
         <workspaceView:TerminalView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:AvalonEditSpikeViewModel}">
-        <workspaceView:AvalonEditSpikeView />
+    <DataTemplate DataType="{x:Type workspaceVm:EditorViewModel}">
+        <workspaceView:EditorView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:StatsViewModel}">
         <workspaceView:StatsView />
