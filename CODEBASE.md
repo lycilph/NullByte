@@ -107,13 +107,14 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
-- `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
-- `Terminal/TerminalCommandDescriptor.cs`, `TerminalCommandArgumentDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs`, `TerminalCommandRegistry.cs` and `TerminalCommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
-- `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
-- `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
-- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — hostname suggestions limited to discovered servers in the immutable current GameView.
-- `Terminal/NetworkingTerminalCommands.cs` — `scan`, `analyze`, `connect` and `home` terminal adapters. `connect` completion is limited to discovered adjacent servers.
+- `Terminal/ICommandDispatcher.cs` and `Terminal/CommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
+- `Terminal/TerminalResult.cs` — terminal-specific dispatch result.
+- `Terminal/CommandDescriptor.cs`, `CommandArgumentDescriptor.cs`, `ICommand.cs`, `CommandContext.cs`, `CommandRegistry.cs` and `CommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
+- `Terminal/CommandLineParser.cs`, `CommandLineParseResult.cs` and `CommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
+- `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `ICommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
+- `Terminal/ServerHostnameCompleter.cs` — hostname suggestions limited to discovered servers in the immutable current GameView.
+- `Terminal/Commands/BuiltIn.cs` — built-in `help`, `clear`, `status`, `hack`, `cancel` and `exit` terminal commands.
+- `Terminal/Commands/Networking.cs` — `scan`, `analyze`, `connect` and `home` terminal commands. `connect` completion is limited to discovered adjacent servers.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 ### Game runtime

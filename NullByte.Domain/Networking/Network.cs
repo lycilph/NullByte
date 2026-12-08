@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace NullByte.Domain.Networking;
 
-[DebuggerDisplay("{servers.Count} servers, {connections.Count} connection sets")]
+[DebuggerDisplay("{servers.Count} servers")]
 public sealed class Network
 {
     private readonly Dictionary<ServerId, Server> servers = [];
