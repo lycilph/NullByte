@@ -140,6 +140,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 - `Files/FileOperationCommand.cs` and `FileOperationCommandHandler.cs` — typed owner-thread operations for listing, navigation, reading, creating, deleting, moving and copying virtual files/directories.
+- `Files/EditorFileCommand.cs` and `EditorFileCommandHandler.cs` — typed owner-thread read/write operations used by the WPF editor; file paths resolve against the active server and working directory.
 - `GameRuntime/Views/GameFileView.cs` — immutable current-server file listing; the complete per-server projection is internal to save capture.
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
@@ -180,6 +181,8 @@ Content owns authored network and progression definitions, typed condition defin
 - `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware, rounded system-message content with information, error and confirmation variants, hosted by a MahApps `CustomDialog`.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
+- `ViewModels/Workspace/EditorViewModel.cs` and `Views/Workspace/EditorView.xaml` — AvalonEdit document workspace with C# highlighting, theme-aware syntax colors, search/replace, dirty-state tracking and Core-backed virtual file open/save.
+- Editor persistence is submitted through `IGameSession.Current` as typed Core commands; Presentation does not access Domain or the VFS directly. An opened file retains its server identity, and saving it is rejected if the player has switched servers (unless the path is changed to save a copy).
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
 
