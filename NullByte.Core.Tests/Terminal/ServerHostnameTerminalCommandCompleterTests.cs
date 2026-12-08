@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Core.Terminal;
+using NullByte.Core.Terminal.Commands;
 
 namespace NullByte.Core.Tests.Terminal;
 
