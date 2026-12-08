@@ -18,6 +18,9 @@ public sealed class ServerActionMechanics
     public HackOutcome Hack(Player player, Server server, int threads = 1)
     {
         Validate(player, server, threads);
+        if (formulas.GetHackingLevel(player) < server.RequiredHackingLevel)
+            throw new InvalidOperationException("The player's hacking level is too low.");
+
         var roll = random();
         if (!double.IsFinite(roll) || roll is < 0 or >= 1)
             throw new InvalidOperationException("The random source must return a value in [0, 1).");
@@ -29,6 +32,7 @@ public sealed class ServerActionMechanics
             player.Skills.AddExperience(SkillKind.Hacking, failedExperience);
             return new HackOutcome(false, 0, failedExperience, 0);
         }
+
         var stolen = server.RemoveMoney(formulas.CalculateHackAmount(player, server, threads));
         player.AddMoney(stolen);
         var security = formulas.CalculateHackSecurityIncrease(threads);
@@ -57,11 +61,14 @@ public sealed class ServerActionMechanics
         return new WeakenOutcome(reduced, experience);
     }
 
-    public BackdoorOutcome Backdoor(Server server)
+    public BackdoorOutcome Backdoor(Player player, Server server)
     {
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(server);
         if (server.HasBackdoor) throw new InvalidOperationException("The server already has a backdoor.");
         if (!server.HasRootAccess) throw new InvalidOperationException("Root access is required.");
+        if (formulas.GetHackingLevel(player) < server.RequiredHackingLevel)
+            throw new InvalidOperationException("The player's hacking level is too low.");
         server.InstallBackdoor();
         return new BackdoorOutcome();
     }
