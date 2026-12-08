@@ -197,7 +197,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void CompleteAt_MultipleMatches_ExtendsCommonPrefixThenCyclesSuggestions()
+    public void CompleteAt_MultipleMatches_CyclesSelectionWithoutApplyingCompletion()
     {
         var dispatcher = new TestDispatcher
         {
@@ -216,20 +216,45 @@ public sealed class TerminalViewModelTests
 
         var caret = viewModel.CompleteAt(6);
 
-        Assert.Equal("hack foodnstuff", viewModel.CommandInput);
-        Assert.Equal(15, caret);
+        Assert.Equal("hack f", viewModel.CommandInput);
+        Assert.Equal(6, caret);
         Assert.True(viewModel.HasCompletionSuggestions);
-        Assert.Equal(-1, viewModel.SelectedCompletionIndex);
-
-        caret = viewModel.CompleteAt(caret);
-        Assert.Equal("hack foodnstuff ", viewModel.CommandInput);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
-        Assert.Equal(16, caret);
 
         caret = viewModel.CompleteAt(caret);
-        Assert.Equal("hack foodnstuff-backup ", viewModel.CommandInput);
+        Assert.Equal("hack f", viewModel.CommandInput);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
+        Assert.Equal(6, caret);
+
+        caret = viewModel.ApplySelectedCompletion();
+        Assert.Equal("hack foodnstuff-backup ", viewModel.CommandInput);
         Assert.Equal(23, caret);
+    }
+
+    [Fact]
+    public void DismissCompletions_MultipleMatches_LeavesCommandInputUnchanged()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                5,
+                1,
+                [
+                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff"),
+                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "hack f"
+        };
+
+        viewModel.CompleteAt(6);
+        viewModel.DismissCompletions();
+
+        Assert.Equal("hack f", viewModel.CommandInput);
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
     }
 
     [Fact]
