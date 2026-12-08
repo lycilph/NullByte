@@ -50,6 +50,7 @@ public partial class TerminalView : UserControl
         {
             e.Handled = true;
             viewModel.MoveCompletionSelection(e.Key == Key.Down ? 1 : -1);
+            ScrollSelectedCompletionIntoView();
         }
         else if (e.Key == Key.Tab)
         {
@@ -58,6 +59,7 @@ public partial class TerminalView : UserControl
                 CommandInput.CaretIndex,
                 Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
             CommandInput.SelectionLength = 0;
+            ScrollSelectedCompletionIntoView();
             FocusCompletionList();
         }
         else if (e.Key == Key.Enter)
@@ -74,6 +76,13 @@ public partial class TerminalView : UserControl
             viewModel.DismissCompletions();
             FocusCommandInput();
         }
+    }
+
+    private void ScrollSelectedCompletionIntoView()
+    {
+        var selectedIndex = CompletionList.SelectedIndex;
+        if (selectedIndex >= 0 && selectedIndex < CompletionList.Items.Count)
+            CompletionList.ScrollIntoView(CompletionList.Items[selectedIndex]);
     }
 
     private void FocusCompletionList()
