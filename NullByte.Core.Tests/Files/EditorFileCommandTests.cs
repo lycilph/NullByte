@@ -112,6 +112,8 @@ public sealed class EditorFileCommandTests
         var (game, _) = CreateGame();
         await using (game)
         {
+            game.CurrentState.FileSystem.CreateDirectory(game.CurrentState.Player.CurrentServerId!.Value, "folder");
+
             var result = await game.SubmitAsync(
                 new EditorFileCommand(EditorFileOperation.Write, "folder", "content"),
                 Editor,
