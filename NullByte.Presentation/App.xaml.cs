@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MahApps.Metro.Controls.Dialogs;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
@@ -114,6 +115,7 @@ public partial class App : Application
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
+        services.AddSingleton<IDialogCoordinator>(_ => DialogCoordinator.Instance);
         services.AddSingleton<IUserDialogService, WpfUserDialogService>();
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
