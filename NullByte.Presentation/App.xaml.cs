@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MahApps.Metro.Controls.Dialogs;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
