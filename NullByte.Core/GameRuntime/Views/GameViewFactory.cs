@@ -3,10 +3,7 @@ using NullByte.Domain;
 
 namespace NullByte.Core.GameRuntime.Views;
 
-/// <summary>
-/// Projects the authoritative game state into an immutable snapshot.
-/// Must be called on the game-state owner thread.
-/// </summary>
+/// <summary>Projects authoritative game state into an immutable snapshot on the owner thread.</summary>
 internal static class GameViewFactory
 {
     public static GameView Create(GameState state, IReadOnlyList<ITimedOperation> activeOperations)
@@ -26,7 +23,11 @@ internal static class GameViewFactory
                 state.Network.GetConnectedServers(server.Id)
                     .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                     .Select(connected => connected.Id.ToString())
-                    .ToImmutableArray()))
+                    .ToImmutableArray(),
+                server.BaseDifficulty,
+                server.RequiredHackingLevel,
+                server.GrowthParameter,
+                server.HasBackdoor))
             .ToImmutableArray();
         var servers = allServers
             .Where(server => discoveredServerIds.Contains(new NullByte.Domain.Networking.ServerId(Guid.Parse(server.Id))))

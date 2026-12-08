@@ -8,9 +8,7 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>
-/// Creates a new game session from the validated initial network supplied by Infrastructure.
-/// </summary>
+/// <summary>Creates a new game session from the validated initial network supplied by Infrastructure.</summary>
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
@@ -22,15 +20,11 @@ public sealed class GameFactory : IGameFactory
     {
     }
 
-    public GameFactory(
-        IInitialNetworkProvider networkProvider,
-        HackConfiguration hackConfiguration,
-        IRandomSource randomSource)
+    public GameFactory(IInitialNetworkProvider networkProvider, HackConfiguration hackConfiguration, IRandomSource randomSource)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(hackConfiguration);
         ArgumentNullException.ThrowIfNull(randomSource);
-
         this.networkProvider = networkProvider;
         this.hackConfiguration = hackConfiguration;
         this.randomSource = randomSource;
@@ -42,7 +36,6 @@ public sealed class GameFactory : IGameFactory
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(definition.Servers);
         ArgumentNullException.ThrowIfNull(definition.Connections);
-
         if (definition.Servers.Count(server => server.IsHomeServer) != 1)
             throw new InvalidOperationException("The initial network must define exactly one home server.");
 
@@ -57,7 +50,10 @@ public sealed class GameFactory : IGameFactory
                 serverDefinition.MinimumSecurity,
                 serverDefinition.StartingSecurity,
                 serverDefinition.RamGb,
-                serverDefinition.HasRootAccess));
+                serverDefinition.HasRootAccess,
+                serverDefinition.BaseDifficulty,
+                serverDefinition.RequiredHackingLevel,
+                serverDefinition.GrowthParameter));
         }
 
         foreach (var connection in definition.Connections)
@@ -93,11 +89,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
 
-        return new Game(
-            state,
-            handlers,
-            AllowAllActorPolicy.Instance,
-            clockRestoreState: clockRestoreState);
+        return new Game(state, handlers, AllowAllActorPolicy.Instance, clockRestoreState: clockRestoreState);
     }
 
     private static Guid CreateStableServerId(string hostname)
