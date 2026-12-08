@@ -61,7 +61,7 @@ The Core save coordinator captures the currently modelled durable world state an
 
 The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. Execution and completion share the shell-style parser, and command-specific completion reads immutable `GameView` snapshots.
 
-WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, longest-common-prefix expansion, Tab/Shift+Tab cycling and suggestion presentation. Suggestions are cleared when the input changes or Escape is pressed. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
+WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, longest-common-prefix expansion, Tab/Shift+Tab cycling and suggestion presentation. Suggestions are cleared when the input changes or Escape is pressed. The current M6.6 follow-up adds trailing separators on accepted completions, automatic acceptance of a single match, visible keyboard selection and session-only Up/Down command history with draft restoration. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
 
 Capability/program visibility rules, hotkeys, specialized file/directory completion, command chaining, pipes and general-purpose shell scripting remain deferred.
 
