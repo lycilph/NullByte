@@ -76,7 +76,8 @@
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            VerticalAlignment="Center"
                            Margin="12,0,6,0" />
-                <TextBox Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox x:Name="ReplaceTextBox"
+                         Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
                          MinWidth="120"
                          MaxWidth="180"
                          Padding="6,3"
