@@ -26,7 +26,7 @@ public sealed class NetworkCommandTests
         Assert.Equal(new[] { home.Id.ToString() }, game.Current.DiscoveredServerIds);
         Assert.Single(game.Current.Servers);
 
-        var scanHome = await game.SubmitAsync(new ScanCommand(), Terminal);
+        var scanHome = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(scanHome.IsSuccess);
         Assert.Equal(home.Hostname, scanHome.Value!.SourceHostname);
         Assert.Equal(new[] { target.Hostname }, scanHome.Value.ConnectedHostnames);
@@ -35,20 +35,20 @@ public sealed class NetworkCommandTests
         Assert.Equal(2, game.Current.Servers.Length);
         Assert.Contains(target.Id.ToString(), game.Current.Servers.Single(server => server.Id == home.Id.ToString()).ConnectedServerIds);
 
-        var connectTarget = await game.SubmitAsync(new ConnectCommand(target.Hostname), Terminal);
+        var connectTarget = await game.SubmitAsync(new ConnectCommand(target.Hostname), Terminal, TestContext.Current.CancellationToken);
         Assert.True(connectTarget.IsSuccess);
         Assert.Equal(target.Id.ToString(), game.Current.CurrentServerId);
 
-        var scanTarget = await game.SubmitAsync(new ScanCommand(), Terminal);
+        var scanTarget = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(scanTarget.IsSuccess);
         Assert.Contains(leaf.Hostname, scanTarget.Value!.ConnectedHostnames);
         Assert.Contains(leaf.Id.ToString(), game.Current.DiscoveredServerIds);
 
-        var connectLeaf = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal);
+        var connectLeaf = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal, TestContext.Current.CancellationToken);
         Assert.True(connectLeaf.IsSuccess);
         Assert.Equal(leaf.Id.ToString(), game.Current.CurrentServerId);
 
-        var homeResult = await game.SubmitAsync(new HomeCommand(), Terminal);
+        var homeResult = await game.SubmitAsync(new HomeCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(homeResult.IsSuccess);
         Assert.Equal(home.Hostname, homeResult.Value!.Hostname);
         Assert.Equal(home.Id.ToString(), game.Current.CurrentServerId);
@@ -63,7 +63,7 @@ public sealed class NetworkCommandTests
         registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
         await using var game = new Game(state, registry, AllowAllActorPolicy.Instance);
 
-        var result = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal);
+        var result = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal, TestContext.Current.CancellationToken);
 
         Assert.Equal(CommandResultStatus.Rejected, result.Status);
         Assert.Equal("server-not-adjacent", result.Code);
@@ -113,16 +113,16 @@ public sealed class AnalyzeCommandTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider));
 
-        var analysisTask = game.SubmitAsync(new AnalyzeCommand("target"), Terminal);
+        var analysisTask = game.SubmitAsync(new AnalyzeCommand("target"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
 
         Assert.Equal("analyze", Assert.Single(game.Current.Operations).Type);
         Assert.Equal(AnalyzeCommandHandler.TemporaryAnalyzeDuration, game.Current.Operations[0].Duration);
 
         timeProvider.Advance(AnalyzeCommandHandler.TemporaryAnalyzeDuration);
-        await game.SubmitAsync(new PingCommand(), Terminal);
+        await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
 
-        var result = await analysisTask.WaitAsync(TimeSpan.FromSeconds(5));
+        var result = await analysisTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("target", result.Value!.Hostname);
@@ -147,7 +147,7 @@ public sealed class AnalyzeCommandTests
             registry,
             AllowAllActorPolicy.Instance);
 
-        var result = await game.SubmitAsync(new AnalyzeCommand("target"), Terminal);
+        var result = await game.SubmitAsync(new AnalyzeCommand("target"), Terminal, TestContext.Current.CancellationToken);
 
         Assert.Equal(CommandResultStatus.Rejected, result.Status);
         Assert.Equal("server-not-discovered", result.Code);
