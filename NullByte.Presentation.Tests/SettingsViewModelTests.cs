@@ -248,6 +248,8 @@ public sealed class SettingsViewModelTests
             return ConfirmationResult;
         }
 
+        public Task ShowInformationAsync(object context, string title, string message) => Task.CompletedTask;
+
         public void ShowError(string title, string message) { }
     }
 
