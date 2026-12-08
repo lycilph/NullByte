@@ -22,7 +22,11 @@ public sealed class TerminalCommandDispatcherTests
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
         Assert.Contains(result.Output, entry => entry.Text.Contains("hack <hostname>"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("network"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("connect <hostname>"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
     }
 
@@ -55,14 +59,13 @@ public sealed class TerminalCommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_NetworkCommand_ListsDiscoveredServers()
+    public async Task Dispatch_NetworkCommand_IsNoLongerRegistered()
     {
         await using var game = CreateGame();
 
         var result = CreateDispatcher(game).Dispatch("network");
 
-        Assert.Equal("Discovered network:", result.Output[0].Text);
-        Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
+        Assert.Equal("Unknown command: network", result.Output[0].Text);
     }
 
     [Fact]
@@ -294,7 +297,7 @@ public sealed class TerminalCommandDispatcherTests
     private static Game CreateGame(decimal playerMoney = 0)
     {
         var network = new Network();
-        network.AddServer(new Server(
+        var home = new Server(
             new ServerId(Guid.NewGuid()),
             "home",
             money: 0,
@@ -302,10 +305,11 @@ public sealed class TerminalCommandDispatcherTests
             minimumSecurity: 1,
             security: 1,
             ramGb: 8,
-            hasRootAccess: true));
+            hasRootAccess: true);
+        network.AddServer(home);
 
         return new Game(
-            new GameState(new Player(playerMoney), network, DateTimeOffset.UtcNow),
+            new GameState(new Player(playerMoney, home.Id), network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance);
     }
