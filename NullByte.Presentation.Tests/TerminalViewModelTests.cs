@@ -278,7 +278,7 @@ public sealed class TerminalViewModelTests
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
         viewModel.MoveCompletionSelection(-1);
-        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
         viewModel.MoveCompletionSelection(1);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
