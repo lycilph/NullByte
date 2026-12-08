@@ -18,6 +18,20 @@ public sealed class NetworkContentValidatorTests
     }
 
     [Fact]
+    public void Validate_RequiredHackingLevelIsZero_ReturnsValidationError()
+    {
+        var network = NetworkContentFactory.CreateNetwork() with
+        {
+            Servers = [NetworkContentFactory.CreateServer("home") with { RequiredHackingLevel = 0 }]
+        };
+
+        var errors = _validator.Validate(network);
+
+        Assert.Contains(errors, error =>
+            error.Code == "value.positive" && error.Path == "servers[0].requiredHackingLevel");
+    }
+
+    [Fact]
     public void Validate_DuplicateHostnamesIgnoringCase_ReturnsDuplicateError()
     {
         var network = NetworkContentFactory.CreateNetwork() with
