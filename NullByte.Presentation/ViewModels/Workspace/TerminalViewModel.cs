@@ -18,12 +18,16 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly ITerminalSession session;
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
+    private readonly List<string> commandHistory = [];
     private TerminalCommandCompletionResult? completionResult;
     private string? completionSourceInput;
     private string? lastAppliedCompletionInput;
     private int completionSourceCaret;
     private int lastAppliedCompletionCaret;
     private bool isApplyingCompletion;
+    private bool isNavigatingHistory;
+    private int historyNavigationIndex = -1;
+    private string? historyDraft;
     private int isDisposed;
 
     public TerminalViewModel(ITerminalSession session)
@@ -191,14 +195,54 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         ResetCompletionCycle();
     }
 
+    /// <summary>
+    /// Navigates the commands submitted during this application session.
+    /// A direction of -1 moves to older commands; +1 moves to newer commands.
+    /// </summary>
+    public bool NavigateCommandHistory(int direction)
+    {
+        if (direction == 0 || commandHistory.Count == 0)
+            return false;
+
+        if (direction < 0)
+        {
+            if (historyNavigationIndex < 0)
+            {
+                historyDraft = CommandInput;
+                historyNavigationIndex = commandHistory.Count;
+            }
+
+            historyNavigationIndex = Math.Max(0, historyNavigationIndex - 1);
+            SetCommandInputFromHistory(commandHistory[historyNavigationIndex]);
+            return true;
+        }
+
+        if (historyNavigationIndex < 0)
+            return false;
+
+        historyNavigationIndex++;
+        if (historyNavigationIndex >= commandHistory.Count)
+        {
+            historyNavigationIndex = -1;
+            var draft = historyDraft ?? string.Empty;
+            historyDraft = null;
+            SetCommandInputFromHistory(draft);
+            return true;
+        }
+
+        SetCommandInputFromHistory(commandHistory[historyNavigationIndex]);
+        return true;
+    }
+
     [RelayCommand(CanExecute = nameof(CanSubmitCommand))]
     private void SubmitCommand()
     {
         if (string.IsNullOrWhiteSpace(CommandInput) || IsBusy)
             return;
 
+        AddCommandToHistory(submittedCommand);
         DismissCompletions();
-        session.SubmitCommand(CommandInput);
+        session.SubmitCommand(submittedCommand);
         CommandInput = string.Empty;
     }
 
@@ -207,12 +251,41 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         if (isApplyingCompletion)
             return;
 
+        if (!isNavigatingHistory)
+            ResetCommandHistoryNavigation();
+
         CompletionSuggestions.Clear();
         OnPropertyChanged(nameof(HasCompletionSuggestions));
         ResetCompletionCycle();
     }
 
     private bool CanSubmitCommand() => !IsBusy;
+
+    private void AddCommandToHistory(string command)
+    {
+        if (commandHistory.Count == 0
+            || !string.Equals(commandHistory[^1], command, StringComparison.Ordinal))
+            commandHistory.Add(command);
+    }
+
+    private void SetCommandInputFromHistory(string command)
+    {
+        isNavigatingHistory = true;
+        try
+        {
+            CommandInput = command;
+        }
+        finally
+        {
+            isNavigatingHistory = false;
+        }
+    }
+
+    private void ResetCommandHistoryNavigation()
+    {
+        historyNavigationIndex = -1;
+        historyDraft = null;
+    }
 
     [RelayCommand]
     private void CancelOperation()
