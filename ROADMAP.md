@@ -94,7 +94,7 @@ The Domain owns a host-independent, per-server virtual file system keyed by `Ser
 **Outcome:** legacy file-management behavior is available through the WPF-era Domain/Core architecture.
 
 ### M7.5 — AvalonEdit workspace and virtual file integration
-**Status: In progress**
+**Status: Complete**
 
 The WPF workspace integrates AvalonEdit as a general-purpose text editor with theme-aware C# syntax highlighting, document lifecycle, undo/redo and search/replace. Typed Core editor-file commands read and write the existing Domain virtual file system on the game owner thread. The editor supports opening existing files, saving edits and creating files, reports missing-file and write errors, and guards unsaved changes when opening another file or creating a new document. Opened files retain their game-session and server identity so a session or server switch cannot silently redirect a save. Reads completing after session replacement are discarded. The editor also retains the file modification timestamp; Core rejects saves if the file was changed or deleted externally since it was opened, preventing terminal/editor lost updates. Changing the path is an explicit save-as to the active server.
 
