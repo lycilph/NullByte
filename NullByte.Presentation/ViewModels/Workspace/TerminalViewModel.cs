@@ -114,17 +114,26 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             SelectedCompletionIndex = -1;
             CompletionSuggestions.Clear();
 
+            if (completionResult.Suggestions.Count == 0)
+            {
+                OnPropertyChanged(nameof(HasCompletionSuggestions));
+                ResetCompletionCycle();
+                return cursorPosition;
+            }
+
+            if (completionResult.Suggestions.Count == 1)
+            {
+                var caret = ApplyCompletion(completionResult.Suggestions[0].ReplacementText);
+                DismissCompletions();
+                return caret;
+            }
+
             foreach (var suggestion in completionResult.Suggestions)
                 CompletionSuggestions.Add(new TerminalCompletionSuggestionViewModel(
                     suggestion.DisplayText,
                     suggestion.Description));
 
             OnPropertyChanged(nameof(HasCompletionSuggestions));
-            if (CompletionSuggestions.Count == 0)
-            {
-                ResetCompletionCycle();
-                return cursorPosition;
-            }
 
             var replacementStart = completionResult.ReplacementStart;
             var currentText = completionSourceInput.Substring(
