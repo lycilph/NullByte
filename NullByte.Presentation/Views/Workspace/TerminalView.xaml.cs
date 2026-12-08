@@ -1,6 +1,7 @@
 using NullByte.ViewModels.Workspace;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace NullByte.Views.Workspace;
 
@@ -77,8 +78,14 @@ public partial class TerminalView : UserControl
 
     private void FocusCompletionList()
     {
-        CompletionList.Focus();
-        Keyboard.Focus(CompletionList);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!CompletionList.IsVisible)
+                return;
+
+            CompletionList.Focus();
+            Keyboard.Focus(CompletionList);
+        }));
     }
 
     private void FocusCommandInput()
