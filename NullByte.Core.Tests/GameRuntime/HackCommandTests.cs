@@ -160,14 +160,15 @@ public sealed class HackCommandTests
     public async Task CancelOperationCommand_DifferentActorCannotCancelAnotherActorsOperation()
     {
         var network = new Network();
-        network.AddServer(new Server(
+        var target = new Server(
             new ServerId(Guid.NewGuid()),
             "target",
             money: 500,
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8));
+            ramGb: 8);
+        network.AddServer(target);
 
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
