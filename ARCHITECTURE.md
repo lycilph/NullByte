@@ -8,6 +8,8 @@ This document describes the agreed architecture and distinguishes implemented fo
 
 The implementation sequence and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Current milestone status is in [ROADMAP.md](ROADMAP.md), and concrete source navigation is in [CODEBASE.md](CODEBASE.md).
 
+M7.4 implements a per-server, host-independent Domain virtual file system and the `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` terminal commands through typed Core commands. Save format v5 persists files, directories, timestamps and the player's working directory; existing v4 saves migrate to an empty file system at root. This file-management slice does not call narrative components and adds no scripting, editing, capability or progression behavior.
+
 ## Project responsibilities and dependencies
 
 | Project | Responsibility |
@@ -50,7 +52,9 @@ Architecture tests enforce these dependency directions.
 
 `NullByte.Domain` currently contains `GameState`, `Player`, `Networking.Network`, `Networking.Server`, `ServerId` and the initial synchronous simulation contract/coordinator.
 
-`GameState` is the aggregate root for a session. It owns a Player and Network. Player owns the player's non-negative decimal money balance and exposes `AddMoney` and `TrySubtractMoney`. Network owns server identity, hostname lookup/uniqueness and undirected connections. A server's immutable ID is distinct from its mutable hostname. Connections are symmetric and reject self-links and duplicates.
+`GameState` is the aggregate root for a session. It owns a Player, Network and virtual file system. Player owns the player's non-negative decimal money balance and exposes `AddMoney` and `TrySubtractMoney`. Network owns server identity, hostname lookup/uniqueness and undirected connections. A server's immutable ID is distinct from its mutable hostname. Connections are symmetric and reject self-links and duplicates.
+
+`GameState` also owns a purely virtual `VirtualFileSystem`. It stores case-sensitive files and directories by immutable `ServerId`, retains empty directories, validates normalized paths (256 characters and eight levels maximum), preserves file timestamps, and raises change notifications synchronously on the mutating thread. `WorkingDirectory` resolves player paths against the current directory; switching servers starts at root, and deleting or moving the current directory subtree resets it to root. The filesystem has no terminal, scripting, narrative, or host-filesystem dependency.
 
 The Domain model is intentionally small. Extend it with gameplay concepts when a concrete command or simulation mechanic needs them; do not pre-build a generic action framework or duplicate authored content types in Domain.
 

@@ -31,6 +31,47 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(TimeSpan.FromMinutes(1), restored.Clock.AccumulatedTime);
         Assert.Equal(1440, restored.Clock.SimulationTick);
         Assert.Equal(2, restored.Clock.SpeedMultiplier);
+        Assert.Equal("", restored.State.Player.CurrentDirectory);
+        Assert.Empty(restored.State.FileSystem.ListFiles(new(homeId)));
+    }
+
+    [Fact]
+    public void Restore_FileSystemAndWorkingDirectory_ReconstructsFilesDirectoriesAndTimes()
+    {
+        var created = DateTimeOffset.Parse("2026-12-01T10:15:00Z");
+        var snapshot = CreateSnapshot() with
+        {
+            HomeServerId = homeId,
+            CurrentServerId = homeId,
+            DiscoveredServerIds = [homeId],
+            Directories = [new(homeId, "tools"), new(remoteId, "empty")],
+            Files = [new(homeId, "tools/a.txt", "data", created, created.AddMinutes(1))],
+            PlayerWorkingDirectory = "tools"
+        };
+
+        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal("tools", restored.State.Player.CurrentDirectory);
+        Assert.True(restored.State.FileSystem.TryReadFile(new(homeId), "tools/a.txt", out var content));
+        Assert.Equal("data", content);
+        Assert.True(restored.State.FileSystem.TryGetFileTimes(new(homeId), "tools/a.txt", out var times));
+        Assert.Equal(created, times.Created);
+        Assert.Equal(created.AddMinutes(1), times.Modified);
+        Assert.True(restored.State.FileSystem.DirectoryExists(new(remoteId), "empty"));
+    }
+
+    [Fact]
+    public void Restore_MissingWorkingDirectory_RejectsInvalidState()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            HomeServerId = homeId,
+            CurrentServerId = homeId,
+            DiscoveredServerIds = [homeId],
+            PlayerWorkingDirectory = "missing"
+        };
+        Assert.Throws<GameSaveRestoreException>(
+            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]

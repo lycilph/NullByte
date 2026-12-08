@@ -218,3 +218,19 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Discovery and location are player progression state, not intrinsic properties of the network topology. Keeping them on Player allows multiple players or save states to share the same authored network rules without conflating what exists with what a player knows.
 
 **Consequences:** Public `GameView` server data contains only discovered servers and connections between discovered servers. The complete network remains available only to Core's save-capture projection so persistence does not discard undiscovered content. The old terminal `network` listing is removed; the graphical map is a later Program. Timed analysis uses the existing operation lifecycle and a clearly named temporary two-second duration until balance formulas are ported; no analyze formula is introduced in this slice.
+
+## 27. Keep the virtual file system in Domain and persist it as game state
+
+**Decision:** Store virtual files and directories in a Domain-owned `VirtualFileSystem`, partitioned by immutable `ServerId`. Resolve player-entered hostnames in Core handlers and paths through Domain path and working-directory services. All gameplay file mutations run on the game owner thread through typed Core commands. Persist file contents, explicit directories, timestamps and the player's working directory in save format v5.
+
+**Rationale:** The file system is reusable Domain state and must remain independent of terminal, narrative, scripting and host filesystem concerns. Owner-thread commands preserve the runtime's mutation and publication guarantees.
+
+**Consequences:** Paths remain case-sensitive and use the Version0_8 256-character/eight-level limits. Server switches reset the working directory to root, as in the reference implementation. The v4-to-v5 migration supplies empty file/directory collections and root. M7.4 does not add editing, script features, capability checks, progression or narrative delivery.
+
+## 27. Keep the virtual file system in Domain and persist it as game state
+
+**Decision:** Store virtual files and directories in a Domain-owned `VirtualFileSystem`, partitioned by immutable `ServerId`. Resolve player-entered hostnames in Core handlers and paths through Domain path and working-directory services. All gameplay file mutations run on the game owner thread through typed Core commands. Persist file contents, explicit directories, timestamps and the player's working directory in save format v5.
+
+**Rationale:** The file system is reusable Domain state and must remain independent of terminal, narrative, scripting and host filesystem concerns. Owner-thread commands preserve the runtime's mutation and publication guarantees.
+
+**Consequences:** Paths remain case-sensitive and use the Version0_8 256-character/eight-level limits. Server switches reset the working directory to root, as in the reference implementation. The v4-to-v5 migration supplies empty file/directory collections and root. M7.4 does not add editing, script features, capability checks, progression or narrative delivery.

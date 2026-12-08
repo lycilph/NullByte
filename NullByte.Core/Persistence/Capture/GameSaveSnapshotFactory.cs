@@ -49,7 +49,12 @@ public static class GameSaveSnapshotFactory
             HomeServerId = view.HomeServerId is null ? null : Guid.Parse(view.HomeServerId),
             CurrentServerId = view.CurrentServerId is null ? null : Guid.Parse(view.CurrentServerId),
             DiscoveredServerIds = view.DiscoveredServerIds.Select(Guid.Parse).ToImmutableArray(),
-            PlayerSkillExperience = view.SkillExperience
+            PlayerSkillExperience = view.SkillExperience,
+            Files = view.AllFiles.Where(file => !file.IsDirectory).Select(file => new GameSaveFileSnapshot(
+                Guid.Parse(file.ServerId), file.Path, file.Content!, file.Created, file.Modified)).ToImmutableArray(),
+            Directories = view.AllFiles.Where(file => file.IsDirectory).Select(file => new GameSaveDirectorySnapshot(
+                Guid.Parse(file.ServerId), file.Path)).ToImmutableArray(),
+            PlayerWorkingDirectory = view.CurrentDirectory
         };
     }
 }

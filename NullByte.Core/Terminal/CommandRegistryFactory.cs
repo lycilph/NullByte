@@ -1,5 +1,6 @@
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal.Commands;
+using NullByte.Core.Files;
 
 namespace NullByte.Core.Terminal;
 
@@ -21,6 +22,15 @@ public static class CommandRegistryFactory
         registry.Register(new Home());
         registry.Register(new Hack());
         registry.Register(new Cancel());
+        registry.Register(new FileSystemTerminalCommand("ls", "List files and directories.", "ls [directory]", FileOperationKind.List));
+        registry.Register(new FileSystemTerminalCommand("cd", "Change the working directory.", "cd [directory]", FileOperationKind.ChangeDirectory));
+        registry.Register(new FileSystemTerminalCommand("pwd", "Show the current directory.", "pwd", FileOperationKind.PrintWorkingDirectory));
+        registry.Register(new FileSystemTerminalCommand("cat", "Display a file's contents.", "cat <filename>", FileOperationKind.Read));
+        registry.Register(new FileSystemTerminalCommand("mkdir", "Create a directory and missing parents.", "mkdir <directory>", FileOperationKind.MakeDirectory));
+        registry.Register(new FileSystemTerminalCommand("rmdir", "Delete an empty directory.", "rmdir <directory>", FileOperationKind.RemoveDirectory));
+        registry.Register(new FileSystemTerminalCommand("rm", "Delete a file or recursively delete a directory.", "rm [-r] <path>", FileOperationKind.Remove));
+        registry.Register(new FileSystemTerminalCommand("mv", "Move or rename a file or directory.", "mv <source> <destination>", FileOperationKind.Move));
+        registry.Register(new FileSystemTerminalCommand("scp", "Copy files to another server.", "scp <file...> <hostname>", FileOperationKind.Copy));
         registry.Seal();
         return registry;
     }

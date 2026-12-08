@@ -1,6 +1,7 @@
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Files;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -13,10 +14,10 @@ public sealed class GameSaveRestorer
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedContentVersion);
         ValidateContentIdentity(snapshot, expectedContentId, expectedContentVersion);
-        ValidateCollections(snapshot);
 
         try
         {
+            ValidateCollections(snapshot);
             var network = new Network();
             foreach (var serverSnapshot in snapshot.Servers)
             {
@@ -37,6 +38,20 @@ public sealed class GameSaveRestorer
 
             foreach (var connection in snapshot.Connections)
                 network.Connect(new ServerId(connection.First), new ServerId(connection.Second));
+
+            var fileSystem = new VirtualFileSystem();
+            foreach (var directory in snapshot.Directories)
+            {
+                if (!network.Contains(new ServerId(directory.ServerId)))
+                    throw new GameSaveRestoreException("The save references a directory on a server that does not exist.");
+                fileSystem.RestoreDirectory(new ServerId(directory.ServerId), directory.Path);
+            }
+            foreach (var file in snapshot.Files)
+            {
+                if (!network.Contains(new ServerId(file.ServerId)))
+                    throw new GameSaveRestoreException("The save references a file on a server that does not exist.");
+                fileSystem.RestoreFile(new ServerId(file.ServerId), file.Path, file.Content, file.Created, file.Modified);
+            }
 
             Player player;
             if (snapshot.HomeServerId is { } homeServerId)
@@ -59,7 +74,15 @@ public sealed class GameSaveRestorer
             }
             else
             {
+                if (snapshot.CurrentServerId is not null)
+                    throw new GameSaveRestoreException("The save has a current server without a configured home server.");
                 player = new Player(snapshot.PlayerMoney);
+                foreach (var discoveredId in snapshot.DiscoveredServerIds)
+                {
+                    if (!network.Contains(new ServerId(discoveredId)))
+                        throw new GameSaveRestoreException("The save references a discovered server that does not exist.");
+                    player.DiscoverServer(new ServerId(discoveredId));
+                }
             }
 
             foreach (var (name, experience) in snapshot.PlayerSkillExperience)
@@ -69,7 +92,18 @@ public sealed class GameSaveRestorer
                 player.Skills.RestoreExperience(kind, experience);
             }
 
-            var state = new GameState(player, network, snapshot.CreatedAt);
+            var state = new GameState(player, network, snapshot.CreatedAt, fileSystem);
+            if (player.CurrentServerId is not null)
+            {
+                var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
+                if (!new WorkingDirectory(state).TryChange(workingDirectory, out _))
+                    throw new GameSaveRestoreException("The saved working directory does not exist.");
+            }
+            else if (!string.IsNullOrEmpty(snapshot.PlayerWorkingDirectory))
+            {
+                throw new GameSaveRestoreException("The save has a working directory without a connected server.");
+            }
+
             var clock = new GameClockRestoreState(
                 snapshot.SimulationTime, snapshot.AccumulatedTime, snapshot.SimulationTick, snapshot.SpeedMultiplier);
             return new RestoredGameState(state, clock);
@@ -96,5 +130,24 @@ public sealed class GameSaveRestorer
         if (snapshot.Connections.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid connection collection.");
         if (snapshot.Servers.Any(server => server is null)) throw new GameSaveRestoreException("The save contains a missing server entry.");
         if (snapshot.Connections.Any(connection => connection is null)) throw new GameSaveRestoreException("The save contains a missing connection entry.");
+        if (snapshot.Files.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid file collection.");
+        if (snapshot.Directories.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid directory collection.");
+        if (snapshot.DiscoveredServerIds.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid discovered-server collection.");
+        if (snapshot.PlayerSkillExperience is null) throw new GameSaveRestoreException("The save does not contain valid player skill data.");
+        if (snapshot.Files.Any(file => file is null)) throw new GameSaveRestoreException("The save contains a missing file entry.");
+        if (snapshot.Directories.Any(directory => directory is null)) throw new GameSaveRestoreException("The save contains a missing directory entry.");
+        var paths = new HashSet<(Guid ServerId, string Path)>();
+        foreach (var directory in snapshot.Directories)
+        {
+            var path = VirtualPath.NormalizeDirectory(directory.Path);
+            if (path.Length == 0 || !paths.Add((directory.ServerId, path)))
+                throw new GameSaveRestoreException("The save contains a duplicate or root directory entry.");
+        }
+        foreach (var file in snapshot.Files)
+        {
+            var path = VirtualPath.NormalizeFile(file.Path);
+            if (!paths.Add((file.ServerId, path)))
+                throw new GameSaveRestoreException("The save contains a duplicate file-system path.");
+        }
     }
 }

@@ -30,13 +30,19 @@ public sealed class GameSaveSerializerTests
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default", "1.0.0")
         {
-            PlayerSkillExperience = ImmutableDictionary<string, double>.Empty.Add("Hacking", 123.5).Add("Strength", 4)
+            PlayerSkillExperience = ImmutableDictionary<string, double>.Empty.Add("Hacking", 123.5).Add("Strength", 4),
+            Files = [new(homeId, "tools/a.txt", "data", createdAt, createdAt.AddMinutes(2))],
+            Directories = [new(remoteId, "empty")],
+            PlayerWorkingDirectory = "tools",
+            HomeServerId = homeId,
+            CurrentServerId = remoteId,
+            DiscoveredServerIds = [homeId, remoteId]
         };
 
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 4", json);
+        Assert.Contains("\"formatVersion\": 5", json);
         Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
@@ -48,6 +54,12 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         Assert.Equal(snapshot.PlayerSkillExperience, restored.PlayerSkillExperience);
+        Assert.Equal(snapshot.Files.ToArray(), restored.Files.ToArray());
+        Assert.Equal(snapshot.Directories.ToArray(), restored.Directories.ToArray());
+        Assert.Equal(snapshot.PlayerWorkingDirectory, restored.PlayerWorkingDirectory);
+        Assert.Equal(snapshot.HomeServerId, restored.HomeServerId);
+        Assert.Equal(snapshot.CurrentServerId, restored.CurrentServerId);
+        Assert.Equal(snapshot.DiscoveredServerIds.ToArray(), restored.DiscoveredServerIds.ToArray());
     }
 
     [Fact]
@@ -87,9 +99,41 @@ public sealed class GameSaveSerializerTests
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
         Assert.Empty(snapshot.PlayerSkillExperience);
+        Assert.Empty(snapshot.Files);
+        Assert.Empty(snapshot.Directories);
+        Assert.Equal("", snapshot.PlayerWorkingDirectory);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
         Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
+    }
+
+    [Fact]
+    public void Deserialize_V4Fixture_AddsEmptyVirtualFileSystemAndRootDirectory()
+    {
+        const string json = """
+            {
+              "formatVersion": 4,
+              "payload": {
+                "createdAt": "2026-12-01T10:15:00+00:00",
+                "playerMoney": 10,
+                "simulationTimeTicks": 0,
+                "accumulatedTimeTicks": 0,
+                "simulationTick": 0,
+                "speedMultiplier": 1,
+                "contentId": "nullbyte.default",
+                "contentVersion": "1.0.0",
+                "servers": [],
+                "connections": [],
+                "playerSkillExperience": {}
+              }
+            }
+            """;
+
+        var snapshot = serializer.Deserialize(json);
+
+        Assert.Empty(snapshot.Files);
+        Assert.Empty(snapshot.Directories);
+        Assert.Equal("", snapshot.PlayerWorkingDirectory);
     }
 
     [Fact]
@@ -106,7 +150,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(5)]
+    [InlineData(6)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

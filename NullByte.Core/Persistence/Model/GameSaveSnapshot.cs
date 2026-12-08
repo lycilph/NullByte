@@ -21,7 +21,13 @@ public sealed record GameSaveSnapshot(
     public ImmutableArray<Guid> DiscoveredServerIds { get; init; } = [];
     public ImmutableDictionary<string, double> PlayerSkillExperience { get; init; }
         = ImmutableDictionary<string, double>.Empty;
+    public ImmutableArray<GameSaveFileSnapshot> Files { get; init; } = [];
+    public ImmutableArray<GameSaveDirectorySnapshot> Directories { get; init; } = [];
+    public string PlayerWorkingDirectory { get; init; } = "";
 }
+
+public sealed record GameSaveFileSnapshot(Guid ServerId, string Path, string Content, DateTimeOffset Created, DateTimeOffset Modified);
+public sealed record GameSaveDirectorySnapshot(Guid ServerId, string Path);
 
 public sealed record GameSaveServerSnapshot(
     Guid Id,

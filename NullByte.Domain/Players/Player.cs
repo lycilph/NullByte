@@ -22,6 +22,7 @@ public sealed class Player
 
     public ServerId? HomeServerId { get; }
     public ServerId? CurrentServerId { get; private set; }
+    public string CurrentDirectory { get; private set; } = "";
     public IReadOnlyCollection<ServerId> DiscoveredServerIds => discoveredServerIds.ToArray();
     public PlayerSkills Skills { get; } = new();
 
@@ -38,6 +39,7 @@ public sealed class Player
     {
         if (!discoveredServerIds.Contains(serverId))
             throw new InvalidOperationException($"Server '{serverId}' has not been discovered.");
+        if (CurrentServerId != serverId) CurrentDirectory = "";
         CurrentServerId = serverId;
     }
 
@@ -45,8 +47,13 @@ public sealed class Player
     {
         if (HomeServerId is not { } homeServerId)
             throw new InvalidOperationException("The player does not have a home server.");
+        if (CurrentServerId != homeServerId) CurrentDirectory = "";
         CurrentServerId = homeServerId;
     }
+
+    internal void ChangeDirectory(string directory) => CurrentDirectory = directory ?? throw new ArgumentNullException(nameof(directory));
+
+    internal void ResetDirectory() => CurrentDirectory = "";
 
     public decimal Money { get; private set; }
 

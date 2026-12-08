@@ -86,6 +86,13 @@ The timed terminal hack path uses these formulas and mechanics, including the le
 
 **Outcome:** legacy server-action rules are brought into the new Domain/Core runtime without reintroducing the old console architecture.
 
+### M7.4 — Virtual file system and file commands
+**Status: Complete**
+
+The Domain owns a host-independent, per-server virtual file system keyed by `ServerId`, with legacy path limits, file timestamps, change notifications and empty-directory retention. The player working directory is resolved against the connected server and resets to root on server changes or removal of its current directory. Core registers `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` through typed game commands. Save format v5 persists files, directories and working-directory state; v4 saves migrate with an empty file system and root directory. This slice does not include editing, script commands/runtime, capability checks, progression or narrative integration.
+
+**Outcome:** legacy file-management behavior is available through the WPF-era Domain/Core architecture.
+
 ## M8 — Progression, facts and narrative runtime
 **Status: Planned**
 

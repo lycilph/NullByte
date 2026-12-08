@@ -33,6 +33,16 @@ public sealed class CommandRegistryFactoryTests
     }
 
     [Fact]
+    public void CreateDefault_RegistersAllVirtualFileCommands()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        foreach (var name in new[] { "ls", "cd", "pwd", "cat", "mkdir", "rmdir", "rm", "mv", "scp" })
+            Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
+        Assert.False(registry.TryGetCommand("edit", out _));
+    }
+
+    [Fact]
     public void CreateDefault_SealsRegistry()
     {
         var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());

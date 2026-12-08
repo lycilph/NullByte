@@ -5,7 +5,7 @@ namespace NullByte.Infrastructure.Persistence.Migration;
 /// <summary>Advances versioned save documents to the current serialized format.</summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -16,6 +16,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (version == 1) { MigrateV1ToV2(document); version = 2; }
         if (version == 2) { MigrateV2ToV3(document); version = 3; }
         if (version == 3) { MigrateV3ToV4(document); version = 4; }
+        if (version == 4) { MigrateV4ToV5(document); version = 5; }
         if (version != CurrentVersion)
             throw new SaveFormatException($"Save format version {version} is not supported. The current version is {CurrentVersion}.");
         return document;
@@ -58,6 +59,16 @@ internal sealed class SaveFormatMigrationPipeline
             server["hasBackdoor"] ??= false;
         }
         document["formatVersion"] = 4;
+    }
+
+    private static void MigrateV4ToV5(JsonObject document)
+    {
+        var payload = GetPayload(document);
+        payload["files"] ??= new JsonArray();
+        payload["directories"] ??= new JsonArray();
+        payload["playerWorkingDirectory"] ??= "";
+        payload["discoveredServerIds"] ??= new JsonArray();
+        document["formatVersion"] = 5;
     }
 
     private static JsonObject GetPayload(JsonObject document)

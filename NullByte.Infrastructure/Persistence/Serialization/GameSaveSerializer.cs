@@ -56,8 +56,9 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault)
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault)
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
+        ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
         return new SaveGamePayloadDto
@@ -90,7 +91,24 @@ public sealed class GameSaveSerializer
             {
                 FirstServerId = connection.First.ToString("N"),
                 SecondServerId = connection.Second.ToString("N")
-            }).ToList()
+            }).ToList(),
+            Files = snapshot.Files.Select(file => new SaveGameFileDto
+            {
+                ServerId = file.ServerId.ToString("N"),
+                Path = file.Path,
+                Content = file.Content,
+                Created = file.Created,
+                Modified = file.Modified
+            }).ToList(),
+            Directories = snapshot.Directories.Select(directory => new SaveGameDirectoryDto
+            {
+                ServerId = directory.ServerId.ToString("N"),
+                Path = directory.Path
+            }).ToList(),
+            PlayerWorkingDirectory = snapshot.PlayerWorkingDirectory,
+            HomeServerId = snapshot.HomeServerId?.ToString("N"),
+            CurrentServerId = snapshot.CurrentServerId?.ToString("N"),
+            DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("N")).ToList()
         };
     }
 
@@ -98,6 +116,9 @@ public sealed class GameSaveSerializer
     {
         ArgumentNullException.ThrowIfNull(payload.Servers);
         ArgumentNullException.ThrowIfNull(payload.Connections);
+        ArgumentNullException.ThrowIfNull(payload.Files);
+        ArgumentNullException.ThrowIfNull(payload.Directories);
+        ArgumentNullException.ThrowIfNull(payload.PlayerWorkingDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(payload.ContentVersion);
         var servers = payload.Servers.Select(server =>
@@ -123,9 +144,25 @@ public sealed class GameSaveSerializer
             TimeSpan.FromTicks(payload.AccumulatedTimeTicks), payload.SimulationTick, payload.SpeedMultiplier,
             servers, connections, payload.ContentId, payload.ContentVersion)
         {
-            PlayerSkillExperience = (payload.PlayerSkillExperience ?? []).ToImmutableDictionary(StringComparer.Ordinal)
+            PlayerSkillExperience = (payload.PlayerSkillExperience ?? []).ToImmutableDictionary(StringComparer.Ordinal),
+            Files = payload.Files.Select(file =>
+            {
+                ArgumentNullException.ThrowIfNull(file);
+                return new GameSaveFileSnapshot(ParseServerId(file.ServerId), file.Path, file.Content, file.Created, file.Modified);
+            }).ToImmutableArray(),
+            Directories = payload.Directories.Select(directory =>
+            {
+                ArgumentNullException.ThrowIfNull(directory);
+                return new GameSaveDirectorySnapshot(ParseServerId(directory.ServerId), directory.Path);
+            }).ToImmutableArray(),
+            PlayerWorkingDirectory = payload.PlayerWorkingDirectory,
+            HomeServerId = ParseOptionalServerId(payload.HomeServerId),
+            CurrentServerId = ParseOptionalServerId(payload.CurrentServerId),
+            DiscoveredServerIds = (payload.DiscoveredServerIds ?? []).Select(ParseServerId).ToImmutableArray()
         };
     }
+
+    private static Guid? ParseOptionalServerId(string? value) => value is null ? null : ParseServerId(value);
 
     private static Guid ParseServerId(string value)
     {
