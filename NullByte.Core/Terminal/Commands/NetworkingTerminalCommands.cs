@@ -1,6 +1,8 @@
 using NullByte.Core.Gameplay;
 
-namespace NullByte.Core.Terminal;
+using NullByte.Core.Terminal;
+
+namespace NullByte.Core.Terminal.Commands;
 
 internal sealed class ScanTerminalCommand : ITerminalCommand
 {

@@ -1,7 +1,9 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Lifecycle;
 
-namespace NullByte.Core.Terminal;
+using NullByte.Core.Terminal;
+
+namespace NullByte.Core.Terminal.Commands;
 
 internal sealed class HelpTerminalCommand(TerminalCommandRegistry registry) : ITerminalCommand
 {

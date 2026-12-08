@@ -1,4 +1,5 @@
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Terminal.Commands;
 
 namespace NullByte.Core.Terminal;
 
