@@ -129,6 +129,57 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void NavigateCommandHistory_SubmittedCommands_NavigatesAndRestoresDraft()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "clear";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "unfinished draft";
+
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("clear", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("clear", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("unfinished draft", viewModel.CommandInput);
+        Assert.False(viewModel.NavigateCommandHistory(1));
+    }
+
+    [Fact]
+    public void SubmitCommand_ConsecutiveDuplicates_AreStoredOnlyOnceInHistory()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        viewModel.CommandInput = "clear";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("clear", viewModel.CommandInput);
+    }
+
+    [Fact]
+    public void NavigateCommandHistory_NoSubmittedCommands_ReturnsFalse()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        Assert.False(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal(string.Empty, viewModel.CommandInput);
+    }
+
+    [Fact]
     public void CompleteAt_MultipleMatches_ExtendsCommonPrefixThenCyclesSuggestions()
     {
         var dispatcher = new TestDispatcher
