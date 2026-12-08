@@ -100,9 +100,18 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
-        var result = await game.SubmitAsync(
-            new EditorFileCommand(EditorFileOperation.Read, FilePath),
-            new Actor(ActorKind.Ui, string.Empty));
+        CommandResult<EditorFileResult> result;
+        try
+        {
+            result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Read, FilePath),
+                new Actor(ActorKind.Ui, string.Empty));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Open file failed", exception.Message);
+            return;
+        }
 
         if (!result.IsSuccess || result.Value is null)
         {
@@ -154,9 +163,18 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
-        var result = await game.SubmitAsync(
-            new EditorFileCommand(EditorFileOperation.Write, FilePath, Text),
-            new Actor(ActorKind.Ui, string.Empty));
+        CommandResult<EditorFileResult> result;
+        try
+        {
+            result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Write, FilePath, Text),
+                new Actor(ActorKind.Ui, string.Empty));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", exception.Message);
+            return;
+        }
 
         if (!result.IsSuccess || result.Value is null)
         {
