@@ -11,6 +11,7 @@ public sealed class NetworkContentValidator
 
         List<NetworkContentValidationError> errors = [];
         Dictionary<string, int> serverIndexes = new(StringComparer.OrdinalIgnoreCase);
+        var homeServerCount = network.Servers.Count(server => server.IsHomeServer);
 
         for (var index = 0; index < network.Servers.Count; index++)
         {
@@ -55,6 +56,9 @@ public sealed class NetworkContentValidator
                     "Required ports must be between zero and the number of exposed ports.");
             }
         }
+
+        if (homeServerCount != 1)
+            Add("network.homeServer.count", "servers", "Exactly one server must be marked as the home server.");
 
         HashSet<string> connections = new(StringComparer.OrdinalIgnoreCase);
         for (var index = 0; index < network.Connections.Count; index++)

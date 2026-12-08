@@ -50,7 +50,7 @@ public sealed class NetworkContentProvider : IInitialNetworkProvider
                 server.MinimumSecurity,
                 server.StartingSecurity,
                 server.MaximumRam,
-                server.HasRootAccess)).ToArray(),
+                server.HasRootAccess) { IsHomeServer = server.IsHomeServer }).ToArray(),
             definition.Connections.Select(connection => new InitialConnectionDefinition(
                 connection.From,
                 connection.To)).ToArray());

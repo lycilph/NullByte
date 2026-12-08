@@ -77,6 +77,13 @@ public sealed class Network
         return removed;
     }
 
+    public bool AreConnected(ServerId first, ServerId second)
+    {
+        EnsureServerExists(first);
+        EnsureServerExists(second);
+        return connections[first].Contains(second);
+    }
+
     public IReadOnlyCollection<Server> GetConnectedServers(ServerId serverId)
     {
         EnsureServerExists(serverId);

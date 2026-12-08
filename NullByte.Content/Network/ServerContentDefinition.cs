@@ -12,6 +12,7 @@ public sealed record ServerContentDefinition
     public double GrowthParameter { get; init; }
     public double MaximumRam { get; init; }
     public bool HasRootAccess { get; init; }
+    public bool IsHomeServer { get; init; }
     public IReadOnlyList<string> Ports { get; init; } = [];
     public int RequiredPorts { get; init; }
 }
