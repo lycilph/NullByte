@@ -18,7 +18,7 @@ public static class NetworkContentFactory
         BaseDifficulty = 1,
         MinimumSecurity = 1,
         StartingSecurity = 1,
-        RequiredHackingLevel = 0,
+        RequiredHackingLevel = 1,
         GrowthParameter = 1,
         MaximumRam = 8,
         IsHomeServer = string.Equals(hostname, "home", StringComparison.OrdinalIgnoreCase),
