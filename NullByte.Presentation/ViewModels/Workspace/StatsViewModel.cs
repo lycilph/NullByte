@@ -52,6 +52,24 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     public partial int ServerCount { get; set; }
 
     [ObservableProperty]
+    public partial int HackingLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int StrengthLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int DefenseLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int DexterityLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int AgilityLevel { get; set; }
+
+    [ObservableProperty]
+    public partial int CharismaLevel { get; set; }
+
+    [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
 
     public void Dispose()
@@ -96,6 +114,12 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.Servers.Length;
+        HackingLevel = view.SkillLevels.GetValueOrDefault("Hacking", 1);
+        StrengthLevel = view.SkillLevels.GetValueOrDefault("Strength", 1);
+        DefenseLevel = view.SkillLevels.GetValueOrDefault("Defense", 1);
+        DexterityLevel = view.SkillLevels.GetValueOrDefault("Dexterity", 1);
+        AgilityLevel = view.SkillLevels.GetValueOrDefault("Agility", 1);
+        CharismaLevel = view.SkillLevels.GetValueOrDefault("Charisma", 1);
         ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
     }
 }

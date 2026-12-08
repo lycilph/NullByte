@@ -24,6 +24,7 @@ public sealed class GameViewTests
         Assert.Single(view.Servers);
         Assert.Equal("n00dles", view.Servers[0].Hostname);
         Assert.Equal("server-2", view.Servers[0].ConnectedServerIds[0]);
+        Assert.Empty(view.SkillLevels);
     }
 
     [Fact]

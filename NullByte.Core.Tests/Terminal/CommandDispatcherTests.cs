@@ -42,6 +42,13 @@ public sealed class CommandDispatcherTests
 
         Assert.Contains(result.Output, entry => entry.Text == "Player funds: $125");
         Assert.Contains(result.Output, entry => entry.Text == "Discovered servers: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "Skills:");
+        Assert.Contains(result.Output, entry => entry.Text == "  Hacking: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Strength: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Defense: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Dexterity: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Agility: 1");
+        Assert.Contains(result.Output, entry => entry.Text == "  Charisma: 1");
         Assert.Contains(result.Output, entry => entry.Text == "Game speed: 1x");
         Assert.Contains(result.Output, entry => entry.Text == "Active operations: 0");
     }

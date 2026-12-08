@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Domain;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameRuntime;
@@ -25,6 +26,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly IGameSimulation simulation;
     private readonly IFactsProcessor? factsProcessor;
     private readonly GameClock clock;
+    private readonly SkillFormulas skillFormulas;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly OperationRegistry operations = new();
     private readonly List<QueuedCommand> pendingCommands = [];
@@ -48,7 +50,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
         IFactsProcessor? factsProcessor = null,
-        GameClockRestoreState? clockRestoreState = null)
+        GameClockRestoreState? clockRestoreState = null,
+        SkillFormulas? skillFormulas = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -60,10 +63,11 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.options = options ?? new GameRuntimeOptions();
         this.simulation = simulation ?? new GameSimulation();
         this.factsProcessor = factsProcessor;
+        this.skillFormulas = skillFormulas ?? new SkillFormulas(new BalanceConfig());
         clock = new GameClock(this.options.TimeProvider, clockRestoreState);
         this.handlers.Seal();
 
-        current = GameViewFactory.Create(initialState, operations.Active);
+        current = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas);
         publishedSaveSnapshot = GameSaveSnapshotFactory.Create(state.CreatedAt, current, clock.CaptureRestoreState());
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
@@ -331,7 +335,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameViewFactory.Create(state, operations.Active);
+        var snapshot = GameViewFactory.Create(state, operations.Active, skillFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 

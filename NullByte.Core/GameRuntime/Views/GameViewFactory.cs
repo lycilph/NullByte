@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.GameRuntime.Views;
@@ -7,7 +8,10 @@ namespace NullByte.Core.GameRuntime.Views;
 /// <summary>Projects authoritative game state into an immutable snapshot on the owner thread.</summary>
 internal static class GameViewFactory
 {
-    public static GameView Create(GameState state, IReadOnlyList<ITimedOperation> activeOperations)
+    public static GameView Create(
+        GameState state,
+        IReadOnlyList<ITimedOperation> activeOperations,
+        SkillFormulas skillFormulas)
     {
         var discoveredServerIds = state.Player.DiscoveredServerIds.ToHashSet();
         var allServers = state.Network.Servers
@@ -49,6 +53,10 @@ internal static class GameViewFactory
 
         var skillExperience = Enum.GetValues<SkillKind>()
             .ToImmutableDictionary(kind => kind.ToString(), kind => state.Player.Skills.GetExperience(kind));
+        var skillLevels = Enum.GetValues<SkillKind>()
+            .ToImmutableDictionary(
+                kind => kind.ToString(),
+                kind => skillFormulas.CalculateLevel(kind, state.Player.Skills.GetExperience(kind)));
 
         return new GameView(
             state.Player.Money,
@@ -59,6 +67,7 @@ internal static class GameViewFactory
             state.Player.DiscoveredServerIds.Select(id => id.ToString())
                 .OrderBy(id => id, StringComparer.Ordinal).ToImmutableArray(),
             allServers,
-            skillExperience);
+            skillExperience,
+            skillLevels);
     }
 }

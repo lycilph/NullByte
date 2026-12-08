@@ -92,7 +92,12 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
 
-        return new Game(state, handlers, AllowAllActorPolicy.Instance, clockRestoreState: clockRestoreState);
+        return new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            clockRestoreState: clockRestoreState,
+            skillFormulas: skills);
     }
 
     private static Guid CreateStableServerId(string hostname)

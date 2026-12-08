@@ -33,6 +33,43 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task GameView_SkillExperience_ProjectsLevelsForEverySkill()
+    {
+        var network = new Network();
+        var home = new Server(
+            new ServerId(Guid.NewGuid()),
+            "home",
+            money: 0,
+            maximumMoney: 0,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8,
+            hasRootAccess: true);
+        network.AddServer(home);
+        var player = new Player(0, home.Id);
+        player.Skills.AddExperience(SkillKind.Hacking, 10_000);
+        player.Skills.AddExperience(SkillKind.Strength, 2_000);
+        var balance = new BalanceConfig
+        {
+            HackingSkillMultiplier = 2,
+            StrengthSkillMultiplier = 0.5
+        };
+        var formulas = new SkillFormulas(balance);
+        await using var game = new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            skillFormulas: formulas);
+
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), game.Current.SkillLevels["Hacking"]);
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), game.Current.SkillLevels["Strength"]);
+        Assert.Equal(1, game.Current.SkillLevels["Defense"]);
+        Assert.Equal(1, game.Current.SkillLevels["Dexterity"]);
+        Assert.Equal(1, game.Current.SkillLevels["Agility"]);
+        Assert.Equal(1, game.Current.SkillLevels["Charisma"]);
+    }
+
+    [Fact]
     public void CreateNewGame_InitialNetworkWithoutExactlyOneHomeServer_Throws()
     {
         var definition = new InitialNetworkDefinition(
