@@ -31,7 +31,7 @@ public sealed class HackCommandTests
         var state = new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow);
         var balance = TestBalance();
         var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
-        var mechanics = new ServerActionMechanics(formulas, new FixedRandomSource(0));
+        var mechanics = new ServerActionMechanics(formulas, () => new FixedRandomSource(0).NextDouble());
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
             new HackCommandHandler(formulas, mechanics));
