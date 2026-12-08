@@ -21,7 +21,7 @@
     <SolidColorBrush x:Key="EditorCaretBrush" Color="#4ADE80" />
     <SolidColorBrush x:Key="EditorCommentBrush" Color="#779D83" />
     <SolidColorBrush x:Key="EditorStringBrush" Color="#D7BA7D" />
-    <SolidColorBrush x:Key="EditorKeywordBrush" Color="#78B7F2" />
+    <SolidColorBrush x:Key="EditorKeywordBrush" Color="#9CDCFE" />
     <SolidColorBrush x:Key="EditorTypeBrush" Color="#4ADE80" />
     <SolidColorBrush x:Key="EditorNumberBrush" Color="#B9A0F0" />
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
