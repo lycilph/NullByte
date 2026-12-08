@@ -19,13 +19,6 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
 
     public IReadOnlyList<CommandSuggestion> GetCompletions(CompletionContext context)
     {
-        if (operation == FileOperationKind.Copy && context.Arguments.Count > 0 && context.ArgumentIndex == context.Arguments.Count)
-        {
-            return context.GameView.DiscoveredServers
-                .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
-                .Select(server => new CommandSuggestion(server.Hostname, server.Hostname)).ToArray();
-        }
-        if (operation == FileOperationKind.Copy && context.ArgumentIndex != context.Arguments.Count) return [];
         var current = context.CurrentArgument;
         if (operation == FileOperationKind.Remove && current is "-r" or "-R") return [];
         var slash = current.LastIndexOf('/');
@@ -35,7 +28,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
             ? requestedParent.TrimStart('/')
             : context.GameView.CurrentDirectory + (requestedParent.Length == 0 ? "" : "/" + requestedParent);
         var replacePrefix = slash < 0 ? "" : current[..(slash + 1)];
-        return context.GameView.Files
+        var fileSuggestions = context.GameView.Files
             .Where(item => item.Path.StartsWith(basePath.Length == 0 ? "" : basePath + "/", StringComparison.Ordinal))
             .Where(item => VirtualPath.Parent(item.Path) == basePath)
             .Where(item => operation switch
@@ -47,6 +40,17 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
             .Where(item => item.Name.StartsWith(leaf, StringComparison.OrdinalIgnoreCase))
             .Select(item => new CommandSuggestion(item.Name + (item.Item.IsDirectory ? "/" : ""), replacePrefix + item.Name + (item.Item.IsDirectory ? "/" : "")))
             .OrderBy(item => item.DisplayText, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        // SCP accepts a variable number of source files, so any argument after
+        // the first may still be another source file or the destination hostname.
+        if (operation != FileOperationKind.Copy || context.ArgumentIndex == 0)
+            return fileSuggestions;
+
+        return fileSuggestions
+            .Concat(context.GameView.DiscoveredServers.Select(server =>
+                new CommandSuggestion(server.Hostname, server.Hostname)))
+            .OrderBy(suggestion => suggestion.DisplayText, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 
