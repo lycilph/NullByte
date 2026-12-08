@@ -164,6 +164,39 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void MoveCompletionSelection_NavigatesSuggestionsAndAppliesSelectedCompletion()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [
+                    new TerminalCommandSuggestion("help", "help"),
+                    new TerminalCommandSuggestion("hello", "hello")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        viewModel.CompleteAt(2);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
+
+        viewModel.MoveCompletionSelection(-1);
+        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+
+        viewModel.MoveCompletionSelection(1);
+        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+
+        var caret = viewModel.ApplySelectedCompletion();
+
+        Assert.Equal("hello", viewModel.CommandInput);
+        Assert.Equal(5, caret);
+    }
+
+    [Fact]
     public void DismissCompletions_HidesSuggestionList()
     {
         var dispatcher = new TestDispatcher
