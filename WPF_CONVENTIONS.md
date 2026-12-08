@@ -76,6 +76,13 @@ A template used only by one view should stay in that view's `UserControl.Resourc
 
 Use `DynamicResource` for theme-dependent brushes so changing the active theme updates existing controls. Keep the merge order in `App.xaml` deliberate: theme brushes are loaded before styles and templates that consume them.
 
+## Dialogs
+
+- Use `IUserDialogService` for user-facing messages initiated by presentation view models; keep MahApps-specific types in the WPF service and views.
+- The shell `MetroWindow` registers its current `DataContext` through `DialogParticipation.Register`. Pass the calling view model as the context to `ShowInformationAsync`; MahApps uses that registration to display the dialog in the owning window.
+- Use the asynchronous dialog APIs and await them from asynchronous commands. Do not block the UI thread or access the shell window directly from a view model.
+- The shell configures the built-in `MessageDialog` through `MetroDialogOptions`, using the active MahApps theme, subtle show/hide animations and the application's acknowledgement label. Keep these options shared at the shell rather than duplicating settings at call sites.
+
 ## Application settings and global controls
 
 - `Services/AppSettings.cs` defines persisted user preferences; `ISettingsStore` owns loading and saving them.
