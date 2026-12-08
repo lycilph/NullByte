@@ -28,7 +28,24 @@ public partial class TerminalView : UserControl
 
     private void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (DataContext is not TerminalViewModel viewModel || e.Key != Key.Tab)
+        if (DataContext is not TerminalViewModel viewModel)
+            return;
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            if (viewModel.HasCompletionSuggestions)
+                return;
+
+            if (viewModel.NavigateCommandHistory(e.Key == Key.Up ? -1 : 1))
+            {
+                e.Handled = true;
+                CommandInput.CaretIndex = CommandInput.Text.Length;
+                CommandInput.SelectionLength = 0;
+            }
+            return;
+        }
+
+        if (e.Key != Key.Tab)
             return;
 
         e.Handled = true;
