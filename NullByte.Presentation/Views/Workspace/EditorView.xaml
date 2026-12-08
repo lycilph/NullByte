@@ -1,0 +1,156 @@
+<UserControl x:Class="NullByte.Views.Workspace.EditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:workspaceVm="clr-namespace:NullByte.ViewModels.Workspace"
+             xmlns:avalonEdit="http://icsharpcode.net/sharpdevelop/avalonedit"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             d:DataContext="{d:DesignInstance Type=workspaceVm:EditorViewModel}"
+             mc:Ignorable="d"
+             d:DesignHeight="450"
+             d:DesignWidth="800">
+    <Grid Background="{DynamicResource PanelBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="EDITOR"
+                       Foreground="{DynamicResource PrimaryTextBrush}"
+                       FontFamily="Consolas"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="{Binding DocumentDisplayName}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       Margin="16,0,0,0"
+                       VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="New"
+                        Command="{Binding NewDocumentCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4" />
+                <Button Content="Undo"
+                        Command="{Binding UndoCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="4,0,0,0" />
+                <Button Content="Redo"
+                        Command="{Binding RedoCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="4,0,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <TextBox Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
+                     MinWidth="260"
+                     MaxWidth="520"
+                     Padding="6,4"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Virtual file path, relative to the current working directory" />
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="Open"
+                        Command="{Binding OpenFileCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="6,0,0,0" />
+                <Button Content="Save"
+                        Command="{Binding SaveFileCommand}"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="4,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="{Binding DocumentServerName}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       VerticalAlignment="Center"
+                       Margin="12,0,0,0" />
+        </DockPanel>
+
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="0,0,0,8"
+                Margin="0,0,0,8">
+            <WrapPanel VerticalAlignment="Center">
+                <TextBlock Text="Find"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,0" />
+                <TextBox x:Name="FindTextBox"
+                         Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
+                         MinWidth="150"
+                         MaxWidth="220"
+                         Padding="6,3"
+                         VerticalContentAlignment="Center" />
+                <Button Content="↑"
+                        ToolTip="Find previous"
+                        Command="{Binding FindPreviousCommand}"
+                        Margin="4,0,0,0"
+                        Padding="8,3" />
+                <Button Content="↓"
+                        ToolTip="Find next"
+                        Command="{Binding FindNextCommand}"
+                        Margin="2,0,0,0"
+                        Padding="8,3" />
+                <TextBlock Text="Replace"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="12,0,6,0" />
+                <TextBox x:Name="ReplaceTextBox"
+                         Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
+                         MinWidth="120"
+                         MaxWidth="180"
+                         Padding="6,3"
+                         VerticalContentAlignment="Center" />
+                <Button Content="Replace"
+                        Command="{Binding ReplaceCurrentCommand}"
+                        Margin="4,0,0,0"
+                        Padding="8,3" />
+                <Button Content="All"
+                        Command="{Binding ReplaceAllCommand}"
+                        Margin="2,0,0,0"
+                        Padding="8,3" />
+                <CheckBox Content="Match case"
+                          IsChecked="{Binding MatchCase}"
+                          Foreground="{DynamicResource SecondaryTextBrush}"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0" />
+            </WrapPanel>
+        </Border>
+
+        <Border Grid.Row="3"
+                BorderBrush="{DynamicResource EditorBorderBrush}"
+                Background="{DynamicResource EditorBackgroundBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="8"
+                ClipToBounds="True">
+            <avalonEdit:TextEditor x:Name="Editor"
+                                   Background="{DynamicResource EditorBackgroundBrush}"
+                                   Foreground="{DynamicResource EditorForegroundBrush}"
+                                   LineNumbersForeground="{DynamicResource EditorLineNumberBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="13"
+                                   ShowLineNumbers="True"
+                                   WordWrap="False"
+                                   HorizontalScrollBarVisibility="Auto"
+                                   VerticalScrollBarVisibility="Auto"
+                                   IsReadOnly="False" />
+        </Border>
+
+        <StackPanel Grid.Row="4" Margin="2,6,0,0">
+            <TextBlock Text="{Binding FileStatus}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       FontSize="11" />
+            <TextBlock Text="{Binding SearchStatus}"
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   FontSize="11" />
+        </StackPanel>
+    </Grid>
+</UserControl>

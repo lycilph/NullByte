@@ -10,4 +10,20 @@
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#22A653" />
     <SolidColorBrush x:Key="NavigationHoverBrush" Color="#E5F0E8" />
     <SolidColorBrush x:Key="NavigationPressedBrush" Color="#D5E7DA" />
+
+    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="EditorForegroundBrush" Color="#17251C" />
+    <SolidColorBrush x:Key="EditorLineNumberBrush" Color="#829387" />
+    <SolidColorBrush x:Key="EditorSelectionBrush" Color="#B8DCC3" />
+    <SolidColorBrush x:Key="EditorSelectionForegroundBrush" Color="#102018" />
+    <SolidColorBrush x:Key="EditorCurrentLineBrush" Color="#F1F7F2" />
+    <SolidColorBrush x:Key="EditorBorderBrush" Color="#C9D8CE" />
+    <SolidColorBrush x:Key="EditorCaretBrush" Color="#168A45" />
+    <SolidColorBrush x:Key="EditorCommentBrush" Color="#66816D" />
+    <SolidColorBrush x:Key="EditorStringBrush" Color="#A31515" />
+    <SolidColorBrush x:Key="EditorKeywordBrush" Color="#0451A5" />
+    <SolidColorBrush x:Key="EditorTypeBrush" Color="#267F99" />
+    <SolidColorBrush x:Key="EditorNumberBrush" Color="#098658" />
+    <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#AF00DB" />
+    <SolidColorBrush x:Key="EditorMethodBrush" Color="#795E26" />
 </ResourceDictionary>

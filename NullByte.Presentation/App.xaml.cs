@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MahApps.Metro.Controls.Dialogs;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -116,7 +117,9 @@ public partial class App : Application
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
         services.AddSingleton<IDialogCoordinator>(_ => DialogCoordinator.Instance);
-        services.AddSingleton<IUserDialogService, WpfUserDialogService>();
+        services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
+            provider.GetRequiredService<IDialogCoordinator>(),
+            () => provider.GetRequiredService<ShellViewModel>()));
         services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
@@ -139,6 +142,7 @@ public partial class App : Application
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
+        services.AddTransient<EditorViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

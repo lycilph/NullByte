@@ -226,3 +226,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** The file system is reusable Domain state and must remain independent of terminal, narrative, scripting and host filesystem concerns. Owner-thread commands preserve the runtime's mutation and publication guarantees.
 
 **Consequences:** Paths remain case-sensitive and use the Version0_8 256-character/eight-level limits. Server switches reset the working directory to root, as in the reference implementation. The v4-to-v5 migration supplies empty file/directory collections and root. M7.4 does not add editing, script features, capability checks, progression or narrative delivery.
+
+## 28. WPF editor accesses the VFS through typed Core commands
+
+**Decision:** The AvalonEdit workspace reads and writes virtual files through typed Core commands submitted to the active `IGame`. The Domain `VirtualFileSystem` remains the only source of file contents; Presentation must not access `GameState` or the VFS directly.
+
+**Rationale:** Terminal commands and the editor must observe the same per-server files, path rules and owner-thread serialization. A separate editor storage model would create synchronization and save/load problems.
+
+**Consequences:** Editor file commands resolve paths against the active server and working directory on the game owner thread. An opened document retains its originating `IGame` instance, `ServerId` and last-observed file modification timestamp. Opening is discarded if the active session changes while the read is in flight. Saving the same path after replacing the game session, switching servers, or changing/deleting the file externally is rejected rather than redirected or overwritten. The version check and write are serialized on the game owner thread. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.

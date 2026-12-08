@@ -1,0 +1,302 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Files;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Services;
+
+namespace NullByte.ViewModels.Workspace;
+
+/// <summary>Owns the editor document and coordinates persistence through Core file commands.</summary>
+public partial class EditorViewModel : ObservableObject
+{
+    private readonly IUserDialogService dialogs;
+    private readonly IGameSession? session;
+    private string savedText = string.Empty;
+    private string? openedServerId;
+    private string? openedPath;
+    private IGame? openedGame;
+    private DateTimeOffset? openedFileModifiedAt;
+
+    public EditorViewModel(IUserDialogService dialogs, IGameSession? session = null)
+    {
+        this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+        this.session = session;
+    }
+
+    public event Action? UndoRequested;
+    public event Action? RedoRequested;
+    public event Action<EditorSearchAction>? SearchRequested;
+
+    [ObservableProperty]
+    public partial string Text { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DocumentName { get; private set; } = "Untitled";
+
+    [ObservableProperty]
+    public partial string FilePath { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DocumentServerName { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsDirty { get; private set; }
+
+    [ObservableProperty]
+    public partial bool CanUndo { get; private set; }
+
+    [ObservableProperty]
+    public partial bool CanRedo { get; private set; }
+
+    [ObservableProperty]
+    public partial string FindText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ReplaceText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool MatchCase { get; set; }
+
+    [ObservableProperty]
+    public partial string SearchStatus { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string FileStatus { get; private set; } = "No file open.";
+
+    public string DocumentDisplayName => IsDirty ? $"{DocumentName} *" : DocumentName;
+    public bool CanSearch => !string.IsNullOrEmpty(FindText);
+
+    [RelayCommand]
+    private async Task NewDocumentAsync()
+    {
+        if (!await ConfirmDiscardIfDirtyAsync("create a new document"))
+            return;
+
+        SetDocument("Untitled", string.Empty);
+        FilePath = string.Empty;
+        openedServerId = null;
+        openedPath = null;
+        openedGame = null;
+        openedFileModifiedAt = null;
+        DocumentServerName = string.Empty;
+        FileStatus = "New document.";
+        ResetEditorState();
+    }
+
+    [RelayCommand]
+    private async Task OpenFileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(FilePath))
+        {
+            await dialogs.ShowInformationAsync("Open file", "Enter a virtual file path first.");
+            return;
+        }
+
+        if (!await ConfirmDiscardIfDirtyAsync("open another file"))
+            return;
+
+        if (session is null)
+        {
+            await dialogs.ShowErrorAsync("Open file failed", "The game session is not available.");
+            return;
+        }
+
+        var game = session.Current;
+        CommandResult<EditorFileResult> result;
+        try
+        {
+            result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Read, FilePath),
+                new Actor(ActorKind.Ui, string.Empty));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Open file failed", exception.Message);
+            return;
+        }
+
+        if (!ReferenceEquals(session.Current, game))
+        {
+            await dialogs.ShowErrorAsync(
+                "Open file failed",
+                "The active game session changed while the file was being opened. Retry the operation.");
+            return;
+        }
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            await dialogs.ShowErrorAsync("Open file failed", result.Message ?? "The file could not be opened.");
+            return;
+        }
+
+        var file = result.Value;
+        SetDocument(file.Path, file.Content);
+        FilePath = file.Path;
+        openedServerId = file.ServerId;
+        openedPath = file.Path;
+        openedGame = game;
+        openedFileModifiedAt = file.ModifiedAt;
+        DocumentServerName = file.Hostname;
+        FileStatus = $"Opened {file.Path} on {file.Hostname}.";
+        CanUndo = false;
+        CanRedo = false;
+    }
+
+    [RelayCommand]
+    private async Task SaveFileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(FilePath))
+        {
+            await dialogs.ShowInformationAsync("Save file", "Enter a virtual file path first.");
+            return;
+        }
+
+        if (session is null)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The game session is not available.");
+            return;
+        }
+
+        var game = session.Current;
+        var currentServerId = game.Current.CurrentServerId;
+        if (currentServerId is null)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The player is not connected to a server.");
+            return;
+        }
+
+        var isSavingOpenedFile = openedServerId is not null
+            && string.Equals(FilePath, openedPath, StringComparison.Ordinal);
+        if (isSavingOpenedFile
+            && (!ReferenceEquals(game, openedGame)
+                || !string.Equals(currentServerId, openedServerId, StringComparison.Ordinal)))
+        {
+            await dialogs.ShowErrorAsync(
+                "Save file failed",
+                $"'{openedPath}' belongs to {DocumentServerName} in the game session where it was opened. The active server or game session has changed. Return to the original session and server, or change the path to save a copy in the current session.");
+            return;
+        }
+
+        CommandResult<EditorFileResult> result;
+        try
+        {
+            result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    FilePath,
+                    Text,
+                    currentServerId,
+                    isSavingOpenedFile ? openedFileModifiedAt : null),
+                new Actor(ActorKind.Ui, string.Empty));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", exception.Message);
+            return;
+        }
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", result.Message ?? "The file could not be saved.");
+            return;
+        }
+
+        var file = result.Value;
+        FilePath = file.Path;
+        openedPath = file.Path;
+        openedServerId = file.ServerId;
+        openedGame = game;
+        openedFileModifiedAt = file.ModifiedAt;
+        DocumentName = file.Path;
+        DocumentServerName = file.Hostname;
+        MarkSaved();
+        FileStatus = $"Saved {file.Path} on {file.Hostname}.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => UndoRequested?.Invoke();
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => RedoRequested?.Invoke();
+
+    [RelayCommand(CanExecute = nameof(CanSearch))]
+    private void FindNext() => SearchRequested?.Invoke(EditorSearchAction.FindNext);
+
+    [RelayCommand(CanExecute = nameof(CanSearch))]
+    private void FindPrevious() => SearchRequested?.Invoke(EditorSearchAction.FindPrevious);
+
+    [RelayCommand(CanExecute = nameof(CanSearch))]
+    private void ReplaceCurrent() => SearchRequested?.Invoke(EditorSearchAction.ReplaceCurrent);
+
+    [RelayCommand(CanExecute = nameof(CanSearch))]
+    private void ReplaceAll() => SearchRequested?.Invoke(EditorSearchAction.ReplaceAll);
+
+    partial void OnTextChanged(string value) => RefreshDirtyState();
+
+    partial void OnDocumentNameChanged(string value) => OnPropertyChanged(nameof(DocumentDisplayName));
+    partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(DocumentDisplayName));
+
+    partial void OnFindTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(CanSearch));
+        FindNextCommand.NotifyCanExecuteChanged();
+        FindPreviousCommand.NotifyCanExecuteChanged();
+        ReplaceCurrentCommand.NotifyCanExecuteChanged();
+        ReplaceAllCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCanUndoChanged(bool value) => UndoCommand.NotifyCanExecuteChanged();
+    partial void OnCanRedoChanged(bool value) => RedoCommand.NotifyCanExecuteChanged();
+
+    /// <summary>Replaces the in-memory document and marks its initial content as saved.</summary>
+    public void SetDocument(string name, string content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(content);
+        DocumentName = name;
+        Text = content;
+        savedText = content;
+        RefreshDirtyState();
+        SearchStatus = string.Empty;
+    }
+
+    public void MarkSaved()
+    {
+        savedText = Text;
+        RefreshDirtyState();
+    }
+
+    public void UpdateUndoState(bool canUndo, bool canRedo)
+    {
+        CanUndo = canUndo;
+        CanRedo = canRedo;
+    }
+
+    public void SetSearchStatus(string status) => SearchStatus = status;
+
+    private async Task<bool> ConfirmDiscardIfDirtyAsync(string action) =>
+        !IsDirty || await dialogs.ConfirmAsync(
+            "Discard changes",
+            $"The current document has unsaved changes. Are you sure you want to {action} and discard them?");
+
+    private void ResetEditorState()
+    {
+        FindText = string.Empty;
+        ReplaceText = string.Empty;
+        SearchStatus = string.Empty;
+        CanUndo = false;
+        CanRedo = false;
+    }
+
+    private void RefreshDirtyState() => IsDirty = !string.Equals(Text, savedText, StringComparison.Ordinal);
+}
+
+public enum EditorSearchAction
+{
+    FindNext,
+    FindPrevious,
+    ReplaceCurrent,
+    ReplaceAll
+}
