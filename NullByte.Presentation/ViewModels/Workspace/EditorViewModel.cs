@@ -167,7 +167,7 @@ public partial class EditorViewModel : ObservableObject
         try
         {
             result = await game.SubmitAsync(
-                new EditorFileCommand(EditorFileOperation.Write, FilePath, Text),
+                new EditorFileCommand(EditorFileOperation.Write, FilePath, Text, currentServerId),
                 new Actor(ActorKind.Ui, string.Empty));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
