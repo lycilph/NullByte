@@ -51,6 +51,7 @@ public partial class TerminalView : UserControl
             e.Handled = true;
             CommandInput.CaretIndex = viewModel.ApplySelectedCompletion();
             CommandInput.SelectionLength = 0;
+            viewModel.DismissCompletions();
         }
     }
 }
