@@ -16,8 +16,7 @@ public sealed class TerminalSession : ITerminalSession
         new("Terminal session initialized.", TerminalOutputKind.System),
         new(string.Empty),
         new("Type 'help' to see available commands.", TerminalOutputKind.System),
-        new(string.Empty),
-        new("Status")
+        new(string.Empty)
     ];
 
     public TerminalSession(ICommandDispatcher commandDispatcher)
