@@ -7,9 +7,9 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public sealed class CommandRegistry
 {
-    private readonly Dictionary<string, ICommand> commands =
+    private readonly Dictionary<string, ICommand> canonicalCommands =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ICommand> lookup =
+    private readonly Dictionary<string, ICommand> commandsByName =
         new(StringComparer.OrdinalIgnoreCase);
     private bool isSealed;
 
@@ -18,7 +18,7 @@ public sealed class CommandRegistry
     /// Aliases are not included.
     /// </summary>
     public IReadOnlyList<ICommand> Commands =>
-        commands.Values
+        canonicalCommands.Values
             .OrderBy(command => command.Descriptor.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -55,14 +55,14 @@ public sealed class CommandRegistry
 
         foreach (var path in paths)
         {
-            if (lookup.ContainsKey(path))
+            if (commandsByName.ContainsKey(path))
                 throw new InvalidOperationException(
                     $"A terminal command named '{path}' is already registered.");
         }
 
-        commands.Add(name, command);
+        canonicalCommands.Add(name, command);
         foreach (var path in paths)
-            lookup.Add(path, command);
+            commandsByName.Add(path, command);
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ public sealed class CommandRegistry
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        if (lookup.TryGetValue(NormalizeCommandPath(name), out var registered))
+        if (commandsByName.TryGetValue(NormalizeCommandPath(name), out var registered))
         {
             command = registered;
             return true;
@@ -99,7 +99,7 @@ public sealed class CommandRegistry
         for (var tokenCount = arguments.Count; tokenCount > 0; tokenCount--)
         {
             var path = NormalizeCommandPath(string.Join(' ', arguments.Take(tokenCount)));
-            if (!lookup.TryGetValue(path, out var registered))
+            if (!commandsByName.TryGetValue(path, out var registered))
                 continue;
 
             command = registered;
