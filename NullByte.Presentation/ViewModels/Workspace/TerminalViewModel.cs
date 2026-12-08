@@ -158,6 +158,23 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         return ApplySelectedCompletion();
     }
 
+    public void MoveCompletionSelection(int direction)
+    {
+        if (CompletionSuggestions.Count == 0 || direction == 0)
+            return;
+
+        if (SelectedCompletionIndex < 0)
+        {
+            SelectedCompletionIndex = direction > 0 ? 0 : CompletionSuggestions.Count - 1;
+            return;
+        }
+
+        SelectedCompletionIndex = Math.Clamp(
+            SelectedCompletionIndex + Math.Sign(direction),
+            0,
+            CompletionSuggestions.Count - 1);
+    }
+
     public void DismissCompletions()
     {
         CompletionSuggestions.Clear();
@@ -205,8 +222,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     public int ApplySelectedCompletion()
     {
-        if (completionResult is null || SelectedCompletionIndex < 0)
+        if (completionResult is null || completionResult.Suggestions.Count == 0)
             return completionSourceCaret;
+
+        if (SelectedCompletionIndex < 0)
+            SelectedCompletionIndex = 0;
 
         var replacement = completionResult.Suggestions[SelectedCompletionIndex].ReplacementText;
         return ApplyCompletion(replacement);
