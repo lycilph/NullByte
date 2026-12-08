@@ -90,7 +90,10 @@ The WPF project targets Windows. Core and Domain are plain .NET projects and mus
 Important current files:
 
 - `NullByte.Domain/GameState.cs` — aggregate root for Player and Network.
-- `NullByte.Domain/Players/Player.cs` — player state and decimal money operations.
+- `NullByte.Domain/Players/Player.cs` — player state, decimal money operations and six-skill experience collection.
+- `NullByte.Domain/Players/PlayerSkills.cs` and `SkillKind.cs` — per-skill accumulated experience and the six supported skill kinds.
+- `NullByte.Domain/Gameplay/BalanceConfig.cs`, `SkillFormulas.cs`, `ServerOperationFormulas.cs` and `ServerActionMechanics.cs` — shared balance values, derived skill levels, server-action calculations and state transitions for Hack/Grow/Weaken/Backdoor.
+- `NullByte.Domain/Gameplay/ServerActionOutcomes.cs` — immutable outcomes returned by server-action mechanics.
 - `NullByte.Domain/Networking/Network.cs` — server ownership, ID/hostname lookup and undirected connections.
 - `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
 - `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
@@ -129,7 +132,8 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Views/` — immutable consumer projections, projection factory and latest-snapshot stream. Public server collections contain only discovered servers and discovered-to-discovered links; the internal complete network projection is retained for save capture.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
-- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — the first timed gameplay operation, ordered completion event and actor-owned cancellation.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
+- `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis using the shared hack-duration formula.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `AnalyzeCommand.cs`, `AnalyzeCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery, timed analysis and navigation. Analyze currently uses a named temporary duration pending later balance work.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 

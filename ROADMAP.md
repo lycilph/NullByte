@@ -70,9 +70,21 @@ Capability/program visibility rules, hotkeys, specialized file/directory complet
 ## M7 — Gameplay feature port
 **Status: In progress**
 
-Port legacy gameplay into the new Domain/Core runtime in independently testable slices. The first slice adds player discovery/location and network navigation; later slices cover server actions, programs/network map, files, botnet and cloud servers.
+Port legacy gameplay into the new Domain/Core runtime in independently testable slices.
 
-**Outcome:** legacy gameplay becomes available through the new runtime without carrying forward the console architecture.
+### M7.1 — Player network state and navigation
+**Status: Complete**
+
+Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; public snapshots expose only discovered servers and discovered-to-discovered connections. The old `network` listing command is removed; the graphical map is deferred to a later Program.
+
+### M7.2 — Server actions
+**Status: In progress**
+
+The Domain now owns the shared balance configuration, skill-level formulas, server-operation formulas and server-action mechanics for Hack, Grow, Weaken and Backdoor. Player skill experience is tracked independently for Hacking, Strength, Defense, Dexterity, Agility and Charisma, with levels derived from the shared skill formulas. Server state includes the action-related properties and invariants, including required hacking level, base difficulty, growth parameter, root access and backdoor state.
+
+The timed terminal hack path uses these formulas and mechanics, including the legacy success/failure experience behavior. Manual operations use one thread; thread counts remain available to scripting-facing mechanics. The Analyze duration follows the same hack-duration formula. Grow, Weaken and Backdoor terminal command adapters remain part of the unfinished M7.2 work.
+
+**Outcome:** legacy server-action rules are brought into the new Domain/Core runtime without reintroducing the old console architecture.
 
 ## M8 — Progression, facts and narrative runtime
 **Status: Planned**

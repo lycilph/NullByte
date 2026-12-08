@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M6 are complete; M7 gameplay porting is in progress. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M6 are complete; M7 gameplay porting is in progress. M7.1 is complete; M7.2 is in progress, with shared skill/server-action mechanics and timed hack integration implemented. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -318,7 +318,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 
 **Implementation steps**
 1. **M7.1 — Player network state and navigation:** current slice. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
-2. **M7.2 — Server actions:** port `hack`, `grow`, `weaken` and `backdoor` into the new command and operation model, including skill/experience progression where agreed.
+2. **M7.2 — Server actions:** in progress. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
 3. **M7.3 — Programs and network map:** port `nuke`, port-opening programs and the graphical discovered-network map.
 4. **M7.4 — Files and scripts:** port file/directory operations and their unlock/progression integration.
 5. **M7.5 — Botnet and cloud servers:** port botnet management and player-owned cloud-server mechanics.

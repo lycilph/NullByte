@@ -61,7 +61,7 @@ public sealed class CommandDispatcherTests
         var result = CreateDispatcher(game).Dispatch("status");
 
         Assert.Contains(result.Output, entry =>
-            entry.Text == $"  Hacking: 1 (XP: {1250d:N0})");
+            entry.Text == $"  Hacking: 39 (XP: {1250d:N0})");
     }
 
     [Fact]
