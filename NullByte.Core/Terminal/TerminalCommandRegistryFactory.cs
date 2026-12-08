@@ -14,7 +14,6 @@ public static class TerminalCommandRegistryFactory
         registry.Register(new NetworkTerminalCommand());
         registry.Register(new HackTerminalCommand());
         registry.Register(new CancelTerminalCommand());
-        registry.Register(new MultiWordTestTerminalCommand());
         registry.Seal();
         return registry;
     }
