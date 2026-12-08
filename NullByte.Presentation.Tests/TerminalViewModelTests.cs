@@ -180,8 +180,8 @@ public sealed class TerminalViewModelTests
 
         var caret = viewModel.CompleteAt(2);
 
-        Assert.Equal("help", viewModel.CommandInput);
-        Assert.Equal(4, caret);
+        Assert.Equal("help ", viewModel.CommandInput);
+        Assert.Equal(5, caret);
         Assert.False(viewModel.HasCompletionSuggestions);
         Assert.Empty(viewModel.CompletionSuggestions);
         Assert.Equal(-1, viewModel.SelectedCompletionIndex);
@@ -216,8 +216,30 @@ public sealed class TerminalViewModelTests
 
         var caret = viewModel.ApplySelectedCompletion();
 
-        Assert.Equal("hex", viewModel.CommandInput);
-        Assert.Equal(3, caret);
+        Assert.Equal("hex ", viewModel.CommandInput);
+        Assert.Equal(4, caret);
+    }
+
+    [Fact]
+    public void ApplySelectedCompletion_WhenWhitespaceAlreadyFollows_DoesNotDuplicateIt()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [new TerminalCommandSuggestion("help", "help"), new TerminalCommandSuggestion("hex", "hex")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he "
+        };
+
+        viewModel.CompleteAt(2);
+        var caret = viewModel.ApplySelectedCompletion();
+
+        Assert.Equal("help ", viewModel.CommandInput);
+        Assert.Equal(5, caret);
     }
 
     [Fact]
