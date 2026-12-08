@@ -10,35 +10,25 @@ public sealed class WpfUserDialogService(
     IDialogCoordinator dialogCoordinator,
     ShellViewModel shellViewModel) : IUserDialogService
 {
-    public async Task<bool> ConfirmAsync(string title, string message)
-    {
-        var settings = new MetroDialogSettings
-        {
-            AffirmativeButtonText = "YES",
-            NegativeButtonText = "NO",
-            ColorScheme = MetroDialogColorScheme.Theme,
-            AnimateShow = true,
-            AnimateHide = true,
-            DialogTitleFontSize = 16,
-            DialogMessageFontSize = 14,
-            DialogButtonFontSize = 12,
-            DefaultButtonFocus = MessageDialogResult.Negative,
-            DialogResultOnCancel = MessageDialogResult.Negative
-        };
-
-        var result = await dialogCoordinator.ShowMessageAsync(
-            shellViewModel,
-            title,
-            message,
-            MessageDialogStyle.AffirmativeAndNegative,
-            settings);
-
-        return result == MessageDialogResult.Affirmative;
-    }
+    public Task<bool> ConfirmAsync(string title, string message) =>
+        ShowCustomDialogAsync(title, message, SystemMessageDialogKind.Confirmation);
 
     public async Task ShowInformationAsync(string title, string message)
     {
-        var view = new SystemMessageDialogView(title, message);
+        await ShowCustomDialogAsync(title, message, SystemMessageDialogKind.Information);
+    }
+
+    public async Task ShowErrorAsync(string title, string message)
+    {
+        await ShowCustomDialogAsync(title, message, SystemMessageDialogKind.Error);
+    }
+
+    private async Task<bool> ShowCustomDialogAsync(
+        string title,
+        string message,
+        SystemMessageDialogKind kind)
+    {
+        var view = new SystemMessageDialogView(title, message, kind);
         var dialog = new CustomDialog
         {
             Content = view,
@@ -55,27 +45,26 @@ public sealed class WpfUserDialogService(
             DialogMessageFontSize = 14,
             DialogButtonFontSize = 12
         };
-        var acknowledged = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
 
-        void OnAcknowledgeRequested(object? sender, EventArgs args) =>
-            acknowledged.TrySetResult(true);
+        void OnCompleted(bool result) => completion.TrySetResult(result);
 
-        view.AcknowledgeRequested += OnAcknowledgeRequested;
-        await dialogCoordinator.ShowMetroDialogAsync(shellViewModel, dialog, settings);
+        view.Completed += OnCompleted;
+        var shown = false;
 
         try
         {
-            await acknowledged.Task;
+            await dialogCoordinator.ShowMetroDialogAsync(shellViewModel, dialog, settings);
+            shown = true;
+            return await completion.Task;
         }
         finally
         {
-            view.AcknowledgeRequested -= OnAcknowledgeRequested;
-            await dialogCoordinator.HideMetroDialogAsync(shellViewModel, dialog, settings);
-        }
-    }
+            view.Completed -= OnCompleted;
 
-    public async Task ShowErrorAsync(string title, string message)
-    {
-        await dialogCoordinator.ShowMessageAsync(shellViewModel, title, message, MessageDialogStyle.Affirmative);
+            if (shown)
+                await dialogCoordinator.HideMetroDialogAsync(shellViewModel, dialog, settings);
+        }
     }
 }
