@@ -94,7 +94,7 @@ public sealed class AnalyzeCommandTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
     [Fact]
-    public async Task AnalyzeCommand_CompletesAfterTemporaryDuration_AndReturnsServerDetails()
+    public async Task AnalyzeCommand_CompletesAfterCalculatedDuration_AndReturnsServerDetails()
     {
         var timeProvider = new ManualTimeProvider();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -115,7 +115,7 @@ public sealed class AnalyzeCommandTests
             state,
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(timeProvider: timeProvider));
+            new GameRuntimeOptions(fixedStepDuration: analyzeDuration, timeProvider: timeProvider));
 
         var analysisTask = game.SubmitAsync(new AnalyzeCommand("target"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
