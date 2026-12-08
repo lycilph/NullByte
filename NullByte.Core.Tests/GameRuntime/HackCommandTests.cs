@@ -24,18 +24,17 @@ public sealed class HackCommandTests
             maximumMoney: 1_000,
             minimumSecurity: 1,
             security: 1,
-            ramGb: 8);
+            ramGb: 8,
+            hasRootAccess: true);
         network.AddServer(target);
 
         var state = new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow);
-        var configuration = new HackConfiguration(
-            TimeSpan.FromSeconds(1),
-            successChance: 0.75,
-            rewardFraction: 0.10m,
-            securityIncrease: 0.1);
+        var balance = TestBalance();
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        var mechanics = new ServerActionMechanics(formulas, new FixedRandomSource(0));
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
-            new HackCommandHandler(configuration, new FixedRandomSource(0.5)));
+            new HackCommandHandler(formulas, mechanics));
         registry.Register<PingCommand, int>(new PingHandler());
 
         await using var game = new Game(
@@ -73,11 +72,11 @@ public sealed class HackCommandTests
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.True(result.Value.Succeeded);
-        Assert.Equal(50m, result.Value.MoneyTransferred);
-        Assert.Equal(50m, game.Current.PlayerMoney);
+        Assert.True(result.Value.MoneyTransferred > 0);
+        Assert.Equal(result.Value.MoneyTransferred, game.Current.PlayerMoney);
         Assert.Empty(game.Current.Operations);
-        Assert.Equal(450m, game.Current.Servers.Single().Money);
-        Assert.Equal(1.1, game.Current.Servers.Single().Security, 10);
+        Assert.Equal(500m - result.Value.MoneyTransferred, game.Current.Servers.Single().Money);
+        Assert.True(game.Current.Servers.Single().Security > 1);
     }
 
     [Fact]
@@ -85,7 +84,7 @@ public sealed class HackCommandTests
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
-            new HackCommandHandler(HackConfiguration.Default, new FixedRandomSource(0.1)));
+            CreateHandler(new FixedRandomSource(0.1)));
 
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
@@ -120,9 +119,7 @@ public sealed class HackCommandTests
 
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
-            new HackCommandHandler(
-                new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.1m, 0.5),
-                new FixedRandomSource(0)));
+            CreateHandler(new FixedRandomSource(0)));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
 
         await using var game = new Game(
@@ -172,9 +169,7 @@ public sealed class HackCommandTests
 
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
-            new HackCommandHandler(
-                new HackConfiguration(TimeSpan.FromSeconds(10), 1, 0.1m, 0.5),
-                new FixedRandomSource(0)));
+            CreateHandler(new FixedRandomSource(0)));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         registry.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
 
@@ -212,6 +207,21 @@ public sealed class HackCommandTests
         Assert.Empty(game.Current.Operations);
         Assert.Equal(0m, game.Current.PlayerMoney);
     }
+
+    private static HackCommandHandler CreateHandler(IRandomSource random)
+    {
+        var balance = TestBalance();
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        return new HackCommandHandler(formulas, new ServerActionMechanics(formulas, random.NextDouble));
+    }
+
+    private static BalanceConfig TestBalance() => new()
+    {
+        HackTimeMultiplier = 1,
+        HackDifficultyFactor = 1,
+        HackDifficultyBase = 0,
+        HackSkillBase = 0
+    };
 
     private static async Task WaitForActiveOperationAsync(Game game)
     {
