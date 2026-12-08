@@ -21,6 +21,12 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
                 "player-not-connected",
                 "The player is not connected to a server.");
 
+        if (command.ExpectedServerId is not null
+            && !string.Equals(command.ExpectedServerId, serverId.ToString(), StringComparison.Ordinal))
+            return CommandResult<EditorFileResult>.Rejected(
+                "server-changed",
+                "The active server changed before the file operation could be applied.");
+
         if (!new WorkingDirectory(state).TryResolveFile(command.Path, out var path, out var error))
             return CommandResult<EditorFileResult>.Rejected("invalid-file-path", error);
 
