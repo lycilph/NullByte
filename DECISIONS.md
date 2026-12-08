@@ -233,4 +233,4 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Terminal commands and the editor must observe the same per-server files, path rules and owner-thread serialization. A separate editor storage model would create synchronization and save/load problems.
 
-**Consequences:** Editor file commands resolve paths against the active server and working directory on the game owner thread. An opened document retains its `ServerId`; saving the same path after switching servers is rejected rather than redirected. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.
+**Consequences:** Editor file commands resolve paths against the active server and working directory on the game owner thread. An opened document retains its originating `IGame` instance and `ServerId`; saving the same path after replacing the game session or switching servers is rejected rather than redirected. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.
