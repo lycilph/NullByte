@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ControlzEx.Theming;
 using ICSharpCode.AvalonEdit.Highlighting;
+using ICSharpCode.AvalonEdit.Rendering;
 
 namespace NullByte.Views.Workspace;
 
@@ -32,16 +33,18 @@ public partial class AvalonEditSpikeView : UserControl
             ["LINQ"] = "EditorKeywordBrush"
         };
 
-    private readonly IHighlightingDefinition? csharpHighlighting;
-
     public AvalonEditSpikeView()
     {
         InitializeComponent();
 
-        csharpHighlighting = HighlightingManager.Instance.GetDefinition("C#");
+        var csharpHighlighting = HighlightingManager.Instance.GetDefinition("C#");
         Editor.SyntaxHighlighting = csharpHighlighting;
-        Editor.Options.HighlightCurrentLine = true;
+        if (csharpHighlighting is not null)
+        {
+            Editor.TextArea.TextView.LineTransformers.Add(new ThemeHighlightingColorizer(csharpHighlighting));
+        }
 
+        Editor.Options.HighlightCurrentLine = true;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
 
@@ -75,40 +78,29 @@ public partial class AvalonEditSpikeView : UserControl
 
     private void ApplyEditorTheme()
     {
-        ApplyEditorBrushes();
-
-        ApplySyntaxColors();
-
-        if (csharpHighlighting is not null)
-            Editor.SyntaxHighlighting = csharpHighlighting;
-
-        Editor.TextArea.TextView.Redraw();
-    }
-
-    private void ApplyEditorBrushes()
-    {
         Editor.TextArea.SelectionBrush = GetBrush("EditorSelectionBrush");
         Editor.TextArea.SelectionForeground = GetBrush("EditorSelectionForegroundBrush");
         Editor.TextArea.Caret.CaretBrush = GetBrush("EditorCaretBrush");
         Editor.TextArea.TextView.CurrentLineBackground = GetBrush("EditorCurrentLineBrush");
         Editor.TextArea.TextView.CurrentLineBorder = new Pen(GetBrush("EditorCurrentLineBrush"), 1);
+        Editor.TextArea.TextView.Redraw();
     }
 
-    private void ApplySyntaxColors()
+    private static SolidColorBrush GetBrush(string resourceKey) =>
+        (SolidColorBrush)Application.Current.FindResource(resourceKey);
+
+    private sealed class ThemeHighlightingColorizer(IHighlightingDefinition definition) : HighlightingColorizer(definition)
     {
-        if (csharpHighlighting is null)
-            return;
-
-        foreach (var color in csharpHighlighting.NamedHighlightingColors)
+        protected override void ApplyColorToElement(VisualLineElement element, HighlightingColor color)
         {
-            if (!SyntaxBrushKeys.TryGetValue(color.Name, out var resourceKey))
-                continue;
+            if (color.Name is not null &&
+                SyntaxBrushKeys.TryGetValue(color.Name, out var resourceKey))
+            {
+                element.TextRunProperties.SetForegroundBrush(GetBrush(resourceKey));
+                return;
+            }
 
-            var brush = GetBrush(resourceKey);
-            color.Foreground = new ICSharpCode.AvalonEdit.Highlighting.SimpleHighlightingBrush(brush.Color);
+            base.ApplyColorToElement(element, color);
         }
     }
-
-    private SolidColorBrush GetBrush(string resourceKey) =>
-        (SolidColorBrush)Application.Current.FindResource(resourceKey);
 }
