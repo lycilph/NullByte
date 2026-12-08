@@ -12,21 +12,21 @@ namespace NullByte.Core.Gameplay;
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
-    private readonly HackConfiguration hackConfiguration;
+    private readonly BalanceConfig balance;
     private readonly IRandomSource randomSource;
 
     public GameFactory(IInitialNetworkProvider networkProvider)
-        : this(networkProvider, HackConfiguration.Default, new SystemRandomSource())
+        : this(networkProvider, new BalanceConfig(), new SystemRandomSource())
     {
     }
 
-    public GameFactory(IInitialNetworkProvider networkProvider, HackConfiguration hackConfiguration, IRandomSource randomSource)
+    public GameFactory(IInitialNetworkProvider networkProvider, BalanceConfig balance, IRandomSource randomSource)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
-        ArgumentNullException.ThrowIfNull(hackConfiguration);
+        ArgumentNullException.ThrowIfNull(balance);
         ArgumentNullException.ThrowIfNull(randomSource);
         this.networkProvider = networkProvider;
-        this.hackConfiguration = hackConfiguration;
+        this.balance = balance;
         this.randomSource = randomSource;
     }
 
@@ -81,9 +81,9 @@ public sealed class GameFactory : IGameFactory
     private IGame CreateGame(GameState state, GameClockRestoreState? clockRestoreState = null)
     {
         var handlers = new CommandHandlerRegistry();
-        handlers.Register(new HackCommandHandler(hackConfiguration, randomSource));
+        var skills = new SkillFormulas(balance);\n        var formulas = new ServerOperationFormulas(balance, skills);\n        var mechanics = new ServerActionMechanics(formulas, randomSource.NextDouble);\n        handlers.Register(new HackCommandHandler(formulas, mechanics));
         handlers.Register(new ScanCommandHandler());
-        handlers.Register(new AnalyzeCommandHandler());
+        handlers.Register(new AnalyzeCommandHandler(formulas));
         handlers.Register(new ConnectCommandHandler());
         handlers.Register(new HomeCommandHandler());
         handlers.Register(new CancelOperationCommandHandler());
