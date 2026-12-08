@@ -96,11 +96,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 12. Facts drive progression and narrative
 
-**Decision:** Successful transitions produce typed facts, which are evaluated in the consequence phase. Progression and narrative are separate consumers of those facts.
+**Decision:** Completed gameplay outcomes produce typed facts, which are evaluated in the consequence phase. This includes defined unsuccessful outcomes such as a completed but unsuccessful hack attempt; canceled operations and rejected/unstarted actions do not publish completion facts. Progression and narrative are separate consumers of those facts.
 
 **Rationale:** Facts describe occurrences, while durable progression/narrative state records their consequences. This keeps command handlers focused and authored content declarative.
 
-**Consequences:** Do not create a generic event bus or persist an unbounded fact log. Persist durable outcomes such as completed milestone IDs and read discoveries. Authored definitions remain in Content and are adapted into Core-owned runtime representations.
+**Consequences:** Do not create a generic event bus or persist an unbounded fact log. Facts expose only the payload needed by progression and narrative matching. Persist durable outcomes such as completed milestone IDs and read discoveries. Progression and narrative remain separate consumers of the same typed Facts and shared typed Condition model. Authored definitions remain in Content: narrative events and discoveries are stored separately in `narrative/events.json` and `narrative/discoveries.json`. Events are authoritative; do not provide embedded default events, and treat a missing referenced file as a load error. Content format changes require explicit, ordered migrations, following the save-game migration approach.
 
 ## 13. Persistence records processed game state
 
@@ -201,3 +201,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** A format migration can transform the serialized representation, but it cannot establish which authored content a historical save was created against. Assuming compatibility risks loading world state against incompatible server definitions or progression data.
 
 **Consequences:** V1 saves are migrated with the explicit `legacy.unknown` identity and are rejected by `GameSaveRestorer`. Saves with a known identity continue to require an exact content ID and version match. Supporting selected historical content versions requires an explicit compatibility or content-migration policy; it must not be inferred from a missing identity.
+
+## 25. Completion suggestions are applied only after explicit selection
+
+**Decision:** Opening or cycling a multi-match completion list must not modify the terminal input. The highlighted suggestion remains pending until the player accepts it.
+
+**Rationale:** Browsing suggestions is exploratory. Dismissing the list must not have an unintended editing side effect.
+
+**Consequences:** Tab and Shift+Tab open or cycle the list and update only the highlighted index. Enter or double-click applies the highlighted suggestion. Escape dismisses the list and preserves the original input. A single unambiguous suggestion is still applied automatically without opening the list.

@@ -1,7 +1,7 @@
-using NullByte.Domain;
-using NullByte.Domain.Simulation;
 using System.Collections.Immutable;
 using System.Threading.Channels;
+using NullByte.Domain;
+using NullByte.Domain.Simulation;
 
 namespace NullByte.Core.GameRuntime;
 

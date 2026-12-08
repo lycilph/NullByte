@@ -1,10 +1,10 @@
+using System.Reactive.Linq;
 using NullByte.Core.GameRuntime;
 using NullByte.Navigation;
 using NullByte.Services;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
-using System.Reactive.Linq;
 
 namespace NullByte.Presentation.Tests;
 

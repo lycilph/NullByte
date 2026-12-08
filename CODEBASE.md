@@ -19,7 +19,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── Services/                application settings, theme and presentation services
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
-│   ├── Terminal/                terminal session and input dispatcher
+│   ├── Terminal/                terminal session, dispatcher and command framework
+│   ├── Lifecycle/               application-lifetime abstraction
 │   ├── Persistence/             save contracts, models, capture, restoration and coordination
 │   │   ├── Contracts/            save-store and coordinator ports
 │   │   ├── Model/                durable save snapshot and slot metadata
@@ -106,8 +107,12 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
-- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. It maps `network`, `status`, `hack` and `cancel` to typed game commands.
+- `Terminal/ITerminalCommandDispatcher.cs` and `TerminalCommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
 - `Terminal/TerminalCommandResult.cs` — terminal-specific dispatch result.
+- `Terminal/TerminalCommandDescriptor.cs`, `TerminalCommandArgumentDescriptor.cs`, `ITerminalCommand.cs`, `TerminalCommandContext.cs`, `TerminalCommandRegistry.cs` and `TerminalCommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
+- `Terminal/TerminalCommandLineParser.cs`, `TerminalCommandLineParseResult.cs` and `TerminalCommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
+- `Terminal/TerminalCommandCompletionService.cs`, `TerminalCommandCompletionContext.cs`, `TerminalCommandCompletionResult.cs`, `TerminalCommandSuggestion.cs` and `ITerminalCommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
+- `Terminal/ServerHostnameTerminalCommandCompleter.cs` — server hostname suggestions sourced from the immutable current GameView. Completion is exposed through the dispatcher and terminal session to WPF.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
 ### Game runtime
@@ -127,7 +132,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-The Core game-aware dispatcher maps terminal commands to the shared IGame command pipeline. Long-running hack completion is appended asynchronously through the terminal output contract; Ctrl+C submits owner-scoped cancellation.
+The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay commands use the existing IGame request pipeline, asynchronous hack output/progress, session-replacement behavior and owner-scoped Ctrl+C cancellation. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`. Completion requests use the tolerant parser and immutable current GameView.
 
 ### Persistence
 
@@ -152,14 +157,17 @@ Content owns authored network and progression definitions, typed condition defin
 
 ## WPF presentation
 
-- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.\n- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.\n- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
+- `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; registers the active `IGameSession`, save coordinator, and five-minute autosave service.
+- `Services/WpfApplicationLifecycle.cs` — adapts Core's `IApplicationLifetime` port to a dispatcher-scheduled `MainWindow.Close()`. `App.OnMainWindowClosing` intercepts the first close, asynchronously disposes the service provider, then schedules the final close after disposal. The `exit` command therefore follows the same cleanup path as the window close button.
+- `Services/AutosaveService.cs` — periodic autosave lifecycle and status reporting.
+- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
-- `NullByte.Presentation.Tests/` — presentation behavior and integration tests.
+- `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
 
-The debug view model passes `IScriptHost.RunAsync` an output callback that adapts script output into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input. It adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges active-session `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. The debug panel and shell pause control also resolve the current session instead of retaining a clock or game instance across replacement. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
+The debug view model passes `IScriptHost.RunAsync` an output callback that adapts script output into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input and completion requests. It implements caret-aware completion with Tab/Shift+Tab navigation. Opening or cycling a multi-match list changes only the highlighted suggestion; Enter or double-click applies it, while Escape dismisses the list without changing the command input. A single unambiguous suggestion is applied automatically. Accepted completions add a trailing separator when needed, and the selected suggestion remains visible during keyboard navigation. Up/Down browse session-only command history, with consecutive duplicate suppression and restoration of unfinished input. The terminal view displays contextual suggestions beneath the input and receives keyboard focus while the suggestion list is active. The view model adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges active-session `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. The debug panel and shell pause control also resolve the current session instead of retaining a clock or game instance across replacement. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous `IGame.Views` snapshot stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 
@@ -169,7 +177,7 @@ Use `DEVELOPMENT.md` for restore/build/test/format commands and test conventions
 
 Relevant test locations:
 - `NullByte.Core.Tests/GameRuntime/` — timed operation lifecycle, hack command completion/cancellation, initial game factory, session replacement/disposal and observable stream delivery guarantees.
-- `NullByte.Core.Tests/Terminal/` — terminal session output delivery and dispatcher rebinding after game replacement.
+- `NullByte.Core.Tests/Terminal/` — terminal session output delivery, dispatcher rebinding after game replacement, command-registry and parser tests, built-in command registration/exit behavior, and server-hostname completion tests.
 - `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
 - `NullByte.Content.Tests/` — authored content and validation.

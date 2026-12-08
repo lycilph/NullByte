@@ -1,6 +1,6 @@
+using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Domain.Gameplay;
-using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.GameRuntime;
 

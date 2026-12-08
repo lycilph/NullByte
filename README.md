@@ -2,14 +2,14 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, and versioned save/restore with named slots and autosave. The M1–M5 runtime milestones are complete; progression and narrative runtime work follows in M6.
+The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Runtime milestones M1–M6 are complete; progression and narrative runtime work is planned for M7.
 
 ## Documentation
 
 | File | Purpose |
 |---|---|
 | `NullByte Game Design Document.md` | Vision, pillars, scope and detailed game design |
-| `IMPLEMENTATION_PLAN.md` | Repository cleanup, target architecture and WPF rebuild roadmap |
+| `IMPLEMENTATION_PLAN.md` | Detailed implementation milestones, scope and acceptance criteria |
 | `ARCHITECTURE.md` | Target layering, responsibilities and architectural rules |
 | `WPF_CONVENTIONS.md` | WPF view, view-model, XAML resource and template organization |
 | `CODEBASE.md` | Current repository map and where to look first |
@@ -25,7 +25,7 @@ The WPF application targets .NET 11 for Windows:
 ```powershell
 dotnet restore NullByte.slnx
 dotnet build NullByte.slnx
-dotnet run --project NullByte
+dotnet run --project NullByte.Presentation
 ```
 
 Run the current test project with:

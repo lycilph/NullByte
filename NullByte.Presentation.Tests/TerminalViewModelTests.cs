@@ -1,6 +1,6 @@
+using System.Windows.Threading;
 using NullByte.Core.Terminal;
 using NullByte.ViewModels.Workspace;
-using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 
@@ -9,6 +9,9 @@ public sealed class TerminalViewModelTests
     private sealed class TestDispatcher : ITerminalCommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
+
+        public TerminalCommandCompletionResult CompletionResult { get; set; } =
+            new(0, 0, []);
 
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
@@ -23,6 +26,8 @@ public sealed class TerminalViewModelTests
             ActiveOperation = operation;
             OperationProgressChanged?.Invoke(operation);
         }
+
+        public TerminalCommandCompletionResult Complete(string input, int cursorPosition) => CompletionResult;
 
         public TerminalCommandResult Dispatch(string command) =>
             command.Trim().ToLowerInvariant() switch
@@ -121,6 +126,236 @@ public sealed class TerminalViewModelTests
         FlushDispatcher();
 
         Assert.Empty(viewModel.OutputLines);
+    }
+
+    [Fact]
+    public void NavigateCommandHistory_SubmittedCommands_NavigatesAndRestoresDraft()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "clear";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "unfinished draft";
+
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("clear", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("clear", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("unfinished draft", viewModel.CommandInput);
+        Assert.False(viewModel.NavigateCommandHistory(1));
+    }
+
+    [Fact]
+    public void SubmitCommand_ConsecutiveDuplicates_AreStoredOnlyOnceInHistory()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        viewModel.CommandInput = "clear";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("help", viewModel.CommandInput);
+        Assert.True(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal("clear", viewModel.CommandInput);
+    }
+
+    [Fact]
+    public void NavigateCommandHistory_OperationRunning_DoesNotChangeInput()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+
+        viewModel.CommandInput = "help";
+        viewModel.SubmitCommandCommand.Execute(null);
+        viewModel.CommandInput = "current input";
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+        FlushDispatcher();
+
+        Assert.False(viewModel.NavigateCommandHistory(-1));
+        Assert.False(viewModel.NavigateCommandHistory(1));
+        Assert.Equal("current input", viewModel.CommandInput);
+    }
+
+    [Fact]
+    public void NavigateCommandHistory_NoSubmittedCommands_ReturnsFalse()
+    {
+        var viewModel = new TerminalViewModel(new TerminalSession(new TestDispatcher()));
+
+        Assert.False(viewModel.NavigateCommandHistory(-1));
+        Assert.Equal(string.Empty, viewModel.CommandInput);
+    }
+
+    [Fact]
+    public void CompleteAt_MultipleMatches_CyclesSelectionWithoutApplyingCompletion()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                5,
+                1,
+                [
+                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff", "Known server"),
+                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup", "Known server")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "hack f"
+        };
+
+        var caret = viewModel.CompleteAt(6);
+
+        Assert.Equal("hack f", viewModel.CommandInput);
+        Assert.Equal(6, caret);
+        Assert.True(viewModel.HasCompletionSuggestions);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
+
+        caret = viewModel.CompleteAt(caret);
+        Assert.Equal("hack f", viewModel.CommandInput);
+        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+        Assert.Equal(6, caret);
+
+        caret = viewModel.ApplySelectedCompletion();
+        Assert.Equal("hack foodnstuff-backup ", viewModel.CommandInput);
+        Assert.Equal(23, caret);
+    }
+
+    [Fact]
+    public void DismissCompletions_MultipleMatches_LeavesCommandInputUnchanged()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                5,
+                1,
+                [
+                    new TerminalCommandSuggestion("foodnstuff", "foodnstuff"),
+                    new TerminalCommandSuggestion("foodnstuff-backup", "foodnstuff-backup")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "hack f"
+        };
+
+        viewModel.CompleteAt(6);
+        viewModel.DismissCompletions();
+
+        Assert.Equal("hack f", viewModel.CommandInput);
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
+    }
+
+    [Fact]
+    public void CompleteAt_SingleMatch_AppliesCompletionWithoutShowingSuggestions()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [new TerminalCommandSuggestion("help", "help")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        var caret = viewModel.CompleteAt(2);
+
+        Assert.Equal("help ", viewModel.CommandInput);
+        Assert.Equal(5, caret);
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
+        Assert.Equal(-1, viewModel.SelectedCompletionIndex);
+    }
+
+    [Fact]
+    public void MoveCompletionSelection_NavigatesSuggestionsAndAppliesSelectedCompletion()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [
+                    new TerminalCommandSuggestion("help", "help"),
+                    new TerminalCommandSuggestion("hex", "hex")
+                ])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        viewModel.CompleteAt(2);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
+
+        viewModel.MoveCompletionSelection(-1);
+        Assert.Equal(0, viewModel.SelectedCompletionIndex);
+
+        viewModel.MoveCompletionSelection(1);
+        Assert.Equal(1, viewModel.SelectedCompletionIndex);
+
+        var caret = viewModel.ApplySelectedCompletion();
+
+        Assert.Equal("hex ", viewModel.CommandInput);
+        Assert.Equal(4, caret);
+    }
+
+    [Fact]
+    public void ApplySelectedCompletion_WhenWhitespaceAlreadyFollows_DoesNotDuplicateIt()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                2,
+                [new TerminalCommandSuggestion("help", "help"), new TerminalCommandSuggestion("hex", "hex")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he "
+        };
+
+        viewModel.CompleteAt(2);
+        var caret = viewModel.ApplySelectedCompletion();
+
+        Assert.Equal("help ", viewModel.CommandInput);
+        Assert.Equal(5, caret);
+    }
+
+    [Fact]
+    public void DismissCompletions_HidesSuggestionList()
+    {
+        var dispatcher = new TestDispatcher
+        {
+            CompletionResult = new TerminalCommandCompletionResult(
+                0,
+                0,
+                [new TerminalCommandSuggestion("help", "help")])
+        };
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher))
+        {
+            CommandInput = "he"
+        };
+
+        viewModel.CompleteAt(2);
+        viewModel.DismissCompletions();
+
+        Assert.False(viewModel.HasCompletionSuggestions);
+        Assert.Empty(viewModel.CompletionSuggestions);
     }
 
     private static void FlushDispatcher()

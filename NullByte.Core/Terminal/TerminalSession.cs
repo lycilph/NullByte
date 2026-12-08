@@ -8,7 +8,7 @@ public sealed class TerminalSession : ITerminalSession
 {
     private readonly ITerminalCommandDispatcher commandDispatcher;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
-    private readonly object sync = new();
+    private readonly Lock sync = new();
 
     private readonly List<TerminalOutputEntry> output =
     [
@@ -48,6 +48,9 @@ public sealed class TerminalSession : ITerminalSession
     public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
 
     public event Action? OperationStateChanged;
+
+    public TerminalCommandCompletionResult Complete(string input, int cursorPosition) =>
+        commandDispatcher.Complete(input, cursorPosition);
 
     public void SubmitCommand(string command)
     {

@@ -1,6 +1,6 @@
+using System.IO;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Services;
-using System.IO;
 
 namespace NullByte.Presentation.Tests;
 

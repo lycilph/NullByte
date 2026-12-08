@@ -1,7 +1,7 @@
-using NullByte.ScriptApi;
-using NullByte.Scripting.Compilation;
 using System.Reflection;
 using System.Runtime.Loader;
+using NullByte.ScriptApi;
+using NullByte.Scripting.Compilation;
 
 namespace NullByte.Scripting.Runtime;
 

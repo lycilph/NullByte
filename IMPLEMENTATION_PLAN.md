@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1 is complete on `feature/game-runtime-m1`. The command runtime, immutable read snapshot, actor policy, cancellation and event-delivery lifecycle are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M6 are complete. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -75,7 +75,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 
 ## 6. Milestones
 
-Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M8 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
+Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M9 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -229,14 +229,80 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** reliable save/restore of the currently modelled durable runtime state, with explicit boundaries for future persistence features.
 
-### M6 — Progression, facts and narrative runtime
+### M6 — Terminal command infrastructure
+**Status: Complete**
+
+Build a reusable terminal command framework in Core and migrate the existing terminal commands to it. This milestone is an architectural enabler, not a gameplay feature expansion: preserve the externally observable behavior of the six original commands (`help`, `clear`, `status`, `network`, `hack` and `cancel`) and add an application-lifecycle-aware `exit` command without introducing new gameplay mechanics.
+
+The new command-object, parser and per-command-completer design remains authoritative. Use `Version0_8` as a functional reference, not as an architectural template. The Core registry now owns canonical names, aliases, multi-word paths and argument metadata. Dispatch, generated help and completion all use that registry.
+
+**M6 scope**
+
+- [x] Extend command metadata and registration to support canonical names, aliases and multi-word command paths. Resolve aliases to one canonical command; reject ambiguous or duplicate registrations.
+- [x] Add concise argument metadata (such as argument name, description and required/optional status) so help and completion can describe registered commands. Keep command-specific validation close to each command; do not introduce a generic validation framework without a concrete need.
+- [x] Define presentation-neutral command contracts, command metadata and registration.
+- [x] Implement a shared shell-style tokenizer and parser with positional arguments, single/double-quoted arguments, empty quoted arguments and escaped characters.
+- [x] Ensure execution parsing rejects malformed/incomplete input while completion parsing accepts incomplete input and reports caret-relative replacement information.
+- [x] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
+- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
+- [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
+- [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
+- [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
+- [x] Integrate completion into WPF: caret-aware input editing, Tab/Shift+Tab suggestion navigation, explicit selection/application, Escape dismissal, caret/replacement handling and suggestion presentation.
+- [x] Polish terminal input interaction: append whitespace after accepting a completion, auto-apply a single unambiguous suggestion, keep the selected suggestion visible while navigating, and support session-only command history with Up/Down navigation and draft restoration.
+- [x] Add `exit` (aliases `quit` and `bye`) as a registered terminal command. Keep Core dependent only on `IApplicationLifetime`; let the WPF adapter request a normal main-window close.
+- [x] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
+- [x] Update architecture and codebase documentation as implementation progresses.
+
+**Acceptance criteria**
+
+- [x] Commands are discovered through registration and metadata rather than a hardcoded dispatcher switch.
+- [x] Registering a command is sufficient for it to appear in generated help and command-name completion.
+- [x] Aliases resolve to the canonical command and are handled consistently by dispatch, help and completion.
+- [x] Multi-word command paths can be registered, resolved and completed without confusing argument parsing.
+- [x] Argument metadata is available to help/completion; invalid arguments produce a useful terminal error and do not submit a game command.
+- [x] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
+- [x] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
+- [x] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
+- [x] The `hack` command offers hostname completion from the current immutable `GameView`.
+- [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
+- [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
+- [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
+- [x] Opening or cycling a multi-match completion list changes only the highlighted suggestion; it does not edit the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and preserves the original input. A single unambiguous suggestion is applied automatically without displaying the list.
+- [x] Completion acceptance appends a separator when needed so the next argument can be completed immediately.
+- [x] Keyboard navigation keeps the selected completion visible, and Up/Down browse submitted commands when the completion list is not active.
+- [x] Command history is scoped to the application session, ignores empty input and consecutive duplicates, and restores the unfinished input when navigating back to the newest entry.
+- [x] `exit`, `quit` and `bye` request shutdown through the application-lifetime port; invalid arguments do not request shutdown.
+- [x] Tests cover registration/resolution, parser behavior, dispatch, completion, lifecycle and the migrated commands.
+
+**Explicitly deferred**
+
+- Capability/program/debug-mode availability restrictions and hidden-command policy, until progression and debug-command requirements are concrete.
+- Hotkey bindings, until the application-level hotkey interaction is designed.
+- File/directory path completion and other domain-specific completion sources, until their corresponding commands are introduced.
+- Additional gameplay command families and their completion providers.
+- Command chaining, pipes, shell scripting and a general-purpose shell language.
+
+**Implementation steps**
+
+1. **M6.1 — Command contracts and registration:** complete. Descriptor/registry support aliases, multi-word paths and concise argument metadata, with focused resolution and ambiguity tests.
+2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
+3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
+4. **M6.4 — Command migration:** complete. `help`, `clear`, `status`, `network`, `hack` and `cancel` are registered command objects.
+5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, opens and cycles the suggestion list with Tab/Shift+Tab without applying a multi-match suggestion, applies only an explicitly selected suggestion, and dismisses suggestions when input changes or Escape is pressed.
+6. **M6.6 — Terminal input polish and command history:** complete. Enter and double-click apply the highlighted suggestion; Escape dismisses the list without changing the input. Accepted suggestions add a trailing separator, unique suggestions are auto-accepted, keyboard selection stays visible, and session-only Up/Down history restores the unfinished draft and suppresses consecutive duplicates. The registered `exit` command (aliases `quit` and `bye`) requests shutdown through the application-lifecycle abstraction.
+
+**Outcome:** terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help, contextual Tab completion, session-only command history and a clean application-shutdown request.
+
+### M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
-- Establish a typed fact vocabulary from actual gameplay outcomes.
+- Extend the typed fact vocabulary to cover additional completed gameplay outcomes.
 - Implement fact buffering and consequence evaluation in the tick phase.
 - Map validated authored progression definitions into Core-owned runtime representations.
 - Implement milestone completion and capability availability.
-- Add authored discoveries and narrative event/message definitions, loading and runtime evaluation.
+- Add authored narrative events and discoveries in separate `narrative/events.json` and `narrative/discoveries.json` files, with no embedded default events; missing referenced files are load errors.
+- Load and validate narrative content through the shared typed Condition model and typed gameplay Facts, with explicit versioned content migrations.
 - Produce presentation-neutral delivery items and define acknowledgement/retry behavior.
 - Persist durable progression and discovery state, not transient fact notifications.
 
@@ -249,7 +315,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** authored progression and narrative react consistently to gameplay.
 
-### M7 — Scripting and extended gameplay
+### M8 — Scripting and extended gameplay
 **Status: Planned**
 
 - Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
@@ -273,7 +339,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 
 **Outcome:** scripts and extended gameplay use the same authoritative runtime.
 
-### M8 — Content tooling and external integrations
+### M9 — Content tooling and external integrations
 **Status: Planned**
 
 - Rebuild the ContentEditor against Content definitions and validation, without coupling it to live Domain state.

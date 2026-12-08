@@ -1,10 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace NullByte.Core.Gameplay;
 

@@ -1,5 +1,5 @@
-using NullByte.Core.GameRuntime;
 using System.Collections.Immutable;
+using NullByte.Core.GameRuntime;
 
 namespace NullByte.Core.Tests.GameRuntime;
 

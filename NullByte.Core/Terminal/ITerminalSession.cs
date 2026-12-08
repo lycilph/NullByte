@@ -10,5 +10,6 @@ public interface ITerminalSession
     event Action? OutputCleared;
     event Action? OperationStateChanged;
     void SubmitCommand(string command);
+    TerminalCommandCompletionResult Complete(string input, int cursorPosition);
     void AppendOutput(TerminalOutputEntry entry);
 }

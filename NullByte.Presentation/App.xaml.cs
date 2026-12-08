@@ -1,9 +1,14 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Navigation;
+using NullByte.Presentation.Services;
 using NullByte.Scripting;
 using NullByte.Services;
 using NullByte.ViewModels.Settings;
@@ -11,9 +16,6 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace NullByte;
 
@@ -118,12 +120,15 @@ public partial class App : Application
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
+        services.AddSingleton(provider =>
+            TerminalCommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
         services.AddSingleton<ITerminalCommandDispatcher, TerminalCommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<IScriptHost, ScriptHost>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IApplicationLifetime, WpfApplicationLifetime>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
