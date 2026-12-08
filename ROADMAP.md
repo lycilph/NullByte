@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1 is complete. M2 is complete on `feature/m2-game-clock-simulation`: the monotonic scaled clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented and covered by deterministic/integration tests. No gameplay fact vocabulary, progression rules or narrative processors are registered yet; those remain outside M2. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M6 are complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M7. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -31,7 +31,7 @@ The runtime contract, bounded command pipeline, actor-policy enforcement, immuta
 ## M2 — Tick processing, game clock and simulation
 **Status: Complete on `feature/m2-game-clock-simulation`**
 
-The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. No gameplay fact vocabulary or concrete progression/narrative processor is registered; those remain outside M2.
+The monotonic clock, configurable 50 ms fixed step, bounded catch-up scheduling, typed command/simulation fact buffering, owner-thread consequence processing and ordered tick publication are implemented. The full four-phase ordering, pause/speed semantics, command fairness, failed-step behavior, paused command facts and event/snapshot consistency are covered by tests. At the M2 milestone, no gameplay fact vocabulary or concrete progression/narrative processor was registered. The initial hack-completion fact was introduced with M3; progression and narrative processing remain planned for M7.
 
 **Outcome:** predictable simulation progress without starvation or partial snapshots.
 
@@ -59,18 +59,18 @@ The Core save coordinator captures the currently modelled durable world state an
 ## M6 — Terminal command infrastructure
 **Status: Complete**
 
-The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. Execution and completion share the shell-style parser, and command-specific completion reads immutable `GameView` snapshots.
+The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. The application-lifecycle-aware `exit` command is also registered with `quit` and `bye` aliases and requests a normal WPF window close. Execution and completion share the shell-style parser, and command-specific completion reads immutable `GameView` snapshots.
 
-WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, longest-common-prefix expansion, Tab/Shift+Tab cycling and suggestion presentation. Suggestions are cleared when the input changes or Escape is pressed. The current M6.6 follow-up adds trailing separators on accepted completions, automatic acceptance of a single match, visible keyboard selection and session-only Up/Down command history with draft restoration. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
+WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, Tab/Shift+Tab navigation and suggestion presentation. Opening or cycling a multi-match list only changes the highlighted suggestion; it does not modify the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and leaves the input unchanged. A single unambiguous suggestion is applied automatically. Accepted completions add a trailing separator when needed, keyboard navigation keeps the selection visible, and session-only Up/Down command history restores the unfinished draft. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
 
 Capability/program visibility rules, hotkeys, specialized file/directory completion, command chaining, pipes and general-purpose shell scripting remain deferred.
 
-**Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing and contextual completion.
+**Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing, explicit completion selection and session-only command history.
 
 ## M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
-Connect successful gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
+Connect completed gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
 
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 

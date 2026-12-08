@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1 is complete on `feature/game-runtime-m1`. The command runtime, immutable read snapshot, actor policy, cancellation and event-delivery lifecycle are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M6 are complete. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -248,8 +248,8 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
 - [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
 - [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
-- [x] Integrate completion into WPF: input editing, Tab/Shift+Tab behavior, longest-common-prefix expansion, cycling/selecting suggestions, caret/replacement handling and suggestion presentation.
-- [x] Polish terminal input interaction: append whitespace after accepting a completion, auto-apply a single suggestion, keep the selected suggestion visible while navigating, and support session-only command history with Up/Down navigation and draft restoration.
+- [x] Integrate completion into WPF: caret-aware input editing, Tab/Shift+Tab suggestion navigation, explicit selection/application, Escape dismissal, caret/replacement handling and suggestion presentation.
+- [x] Polish terminal input interaction: append whitespace after accepting a completion, auto-apply a single unambiguous suggestion, keep the selected suggestion visible while navigating, and support session-only command history with Up/Down navigation and draft restoration.
 - [x] Add `exit` (aliases `quit` and `bye`) as a registered terminal command. Keep Core dependent only on `IApplicationLifetime`; let the WPF adapter request a normal main-window close.
 - [x] Add focused registration, parser, dispatch, completion, migration and presentation regression tests.
 - [x] Update architecture and codebase documentation as implementation progresses.
@@ -268,7 +268,8 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
 - [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
 - [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
-- [x] Completion acceptance appends a separator when needed so the next argument can be completed immediately; a single suggestion is accepted without displaying the list.
+- [x] Opening or cycling a multi-match completion list changes only the highlighted suggestion; it does not edit the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and preserves the original input. A single unambiguous suggestion is applied automatically without displaying the list.
+- [x] Completion acceptance appends a separator when needed so the next argument can be completed immediately.
 - [x] Keyboard navigation keeps the selected completion visible, and Up/Down browse submitted commands when the completion list is not active.
 - [x] Command history is scoped to the application session, ignores empty input and consecutive duplicates, and restores the unfinished input when navigating back to the newest entry.
 - [x] `exit`, `quit` and `bye` request shutdown through the application-lifetime port; invalid arguments do not request shutdown.
@@ -288,19 +289,20 @@ The new command-object, parser and per-command-completer design remains authorit
 2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
 3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
 4. **M6.4 — Command migration:** complete. `help`, `clear`, `status`, `network`, `hack` and `cancel` are registered command objects.
-5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, performs caret-aware prefix replacement and Tab/Shift+Tab cycling, displays suggestions, and dismisses them when input changes or Escape is pressed.
-6. **M6.6 — Terminal input polish and command history:** complete. Accepted suggestions add a trailing separator, unique suggestions are auto-accepted, keyboard selection stays visible, and session-only Up/Down history restores the unfinished draft and suppresses consecutive duplicates. The registered `exit` command requests shutdown through the application-lifetime abstraction.
+5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, opens and cycles the suggestion list with Tab/Shift+Tab without applying a multi-match suggestion, applies only an explicitly selected suggestion, and dismisses suggestions when input changes or Escape is pressed.
+6. **M6.6 — Terminal input polish and command history:** complete. Enter and double-click apply the highlighted suggestion; Escape dismisses the list without changing the input. Accepted suggestions add a trailing separator, unique suggestions are auto-accepted, keyboard selection stays visible, and session-only Up/Down history restores the unfinished draft and suppresses consecutive duplicates. The registered `exit` command (aliases `quit` and `bye`) requests shutdown through the application-lifecycle abstraction.
 
 **Outcome:** terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help, contextual Tab completion, session-only command history and a clean application-shutdown request.
 
 ### M7 — Progression, facts and narrative runtime
 **Status: Planned**
 
-- Establish a typed fact vocabulary from actual gameplay outcomes.
+- Extend the typed fact vocabulary to cover additional completed gameplay outcomes.
 - Implement fact buffering and consequence evaluation in the tick phase.
 - Map validated authored progression definitions into Core-owned runtime representations.
 - Implement milestone completion and capability availability.
-- Add authored discoveries and narrative event/message definitions, loading and runtime evaluation.
+- Add authored narrative events and discoveries in separate `narrative/events.json` and `narrative/discoveries.json` files, with no embedded default events; missing referenced files are load errors.
+- Load and validate narrative content through the shared typed Condition model and typed gameplay Facts, with explicit versioned content migrations.
 - Produce presentation-neutral delivery items and define acknowledgement/retry behavior.
 - Persist durable progression and discovery state, not transient fact notifications.
 

@@ -1,6 +1,6 @@
 # Narrative and Progression
 
-**Status:** Design direction for the WPF rebuild. No narrative runtime or progression content pipeline has been implemented in the new architecture yet.
+**Status:** Design direction for the WPF rebuild. The Content project currently provides authored network/progression definitions, typed condition definitions and validation. Runtime milestone/capability evaluation, discovery tracking and narrative event delivery have not yet been implemented in Core.
 
 This document has two purposes:
 
@@ -32,14 +32,12 @@ NullByte.Content/
     capabilities.json
     milestones.json
     programs.json
-  Narrative/
-    Acts/
-      Act01/
-      Act02/
-    Discoveries/
+  narrative/
+    events.json
+    discoveries.json
 ~~~
 
-Progression definitions are organized by concept; narrative entries are organized by act. Files are merged into a validated content set, and IDs are globally unique within that set. File order does not define progression order.
+Progression definitions are organized by concept. Narrative event definitions and discoveries are authored separately in `narrative/events.json` and `narrative/discoveries.json`; events are the authoritative source for narrative messages and their fact, act and milestone associations. Do not embed default events in code. If content references a narrative file that is missing, loading fails rather than silently falling back. Files are merged into a validated content set, and IDs are globally unique within that set. File order does not define progression order.
 
 Content definitions include:
 
@@ -48,8 +46,8 @@ Content definitions include:
 - **Capabilities:** actions/features unlocked by declarative conditions.
 - **Systems:** groupings for related capabilities.
 - **Programs:** purchasable, owned tools with authored capability grants and other limited metadata.
-- **Messages:** SYSTEM voice and narrative text associated with a milestone or discovery.
-- **Discoveries:** independent narrative records, optionally associated with a virtual file.
+- **Events:** authored narrative reactions to typed gameplay facts, including their SYSTEM messages and progression associations.
+- **Discoveries:** independent narrative records, optionally associated with a virtual file, authored separately from events.
 - **Dialogue entries:** topics or scenes with a graph of nodes, replies and conditional additions.
 
 Do not mix SYSTEM's narrative voice with operational instructions as if they were the same authored content. Command guidance should be derived from the command registry and capability metadata where practical.
@@ -72,7 +70,7 @@ Conditions describe current/persisted state; they are not gameplay events. A fac
 
 ## 4. Facts and milestones
 
-Gameplay/application code publishes typed facts only after the corresponding outcome succeeds. Facts are occurrences, not persistent state and not a durable event log.
+Gameplay/application code publishes typed facts after a meaningful outcome is resolved. A completed but unsuccessful attempt may publish a fact describing that outcome; canceled operations and rejected/unstarted actions do not publish completion facts. Facts are occurrences, not persistent state and not a durable event log.
 
 A fact has a stable ID and only the payload fields necessary for content matching and message placeholders. For example, activity.started may carry an activity kind and course identifier. The fact vocabulary and payload schema are declared centrally in code. Avoid an unrestricted Raise(string, Dictionary<string, object>) mechanism or a generic event bus.
 
@@ -114,7 +112,7 @@ Dialogue remains graph-based: topics are player-initiated and scenes are system-
 
 ## Compatibility, migration and deferred decisions
 
-Authored content has its own explicit format version, separate from save-game versioning. When the format changes, use explicit, ordered migrations from supported older content versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Migrations must be deterministic and covered by tests. Preserve stable IDs where possible; intentional ID changes require explicit mappings for persisted references. Do not silently reinterpret old files or rely on ad-hoc fallback defaults.
+Authored content has its own explicit format version, separate from save-game versioning. When the format changes, use explicit, ordered migrations from supported older content versions to the current schema, following the versioned save-game migration strategy used by the legacy implementation. Migrations must be deterministic and covered by tests. Preserve stable IDs where possible; intentional ID changes require explicit mappings for persisted references. Do not silently reinterpret old files or rely on ad-hoc fallback defaults. Narrative event definitions have no embedded defaults; a missing referenced events or discoveries file is a load error.
 
 The following decisions are intentionally deferred:
 
@@ -129,7 +127,7 @@ The following decisions are intentionally deferred:
 
 ## Purpose
 
-This is the single source of truth for NullByte's narrative direction and its currently implemented narrative/tutorial behavior.
+This is the single source of truth for NullByte's narrative direction. The detailed implementation material below records the Version0_8 narrative/tutorial behavior as a reference; it does not describe the current WPF runtime.
 
 It combines three concerns that were previously split across separate documents:
 
@@ -488,11 +486,13 @@ Each discovery has:
 - optional authored narrative text shown when the player reads the file;
 - the actual virtual-file content seeded into the initial world.
 
-Gameplay event definitions are authored in `NullByte.Content/narrative/events.json`, referenced by `narrative.events` in `content.json`. The content editor exposes these under Narrative → Events. This file is the sole source of narrative event text, act and milestone associations; a missing reference or file is a load error, not a reason to fall back to embedded defaults.\n\nThe discovery metadata and file body are authored together in `NullByte.Content/narrative/discoveries.json`. `NullByte.ContentEditor` edits both separately: the discovery message is narrative presentation, while the file content is the text the player sees when using `cat`. `InitialGameStateFactory` seeds these authored file bodies through the normal `VirtualFileSystem.WriteFile` path. The content editor does not read or record discoveries as a player action.
+Gameplay event definitions are authored in `NullByte.Content/narrative/events.json`, referenced by `narrative.events` in `content.json`. The content editor exposes these under Narrative → Events. This file is the sole source of narrative event text, act and milestone associations; a missing reference or file is a load error, not a reason to fall back to embedded defaults.
+
+The discovery metadata and file body are authored together in `NullByte.Content/narrative/discoveries.json`. `NullByte.ContentEditor` edits both separately: the discovery message is narrative presentation, while the file content is the text the player sees when using `cat`. `InitialGameStateFactory` seeds these authored file bodies through the normal `VirtualFileSystem.WriteFile` path. The content editor does not read or record discoveries as a player action.
 
 The classification is narrative metadata only. It does not unlock or gate gameplay capabilities.
 
-The current catalog contains three optional discoveries:
+The Version0_8 catalog contains three optional discoveries:
 
 | ID | Host | Path | Purpose |
 |---|---|---|---|
@@ -601,7 +601,7 @@ Tests belong at the owning layer: coordinator tests for progression, service tes
 
 ## 16. Current narrative content and future work
 
-Implemented narrative content currently covers the opening through the first encounters with human systems:
+The Version0_8 implementation covered the opening through the first encounters with human systems:
 
 - practical initialization and capability discovery;
 - first network progression;

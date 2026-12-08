@@ -15,7 +15,7 @@ The .NET solution contains:
 - `NullByte.Infrastructure` — persistence and content-loading adapters.
 - `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime includes the M1 IGame command pipeline, M2 monotonic clock/fixed-step simulation loop and M3 timed hack operation. M4 is being implemented on `feature/m4-roslyn-scripting` with Roslyn-backed C# compilation, a narrow ScriptApi and a WPF showcase action; see CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The new game runtime milestones M1–M6 are complete: the IGame command pipeline, monotonic clock and fixed-step simulation loop, timed hack operation, minimal Roslyn scripting slice, versioned save/restore, and registered terminal command framework. Progression and narrative runtime work is the next planned milestone (M7). See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 
@@ -34,7 +34,7 @@ To verify formatting:
 dotnet format NullByte.slnx --verify-no-changes --severity warn
 ```
 
-The CI workflow runs the .NET solution on Windows. The VS Code extension has a separate workflow only if configured in the current CI definition; inspect `.github/workflows/ci.yml` rather than assuming it is included.
+The current `.github/workflows/ci.yml` runs restore, formatting verification, build and tests for the .NET solution on Windows. It does not run the separately maintained VS Code extension.
 
 ## VS Code extension
 
@@ -85,9 +85,9 @@ Every test project must have an `Infrastructure/` folder for reusable test setup
 
 ## Documentation and GitHub wiki
 
-- The Markdown files under `docs/` are the source of truth for project documentation.
-- The `wiki/` folder is generated output. A GitHub Actions workflow copies the Markdown files from `docs/` into `wiki/` and then publishes the changes to the GitHub wiki.
-- **Do not edit or update files under `wiki/` manually.** Make documentation changes in `docs/` only and let the workflow regenerate and publish the wiki copy.
+- The selected root-level Markdown files are the source of truth for project documentation.
+- The `wiki/` folder is generated output. The `.github/workflows/wiki.yml` workflow copies the published root-level Markdown files into `wiki/` and then publishes the changes to the GitHub wiki.
+- **Do not edit or update files under `wiki/` manually.** Make documentation changes to the root-level source files only and let the workflow regenerate and publish the wiki copy.
 
 ## Before changing code
 
