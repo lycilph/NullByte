@@ -109,10 +109,9 @@ public sealed class EditorFileCommandTests
     [Fact]
     public async Task Write_WhenPathIsDirectory_ReturnsRejectedResult()
     {
-        var (game, _) = CreateGame();
+        var (game, _) = CreateGame(createFolder: true);
         await using (game)
         {
-            game.CurrentState.FileSystem.CreateDirectory(game.CurrentState.Player.CurrentServerId!.Value, "folder");
 
             var result = await game.SubmitAsync(
                 new EditorFileCommand(EditorFileOperation.Write, "folder", "content"),
@@ -147,13 +146,15 @@ public sealed class EditorFileCommandTests
         }
     }
 
-    private static (Game Game, Server Home) CreateGame()
+    private static (Game Game, Server Home) CreateGame(bool createFolder = false)
     {
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
         var network = new Network();
         network.AddServer(home);
         var state = new GameState(new Player(0, home.Id), network, DateTimeOffset.UnixEpoch);
         state.FileSystem.WriteFile(home.Id, "notes.txt", "initial content");
+        if (createFolder)
+            state.FileSystem.CreateDirectory(home.Id, "folder");
 
         var handlers = new CommandHandlerRegistry();
         handlers.Register<EditorFileCommand, EditorFileResult>(new EditorFileCommandHandler());
