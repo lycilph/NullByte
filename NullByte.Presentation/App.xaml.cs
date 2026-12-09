@@ -43,7 +43,8 @@ public partial class App : Application
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
 
-        var startupRestore = await services.GetRequiredService<AutosaveStartupService>().RestoreAsync();
+        var autosaveService = services.GetRequiredService<AutosaveService>();
+        var startupRestore = await autosaveService.RestoreAsync();
         var autosaveRestoreError = startupRestore.Error;
         var autosaveRestored = startupRestore.Restored;
 
@@ -52,7 +53,7 @@ public partial class App : Application
             var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
             services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
         }
-        services.GetRequiredService<AutosaveService>().Start(enableSaving: autosaveRestoreError is null);
+        autosaveService.Start(enableSaving: autosaveRestoreError is null);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -131,7 +132,6 @@ public partial class App : Application
         services.AddSingleton<GameSaveRestorer>();
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
-        services.AddSingleton<AutosaveStartupService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
         services.AddSingleton<IDialogCoordinator>(_ => DialogCoordinator.Instance);
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
