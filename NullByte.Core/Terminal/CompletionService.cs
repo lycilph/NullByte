@@ -19,10 +19,11 @@ public sealed class CompletionService
         this.parser = parser;
     }
 
-    public CompletionResult Complete(
+    public async Task<CompletionResult> CompleteAsync(
         string input,
         int cursorPosition,
-        CommandContext commandContext)
+        CommandContext commandContext,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commandContext);
@@ -47,11 +48,12 @@ public sealed class CompletionService
                 precedingArguments.Skip(consumedTokenCount).ToArray(),
                 currentArgument,
                 parsed.CurrentArgumentIndex - consumedTokenCount,
-                commandContext.Game.Current,
-                parsed.QuoteCharacter);
+                commandContext.Queries,
+                parsed.QuoteCharacter,
+                cancellationToken);
 
             suggestions = suggestions
-                .Concat(completer.GetCompletions(context)
+                .Concat((await completer.GetCompletionsAsync(context).ConfigureAwait(false))
                     .Where(suggestion => suggestion.ReplacementText.StartsWith(
                         currentArgument, StringComparison.OrdinalIgnoreCase)))
                 .ToArray();
