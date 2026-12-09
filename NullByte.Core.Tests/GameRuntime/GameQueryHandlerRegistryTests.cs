@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 
 namespace NullByte.Core.Tests.GameRuntime;

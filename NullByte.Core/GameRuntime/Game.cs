@@ -224,9 +224,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
                 var completedSteps = RunSimulationSteps(batch, commandOutput);
 
-                // Commands remain responsive while the clock is paused or has only
-                // a fractional step accumulated. Their own state transition is still
-                // published as a complete command-processing boundary.
+                // Mailbox work remains responsive while the clock is paused or has only
+                // a fractional step accumulated. Its result is completed at publication.
                 if (completedSteps == 0 && (batch.Count > 0 || pendingCommands.HasResolved))
                     PublishTick(commandOutput, batch, consumesStep: false);
             }
@@ -265,7 +264,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Runs the batch in FIFO order and returns the events and facts of the commands that succeeded.
+    /// Runs the batch in FIFO order. Queries execute read-only; successful commands stage output.
     /// </summary>
     private TickBuffer ExecuteCommands(IReadOnlyList<QueuedWorkItem> batch)
     {
@@ -314,7 +313,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Runs as many fixed steps as the clock allows. The commands of this iteration and their
+    /// Runs as many fixed steps as the clock allows. The work items of this iteration and their
     /// output are published with the first step; later steps start from an empty buffer.
     /// </summary>
     private int RunSimulationSteps(IReadOnlyList<QueuedWorkItem> batch, TickBuffer commandOutput)
@@ -373,8 +372,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Processes the tick's consequences, publishes the resulting snapshot and events, and only
-    /// then completes the callers whose commands are covered by this publication.
+    /// Processes consequences, publishes the snapshot and events, and only then completes the
+    /// callers whose mailbox work is covered by this publication.
     /// </summary>
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
@@ -463,8 +462,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Fails every command that has not produced a result yet: queued, in the current batch,
-    /// resolved but not yet published, or still waiting for an operation.
+    /// Fails every work item that has not produced a result yet, plus commands waiting on operations.
     /// </summary>
     private void FailOutstandingCommands(Exception exception, IReadOnlyList<QueuedWorkItem> currentBatch)
     {

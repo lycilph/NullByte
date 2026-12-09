@@ -36,7 +36,6 @@ internal abstract class QueuedCommand(Actor actor) : QueuedWorkItem
     public abstract bool ResolvePending();
 
     public abstract void SetUnexpectedFailure();
-
 }
 
 internal sealed class QueuedCommand<TResult>(

@@ -48,6 +48,7 @@ public static class GameSaveSnapshotFactory
                 .Where(connected => StringComparer.Ordinal.Compare(
                     server.Id.ToString(),
                     connected.Id.ToString()) < 0)
+                .OrderBy(connected => connected.Id.ToString(), StringComparer.Ordinal)
                 .Select(connected => new GameSaveConnectionSnapshot(
                     server.Id.Value,
                     connected.Id.Value)))
