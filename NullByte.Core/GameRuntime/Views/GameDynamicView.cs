@@ -14,10 +14,12 @@ public sealed record GameDynamicView
         ImmutableDictionary<string, double> skillExperience,
         ImmutableDictionary<string, int> skillLevels,
         ImmutableArray<GameOperationView> operations,
-        GameBotnetView botnet)
+        double botnetTotalEarned = 0)
     {
         if (playerMoney < 0) throw new ArgumentOutOfRangeException(nameof(playerMoney));
         if (discoveredServerCount < 0) throw new ArgumentOutOfRangeException(nameof(discoveredServerCount));
+        if (!double.IsFinite(botnetTotalEarned) || botnetTotalEarned < 0)
+            throw new ArgumentOutOfRangeException(nameof(botnetTotalEarned));
         if (skillExperience is null) throw new ArgumentNullException(nameof(skillExperience));
         if (skillLevels is null) throw new ArgumentNullException(nameof(skillLevels));
         if (operations.IsDefault) throw new ArgumentException("The operation collection must be initialized.", nameof(operations));
@@ -28,7 +30,6 @@ public sealed record GameDynamicView
         SkillLevels = skillLevels;
         Operations = operations;
         BotnetTotalEarned = botnetTotalEarned;
-        Botnet = botnet ?? throw new ArgumentNullException(nameof(botnet));
     }
 
     public decimal PlayerMoney { get; }
@@ -37,26 +38,4 @@ public sealed record GameDynamicView
     public ImmutableDictionary<string, int> SkillLevels { get; }
     public ImmutableArray<GameOperationView> Operations { get; }
     public double BotnetTotalEarned { get; }
-    public GameBotnetView Botnet { get; }
-}
-
-/// <summary>Dynamic production and upgrade data for the current botnet.</summary>
-public sealed record GameBotnetNodeView(
-    int Index,
-    int Level,
-    int Ram,
-    int Cores,
-    double ProductionPerSecond,
-    decimal? LevelUpgradeCost,
-    decimal? RamUpgradeCost,
-    decimal? CoresUpgradeCost);
-
-public sealed record GameBotnetView(
-    int NodeCount,
-    double TotalEarned,
-    double ProductionPerSecond,
-    decimal NextNodeCost,
-    ImmutableArray<GameBotnetNodeView> Nodes)
-{
-    public static GameBotnetView Empty { get; } = new(0, 0, 0, 1_000m, []);
 }
