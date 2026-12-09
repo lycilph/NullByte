@@ -68,7 +68,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.handlers.Seal();
         this.queryHandlers.Seal();
 
-        var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
+        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
         publisher = new GamePublisher(initialView, CreateSaveSnapshot());
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
@@ -87,9 +87,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         executionThread.Start();
     }
 
-    public GameView Current => publisher.Current;
+    public GameDynamicView Current => publisher.Current;
 
-    public IObservable<GameView> Views => publisher.Views;
+    public IObservable<GameDynamicView> Views => publisher.DynamicViews;
 
     public IObservable<GameEvent> Events => publisher.Events;
 
@@ -381,7 +381,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameViewFactory.Create(state, operations.Active, skillFormulas, botnetFormulas);
+        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, botnetFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 

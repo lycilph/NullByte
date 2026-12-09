@@ -10,14 +10,14 @@ internal sealed class GamePublisher
     private const long provisionalSequence = 0;
 
     private readonly GameEventStream eventStream = new();
-    private readonly GameViewStream viewStream = new();
+    private readonly GameDynamicViewStream viewStream = new();
     private readonly Task eventDeliveryTask;
     private readonly Task viewDeliveryTask;
-    private GameView current;
+    private GameDynamicView current;
     private GameSaveSnapshot saveSnapshot;
     private long nextEventSequence;
 
-    public GamePublisher(GameView initialView, GameSaveSnapshot initialSaveSnapshot)
+    public GamePublisher(GameDynamicView initialView, GameSaveSnapshot initialSaveSnapshot)
     {
         ArgumentNullException.ThrowIfNull(initialView);
         ArgumentNullException.ThrowIfNull(initialSaveSnapshot);
@@ -28,11 +28,11 @@ internal sealed class GamePublisher
         viewDeliveryTask = Task.Run(viewStream.RunAsync);
     }
 
-    public GameView Current => Volatile.Read(ref current);
+    public GameDynamicView Current => Volatile.Read(ref current);
 
     public GameSaveSnapshot SaveSnapshot => Volatile.Read(ref saveSnapshot);
 
-    public IObservable<GameView> Views => viewStream;
+    public IObservable<GameDynamicView> DynamicViews => viewStream;
 
     public IObservable<GameEvent> Events => eventStream;
 
@@ -52,7 +52,7 @@ internal sealed class GamePublisher
         return gameEvent;
     }
 
-    public void Publish(GameView view, GameSaveSnapshot snapshot, IReadOnlyList<GameEvent> stagedEvents)
+    public void Publish(GameDynamicView view, GameSaveSnapshot snapshot, IReadOnlyList<GameEvent> stagedEvents)
     {
         Volatile.Write(ref saveSnapshot, snapshot);
         Volatile.Write(ref current, view);

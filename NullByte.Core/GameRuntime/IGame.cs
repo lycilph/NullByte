@@ -10,9 +10,9 @@ public interface IGame : IAsyncDisposable
         Actor actor,
         CancellationToken cancellationToken = default);
 
-    GameView Current { get; }
+    GameDynamicView Current { get; }
 
-    IObservable<GameView> Views { get; }
+    IObservable<GameDynamicView> Views { get; }
 
     IObservable<GameEvent> Events { get; }
 
