@@ -113,6 +113,14 @@ public sealed class GameFactory : IGameFactory
             ? new SeededRandomSource(saved)
             : SeededRandomSource.CreateUnseeded());
 
+        var queryHandlers = new GameQueryHandlerRegistry();
+        queryHandlers.Register(new GetPlayerProfileQueryHandler());
+        queryHandlers.Register(new GetNetworkOverviewQueryHandler());
+        queryHandlers.Register(new GetServerDetailsQueryHandler());
+        queryHandlers.Register(new GetDirectoryListingQueryHandler());
+        queryHandlers.Register(new GetFileContentQueryHandler());
+        queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
+
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
         var formulas = new ServerOperationFormulas(balance, skills);
@@ -138,7 +146,8 @@ public sealed class GameFactory : IGameFactory
             clockRestoreState: clockRestoreState,
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
-            botnetFormulas: botnetFormulas);
+            botnetFormulas: botnetFormulas,
+            queryHandlers: queryHandlers);
     }
 
     private static Guid CreateStableServerId(string hostname)
