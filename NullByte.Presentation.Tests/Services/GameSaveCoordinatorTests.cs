@@ -170,11 +170,18 @@ public sealed class GameSaveCoordinatorTests
         public GameClock Clock { get; } = new(new GameClockRestoreState(
             snapshot.SimulationTime, snapshot.AccumulatedTime, snapshot.SimulationTick, snapshot.SpeedMultiplier));
 
-        public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+        public Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
+            string contentId,
+            string contentVersion,
+            CancellationToken cancellationToken = default)
         {
             CapturedContentId = contentId;
             CapturedContentVersion = contentVersion;
-            return snapshot;
+            return Task.FromResult(snapshot with
+            {
+                ContentId = contentId,
+                ContentVersion = contentVersion
+            });
         }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
