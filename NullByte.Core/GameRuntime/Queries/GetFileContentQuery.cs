@@ -9,15 +9,17 @@ internal sealed class GetFileContentQueryHandler : IGameQueryHandler<GetFileCont
     public FileContentView? Handle(GetFileContentQuery query, NullByte.Domain.GameState state)
     {
         if (!state.Player.HasDiscoveredServer(new ServerId(query.ServerId)) ||
-            !state.FileSystem.TryReadFile(new ServerId(query.ServerId), query.Path, out var content) ||
+            !NullByte.Domain.Files.VirtualPath.TryNormalizeFile(query.Path, out var path, out _) ||
+            !state.FileSystem.TryReadFile(new ServerId(query.ServerId), path, out var content) ||
             content is null)
         {
             return null;
         }
 
-        if (!state.FileSystem.TryGetFileTimes(new ServerId(query.ServerId), query.Path, out var times))
-            throw new InvalidOperationException($"File metadata for '{query.Path}' could not be read.");
+        if (!state.FileSystem.TryGetFileTimes(new ServerId(query.ServerId), path, out var times))
+            throw new InvalidOperationException($"File metadata for '{path}' could not be read.");
 
-        return new FileContentView(query.ServerId, query.Path, content, times.Created, times.Modified);
+        return new FileContentView(query.ServerId, path, content, times.Created, times.Modified);
     }
+}
 }
