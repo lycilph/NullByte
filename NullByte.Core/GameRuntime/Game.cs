@@ -65,7 +65,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.handlers.Seal();
 
         var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
-        publisher = new GamePublisher(initialView, CreateSaveSnapshot(initialView));
+        publisher = new GamePublisher(initialView, CreateSaveSnapshot());
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -344,7 +344,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        publisher.Publish(snapshot, CreateSaveSnapshot(snapshot), tick.Events);
+        publisher.Publish(snapshot, CreateSaveSnapshot(), tick.Events);
 
         foreach (var queuedCommand in commandsToComplete)
             queuedCommand.CompleteAfterPublication();
@@ -403,8 +403,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
     }
 
-    private GameSaveSnapshot CreateSaveSnapshot(GameView view) =>
-        GameSaveSnapshotFactory.Create(state.CreatedAt, view, clock.CaptureRestoreState(), persistentRandom?.State);
+    private GameSaveSnapshot CreateSaveSnapshot() =>
+        GameSaveSnapshotFactory.Create(state, clock.CaptureRestoreState(), persistentRandom?.State);
 
     // ---- Shutdown and failure ----------------------------------------------------------
 

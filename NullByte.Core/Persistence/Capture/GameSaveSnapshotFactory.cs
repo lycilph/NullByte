@@ -1,22 +1,30 @@
 using System.Collections.Immutable;
+using NullByte.Domain;
+using NullByte.Domain.Botnets;
+using NullByte.Domain.Files;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
 
 namespace NullByte.Core.Persistence.Capture;
 
-/// <summary>Projects a published runtime view and clock checkpoint into the durable save model.</summary>
+/// <summary>
+/// Projects authoritative game state and its clock checkpoint into the durable save model.
+/// This projection is independent of presentation views and query results.
+/// </summary>
 public static class GameSaveSnapshotFactory
 {
     public static GameSaveSnapshot Create(
-        DateTimeOffset gameCreatedAt,
-        GameView view,
+        GameState state,
         GameClockRestoreState clockState,
         ulong? randomState = null)
     {
-        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(clockState);
 
-        var servers = view.AllServers
+        var servers = state.Network.Servers
+            .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
             .Select(server => new GameSaveServerSnapshot(
-                Guid.Parse(server.Id),
+                server.Id.Value,
                 server.Hostname,
                 server.Money,
                 server.MaximumMoney,
@@ -32,15 +40,51 @@ public static class GameSaveSnapshotFactory
             })
             .ToImmutableArray();
 
-        var connections = view.AllServers
-            .SelectMany(server => server.ConnectedServerIds
-                .Where(connectedId => StringComparer.Ordinal.Compare(server.Id, connectedId) < 0)
-                .Select(connectedId => new GameSaveConnectionSnapshot(Guid.Parse(server.Id), Guid.Parse(connectedId))))
+        var connections = state.Network.Servers
+            .SelectMany(server => state.Network.GetConnectedServers(server.Id)
+                .Where(connected => StringComparer.Ordinal.Compare(
+                    server.Id.ToString(),
+                    connected.Id.ToString()) < 0)
+                .Select(connected => new GameSaveConnectionSnapshot(
+                    server.Id.Value,
+                    connected.Id.Value)))
             .ToImmutableArray();
 
+        var files = ImmutableArray.CreateBuilder<GameSaveFileSnapshot>();
+        var directories = ImmutableArray.CreateBuilder<GameSaveDirectorySnapshot>();
+
+        foreach (var server in state.Network.Servers)
+        {
+            foreach (var path in state.FileSystem.ListDirectories(server.Id))
+                directories.Add(new GameSaveDirectorySnapshot(server.Id.Value, path));
+
+            foreach (var path in state.FileSystem.ListFiles(server.Id))
+            {
+                if (!state.FileSystem.TryReadFile(server.Id, path, out var content) || content is null ||
+                    !state.FileSystem.TryGetFileTimes(server.Id, path, out var times))
+                {
+                    throw new InvalidOperationException(
+                        $"The virtual file system returned an inconsistent entry for '{path}' on '{server.Hostname}'.");
+                }
+
+                files.Add(new GameSaveFileSnapshot(
+                    server.Id.Value,
+                    path,
+                    content,
+                    times.Created,
+                    times.Modified));
+            }
+        }
+
+        var skillExperience = Enum.GetValues<SkillKind>()
+            .ToImmutableDictionary(
+                kind => kind.ToString(),
+                kind => state.Player.Skills.GetExperience(kind),
+                StringComparer.Ordinal);
+
         return new GameSaveSnapshot(
-            gameCreatedAt,
-            view.PlayerMoney,
+            state.CreatedAt,
+            state.Player.Money,
             clockState.SimulationTime,
             clockState.AccumulatedTime,
             clockState.SimulationTick,
@@ -51,17 +95,20 @@ public static class GameSaveSnapshotFactory
             string.Empty,
             randomState)
         {
-            HomeServerId = view.HomeServerId is null ? null : Guid.Parse(view.HomeServerId),
-            CurrentServerId = view.CurrentServerId is null ? null : Guid.Parse(view.CurrentServerId),
-            DiscoveredServerIds = view.DiscoveredServerIds.Select(Guid.Parse).ToImmutableArray(),
-            PlayerSkillExperience = view.SkillExperience,
-            Files = view.AllFiles.Where(file => !file.IsDirectory).Select(file => new GameSaveFileSnapshot(
-                Guid.Parse(file.ServerId), file.Path, file.Content!, file.Created, file.Modified)).ToImmutableArray(),
-            Directories = view.AllFiles.Where(file => file.IsDirectory).Select(file => new GameSaveDirectorySnapshot(
-                Guid.Parse(file.ServerId), file.Path)).ToImmutableArray(),
-            PlayerWorkingDirectory = view.CurrentDirectory,
-            BotnetTotalEarned = view.Botnet.TotalEarned,
-            BotnetNodes = view.Botnet.Nodes.Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores)).ToImmutableArray()
+            HomeServerId = state.Player.HomeServerId?.Value,
+            CurrentServerId = state.Player.CurrentServerId?.Value,
+            DiscoveredServerIds = state.Player.DiscoveredServerIds
+                .Select(serverId => serverId.Value)
+                .Order()
+                .ToImmutableArray(),
+            PlayerSkillExperience = skillExperience,
+            Files = files.ToImmutable(),
+            Directories = directories.ToImmutable(),
+            PlayerWorkingDirectory = state.Player.CurrentDirectory,
+            BotnetTotalEarned = state.Botnet.TotalEarned,
+            BotnetNodes = state.Botnet.Nodes
+                .Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores))
+                .ToImmutableArray()
         };
     }
 }
