@@ -8,6 +8,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
+using NullByte.Domain.Gameplay;
 using NullByte.Infrastructure.Content;
 using NullByte.Navigation;
 using NullByte.Presentation.Services;
