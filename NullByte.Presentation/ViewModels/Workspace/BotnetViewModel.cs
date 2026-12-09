@@ -21,6 +21,9 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private IDisposable? gameSubscription;
     private BotnetConfigurationView? configuration;
     private BotnetStateView? botnetState;
+    private IGame? subscribedGame;
+    private IGame? configurationGame;
+    private bool isActive;
     private int disposed;
 
     public BotnetViewModel(IGameSession session)
@@ -28,7 +31,6 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         session.Changed += OnSessionChanged;
-        SubscribeToGame(session.Current);
     }
 
     [ObservableProperty] public partial int NodeCount { get; set; }
@@ -112,12 +114,29 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         session.Changed -= OnSessionChanged;
+        isActive = false;
         gameSubscription?.Dispose();
+        gameSubscription = null;
+    }
+
+    public void Activate()
+    {
+        if (Volatile.Read(ref disposed) != 0 || isActive) return;
+        isActive = true;
+        SubscribeToGame(session.Current);
+    }
+
+    public void Deactivate()
+    {
+        if (!isActive) return;
+        isActive = false;
+        gameSubscription?.Dispose();
+        gameSubscription = null;
     }
 
     private void OnSessionChanged(IGame game)
     {
-        if (Volatile.Read(ref disposed) != 0) return;
+        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
         if (dispatcher.CheckAccess())
             SubscribeToGame(game);
         else
@@ -130,7 +149,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
 
     private void SubscribeToGame(IGame game)
     {
-        if (!ReferenceEquals(session.Current, game))
+        if (!isActive || !ReferenceEquals(session.Current, game))
             return;
 
         if (game is not IGameQueries queries)
@@ -139,14 +158,24 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (ReferenceEquals(subscribedGame, game) && gameSubscription is not null)
+            return;
+
         gameSubscription?.Dispose();
-        configuration = null;
+        subscribedGame = game;
+        var loadConfiguration = !ReferenceEquals(configurationGame, game);
+        if (loadConfiguration)
+        {
+            configuration = null;
+            configurationGame = game;
+        }
         botnetState = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
         Refresh();
-        _ = LoadConfigurationAsync(game, queries);
+        if (loadConfiguration)
+            _ = LoadConfigurationAsync(game, queries);
         _ = RefreshBotnetStateAsync(game, queries);
     }
 
@@ -200,12 +229,12 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
         try
         {
             var result = await queries.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false);
-            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+            if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
                 return;
 
             await dispatcher.InvokeAsync(() =>
             {
-                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current))
                     return;
 
                 botnetState = result;
