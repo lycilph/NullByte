@@ -20,6 +20,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private readonly Dispatcher dispatcher;
     private IDisposable? gameSubscription;
     private BotnetConfigurationView? configuration;
+    private BotnetStateView? botnetState;
     private int disposed;
 
     public BotnetViewModel(IGameSession session)
@@ -62,6 +63,9 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             Status = result.IsSuccess
                 ? $"Node {result.Value!.NodeIndex + 1} purchased for ${result.Value.Cost:N2}."
                 : result.Message ?? "Node purchase was rejected.";
+
+            if (result.IsSuccess)
+                await RefreshBotnetStateAsync(game);
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -94,6 +98,9 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             Status = result.IsSuccess
                 ? $"Node {nodeIndex + 1}: {kind} upgraded for ${result.Value!.Cost:N2}."
                 : result.Message ?? "Upgrade was rejected.";
+
+            if (result.IsSuccess)
+                await RefreshBotnetStateAsync(game);
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -134,11 +141,13 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
 
         gameSubscription?.Dispose();
         configuration = null;
+        botnetState = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
         Refresh();
         _ = LoadConfigurationAsync(game, queries);
+        _ = RefreshBotnetStateAsync(game, queries);
     }
 
     private async Task LoadConfigurationAsync(IGame game, IGameQueries queries)
@@ -156,7 +165,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
                     return;
 
                 configuration = result;
-                Refresh();
+                RefreshNodes();
             });
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
@@ -168,24 +177,62 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         if (Volatile.Read(ref disposed) != 0) return;
+
         var view = session.Current.Current;
-        var botnet = view.Botnet;
-
-        NodeCount = botnet.NodeCount;
-        TotalEarned = botnet.TotalEarned;
-        ProductionPerSecond = botnet.ProductionPerSecond;
-        NextNodeCost = botnet.NextNodeCost;
+        TotalEarned = view.BotnetTotalEarned;
         PlayerMoney = view.PlayerMoney;
-        CanPurchaseNode = PlayerMoney >= NextNodeCost;
+        CanPurchaseNode = botnetState is not null && PlayerMoney >= botnetState.NextNodeCost;
 
-        // Keep the ItemsControl's item containers and buttons alive across ticks.
-        while (Nodes.Count < botnet.Nodes.Length)
+        foreach (var node in Nodes)
+            node.UpdateAffordability(PlayerMoney);
+    }
+
+    private async Task RefreshBotnetStateAsync(IGame game)
+    {
+        if (game is not IGameQueries queries)
+            return;
+
+        await RefreshBotnetStateAsync(game, queries).ConfigureAwait(false);
+    }
+
+    private async Task RefreshBotnetStateAsync(IGame game, IGameQueries queries)
+    {
+        try
+        {
+            var result = await queries.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false);
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                return;
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                    return;
+
+                botnetState = result;
+                NodeCount = result.NodeCount;
+                ProductionPerSecond = result.ProductionPerSecond;
+                NextNodeCost = result.NextNodeCost;
+                Refresh();
+                RefreshNodes();
+            });
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not refresh botnet state: {0}", exception);
+        }
+    }
+
+    private void RefreshNodes()
+    {
+        if (botnetState is null) return;
+
+        while (Nodes.Count < botnetState.Nodes.Length)
             Nodes.Add(new BotnetNodeViewModel());
-        while (Nodes.Count > botnet.Nodes.Length)
+        while (Nodes.Count > botnetState.Nodes.Length)
             Nodes.RemoveAt(Nodes.Count - 1);
 
-        for (var index = 0; index < botnet.Nodes.Length; index++)
-            Nodes[index].Update(botnet.Nodes[index], PlayerMoney, configuration);
+        for (var index = 0; index < botnetState.Nodes.Length; index++)
+            Nodes[index].Update(botnetState.Nodes[index], PlayerMoney, configuration);
     }
 }
 
@@ -242,7 +289,14 @@ public sealed class BotnetNodeViewModel : ObservableObject
     public int MaximumRam { get => maximumRam; private set { if (SetProperty(ref maximumRam, value)) OnPropertyChanged(nameof(RamDisplay)); } }
     public int MaximumCores { get => maximumCores; private set { if (SetProperty(ref maximumCores, value)) OnPropertyChanged(nameof(CoresDisplay)); } }
 
-    internal void Update(GameBotnetNodeView view, decimal playerMoney, BotnetConfigurationView? configuration)
+    internal void UpdateAffordability(decimal playerMoney)
+    {
+        CanUpgradeLevel = LevelUpgradeCost is { } levelCost && playerMoney >= levelCost;
+        CanUpgradeRam = RamUpgradeCost is { } ramCost && playerMoney >= ramCost;
+        CanUpgradeCores = CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
+    }
+
+    internal void Update(BotnetNodeView view, decimal playerMoney, BotnetConfigurationView? configuration)
     {
         Index = view.Index;
         NodeNumber = view.Index + 1;
@@ -253,9 +307,7 @@ public sealed class BotnetNodeViewModel : ObservableObject
         LevelUpgradeCost = view.LevelUpgradeCost;
         RamUpgradeCost = view.RamUpgradeCost;
         CoresUpgradeCost = view.CoresUpgradeCost;
-        CanUpgradeLevel = view.LevelUpgradeCost is { } levelCost && playerMoney >= levelCost;
-        CanUpgradeRam = view.RamUpgradeCost is { } ramCost && playerMoney >= ramCost;
-        CanUpgradeCores = view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
+        UpdateAffordability(playerMoney);
 
         var settings = configuration;
         MaximumLevel = settings?.MaximumLevel ?? 200;
