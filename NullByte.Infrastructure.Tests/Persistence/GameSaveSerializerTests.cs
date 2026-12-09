@@ -43,7 +43,7 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(json);
 
         Assert.Contains("\"formatVersion\": 5", json);
-        Assert.Equal(snapshot.CreatedAt, restored.CreatedAt);
+        Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
         Assert.Equal(snapshot.AccumulatedTime, restored.AccumulatedTime);
@@ -61,6 +61,37 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.CurrentServerId, restored.CurrentServerId);
         Assert.Equal(snapshot.DiscoveredServerIds.ToArray(), restored.DiscoveredServerIds.ToArray());
     }
+
+    [Fact]
+    public void SerializeAndDeserialize_PreservesRandomState()
+    {
+        var snapshot = CreateMinimalSnapshot() with { RandomState = ulong.MaxValue - 5 };
+
+        var restored = serializer.Deserialize(serializer.Serialize(snapshot));
+
+        Assert.Equal(ulong.MaxValue - 5, restored.RandomState);
+    }
+
+    [Fact]
+    public void SerializeAndDeserialize_WithoutRandomState_RestoresNone()
+    {
+        var restored = serializer.Deserialize(serializer.Serialize(CreateMinimalSnapshot()));
+
+        Assert.Null(restored.RandomState);
+    }
+
+    private static GameSaveSnapshot CreateMinimalSnapshot() =>
+        new(
+            DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
+            0m,
+            TimeSpan.Zero,
+            TimeSpan.Zero,
+            0,
+            1,
+            [],
+            [],
+            "nullbyte.default",
+            "1.0.0");
 
     [Fact]
     public void Deserialize_V1Fixture_MigratesClockAndContentFields()

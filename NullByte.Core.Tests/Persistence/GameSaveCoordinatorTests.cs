@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Tests.Infrastructure;
 
 namespace NullByte.Core.Tests.Persistence;
 
@@ -105,11 +106,63 @@ public sealed class GameSaveCoordinatorTests
         await session.DisposeAsync();
     }
 
+    [Fact]
+    public async Task LoadAsync_ProviderReportsNewerContent_RejectsOlderSave()
+    {
+        var original = new StubGame();
+        var session = new GameSession(original);
+        var factory = new StubGameFactory();
+        var coordinator = new GameSaveCoordinator(
+            session,
+            factory,
+            new StubSaveSlotStore(CreateSnapshot()),
+            new GameSaveRestorer(),
+            new FixedIdentityProvider(new GameContentIdentity(TestContentIdentity.Id, "2.0.0")));
+
+        await Assert.ThrowsAsync<GameSaveRestoreException>(
+            () => coordinator.LoadAsync("slot", TestContext.Current.CancellationToken));
+
+        Assert.Same(original, session.Current);
+        Assert.Equal(0, factory.CreateRestoredGameCount);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_ProviderReportsNewerContentWithMigration_RestoresOlderSave()
+    {
+        var session = new GameSession(new StubGame());
+        var factory = new StubGameFactory();
+        var coordinator = new GameSaveCoordinator(
+            session,
+            factory,
+            new StubSaveSlotStore(CreateSnapshot()),
+            new GameSaveRestorer([new UpgradeMigration()]),
+            new FixedIdentityProvider(new GameContentIdentity(TestContentIdentity.Id, "2.0.0")));
+
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, factory.CreateRestoredGameCount);
+        await session.DisposeAsync();
+    }
+
+    private sealed class FixedIdentityProvider(GameContentIdentity identity) : IGameContentIdentityProvider
+    {
+        public GameContentIdentity Load() => identity;
+    }
+
+    private sealed class UpgradeMigration : IGameSaveMigration
+    {
+        public string ContentId => TestContentIdentity.Id;
+        public string FromVersion => TestContentIdentity.Version;
+        public string ToVersion => "2.0.0";
+        public GameSaveSnapshot Migrate(GameSaveSnapshot snapshot) => snapshot;
+    }
+
     private static GameSaveCoordinator CreateCoordinator(
         IGameSession session,
         IGameFactory factory,
         GameSaveSnapshot snapshot) =>
-        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer());
+        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer(), TestContentIdentity.Provider);
 
     private static GameSaveSnapshot CreateSnapshot() =>
         new(
@@ -121,8 +174,8 @@ public sealed class GameSaveCoordinatorTests
             1,
             ImmutableArray<GameSaveServerSnapshot>.Empty,
             ImmutableArray<GameSaveConnectionSnapshot>.Empty,
-            GameSaveContentIdentity.Id,
-            GameSaveContentIdentity.Version);
+            TestContentIdentity.Id,
+            TestContentIdentity.Version);
 
     private sealed class StubGameFactory : IGameFactory
     {

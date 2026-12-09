@@ -5,7 +5,11 @@ namespace NullByte.Core.Persistence.Capture;
 /// <summary>Projects a published runtime view and clock checkpoint into the durable save model.</summary>
 public static class GameSaveSnapshotFactory
 {
-    public static GameSaveSnapshot Create(DateTimeOffset createdAt, GameView view, GameClockRestoreState clockState)
+    public static GameSaveSnapshot Create(
+        DateTimeOffset gameCreatedAt,
+        GameView view,
+        GameClockRestoreState clockState,
+        ulong? randomState = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(clockState);
@@ -35,7 +39,7 @@ public static class GameSaveSnapshotFactory
             .ToImmutableArray();
 
         return new GameSaveSnapshot(
-            createdAt,
+            gameCreatedAt,
             view.PlayerMoney,
             clockState.SimulationTime,
             clockState.AccumulatedTime,
@@ -44,7 +48,8 @@ public static class GameSaveSnapshotFactory
             servers,
             connections,
             string.Empty,
-            string.Empty)
+            string.Empty,
+            randomState)
         {
             HomeServerId = view.HomeServerId is null ? null : Guid.Parse(view.HomeServerId),
             CurrentServerId = view.CurrentServerId is null ? null : Guid.Parse(view.CurrentServerId),

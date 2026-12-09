@@ -1,6 +1,3 @@
-using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
-using TerminalCommand = NullByte.Core.Terminal.ICommand;
-using CommandContext = NullByte.Core.Terminal.CommandContext;
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
@@ -9,6 +6,7 @@ using NullByte.Core.Terminal;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 

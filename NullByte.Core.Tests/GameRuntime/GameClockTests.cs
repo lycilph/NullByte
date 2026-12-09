@@ -199,4 +199,87 @@ public sealed class GameClockTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => clock.SetSpeedMultiplier(multiplier));
     }
+
+    [Fact]
+    public void AccumulateElapsedTime_WhenBacklogReachesLimit_DiscardsTheExcess()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider, null, TimeSpan.FromSeconds(1));
+
+        timeProvider.Advance(TimeSpan.FromSeconds(10));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromSeconds(1), clock.AccumulatedTime);
+        Assert.Equal(TimeSpan.FromSeconds(9), clock.DiscardedTime);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_ScaledSpeed_LimitsScaledGameTime()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider, null, TimeSpan.FromSeconds(1));
+        clock.SetSpeedMultiplier(4);
+
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromSeconds(1), clock.AccumulatedTime);
+        Assert.Equal(TimeSpan.FromSeconds(3), clock.DiscardedTime);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_AfterStepsAreConsumed_AcceptsTimeUpToTheLimitAgain()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider, null, TimeSpan.FromSeconds(1));
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        clock.AccumulateElapsedTime();
+        clock.CompleteStep(TimeSpan.FromMilliseconds(50));
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(100));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromSeconds(1), clock.AccumulatedTime);
+        Assert.Equal(TimeSpan.FromMilliseconds(50), clock.DiscardedTime);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_RestoredBacklogAboveLimit_IsTrimmedToTheLimit()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(
+            timeProvider,
+            new GameClockRestoreState(TimeSpan.Zero, TimeSpan.FromMinutes(1), 0, 1),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(TimeSpan.FromMinutes(1), clock.AccumulatedTime);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromSeconds(1), clock.AccumulatedTime);
+        Assert.Equal(TimeSpan.FromSeconds(59) + TimeSpan.FromMilliseconds(50), clock.DiscardedTime);
+    }
+
+    [Fact]
+    public void AccumulateElapsedTime_WithoutLimit_KeepsAllElapsedTime()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var clock = new GameClock(timeProvider);
+
+        timeProvider.Advance(TimeSpan.FromHours(1));
+        clock.AccumulateElapsedTime();
+
+        Assert.Equal(TimeSpan.FromHours(1), clock.AccumulatedTime);
+        Assert.Equal(TimeSpan.Zero, clock.DiscardedTime);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Constructor_NonPositiveAccumulatedTimeLimit_ThrowsArgumentOutOfRangeException(int seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new GameClock(new ManualTimeProvider(), null, TimeSpan.FromSeconds(seconds)));
+    }
 }

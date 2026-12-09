@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using NullByte.Core.GameRuntime;
 using NullByte.Core.Files;
+using NullByte.Core.GameRuntime;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
@@ -14,21 +14,46 @@ public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
     private readonly BalanceConfig balance;
-    private readonly IRandomSource randomSource;
+    private readonly IRandomSource? randomSource;
+    private readonly GameRuntimeOptions runtimeOptions;
 
+    /// <summary>
+    /// Creates a factory whose games each own a seeded random sequence that is saved with the
+    /// game, so loading a save continues the sequence instead of re-rolling outcomes.
+    /// </summary>
     public GameFactory(IInitialNetworkProvider networkProvider)
-        : this(networkProvider, new BalanceConfig(), new SystemRandomSource())
+        : this(networkProvider, new BalanceConfig())
     {
     }
 
-    public GameFactory(IInitialNetworkProvider networkProvider, BalanceConfig balance, IRandomSource randomSource)
+    public GameFactory(IInitialNetworkProvider networkProvider, GameRuntimeOptions runtimeOptions)
+        : this(networkProvider, new BalanceConfig(), runtimeOptions: runtimeOptions)
+    {
+        ArgumentNullException.ThrowIfNull(runtimeOptions);
+    }
+
+    /// <param name="randomSource">
+    /// A source shared by every game this factory creates, for deterministic tests. When omitted,
+    /// each game gets its own seeded sequence that is saved and restored with the game. A supplied
+    /// source is saved only if it implements <see cref="IPersistentRandomSource"/>.
+    /// </param>
+    /// <param name="runtimeOptions">
+    /// Runtime settings shared by every game this factory creates, including the
+    /// <see cref="TimeProvider"/> that also stamps new games with their creation time.
+    /// </param>
+    public GameFactory(
+        IInitialNetworkProvider networkProvider,
+        BalanceConfig balance,
+        IRandomSource? randomSource = null,
+        GameRuntimeOptions? runtimeOptions = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
-        ArgumentNullException.ThrowIfNull(randomSource);
+
         this.networkProvider = networkProvider;
         this.balance = balance;
         this.randomSource = randomSource;
+        this.runtimeOptions = runtimeOptions ?? new GameRuntimeOptions();
     }
 
     public IGame CreateNewGame()
@@ -69,22 +94,29 @@ public sealed class GameFactory : IGameFactory
         var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
         var homeServer = network.FindByHostname(homeDefinition.Hostname)
             ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
-        var state = new GameState(new Player(0, homeServer.Id), network, DateTimeOffset.UtcNow);
+        var state = new GameState(new Player(0, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
         return CreateGame(state);
     }
 
     public IGame CreateRestoredGame(RestoredGameState restoredGame)
     {
         ArgumentNullException.ThrowIfNull(restoredGame);
-        return CreateGame(restoredGame.State, restoredGame.Clock);
+        return CreateGame(restoredGame.State, restoredGame.Clock, restoredGame.RandomState);
     }
 
-    private IGame CreateGame(GameState state, GameClockRestoreState? clockRestoreState = null)
+    private IGame CreateGame(
+        GameState state,
+        GameClockRestoreState? clockRestoreState = null,
+        ulong? randomState = null)
     {
+        var random = randomSource ?? (randomState is { } saved
+            ? new SeededRandomSource(saved)
+            : SeededRandomSource.CreateUnseeded());
+
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
         var formulas = new ServerOperationFormulas(balance, skills);
-        var mechanics = new ServerActionMechanics(formulas, randomSource.NextDouble);
+        var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler(formulas));
@@ -99,8 +131,10 @@ public sealed class GameFactory : IGameFactory
             state,
             handlers,
             AllowAllActorPolicy.Instance,
+            runtimeOptions,
             clockRestoreState: clockRestoreState,
-            skillFormulas: skills);
+            skillFormulas: skills,
+            persistentRandom: random as IPersistentRandomSource);
     }
 
     private static Guid CreateStableServerId(string hostname)

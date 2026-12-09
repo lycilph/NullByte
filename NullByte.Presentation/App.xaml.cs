@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MahApps.Metro.Controls.Dialogs;
 using NullByte.Core.Gameplay;
-using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -120,10 +120,13 @@ public partial class App : Application
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
             provider.GetRequiredService<IDialogCoordinator>(),
             () => provider.GetRequiredService<ShellViewModel>()));
-        services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
+        services.AddSingleton<IGameContentIdentityProvider, ContentManifestIdentityProvider>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
-        services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
+        services.AddSingleton<GameRuntimeOptions>();
+        services.AddSingleton<IGameFactory>(provider => new GameFactory(
+            provider.GetRequiredService<IInitialNetworkProvider>(),
+            provider.GetRequiredService<GameRuntimeOptions>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));

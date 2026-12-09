@@ -25,8 +25,8 @@ public sealed class GameSaveSnapshotTests
             // Freeze further elapsed-time accumulation while the first step is held open.
             game.Clock.SetSpeedMultiplier(0);
             var inProgressSnapshot = game.CaptureSaveSnapshot(
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                TestContentIdentity.Id,
+                TestContentIdentity.Version);
 
             Assert.Equal(0m, inProgressSnapshot.PlayerMoney);
             Assert.Equal(TimeSpan.Zero, inProgressSnapshot.SimulationTime);
@@ -37,8 +37,8 @@ public sealed class GameSaveSnapshotTests
             await WaitForPublishedMoneyAsync(game, 1m);
 
             var publishedSnapshot = game.CaptureSaveSnapshot(
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                TestContentIdentity.Id,
+                TestContentIdentity.Version);
 
             Assert.Equal(1m, publishedSnapshot.PlayerMoney);
             Assert.Equal(TimeSpan.FromMilliseconds(20), publishedSnapshot.SimulationTime);
@@ -71,8 +71,8 @@ public sealed class GameSaveSnapshotTests
             game.Clock.SetSpeedMultiplier(2);
 
             var snapshot = game.CaptureSaveSnapshot(
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                TestContentIdentity.Id,
+                TestContentIdentity.Version);
 
             Assert.Equal(TimeSpan.Zero, snapshot.SimulationTime);
             Assert.Equal(0L, snapshot.SimulationTick);

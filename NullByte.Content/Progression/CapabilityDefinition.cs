@@ -1,5 +1,5 @@
-using NullByte.Content.Conditions;
 using System.Diagnostics;
+using NullByte.Content.Conditions;
 
 namespace NullByte.Content.Progression;
 

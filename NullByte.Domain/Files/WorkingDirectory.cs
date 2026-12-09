@@ -1,5 +1,3 @@
-using NullByte.Domain.Networking;
-
 namespace NullByte.Domain.Files;
 
 /// <summary>Resolves and changes the player's directory on the connected server.</summary>

@@ -4,8 +4,6 @@ using GameplayConnectCommand = NullByte.Core.Gameplay.ConnectCommand;
 using GameplayHomeCommand = NullByte.Core.Gameplay.HomeCommand;
 using GameplayScanCommand = NullByte.Core.Gameplay.ScanCommand;
 
-using NullByte.Core.Terminal;
-
 namespace NullByte.Core.Terminal.Commands;
 
 internal sealed class Scan : ICommand

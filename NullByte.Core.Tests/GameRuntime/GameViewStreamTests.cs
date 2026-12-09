@@ -151,6 +151,52 @@ public sealed class GameViewStreamTests
         Assert.Equal(42m, (await recordingObserver.Received.Task).PlayerMoney);
     }
 
+    [Fact]
+    public async Task Complete_WithError_NotifiesObserversOfErrorInsteadOfCompletion()
+    {
+        var stream = new GameViewStream();
+        var observer = new ErrorRecordingObserver();
+        using var subscription = stream.Subscribe(observer);
+        var delivery = stream.RunAsync();
+
+        stream.Complete(new InvalidOperationException("Producer failed."));
+        await delivery;
+
+        Assert.Equal("Producer failed.", (await observer.Error.Task).Message);
+        Assert.False(observer.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Subscribe_AfterFaultedCompletion_NotifiesObserverOfError()
+    {
+        var stream = new GameViewStream();
+        var delivery = stream.RunAsync();
+        stream.Complete(new InvalidOperationException("Producer failed."));
+        await delivery;
+
+        var observer = new ErrorRecordingObserver();
+        using var subscription = stream.Subscribe(observer);
+
+        Assert.Equal("Producer failed.", (await observer.Error.Task).Message);
+        Assert.False(observer.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Complete_WithError_StillDeliversPublishedValuesFirst()
+    {
+        var stream = new GameViewStream();
+        var observer = new ErrorRecordingObserver();
+        using var subscription = stream.Subscribe(observer);
+        var delivery = stream.RunAsync();
+
+        Assert.True(stream.Publish(CreateView(5)));
+        stream.Complete(new InvalidOperationException("Producer failed."));
+        await delivery;
+
+        Assert.Equal(5m, Assert.Single(observer.Values));
+        Assert.NotNull(await observer.Error.Task);
+    }
+
     private static GameView CreateView(decimal money) =>
         new(money, ImmutableArray<GameServerView>.Empty);
 
@@ -210,5 +256,21 @@ public sealed class GameViewStreamTests
         public void OnError(Exception error) => Error.TrySetResult(error);
 
         public void OnCompleted() { }
+    }
+
+    private sealed class ErrorRecordingObserver : IObserver<GameView>
+    {
+        public ConcurrentQueue<decimal> Values { get; } = new();
+
+        public TaskCompletionSource<Exception> Error { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool IsCompleted { get; private set; }
+
+        public void OnNext(GameView value) => Values.Enqueue(value.PlayerMoney);
+
+        public void OnError(Exception error) => Error.TrySetResult(error);
+
+        public void OnCompleted() => IsCompleted = true;
     }
 }

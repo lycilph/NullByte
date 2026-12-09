@@ -13,8 +13,6 @@ namespace NullByte.Core.GameRuntime;
 /// </summary>
 public sealed class Game : IGame, IGameSaveSnapshotSource
 {
-    private const long provisionalSequence = 0;
-
     // Polling while paused keeps clock controls responsive without coupling
     // the Domain clock to threading primitives.
     private static readonly TimeSpan maximumIdleWait = TimeSpan.FromMilliseconds(50);
@@ -28,19 +26,13 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly GameClock clock;
     private readonly SkillFormulas skillFormulas;
     private readonly Channel<QueuedCommand> mailbox;
+    private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
-    private readonly List<QueuedCommand> pendingCommands = [];
-    private readonly List<QueuedCommand> readyCommands = [];
-    private readonly GameEventStream eventStream = new();
-    private readonly GameViewStream viewStream = new();
-    private readonly Task eventDeliveryTask;
-    private readonly Task viewDeliveryTask;
+    private readonly PendingCommandTracker pendingCommands = new();
+    private readonly GamePublisher publisher;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private GameView current;
-    private GameSaveSnapshot publishedSaveSnapshot;
     private Exception? executionFailure;
     private Task<bool>? waitToRead;
-    private long nextEventSequence;
     private int disposeStarted;
 
     public Game(
@@ -51,7 +43,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         IGameSimulation? simulation = null,
         IFactsProcessor? factsProcessor = null,
         GameClockRestoreState? clockRestoreState = null,
-        SkillFormulas? skillFormulas = null)
+        SkillFormulas? skillFormulas = null,
+        IPersistentRandomSource? persistentRandom = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -64,11 +57,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.simulation = simulation ?? new GameSimulation();
         this.factsProcessor = factsProcessor;
         this.skillFormulas = skillFormulas ?? new SkillFormulas(new BalanceConfig());
-        clock = new GameClock(this.options.TimeProvider, clockRestoreState);
+        this.persistentRandom = persistentRandom;
+        clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
         this.handlers.Seal();
 
-        current = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas);
-        publishedSaveSnapshot = GameSaveSnapshotFactory.Create(state.CreatedAt, current, clock.CaptureRestoreState());
+        var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas);
+        publisher = new GamePublisher(initialView, CreateSaveSnapshot(initialView));
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -78,8 +72,6 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                 AllowSynchronousContinuations = false
             });
 
-        eventDeliveryTask = Task.Run(eventStream.RunAsync);
-        viewDeliveryTask = Task.Run(viewStream.RunAsync);
         var executionThread = new Thread(Run)
         {
             IsBackground = true,
@@ -88,11 +80,11 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         executionThread.Start();
     }
 
-    public GameView Current => Volatile.Read(ref current);
+    public GameView Current => publisher.Current;
 
-    public IObservable<GameView> Views => viewStream;
+    public IObservable<GameView> Views => publisher.Views;
 
-    public IObservable<GameEvent> Events => eventStream;
+    public IObservable<GameEvent> Events => publisher.Events;
 
     public GameClock Clock => clock;
 
@@ -106,7 +98,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
 
-        var snapshot = Volatile.Read(ref publishedSaveSnapshot);
+        var snapshot = publisher.SaveSnapshot;
         var clockState = clock.CaptureRestoreState();
 
         if (clockState.SimulationTime == snapshot.SimulationTime &&
@@ -166,7 +158,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
         finally
         {
-            await Task.WhenAll(eventDeliveryTask, viewDeliveryTask).ConfigureAwait(false);
+            await publisher.WhenDeliveredAsync().ConfigureAwait(false);
         }
     }
 
@@ -192,14 +184,14 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
             {
                 DrainMailbox(batch);
                 var commandOutput = ExecuteCommands(batch);
-                CollectResolvedCommands();
+                pendingCommands.CollectResolved();
 
                 var completedSteps = RunSimulationSteps(batch, commandOutput);
 
                 // Commands remain responsive while the clock is paused or has only
                 // a fractional step accumulated. Their own state transition is still
                 // published as a complete command-processing boundary.
-                if (completedSteps == 0 && (batch.Count > 0 || readyCommands.Count > 0))
+                if (completedSteps == 0 && (batch.Count > 0 || pendingCommands.HasResolved))
                     PublishTick(commandOutput, batch, consumesStep: false);
             }
             while (WaitForWork());
@@ -219,8 +211,10 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
         finally
         {
-            eventStream.Complete();
-            viewStream.Complete();
+            // A faulted runtime ends both streams with an error so observers can tell a crash
+            // from an orderly shutdown; the same exception is what SubmitAsync now throws.
+            var failure = Volatile.Read(ref executionFailure);
+            publisher.Complete(failure is null ? null : CreateRuntimeFailureException(failure));
         }
     }
 
@@ -245,7 +239,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         {
             try
             {
-                var context = new CommandContext(queuedCommand.Actor, StageEvent, operations);
+                var context = new CommandContext(queuedCommand.Actor, GamePublisher.StageEvent, operations);
                 var outcome = queuedCommand.Execute(handlers, actorPolicy, state, context);
 
                 if (outcome == CommandOutcome.Succeeded)
@@ -256,14 +250,17 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
                 }
 
                 if (outcome != CommandOutcome.Discarded)
+                {
+                    // Cancellations are staged like events: a rejected or failed command cancels nothing.
+                    context.ApplyCancellations();
                     operations.AddRange(context.PendingOperations);
+                }
 
-                if (queuedCommand.IsPending)
-                    pendingCommands.Add(queuedCommand);
+                pendingCommands.Track(queuedCommand);
             }
             catch (Exception exception)
             {
-                ReportCommandException(exception);
+                ReportRecoverableException(exception);
                 queuedCommand.SetUnexpectedFailure();
             }
         }
@@ -304,7 +301,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         var simulationFacts = simulation.Advance(state, stepDuration);
         ArgumentNullException.ThrowIfNull(simulationFacts);
 
-        var operationContext = new OperationContext(StageEvent);
+        var operationContext = new OperationContext(GamePublisher.StageEvent);
         try
         {
             operations.Advance(state, stepDuration, operationContext);
@@ -314,7 +311,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
             operationContext.Complete();
         }
 
-        CollectResolvedCommands();
+        // Operation callbacks run inside the registry's iteration, so their failures are
+        // reported afterwards. The commands that own those operations already see the outcome.
+        foreach (var failure in operationContext.Failures)
+            ReportRecoverableException(failure);
+
+        pendingCommands.CollectResolved();
 
         // Facts are validated here, outside the operation callbacks, so an invalid fact
         // faults the runtime instead of failing only the command that owns the operation.
@@ -339,14 +341,11 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        Volatile.Write(ref publishedSaveSnapshot, GameSaveSnapshotFactory.Create(state.CreatedAt, snapshot, clock.CaptureRestoreState()));
-        PublishSnapshotAndEvents(snapshot, tick.Events);
+        publisher.Publish(snapshot, CreateSaveSnapshot(snapshot), tick.Events);
 
         foreach (var queuedCommand in commandsToComplete)
             queuedCommand.CompleteAfterPublication();
-        foreach (var readyCommand in readyCommands)
-            readyCommand.CompleteAfterPublication();
-        readyCommands.Clear();
+        pendingCommands.CompleteResolved();
     }
 
     /// <summary>
@@ -377,26 +376,23 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         return true;
     }
 
-    private void CollectResolvedCommands() =>
-        pendingCommands.RemoveAll(command =>
-        {
-            if (!command.ResolvePending())
-                return false;
-
-            readyCommands.Add(command);
-            return true;
-        });
-
     private void ProcessFacts(TickBuffer tick)
     {
         if (factsProcessor is null)
             return;
 
-        var context = new GameTickContext(StageEvent);
+        var context = new GameTickContext(GamePublisher.StageEvent);
         try
         {
             factsProcessor.Process(state, tick.Facts.ToImmutableArray(), context);
             tick.Events.AddRange(context.PendingEvents);
+        }
+        catch (Exception exception)
+        {
+            // Authored progression or narrative content must not be able to end the session.
+            // Output staged by the failed pass is dropped; state it already changed is not
+            // rolled back (see ARCHITECTURE.md), so processors should validate before mutating.
+            ReportRecoverableException(exception);
         }
         finally
         {
@@ -404,48 +400,25 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
     }
 
-    private void PublishSnapshotAndEvents(GameView snapshot, IReadOnlyList<GameEvent> stagedEvents)
-    {
-        Volatile.Write(ref current, snapshot);
-        if (!viewStream.Publish(snapshot))
-            throw new InvalidOperationException("The game snapshot stream is no longer accepting snapshots.");
-
-        foreach (var stagedEvent in stagedEvents)
-        {
-            // Sequence numbers are assigned here, in publication order, so events discarded
-            // with a rejected, failed or pending command never leave gaps.
-            var gameEvent = stagedEvent with { Sequence = checked(++nextEventSequence) };
-            if (!eventStream.Publish(gameEvent))
-                throw new InvalidOperationException("The game event stream is no longer accepting events.");
-        }
-    }
-
-    /// <summary>
-    /// Creates an event with a provisional sequence. The real sequence number is assigned
-    /// when the event is published.
-    /// </summary>
-    private static GameEvent StageEvent(Func<long, GameEvent> create)
-    {
-        ArgumentNullException.ThrowIfNull(create);
-
-        var gameEvent = create(provisionalSequence);
-
-        if (gameEvent is null || gameEvent.Sequence != provisionalSequence)
-            throw new InvalidOperationException("The event factory must create an event with the supplied sequence.");
-
-        return gameEvent;
-    }
+    private GameSaveSnapshot CreateSaveSnapshot(GameView view) =>
+        GameSaveSnapshotFactory.Create(state.CreatedAt, view, clock.CaptureRestoreState(), persistentRandom?.State);
 
     // ---- Shutdown and failure ----------------------------------------------------------
 
     private void CompleteShutdown()
     {
-        FailOutstandingCommands(new ObjectDisposedException(nameof(Game)), []);
+        // An orderly shutdown (disposal or session replacement) is not an error for the callers
+        // still waiting: they receive a rejected result they can handle without a try/catch.
+        while (mailbox.Reader.TryRead(out var queuedCommand))
+            queuedCommand.SetShutdown();
+
+        pendingCommands.RejectAsShutdown();
+        operations.Clear();
         executionCompletion.TrySetResult();
     }
 
     /// <summary>
-    /// Completes every command that has not produced a result yet: queued, in the current batch,
+    /// Fails every command that has not produced a result yet: queued, in the current batch,
     /// resolved but not yet published, or still waiting for an operation.
     /// </summary>
     private void FailOutstandingCommands(Exception exception, IReadOnlyList<QueuedCommand> currentBatch)
@@ -455,17 +428,12 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
         foreach (var queuedCommand in currentBatch)
             queuedCommand.SetException(exception);
-        foreach (var readyCommand in readyCommands)
-            readyCommand.SetException(exception);
-        foreach (var pendingCommand in pendingCommands)
-            pendingCommand.SetException(exception);
 
-        readyCommands.Clear();
-        pendingCommands.Clear();
+        pendingCommands.Fail(exception);
         operations.Clear();
     }
 
-    private void ReportCommandException(Exception exception)
+    private void ReportRecoverableException(Exception exception)
     {
         try
         {

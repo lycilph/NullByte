@@ -13,6 +13,12 @@ internal sealed class OperationRegistry
 
     public void AddRange(IEnumerable<ITimedOperation> newOperations) => operations.AddRange(newOperations);
 
+    public bool IsOwnedBy(string operationId, Actor actor) =>
+        operations.Exists(operation => operation.Id == operationId && operation.Owner == actor);
+
+    public int CountOwnedBy(Actor actor) =>
+        operations.Count(operation => operation.Owner == actor);
+
     public bool Cancel(string operationId, Actor actor) =>
         operations.RemoveAll(operation =>
             operation.Id == operationId && operation.Owner == actor && operation.Cancel()) > 0;

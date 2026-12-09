@@ -11,17 +11,19 @@ public sealed class GameFailureTests
     private static readonly TimeSpan waitLimit = TimeSpan.FromSeconds(5);
 
     [Fact]
-    public async Task SubmitAsync_WhenTickFailsAfterOperationCompletes_FailsTheCommandInsteadOfHanging()
+    public async Task SubmitAsync_WhenFactsProcessorThrows_ReportsItAndKeepsTheRuntimeRunning()
     {
         var timeProvider = new ManualTimeProvider();
+        var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var game = CreateGame(
             new StartOperationHandler("operation.completed"),
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
-                timeProvider: timeProvider),
+                timeProvider: timeProvider,
+                commandExceptionObserver: exception => reported.TrySetResult(exception)),
             new FailOnFactProcessor("operation.completed"));
 
-        try
+        await using (game)
         {
             var submission = game.SubmitAsync(
                 new StartOperationCommand(),
@@ -32,19 +34,25 @@ public sealed class GameFailureTests
             // The operation completes in a later loop iteration than the one that accepted the command.
             timeProvider.Advance(TimeSpan.FromMilliseconds(20));
 
-            var failure = await Assert.ThrowsAsync<InvalidOperationException>(
-                () => submission.WaitAsync(waitLimit, TestContext.Current.CancellationToken));
+            var result = await submission.WaitAsync(waitLimit, TestContext.Current.CancellationToken);
+            var exception = await reported.Task.WaitAsync(waitLimit, TestContext.Current.CancellationToken);
 
-            Assert.Equal("Simulated consequence failure.", failure.Message);
-        }
-        finally
-        {
-            await DisposeFaultedGameAsync(game);
+            // Authored content failing must not end the session: the command's own result stands.
+            Assert.True(result.IsSuccess);
+            Assert.Equal("Simulated consequence failure.", exception.Message);
+
+            var followUp = game.SubmitAsync(
+                new StartOperationCommand(),
+                terminal,
+                TestContext.Current.CancellationToken);
+            await WaitForActiveOperationAsync(game);
+            timeProvider.Advance(TimeSpan.FromMilliseconds(20));
+            Assert.True((await followUp.WaitAsync(waitLimit, TestContext.Current.CancellationToken)).IsSuccess);
         }
     }
 
     [Fact]
-    public async Task DisposeAsync_WhenOperationIsStillRunning_FailsTheWaitingCommand()
+    public async Task DisposeAsync_WhenOperationIsStillRunning_RejectsTheWaitingCommandAsShutdown()
     {
         var game = CreateGame(
             new StartOperationHandler("operation.completed", TimeSpan.FromMinutes(10)),
@@ -58,8 +66,10 @@ public sealed class GameFailureTests
 
         await game.DisposeAsync();
 
-        await Assert.ThrowsAsync<ObjectDisposedException>(
-            () => submission.WaitAsync(waitLimit, TestContext.Current.CancellationToken));
+        var result = await submission.WaitAsync(waitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal(CommandResultCodes.GameShutdown, result.Code);
     }
 
     [Fact]

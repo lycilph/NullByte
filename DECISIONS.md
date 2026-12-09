@@ -60,7 +60,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 8. Events are ordered facts delivered asynchronously
 
-**Decision:** `IGame.Events` exposes immutable events in order. New subscribers receive no replay. Observer callbacks run off the game thread.
+**Decision:** `IGame.Events` exposes immutable events in order. New subscribers receive no replay, except that the first subscriber receives the events published before it attached (decision 34). Observer callbacks run off the game thread.
 
 **Rationale:** Events notify consumers about transitions; they are not the source of truth. Current supplies initial state, and slow UI/narrative/script consumers must not block the simulation.
 
@@ -84,7 +84,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Fixed steps provide consistent simulation inputs and deterministic tests. Explicit game speed preserves the previous game's intended time-control capability without coupling Domain to wall-clock time.
 
-**Consequences:** Retain fractional time and complete-step backlog rather than silently dropping simulation time. Advance processed simulation time only after a successful fixed step. Use a controllable time provider in tests. The initial fixed-step duration is 50 ms (20 simulated steps per second), configurable through GameRuntimeOptions. The initial owner-loop catch-up bound is four simulation steps per iteration, also configurable. Pause, stop and zero speed suspend processing without discarding accumulated backlog.
+**Consequences:** Retain fractional time and a bounded complete-step backlog: game time beyond `MaximumAccumulatedTime` (default 5 s) is discarded and reported through `GameClock.DiscardedTime` so a stalled or overloaded loop cannot build an unbounded backlog. Advance processed simulation time only after a successful fixed step. Use a controllable time provider in tests. The initial fixed-step duration is 50 ms (20 simulated steps per second), configurable through GameRuntimeOptions. The initial owner-loop catch-up bound is four simulation steps per iteration, also configurable. Pause, stop and zero speed suspend processing without discarding accumulated backlog.
 
 ## 11. Timed actions are world state, not delayed tasks
 
@@ -234,3 +234,51 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Terminal commands and the editor must observe the same per-server files, path rules and owner-thread serialization. A separate editor storage model would create synchronization and save/load problems.
 
 **Consequences:** Editor file commands resolve paths against the active server and working directory on the game owner thread. An opened document retains its originating `IGame` instance, `ServerId` and last-observed file modification timestamp. Opening is discarded if the active session changes while the read is in flight. Saving the same path after replacing the game session, switching servers, or changing/deleting the file externally is rejected rather than redirected or overwritten. The version check and write are serialized on the game owner thread. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.
+## 29. Content identity comes from the content manifest; content migrations are explicit
+
+**Decision:** The active content identity (`contentId`/`contentVersion`) is read from `Content/manifest.json` by Infrastructure through the Core port `IGameContentIdentityProvider`; Core no longer hard-codes it. `GameSaveRestorer` accepts registered `IGameSaveMigration` implementations that upgrade a save one content version at a time. Without a registered path, a differing version is still rejected.
+
+**Rationale:** The version a save is bound to belongs to the authored content, so bumping it must not require a Core change. An explicit, chained migration keeps compatibility a deliberate per-version decision instead of an inferred one (see decision 24).
+
+**Consequences:** No migrations are registered yet, so behaviour is unchanged until content versions diverge. Saves with `legacy.unknown` identity stay rejected. A migration changes snapshot data only; the restorer stamps the target version.
+
+## 30. Runtime faults and recoverable failures are reported distinctly
+
+**Decision:** A faulted runtime ends the `Views` and `Events` streams with `OnError`; an orderly shutdown ends them with `OnCompleted`. Exceptions from timed-operation callbacks and from the facts processor are reported through `CommandExceptionObserver` and do not fault the runtime. If an operation's follow-up fails after its completion changed state, the owning command still receives that result.
+
+**Rationale:** Observers could not tell a crash from a normal stop. Authored progression/narrative content failing, or a failing follow-up, should not end the session, and swallowing those exceptions silently lost the cause.
+
+**Consequences:** A throwing facts processor drops the events it staged for that tick but the tick continues; state it already mutated is not rolled back (decision on transactional rollback is unchanged). Invalid facts (no identifier) and simulation failures still fault the runtime.
+
+## 31. Operation cancellation is staged with the command
+
+**Decision:** `CommandContext.CancelOperation` and `CancelOwnedOperations` report what would be canceled but apply the cancellation only if the command is not discarded.
+
+**Rationale:** Events, facts and new operations were already staged; cancellation applied immediately, so a command that later failed had still cancelled the operation.
+
+**Consequences:** A rejected or failed command cancels nothing. Cancellations take effect before the command's own new operations are registered.
+
+## 32. Orderly shutdown rejects waiting commands instead of throwing
+
+**Decision:** Commands still waiting when a game is disposed or replaced complete with a rejected `game-shutdown` result. Faults still fail them with an exception. `SubmitAsync` on a disposed game still throws `ObjectDisposedException`.
+
+**Rationale:** Replacing the session on a load is normal control flow, not an error; callers awaiting a hack should not need a try/catch to handle it.
+
+**Consequences:** Terminal and script callers handle `CommandResultCodes.GameShutdown` like any other rejection.
+
+## 33. The random sequence is part of the save
+
+**Decision:** Each game created by the default `GameFactory` owns a seeded `SeededRandomSource` (SplitMix64). Its state is saved in `GameSaveSnapshot.RandomState` and restored with the game. Saves written before this field existed load with `RandomState = null` and continue with a fresh sequence. A random source injected into `GameFactory` (for tests) is shared and is saved only if it implements `IPersistentRandomSource`.
+
+**Rationale:** Without it, saving and reloading re-rolled hack outcomes, which made save-scumming a free reroll.
+
+**Consequences:** Reloading a save reproduces the same outcomes for the same actions. The state is an optional JSON field, so no save format version bump was needed. The generator is not cryptographic.
+
+## 34. The first event subscriber receives earlier events
+
+**Decision:** The event stream keeps up to 1,024 events published before its first subscriber and delivers them to that subscriber. Later subscribers receive no replay (decision 8 still holds for them).
+
+**Rationale:** A consumer subscribes after a game is created or restored, by which time the game thread is already running; events from the first ticks (for example narrative output) could be lost.
+
+**Consequences:** Events beyond the limit published before anyone subscribes are dropped. `GameEventStream` publishing now takes a short lock; the view stream is unchanged.
+

@@ -76,17 +76,31 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
             return false;
 
         completed = true;
+
+        TResult result;
         try
         {
-            var result = completion(state);
-            onCompleted?.Invoke(result, context);
-            CompletionSource.TrySetResult(result);
+            result = completion(state);
         }
         catch (Exception exception)
         {
+            context.ReportFailure(exception);
             CompletionSource.TrySetException(exception);
+            return true;
         }
 
+        // The completion has already changed the game state, so the caller must see that result
+        // even if staging the follow-up output fails; the failure is reported instead of hidden.
+        try
+        {
+            onCompleted?.Invoke(result, context);
+        }
+        catch (Exception exception)
+        {
+            context.ReportFailure(exception);
+        }
+
+        CompletionSource.TrySetResult(result);
         return true;
     }
 }

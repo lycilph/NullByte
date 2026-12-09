@@ -11,7 +11,7 @@ public sealed class GameSaveRestorerTests
     public void Restore_ValidSnapshot_ReconstructsDomainStateAndClock()
     {
         var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
-        var snapshot = CreateSnapshot() with { CreatedAt = createdAt };
+        var snapshot = CreateSnapshot() with { GameCreatedAt = createdAt };
 
         var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
 
@@ -145,6 +145,23 @@ public sealed class GameSaveRestorerTests
             () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
+    [Fact]
+    public void Restore_SnapshotWithRandomState_CarriesItToTheRestoredGame()
+    {
+        var restored = new GameSaveRestorer().Restore(
+            CreateSnapshot() with { RandomState = 123456789UL }, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(123456789UL, restored.RandomState);
+    }
+
+    [Fact]
+    public void Restore_SnapshotWithoutRandomState_RestoresWithNone()
+    {
+        var restored = new GameSaveRestorer().Restore(CreateSnapshot(), "nullbyte.default", "1.0.0");
+
+        Assert.Null(restored.RandomState);
+    }
+
     private static GameSaveSnapshot CreateSnapshot() =>
         new(
             DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
@@ -162,4 +179,121 @@ public sealed class GameSaveRestorerTests
 
     private static GameSaveServerSnapshot CreateServer(Guid id, string hostname) =>
         new(id, hostname, 100m, 500m, 2, 3, 16, false);
+
+    [Fact]
+    public void Restore_OlderContentVersionWithMigration_MigratesToExpectedVersion()
+    {
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0", PlayerMoney = 10m };
+        var restorer = new GameSaveRestorer(
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { PlayerMoney = old.PlayerMoney + 5m })]);
+
+        var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(15m, restored.State.Player.Money);
+    }
+
+    [Fact]
+    public void Restore_MigrationsChain_AppliesEachStepInOrder()
+    {
+        var order = new List<string>();
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.8.0" };
+        var restorer = new GameSaveRestorer(
+        [
+            new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => { order.Add("0.9->1.0"); return old; }),
+            new StubMigration("nullbyte.default", "0.8.0", "0.9.0", old => { order.Add("0.8->0.9"); return old; })
+        ]);
+
+        restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(new[] { "0.8->0.9", "0.9->1.0" }, order);
+    }
+
+    [Fact]
+    public void Restore_MigrationReturnsWrongVersion_StampsTargetVersion()
+    {
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0" };
+        var restorer = new GameSaveRestorer(
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { ContentVersion = "0.9.0" })]);
+
+        var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(1234.50m, restored.State.Player.Money);
+    }
+
+    [Fact]
+    public void Restore_NoMigrationPath_ThrowsRestoreExceptionAboutContentMismatch()
+    {
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.5.0" };
+        var restorer = new GameSaveRestorer(
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old)]);
+
+        var exception = Assert.Throws<GameSaveRestoreException>(
+            () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+
+        Assert.Contains("targets content", exception.Message);
+    }
+
+    [Fact]
+    public void Restore_MigrationForOtherContent_IsNotApplied()
+    {
+        var applied = false;
+        var snapshot = CreateSnapshot() with { ContentId = "other.content", ContentVersion = "0.9.0" };
+        var restorer = new GameSaveRestorer(
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => { applied = true; return old; })]);
+
+        Assert.Throws<GameSaveRestoreException>(
+            () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+        Assert.False(applied);
+    }
+
+    [Fact]
+    public void Restore_MigrationCycle_ThrowsRestoreException()
+    {
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.8.0" };
+        var restorer = new GameSaveRestorer(
+        [
+            new StubMigration("nullbyte.default", "0.8.0", "0.9.0", old => old),
+            new StubMigration("nullbyte.default", "0.9.0", "0.8.0", old => old)
+        ]);
+
+        var exception = Assert.Throws<GameSaveRestoreException>(
+            () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+
+        Assert.Contains("cycle", exception.Message);
+    }
+
+    [Fact]
+    public void Restore_MigrationThrows_WrapsInRestoreException()
+    {
+        var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0" };
+        var restorer = new GameSaveRestorer(
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", _ => throw new InvalidOperationException("Broken."))]);
+
+        var exception = Assert.Throws<GameSaveRestoreException>(
+            () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+    }
+
+    [Fact]
+    public void Constructor_TwoMigrationsFromSameVersion_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new GameSaveRestorer(
+        [
+            new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old),
+            new StubMigration("nullbyte.default", "0.9.0", "0.9.5", old => old)
+        ]));
+    }
+
+    private sealed class StubMigration(
+        string contentId,
+        string fromVersion,
+        string toVersion,
+        Func<GameSaveSnapshot, GameSaveSnapshot> migrate) : IGameSaveMigration
+    {
+        public string ContentId => contentId;
+        public string FromVersion => fromVersion;
+        public string ToVersion => toVersion;
+        public GameSaveSnapshot Migrate(GameSaveSnapshot snapshot) => migrate(snapshot);
+    }
 }
