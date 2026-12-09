@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.Files;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Domain.Networking;
 using NullByte.Domain.Files;
 
 namespace NullByte.Core.Terminal.Commands;
@@ -17,28 +19,41 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         return TerminalResult.Continue();
     }
 
-    public IReadOnlyList<CommandSuggestion> GetCompletions(CompletionContext context)
+    public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context)
     {
         var current = context.CurrentArgument;
         if (operation == FileOperationKind.Remove && current is "-r" or "-R") return [];
+
+        var profile = await context.Queries.QueryAsync(
+            new GetPlayerProfileQuery(),
+            context.CancellationToken).ConfigureAwait(false);
+        if (profile.CurrentServerId is not { } currentServerId)
+            return [];
+
         var slash = current.LastIndexOf('/');
         var requestedParent = slash < 0 ? "" : current[..slash];
         var leaf = slash < 0 ? current : current[(slash + 1)..];
-        var basePath = current.StartsWith('/') || context.GameView.CurrentDirectory.Length == 0
+        var basePath = current.StartsWith('/') || profile.CurrentDirectory.Length == 0
             ? requestedParent.TrimStart('/')
-            : context.GameView.CurrentDirectory + (requestedParent.Length == 0 ? "" : "/" + requestedParent);
+            : profile.CurrentDirectory + (requestedParent.Length == 0 ? "" : "/" + requestedParent);
         var replacePrefix = slash < 0 ? "" : current[..(slash + 1)];
-        var fileSuggestions = context.GameView.Files
-            .Where(item => item.Path.StartsWith(basePath.Length == 0 ? "" : basePath + "/", StringComparison.Ordinal))
-            .Where(item => VirtualPath.Parent(item.Path) == basePath)
+
+        var listing = await context.Queries.QueryAsync(
+            new GetDirectoryListingQuery(new ServerId(currentServerId), basePath),
+            context.CancellationToken).ConfigureAwait(false);
+        if (listing is null)
+            return [];
+
+        var fileSuggestions = listing.Entries
+            .Where(item => item.Name.StartsWith(leaf, StringComparison.OrdinalIgnoreCase))
             .Where(item => operation switch
             {
                 FileOperationKind.ChangeDirectory or FileOperationKind.MakeDirectory or FileOperationKind.RemoveDirectory => item.IsDirectory,
                 _ => true
             })
-            .Select(item => new { Item = item, Name = VirtualPath.Name(item.Path) })
-            .Where(item => item.Name.StartsWith(leaf, StringComparison.OrdinalIgnoreCase))
-            .Select(item => new CommandSuggestion(item.Name + (item.Item.IsDirectory ? "/" : ""), replacePrefix + item.Name + (item.Item.IsDirectory ? "/" : "")))
+            .Select(item => new CommandSuggestion(
+                item.Name + (item.IsDirectory ? "/" : ""),
+                replacePrefix + item.Name + (item.IsDirectory ? "/" : "")))
             .OrderBy(item => item.DisplayText, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -47,8 +62,12 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         if (operation != FileOperationKind.Copy || context.ArgumentIndex == 0)
             return fileSuggestions;
 
+        var network = await context.Queries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            context.CancellationToken).ConfigureAwait(false);
+
         return fileSuggestions
-            .Concat(context.GameView.DiscoveredServers.Select(server =>
+            .Concat(network.DiscoveredServers.Select(server =>
                 new CommandSuggestion(server.Hostname, server.Hostname)))
             .OrderBy(suggestion => suggestion.DisplayText, StringComparer.OrdinalIgnoreCase)
             .ToArray();
