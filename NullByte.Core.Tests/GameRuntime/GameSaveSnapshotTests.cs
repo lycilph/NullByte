@@ -108,7 +108,7 @@ public sealed class GameSaveSnapshotTests
     }
 
     [Fact]
-    public async Task CaptureSaveSnapshot_DuringSimulationStep_KeepsPublishedStateAndPendingTimeTogether()
+    public async Task CaptureSaveSnapshot_DuringSimulationStep_WaitsForMatchingPublicationBoundary()
     {
         var simulation = new BlockingSimulation();
         var game = CreateGame(simulation, fixedStepDuration: TimeSpan.FromMilliseconds(20));
@@ -119,27 +119,22 @@ public sealed class GameSaveSnapshotTests
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
 
-            // Freeze further elapsed-time accumulation while the first step is held open.
             game.Clock.SetSpeedMultiplier(0);
-            var inProgressSnapshot = game.CaptureSaveSnapshot(
+            var captureTask = game.CaptureSaveSnapshotAsync(
                 TestContentIdentity.Id,
-                TestContentIdentity.Version);
+                TestContentIdentity.Version,
+                TestContext.Current.CancellationToken);
 
-            Assert.Equal(0m, inProgressSnapshot.PlayerMoney);
-            Assert.Equal(TimeSpan.Zero, inProgressSnapshot.SimulationTime);
-            Assert.Equal(0L, inProgressSnapshot.SimulationTick);
-            Assert.True(inProgressSnapshot.AccumulatedTime >= TimeSpan.FromMilliseconds(20));
+            Assert.False(captureTask.IsCompleted);
 
             simulation.Release.Set();
-            await WaitForPublishedMoneyAsync(game, 1m);
+            var snapshot = await captureTask.WaitAsync(
+                TimeSpan.FromSeconds(5),
+                TestContext.Current.CancellationToken);
 
-            var publishedSnapshot = game.CaptureSaveSnapshot(
-                TestContentIdentity.Id,
-                TestContentIdentity.Version);
-
-            Assert.Equal(1m, publishedSnapshot.PlayerMoney);
-            Assert.Equal(TimeSpan.FromMilliseconds(20), publishedSnapshot.SimulationTime);
-            Assert.Equal(1L, publishedSnapshot.SimulationTick);
+            Assert.Equal(1m, snapshot.PlayerMoney);
+            Assert.Equal(TimeSpan.FromMilliseconds(20), snapshot.SimulationTime);
+            Assert.Equal(1L, snapshot.SimulationTick);
         }
         finally
         {
@@ -167,9 +162,10 @@ public sealed class GameSaveSnapshotTests
             // SetSpeedMultiplier samples elapsed time using the previous speed.
             game.Clock.SetSpeedMultiplier(2);
 
-            var snapshot = game.CaptureSaveSnapshot(
+            var snapshot = await game.CaptureSaveSnapshotAsync(
                 TestContentIdentity.Id,
-                TestContentIdentity.Version);
+                TestContentIdentity.Version,
+                TestContext.Current.CancellationToken);
 
             Assert.Equal(TimeSpan.Zero, snapshot.SimulationTime);
             Assert.Equal(0L, snapshot.SimulationTick);
