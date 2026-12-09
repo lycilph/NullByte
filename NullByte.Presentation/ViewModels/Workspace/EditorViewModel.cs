@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Services;
 
 namespace NullByte.ViewModels.Workspace;
@@ -159,7 +160,24 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
-        var currentServerId = game.Current.CurrentServerId;
+        PlayerProfileView profile;
+        try
+        {
+            profile = await session.Queries.QueryAsync(new GetPlayerProfileQuery());
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", exception.Message);
+            return;
+        }
+
+        if (!ReferenceEquals(game, session.Current))
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The active game session changed while the player profile was being read.");
+            return;
+        }
+
+        var currentServerId = profile.CurrentServerId?.ToString();
         if (currentServerId is null)
         {
             await dialogs.ShowErrorAsync("Save file failed", "The player is not connected to a server.");
