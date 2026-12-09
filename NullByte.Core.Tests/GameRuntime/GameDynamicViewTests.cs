@@ -23,6 +23,8 @@ public sealed class GameDynamicViewTests
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
         state.FileSystem.WriteFile(homeId, "scripts/tool.cs", "Print(1);");
 
+        state.Botnet.RecordEarnings(12.5);
+
         var balance = new BalanceConfig();
         var skillFormulas = new SkillFormulas(balance);
         var view = GameDynamicViewFactory.Create(
@@ -37,6 +39,7 @@ public sealed class GameDynamicViewTests
             skillFormulas.CalculateLevel(SkillKind.Hacking, player.Skills.GetExperience(SkillKind.Hacking)),
             view.SkillLevels[nameof(SkillKind.Hacking)]);
         Assert.Empty(view.Operations);
+        Assert.Equal(12.5, view.BotnetTotalEarned);
 
 
         var propertyNames = typeof(GameDynamicView).GetProperties().Select(property => property.Name);
