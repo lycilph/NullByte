@@ -10,6 +10,6 @@ public interface ITerminalSession
     event Action? OutputCleared;
     event Action? OperationStateChanged;
     void SubmitCommand(string command);
-    CompletionResult Complete(string input, int cursorPosition);
+    Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default);
     void AppendOutput(TerminalOutputEntry entry);
 }
