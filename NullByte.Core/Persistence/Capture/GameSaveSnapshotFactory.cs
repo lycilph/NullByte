@@ -21,8 +21,11 @@ public static class GameSaveSnapshotFactory
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(clockState);
 
-        var servers = state.Network.Servers
+        var orderedServers = state.Network.Servers
             .OrderBy(server => server.Id.ToString(), StringComparer.Ordinal)
+            .ToArray();
+
+        var servers = orderedServers
             .Select(server => new GameSaveServerSnapshot(
                 server.Id.Value,
                 server.Hostname,
@@ -40,7 +43,7 @@ public static class GameSaveSnapshotFactory
             })
             .ToImmutableArray();
 
-        var connections = state.Network.Servers
+        var connections = orderedServers
             .SelectMany(server => state.Network.GetConnectedServers(server.Id)
                 .Where(connected => StringComparer.Ordinal.Compare(
                     server.Id.ToString(),
@@ -53,7 +56,7 @@ public static class GameSaveSnapshotFactory
         var files = ImmutableArray.CreateBuilder<GameSaveFileSnapshot>();
         var directories = ImmutableArray.CreateBuilder<GameSaveDirectorySnapshot>();
 
-        foreach (var server in state.Network.Servers)
+        foreach (var server in orderedServers)
         {
             foreach (var path in state.FileSystem.ListDirectories(server.Id))
                 directories.Add(new GameSaveDirectorySnapshot(server.Id.Value, path));
