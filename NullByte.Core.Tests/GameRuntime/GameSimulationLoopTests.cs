@@ -669,7 +669,7 @@ public sealed class GameSimulationLoopTests
     {
         private int stepCount;
 
-        public Func<GameView>? GetCurrentView { get; set; }
+        public Func<GameDynamicView>? GetCurrentView { get; set; }
 
         public ManualResetEventSlim Ready { get; } = new();
 
