@@ -300,12 +300,12 @@ The new command-object, parser and per-command-completer design remains authorit
 Port the gameplay systems from the legacy `Version0_8` branch into the new WPF runtime. The legacy branch is a behavioural reference only: gameplay state and rules belong in Domain, orchestration in Core, and terminal commands are adapters over the typed `IGame` command pipeline. Each implementation slice must remain independently testable and mergeable.
 
 **M7 scope**
-- Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
-- Network navigation: `scan`, `analyze`, `connect` and `home`.
-- Server actions: `hack`, `grow`, `weaken` and `backdoor`.
+- [x] Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
+- [x] Network navigation: `scan`, `analyze`, `connect` and `home`.
+- [x] Server actions: `hack`, `grow`, `weaken` and `backdoor`.
 - Programs: `nuke`, port openers and the graphical network map.
-- File and directory gameplay.
-- Botnet gameplay.
+- [x] File and directory gameplay.
+- [x] Botnet gameplay.
 - Cloud-server gameplay.
 - Work, study, training and crime activities.
 
@@ -318,9 +318,9 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Each feature slice has focused Domain/Core/terminal tests and updates authoritative documentation.
 
 **Implementation steps**
-1. **M7.1 — Player network state and navigation:** current slice. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
-2. **M7.2 — Server actions:** in progress. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
-3. **M7.3 — Programs and network map:** port `nuke`, port-opening programs and the graphical discovered-network map.
+1. **M7.1 — Player network state and navigation:** complete. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
+2. **M7.2 — Server actions:** complete. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
+3. **M7.3 — Programs and network map:** planned. port `nuke`, port-opening programs and the graphical discovered-network map.
 4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
 5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
 6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
