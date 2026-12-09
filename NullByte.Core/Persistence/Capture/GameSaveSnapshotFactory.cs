@@ -1,8 +1,5 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
-using NullByte.Domain.Botnets;
-using NullByte.Domain.Files;
-using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.Persistence.Capture;
