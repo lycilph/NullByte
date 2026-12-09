@@ -366,8 +366,11 @@ public sealed class CommandDispatcherTests
 
         public GameDynamicView Current { get; } = new(
             0,
-            ImmutableArray<GameServerView>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty,
+            GameBotnetView.Empty);
 
         private readonly TestObservable<GameDynamicView> views = new();
 
