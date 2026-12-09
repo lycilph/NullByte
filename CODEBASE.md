@@ -174,13 +174,13 @@ Infrastructure owns external mechanics:
 - `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
-- `Content/ActivityCatalogProvider.cs` — maps the embedded `NullByte.Content/Activities/activities.json` definitions into Core DTOs and ignores legacy faction data.
+- `Infrastructure/Content/ActivityCatalogProvider.cs` — loads `Content/activities.json`, validates typed Content definitions and maps them into Core DTOs.
 
 Content owns authored network, activity and progression definitions, typed condition definitions and validation. `Content/activities.json` is loaded by Infrastructure through typed Content definitions and validation, then mapped to Core DTOs; the game factory has no hard-coded activity-catalog fallback. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
 ## WPF presentation
 
-Content includes the embedded M7.8 activity catalogue (`Activities/activities.json`) in addition to network and progression definitions.
+Content includes the authored M7.8 activity catalogue (`Content/activities.json`) alongside network and progression content.
 
 - `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; restores the autosave before showing the main window, preserves a failed autosave by disabling automatic writes for that run, and registers the active `IGameSession`, save coordinator, and five-minute autosave service.
 - `Services/WpfApplicationLifecycle.cs` — adapts Core's `IApplicationLifetime` port to a dispatcher-scheduled `MainWindow.Close()`. `App.OnMainWindowClosing` intercepts the first close, asynchronously disposes the service provider, then schedules the final close after disposal. The `exit` command therefore follows the same cleanup path as the window close button.
