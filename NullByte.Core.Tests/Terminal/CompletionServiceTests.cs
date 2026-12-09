@@ -24,7 +24,8 @@ public sealed class CompletionServiceTests
         var result = await service.CompleteAsync(
             "network s",
             "network s".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new[] { "scan", "status" },
