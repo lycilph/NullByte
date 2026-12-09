@@ -18,26 +18,20 @@ public sealed class GameFactory : IGameFactory
     private readonly BalanceConfig balance;
     private readonly IRandomSource? randomSource;
     private readonly GameRuntimeOptions runtimeOptions;
-    private readonly IActivityCatalogProvider? activityCatalogProvider;
+    private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <summary>
-    /// Creates a factory whose games each own a seeded random sequence that is saved with the
-    /// game, so loading a save continues the sequence instead of re-rolling outcomes.
+    /// Creates a factory that uses the supplied authored activity catalogue for every new or
+    /// restored game. Activity content is required; Core has no built-in gameplay catalogue.
     /// </summary>
-    public GameFactory(IInitialNetworkProvider networkProvider)
-        : this(networkProvider, new BalanceConfig())
-    {
-    }
-
-    public GameFactory(IInitialNetworkProvider networkProvider, GameRuntimeOptions runtimeOptions)
-        : this(networkProvider, new BalanceConfig(), runtimeOptions: runtimeOptions)
+    public GameFactory(
+        IInitialNetworkProvider networkProvider,
+        GameRuntimeOptions runtimeOptions,
+        IActivityCatalogProvider activityCatalogProvider)
+        : this(networkProvider, new BalanceConfig(), activityCatalogProvider, runtimeOptions: runtimeOptions)
     {
         ArgumentNullException.ThrowIfNull(runtimeOptions);
     }
-
-    public GameFactory(IInitialNetworkProvider networkProvider, GameRuntimeOptions runtimeOptions, IActivityCatalogProvider activityCatalogProvider)
-        : this(networkProvider, new BalanceConfig(), runtimeOptions: runtimeOptions, activityCatalogProvider: activityCatalogProvider)
-    { ArgumentNullException.ThrowIfNull(runtimeOptions); ArgumentNullException.ThrowIfNull(activityCatalogProvider); }
 
     /// <param name="randomSource">
     /// A source shared by every game this factory creates, for deterministic tests. When omitted,
@@ -51,12 +45,13 @@ public sealed class GameFactory : IGameFactory
     public GameFactory(
         IInitialNetworkProvider networkProvider,
         BalanceConfig balance,
+        IActivityCatalogProvider activityCatalogProvider,
         IRandomSource? randomSource = null,
-        GameRuntimeOptions? runtimeOptions = null,
-        IActivityCatalogProvider? activityCatalogProvider = null)
+        GameRuntimeOptions? runtimeOptions = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(activityCatalogProvider);
 
         this.networkProvider = networkProvider;
         this.balance = balance;
@@ -123,7 +118,7 @@ public sealed class GameFactory : IGameFactory
             : SeededRandomSource.CreateUnseeded());
 
         var botnetFormulas = new BotnetFormulas(balance);
-        var activityCatalog = activityCatalogProvider is null ? ActivityCatalog.Default : MapActivityCatalog(activityCatalogProvider.Load());
+        var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var activityFormulas = new ActivityFormulas(balance, new SkillFormulas(balance));
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
