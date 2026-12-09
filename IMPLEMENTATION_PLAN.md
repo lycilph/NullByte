@@ -307,6 +307,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - File and directory gameplay.
 - Botnet gameplay.
 - Cloud-server gameplay.
+- Work, study, training and crime activities.
 
 **Acceptance criteria**
 - Gameplay rules are implemented in Domain and reached through Core commands; terminal adapters do not mutate Domain state.
@@ -324,6 +325,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
 6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
 7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
+8. **M7.8 — Work, Study, Training and Crime:** planned. Add the work, study, training and crime activity systems as a separate gameplay slice.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
