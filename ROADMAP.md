@@ -75,7 +75,7 @@ Port legacy gameplay into the new Domain/Core runtime in independently testable 
 ### M7.1 — Player network state and navigation
 **Status: Complete**
 
-Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; typed network queries expose only discovered servers and discovered-to-discovered connections; dynamic snapshots contain only frequently changing player and botnet state. The old `network` listing command is removed; the graphical map is deferred to a later Program.
+Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; typed network queries expose only discovered servers and discovered-to-discovered connections; dynamic snapshots contain frequently changing player state and botnet lifetime earnings only. The old `network` listing command is removed; the graphical map is deferred to a later Program.
 
 ### M7.2 — Server actions
 **Status: In progress**
