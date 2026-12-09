@@ -24,7 +24,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
 
-The runtime contract, bounded command pipeline, actor-policy enforcement, immutable read snapshot and event-delivery lifecycle are implemented and tested. `Current` is the M1 read/query boundary; a separate query API is not needed at this stage. Transactional rollback for partially mutating failed handlers remains a known limitation.
+The runtime contract, shared bounded command/query pipeline, actor-policy enforcement, focused immutable `GameDynamicView` and event-delivery lifecycle are implemented and tested. `Current` contains frequently changing values; stable world data is read through typed query/handler pairs on the owner thread. Transactional rollback for partially mutating failed handlers remains a known limitation.
 
 **Outcome:** one authoritative, testable API for all state-changing requests and read-only state observation.
 
@@ -59,7 +59,7 @@ The Core save coordinator captures the currently modelled durable world state an
 ## M6 — Terminal command infrastructure
 **Status: Complete**
 
-The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. The application-lifecycle-aware `exit` command is also registered with `quit` and `bye` aliases and requests a normal WPF window close. Execution and completion share the shell-style parser, and command-specific completion reads immutable `GameView` snapshots.
+The six existing terminal commands now run as registered command objects in Core. The registry supports aliases, multi-word command paths and argument metadata; dispatch, help and completion use the same registration model. The application-lifecycle-aware `exit` command is also registered with `quit` and `bye` aliases and requests a normal WPF window close. Execution and completion share the shell-style parser, and command-specific completion uses asynchronous typed queries for discovered hostnames and current-directory entries.
 
 WPF delegates completion to Core and owns the interactive behavior: caret-aware replacement, Tab/Shift+Tab navigation and suggestion presentation. Opening or cycling a multi-match list only changes the highlighted suggestion; it does not modify the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and leaves the input unchanged. A single unambiguous suggestion is applied automatically. Accepted completions add a trailing separator when needed, keyboard navigation keeps the selection visible, and session-only Up/Down command history restores the unfinished draft. Terminal gameplay actions continue through `IGame`; no Domain state is exposed to Presentation.
 
@@ -75,7 +75,7 @@ Port legacy gameplay into the new Domain/Core runtime in independently testable 
 ### M7.1 — Player network state and navigation
 **Status: Complete**
 
-Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; public snapshots expose only discovered servers and discovered-to-discovered connections. The old `network` listing command is removed; the graphical map is deferred to a later Program.
+Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; typed network queries expose only discovered servers and discovered-to-discovered connections; dynamic snapshots contain only frequently changing player and botnet state. The old `network` listing command is removed; the graphical map is deferred to a later Program.
 
 ### M7.2 — Server actions
 **Status: In progress**
