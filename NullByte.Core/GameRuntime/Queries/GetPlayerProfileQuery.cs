@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace NullByte.Core.GameRuntime.Queries;
 
 public sealed record GetPlayerProfileQuery : IGameQuery<PlayerProfileView>;

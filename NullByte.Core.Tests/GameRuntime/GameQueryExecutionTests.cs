@@ -1,0 +1,146 @@
+using System.Collections.Concurrent;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class GameQueryExecutionTests
+{
+    private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
+
+    [Fact]
+    public async Task QueryAsync_WhenClockIsPaused_ExecutesOnOwnerThreadAndCompletes()
+    {
+        var ownerThread = 0;
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new MoneyQueryHandler(() => ownerThread = Environment.CurrentManagedThreadId));
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(17m),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        var result = await game.Queries.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(17m, result);
+        Assert.NotEqual(Environment.CurrentManagedThreadId, ownerThread);
+    }
+
+    [Fact]
+    public async Task QueryAsync_AfterAcceptedCommand_ObservesCommandStateAtPublicationBoundary()
+    {
+        var commands = new CommandHandlerRegistry();
+        commands.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new MoneyQueryHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(5m),
+            commands,
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        var commandTask = game.SubmitAsync(
+            new AddMoneyCommand(12m),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var queryTask = game.Queries.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
+
+        var commandResult = await commandTask;
+        var money = await queryTask;
+
+        Assert.True(commandResult.IsSuccess);
+        Assert.Equal(17m, money);
+        Assert.Equal(money, game.Current.PlayerMoney);
+    }
+
+    [Fact]
+    public async Task QueryAsync_CanceledWhileQueued_SkipsHandler()
+    {
+        using var handlerStarted = new ManualResetEventSlim();
+        using var releaseHandler = new ManualResetEventSlim();
+        var commands = new CommandHandlerRegistry();
+        commands.Register<BlockCommand, decimal>(
+            new BlockHandler(handlerStarted, releaseHandler, TestContext.Current.CancellationToken));
+        var queryInvoked = 0;
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new MoneyQueryHandler(() => Interlocked.Increment(ref queryInvoked)));
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            commands,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 1),
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        var blockingCommand = game.SubmitAsync(
+            new BlockCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        var queryTask = game.Queries.QueryAsync(new MoneyQuery(), cancellation.Token);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queryTask);
+        releaseHandler.Set();
+        await blockingCommand;
+
+        // The owner thread may need a subsequent mailbox iteration to consume the canceled query.
+        await WaitUntilAsync(() => Volatile.Read(ref queryInvoked) != 0 || game.Current.PlayerMoney == -1m);
+        Assert.Equal(0, queryInvoked);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+            await Task.Delay(1, timeout.Token);
+    }
+
+    private sealed record MoneyQuery : IGameQuery<decimal>;
+
+    private sealed class MoneyQueryHandler(Action? invoked = null) : IGameQueryHandler<MoneyQuery, decimal>
+    {
+        public decimal Handle(MoneyQuery query, GameState state)
+        {
+            invoked?.Invoke();
+            return state.Player.Money;
+        }
+    }
+
+    private sealed record AddMoneyCommand(decimal Amount) : ICommand<decimal>;
+
+    private sealed class AddMoneyHandler : ICommandHandler<AddMoneyCommand, decimal>
+    {
+        public CommandResult<decimal> Handle(AddMoneyCommand command, GameState state, CommandContext context)
+        {
+            state.Player.AddMoney(command.Amount);
+            return CommandResult<decimal>.Success(state.Player.Money);
+        }
+    }
+
+    private sealed record BlockCommand : ICommand<decimal>;
+
+    private sealed class BlockHandler(
+        ManualResetEventSlim started,
+        ManualResetEventSlim release,
+        CancellationToken cancellationToken) : ICommandHandler<BlockCommand, decimal>
+    {
+        public CommandResult<decimal> Handle(BlockCommand command, GameState state, CommandContext context)
+        {
+            started.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(5), cancellationToken))
+                throw new TimeoutException("The test did not release the command handler.");
+            return CommandResult<decimal>.Success(state.Player.Money);
+        }
+    }
+}
