@@ -27,6 +27,7 @@ public sealed record GameDynamicView
         SkillExperience = skillExperience;
         SkillLevels = skillLevels;
         Operations = operations;
+        BotnetTotalEarned = botnetTotalEarned;
         Botnet = botnet ?? throw new ArgumentNullException(nameof(botnet));
     }
 
@@ -35,6 +36,7 @@ public sealed record GameDynamicView
     public ImmutableDictionary<string, double> SkillExperience { get; }
     public ImmutableDictionary<string, int> SkillLevels { get; }
     public ImmutableArray<GameOperationView> Operations { get; }
+    public double BotnetTotalEarned { get; }
     public GameBotnetView Botnet { get; }
 }
 
