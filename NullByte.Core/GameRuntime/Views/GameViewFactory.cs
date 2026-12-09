@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.GameRuntime.Views;
@@ -11,7 +12,8 @@ internal static class GameViewFactory
     public static GameView Create(
         GameState state,
         IReadOnlyList<ITimedOperation> activeOperations,
-        SkillFormulas skillFormulas)
+        SkillFormulas skillFormulas,
+        BotnetFormulas botnetFormulas)
     {
         var discoveredServerIds = state.Player.DiscoveredServerIds.ToHashSet();
         var allServers = state.Network.Servers
@@ -67,6 +69,8 @@ internal static class GameViewFactory
                     return new GameFileView(server.Id.ToString(), path, false, content, times.Created, times.Modified);
                 }))).ToImmutableArray();
 
+        var botnetNodes = state.Botnet.Nodes.Select((node, index) => new GameBotnetNodeView(index, node.Level, node.Ram, node.Cores, botnetFormulas.CalculateNodeProduction(node), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Level)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Ram)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Cores)))).ToImmutableArray();
+        var botnetView = new GameBotnetView(state.Botnet.NodeCount, state.Botnet.TotalEarned, botnetFormulas.CalculateTotalProduction(state.Botnet), ToMoney(botnetFormulas.CalculateNodePurchaseCost(state.Botnet.NodeCount)) ?? decimal.MaxValue, botnetNodes);
         var currentServerId = state.Player.CurrentServerId?.ToString();
         return new GameView(
             state.Player.Money,
@@ -80,9 +84,18 @@ internal static class GameViewFactory
             skillExperience,
             skillLevels,
             allFiles.Where(file => file.ServerId == currentServerId).ToImmutableArray(),
-            state.Player.CurrentDirectory)
+            state.Player.CurrentDirectory,
+            botnetView)
         {
             AllFiles = allFiles
         };
+    }
+
+    private static decimal? ToMoney(double? amount)
+    {
+        if (amount is null) return null;
+        if (!double.IsFinite(amount.Value) || amount.Value < 0 || amount.Value > (double)decimal.MaxValue) return null;
+        try { return checked((decimal)amount.Value); }
+        catch (OverflowException) { return null; }
     }
 }

@@ -213,3 +213,18 @@ Relevant test locations:
 - Domain behavior: inspect the owning Domain type and its Domain.Tests.
 - Persistence/content loading: inspect the Core contract, Infrastructure implementation and Infrastructure.Tests.
 - New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. Do not assume the previous game-session/threading implementation exists in this branch.
+
+
+## M7.6 — Botnet (implemented on feature branch)
+
+Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
+
+- Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
+- Core exposes purchase and upgrade commands through the normal game command mailbox and projects botnet data into immutable `GameView` snapshots.
+- Passive income is calculated from simulation elapsed time; there is no independent timer.
+- The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
+- Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
+- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
+- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
+
+Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.

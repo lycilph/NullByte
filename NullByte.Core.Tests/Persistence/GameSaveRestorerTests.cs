@@ -33,6 +33,11 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(2, restored.Clock.SpeedMultiplier);
         Assert.Equal("", restored.State.Player.CurrentDirectory);
         Assert.Empty(restored.State.FileSystem.ListFiles(new(homeId)));
+        Assert.Equal(321.5, restored.State.Botnet.TotalEarned);
+        var node = Assert.Single(restored.State.Botnet.Nodes);
+        Assert.Equal(3, node.Level);
+        Assert.Equal(8, node.Ram);
+        Assert.Equal(2, node.Cores);
     }
 
     [Fact]
@@ -175,7 +180,11 @@ public sealed class GameSaveRestorerTests
                 CreateServer(remoteId, "remote")),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default",
-            "1.0.0");
+            "1.0.0")
+        {
+            BotnetTotalEarned = 321.5,
+            BotnetNodes = [new(3, 8, 2)]
+        };
 
     private static GameSaveServerSnapshot CreateServer(Guid id, string hostname) =>
         new(id, hostname, 100m, 500m, 2, 3, 16, false);

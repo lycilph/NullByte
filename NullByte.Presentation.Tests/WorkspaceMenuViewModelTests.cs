@@ -17,6 +17,18 @@ public sealed class WorkspaceMenuViewModelTests
         Assert.Equal(1, requestCount);
     }
 
+    [Fact]
+    public void ShowBotnetCommand_RaisesBotnetRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.BotnetRequested += () => requestCount++;
+
+        viewModel.ShowBotnetCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
     private sealed class FakeNavigationService : INavigationService
     {
         public object? CurrentViewModel { get; private set; }

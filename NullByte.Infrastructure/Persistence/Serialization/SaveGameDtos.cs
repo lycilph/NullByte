@@ -32,6 +32,7 @@ internal sealed class SaveGamePayloadDto
     public string? HomeServerId { get; init; }
     public string? CurrentServerId { get; init; }
     public List<string>? DiscoveredServerIds { get; init; }
+    public SaveGameBotnetDto? Botnet { get; init; }
 }
 
 internal sealed class SaveGameFileDto
@@ -70,3 +71,6 @@ internal sealed class SaveGameConnectionDto
     public required string FirstServerId { get; init; }
     public required string SecondServerId { get; init; }
 }
+
+internal sealed class SaveGameBotnetDto { public double TotalEarned { get; init; } public List<SaveGameBotnetNodeDto> Nodes { get; init; } = []; }
+internal sealed class SaveGameBotnetNodeDto { public int Level { get; init; } public int Ram { get; init; } public int Cores { get; init; } }

@@ -39,6 +39,18 @@
                     <TextBlock Text="Editor" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+            <Button Command="{Binding ShowBotnetCommand}"
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Network"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Botnet" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <Button Command="{Binding ReplayStartupCommand}"
                     Style="{StaticResource NavigationButtonStyle}"
                     Margin="0,4,0,0">

@@ -307,6 +307,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - File and directory gameplay.
 - Botnet gameplay.
 - Cloud-server gameplay.
+- Work, study, training and crime activities.
 
 **Acceptance criteria**
 - Gameplay rules are implemented in Domain and reached through Core commands; terminal adapters do not mutate Domain state.
@@ -322,7 +323,9 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 3. **M7.3 — Programs and network map:** port `nuke`, port-opening programs and the graphical discovered-network map.
 4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
 5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
-6. **M7.6 — Botnet and cloud servers:** port botnet management and player-owned cloud-server mechanics.
+6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
+7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
+8. **M7.8 — Work, Study, Training and Crime:** planned. Add the work, study, training and crime activity systems as a separate gameplay slice.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
@@ -402,3 +405,18 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
 See `DEVELOPMENT.md` for build, formatting and workflow commands.
+
+
+## M7.6 — Botnet (implemented on feature branch)
+
+Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
+
+- Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
+- Core exposes purchase and upgrade commands through the normal game command mailbox and projects botnet data into immutable `GameView` snapshots.
+- Passive income is calculated from simulation elapsed time; there is no independent timer.
+- The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
+- Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
+- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
+- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
+
+Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.

@@ -146,6 +146,7 @@ public partial class App : Application
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<EditorViewModel>();
+        services.AddSingleton<BotnetViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

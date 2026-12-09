@@ -36,13 +36,15 @@ public sealed class GameSaveSerializerTests
             PlayerWorkingDirectory = "tools",
             HomeServerId = homeId,
             CurrentServerId = remoteId,
-            DiscoveredServerIds = [homeId, remoteId]
+            DiscoveredServerIds = [homeId, remoteId],
+            BotnetTotalEarned = 987.65,
+            BotnetNodes = [new(2, 4, 3), new(1, 1, 1)]
         };
 
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 5", json);
+        Assert.Contains("\"formatVersion\": 6", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
@@ -60,6 +62,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.HomeServerId, restored.HomeServerId);
         Assert.Equal(snapshot.CurrentServerId, restored.CurrentServerId);
         Assert.Equal(snapshot.DiscoveredServerIds.ToArray(), restored.DiscoveredServerIds.ToArray());
+        Assert.Equal(snapshot.BotnetTotalEarned, restored.BotnetTotalEarned);
+        Assert.Equal(snapshot.BotnetNodes.ToArray(), restored.BotnetNodes.ToArray());
     }
 
     [Fact]
@@ -133,6 +137,8 @@ public sealed class GameSaveSerializerTests
         Assert.Empty(snapshot.Files);
         Assert.Empty(snapshot.Directories);
         Assert.Equal("", snapshot.PlayerWorkingDirectory);
+        Assert.Empty(snapshot.BotnetNodes);
+        Assert.Equal(0, snapshot.BotnetTotalEarned);
         Assert.Single(snapshot.Servers);
         Assert.Equal("home", snapshot.Servers[0].Hostname);
         Assert.Equal(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), snapshot.Servers[0].Id);
@@ -168,6 +174,38 @@ public sealed class GameSaveSerializerTests
     }
 
     [Fact]
+    public void Deserialize_V5Fixture_AddsAnEmptyBotnet()
+    {
+        const string json = """
+            {
+              "formatVersion": 5,
+              "payload": {
+                "createdAt": "2026-12-01T10:15:00+00:00",
+                "playerMoney": 10,
+                "simulationTimeTicks": 0,
+                "accumulatedTimeTicks": 0,
+                "simulationTick": 0,
+                "speedMultiplier": 1,
+                "contentId": "nullbyte.default",
+                "contentVersion": "1.0.0",
+                "servers": [],
+                "connections": [],
+                "playerSkillExperience": {},
+                "files": [],
+                "directories": [],
+                "playerWorkingDirectory": "",
+                "discoveredServerIds": []
+              }
+            }
+            """;
+
+        var snapshot = serializer.Deserialize(json);
+
+        Assert.Equal(0, snapshot.BotnetTotalEarned);
+        Assert.Empty(snapshot.BotnetNodes);
+    }
+
+    [Fact]
     public void Deserialize_WhenJsonIsMalformed_ThrowsSaveFormatException()
         => Assert.Throws<SaveFormatException>(() => serializer.Deserialize("{ not-json"));
 
@@ -181,7 +219,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(6)]
+    [InlineData(7)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

@@ -30,6 +30,8 @@ public sealed record GameSaveSnapshot(
     public ImmutableArray<GameSaveFileSnapshot> Files { get; init; } = [];
     public ImmutableArray<GameSaveDirectorySnapshot> Directories { get; init; } = [];
     public string PlayerWorkingDirectory { get; init; } = "";
+    public double BotnetTotalEarned { get; init; }
+    public ImmutableArray<GameSaveBotnetNodeSnapshot> BotnetNodes { get; init; } = [];
 }
 
 public sealed record GameSaveFileSnapshot(Guid ServerId, string Path, string Content, DateTimeOffset Created, DateTimeOffset Modified);
@@ -52,3 +54,5 @@ public sealed record GameSaveServerSnapshot(
 }
 
 public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);
+
+public sealed record GameSaveBotnetNodeSnapshot(int Level, int Ram, int Cores);

@@ -126,6 +126,9 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOwnedOperationsCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
+        var botnetFormulas = new BotnetFormulas(balance);
+        handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
+        handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
 
         return new Game(
             state,
@@ -134,7 +137,8 @@ public sealed class GameFactory : IGameFactory
             runtimeOptions,
             clockRestoreState: clockRestoreState,
             skillFormulas: skills,
-            persistentRandom: random as IPersistentRandomSource);
+            persistentRandom: random as IPersistentRandomSource,
+            botnetFormulas: botnetFormulas);
     }
 
     private static Guid CreateStableServerId(string hostname)
