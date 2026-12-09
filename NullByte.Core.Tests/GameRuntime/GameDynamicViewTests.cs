@@ -28,8 +28,7 @@ public sealed class GameDynamicViewTests
         var view = GameDynamicViewFactory.Create(
             state,
             [],
-            skillFormulas,
-            new BotnetFormulas(balance));
+            skillFormulas);
 
         Assert.Equal(25m, view.PlayerMoney);
         Assert.Equal(2, view.DiscoveredServerCount);
@@ -38,12 +37,14 @@ public sealed class GameDynamicViewTests
             skillFormulas.CalculateLevel(SkillKind.Hacking, player.Skills.GetExperience(SkillKind.Hacking)),
             view.SkillLevels[nameof(SkillKind.Hacking)]);
         Assert.Empty(view.Operations);
-        Assert.Equal(0, view.Botnet.NodeCount);
+
 
         var propertyNames = typeof(GameDynamicView).GetProperties().Select(property => property.Name);
         Assert.DoesNotContain("Servers", propertyNames);
         Assert.DoesNotContain("Files", propertyNames);
         Assert.DoesNotContain("CurrentServerId", propertyNames);
         Assert.DoesNotContain("CurrentDirectory", propertyNames);
+        Assert.DoesNotContain("Botnet", propertyNames);
+        Assert.DoesNotContain("TotalEarned", propertyNames);
     }
 }
