@@ -376,7 +376,7 @@ public sealed class CommandDispatcherTests
             ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty,
             ImmutableArray<GameOperationView>.Empty,
-            GameBotnetView.Empty));
+            GameBotnetView.Empty);
 
         private readonly TestObservable<GameDynamicView> views = new();
 
