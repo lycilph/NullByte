@@ -9,7 +9,7 @@ public sealed class TemporaryDirectory : IDisposable
         Path = System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),
             "NullByte.Presentation.Tests",
-            Guid.NewGuid().ToString("N"));
+            Guid.NewGuid().ToString("D"));
         Directory.CreateDirectory(Path);
     }
 
