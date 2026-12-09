@@ -24,7 +24,7 @@ public sealed class GameQueryExecutionTests
             queryHandlers: queries);
         game.Clock.SetSpeedMultiplier(0);
 
-        var result = await game.Queries.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
+        var result = await game.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
 
         Assert.Equal(17m, result);
         Assert.NotEqual(Environment.CurrentManagedThreadId, ownerThread);
@@ -70,6 +70,7 @@ public sealed class GameQueryExecutionTests
         var queryInvoked = 0;
         var queries = new GameQueryHandlerRegistry();
         queries.Register(new MoneyQueryHandler(() => Interlocked.Increment(ref queryInvoked)));
+        queries.Register(new PingQueryHandler());
 
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
@@ -93,20 +94,15 @@ public sealed class GameQueryExecutionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queryTask);
         releaseHandler.Set();
         await blockingCommand;
+        await game.QueryAsync(new PingQuery(), TestContext.Current.CancellationToken);
 
-        // The owner thread may need a subsequent mailbox iteration to consume the canceled query.
-        await WaitUntilAsync(() => Volatile.Read(ref queryInvoked) != 0 || game.Current.PlayerMoney == -1m);
+        // The later query can complete only after the canceled query ahead of it was skipped.
         Assert.Equal(0, queryInvoked);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (!condition())
-            await Task.Delay(1, timeout.Token);
-    }
-
     private sealed record MoneyQuery : IGameQuery<decimal>;
+
+    private sealed record PingQuery : IGameQuery<decimal>;
 
     private sealed class MoneyQueryHandler(Action? invoked = null) : IGameQueryHandler<MoneyQuery, decimal>
     {
@@ -115,6 +111,11 @@ public sealed class GameQueryExecutionTests
             invoked?.Invoke();
             return state.Player.Money;
         }
+    }
+
+    private sealed class PingQueryHandler : IGameQueryHandler<PingQuery, decimal>
+    {
+        public decimal Handle(PingQuery query, GameState state) => state.Player.Money;
     }
 
     private sealed record AddMoneyCommand(decimal Amount) : ICommand<decimal>;
