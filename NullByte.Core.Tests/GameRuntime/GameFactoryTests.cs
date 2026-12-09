@@ -142,7 +142,7 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        var snapshot = Capture(game);
+        var snapshot = await CaptureAsync(game);
         Assert.NotNull(snapshot.RandomState);
     }
 
@@ -167,7 +167,7 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateRestoredGame(restored);
 
-        Assert.Equal(987654321UL, Capture(game).RandomState);
+        Assert.Equal(987654321UL, (await CaptureAsync(game)).RandomState);
     }
 
     [Fact]
@@ -180,15 +180,15 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        Assert.Null(Capture(game).RandomState);
+        Assert.Null((await CaptureAsync(game)).RandomState);
     }
 
     private static InitialNetworkDefinition HomeOnlyNetwork() =>
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 
-    private static GameSaveSnapshot Capture(IGame game) =>
+    private static Task<GameSaveSnapshot> CaptureAsync(IGame game) =>
         Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task CaptureSaveSnapshot_UsesPublishedStateAndClockProgress()
@@ -205,7 +205,7 @@ public sealed class GameFactoryTests
         game.Clock.SetSpeedMultiplier(0);
 
         var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
         Assert.Equal(0m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
@@ -230,7 +230,7 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateNewGame();
 
         var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
         Assert.Equal(fixedNow, snapshot.GameCreatedAt);
     }
 
