@@ -272,7 +272,7 @@ public sealed class TimedHackCompletionTests
         public IReadOnlyList<string> FactIds { get; private set; } = [];
 
         public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context) =>
-            FactIds = facts.Select(fact => fact.Id).ToArray();
+            FactIds = FactIds.Concat(facts.Select(fact => fact.Id)).ToArray();
     }
 
     private sealed class HackEventObserver : IObserver<GameEvent>
