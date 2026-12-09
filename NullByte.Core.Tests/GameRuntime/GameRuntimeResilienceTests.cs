@@ -279,7 +279,7 @@ public sealed class GameRuntimeResilienceTests
         }
     }
 
-    private sealed class TerminationObserver : IObserver<GameView>
+    private sealed class TerminationObserver : IObserver<GameDynamicView>
     {
         public TaskCompletionSource<Exception?> Terminated { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
