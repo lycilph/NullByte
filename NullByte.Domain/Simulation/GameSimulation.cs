@@ -21,6 +21,7 @@ public sealed class GameSimulation : IGameSimulation
         if (elapsedTime <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(elapsedTime), "Simulation duration must be positive.");
 
+        // Botnet is deliberately self-contained: it emits no progression facts or narrative events.
         if (state.Botnet.NodeCount == 0)
             return Array.Empty<IGameFact>();
 
@@ -48,6 +49,7 @@ public sealed class GameSimulation : IGameSimulation
             state.Botnet.RecordEarnings(earned);
         }
 
+        // Passive income is a direct state update, not a progression or narrative trigger.
         return Array.Empty<IGameFact>();
     }
 }
