@@ -120,9 +120,10 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
             }
 
             var contentIdentity = contentIdentityProvider.Load();
-            var snapshot = snapshotSource.CaptureSaveSnapshot(
+            var snapshot = await snapshotSource.CaptureSaveSnapshotAsync(
                 contentIdentity.Id,
-                contentIdentity.Version);
+                contentIdentity.Version,
+                cancellationToken).ConfigureAwait(false);
 
             await saveStore.SaveAsync(slotName, snapshot, cancellationToken).ConfigureAwait(false);
         }
