@@ -180,8 +180,7 @@ public sealed class CommandDispatcherTests
                 "foodnstuff",
                 new Actor(ActorKind.Terminal, ""),
                 TimeSpan.FromSeconds(1),
-                TimeSpan.FromSeconds(4))),
-            GameBotnetView.Empty));
+                TimeSpan.FromSeconds(4)))));
 
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
         Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
