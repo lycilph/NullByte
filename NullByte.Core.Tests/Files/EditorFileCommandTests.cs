@@ -131,6 +131,27 @@ public sealed class EditorFileCommandTests
     }
 
     [Fact]
+    public async Task Write_WhenExpectedServerMatchesActiveServer_AcceptsWrite()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "notes.txt",
+                    "updated content",
+                    home.Id.ToString()),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal(home.Id.ToString(), result.Value!.ServerId);
+            Assert.Contains('-', result.Value.ServerId);
+        }
+    }
+
+    [Fact]
     public async Task Write_WhenExpectedServerIsNoLongerActive_ReturnsRejectedResult()
     {
         var (game, home) = CreateGame();
