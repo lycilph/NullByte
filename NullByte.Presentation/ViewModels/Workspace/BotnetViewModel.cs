@@ -9,7 +9,6 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime.Views;
-using NullByte.Domain.Botnet;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -61,15 +60,15 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private Task UpgradeLevelAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeKind.Level);
+    private Task UpgradeLevelAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeType.Level);
 
     [RelayCommand]
-    private Task UpgradeRamAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeKind.Ram);
+    private Task UpgradeRamAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeType.Ram);
 
     [RelayCommand]
-    private Task UpgradeCoresAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeKind.Cores);
+    private Task UpgradeCoresAsync(int nodeIndex) => UpgradeAsync(nodeIndex, BotnetUpgradeType.Cores);
 
-    private async Task UpgradeAsync(int nodeIndex, BotnetUpgradeKind kind)
+    private async Task UpgradeAsync(int nodeIndex, BotnetUpgradeType kind)
     {
         var game = session.Current;
         try
