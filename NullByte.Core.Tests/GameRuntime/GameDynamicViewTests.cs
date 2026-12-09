@@ -24,16 +24,19 @@ public sealed class GameDynamicViewTests
         state.FileSystem.WriteFile(homeId, "scripts/tool.cs", "Print(1);");
 
         var balance = new BalanceConfig();
+        var skillFormulas = new SkillFormulas(balance);
         var view = GameDynamicViewFactory.Create(
             state,
             [],
-            new SkillFormulas(balance),
+            skillFormulas,
             new BotnetFormulas(balance));
 
         Assert.Equal(25m, view.PlayerMoney);
         Assert.Equal(2, view.DiscoveredServerCount);
         Assert.Equal(42, view.SkillExperience[nameof(SkillKind.Hacking)]);
-        Assert.True(view.SkillLevels[nameof(SkillKind.Hacking)] >= 1);
+        Assert.Equal(
+            skillFormulas.CalculateLevel(SkillKind.Hacking, player.Skills.GetExperience(SkillKind.Hacking)),
+            view.SkillLevels[nameof(SkillKind.Hacking)]);
         Assert.Empty(view.Operations);
         Assert.Equal(0, view.Botnet.NodeCount);
 
