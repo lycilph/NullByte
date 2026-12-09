@@ -39,8 +39,7 @@ public sealed class GameDynamicViewStreamTests
             1,
             ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty,
-            [],
-            GameBotnetView.Empty);
+            []);
 
     private sealed class BlockingObserver(
         ManualResetEventSlim callbackStarted,
