@@ -179,7 +179,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 22. Use named manual save slots and a reserved autosave slot
 
-**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running. The autosave slot cannot be deleted or overwritten through the manual-save operation.
+**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running, once more during orderly shutdown, and restored automatically before the main window is shown on the next launch. If restoration fails, the existing autosave is preserved and automatic writes are disabled for that run. The autosave slot cannot be deleted or overwritten through the manual-save operation.
 
 **Rationale:** Manual saves give players explicit control over checkpoints, while one predictable autosave slot provides regular recovery without generating an unbounded series of automatic files.
 
@@ -290,3 +290,10 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Save data is substantially broader than the dynamic presentation state and is needed only when saving. Rebuilding it at the simulation frequency would preserve the expensive full-world traversal that the dynamic-view refactor is intended to remove.
 
 **Consequences:** `IGameSaveSnapshotSource.CaptureSaveSnapshotAsync` is asynchronous. Cancellation before capture skips the request; once capture begins, the projection completes while the caller may cancel its wait. Capture failures fault the save request without stopping the game runtime. The durable snapshot format and its contents remain unchanged.
+
+## Autosave preferences
+
+- Periodic autosave and automatic startup restoration/final shutdown saving are separate application preferences.
+- Both preferences default to enabled to preserve behavior for existing installations.
+- Disabling startup/shutdown handling skips both startup restoration and the final shutdown save, but does not disable periodic autosave.
+- A failed enabled startup restore disables all automatic writes for the current run so the existing autosave and backup cannot be overwritten.

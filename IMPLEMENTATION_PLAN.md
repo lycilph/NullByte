@@ -205,10 +205,11 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 - [x] Persist the durable state currently modelled by the runtime (player money, servers, network connections, creation time and complete clock progress).
 - [x] Preserve content identity and explicit save-version migrations. Saves with missing or unknown content identity are rejected; format migration does not infer compatibility.
 - [x] Restore state and clock as one validated transition, replacing the active session only after a new runtime has been reconstructed.
-- [x] Provide unlimited named manual slots and one reserved autosave slot updated every five minutes.
+- [x] Provide unlimited named manual slots and one reserved autosave slot updated every five minutes and once more during orderly shutdown.
 - [x] Retain one backup generation when replacing an existing save slot, including autosave; do not expose backups as slots.
 - [x] Confirm before overwriting an existing manual save.
-- [x] Provide Settings UI for creating, listing, loading and deleting saves, including confirmations and autosave status.
+- [x] Restore the autosave before showing the main window; start a new game when no autosave exists, and preserve a failed autosave while disabling automatic writes for that run.
+- [x] Provide Settings UI for creating, listing, loading and deleting saves, including confirmations and autosave status; expose independent periodic-autosave and startup-restore/shutdown-save preferences, both enabled by default.
 - [x] Keep application preferences separate from game saves; a loaded save's speed takes precedence for that session without changing the new-game default.
 - [x] Do not persist active timed operations or running scripts in M5. Their persistence remains a separate future feature; never serialize .NET tasks or execution continuations.
 - [x] Ensure failed restore leaves the active game unchanged.
@@ -222,7 +223,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 - [x] Manual slots can be created, listed and deleted; autosave is protected from deletion.
 - [x] Replacing a slot retains the immediately previous save as a single-generation backup; backup staging failure leaves the current save untouched.
 - [x] Existing manual saves require overwrite confirmation.
-- [x] Autosave runs every five minutes, reports status/failure and continues after an unsuccessful attempt.
+- [x] Periodic autosave runs every five minutes when enabled, reports status/failure and continues after an unsuccessful attempt; automatic startup restoration and final shutdown saving are independently configurable.
 - [x] Settings exposes save management and preserves the application speed preference when loading a save.
 - [x] Snapshot tests verify consistency at publication boundaries, between ticks, during an in-progress simulation step and after speed changes.
 - [x] Active timed operations and script execution state are not serialized or restored.

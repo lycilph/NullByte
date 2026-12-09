@@ -1,5 +1,3 @@
-using NullByte.Core.GameRuntime.Queries;
-
 namespace NullByte.Core.Terminal;
 
 /// <summary>Suggests discovered server hostnames through an on-demand network query.</summary>

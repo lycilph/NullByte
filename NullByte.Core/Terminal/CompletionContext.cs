@@ -1,5 +1,3 @@
-using NullByte.Core.GameRuntime.Queries;
-
 namespace NullByte.Core.Terminal;
 
 /// <summary>Command-specific completion input. Arguments excludes the active argument.</summary>

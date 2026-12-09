@@ -1,7 +1,5 @@
 using System.Collections.Immutable;
 using NullByte.Core.Files;
-using NullByte.Core.GameRuntime.Queries;
-using NullByte.Domain.Files;
 
 namespace NullByte.Core.Terminal.Commands;
 

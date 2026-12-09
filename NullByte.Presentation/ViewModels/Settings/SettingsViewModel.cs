@@ -42,6 +42,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         var settings = settingsStore.Load();
         ShowStartupAnimation = settings.ShowStartupAnimation;
+        EnablePeriodicAutosave = settings.EnablePeriodicAutosave;
+        SaveAndRestoreOnStartupShutdown = settings.SaveAndRestoreOnStartupShutdown;
         SelectedTheme = themeService.CurrentTheme;
         GameSpeedIndex = GetGameSpeedIndex(session.Current.Clock.SpeedMultiplier);
         isInitializing = false;
@@ -63,6 +65,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial bool ShowStartupAnimation { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnablePeriodicAutosave { get; set; }
+
+    [ObservableProperty]
+    public partial bool SaveAndRestoreOnStartupShutdown { get; set; }
 
     [ObservableProperty]
     public partial int GameSpeedIndex { get; set; }
@@ -204,6 +212,18 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     partial void OnShowStartupAnimationChanged(bool value)
+    {
+        if (!isInitializing)
+            SaveSettings();
+    }
+
+    partial void OnEnablePeriodicAutosaveChanged(bool value)
+    {
+        if (!isInitializing)
+            SaveSettings();
+    }
+
+    partial void OnSaveAndRestoreOnStartupShutdownChanged(bool value)
     {
         if (!isInitializing)
             SaveSettings();
@@ -351,6 +371,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             var settings = settingsStore.Load();
             settings.Theme = SelectedTheme;
             settings.ShowStartupAnimation = ShowStartupAnimation;
+            settings.EnablePeriodicAutosave = EnablePeriodicAutosave;
+            settings.SaveAndRestoreOnStartupShutdown = SaveAndRestoreOnStartupShutdown;
             if (includeGameSpeedPreference)
                 settings.GameSpeedMultiplier = GameSpeedOptions.Multipliers[GameSpeedIndex];
             settingsStore.Save(settings);

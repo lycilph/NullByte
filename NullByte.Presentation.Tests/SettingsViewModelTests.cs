@@ -32,6 +32,36 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void AutosaveSettingsChanged_PersistIndependentlyWithoutOverwritingOtherPreferences()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        store.Save(new AppSettings
+        {
+            Theme = AppTheme.Light,
+            ShowStartupAnimation = false,
+            EnablePeriodicAutosave = true,
+            SaveAndRestoreOnStartupShutdown = true
+        });
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Light), store, CreateSession());
+
+        viewModel.EnablePeriodicAutosave = false;
+
+        var periodicDisabled = store.Load();
+        Assert.False(periodicDisabled.EnablePeriodicAutosave);
+        Assert.True(periodicDisabled.SaveAndRestoreOnStartupShutdown);
+        Assert.Equal(AppTheme.Light, periodicDisabled.Theme);
+        Assert.False(periodicDisabled.ShowStartupAnimation);
+
+        viewModel.SaveAndRestoreOnStartupShutdown = false;
+
+        var bothDisabled = store.Load();
+        Assert.False(bothDisabled.EnablePeriodicAutosave);
+        Assert.False(bothDisabled.SaveAndRestoreOnStartupShutdown);
+        Assert.Equal(AppTheme.Light, bothDisabled.Theme);
+    }
+
+    [Fact]
     public void Constructor_LoadsSavedGameSpeedWithoutOverridingActiveSession()
     {
         using var directory = new TemporaryDirectory();

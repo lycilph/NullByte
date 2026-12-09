@@ -42,9 +42,27 @@ public partial class App : Application
         var themeService = services.GetRequiredService<IThemeService>();
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
-        var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
-        services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
-        services.GetRequiredService<AutosaveService>().Start();
+
+        var autosaveService = services.GetRequiredService<AutosaveService>();
+        Exception? autosaveRestoreError = null;
+        var autosaveRestored = false;
+        if (settings.SaveAndRestoreOnStartupShutdown)
+        {
+            var startupRestore = await autosaveService.RestoreAsync();
+            autosaveRestoreError = startupRestore.Error;
+            autosaveRestored = startupRestore.Restored;
+        }
+
+        if (!autosaveRestored)
+        {
+            var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
+            services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
+        }
+
+        var canWriteAutosave = autosaveRestoreError is null;
+        autosaveService.Start(
+            enablePeriodicAutosave: canWriteAutosave && settings.EnablePeriodicAutosave,
+            saveOnShutdown: canWriteAutosave && settings.SaveAndRestoreOnStartupShutdown);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -53,6 +71,14 @@ public partial class App : Application
 
         shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
+
+        if (autosaveRestoreError is not null)
+        {
+            await shell.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            await services.GetRequiredService<IUserDialogService>().ShowErrorAsync(
+                "Autosave could not be loaded",
+                $"A new game has been started. The existing autosave has been preserved and automatic saving is disabled for this session so it cannot be overwritten.\n\n{autosaveRestoreError.Message}");
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
