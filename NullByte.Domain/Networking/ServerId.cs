@@ -17,5 +17,5 @@ public readonly record struct ServerId
 
     public static ServerId New() => new(Guid.NewGuid());
 
-    public override string ToString() => Value.ToString("N");
+    public override string ToString() => Value.ToString("D");
 }
