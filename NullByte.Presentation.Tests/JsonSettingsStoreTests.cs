@@ -21,6 +21,23 @@ public sealed class JsonSettingsStoreTests
     }
 
     [Fact]
+    public void Load_ExistingSettingsWithoutAutosaveProperties_UsesEnabledDefaults()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "settings.json");
+        Directory.CreateDirectory(directory.Path);
+        File.WriteAllText(path, """{"Theme":"Light","ShowStartupAnimation":false,"GameSpeedMultiplier":2}""");
+        var store = new JsonSettingsStore(path);
+
+        var settings = store.Load();
+
+        Assert.Equal(AppTheme.Light, settings.Theme);
+        Assert.False(settings.ShowStartupAnimation);
+        Assert.True(settings.EnablePeriodicAutosave);
+        Assert.True(settings.SaveAndRestoreOnStartupShutdown);
+    }
+
+    [Fact]
     public void SaveThenLoad_SelectedThemeAndStartupPreference_PreservesBothSettings()
     {
         using var directory = new TemporaryDirectory();
