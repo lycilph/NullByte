@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="../Content/activities.json">
+      <Link>Content/activities.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <ProjectReference Include="../NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
   </ItemGroup>
 
