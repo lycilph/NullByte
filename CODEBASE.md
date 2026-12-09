@@ -132,7 +132,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
 - `GameRuntime/Simulation/` — tick context, staged facts/events and fact processing.
-- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player, operation and botnet values only; network and filesystem data are exposed through typed query DTOs.
+- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player and operation values plus botnet lifetime earnings only. Botnet node count, production, node details and upgrade costs are read through `GetBotnetStateQuery`; network and filesystem data are exposed through typed query DTOs.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
@@ -220,7 +220,7 @@ Relevant test locations:
 Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
 
 - Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
-- Core exposes purchase and upgrade commands through the normal game command mailbox and projects botnet data into immutable `GameDynamicView` snapshots, with stable botnet labels, descriptions and limits supplied by `GetBotnetConfigurationQuery`.
+- Core exposes purchase and upgrade commands through the normal game command mailbox and publishes only botnet lifetime earnings in `GameDynamicView`. Botnet node count, production, node details and upgrade costs are queried through `GetBotnetStateQuery` on activation and after botnet commands; stable labels, descriptions and limits come from `GetBotnetConfigurationQuery`.
 - Passive income is calculated from simulation elapsed time; there is no independent timer.
 - The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
 - Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
