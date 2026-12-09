@@ -94,7 +94,7 @@ public sealed class GameFactory : IGameFactory
         var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
         var homeServer = network.FindByHostname(homeDefinition.Hostname)
             ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
-        var state = new GameState(new Player(0, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
+        var state = new GameState(new Player(1000, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
         return CreateGame(state);
     }
 
