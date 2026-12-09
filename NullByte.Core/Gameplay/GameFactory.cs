@@ -26,6 +26,13 @@ public sealed class GameFactory : IGameFactory
     /// </summary>
     public GameFactory(
         IInitialNetworkProvider networkProvider,
+        IActivityCatalogProvider activityCatalogProvider)
+        : this(networkProvider, new BalanceConfig(), activityCatalogProvider)
+    {
+    }
+
+    public GameFactory(
+        IInitialNetworkProvider networkProvider,
         GameRuntimeOptions runtimeOptions,
         IActivityCatalogProvider activityCatalogProvider)
         : this(networkProvider, new BalanceConfig(), activityCatalogProvider, runtimeOptions: runtimeOptions)
