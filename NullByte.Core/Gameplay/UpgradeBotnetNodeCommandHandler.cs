@@ -1,6 +1,5 @@
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
-using NullByte.Domain.Botnet;
 using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
@@ -20,7 +19,7 @@ public sealed class UpgradeBotnetNodeCommandHandler(BotnetFormulas formulas)
         if (command.NodeIndex < 0 || command.NodeIndex >= state.Botnet.NodeCount)
             return CommandResult<BotnetPurchaseResult>.Rejected("botnet-node-not-found", "There is no such botnet node.");
 
-        if (!Enum.IsDefined(command.UpgradeKind))
+        if (!Enum.IsDefined(command.UpgradeType))
             return CommandResult<BotnetPurchaseResult>.Rejected("botnet-upgrade-invalid", "That upgrade type is not supported.");
 
         var node = state.Botnet.Nodes[command.NodeIndex];
