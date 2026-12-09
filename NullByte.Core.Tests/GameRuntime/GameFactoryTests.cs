@@ -66,9 +66,31 @@ public sealed class GameFactoryTests
         Assert.True(start.IsSuccess);
         Assert.Equal("activity-already-running", duplicate.Code);
         Assert.Contains(configuration.Study, x => x.Id == "computer-science");
-        Assert.Contains(configuration.Crime, x => x.Id == "shoplift");
+        Assert.Contains(configuration.Crime, x => x.Id == "shoplift" && x.Description.StartsWith("Shoplift;", StringComparison.Ordinal));
+        Assert.Contains(configuration.Study, x => x.Id == "computer-science" && x.Description.StartsWith("Computer Science;", StringComparison.Ordinal));
+        Assert.Contains(configuration.Study, x => x.Kind == "Facility" && x.Description.StartsWith("Rothman University;", StringComparison.Ordinal));
+        Assert.Equal(2, configuration.Work.Length);
+        Assert.Contains(configuration.Work, x => x.CareerId == "software" && x.Description.Contains("Pixelworks — Software", StringComparison.Ordinal));
+        Assert.Contains(configuration.Work, x => x.CareerId == "security" && x.Description.Contains("Pixelworks — Security", StringComparison.Ordinal));
         Assert.Equal("Study", state.Kind);
         Assert.Equal("Focused", state.Mode);
+    }
+
+    [Fact]
+    public async Task StartStudy_WithNonDefaultClassCostMultiplier_UsesSimulationCostFormula()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig { ClassCostMultiplier = 100 });
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Study, "algorithms", "rothman-university"),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("insufficient-funds", result.Code);
     }
 
     [Fact]
