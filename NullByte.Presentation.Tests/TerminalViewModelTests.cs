@@ -213,14 +213,14 @@ public sealed class TerminalViewModelTests
             CommandInput = "hack f"
         };
 
-        var caret = await viewModel.CompleteAtAsync(6);
+        var caret = await viewModel.CompleteAtAsync(6, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("hack f", viewModel.CommandInput);
         Assert.Equal(6, caret);
         Assert.True(viewModel.HasCompletionSuggestions);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
-        caret = await viewModel.CompleteAtAsync(caret);
+        caret = await viewModel.CompleteAtAsync(caret, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("hack f", viewModel.CommandInput);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
         Assert.Equal(6, caret);
@@ -248,7 +248,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "hack f"
         };
 
-        await viewModel.CompleteAtAsync(6);
+        await viewModel.CompleteAtAsync(6, cancellationToken: TestContext.Current.CancellationToken);
         viewModel.DismissCompletions();
 
         Assert.Equal("hack f", viewModel.CommandInput);
@@ -271,7 +271,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        var caret = await viewModel.CompleteAtAsync(2);
+        var caret = await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("help ", viewModel.CommandInput);
         Assert.Equal(5, caret);
@@ -298,7 +298,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        await viewModel.CompleteAtAsync(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
         viewModel.MoveCompletionSelection(-1);
@@ -328,7 +328,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he "
         };
 
-        await viewModel.CompleteAtAsync(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         var caret = viewModel.ApplySelectedCompletion();
 
         Assert.Equal("help ", viewModel.CommandInput);
@@ -350,7 +350,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        await viewModel.CompleteAtAsync(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         viewModel.DismissCompletions();
 
         Assert.False(viewModel.HasCompletionSuggestions);
