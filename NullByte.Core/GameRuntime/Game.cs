@@ -275,6 +275,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
             if (workItem is QueuedQuery queuedQuery)
             {
                 queuedQuery.Execute(queryHandlers, state);
+                if (queuedQuery.Failure is { } queryFailure)
+                    ReportRecoverableException(queryFailure);
                 continue;
             }
 
