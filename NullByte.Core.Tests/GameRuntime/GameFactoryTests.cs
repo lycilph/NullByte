@@ -207,7 +207,7 @@ public sealed class GameFactoryTests
         var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
-        Assert.Equal(0m, snapshot.PlayerMoney);
+        Assert.Equal(1000m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
         Assert.Equal(500m, Assert.Single(snapshot.Servers, server => server.Hostname == "target").Money);
         Assert.Single(snapshot.Connections);
