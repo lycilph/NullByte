@@ -4,6 +4,8 @@ namespace NullByte.Core.GameRuntime.Queries;
 
 internal abstract class QueuedQuery : QueuedWorkItem
 {
+    public abstract Exception? Failure { get; }
+
     public abstract void Execute(GameQueryHandlerRegistry handlers, GameState state);
 }
 
@@ -16,7 +18,7 @@ internal sealed class QueuedQuery<TResult>(
     private bool hasResult;
     private bool wasCanceled;
 
-    public Exception? Failure => failure;
+    public override Exception? Failure => failure;
 
     public TaskCompletionSource<TResult> Completion { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
