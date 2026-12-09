@@ -22,4 +22,3 @@ internal sealed class GetFileContentQueryHandler : IGameQueryHandler<GetFileCont
         return new FileContentView(query.ServerId, path, content, times.Created, times.Modified);
     }
 }
-}
