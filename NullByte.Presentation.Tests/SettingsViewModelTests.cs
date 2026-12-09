@@ -178,6 +178,46 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task StartNewGame_WhenConfirmationIsDeclined_DoesNotResetGame()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+
+        await viewModel.StartNewGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, coordinator.StartNewGameCount);
+        Assert.Equal("Start new game", dialogs.LastConfirmationTitle);
+        Assert.Contains("autosave will be replaced", dialogs.LastConfirmationMessage);
+    }
+
+    [Fact]
+    public async Task StartNewGame_WhenConfirmed_ResetsGameAndRefreshesSaveSlots()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator);
+
+        await viewModel.StartNewGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, coordinator.StartNewGameCount);
+        Assert.Equal("Started a new game.", viewModel.SaveStatusMessage);
+        Assert.False(viewModel.IsSaveOperationInProgress);
+    }
+
+    [Fact]
     public async Task LoadSelectedSave_WhenConfirmationIsDeclined_DoesNotLoad()
     {
         using var directory = new TemporaryDirectory();
@@ -263,6 +303,14 @@ public sealed class SettingsViewModelTests
             return SaveException is { } exception
                 ? Task.FromException(exception)
                 : Task.CompletedTask;
+        }
+
+        public int StartNewGameCount { get; private set; }
+
+        public Task StartNewGameAsync(CancellationToken cancellationToken = default)
+        {
+            StartNewGameCount++;
+            return Task.CompletedTask;
         }
 
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
