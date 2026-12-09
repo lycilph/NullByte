@@ -94,7 +94,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
                 company.Id,
                 "Work",
                 $"{FormatName(company.Id)} — {FormatName(career.Id)}; {rankDescription}; {targetDescription}: {targetRank.Title} " +
-                $"(reputation {targetRank.RequiredReputation:N0}, {FormatRequirements(targetRank.RequiredLevels)}); " +
+                $"(requires reputation {targetRank.RequiredReputation:N0}, {FormatRequirements(targetRank.RequiredLevels)}; current {reputation:N0}); " +
                 $"{salaryDescription} ${salary:N2}/s",
                 0,
                 salary,
