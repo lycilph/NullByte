@@ -374,9 +374,13 @@ public sealed class GameSimulationLoopTests
             await simulation.Started.Task.WaitAsync(
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
-            await observer.Completed.Task.WaitAsync(
-                TimeSpan.FromSeconds(5),
-                TestContext.Current.CancellationToken);
+
+            // A faulted runtime ends its streams with an error, not with a normal completion.
+            var streamError = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => observer.Completed.Task.WaitAsync(
+                    TimeSpan.FromSeconds(5),
+                    TestContext.Current.CancellationToken));
+            Assert.Contains("faulted", streamError.Message);
 
             await Assert.ThrowsAsync<InvalidOperationException>(
                 async () => await game.SubmitAsync(
@@ -398,6 +402,31 @@ public sealed class GameSimulationLoopTests
                 // The runtime failure is expected and has already been asserted.
             }
         }
+    }
+
+    [Fact]
+    public async Task GameLoop_AfterLongStall_SimulatesOnlyTheAccumulatedTimeLimit()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(
+                fixedStepDuration: TimeSpan.FromMilliseconds(10),
+                timeProvider: timeProvider,
+                maximumAccumulatedTime: TimeSpan.FromMilliseconds(100)));
+
+        timeProvider.Advance(TimeSpan.FromHours(1));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (game.Clock.SimulationTime < TimeSpan.FromMilliseconds(100))
+            await Task.Delay(1, timeout.Token);
+
+        // Give a runaway catch-up a chance to show itself before asserting.
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(100), game.Clock.SimulationTime);
+        Assert.True(game.Clock.DiscardedTime > TimeSpan.FromMinutes(59));
     }
 
     [Fact]

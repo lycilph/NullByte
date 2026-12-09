@@ -16,6 +16,13 @@ internal sealed class SaveGamePayloadDto
     public required double SpeedMultiplier { get; init; }
     public required string ContentId { get; init; }
     public required string ContentVersion { get; init; }
+
+    /// <summary>
+    /// Position of the game's random sequence. Optional so saves written before it existed still
+    /// load (they continue with a fresh sequence); adding it did not require a format version.
+    /// </summary>
+    public ulong? RandomState { get; init; }
+
     public required List<SaveGameServerDto> Servers { get; init; }
     public required List<SaveGameConnectionDto> Connections { get; init; }
     public Dictionary<string, double>? PlayerSkillExperience { get; init; }

@@ -2,9 +2,14 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Model;
 
-/// <summary>Immutable application-level representation of the state required to restore a game.</summary>
+/// <summary>
+/// Immutable application-level representation of the state required to restore a game.
+/// This type deliberately contains no live Domain objects or serialization-specific metadata.
+/// <see cref="GameCreatedAt"/> is when the game was started, not when the snapshot was written;
+/// the save time belongs to the slot (see <see cref="GameSaveSlotInfo.SavedAt"/>).
+/// </summary>
 public sealed record GameSaveSnapshot(
-    DateTimeOffset CreatedAt,
+    DateTimeOffset GameCreatedAt,
     decimal PlayerMoney,
     TimeSpan SimulationTime,
     TimeSpan AccumulatedTime,
@@ -13,7 +18,8 @@ public sealed record GameSaveSnapshot(
     ImmutableArray<GameSaveServerSnapshot> Servers,
     ImmutableArray<GameSaveConnectionSnapshot> Connections,
     string ContentId,
-    string ContentVersion)
+    string ContentVersion,
+    ulong? RandomState = null)
 {
     public TimeSpan ElapsedGameTime => SimulationTime + AccumulatedTime;
     public Guid? HomeServerId { get; init; }

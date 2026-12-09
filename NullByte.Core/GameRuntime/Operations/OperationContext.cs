@@ -10,6 +10,7 @@ public sealed class OperationContext
     private readonly Func<Func<long, GameEvent>, GameEvent> stageEvent;
     private readonly List<IGameFact> pendingFacts = [];
     private readonly List<GameEvent> pendingEvents = [];
+    private readonly List<Exception> failures = [];
     private int isOpen = 1;
 
     internal OperationContext(Func<Func<long, GameEvent>, GameEvent> stageEvent)
@@ -45,6 +46,11 @@ public sealed class OperationContext
     internal IReadOnlyList<IGameFact> PendingFacts => pendingFacts;
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
+
+    /// <summary>Exceptions thrown by operation callbacks while completing, in occurrence order.</summary>
+    internal IReadOnlyList<Exception> Failures => failures;
+
+    internal void ReportFailure(Exception exception) => failures.Add(exception);
 
     internal void Complete() => Volatile.Write(ref isOpen, 0);
 

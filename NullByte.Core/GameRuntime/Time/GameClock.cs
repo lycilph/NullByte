@@ -11,12 +11,14 @@ public sealed class GameClock
 {
     private readonly object sync = new();
     private readonly TimeProvider timeProvider;
+    private readonly TimeSpan maximumAccumulatedTime;
     private long lastTimestamp;
     private long simulationTick;
     private GameClockState state;
     private double speedMultiplier = 1.0;
     private TimeSpan accumulatedTime;
     private TimeSpan simulationTime;
+    private TimeSpan discardedTime;
 
     public GameClock() : this(TimeProvider.System) { }
 
@@ -31,9 +33,26 @@ public sealed class GameClock
     }
 
     internal GameClock(TimeProvider timeProvider, GameClockRestoreState? restoreState)
+        : this(timeProvider, restoreState, TimeSpan.MaxValue)
+    {
+    }
+
+    /// <param name="maximumAccumulatedTime">
+    /// The most game time that may wait for simulation. Time beyond it (a stalled owner thread,
+    /// a suspended machine, or a speed the simulation cannot keep up with) is discarded instead of
+    /// being replayed as an ever-growing backlog. <see cref="TimeSpan.MaxValue"/> disables the limit.
+    /// </param>
+    internal GameClock(
+        TimeProvider timeProvider,
+        GameClockRestoreState? restoreState,
+        TimeSpan maximumAccumulatedTime)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
+        if (maximumAccumulatedTime <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(maximumAccumulatedTime));
+
         this.timeProvider = timeProvider;
+        this.maximumAccumulatedTime = maximumAccumulatedTime;
         lastTimestamp = timeProvider.GetTimestamp();
 
         if (restoreState is not null)
@@ -60,6 +79,12 @@ public sealed class GameClock
 
     /// <summary>Gets the amount of game time successfully simulated.</summary>
     public TimeSpan SimulationTime { get { lock (sync) return simulationTime; } }
+
+    /// <summary>
+    /// Gets the total game time dropped because the backlog reached its limit.
+    /// It is never simulated and is not part of a save.
+    /// </summary>
+    public TimeSpan DiscardedTime { get { lock (sync) return discardedTime; } }
 
     /// <summary>Captures all persisted clock values under one synchronization boundary.</summary>
     public GameClockRestoreState CaptureRestoreState()
@@ -155,9 +180,29 @@ public sealed class GameClock
             return;
 
         var scaledTicks = elapsed.Ticks * speedMultiplier;
-        if (!double.IsFinite(scaledTicks) || scaledTicks > TimeSpan.MaxValue.Ticks - accumulatedTime.Ticks)
+        if (!double.IsFinite(scaledTicks))
             throw new InvalidOperationException("Accumulated game time exceeded the supported range.");
 
-        accumulatedTime += TimeSpan.FromTicks((long)scaledTicks);
+        // A restored save can carry more waiting time than the current limit allows.
+        if (accumulatedTime > maximumAccumulatedTime)
+        {
+            AddDiscarded((accumulatedTime - maximumAccumulatedTime).Ticks);
+            accumulatedTime = maximumAccumulatedTime;
+        }
+
+        var headroomTicks = maximumAccumulatedTime.Ticks - accumulatedTime.Ticks;
+        var acceptedTicks = scaledTicks >= headroomTicks ? headroomTicks : (long)scaledTicks;
+        accumulatedTime += TimeSpan.FromTicks(acceptedTicks);
+        AddDiscarded(scaledTicks - acceptedTicks);
+    }
+
+    private void AddDiscarded(double ticks)
+    {
+        if (ticks < 1)
+            return;
+
+        discardedTime = ticks >= TimeSpan.MaxValue.Ticks - discardedTime.Ticks
+            ? TimeSpan.MaxValue
+            : discardedTime + TimeSpan.FromTicks((long)ticks);
     }
 }

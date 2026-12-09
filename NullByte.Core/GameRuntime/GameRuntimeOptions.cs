@@ -3,7 +3,7 @@ namespace NullByte.Core.GameRuntime;
 /// <summary>
 /// Controls command processing and bounded fixed-step simulation work.
 /// </summary>
-public sealed record GameRuntimeOptions
+public sealed class GameRuntimeOptions
 {
     public GameRuntimeOptions(
         int mailboxCapacity = 256,
@@ -11,7 +11,8 @@ public sealed record GameRuntimeOptions
         TimeSpan? fixedStepDuration = null,
         int maximumSimulationStepsPerIteration = 4,
         TimeProvider? timeProvider = null,
-        Action<Exception>? commandExceptionObserver = null)
+        Action<Exception>? commandExceptionObserver = null,
+        TimeSpan? maximumAccumulatedTime = null)
     {
         if (mailboxCapacity <= 0)
             throw new ArgumentOutOfRangeException(nameof(mailboxCapacity));
@@ -26,13 +27,25 @@ public sealed record GameRuntimeOptions
         if (maximumSimulationStepsPerIteration <= 0)
             throw new ArgumentOutOfRangeException(nameof(maximumSimulationStepsPerIteration));
 
+        // The default must always be usable, so a very long fixed step widens it instead of failing.
+        var resolvedMaximumAccumulatedTime = maximumAccumulatedTime
+            ?? TimeSpan.FromTicks(Math.Max(DefaultMaximumAccumulatedTime.Ticks, resolvedFixedStepDuration.Ticks * 2));
+        if (resolvedMaximumAccumulatedTime < resolvedFixedStepDuration)
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumAccumulatedTime),
+                "The accumulated-time limit must be at least one fixed step.");
+
         MailboxCapacity = mailboxCapacity;
         MaximumCommandsPerBatch = maximumCommandsPerBatch;
         FixedStepDuration = resolvedFixedStepDuration;
         MaximumSimulationStepsPerIteration = maximumSimulationStepsPerIteration;
         TimeProvider = timeProvider ?? TimeProvider.System;
         CommandExceptionObserver = commandExceptionObserver;
+        MaximumAccumulatedTime = resolvedMaximumAccumulatedTime;
     }
+
+    /// <summary>The default limit on game time that may wait for simulation.</summary>
+    public static TimeSpan DefaultMaximumAccumulatedTime { get; } = TimeSpan.FromSeconds(5);
 
     public int MailboxCapacity { get; }
 
@@ -43,9 +56,18 @@ public sealed record GameRuntimeOptions
     public int MaximumSimulationStepsPerIteration { get; }
 
     /// <summary>
-    /// Receives exceptions thrown by command handlers or the actor policy. The command still
-    /// completes as failed; this callback exists so the cause is not lost. It runs on the
-    /// game-state owner thread and must not block.
+    /// Gets the most game time that may wait to be simulated. When the simulation falls behind
+    /// (a stalled thread, a suspended machine, or a speed it cannot sustain) the excess is
+    /// discarded and reported through <see cref="GameClock.DiscardedTime"/> instead of growing
+    /// into a backlog that is replayed, and published, step by step.
+    /// </summary>
+    public TimeSpan MaximumAccumulatedTime { get; }
+
+    /// <summary>
+    /// Receives exceptions the runtime survives: thrown by command handlers, the actor policy,
+    /// timed-operation callbacks, or the facts processor. A command still completes as failed (or,
+    /// for a failing operation follow-up, with its already-applied result); this callback exists
+    /// so the cause is not lost. It runs on the game-state owner thread and must not block.
     /// </summary>
     public Action<Exception>? CommandExceptionObserver { get; }
 

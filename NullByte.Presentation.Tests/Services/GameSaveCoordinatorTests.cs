@@ -1,6 +1,7 @@
 using System.IO;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Presentation.Tests.Infrastructure;
 
 namespace NullByte.Presentation.Tests.Services;
 
@@ -19,8 +20,8 @@ public sealed class GameSaveCoordinatorTests
 
         Assert.Equal("manual-1", store.SavedSlotName);
         Assert.Same(snapshot, store.SavedSnapshot);
-        Assert.Equal(GameSaveContentIdentity.Id, game.CapturedContentId);
-        Assert.Equal(GameSaveContentIdentity.Version, game.CapturedContentVersion);
+        Assert.Equal(TestContentIdentity.Id, game.CapturedContentId);
+        Assert.Equal(TestContentIdentity.Version, game.CapturedContentVersion);
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class GameSaveCoordinatorTests
         IGameSession session,
         FakeSaveSlotStore store,
         FakeGameFactory? factory = null) =>
-        new(session, factory ?? new FakeGameFactory(), store, new GameSaveRestorer());
+        new(session, factory ?? new FakeGameFactory(), store, new GameSaveRestorer(), TestContentIdentity.Provider);
 
     private static GameSaveSnapshot CreateSnapshot()
     {
@@ -154,8 +155,8 @@ public sealed class GameSaveCoordinatorTests
             0,
             [new GameSaveServerSnapshot(serverId, "home", 0, 0, 1, 1, 8, true)],
             [],
-            GameSaveContentIdentity.Id,
-            GameSaveContentIdentity.Version);
+            TestContentIdentity.Id,
+            TestContentIdentity.Version);
     }
 
     private sealed class FakeGame(GameSaveSnapshot snapshot) : IGame, IGameSaveSnapshotSource
@@ -221,8 +222,8 @@ public sealed class GameSaveCoordinatorTests
                     server.RamGb,
                     server.HasRootAccess)],
                 [],
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                TestContentIdentity.Id,
+                TestContentIdentity.Version);
             CreatedGame = new FakeGame(snapshot);
             AfterCreate?.Invoke();
             return CreatedGame;

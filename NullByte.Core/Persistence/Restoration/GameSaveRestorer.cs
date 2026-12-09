@@ -8,11 +8,48 @@ namespace NullByte.Core.Persistence.Restoration;
 /// <summary>Reconstructs fresh domain state from a validated, version-independent save snapshot.</summary>
 public sealed class GameSaveRestorer
 {
-    public RestoredGameState Restore(GameSaveSnapshot snapshot, string expectedContentId, string expectedContentVersion)
+    private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
+
+    public GameSaveRestorer()
+        : this([])
+    {
+    }
+
+    /// <param name="migrations">
+    /// Upgrades for saves written against older content versions. At most one migration may start
+    /// from a given content version.
+    /// </param>
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations)
+    {
+        ArgumentNullException.ThrowIfNull(migrations);
+
+        this.migrations = [];
+        foreach (var migration in migrations)
+        {
+            ArgumentNullException.ThrowIfNull(migration);
+            ArgumentException.ThrowIfNullOrWhiteSpace(migration.ContentId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(migration.FromVersion);
+            ArgumentException.ThrowIfNullOrWhiteSpace(migration.ToVersion);
+
+            if (!this.migrations.TryAdd((migration.ContentId, migration.FromVersion), migration))
+            {
+                throw new ArgumentException(
+                    $"More than one migration starts from content '{migration.ContentId}' version '{migration.FromVersion}'.",
+                    nameof(migrations));
+            }
+        }
+    }
+
+    public RestoredGameState Restore(
+        GameSaveSnapshot snapshot,
+        string expectedContentId,
+        string expectedContentVersion)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedContentVersion);
+
+        snapshot = MigrateToExpectedContent(snapshot, expectedContentId, expectedContentVersion);
         ValidateContentIdentity(snapshot, expectedContentId, expectedContentVersion);
 
         try
@@ -92,7 +129,7 @@ public sealed class GameSaveRestorer
                 player.Skills.RestoreExperience(kind, experience);
             }
 
-            var state = new GameState(player, network, snapshot.CreatedAt, fileSystem);
+            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -106,7 +143,7 @@ public sealed class GameSaveRestorer
 
             var clock = new GameClockRestoreState(
                 snapshot.SimulationTime, snapshot.AccumulatedTime, snapshot.SimulationTick, snapshot.SpeedMultiplier);
-            return new RestoredGameState(state, clock);
+            return new RestoredGameState(state, clock, snapshot.RandomState);
         }
         catch (GameSaveRestoreException) { throw; }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or OverflowException)
@@ -115,7 +152,64 @@ public sealed class GameSaveRestorer
         }
     }
 
-    private static void ValidateContentIdentity(GameSaveSnapshot snapshot, string expectedContentId, string expectedContentVersion)
+    /// <summary>
+    /// Applies the registered migrations, one version at a time, until the snapshot targets the
+    /// expected content. A snapshot that cannot be brought there is returned unchanged so that
+    /// the identity check reports the mismatch.
+    /// </summary>
+    private GameSaveSnapshot MigrateToExpectedContent(
+        GameSaveSnapshot snapshot,
+        string expectedContentId,
+        string expectedContentVersion)
+    {
+        if (migrations.Count == 0 ||
+            !string.Equals(snapshot.ContentId, expectedContentId, StringComparison.Ordinal))
+        {
+            return snapshot;
+        }
+
+        var current = snapshot;
+        var visited = new HashSet<string>(StringComparer.Ordinal) { current.ContentVersion };
+
+        while (!string.Equals(current.ContentVersion, expectedContentVersion, StringComparison.Ordinal))
+        {
+            if (!migrations.TryGetValue((current.ContentId, current.ContentVersion), out var migration))
+                return snapshot;
+
+            // A chain that revisits a version would never reach the expected content.
+            if (!visited.Add(migration.ToVersion))
+            {
+                throw new GameSaveRestoreException(
+                    $"The save migrations for content '{current.ContentId}' contain a cycle at version '{migration.ToVersion}'.");
+            }
+
+            GameSaveSnapshot migrated;
+            try
+            {
+                migrated = migration.Migrate(current)
+                    ?? throw new InvalidOperationException("A save migration returned no snapshot.");
+            }
+            catch (Exception exception) when (exception is not GameSaveRestoreException)
+            {
+                throw new GameSaveRestoreException(
+                    $"The save could not be migrated from content version '{migration.FromVersion}' to '{migration.ToVersion}'.",
+                    exception);
+            }
+
+            current = migrated with
+            {
+                ContentId = migration.ContentId,
+                ContentVersion = migration.ToVersion
+            };
+        }
+
+        return current;
+    }
+
+    private static void ValidateContentIdentity(
+        GameSaveSnapshot snapshot,
+        string expectedContentId,
+        string expectedContentVersion)
     {
         if (!string.Equals(snapshot.ContentId, expectedContentId, StringComparison.Ordinal) ||
             !string.Equals(snapshot.ContentVersion, expectedContentVersion, StringComparison.Ordinal))

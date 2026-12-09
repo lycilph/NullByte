@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
+using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -109,7 +110,7 @@ public sealed class GameFactoryTests
         };
         var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(new InitialNetworkDefinition([], [])));
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()));
 
         await using var game = factory.CreateRestoredGame(restored);
 
@@ -120,6 +121,62 @@ public sealed class GameFactoryTests
         Assert.Equal(1440, game.Clock.SimulationTick);
         Assert.Equal(0, game.Clock.SpeedMultiplier);
     }
+
+    [Fact]
+    public async Task CreateNewGame_WithoutInjectedRandomSource_SavesItsRandomState()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()));
+
+        await using var game = factory.CreateNewGame();
+
+        var snapshot = Capture(game);
+        Assert.NotNull(snapshot.RandomState);
+    }
+
+    [Fact]
+    public async Task CreateRestoredGame_WithRandomState_ContinuesFromTheSavedSequencePosition()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()));
+        var snapshot = new GameSaveSnapshot(
+            DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
+            0m,
+            TimeSpan.Zero,
+            TimeSpan.Zero,
+            0,
+            1,
+            [],
+            [],
+            "nullbyte.default",
+            "1.0.0",
+            RandomState: 987654321UL);
+        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        await using var game = factory.CreateRestoredGame(restored);
+
+        Assert.Equal(987654321UL, Capture(game).RandomState);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithInjectedNonPersistentRandomSource_SavesNoRandomState()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            new FixedRandomSource(0.5));
+
+        await using var game = factory.CreateNewGame();
+
+        Assert.Null(Capture(game).RandomState);
+    }
+
+    private static InitialNetworkDefinition HomeOnlyNetwork() =>
+        new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
+
+    private static GameSaveSnapshot Capture(IGame game) =>
+        Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
 
     [Fact]
     public async Task CaptureSaveSnapshot_UsesPublishedStateAndClockProgress()
@@ -136,7 +193,7 @@ public sealed class GameFactoryTests
         game.Clock.SetSpeedMultiplier(0);
 
         var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(GameSaveContentIdentity.Id, GameSaveContentIdentity.Version);
+            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
 
         Assert.Equal(0m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
@@ -148,6 +205,28 @@ public sealed class GameFactoryTests
         Assert.Equal(game.Clock.AccumulatedTime, snapshot.AccumulatedTime);
         Assert.Equal(game.Clock.SimulationTick, snapshot.SimulationTick);
         Assert.Equal(0, snapshot.SpeedMultiplier);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithRuntimeOptions_UsesTheTimeProviderForCreationTime()
+    {
+        var fixedNow = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            new FixedRandomSource(0.5),
+            new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
+
+        await using var game = factory.CreateNewGame();
+
+        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+        Assert.Equal(fixedNow, snapshot.GameCreatedAt);
+    }
+
+    private sealed class FixedClockTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
     private sealed class StaticInitialNetworkProvider(InitialNetworkDefinition definition)

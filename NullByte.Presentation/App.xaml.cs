@@ -120,7 +120,7 @@ public partial class App : Application
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
             provider.GetRequiredService<IDialogCoordinator>(),
             () => provider.GetRequiredService<ShellViewModel>()));
-        services.AddSingleton<IGameSaveStore, GameSaveFileStore>();
+        services.AddSingleton<IGameContentIdentityProvider, ContentManifestIdentityProvider>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));

@@ -63,7 +63,7 @@ public sealed class GameSaveSerializer
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
         return new SaveGamePayloadDto
         {
-            CreatedAt = snapshot.CreatedAt,
+            CreatedAt = snapshot.GameCreatedAt,
             PlayerMoney = snapshot.PlayerMoney,
             SimulationTimeTicks = snapshot.SimulationTime.Ticks,
             AccumulatedTimeTicks = snapshot.AccumulatedTime.Ticks,
@@ -72,6 +72,7 @@ public sealed class GameSaveSerializer
             ContentId = snapshot.ContentId,
             ContentVersion = snapshot.ContentVersion,
             PlayerSkillExperience = snapshot.PlayerSkillExperience.ToDictionary(),
+            RandomState = snapshot.RandomState,
             Servers = snapshot.Servers.Select(server => new SaveGameServerDto
             {
                 Id = server.Id.ToString("N"),
@@ -142,7 +143,7 @@ public sealed class GameSaveSerializer
         return new GameSaveSnapshot(
             payload.CreatedAt, payload.PlayerMoney, TimeSpan.FromTicks(payload.SimulationTimeTicks),
             TimeSpan.FromTicks(payload.AccumulatedTimeTicks), payload.SimulationTick, payload.SpeedMultiplier,
-            servers, connections, payload.ContentId, payload.ContentVersion)
+            servers, connections, payload.ContentId, payload.ContentVersion, payload.RandomState)
         {
             PlayerSkillExperience = (payload.PlayerSkillExperience ?? []).ToImmutableDictionary(StringComparer.Ordinal),
             Files = payload.Files.Select(file =>

@@ -40,6 +40,9 @@ internal abstract class QueuedCommand(Actor actor)
     public abstract void SetUnexpectedFailure();
 
     public abstract void SetException(Exception exception);
+
+    /// <summary>Completes the caller with a rejected result because the game ended.</summary>
+    public abstract void SetShutdown();
 }
 
 internal sealed class QueuedCommand<TResult>(
@@ -126,4 +129,9 @@ internal sealed class QueuedCommand<TResult>(
 
     public override void SetException(Exception exception) =>
         Completion.TrySetException(exception);
+
+    public override void SetShutdown() =>
+        Completion.TrySetResult(CommandResult<TResult>.Rejected(
+            CommandResultCodes.GameShutdown,
+            "The game ended before the command completed."));
 }

@@ -13,23 +13,27 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     private readonly IGameFactory gameFactory;
     private readonly IGameSaveSlotStore saveStore;
     private readonly GameSaveRestorer restorer;
+    private readonly IGameContentIdentityProvider contentIdentityProvider;
     private readonly SemaphoreSlim operationLock = new(1, 1);
 
     public GameSaveCoordinator(
         IGameSession session,
         IGameFactory gameFactory,
         IGameSaveSlotStore saveStore,
-        GameSaveRestorer restorer)
+        GameSaveRestorer restorer,
+        IGameContentIdentityProvider contentIdentityProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(gameFactory);
         ArgumentNullException.ThrowIfNull(saveStore);
         ArgumentNullException.ThrowIfNull(restorer);
+        ArgumentNullException.ThrowIfNull(contentIdentityProvider);
 
         this.session = session;
         this.gameFactory = gameFactory;
         this.saveStore = saveStore;
         this.restorer = restorer;
+        this.contentIdentityProvider = contentIdentityProvider;
     }
 
     public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
@@ -56,10 +60,11 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         {
             var snapshot = await saveStore.LoadAsync(slotName, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            var contentIdentity = contentIdentityProvider.Load();
             var restoredState = restorer.Restore(
                 snapshot,
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                contentIdentity.Id,
+                contentIdentity.Version);
 
             replacement = gameFactory.CreateRestoredGame(restoredState);
             cancellationToken.ThrowIfCancellationRequested();
@@ -114,9 +119,10 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
                     "The active game runtime does not support save snapshot capture.");
             }
 
+            var contentIdentity = contentIdentityProvider.Load();
             var snapshot = snapshotSource.CaptureSaveSnapshot(
-                GameSaveContentIdentity.Id,
-                GameSaveContentIdentity.Version);
+                contentIdentity.Id,
+                contentIdentity.Version);
 
             await saveStore.SaveAsync(slotName, snapshot, cancellationToken).ConfigureAwait(false);
         }

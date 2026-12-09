@@ -13,6 +13,7 @@ public sealed class CommandContext
     private readonly List<GameEvent> pendingEvents = [];
     private readonly List<IGameFact> pendingFacts = [];
     private readonly List<ITimedOperation> pendingOperations = [];
+    private readonly List<Action> pendingCancellations = [];
     private int isOpen = 1;
 
     internal CommandContext(
@@ -82,21 +83,38 @@ public sealed class CommandContext
         return operation.Completion;
     }
 
+    /// <summary>
+    /// Requests cancellation of one running operation owned by the command's actor. Like events,
+    /// facts and new operations, the cancellation is staged and only takes effect if the command
+    /// is not discarded. Returns whether there was an operation to cancel.
+    /// </summary>
     public bool CancelOperation(string operationId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
 
-        return operations.Cancel(operationId, Actor);
+        if (!operations.IsOwnedBy(operationId, Actor))
+            return false;
+
+        pendingCancellations.Add(() => operations.Cancel(operationId, Actor));
+        return true;
     }
 
+    /// <summary>
+    /// Requests cancellation of every running operation owned by the command's actor, staged as
+    /// described for <see cref="CancelOperation"/>. Returns how many operations will be canceled.
+    /// </summary>
     public int CancelOwnedOperations()
     {
         if (Volatile.Read(ref isOpen) == 0)
             throw new InvalidOperationException("Operations can only be canceled while the handler is executing.");
 
-        return operations.CancelOwnedBy(Actor);
+        var count = operations.CountOwnedBy(Actor);
+        if (count > 0)
+            pendingCancellations.Add(() => operations.CancelOwnedBy(Actor));
+
+        return count;
     }
 
     internal IReadOnlyList<GameEvent> PendingEvents => pendingEvents;
@@ -104,6 +122,14 @@ public sealed class CommandContext
     internal IReadOnlyList<IGameFact> PendingFacts => pendingFacts;
 
     internal IReadOnlyList<ITimedOperation> PendingOperations => pendingOperations;
+
+    internal void ApplyCancellations()
+    {
+        foreach (var cancellation in pendingCancellations)
+            cancellation();
+
+        pendingCancellations.Clear();
+    }
 
     internal void Complete() => Volatile.Write(ref isOpen, 0);
 }
