@@ -164,7 +164,7 @@ public sealed class GameSaveCoordinatorTests
         public bool IsDisposed { get; private set; }
         public string? CapturedContentId { get; private set; }
         public string? CapturedContentVersion { get; private set; }
-        public GameDynamicView Current { get; } = new(snapshot.PlayerMoney, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [], GameBotnetView.Empty);
+        public GameDynamicView Current { get; } = new(snapshot.PlayerMoney, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
         public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new(new GameClockRestoreState(
