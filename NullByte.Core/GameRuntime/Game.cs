@@ -384,7 +384,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, botnetFormulas);
+        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
