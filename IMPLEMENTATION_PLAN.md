@@ -67,7 +67,7 @@ The tick order is fixed:
 1. Drain a bounded FIFO command batch.
 2. Advance timed operations and simulation systems.
 3. Evaluate facts, milestones and narrative consequences.
-4. Publish one immutable snapshot and ordered events, then complete callers whose commands/actions have completed.
+4. Publish one immutable dynamic snapshot and ordered events, then complete callers whose mailbox work has completed. Durable save snapshots are captured only for explicit save requests at this boundary, never on every tick.
 
 Commands submitted during a tick, including System-generated commands, are processed in the next batch. Event observers run asynchronously off the game thread. A successful command task completes after its resulting snapshot/event publication, but does not wait for subscriber callbacks to finish. New event subscribers receive no replay and use Current for initial state.
 
@@ -98,7 +98,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Return structured policy rejection without invoking handlers or mutating state.
 - [x] Implement actor policy evaluation on the owner thread, before handlers.
 - [x] Ensure policy-rejected commands do not mutate state or invoke handlers, and expected rejection is represented as a result.
-- [x] Ensure query/read paths use Current and do not enter the mailbox; no separate query API is needed yet.
+- [x] Initially use Current for lightweight read paths; stable world data was subsequently moved to purpose-specific typed queries.
 - [x] Keep the existing terminal command dispatcher separate; no game-specific commands are added before the pipeline is ready.
 
 **Acceptance criteria**
@@ -111,7 +111,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] A successful task result is not observable before the resulting Current snapshot and events have been published.
 - [x] Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
 - [x] A new subscriber receives no replay and can initialize from Current.
-- [x] Queries use Current and do not enqueue work or mutate state.
+- [x] Current contains only frequently changing dynamic state; stable world reads use typed queries through the shared mailbox and do not mutate state.
 - [x] Disposal stops acceptance and resolves outstanding work according to the documented lifecycle contract.
 
 **Known limitation:** command execution is not transactional. A handler that mutates state and then throws can leave partial changes in live state. Failed commands discard staged events, but event sequence numbers may have gaps. Handlers should validate before mutation and avoid throwing after partial changes; this discipline is not enforced by Core.
