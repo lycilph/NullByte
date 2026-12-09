@@ -111,19 +111,34 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private void OnSessionChanged(IGame game)
     {
         if (Volatile.Read(ref disposed) != 0) return;
-        if (dispatcher.CheckAccess()) SubscribeToGame(game);
-        else dispatcher.BeginInvoke(() => SubscribeToGame(game));
+        if (dispatcher.CheckAccess())
+            SubscribeToGame(game);
+        else
+            dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(session.Current, game))
+                    SubscribeToGame(game);
+            });
     }
 
     private void SubscribeToGame(IGame game)
     {
+        if (!ReferenceEquals(session.Current, game))
+            return;
+
+        if (game is not IGameQueries queries)
+        {
+            System.Diagnostics.Trace.TraceError("The active game does not provide typed queries.");
+            return;
+        }
+
         gameSubscription?.Dispose();
         configuration = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
         Refresh();
-        _ = LoadConfigurationAsync(game, session.Queries);
+        _ = LoadConfigurationAsync(game, queries);
     }
 
     private async Task LoadConfigurationAsync(IGame game, IGameQueries queries)
