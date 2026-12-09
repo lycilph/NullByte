@@ -22,8 +22,18 @@ public sealed class UpgradeBotnetNodeCommandHandler(BotnetFormulas formulas)
         if (!Enum.IsDefined(command.UpgradeType))
             return CommandResult<BotnetPurchaseResult>.Rejected("botnet-upgrade-invalid", "That upgrade type is not supported.");
 
+        var upgradeKind = command.UpgradeType switch
+        {
+            BotnetUpgradeType.Level => NullByte.Domain.Botnet.BotnetUpgradeKind.Level,
+            BotnetUpgradeType.Ram => NullByte.Domain.Botnet.BotnetUpgradeKind.Ram,
+            BotnetUpgradeType.Cores => NullByte.Domain.Botnet.BotnetUpgradeKind.Cores,
+            _ => (NullByte.Domain.Botnet.BotnetUpgradeKind?)null
+        };
+        if (upgradeKind is null)
+            return CommandResult<BotnetPurchaseResult>.Rejected("botnet-upgrade-invalid", "That upgrade type is not supported.");
+
         var node = state.Botnet.Nodes[command.NodeIndex];
-        var rawCost = formulas.CalculateUpgradeCost(node, command.UpgradeKind);
+        var rawCost = formulas.CalculateUpgradeCost(node, upgradeKind.Value);
         if (rawCost is null)
             return CommandResult<BotnetPurchaseResult>.Rejected("botnet-upgrade-maxed", "That upgrade is already at its maximum.");
 
@@ -39,7 +49,7 @@ public sealed class UpgradeBotnetNodeCommandHandler(BotnetFormulas formulas)
         if (!state.Player.TrySubtractMoney(cost))
             return CommandResult<BotnetPurchaseResult>.Rejected("insufficient-funds", $"Not enough money. That upgrade costs ${cost:N2}.");
 
-        state.Botnet.UpgradeNode(command.NodeIndex, command.UpgradeKind);
+        state.Botnet.UpgradeNode(command.NodeIndex, upgradeKind.Value);
         return CommandResult<BotnetPurchaseResult>.Success(new BotnetPurchaseResult(true, null, cost, command.NodeIndex));
     }
 }
