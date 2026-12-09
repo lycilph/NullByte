@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
