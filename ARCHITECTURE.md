@@ -298,7 +298,7 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 
 ## M7.8 — Work, Study, Training and Crime
 
-Domain owns the shared `ActivityState`, active activity progress, company employment/reputation, activity definitions, and activity formulas. The legacy-authored activities JSON is embedded in Content without faction entries. Infrastructure validates and maps it to Core-owned catalog DTOs; Core maps those into Domain definitions. Presentation uses only Core commands, queries and immutable views.
+Domain owns the shared `ActivityState`, active activity progress, company employment/reputation, runtime activity definitions, and activity formulas. Authored activity definitions live in `Content/activities.json`; `NullByte.Content.Activities` provides typed definitions and validation. Infrastructure loads the file, validates it and maps it to Core-owned catalogue DTOs; Core maps those into Domain runtime definitions. Presentation uses only Core commands, queries and immutable views.
 
 Study, training, work and crime advance in the existing fixed-step simulation. Focused activities receive full rewards; background activities receive 80%, while course costs stay unchanged. Crime chance is evaluated for every resolved attempt using current skill levels and the game's seeded random source. Failed crimes award partial experience and no money; repeated attempts are the default, with a single-attempt option. Company rank promotion checks reputation and skill requirements. Only one activity may be active globally.
 
