@@ -113,16 +113,50 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
-    public async Task Start_WhenSavingIsDisabled_DoesNotAutosaveOnShutdown()
+    public async Task Start_WhenBothAutomaticSaveOptionsAreDisabled_DoesNotAutosave()
     {
         var coordinator = new FakeSaveCoordinator([]);
         var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
-        service.Start(enableSaving: false);
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: false);
         await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         await service.DisposeAsync();
 
         Assert.Equal(0, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenPeriodicAutosaveIsDisabledAndShutdownSaveIsEnabled_PerformsFinalSave()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: true);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await service.DisposeAsync();
+
+        Assert.Equal(1, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenPeriodicAutosaveIsEnabledAndShutdownSaveIsDisabled_DoesNotAddFinalSave()
+    {
+        var firstSaveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var coordinator = new FakeSaveCoordinator([])
+        {
+            BeforeAutosave = _ =>
+            {
+                firstSaveStarted.TrySetResult();
+                return Task.CompletedTask;
+            }
+        };
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
+        service.Start(enablePeriodicAutosave: true, saveOnShutdown: false);
+        await firstSaveStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await service.DisposeAsync();
+
+        Assert.Equal(1, coordinator.AutosaveCallCount);
     }
 
     [Fact]
