@@ -177,11 +177,7 @@ public sealed class GameSaveCoordinatorTests
         {
             CapturedContentId = contentId;
             CapturedContentVersion = contentVersion;
-            return Task.FromResult(snapshot with
-            {
-                ContentId = contentId,
-                ContentVersion = contentVersion
-            });
+            return Task.FromResult(snapshot);
         }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
