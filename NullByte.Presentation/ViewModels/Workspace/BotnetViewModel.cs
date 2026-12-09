@@ -33,6 +33,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double ProductionPerSecond { get; set; }
     [ObservableProperty] public partial decimal NextNodeCost { get; set; }
     [ObservableProperty] public partial decimal PlayerMoney { get; set; }
+    [ObservableProperty] public partial bool CanPurchaseNode { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "Botnet ready.";
 
     /// <summary>
@@ -41,7 +42,6 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     /// </summary>
     public ObservableCollection<BotnetNodeViewModel> Nodes { get; } = [];
 
-    public bool CanPurchaseNode => PlayerMoney >= NextNodeCost;
 
     [RelayCommand]
     private async Task PurchaseNodeAsync()
@@ -133,7 +133,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
         ProductionPerSecond = botnet.ProductionPerSecond;
         NextNodeCost = botnet.NextNodeCost;
         PlayerMoney = view.PlayerMoney;
-        OnPropertyChanged(nameof(CanPurchaseNode));
+        CanPurchaseNode = PlayerMoney >= NextNodeCost;
 
         // Keep the ItemsControl's item containers and buttons alive across ticks.
         while (Nodes.Count < botnet.Nodes.Length)
@@ -160,8 +160,12 @@ public sealed class BotnetNodeViewModel : ObservableObject
     private bool canUpgradeLevel;
     private bool canUpgradeRam;
     private bool canUpgradeCores;
+    private string levelUpgradeLabel = "Upgrade level";
+    private string ramUpgradeLabel = "Upgrade RAM";
+    private string coresUpgradeLabel = "Upgrade cores";
 
     public int Index { get => index; private set => SetProperty(ref index, value); }
+    public int NodeNumber => Index + 1;
     public int Level { get => level; private set => SetProperty(ref level, value); }
     public int Ram { get => ram; private set => SetProperty(ref ram, value); }
     public int Cores { get => cores; private set => SetProperty(ref cores, value); }
@@ -193,8 +197,8 @@ public sealed class BotnetNodeViewModel : ObservableObject
         CanUpgradeRam = view.RamUpgradeCost is { } ramCost && playerMoney >= ramCost;
         CanUpgradeCores = view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
 
-        OnPropertyChanged(nameof(LevelUpgradeLabel));
-        OnPropertyChanged(nameof(RamUpgradeLabel));
-        OnPropertyChanged(nameof(CoresUpgradeLabel));
+        LevelUpgradeLabel = LevelUpgradeCost is { } levelCostValue ? $"Upgrade level — \\${levelCostValue:N0}" : "Level maxed";
+        RamUpgradeLabel = RamUpgradeCost is { } ramCostValue ? $"Upgrade RAM — \\${ramCostValue:N0}" : "RAM maxed";
+        CoresUpgradeLabel = CoresUpgradeCost is { } coresCostValue ? $"Upgrade cores — \\${coresCostValue:N0}" : "Cores maxed";
     }
 }
