@@ -69,7 +69,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.queryHandlers.Seal();
 
         var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
-        publisher = new GamePublisher(initialView, CreateSaveSnapshot());
+        publisher = new GamePublisher(initialView);
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -96,33 +96,31 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     public GameClock Clock => clock;
 
     /// <summary>
-    /// Returns the latest published durable state. Timed operations are deliberately excluded.
-    /// Clock progress is refreshed only when its processed simulation boundary still matches the
-    /// published game state; a step in progress is therefore saved as pending accumulated time.
+    /// Requests a durable snapshot. The authoritative state and clock are projected on the
+    /// game-owner thread at the publication boundary that completes this request.
     /// </summary>
-    public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+    public async Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
+        string contentId,
+        string contentVersion,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfNotAccepting();
 
-        var snapshot = publisher.SaveSnapshot;
-        var clockState = clock.CaptureRestoreState();
-
-        if (clockState.SimulationTime == snapshot.SimulationTime &&
-            clockState.SimulationTick == snapshot.SimulationTick)
+        var request = new QueuedSaveSnapshot(contentId, contentVersion, cancellationToken);
+        try
         {
-            snapshot = snapshot with
-            {
-                AccumulatedTime = clockState.AccumulatedTime,
-                SpeedMultiplier = clockState.SpeedMultiplier
-            };
+            await mailbox.Writer.WriteAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException)
+        {
+            ThrowIfNotAccepting();
+            throw new ObjectDisposedException(nameof(Game));
         }
 
-        return snapshot with
-        {
-            ContentId = contentId,
-            ContentVersion = contentVersion
-        };
+        return await request.Completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task<TResult> QueryAsync<TResult>(
@@ -280,6 +278,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
                 continue;
             }
 
+            if (workItem is QueuedSaveSnapshot)
+                continue;
+
             if (workItem is not QueuedCommand queuedCommand)
                 throw new InvalidOperationException($"Unknown game work item '{workItem.GetType().Name}'.");
 
@@ -387,7 +388,15 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        publisher.Publish(snapshot, CreateSaveSnapshot(), tick.Events);
+        foreach (var saveRequest in commandsToComplete.OfType<QueuedSaveSnapshot>())
+        {
+            saveRequest.Capture(() =>
+                GameSaveSnapshotFactory.Create(state, clock.CaptureRestoreState(), persistentRandom?.State));
+            if (saveRequest.Failure is { } captureFailure)
+                ReportRecoverableException(captureFailure);
+        }
+
+        publisher.Publish(snapshot, tick.Events);
 
         foreach (var workItem in commandsToComplete)
             workItem.CompleteAfterPublication();
@@ -445,9 +454,6 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
             context.Complete();
         }
     }
-
-    private GameSaveSnapshot CreateSaveSnapshot() =>
-        GameSaveSnapshotFactory.Create(state, clock.CaptureRestoreState(), persistentRandom?.State);
 
     // ---- Shutdown and failure ----------------------------------------------------------
 
