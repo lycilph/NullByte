@@ -55,10 +55,10 @@
                                                Text="{Binding ProductionPerSecond, StringFormat={}{0:N2} / sec}" />
                                 </DockPanel>
                                 <TextBlock Margin="0,8,0,10"
-                                           Text="{Binding Level, StringFormat='Level {0} / 200'}"
+                                           Text="{Binding LevelDisplay}"
                                            Style="{StaticResource SecondaryTextStyle}" />
-                                <TextBlock Text="{Binding Ram, StringFormat='RAM {0} GB / 64 GB'}" />
-                                <TextBlock Text="{Binding Cores, StringFormat='Cores {0} / 16'}" />
+                                <TextBlock Text="{Binding RamDisplay}" />
+                                <TextBlock Text="{Binding CoresDisplay}" />
                                 <WrapPanel Margin="0,12,0,0">
                                     <Button Content="{Binding LevelUpgradeLabel}" ToolTip="{Binding LevelUpgradeDescription}" IsEnabled="{Binding CanUpgradeLevel}"
                                             Command="{Binding DataContext.UpgradeLevelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
