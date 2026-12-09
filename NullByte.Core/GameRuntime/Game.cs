@@ -68,7 +68,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.handlers.Seal();
         this.queryHandlers.Seal();
 
-        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
+        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas);
         publisher = new GamePublisher(initialView);
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
