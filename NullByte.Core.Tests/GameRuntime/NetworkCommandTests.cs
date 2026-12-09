@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
@@ -20,39 +21,44 @@ public sealed class NetworkCommandTests
         registry.Register<ScanCommand, ScanResult>(new ScanCommandHandler());
         registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
         registry.Register<HomeCommand, HomeResult>(new HomeCommandHandler());
-        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers());
 
-        Assert.Equal(home.Id.ToString(), game.Current.HomeServerId);
-        Assert.Equal(home.Id.ToString(), game.Current.CurrentServerId);
-        Assert.Equal(new[] { home.Id.ToString() }, game.Current.DiscoveredServerIds);
-        Assert.Single(game.Current.Servers);
+        var initialProfile = await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken);
+        var initialNetwork = await game.QueryAsync(new GetNetworkOverviewQuery(), TestContext.Current.CancellationToken);
+        Assert.Equal(home.Id.Value, initialProfile.HomeServerId);
+        Assert.Equal(home.Id.Value, initialProfile.CurrentServerId);
+        Assert.Equal(new[] { home.Id.Value }, initialProfile.DiscoveredServerIds);
+        Assert.Single(initialNetwork.DiscoveredServers);
 
         var scanHome = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(scanHome.IsSuccess);
         Assert.Equal(home.Hostname, scanHome.Value!.SourceHostname);
         Assert.Equal(new[] { target.Hostname }, scanHome.Value.ConnectedHostnames);
-        Assert.Contains(target.Id.ToString(), game.Current.DiscoveredServerIds);
-        Assert.DoesNotContain(leaf.Id.ToString(), game.Current.DiscoveredServerIds);
-        Assert.Equal(2, game.Current.Servers.Length);
-        Assert.Contains(target.Id.ToString(), game.Current.Servers.Single(server => server.Id == home.Id.ToString()).ConnectedServerIds);
+        var afterHomeScan = await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken);
+        var networkAfterHomeScan = await game.QueryAsync(new GetNetworkOverviewQuery(), TestContext.Current.CancellationToken);
+        Assert.Contains(target.Id.Value, afterHomeScan.DiscoveredServerIds);
+        Assert.DoesNotContain(leaf.Id.Value, afterHomeScan.DiscoveredServerIds);
+        Assert.Equal(2, networkAfterHomeScan.DiscoveredServerCount);
+        Assert.Contains(target.Id.Value, networkAfterHomeScan.DiscoveredServers
+            .Single(server => server.Id == home.Id.Value).ConnectedDiscoveredServerIds);
 
         var connectTarget = await game.SubmitAsync(new ConnectCommand(target.Hostname), Terminal, TestContext.Current.CancellationToken);
         Assert.True(connectTarget.IsSuccess);
-        Assert.Equal(target.Id.ToString(), game.Current.CurrentServerId);
+        Assert.Equal(target.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
 
         var scanTarget = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(scanTarget.IsSuccess);
         Assert.Contains(leaf.Hostname, scanTarget.Value!.ConnectedHostnames);
-        Assert.Contains(leaf.Id.ToString(), game.Current.DiscoveredServerIds);
+        Assert.Contains(leaf.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).DiscoveredServerIds);
 
         var connectLeaf = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal, TestContext.Current.CancellationToken);
         Assert.True(connectLeaf.IsSuccess);
-        Assert.Equal(leaf.Id.ToString(), game.Current.CurrentServerId);
+        Assert.Equal(leaf.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
 
         var homeResult = await game.SubmitAsync(new HomeCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.True(homeResult.IsSuccess);
         Assert.Equal(home.Hostname, homeResult.Value!.Hostname);
-        Assert.Equal(home.Id.ToString(), game.Current.CurrentServerId);
+        Assert.Equal(home.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
     }
 
     [Fact]
@@ -62,13 +68,21 @@ public sealed class NetworkCommandTests
         state.Player.DiscoverServer(leaf.Id);
         var registry = new CommandHandlerRegistry();
         registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
-        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers());
 
         var result = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal, TestContext.Current.CancellationToken);
 
         Assert.Equal(CommandResultStatus.Rejected, result.Status);
         Assert.Equal("server-not-adjacent", result.Code);
-        Assert.Equal(home.Id.ToString(), game.Current.CurrentServerId);
+        Assert.Equal(home.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
+    }
+
+    private static GameQueryHandlerRegistry CreateQueryHandlers()
+    {
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetPlayerProfileQueryHandler());
+        queries.Register(new GetNetworkOverviewQueryHandler());
+        return queries;
     }
 
     private static (GameState State, Server Home, Server Target, Server Leaf) CreateNetworkState()
