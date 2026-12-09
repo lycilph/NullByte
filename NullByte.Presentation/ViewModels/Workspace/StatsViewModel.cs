@@ -113,7 +113,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         var game = session.Current;
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
-        ServerCount = view.Servers.Length;
+        ServerCount = view.DiscoveredServerCount;
         HackingLevel = view.SkillLevels.GetValueOrDefault("Hacking", 1);
         StrengthLevel = view.SkillLevels.GetValueOrDefault("Strength", 1);
         DefenseLevel = view.SkillLevels.GetValueOrDefault("Defense", 1);
