@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
@@ -49,7 +48,7 @@ public sealed class GameQueryExecutionTests
             new AddMoneyCommand(12m),
             Terminal,
             TestContext.Current.CancellationToken);
-        var queryTask = game.Queries.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
+        var queryTask = game.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
 
         var commandResult = await commandTask;
         var money = await queryTask;
@@ -88,7 +87,7 @@ public sealed class GameQueryExecutionTests
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
-        var queryTask = game.Queries.QueryAsync(new MoneyQuery(), cancellation.Token);
+        var queryTask = game.QueryAsync(new MoneyQuery(), cancellation.Token);
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queryTask);
