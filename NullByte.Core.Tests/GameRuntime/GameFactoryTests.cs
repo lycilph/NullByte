@@ -240,6 +240,7 @@ public sealed class GameFactoryTests
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
             new FixedRandomSource(0.5));
 
         await using var game = factory.CreateNewGame();
