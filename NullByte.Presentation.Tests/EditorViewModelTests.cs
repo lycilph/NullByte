@@ -142,8 +142,8 @@ public sealed class EditorViewModelTests
     {
         public Func<Task>? OnSubmit { get; set; }
 
-        public GameView Current => null!;
-        public IObservable<GameView> Views => null!;
+        public GameDynamicView Current => null!;
+        public IObservable<GameDynamicView> Views => null!;
         public IObservable<GameEvent> Events => null!;
         public GameClock Clock => null!;
 
