@@ -96,7 +96,7 @@ public sealed class DebugViewModelTests
         public TerminalOperationProgress? ActiveOperation => null;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged { add { } remove { } }
         public event Action<TerminalOutputEntry>? OutputProduced { add { } remove { } }
-        public CompletionResult Complete(string input, int cursorPosition) => new(0, 0, []);
+        public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) => Task.FromResult(new CompletionResult(0, 0, []));
         public TerminalResult Dispatch(string command) => TerminalResult.Continue();
     }
 
