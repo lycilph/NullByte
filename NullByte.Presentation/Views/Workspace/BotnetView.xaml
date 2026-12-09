@@ -60,13 +60,13 @@
                                 <TextBlock Text="{Binding Ram, StringFormat='RAM {0} GB / 64 GB'}" />
                                 <TextBlock Text="{Binding Cores, StringFormat='Cores {0} / 16'}" />
                                 <WrapPanel Margin="0,12,0,0">
-                                    <Button Content="{Binding LevelUpgradeLabel}" IsEnabled="{Binding CanUpgradeLevel}"
+                                    <Button Content="{Binding LevelUpgradeLabel}" ToolTip="{Binding LevelUpgradeDescription}" IsEnabled="{Binding CanUpgradeLevel}"
                                             Command="{Binding DataContext.UpgradeLevelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding Index}" Margin="0,0,8,0" Padding="8,5" />
-                                    <Button Content="{Binding RamUpgradeLabel}" IsEnabled="{Binding CanUpgradeRam}"
+                                    <Button Content="{Binding RamUpgradeLabel}" ToolTip="{Binding RamUpgradeDescription}" IsEnabled="{Binding CanUpgradeRam}"
                                             Command="{Binding DataContext.UpgradeRamCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding Index}" Margin="0,0,8,0" Padding="8,5" />
-                                    <Button Content="{Binding CoresUpgradeLabel}" IsEnabled="{Binding CanUpgradeCores}"
+                                    <Button Content="{Binding CoresUpgradeLabel}" ToolTip="{Binding CoresUpgradeDescription}" IsEnabled="{Binding CanUpgradeCores}"
                                             Command="{Binding DataContext.UpgradeCoresCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding Index}" Padding="8,5" />
                                 </WrapPanel>
