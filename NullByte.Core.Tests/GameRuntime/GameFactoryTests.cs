@@ -213,8 +213,6 @@ public sealed class GameFactoryTests
         var fixedNow = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
-            new BalanceConfig(),
-            new FixedRandomSource(0.5),
             new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
 
         await using var game = factory.CreateNewGame();
