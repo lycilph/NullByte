@@ -27,4 +27,3 @@ internal sealed class GetDirectoryListingQueryHandler
                 .ToImmutableArray());
     }
 }
-}
