@@ -63,17 +63,17 @@ public sealed class GameQueryProjectionTests
         Assert.NotNull(discovered);
         Assert.Equal("foodnstuff", discovered.Hostname);
         Assert.DoesNotContain(discovered.ConnectedDiscoveredServerIds, id => id == hiddenId.Value);
-        Assert.Null(await game.QueryAsync(new GetServerDetailsQuery(hiddenId.Value)), cancellationToken);
+        Assert.Null(await game.QueryAsync(new GetServerDetailsQuery(hiddenId.Value), cancellationToken));
 
         var directory = await game.QueryAsync(new GetDirectoryListingQuery(homeId.Value, ""), cancellationToken);
         Assert.NotNull(directory);
         Assert.Contains(directory.Entries, entry => entry.Name == "scripts" && entry.IsDirectory);
-        Assert.Null(await game.QueryAsync(new GetDirectoryListingQuery(hiddenId.Value, "")), cancellationToken);
+        Assert.Null(await game.QueryAsync(new GetDirectoryListingQuery(hiddenId.Value, ""), cancellationToken));
 
         var file = await game.QueryAsync(new GetFileContentQuery(homeId.Value, "scripts/tool.cs"), cancellationToken);
         Assert.NotNull(file);
         Assert.Equal("Print(1);", file.Content);
-        Assert.Null(await game.QueryAsync(new GetFileContentQuery(hiddenId.Value, "secret.txt")), cancellationToken);
+        Assert.Null(await game.QueryAsync(new GetFileContentQuery(hiddenId.Value, "secret.txt"), cancellationToken));
 
         var botnetConfiguration = await game.QueryAsync(new GetBotnetConfigurationQuery(), cancellationToken);
         Assert.Equal(200, botnetConfiguration.MaximumLevel);
