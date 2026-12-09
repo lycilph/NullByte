@@ -113,6 +113,7 @@ public sealed class GameFactory : IGameFactory
             ? new SeededRandomSource(saved)
             : SeededRandomSource.CreateUnseeded());
 
+        var botnetFormulas = new BotnetFormulas(balance);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
@@ -120,7 +121,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
-        queryHandlers.Register(new GetBotnetStateQueryHandler(new BotnetFormulas(balance)));
+        queryHandlers.Register(new GetBotnetStateQueryHandler(botnetFormulas));
 
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
@@ -135,7 +136,6 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOwnedOperationsCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
-        var botnetFormulas = new BotnetFormulas(balance);
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
 
