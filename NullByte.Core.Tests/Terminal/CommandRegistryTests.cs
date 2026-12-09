@@ -1,6 +1,6 @@
-using TerminalCommand = NullByte.Core.Terminal.ICommand;
-using CommandContext = NullByte.Core.Terminal.CommandContext;
 using NullByte.Core.Terminal;
+using CommandContext = NullByte.Core.Terminal.CommandContext;
+using TerminalCommand = NullByte.Core.Terminal.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 

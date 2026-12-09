@@ -1,6 +1,6 @@
+using NullByte.Core.Files;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal.Commands;
-using NullByte.Core.Files;
 
 namespace NullByte.Core.Terminal;
 

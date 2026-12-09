@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
-using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Services;
 
 namespace NullByte.ViewModels.Workspace;
