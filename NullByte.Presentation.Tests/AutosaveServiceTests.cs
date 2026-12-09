@@ -25,6 +25,51 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task RestoreAsync_WhenAutosaveExists_LoadsAutosave()
+    {
+        var coordinator = new FakeSaveCoordinator(
+            [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true)]);
+        await using var service = new AutosaveService(coordinator);
+
+        var result = await service.RestoreAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.Restored);
+        Assert.Null(result.Error);
+        Assert.Equal(GameSaveSlotNames.Autosave, coordinator.LoadedSlot);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_WhenAutosaveDoesNotExist_LeavesNewGameActive()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        await using var service = new AutosaveService(coordinator);
+
+        var result = await service.RestoreAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(result.Restored);
+        Assert.Null(result.Error);
+        Assert.Null(coordinator.LoadedSlot);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_WhenLoadingFails_ReturnsErrorWithoutReplacingSession()
+    {
+        var expected = new IOException("Autosave is invalid.");
+        var coordinator = new FakeSaveCoordinator(
+            [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true)])
+        {
+            LoadException = expected
+        };
+        await using var service = new AutosaveService(coordinator);
+
+        var result = await service.RestoreAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(result.Restored);
+        Assert.Same(expected, result.Error);
+        Assert.Equal(GameSaveSlotNames.Autosave, coordinator.LoadedSlot);
+    }
+
+    [Fact]
     public async Task DisposeAsync_PerformsFinalAutosave()
     {
         var coordinator = new FakeSaveCoordinator([]);
@@ -137,6 +182,8 @@ public sealed class AutosaveServiceTests
         public int ListCallCount { get; private set; }
         public int AutosaveCallCount => Volatile.Read(ref autosaveCallCount);
         public bool FailFirstAutosave { get; init; }
+        public string? LoadedSlot { get; private set; }
+        public Exception? LoadException { get; init; }
         public Func<int, Task>? BeforeAutosave { get; init; }
         public TaskCompletionSource ListCompleted { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -152,7 +199,13 @@ public sealed class AutosaveServiceTests
                 throw new IOException("Temporary storage failure.");
         }
 
-        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
+        {
+            LoadedSlot = slotName;
+            if (LoadException is not null)
+                throw LoadException;
+            return Task.CompletedTask;
+        }
 
         public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default)
         {
