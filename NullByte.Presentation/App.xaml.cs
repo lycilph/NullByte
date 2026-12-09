@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Persistence.Model;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Navigation;
@@ -42,9 +43,28 @@ public partial class App : Application
         var themeService = services.GetRequiredService<IThemeService>();
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
+
+        Exception? autosaveRestoreError = null;
+        var saveCoordinator = services.GetRequiredService<IGameSaveCoordinator>();
+        try
+        {
+            var saveSlots = await saveCoordinator.ListAsync();
+            if (saveSlots.Any(slot => slot.IsAutosave))
+                await saveCoordinator.LoadAsync(GameSaveSlotNames.Autosave);
+        }
+        catch (Exception exception)
+        {
+            // GameSaveCoordinator only replaces the active session after a complete restore.
+            // Keep the existing autosave untouched and disable automatic writes for this run.
+            autosaveRestoreError = exception;
+            System.Diagnostics.Trace.TraceError(
+                "Could not restore the autosave. Starting a new game without overwriting it: {0}",
+                exception);
+        }
+
         var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
         services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
-        services.GetRequiredService<AutosaveService>().Start();
+        services.GetRequiredService<AutosaveService>().Start(enableSaving: autosaveRestoreError is null);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
@@ -53,6 +73,14 @@ public partial class App : Application
 
         shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
+
+        if (autosaveRestoreError is not null)
+        {
+            await shell.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            await services.GetRequiredService<IUserDialogService>().ShowErrorAsync(
+                "Autosave could not be loaded",
+                $"A new game has been started. The existing autosave has been preserved and automatic saving is disabled for this session so it cannot be overwritten.\\n\\n{autosaveRestoreError.Message}");
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
