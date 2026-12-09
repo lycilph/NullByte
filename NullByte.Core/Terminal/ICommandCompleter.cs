@@ -1,10 +1,8 @@
 namespace NullByte.Core.Terminal;
 
-/// <summary>
-/// Supplies argument completions for a terminal command.
-/// </summary>
+/// <summary>Supplies asynchronous, query-backed argument completions for a terminal command.</summary>
 public interface ICommandCompleter
 {
-    IReadOnlyList<CommandSuggestion> GetCompletions(
+    Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
         CompletionContext context);
 }
