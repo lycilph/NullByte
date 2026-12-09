@@ -45,8 +45,11 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         gameViewSubscription?.Dispose();
     }
 
-    public CompletionResult Complete(string input, int cursorPosition) =>
-        completionService.Complete(input, cursorPosition, commandContext);
+    public Task<CompletionResult> CompleteAsync(
+        string input,
+        int cursorPosition,
+        CancellationToken cancellationToken = default) =>
+        completionService.CompleteAsync(input, cursorPosition, commandContext, cancellationToken);
 
     public TerminalResult Dispatch(string command)
     {
