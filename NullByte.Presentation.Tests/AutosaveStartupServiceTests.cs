@@ -35,7 +35,7 @@ public sealed class AutosaveStartupServiceTests
     [Fact]
     public async Task RestoreAsync_WhenLoadingFails_ReturnsErrorWithoutReplacingSession()
     {
-        var expected = new InvalidDataException("Autosave is invalid.");
+        var expected = new IOException("Autosave is invalid.");
         var coordinator = new FakeSaveCoordinator(
             [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true)])
         {
