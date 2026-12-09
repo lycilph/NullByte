@@ -150,7 +150,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
 
-            dispatcher.BeginInvoke(() =>
+            _ = dispatcher.BeginInvoke(() =>
             {
                 if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                     return;
