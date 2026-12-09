@@ -59,6 +59,49 @@ public sealed class GameQueryExecutionTests
     }
 
     [Fact]
+    public async Task QueryAsync_BeforeCommandInSameBatch_ReturnsStateAtItsFifoPosition()
+    {
+        using var handlerStarted = new ManualResetEventSlim();
+        using var releaseHandler = new ManualResetEventSlim();
+        var commands = new CommandHandlerRegistry();
+        commands.Register<BlockCommand, decimal>(
+            new BlockHandler(handlerStarted, releaseHandler, TestContext.Current.CancellationToken));
+        commands.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new MoneyQueryHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(5m),
+            commands,
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        var blockingCommandTask = game.SubmitAsync(
+            new BlockCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+        // Keep the owner thread occupied until both requests are in the mailbox.
+        var queryTask = game.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
+        var commandTask = game.SubmitAsync(
+            new AddMoneyCommand(12m),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        releaseHandler.Set();
+
+        await blockingCommandTask;
+        var queryResult = await queryTask;
+        var commandResult = await commandTask;
+
+        Assert.Equal(5m, queryResult);
+        Assert.True(commandResult.IsSuccess);
+        Assert.Equal(17m, commandResult.Value);
+        Assert.Equal(17m, game.Current.PlayerMoney);
+    }
+
+    [Fact]
     public async Task QueryAsync_WhenHandlerThrows_FaultsOnlyQueryAndKeepsRuntimeAvailable()
     {
         var queries = new GameQueryHandlerRegistry();
