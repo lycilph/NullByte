@@ -29,17 +29,19 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        var firstNetwork = await first.QueryAsync(
+        var firstQueries = Assert.IsAssignableFrom<IGameQueries>(first);
+        var secondQueries = Assert.IsAssignableFrom<IGameQueries>(second);
+        var firstNetwork = await firstQueries.QueryAsync(
             new GetNetworkOverviewQuery(),
             TestContext.Current.CancellationToken);
-        var secondNetwork = await second.QueryAsync(
+        var secondNetwork = await secondQueries.QueryAsync(
             new GetNetworkOverviewQuery(),
             TestContext.Current.CancellationToken);
         var home = Assert.Single(firstNetwork.DiscoveredServers, server => server.Hostname == "home");
         Assert.Empty(home.ConnectedDiscoveredServerIds);
         Assert.Equal(home.Id, Assert.Single(secondNetwork.DiscoveredServers, server => server.Hostname == "home").Id);
 
-        var profile = await first.QueryAsync(
+        var profile = await firstQueries.QueryAsync(
             new GetPlayerProfileQuery(),
             TestContext.Current.CancellationToken);
         Assert.Equal(home.Id, profile.HomeServerId);
