@@ -1,6 +1,5 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Domain.Networking;
 using GameplayAnalyzeCommand = NullByte.Core.Gameplay.AnalyzeCommand;
 using GameplayConnectCommand = NullByte.Core.Gameplay.ConnectCommand;
 using GameplayHomeCommand = NullByte.Core.Gameplay.HomeCommand;
