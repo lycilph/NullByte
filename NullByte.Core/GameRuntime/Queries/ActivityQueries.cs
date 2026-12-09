@@ -80,24 +80,19 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
                 ? job.Rank
                 : -1;
             var reputation = state.Employment.GetReputation(company.Id);
-            var nextRank = career.Ranks
-                .Select((rank, index) => (rank, index))
-                .Where(item => item.rank.RequiredReputation <= reputation)
-                .Select(item => item.index)
-                .DefaultIfEmpty(-1)
-                .Max();
+            var targetRankIndex = Math.Clamp(currentRank + 1, 0, career.Ranks.Length - 1);
+            var targetRank = career.Ranks[targetRankIndex];
             var rankDescription = currentRank >= 0
                 ? $"current rank: {career.Ranks[Math.Min(currentRank, career.Ranks.Length - 1)].Title}"
                 : "not employed";
-            var nextDescription = nextRank > currentRank && nextRank >= 0
-                ? $"; eligible rank: {career.Ranks[nextRank].Title}"
-                : "";
-            var salary = nextRank >= 0 ? career.Ranks[nextRank].SalaryPerSecond : career.Ranks[0].SalaryPerSecond;
+            var targetDescription = currentRank < 0 ? "entry rank" : "next rank";
+            var salary = targetRank.SalaryPerSecond;
             return new ActivityOptionView(
                 company.Id,
                 "Work",
-                $"{FormatName(company.Id)} — {FormatName(career.Id)}; {rankDescription}{nextDescription}; " +
-                $"reputation {reputation:N0}; salary up to ${salary:N2}/s",
+                $"{FormatName(company.Id)} — {FormatName(career.Id)}; {rankDescription}; {targetDescription}: {targetRank.Title} " +
+                $"(reputation {targetRank.RequiredReputation:N0}, {FormatRequirements(targetRank.RequiredLevels)}); " +
+                $"salary ${salary:N2}/s",
                 0,
                 salary,
                 company.Id,
