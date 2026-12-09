@@ -21,7 +21,7 @@ internal enum CommandOutcome
 /// A submitted command travelling through the mailbox, plus the bookkeeping needed to
 /// complete the caller's task after the resulting snapshot has been published.
 /// </summary>
-internal abstract class QueuedCommand(Actor actor)
+internal abstract class QueuedCommand(Actor actor) : QueuedWorkItem
 {
     public Actor Actor { get; } = actor;
 
@@ -35,14 +35,8 @@ internal abstract class QueuedCommand(Actor actor)
 
     public abstract bool ResolvePending();
 
-    public abstract void CompleteAfterPublication();
-
     public abstract void SetUnexpectedFailure();
 
-    public abstract void SetException(Exception exception);
-
-    /// <summary>Completes the caller with a rejected result because the game ended.</summary>
-    public abstract void SetShutdown();
 }
 
 internal sealed class QueuedCommand<TResult>(
