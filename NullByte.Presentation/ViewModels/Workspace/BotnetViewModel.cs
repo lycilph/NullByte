@@ -197,12 +197,18 @@ public sealed class BotnetNodeViewModel : ObservableObject
     private string levelUpgradeDescription = "Increases the node's production level.";
     private string ramUpgradeDescription = "Doubles the node's RAM and increases production.";
     private string coresUpgradeDescription = "Adds a core and increases production.";
+    private int maximumLevel = 200;
+    private int maximumRam = 64;
+    private int maximumCores = 16;
 
     public int Index { get => index; private set => SetProperty(ref index, value); }
     public int NodeNumber { get => nodeNumber; private set => SetProperty(ref nodeNumber, value); }
-    public int Level { get => level; private set => SetProperty(ref level, value); }
-    public int Ram { get => ram; private set => SetProperty(ref ram, value); }
-    public int Cores { get => cores; private set => SetProperty(ref cores, value); }
+    public int Level { get => level; private set { if (SetProperty(ref level, value)) OnPropertyChanged(nameof(LevelDisplay)); } }
+    public string LevelDisplay => $"Level {Level} / {MaximumLevel}";
+    public int Ram { get => ram; private set { if (SetProperty(ref ram, value)) OnPropertyChanged(nameof(RamDisplay)); } }
+    public string RamDisplay => $"RAM {Ram} GB / {MaximumRam} GB";
+    public int Cores { get => cores; private set { if (SetProperty(ref cores, value)) OnPropertyChanged(nameof(CoresDisplay)); } }
+    public string CoresDisplay => $"Cores {Cores} / {MaximumCores}";
     public double ProductionPerSecond { get => productionPerSecond; private set => SetProperty(ref productionPerSecond, value); }
 
     public decimal? LevelUpgradeCost { get => levelUpgradeCost; private set => SetProperty(ref levelUpgradeCost, value); }
@@ -219,6 +225,9 @@ public sealed class BotnetNodeViewModel : ObservableObject
     public string LevelUpgradeDescription { get => levelUpgradeDescription; private set => SetProperty(ref levelUpgradeDescription, value); }
     public string RamUpgradeDescription { get => ramUpgradeDescription; private set => SetProperty(ref ramUpgradeDescription, value); }
     public string CoresUpgradeDescription { get => coresUpgradeDescription; private set => SetProperty(ref coresUpgradeDescription, value); }
+    public int MaximumLevel { get => maximumLevel; private set { if (SetProperty(ref maximumLevel, value)) OnPropertyChanged(nameof(LevelDisplay)); } }
+    public int MaximumRam { get => maximumRam; private set { if (SetProperty(ref maximumRam, value)) OnPropertyChanged(nameof(RamDisplay)); } }
+    public int MaximumCores { get => maximumCores; private set { if (SetProperty(ref maximumCores, value)) OnPropertyChanged(nameof(CoresDisplay)); } }
 
     internal void Update(GameBotnetNodeView view, decimal playerMoney, BotnetConfigurationView? configuration)
     {
@@ -236,6 +245,9 @@ public sealed class BotnetNodeViewModel : ObservableObject
         CanUpgradeCores = view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
 
         var settings = configuration;
+        MaximumLevel = settings?.MaximumLevel ?? 200;
+        MaximumRam = settings?.MaximumRam ?? 64;
+        MaximumCores = settings?.MaximumCores ?? 16;
         LevelUpgradeLabel = LevelUpgradeCost is { } levelCostValue
             ? $"{settings?.LevelUpgradeLabel ?? "Upgrade level"} — ${levelCostValue:N0}"
             : "Level maxed";
