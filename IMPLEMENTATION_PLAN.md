@@ -412,7 +412,7 @@ See `DEVELOPMENT.md` for build, formatting and workflow commands.
 Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
 
 - Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
-- Core exposes purchase and upgrade commands through the normal game command mailbox and publishes frequently changing botnet values in `GameDynamicView` and obtains stable upgrade metadata through typed queries.
+- Core exposes purchase and upgrade commands through the normal game command mailbox. `GameDynamicView` publishes only botnet lifetime earnings; node count, production, node details and upgrade costs are read through `GetBotnetStateQuery` on activation and after botnet commands. Stable labels, descriptions and limits come from `GetBotnetConfigurationQuery`.
 - Passive income is calculated from simulation elapsed time; there is no independent timer.
 - The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
 - Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
