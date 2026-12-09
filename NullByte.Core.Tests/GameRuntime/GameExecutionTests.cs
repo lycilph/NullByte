@@ -20,9 +20,9 @@ public sealed class GameExecutionTests
             registry,
             AllowAllActorPolicy.Instance);
 
-        var snapshotReceived = new TaskCompletionSource<GameView>(
+        var snapshotReceived = new TaskCompletionSource<GameDynamicView>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = game.Views.Subscribe(new CallbackObserver<GameView>(
+        using var subscription = game.Views.Subscribe(new CallbackObserver<GameDynamicView>(
             view =>
             {
                 if (view.PlayerMoney == 10m)
