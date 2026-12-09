@@ -416,3 +416,8 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
 See `DEVELOPMENT.md` for build, formatting and workflow commands.
+
+
+## Authored activity content pipeline
+
+Activity definitions are authored in the root `Content/activities.json` alongside `Content/network.json`. The WPF application and Infrastructure tests copy these files to the output `Content/` directory. `NullByte.Content.Activities` owns the strongly typed authored definitions and their validation; Infrastructure loads and validates the JSON and maps it to the Core-owned `IActivityCatalogProvider` DTO contract. Core's `GameFactory` requires this provider and maps the validated definitions into the Domain runtime catalogue. There is no embedded-resource loader or built-in activity-catalog fallback. Faction content remains outside M7.8.
