@@ -16,6 +16,8 @@ internal sealed class QueuedQuery<TResult>(
     private bool hasResult;
     private bool wasCanceled;
 
+    public Exception? Failure { get; private set; }
+
     public TaskCompletionSource<TResult> Completion { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -49,6 +51,12 @@ internal sealed class QueuedQuery<TResult>(
         if (failure is not null)
         {
             Completion.TrySetException(failure);
+            return;
+        }
+
+        if (Failure is not null)
+        {
+            Completion.TrySetException(Failure);
             return;
         }
 
