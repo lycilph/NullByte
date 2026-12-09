@@ -290,3 +290,10 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Save data is substantially broader than the dynamic presentation state and is needed only when saving. Rebuilding it at the simulation frequency would preserve the expensive full-world traversal that the dynamic-view refactor is intended to remove.
 
 **Consequences:** `IGameSaveSnapshotSource.CaptureSaveSnapshotAsync` is asynchronous. Cancellation before capture skips the request; once capture begins, the projection completes while the caller may cancel its wait. Capture failures fault the save request without stopping the game runtime. The durable snapshot format and its contents remain unchanged.
+
+## Autosave preferences
+
+- Periodic autosave and automatic startup restoration/final shutdown saving are separate application preferences.
+- Both preferences default to enabled to preserve behavior for existing installations.
+- Disabling startup/shutdown handling skips both startup restoration and the final shutdown save, but does not disable periodic autosave.
+- A failed enabled startup restore disables all automatic writes for the current run so the existing autosave and backup cannot be overwritten.
