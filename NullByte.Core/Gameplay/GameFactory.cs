@@ -120,6 +120,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
+        queryHandlers.Register(new GetBotnetStateQueryHandler(new BotnetFormulas(balance)));
 
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
