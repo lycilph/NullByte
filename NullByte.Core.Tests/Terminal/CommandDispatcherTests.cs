@@ -181,7 +181,7 @@ public sealed class CommandDispatcherTests
                 new Actor(ActorKind.Terminal, ""),
                 TimeSpan.FromSeconds(1),
                 TimeSpan.FromSeconds(4))),
-            GameBotnetView.Empty);
+            GameBotnetView.Empty));
 
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
         Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
@@ -207,7 +207,7 @@ public sealed class CommandDispatcherTests
                 new Actor(ActorKind.Script, "script-1"),
                 TimeSpan.FromSeconds(1),
                 TimeSpan.FromSeconds(4))),
-            GameBotnetView.Empty);
+            GameBotnetView.Empty));
 
         Assert.Null(dispatcher.ActiveOperation);
     }
@@ -376,7 +376,7 @@ public sealed class CommandDispatcherTests
             ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty,
             ImmutableArray<GameOperationView>.Empty,
-            GameBotnetView.Empty);
+            GameBotnetView.Empty));
 
         private readonly TestObservable<GameDynamicView> views = new();
 
