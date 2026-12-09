@@ -18,7 +18,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     private DateTimeOffset? lastAutosaveAt;
     private string? lastError;
     private bool isSaving;
-    private bool autosaveEnabled;
+    private bool saveOnShutdown;
     private bool startupRestoreAttempted;
     private int disposed;
 
@@ -103,10 +103,10 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     }
 
     /// <summary>
-    /// Starts periodic autosaving. Set <paramref name="enableSaving"/> to false
-    /// when startup restoration failed and the existing autosave must be preserved.
+    /// Starts periodic autosaving and configures whether to save once more on shutdown.
+    /// Disable both writes when startup restoration failed and the existing autosave must be preserved.
     /// </summary>
-    public void Start(bool enableSaving = true)
+    public void Start(bool enablePeriodicAutosave = true, bool saveOnShutdown = true)
     {
         lock (sync)
         {
@@ -114,12 +114,12 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             if (runTask is not null)
                 return;
 
-            autosaveEnabled = enableSaving;
-            runTask = Task.Run(() => RunAsync(cancellation.Token, enableSaving, readExistingAutosaveStatus: !startupRestoreAttempted));
+            this.saveOnShutdown = saveOnShutdown;
+            runTask = Task.Run(() => RunAsync(cancellation.Token, enablePeriodicAutosave, readExistingAutosaveStatus: !startupRestoreAttempted));
         }
     }
 
-    private async Task RunAsync(CancellationToken cancellationToken, bool enableSaving, bool readExistingAutosaveStatus)
+    private async Task RunAsync(CancellationToken cancellationToken, bool enablePeriodicAutosave, bool readExistingAutosaveStatus)
     {
         if (readExistingAutosaveStatus)
         {
@@ -147,7 +147,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             }
         }
 
-        if (!enableSaving)
+        if (!enablePeriodicAutosave)
             return;
 
         using var timer = new PeriodicTimer(interval);
@@ -229,7 +229,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
         lock (sync)
         {
             task = runTask;
-            saveOnShutdown = autosaveEnabled;
+            saveOnShutdown = this.saveOnShutdown;
         }
 
         if (task is not null)
