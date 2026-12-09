@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace NullByte.Services;
 
 /// <summary>
-/// Runs periodic autosaves for the active game session. The first autosave occurs
-/// after one full interval; failed attempts are reported and do not stop later attempts.
+/// Runs periodic autosaves for the active game session and performs a final save
+/// when disposed. Failed attempts are reported and do not stop later attempts.
 /// </summary>
 public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
 {
@@ -18,6 +18,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     private DateTimeOffset? lastAutosaveAt;
     private string? lastError;
     private bool isSaving;
+    private bool autosaveEnabled;
     private int disposed;
 
     public AutosaveService(IGameSaveCoordinator saveCoordinator)
@@ -52,7 +53,11 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
         get { lock (sync) return isSaving; }
     }
 
-    public void Start()
+    /// <summary>
+    /// Starts periodic autosaving. Set <paramref name="enableSaving"/> to false
+    /// when startup restoration failed and the existing autosave must be preserved.
+    /// </summary>
+    public void Start(bool enableSaving = true)
     {
         lock (sync)
         {
@@ -60,11 +65,12 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             if (runTask is not null)
                 return;
 
-            runTask = Task.Run(() => RunAsync(cancellation.Token));
+            autosaveEnabled = enableSaving;
+            runTask = Task.Run(() => RunAsync(cancellation.Token, enableSaving));
         }
     }
 
-    private async Task RunAsync(CancellationToken cancellationToken)
+    private async Task RunAsync(CancellationToken cancellationToken, bool enableSaving)
     {
         try
         {
@@ -89,11 +95,18 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
             RaiseStatusChanged();
         }
 
+        if (!enableSaving)
+            return;
+
         using var timer = new PeriodicTimer(interval);
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
-                await SaveAsync(cancellationToken).ConfigureAwait(false);
+            {
+                // Do not cancel a save already in progress during shutdown. Disposal
+                // waits for this attempt before issuing the final save.
+                await SaveAsync(CancellationToken.None).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -160,11 +173,18 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
 
         cancellation.Cancel();
         Task? task;
+        bool saveOnShutdown;
         lock (sync)
+        {
             task = runTask;
+            saveOnShutdown = autosaveEnabled;
+        }
 
         if (task is not null)
             await task.ConfigureAwait(false);
+
+        if (saveOnShutdown)
+            await SaveAsync(CancellationToken.None).ConfigureAwait(false);
 
         cancellation.Dispose();
     }
