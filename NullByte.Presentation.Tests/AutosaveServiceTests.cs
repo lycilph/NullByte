@@ -44,14 +44,17 @@ public sealed class AutosaveServiceTests
     {
         var firstSaveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseFirstSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var coordinator = new FakeSaveCoordinator([]) { BeforeAutosave = async call =>
+        var coordinator = new FakeSaveCoordinator([])
         {
-            if (call == 1)
+            BeforeAutosave = async call =>
             {
-                firstSaveStarted.TrySetResult();
-                await releaseFirstSave.Task;
+                if (call == 1)
+                {
+                    firstSaveStarted.TrySetResult();
+                    await releaseFirstSave.Task;
+                }
             }
-        }};
+        };
         var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(20));
         service.Start();
         await firstSaveStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
