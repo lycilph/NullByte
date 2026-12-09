@@ -110,6 +110,14 @@
                                 <CheckBox Content="Show startup animation"
                                           IsChecked="{Binding ShowStartupAnimation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <CheckBox Content="Enable periodic autosave (every five minutes)"
+                                          IsChecked="{Binding EnablePeriodicAutosave, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"
+                                          Margin="0,12,0,0" />
+                                <CheckBox Content="Save on exit and restore on next startup"
+                                          IsChecked="{Binding SaveAndRestoreOnStartupShutdown, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"
+                                          Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -226,7 +234,7 @@
                                        Style="{StaticResource SecondaryTextStyle}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,0,0" />
-                            <TextBlock Text="Autosave runs every five minutes while the application is open."
+                            <TextBlock Text="Periodic autosave runs every five minutes when enabled. Saving on exit and restoring on startup can be controlled separately."
                                        Style="{StaticResource SecondaryTextStyle}"
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,0" />
