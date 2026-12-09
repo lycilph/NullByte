@@ -39,7 +39,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         var replacePrefix = slash < 0 ? "" : current[..(slash + 1)];
 
         var listing = await context.Queries.QueryAsync(
-            new GetDirectoryListingQuery(new ServerId(currentServerId), basePath),
+            new GetDirectoryListingQuery(currentServerId, basePath),
             context.CancellationToken).ConfigureAwait(false);
         if (listing is null)
             return [];
