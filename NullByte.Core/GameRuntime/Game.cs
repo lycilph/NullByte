@@ -7,7 +7,7 @@ using NullByte.Domain.Simulation;
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
-/// Runs commands against one authoritative GameState on a dedicated owner thread.
+/// Runs commands and read-only queries against one authoritative GameState on a dedicated owner thread.
 /// The caller transfers ownership of the initial state to this instance and must not
 /// access or mutate it after construction.
 /// </summary>
@@ -240,7 +240,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
             Volatile.Write(ref executionFailure, exception);
             mailbox.Writer.TryComplete(exception);
 
-            FailOutstandingCommands(exception, batch);
+            FailOutstandingWork(exception, batch);
 
             executionCompletion.TrySetException(exception);
         }
@@ -322,18 +322,18 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         clock.AccumulateElapsedTime();
 
         var tick = commandOutput;
-        var commandsToComplete = batch;
+        var workItemsToComplete = batch;
         var completedSteps = 0;
 
         while (completedSteps < options.MaximumSimulationStepsPerIteration &&
                clock.HasAvailableStep(stepDuration))
         {
             AdvanceSimulation(tick, stepDuration);
-            PublishTick(tick, commandsToComplete, consumesStep: true);
+            PublishTick(tick, workItemsToComplete, consumesStep: true);
 
             completedSteps++;
             tick = new TickBuffer();
-            commandsToComplete = [];
+            workItemsToComplete = [];
         }
 
         return completedSteps;
@@ -393,7 +393,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Blocks until a command arrives or the next step is due. Returns false once the mailbox is closed.
+    /// Blocks until mailbox work arrives or the next step is due. Returns false once the mailbox is closed.
     /// </summary>
     private bool WaitForWork()
     {
@@ -451,8 +451,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
     private void CompleteShutdown()
     {
-        // An orderly shutdown (disposal or session replacement) is not an error for the callers
-        // still waiting: they receive a rejected result they can handle without a try/catch.
+        // Commands still waiting receive a normal shutdown rejection. Queries still queued
+        // after the owner loop ends are faulted with ObjectDisposedException.
         while (mailbox.Reader.TryRead(out var workItem))
             workItem.SetShutdown();
 
@@ -464,7 +464,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     /// <summary>
     /// Fails every work item that has not produced a result yet, plus commands waiting on operations.
     /// </summary>
-    private void FailOutstandingCommands(Exception exception, IReadOnlyList<QueuedWorkItem> currentBatch)
+    private void FailOutstandingWork(Exception exception, IReadOnlyList<QueuedWorkItem> currentBatch)
     {
         while (mailbox.Reader.TryRead(out var workItem))
             workItem.SetException(exception);
@@ -489,5 +489,5 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
-        new("The game runtime has faulted and can no longer accept commands.", failure);
+        new("The game runtime has faulted and can no longer accept work.", failure);
 }
