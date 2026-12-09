@@ -149,19 +149,31 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
 /// <summary>Stable, mutable presentation item for one botnet node.</summary>
 public sealed class BotnetNodeViewModel : ObservableObject
 {
-    public int Index { get => field; private set => SetProperty(ref field, value); }
-    public int Level { get => field; private set => SetProperty(ref field, value); }
-    public int Ram { get => field; private set => SetProperty(ref field, value); }
-    public int Cores { get => field; private set => SetProperty(ref field, value); }
-    public double ProductionPerSecond { get => field; private set => SetProperty(ref field, value); }
+    private int index;
+    private int level;
+    private int ram;
+    private int cores;
+    private double productionPerSecond;
+    private decimal? levelUpgradeCost;
+    private decimal? ramUpgradeCost;
+    private decimal? coresUpgradeCost;
+    private bool canUpgradeLevel;
+    private bool canUpgradeRam;
+    private bool canUpgradeCores;
 
-    public decimal? LevelUpgradeCost { get => field; private set => SetProperty(ref field, value); }
-    public decimal? RamUpgradeCost { get => field; private set => SetProperty(ref field, value); }
-    public decimal? CoresUpgradeCost { get => field; private set => SetProperty(ref field, value); }
+    public int Index { get => index; private set => SetProperty(ref index, value); }
+    public int Level { get => level; private set => SetProperty(ref level, value); }
+    public int Ram { get => ram; private set => SetProperty(ref ram, value); }
+    public int Cores { get => cores; private set => SetProperty(ref cores, value); }
+    public double ProductionPerSecond { get => productionPerSecond; private set => SetProperty(ref productionPerSecond, value); }
 
-    public bool CanUpgradeLevel { get; private set; }
-    public bool CanUpgradeRam { get; private set; }
-    public bool CanUpgradeCores { get; private set; }
+    public decimal? LevelUpgradeCost { get => levelUpgradeCost; private set => SetProperty(ref levelUpgradeCost, value); }
+    public decimal? RamUpgradeCost { get => ramUpgradeCost; private set => SetProperty(ref ramUpgradeCost, value); }
+    public decimal? CoresUpgradeCost { get => coresUpgradeCost; private set => SetProperty(ref coresUpgradeCost, value); }
+
+    public bool CanUpgradeLevel { get => canUpgradeLevel; private set => SetProperty(ref canUpgradeLevel, value); }
+    public bool CanUpgradeRam { get => canUpgradeRam; private set => SetProperty(ref canUpgradeRam, value); }
+    public bool CanUpgradeCores { get => canUpgradeCores; private set => SetProperty(ref canUpgradeCores, value); }
 
     public string LevelUpgradeLabel => LevelUpgradeCost is { } cost ? $"Upgrade level — ${cost:N0}" : "Level maxed";
     public string RamUpgradeLabel => RamUpgradeCost is { } cost ? $"Upgrade RAM — ${cost:N0}" : "RAM maxed";
@@ -177,15 +189,12 @@ public sealed class BotnetNodeViewModel : ObservableObject
         LevelUpgradeCost = view.LevelUpgradeCost;
         RamUpgradeCost = view.RamUpgradeCost;
         CoresUpgradeCost = view.CoresUpgradeCost;
-
-        SetProperty(ref field, view.LevelUpgradeCost is { } levelCost && playerMoney >= levelCost, nameof(CanUpgradeLevel));
-        SetProperty(ref field, view.RamUpgradeCost is { } ramCost && playerMoney >= ramCost, nameof(CanUpgradeRam));
-        SetProperty(ref field, view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost, nameof(CanUpgradeCores));
+        CanUpgradeLevel = view.LevelUpgradeCost is { } levelCost && playerMoney >= levelCost;
+        CanUpgradeRam = view.RamUpgradeCost is { } ramCost && playerMoney >= ramCost;
+        CanUpgradeCores = view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
 
         OnPropertyChanged(nameof(LevelUpgradeLabel));
         OnPropertyChanged(nameof(RamUpgradeLabel));
         OnPropertyChanged(nameof(CoresUpgradeLabel));
     }
-
-    private bool field;
 }
