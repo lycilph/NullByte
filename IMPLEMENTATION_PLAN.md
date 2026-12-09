@@ -324,6 +324,15 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
 5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
 6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
+   - Keep botnet self-contained: it does not read or write progression state, unlocks, milestones, narrative state or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are deferred to M7.7.
+   - Keep ownership in the intended layers: Domain owns the botnet, ordered nodes, upgrade limits, formulas and passive-income simulation; Core exposes purchase and upgrade commands through the normal game command mailbox.
+   - Publish only botnet lifetime earnings in `GameDynamicView`. Read node count, production, node details and upgrade costs through `GetBotnetStateQuery` on activation and after botnet commands. Read stable labels, descriptions and limits through `GetBotnetConfigurationQuery`.
+   - Calculate passive income from simulation elapsed time; do not introduce an independent timer.
+   - Preserve the legacy `Version0_8` balance: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64 and cores 16.
+   - Use the existing decimal player-money balance for purchases and earnings. Keep formula values as double for parity with legacy formulas and convert at the command/simulation boundary.
+   - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income.
+   - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
+   - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
 7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
 8. **M7.8 — Work, Study, Training and Crime:** planned. Add the work, study, training and crime activity systems as a separate gameplay slice.
 
@@ -405,18 +414,3 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
 See `DEVELOPMENT.md` for build, formatting and workflow commands.
-
-
-## M7.6 — Botnet (implemented on feature branch)
-
-Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
-
-- Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
-- Core exposes purchase and upgrade commands through the normal game command mailbox. `GameDynamicView` publishes only botnet lifetime earnings; node count, production, node details and upgrade costs are read through `GetBotnetStateQuery` on activation and after botnet commands. Stable labels, descriptions and limits come from `GetBotnetConfigurationQuery`.
-- Passive income is calculated from simulation elapsed time; there is no independent timer.
-- The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
-- Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
-- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
-- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
-
-Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
