@@ -8,7 +8,7 @@ namespace NullByte.Infrastructure.Tests.Content;
 public sealed class ActivityCatalogProviderTests
 {
     [Fact]
-    public void Load_LegacyActivityDefinitions_MapsWorkStudyTrainingAndCrimeWithoutFactionContent()
+    public void Load_AuthoredContent_MapsWorkStudyTrainingAndCrimeWithoutFactionContent()
     {
         var catalog = new ActivityCatalogProvider().Load();
 
@@ -21,7 +21,31 @@ public sealed class ActivityCatalogProviderTests
     }
 
     [Fact]
-    public void Restore_LegacyCatalogCrimeAndCompanyActivity_RecognizesAuthoredDefinitions()
+    public async Task Load_InvalidAuthoredContent_ThrowsWithValidationDetails()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "activities.json");
+
+        try
+        {
+            await File.WriteAllTextAsync(path, """
+                { "courses": [], "facilities": [], "companies": [], "crimes": [] }
+                """, TestContext.Current.CancellationToken);
+
+            var exception = Assert.Throws<InvalidDataException>(() => new ActivityCatalogProvider(path).Load());
+
+            Assert.Contains("courses", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("facilities", exception.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Restore_AuthoredCatalogCrimeAndCompanyActivity_RecognizesAuthoredDefinitions()
     {
         var snapshot = new GameSaveSnapshot(DateTimeOffset.UnixEpoch, 0, TimeSpan.Zero, TimeSpan.Zero, 0, 1, [], [], "nullbyte.default", "1.0.0")
         {
