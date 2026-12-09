@@ -81,7 +81,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         var displayHostname = requestedHostname ?? "current server";
 
         context.SetActiveOperation(new TerminalOperationProgress("analyze", displayHostname, 0));
-        _ = ReportAnalysisAsync(context, requestedHostname);
+        _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.Narrative));
@@ -92,6 +92,8 @@ internal sealed class Analyze : ICommand, ICommandCompleter
 
     private static async Task ReportAnalysisAsync(
         CommandContext context,
+        IGame game,
+        IGameQueries queries,
         string? requestedHostname)
     {
         var hostname = requestedHostname ?? "current server";
@@ -99,17 +101,17 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         {
             if (requestedHostname is null)
             {
-                var profile = await context.Queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
+                var profile = await queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
                 if (profile.CurrentServerId is { } currentServerId)
                 {
-                    var currentServer = await context.Queries.QueryAsync(
+                    var currentServer = await queries.QueryAsync(
                         new GetServerDetailsQuery(currentServerId)).ConfigureAwait(false);
                     hostname = currentServer?.Hostname ?? hostname;
                     context.SetActiveOperation(new TerminalOperationProgress("analyze", hostname, 0));
                 }
             }
 
-            var operation = context.Game.SubmitAsync(
+            var operation = game.SubmitAsync(
                 new GameplayAnalyzeCommand(requestedHostname),
                 CommandContext.TerminalActor);
             var result = await operation.ConfigureAwait(false);
