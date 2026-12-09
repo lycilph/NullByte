@@ -1,0 +1,45 @@
+using NullByte.Domain;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class GameDynamicViewTests
+{
+    [Fact]
+    public void Create_ProjectsFrequentlyChangingValues_WithoutStableWorldCollections()
+    {
+        var homeId = new ServerId(Guid.NewGuid());
+        var remoteId = new ServerId(Guid.NewGuid());
+        var network = new Network();
+        network.AddServer(new Server(homeId, "home", 0, 0, 1, 1, 8, hasRootAccess: true));
+        network.AddServer(new Server(remoteId, "remote", 100, 1_000, 2, 2, 4));
+        network.Connect(homeId, remoteId);
+
+        var player = new Player(25m, homeId);
+        player.DiscoverServer(remoteId);
+        player.Skills.AddExperience(SkillKind.Hacking, 42);
+        var state = new GameState(player, network, DateTimeOffset.UtcNow);
+        state.FileSystem.WriteFile(homeId, "scripts/tool.cs", "Print(1);");
+
+        var balance = new BalanceConfig();
+        var view = GameDynamicViewFactory.Create(
+            state,
+            [],
+            new SkillFormulas(balance),
+            new BotnetFormulas(balance));
+
+        Assert.Equal(25m, view.PlayerMoney);
+        Assert.Equal(2, view.DiscoveredServerCount);
+        Assert.Equal(42, view.SkillExperience[nameof(SkillKind.Hacking)]);
+        Assert.True(view.SkillLevels[nameof(SkillKind.Hacking)] >= 1);
+        Assert.Empty(view.Operations);
+        Assert.Equal(0, view.Botnet.NodeCount);
+
+        var propertyNames = typeof(GameDynamicView).GetProperties().Select(property => property.Name);
+        Assert.DoesNotContain("Servers", propertyNames);
+        Assert.DoesNotContain("Files", propertyNames);
+        Assert.DoesNotContain("CurrentServerId", propertyNames);
+        Assert.DoesNotContain("CurrentDirectory", propertyNames);
+    }
+}
