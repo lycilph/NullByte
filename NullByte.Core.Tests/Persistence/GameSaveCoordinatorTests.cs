@@ -226,8 +226,11 @@ public sealed class GameSaveCoordinatorTests
         public bool IsDisposed { get; private set; }
         public GameDynamicView Current { get; } = new(
             0,
-            ImmutableArray<GameServerView>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty,
+            GameBotnetView.Empty);
         public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new();
