@@ -41,7 +41,7 @@ internal sealed class TimedOperation<TResult> : ITimedOperation
         Duration = duration;
         this.completion = completion;
         this.onCompleted = onCompleted;
-        Id = Guid.NewGuid().ToString("N");
+        Id = Guid.NewGuid().ToString("D");
         CompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
