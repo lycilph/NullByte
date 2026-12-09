@@ -5,7 +5,6 @@ using NullByte.Core.Terminal;
 using NullByte.Core.Terminal.Commands;
 using NullByte.Domain;
 using NullByte.Domain.Files;
-using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.Tests.Terminal;
