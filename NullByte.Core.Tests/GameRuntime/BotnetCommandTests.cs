@@ -2,7 +2,6 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
-using NullByte.Domain.Botnet;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -24,7 +23,7 @@ public sealed class BotnetCommandTests
         var actor = new Actor(ActorKind.Ui, string.Empty);
 
         var purchase = await game.SubmitAsync(new PurchaseBotnetNodeCommand(), actor);
-        var upgrade = await game.SubmitAsync(new UpgradeBotnetNodeCommand(0, BotnetUpgradeKind.Level), actor);
+        var upgrade = await game.SubmitAsync(new UpgradeBotnetNodeCommand(0, BotnetUpgradeType.Level), actor);
 
         Assert.True(purchase.IsSuccess);
         Assert.Equal(0, purchase.Value!.NodeIndex);
