@@ -90,7 +90,7 @@ internal sealed class ScriptCompiler
             path: "NullByte.Script.g.cs");
 
         var compilation = CSharpCompilation.Create(
-            $"NullByte.Script.{Guid.NewGuid():N}",
+            $"NullByte.Script.{Guid.NewGuid():D}",
             [syntaxTree],
             references,
             new CSharpCompilationOptions(

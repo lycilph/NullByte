@@ -62,10 +62,10 @@ public sealed class FileGameSaveSlotStore : IGameSaveSlotStore
         var destinationPath = GetSlotPath(validatedName);
         var temporaryPath = Path.Combine(
             directoryPath,
-            $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.tmp");
+            $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():D}.tmp");
         var temporaryBackupPath = Path.Combine(
             directoryPath,
-            $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.backup.tmp");
+            $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():D}.backup.tmp");
 
         try
         {

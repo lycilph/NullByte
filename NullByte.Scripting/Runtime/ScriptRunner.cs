@@ -52,7 +52,7 @@ internal sealed class ScriptRunner
     }
 
     private sealed class ScriptLoadContext() : AssemblyLoadContext(
-        $"NullByte.Script.{Guid.NewGuid():N}",
+        $"NullByte.Script.{Guid.NewGuid():D}",
         isCollectible: true)
     {
         protected override Assembly? Load(AssemblyName assemblyName)

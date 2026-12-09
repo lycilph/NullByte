@@ -9,6 +9,8 @@ public interface IGameSaveCoordinator
 
     Task AutosaveAsync(CancellationToken cancellationToken = default);
 
+    Task StartNewGameAsync(CancellationToken cancellationToken = default);
+
     Task LoadAsync(string slotName, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default);

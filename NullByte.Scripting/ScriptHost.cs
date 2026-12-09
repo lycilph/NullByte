@@ -41,7 +41,7 @@ public sealed class ScriptHost : IScriptHost
             throw new ScriptCompilationException(compilation.Diagnostics);
 
         var game = session.Current;
-        var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("N"));
+        var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("D"));
         var cancellationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellationRegistration = cancellationToken.Register(
             () => _ = CancelOwnedOperationsAndCompleteAsync(game, actor, cancellationCompletion));

@@ -8,7 +8,7 @@ public sealed class NetworkContentProviderTests
     [Fact]
     public async Task Load_ValidNetworkContent_MapsToCoreInitialNetworkDefinition()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():N}");
+        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "network.json");
 
@@ -61,7 +61,7 @@ public sealed class NetworkContentProviderTests
     [Fact]
     public async Task Load_InvalidNetworkContent_ThrowsInvalidDataException()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():N}");
+        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "network.json");
 

@@ -191,7 +191,7 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
-        var currentServerId = profile.CurrentServerId?.ToString();
+        var currentServerId = profile.CurrentServerId?.ToString("D");
         if (currentServerId is null)
         {
             await dialogs.ShowErrorAsync("Save file failed", "The player is not connected to a server.");

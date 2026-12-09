@@ -112,6 +112,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     public bool CanRefreshSaveSlots => !IsSaveOperationInProgress;
 
+    public bool CanStartNewGame => !IsSaveOperationInProgress;
+
     [RelayCommand]
     private void ShowWorkspace()
     {
@@ -151,6 +153,26 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             await saveCoordinator.SaveAsync(name);
             SaveStatusMessage = $"Saved “{name}”.";
             SaveSlotName = string.Empty;
+            await RefreshSaveSlotsAsync();
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStartNewGame))]
+    private async Task StartNewGameAsync()
+    {
+        if (!await dialogs.ConfirmAsync(
+            "Start new game",
+            "Start a new game? Your current game progress and autosave will be replaced. Manual save slots will be kept."))
+        {
+            return;
+        }
+
+        await RunSaveOperationAsync(async () =>
+        {
+            await saveCoordinator.StartNewGameAsync();
+            SaveStatusMessage = "Started a new game.";
+            SaveSlotName = string.Empty;
+            SelectedSaveSlot = null;
             await RefreshSaveSlotsAsync();
         });
     }
@@ -264,7 +286,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         SaveGameCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveManualSave));
         RefreshSaveSlotsCommand.NotifyCanExecuteChanged();
+        StartNewGameCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanRefreshSaveSlots));
+        OnPropertyChanged(nameof(CanStartNewGame));
         OnPropertyChanged(nameof(CanLoadSelectedSave));
         OnPropertyChanged(nameof(CanDeleteSelectedSave));
     }

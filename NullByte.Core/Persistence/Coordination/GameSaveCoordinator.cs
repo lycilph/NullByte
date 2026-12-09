@@ -50,6 +50,46 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     public Task AutosaveAsync(CancellationToken cancellationToken = default) =>
         SaveToSlotAsync(GameSaveSlotNames.Autosave, cancellationToken);
 
+    public async Task StartNewGameAsync(CancellationToken cancellationToken = default)
+    {
+        await operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        IGame? replacement = null;
+        try
+        {
+            replacement = gameFactory.CreateNewGame();
+            if (replacement is not IGameSaveSnapshotSource snapshotSource)
+            {
+                throw new InvalidOperationException(
+                    "The new game runtime does not support save snapshot capture.");
+            }
+
+            var contentIdentity = contentIdentityProvider.Load();
+            var snapshot = await snapshotSource.CaptureSaveSnapshotAsync(
+                contentIdentity.Id,
+                contentIdentity.Version,
+                cancellationToken).ConfigureAwait(false);
+
+            // Replace the autosave before committing the new session. If writing fails,
+            // the current game remains active and its previous autosave is preserved.
+            await saveStore.SaveAsync(
+                GameSaveSlotNames.Autosave,
+                snapshot,
+                cancellationToken).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            await session.ReplaceAsync(replacement).ConfigureAwait(false);
+            replacement = null;
+        }
+        finally
+        {
+            if (replacement is not null && !ReferenceEquals(session.Current, replacement))
+                await replacement.DisposeAsync().ConfigureAwait(false);
+
+            operationLock.Release();
+        }
+    }
+
     public async Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slotName);

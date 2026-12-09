@@ -102,6 +102,35 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public async Task SaveFileCommand_WhenSavingOpenedFileOnSameServer_Succeeds()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "notes.txt",
+            "loaded content",
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file);
+        var session = new GameSession(game);
+        var dialogs = new FakeUserDialogService(true);
+        var viewModel = new EditorViewModel(dialogs, session)
+        {
+            FilePath = "notes.txt"
+        };
+
+        await viewModel.OpenFileCommand.ExecuteAsync(null);
+        viewModel.Text = "updated content";
+        await viewModel.SaveFileCommand.ExecuteAsync(null);
+
+        Assert.Empty(dialogs.Errors);
+        Assert.False(viewModel.IsDirty);
+        var command = Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand);
+        Assert.Equal(file.ServerId, command.ExpectedServerId);
+
+        await session.DisposeAsync();
+    }
+
+    [Fact]
     public async Task OpenFileCommand_WhenSessionChangesDuringRead_KeepsCurrentDocument()
     {
         var file = new EditorFileResult("00000000-0000-0000-0000-000000000001", "home", "notes.txt", "loaded content", DateTimeOffset.UnixEpoch);
@@ -143,6 +172,8 @@ public sealed class EditorViewModelTests
     {
         public Func<Task>? OnQuery { get; set; }
 
+        public object? LastSubmittedCommand { get; private set; }
+
         public GameDynamicView Current => null!;
         public IObservable<GameDynamicView> Views => null!;
         public IObservable<GameEvent> Events => null!;
@@ -151,8 +182,11 @@ public sealed class EditorViewModelTests
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
             Actor actor,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(CommandResult<TResult>.Success((TResult)(object)file));
+            CancellationToken cancellationToken = default)
+        {
+            LastSubmittedCommand = command;
+            return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)file));
+        }
 
         public async Task<TResult> QueryAsync<TResult>(
             IGameQuery<TResult> query,

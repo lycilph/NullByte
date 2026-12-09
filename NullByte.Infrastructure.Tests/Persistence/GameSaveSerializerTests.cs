@@ -45,6 +45,7 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(json);
 
         Assert.Contains("\"formatVersion\": 6", json);
+        Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
         Assert.Equal(snapshot.SimulationTime, restored.SimulationTime);
