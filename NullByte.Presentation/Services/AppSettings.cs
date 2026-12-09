@@ -4,5 +4,7 @@ public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.Dark;
     public bool ShowStartupAnimation { get; set; } = true;
+    public bool EnablePeriodicAutosave { get; set; } = true;
+    public bool SaveAndRestoreOnStartupShutdown { get; set; } = true;
     public double GameSpeedMultiplier { get; set; } = 1.0;
 }
