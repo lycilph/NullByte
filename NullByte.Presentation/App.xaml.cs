@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
-using NullByte.Core.Persistence.Model;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Navigation;
@@ -44,27 +43,9 @@ public partial class App : Application
         var settings = settingsStore.Load();
         themeService.Apply(settings.Theme);
 
-        Exception? autosaveRestoreError = null;
-        var autosaveRestored = false;
-        var saveCoordinator = services.GetRequiredService<IGameSaveCoordinator>();
-        try
-        {
-            var saveSlots = await saveCoordinator.ListAsync();
-            if (saveSlots.Any(slot => slot.IsAutosave))
-            {
-                await saveCoordinator.LoadAsync(GameSaveSlotNames.Autosave);
-                autosaveRestored = true;
-            }
-        }
-        catch (Exception exception)
-        {
-            // GameSaveCoordinator only replaces the active session after a complete restore.
-            // Keep the existing autosave untouched and disable automatic writes for this run.
-            autosaveRestoreError = exception;
-            System.Diagnostics.Trace.TraceError(
-                "Could not restore the autosave. Starting a new game without overwriting it: {0}",
-                exception);
-        }
+        var startupRestore = await services.GetRequiredService<AutosaveStartupService>().RestoreAsync();
+        var autosaveRestoreError = startupRestore.Error;
+        var autosaveRestored = startupRestore.Restored;
 
         if (!autosaveRestored)
         {
@@ -150,6 +131,7 @@ public partial class App : Application
         services.AddSingleton<GameSaveRestorer>();
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
+        services.AddSingleton<AutosaveStartupService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
         services.AddSingleton<IDialogCoordinator>(_ => DialogCoordinator.Instance);
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
