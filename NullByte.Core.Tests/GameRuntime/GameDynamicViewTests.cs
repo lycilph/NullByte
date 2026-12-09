@@ -45,6 +45,7 @@ public sealed class GameDynamicViewTests
         Assert.DoesNotContain("CurrentServerId", propertyNames);
         Assert.DoesNotContain("CurrentDirectory", propertyNames);
         Assert.DoesNotContain("Botnet", propertyNames);
+        Assert.Contains("BotnetTotalEarned", propertyNames);
         Assert.DoesNotContain("TotalEarned", propertyNames);
     }
 }
