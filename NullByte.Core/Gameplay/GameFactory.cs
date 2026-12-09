@@ -26,6 +26,12 @@ public sealed class GameFactory : IGameFactory
     {
     }
 
+    public GameFactory(IInitialNetworkProvider networkProvider, GameRuntimeOptions runtimeOptions)
+        : this(networkProvider, new BalanceConfig(), runtimeOptions: runtimeOptions)
+    {
+        ArgumentNullException.ThrowIfNull(runtimeOptions);
+    }
+
     /// <param name="randomSource">
     /// A source shared by every game this factory creates, for deterministic tests. When omitted,
     /// each game gets its own seeded sequence that is saved and restored with the game. A supplied
