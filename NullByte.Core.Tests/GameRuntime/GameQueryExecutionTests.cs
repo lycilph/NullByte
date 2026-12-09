@@ -99,6 +99,35 @@ public sealed class GameQueryExecutionTests
         Assert.Equal(0, queryInvoked);
     }
 
+    [Fact]
+    public async Task QueryAsync_CanceledAfterHandlerStarts_CancelsWaitButAllowsHandlerToFinish()
+    {
+        using var handlerStarted = new ManualResetEventSlim();
+        using var releaseHandler = new ManualResetEventSlim();
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new BlockingQueryHandler(handlerStarted, releaseHandler));
+        queries.Register(new PingQueryHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(9m),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        var queryTask = game.QueryAsync(new BlockingQuery(), cancellation.Token);
+        Assert.True(handlerStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queryTask);
+        releaseHandler.Set();
+
+        var result = await game.QueryAsync(new PingQuery(), TestContext.Current.CancellationToken);
+        Assert.Equal(9m, result);
+    }
+
     private sealed record MoneyQuery : IGameQuery<decimal>;
 
     private sealed record PingQuery : IGameQuery<decimal>;
@@ -111,6 +140,21 @@ public sealed class GameQueryExecutionTests
             return state.Player.Money;
         }
     }
+
+    private sealed class BlockingQueryHandler(
+        ManualResetEventSlim started,
+        ManualResetEventSlim release) : IGameQueryHandler<BlockingQuery, decimal>
+    {
+        public decimal Handle(BlockingQuery query, GameState state)
+        {
+            started.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("The test did not release the query handler.");
+            return state.Player.Money;
+        }
+    }
+
+    private sealed record BlockingQuery : IGameQuery<decimal>;
 
     private sealed class PingQueryHandler : IGameQueryHandler<PingQuery, decimal>
     {
