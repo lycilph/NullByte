@@ -171,14 +171,17 @@ public sealed class CommandDispatcherTests
         dispatcher.Dispatch("hack foodnstuff");
         game.PublishView(new GameDynamicView(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
                 "foodnstuff",
                 new Actor(ActorKind.Terminal, ""),
                 TimeSpan.FromSeconds(1),
-                TimeSpan.FromSeconds(4)))));
+                TimeSpan.FromSeconds(4))),
+            GameBotnetView.Empty);
 
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
         Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
@@ -194,14 +197,17 @@ public sealed class CommandDispatcherTests
         dispatcher.Dispatch("hack foodnstuff");
         game.PublishView(new GameDynamicView(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
                 "foodnstuff",
                 new Actor(ActorKind.Script, "script-1"),
                 TimeSpan.FromSeconds(1),
-                TimeSpan.FromSeconds(4)))));
+                TimeSpan.FromSeconds(4))),
+            GameBotnetView.Empty);
 
         Assert.Null(dispatcher.ActiveOperation);
     }
