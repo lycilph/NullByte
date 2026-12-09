@@ -14,6 +14,7 @@ public sealed class GameQueryProjectionTests
     [Fact]
     public async Task Queries_ReturnPurposeSpecificData_AndDoNotExposeUndiscoveredServers()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var homeId = new ServerId(Guid.NewGuid());
         var discoveredId = new ServerId(Guid.NewGuid());
         var hiddenId = new ServerId(Guid.NewGuid());
@@ -50,31 +51,31 @@ public sealed class GameQueryProjectionTests
             AllowAllActorPolicy.Instance,
             queryHandlers: queryHandlers);
 
-        var profile = await game.QueryAsync(new GetPlayerProfileQuery());
+        var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken);
         Assert.Equal(homeId.Value, profile.HomeServerId);
         Assert.Equal(homeId.Value, profile.CurrentServerId);
         Assert.Equal(2, profile.DiscoveredServerIds.Length);
 
-        var overview = await game.QueryAsync(new GetNetworkOverviewQuery());
+        var overview = await game.QueryAsync(new GetNetworkOverviewQuery(), cancellationToken);
         Assert.Equal(2, overview.DiscoveredServerCount);
         Assert.DoesNotContain(overview.DiscoveredServers, server => server.Id == hiddenId.Value);
-        var discovered = await game.QueryAsync(new GetServerDetailsQuery(discoveredId.Value));
+        var discovered = await game.QueryAsync(new GetServerDetailsQuery(discoveredId.Value), cancellationToken);
         Assert.NotNull(discovered);
         Assert.Equal("foodnstuff", discovered.Hostname);
         Assert.DoesNotContain(discovered.ConnectedDiscoveredServerIds, id => id == hiddenId.Value);
-        Assert.Null(await game.QueryAsync(new GetServerDetailsQuery(hiddenId.Value)));
+        Assert.Null(await game.QueryAsync(new GetServerDetailsQuery(hiddenId.Value)), cancellationToken);
 
-        var directory = await game.QueryAsync(new GetDirectoryListingQuery(homeId.Value, ""));
+        var directory = await game.QueryAsync(new GetDirectoryListingQuery(homeId.Value, ""), cancellationToken);
         Assert.NotNull(directory);
         Assert.Contains(directory.Entries, entry => entry.Name == "scripts" && entry.IsDirectory);
-        Assert.Null(await game.QueryAsync(new GetDirectoryListingQuery(hiddenId.Value, "")));
+        Assert.Null(await game.QueryAsync(new GetDirectoryListingQuery(hiddenId.Value, "")), cancellationToken);
 
-        var file = await game.QueryAsync(new GetFileContentQuery(homeId.Value, "scripts/tool.cs"));
+        var file = await game.QueryAsync(new GetFileContentQuery(homeId.Value, "scripts/tool.cs"), cancellationToken);
         Assert.NotNull(file);
         Assert.Equal("Print(1);", file.Content);
-        Assert.Null(await game.QueryAsync(new GetFileContentQuery(hiddenId.Value, "secret.txt")));
+        Assert.Null(await game.QueryAsync(new GetFileContentQuery(hiddenId.Value, "secret.txt")), cancellationToken);
 
-        var botnetConfiguration = await game.QueryAsync(new GetBotnetConfigurationQuery());
+        var botnetConfiguration = await game.QueryAsync(new GetBotnetConfigurationQuery(), cancellationToken);
         Assert.Equal(200, botnetConfiguration.MaximumLevel);
         Assert.Equal("Upgrade RAM", botnetConfiguration.RamUpgradeLabel);
     }
