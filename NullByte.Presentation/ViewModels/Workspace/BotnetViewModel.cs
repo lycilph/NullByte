@@ -165,10 +165,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
         subscribedGame = game;
         var loadConfiguration = !ReferenceEquals(configurationGame, game);
         if (loadConfiguration)
-        {
             configuration = null;
-            configurationGame = game;
-        }
         botnetState = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
@@ -194,6 +191,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
                     return;
 
                 configuration = result;
+                configurationGame = game;
                 RefreshNodes();
             });
         }
