@@ -65,7 +65,7 @@ public partial class TerminalView : UserControl
         FocusCommandInput();
     }
 
-    private void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
+    private async void OnCommandInputPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (DataContext is not TerminalViewModel viewModel)
             return;
@@ -88,7 +88,7 @@ public partial class TerminalView : UserControl
             return;
 
         e.Handled = true;
-        CommandInput.CaretIndex = viewModel.CompleteAt(
+        CommandInput.CaretIndex = await viewModel.CompleteAtAsync(
             CommandInput.CaretIndex,
             Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
         CommandInput.SelectionLength = 0;
@@ -97,7 +97,7 @@ public partial class TerminalView : UserControl
             FocusCompletionList();
     }
 
-    private void OnCompletionListPreviewKeyDown(object sender, KeyEventArgs e)
+    private async void OnCompletionListPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (DataContext is not TerminalViewModel viewModel || !viewModel.HasCompletionSuggestions)
             return;
