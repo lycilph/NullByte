@@ -198,13 +198,6 @@ public sealed class GameSaveSnapshotTests
             simulation);
     }
 
-    private static async Task WaitForPublishedMoneyAsync(Game game, decimal expectedMoney)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (game.Current.PlayerMoney < expectedMoney)
-            await Task.Delay(1, timeout.Token);
-    }
-
     private sealed class BlockingSimulation : IGameSimulation
     {
         public TaskCompletionSource Started { get; } =
