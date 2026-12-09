@@ -304,11 +304,12 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - [x] Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
 - [x] Network navigation: `scan`, `analyze`, `connect` and `home`.
 - [x] Server actions: `hack`, `grow`, `weaken` and `backdoor`.
-- Programs: `nuke`, port openers and the graphical network map.
+- [ ] Programs: `nuke`, port openers and the graphical network map.
 - [x] File and directory gameplay.
 - [x] Botnet gameplay.
-- Cloud-server gameplay.
-- Work, study, training and crime activities.
+- [ ] Cloud-server gameplay.
+- [x] Work, study, training and crime activities.
+- [ ] Factions and Faction Work
 
 **Acceptance criteria**
 - Gameplay rules are implemented in Domain and reached through Core commands; terminal adapters do not mutate Domain state.
@@ -335,7 +336,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
    - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
    - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
 7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
-8. **M7.8 — Work, Study, Training and Crime:** implemented. Authored definitions are mapped into immutable Domain concepts; Core commands and queries use the bounded owner-thread mailbox; the existing fixed-step simulation advances courses, company work and individual crime attempts using the persisted random sequence. One global activity can run focused or in the background (80% rewards), companies retain reputation/employment, crimes repeat by default or stop after one attempt, and save format v7 restores active progress in background mode. The Work, Study, Training and Crime workspace entries share live activity status and expose costs, requirements, rewards and crime chance. Faction work and faction state are excluded.
+8. **M7.8 — Work, Study, Training and Crime:** complete. Authored definitions are mapped into immutable Domain concepts; Core commands and queries use the bounded owner-thread mailbox; the existing fixed-step simulation advances courses, company work and individual crime attempts using the persisted random sequence. One global activity can run focused or in the background (80% rewards), companies retain reputation/employment, crimes repeat by default or stop after one attempt, and save format v7 restores active progress in background mode. The Work, Study, Training and Crime workspace entries share live activity status and expose costs, requirements, rewards and crime chance. Faction work and faction state are excluded.
 9. **M7.9 — Factions and Faction Work:** planned for separate investigation and design. Review legacy invitations, membership and entry requirements, faction reputation and favor, work types, and related progression. Do not add faction dependencies to M7.8.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
