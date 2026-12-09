@@ -73,7 +73,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
     }
 
     private ImmutableArray<ActivityOptionView> GetWorkOptions(NullByte.Domain.GameState state) => catalog.Companies
-        .SelectMany(company => company.Careers.Select(career =>
+        .SelectMany(company => company.Careers.Where(career => !career.Ranks.IsEmpty).Select(career =>
         {
             var held = state.Employment.GetJob(company.Id);
             var currentRank = held is { } job && job.Career.Equals(career.Id, StringComparison.OrdinalIgnoreCase)
