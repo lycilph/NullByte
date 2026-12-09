@@ -16,6 +16,8 @@ public sealed class JsonSettingsStoreTests
 
         Assert.Equal(AppTheme.Dark, settings.Theme);
         Assert.True(settings.ShowStartupAnimation);
+        Assert.True(settings.EnablePeriodicAutosave);
+        Assert.True(settings.SaveAndRestoreOnStartupShutdown);
     }
 
     [Fact]
