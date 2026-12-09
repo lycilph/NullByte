@@ -45,8 +45,10 @@ public sealed class GameSimulation : IGameSimulation
             if (playerEarnings > remainingMoneyCapacity)
                 playerEarnings = remainingMoneyCapacity;
 
-            state.Player.AddMoney(playerEarnings);
+            // Validate and record lifetime earnings first. Player earnings are capped above,
+            // so the following decimal addition cannot overflow after the botnet has changed.
             state.Botnet.RecordEarnings(earned);
+            state.Player.AddMoney(playerEarnings);
         }
 
         // Passive income is a direct state update, not a progression or narrative trigger.
