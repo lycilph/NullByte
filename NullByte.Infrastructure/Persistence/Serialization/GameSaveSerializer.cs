@@ -79,7 +79,7 @@ public sealed class GameSaveSerializer
             RandomState = snapshot.RandomState,
             Servers = snapshot.Servers.Select(server => new SaveGameServerDto
             {
-                Id = server.Id.ToString("N"),
+                Id = server.Id.ToString("D"),
                 Hostname = server.Hostname,
                 Money = server.Money,
                 MaximumMoney = server.MaximumMoney,
@@ -94,12 +94,12 @@ public sealed class GameSaveSerializer
             }).ToList(),
             Connections = snapshot.Connections.Select(connection => new SaveGameConnectionDto
             {
-                FirstServerId = connection.First.ToString("N"),
-                SecondServerId = connection.Second.ToString("N")
+                FirstServerId = connection.First.ToString("D"),
+                SecondServerId = connection.Second.ToString("D")
             }).ToList(),
             Files = snapshot.Files.Select(file => new SaveGameFileDto
             {
-                ServerId = file.ServerId.ToString("N"),
+                ServerId = file.ServerId.ToString("D"),
                 Path = file.Path,
                 Content = file.Content,
                 Created = file.Created,
@@ -107,13 +107,13 @@ public sealed class GameSaveSerializer
             }).ToList(),
             Directories = snapshot.Directories.Select(directory => new SaveGameDirectoryDto
             {
-                ServerId = directory.ServerId.ToString("N"),
+                ServerId = directory.ServerId.ToString("D"),
                 Path = directory.Path
             }).ToList(),
             PlayerWorkingDirectory = snapshot.PlayerWorkingDirectory,
-            HomeServerId = snapshot.HomeServerId?.ToString("N"),
-            CurrentServerId = snapshot.CurrentServerId?.ToString("N"),
-            DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("N")).ToList(),
+            HomeServerId = snapshot.HomeServerId?.ToString("D"),
+            CurrentServerId = snapshot.CurrentServerId?.ToString("D"),
+            DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("D")).ToList(),
             Botnet = new SaveGameBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new SaveGameBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() }
         };
     }
@@ -174,7 +174,7 @@ public sealed class GameSaveSerializer
 
     private static Guid ParseServerId(string value)
     {
-        if (!Guid.TryParseExact(value, "N", out var id) || id == Guid.Empty)
+        if (!Guid.TryParse(value, out var id) || id == Guid.Empty)
             throw new FormatException($"Server ID '{value}' is not a valid stable server identifier.");
         return id;
     }
