@@ -102,7 +102,7 @@ public sealed class DebugViewModelTests
 
     private sealed class FakeGame : IGame
     {
-        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [], GameBotnetView.Empty);
+        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
         public IObservable<GameDynamicView> Views => Observable.Empty<GameDynamicView>();
         public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
         public GameClock Clock { get; } = new();
