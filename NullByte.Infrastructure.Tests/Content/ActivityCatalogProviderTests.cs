@@ -1,5 +1,6 @@
 using NullByte.Domain.Activities;
 using NullByte.Infrastructure.Content;
+using NullByte.Infrastructure.Tests.Infrastructure;
 using NullByte.Core.Persistence.Model;
 using NullByte.Core.Persistence.Restoration;
 
@@ -21,27 +22,67 @@ public sealed class ActivityCatalogProviderTests
     }
 
     [Fact]
+    public async Task Load_ManifestReferencesActivityFile_UsesDeclaredFile()
+    {
+        using var directory = new TemporaryDirectory();
+        var content = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Content", "activities.json"),
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("custom-activities.json"), content, TestContext.Current.CancellationToken);
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """
+            { "activities": "custom-activities.json" }
+            """, TestContext.Current.CancellationToken);
+
+        var catalog = new ActivityCatalogProvider(manifestPath).Load();
+
+        Assert.Equal(8, catalog.Courses.Length);
+    }
+
+    [Fact]
+    public async Task Load_MissingActivitiesEntry_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """
+            { "contentId": "nullbyte.default", "contentVersion": "1.0.0" }
+            """, TestContext.Current.CancellationToken);
+
+        var exception = Assert.Throws<InvalidDataException>(() => new ActivityCatalogProvider(manifestPath).Load());
+
+        Assert.Contains("activities", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Load_InvalidReferencedActivityFile_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """
+            { "activities": "activities.json" }
+            """, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("activities.json"), "{ not valid json", TestContext.Current.CancellationToken);
+
+        Assert.Throws<JsonException>(() => new ActivityCatalogProvider(manifestPath).Load());
+    }
+
+    [Fact]
     public async Task Load_InvalidAuthoredContent_ThrowsWithValidationDetails()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
-        Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, "activities.json");
+        using var directory = new TemporaryDirectory();
+        var path = directory.GetFilePath("activities.json");
+        await File.WriteAllTextAsync(path, """
+            { "courses": [], "facilities": [], "companies": [], "crimes": [] }
+            """, TestContext.Current.CancellationToken);
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """
+            { "activities": "activities.json" }
+            """, TestContext.Current.CancellationToken);
 
-        try
-        {
-            await File.WriteAllTextAsync(path, """
-                { "courses": [], "facilities": [], "companies": [], "crimes": [] }
-                """, TestContext.Current.CancellationToken);
+        var exception = Assert.Throws<InvalidDataException>(() => new ActivityCatalogProvider(manifestPath).Load());
 
-            var exception = Assert.Throws<InvalidDataException>(() => new ActivityCatalogProvider(path).Load());
-
-            Assert.Contains("courses", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("facilities", exception.Message, StringComparison.OrdinalIgnoreCase);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
+        Assert.Contains("courses", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("facilities", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
