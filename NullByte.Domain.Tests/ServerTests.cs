@@ -6,6 +6,15 @@ namespace NullByte.Domain.Tests;
 public sealed class ServerTests
 {
     [Fact]
+    public void ServerId_ToString_UsesHyphenatedGuidFormat()
+    {
+        var value = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var serverId = new ServerId(value);
+
+        Assert.Equal("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", serverId.ToString());
+    }
+
+    [Fact]
     public void Constructor_MoneyAboveMaximum_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
