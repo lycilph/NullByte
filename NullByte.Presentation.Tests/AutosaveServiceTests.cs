@@ -25,6 +25,59 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task DisposeAsync_PerformsFinalAutosave()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        var service = new AutosaveService(coordinator, TimeSpan.FromHours(1));
+        service.Start();
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await service.DisposeAsync();
+
+        Assert.Equal(1, coordinator.AutosaveCallCount);
+        Assert.NotNull(service.LastAutosaveAt);
+        Assert.False(service.IsSaving);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WaitsForPeriodicAutosaveBeforeFinalAutosave()
+    {
+        var firstSaveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var coordinator = new FakeSaveCoordinator([]) { BeforeAutosave = async call =>
+        {
+            if (call == 1)
+            {
+                firstSaveStarted.TrySetResult();
+                await releaseFirstSave.Task;
+            }
+        }};
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(20));
+        service.Start();
+        await firstSaveStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        var disposal = service.DisposeAsync().AsTask();
+        Assert.False(disposal.IsCompleted);
+        releaseFirstSave.TrySetResult();
+        await disposal.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
+    public async Task Start_WhenSavingIsDisabled_DoesNotAutosaveOnShutdown()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
+        service.Start(enableSaving: false);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await service.DisposeAsync();
+
+        Assert.Equal(0, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
     public async Task AutosaveFailure_DoesNotStopLaterAttempts()
     {
         var secondAttempt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -81,15 +134,19 @@ public sealed class AutosaveServiceTests
         public int ListCallCount { get; private set; }
         public int AutosaveCallCount => Volatile.Read(ref autosaveCallCount);
         public bool FailFirstAutosave { get; init; }
+        public Func<int, Task>? BeforeAutosave { get; init; }
+        public TaskCompletionSource ListCompleted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task AutosaveAsync(CancellationToken cancellationToken = default)
+        public async Task AutosaveAsync(CancellationToken cancellationToken = default)
         {
             var call = Interlocked.Increment(ref autosaveCallCount);
+            if (BeforeAutosave is not null)
+                await BeforeAutosave(call);
             if (FailFirstAutosave && call == 1)
                 throw new IOException("Temporary storage failure.");
-            return Task.CompletedTask;
         }
 
         public Task LoadAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -97,6 +154,7 @@ public sealed class AutosaveServiceTests
         public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default)
         {
             ListCallCount++;
+            ListCompleted.TrySetResult();
             return Task.FromResult(slots);
         }
 
