@@ -33,6 +33,8 @@ public sealed class CommandContext
     /// </summary>
     public IGame Game => session.Current;
 
+    public IGameQueries Queries => session.Queries;
+
     public void PublishOutput(TerminalOutputEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
