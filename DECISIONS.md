@@ -24,11 +24,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Serial ownership avoids pervasive locks and makes state transitions deterministic. It also provides a clear place to coordinate commands and simulation.
 
-**Consequences:** No mutable Domain entity crosses the application boundary. Handlers and simulation systems that mutate state execute synchronously on the owner thread. Queries read the latest immutable snapshot. Background work returns values; it never mutates live state.
+**Consequences:** No mutable Domain entity crosses the application boundary. Handlers and simulation systems that mutate state execute synchronously on the owner thread. Typed read-only query handlers also execute on that thread through the shared mailbox and return immutable DTOs. Background work returns values; it never mutates live state.
 
 ## 4. Typed commands are the only state-changing entry point
 
-**Decision:** Expose `IGame : IAsyncDisposable` with `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`, `Current` and `Events`.
+**Decision:** Expose `IGame : IAsyncDisposable` with `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`, the latest `GameDynamicView` through `Current`, and `Events`. `IGameSession` exposes the `IGameQueries` service belonging to the active runtime.
 
 **Rationale:** Terminal, WPF, scripts and automated systems must use the same authoritative path. A single pipeline makes policy, ordering, costs, error semantics and publication guarantees consistent.
 
@@ -64,19 +64,19 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Events notify consumers about transitions; they are not the source of truth. Current supplies initial state, and slow UI/narrative/script consumers must not block the simulation.
 
-**Consequences:** Event order follows applied transitions. Publication enqueues events into an ordered delivery stream; command completion does not wait for observers to finish. A successful command task completes after the resulting snapshot and events have been published to that stream.
+**Consequences:** Event order follows applied transitions. Publication enqueues events into an ordered delivery stream; command completion does not wait for observers to finish. A successful command task and query task complete after the corresponding dynamic snapshot and events have been published to their streams.
 
 ## 9. Use bounded mailbox batches and a fixed tick order
 
-**Decision:** Process a bounded FIFO command batch and use this tick order:
-1. Drain commands.
+**Decision:** Process a bounded FIFO batch of commands and queries and use this tick order:
+1. Drain mailbox work.
 2. Advance timed operations and simulation systems.
 3. Evaluate facts, milestones and narrative consequences.
 4. Publish snapshot/events, then complete callers.
 
 **Rationale:** Bounded processing prevents command floods from starving simulation. A single tick publication boundary prevents consumers seeing partially processed state.
 
-**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. One snapshot represents a complete tick. Successful commands stage typed Domain facts; each simulation step returns its own typed facts. Core combines them into an immutable batch for an owner-thread consequence processor, which stages events published after direct command events and with the resulting snapshot. If a command batch has no simulation step, its facts are still processed before the command-boundary snapshot. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
+**Consequences:** Commands generated during a tick, including System commands, are queued for the next batch. Do not execute commands inline or re-entrantly. Queries execute at their FIFO position and are read-only. Query-only batches are still published when paused or between simulation steps. One dynamic snapshot represents a complete tick or mailbox boundary. Successful commands stage typed Domain facts; each simulation step returns its own typed facts. Core combines them into an immutable batch for an owner-thread consequence processor, which stages events published after direct command events and with the resulting snapshot. If a command batch has no simulation step, its facts are still processed before the command-boundary snapshot. Before M2 introduces ticks, M1 processes bounded FIFO command batches and publishes one snapshot per processed batch.
 
 ## 10. Fixed-step game time includes pause and speed
 
@@ -163,11 +163,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 20. Own the active runtime through an explicit game session
 
-**Decision:** The application composition root owns one `IGameSession`, implemented by `GameSession`. Long-lived consumers depend on this session boundary rather than retaining a singleton `IGame` or `GameClock`. A replacement runtime is constructed and validated before `ReplaceAsync`; consumers are notified of the new runtime before the previous runtime is disposed.
+**Decision:** The application composition root owns one `IGameSession`, implemented by `GameSession`. Long-lived consumers depend on this session boundary rather than retaining a singleton `IGame`, `IGameQueries` or `GameClock`. `Current` and `Queries` resolve from the same active runtime and change together. A replacement runtime is constructed and validated before `ReplaceAsync`; consumers are notified of the new runtime before the previous runtime is disposed.
 
 **Rationale:** Loading a save replaces the complete runtime, not just its Domain state. Terminal dispatch, scripts, shell controls and presentation projections must all follow the same active runtime. Replacing only the DI registration would leave stale references and subscriptions.
 
-**Consequences:** `IGameSession.Current` is the authoritative runtime for new work. Consumers rebind to `Changed` when they hold subscriptions or controls tied to a specific runtime. Construction, migration or validation failure occurs before replacement and leaves the current runtime untouched. Session replacement disposes the previous runtime, interrupting its in-memory timed operations; those operations and running script execution state are not persisted in M5.
+**Consequences:** `IGameSession.Current` is the authoritative runtime for new commands; `IGameSession.Queries` is the matching read service. Consumers rebind to `Changed` when they hold subscriptions or controls tied to a specific runtime. Construction, migration or validation failure occurs before replacement and leaves the current runtime untouched. Session replacement disposes the previous runtime, interrupting its in-memory timed operations; those operations and running script execution state are not persisted in M5.
 
 ## 21. Keep application speed preference separate from saved game speed
 
@@ -229,11 +229,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 28. WPF editor accesses the VFS through typed Core commands
 
-**Decision:** The AvalonEdit workspace reads and writes virtual files through typed Core commands submitted to the active `IGame`. The Domain `VirtualFileSystem` remains the only source of file contents; Presentation must not access `GameState` or the VFS directly.
+**Decision:** The AvalonEdit workspace reads virtual files through typed `GetFileContentQuery` requests and writes them through typed Core commands submitted to the active `IGame`. The Domain `VirtualFileSystem` remains the only source of file contents; Presentation must not access `GameState` or the VFS directly.
 
 **Rationale:** Terminal commands and the editor must observe the same per-server files, path rules and owner-thread serialization. A separate editor storage model would create synchronization and save/load problems.
 
-**Consequences:** Editor file commands resolve paths against the active server and working directory on the game owner thread. An opened document retains its originating `IGame` instance, `ServerId` and last-observed file modification timestamp. Opening is discarded if the active session changes while the read is in flight. Saving the same path after replacing the game session, switching servers, or changing/deleting the file externally is rejected rather than redirected or overwritten. The version check and write are serialized on the game owner thread. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.
+**Consequences:** Editor queries resolve paths against the active server and working directory through immutable DTOs; editor write commands resolve and mutate paths on the game owner thread. An opened document retains its originating `IGame` instance, `ServerId` and last-observed file modification timestamp. Opening is discarded if the active session changes while the read is in flight. Saving the same path after replacing the game session, switching servers, or changing/deleting the file externally is rejected rather than redirected or overwritten. The version check and write are serialized on the game owner thread. Changing the path allows an explicit save-as on the active server. Editor-specific document state and AvalonEdit behavior remain in Presentation.
 ## 29. Content identity comes from the content manifest; content migrations are explicit
 
 **Decision:** The active content identity (`contentId`/`contentVersion`) is read from `Content/manifest.json` by Infrastructure through the Core port `IGameContentIdentityProvider`; Core no longer hard-codes it. `GameSaveRestorer` accepts registered `IGameSaveMigration` implementations that upgrade a save one content version at a time. Without a registered path, a differing version is still rejected.
@@ -260,11 +260,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 32. Orderly shutdown rejects waiting commands instead of throwing
 
-**Decision:** Commands still waiting when a game is disposed or replaced complete with a rejected `game-shutdown` result. Faults still fail them with an exception. `SubmitAsync` on a disposed game still throws `ObjectDisposedException`.
+**Decision:** Commands still waiting when a game is disposed or replaced complete with a rejected `game-shutdown` result. Queries already accepted are drained where possible; queries that cannot be executed fault with `ObjectDisposedException`. Runtime faults fail all outstanding work with the original exception. Submissions to a disposed game still throw `ObjectDisposedException`.
 
 **Rationale:** Replacing the session on a load is normal control flow, not an error; callers awaiting a hack should not need a try/catch to handle it.
 
-**Consequences:** Terminal and script callers handle `CommandResultCodes.GameShutdown` like any other rejection.
+**Consequences:** Terminal and script callers handle `CommandResultCodes.GameShutdown` like any other rejection. Query callers handle shutdown through task exceptions.
 
 ## 33. The random sequence is part of the save
 
