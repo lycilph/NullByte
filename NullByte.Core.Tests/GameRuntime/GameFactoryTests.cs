@@ -29,8 +29,8 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        var firstQueries = Assert.IsAssignableFrom<IGameQueries>(first);
-        var secondQueries = Assert.IsAssignableFrom<IGameQueries>(second);
+        var firstQueries = Assert.IsType<IGameQueries>(first, exactMatch: false);
+        var secondQueries = Assert.IsType<IGameQueries>(second, exactMatch: false);
         var firstNetwork = await firstQueries.QueryAsync(
             new GetNetworkOverviewQuery(),
             TestContext.Current.CancellationToken);
@@ -110,15 +110,14 @@ public sealed class GameFactoryTests
             TimeSpan.FromMinutes(1),
             1440,
             0,
-            ImmutableArray.Create(
-                new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)),
-            ImmutableArray<GameSaveConnectionSnapshot>.Empty,
+            [new GameSaveServerSnapshot(homeId, "home", 0m, 0m, 1, 1, 8, true)],
+            [],
             "nullbyte.default",
             "1.0.0")
         {
             HomeServerId = homeId,
             CurrentServerId = homeId,
-            DiscoveredServerIds = ImmutableArray.Create(homeId)
+            DiscoveredServerIds = [homeId]
         };
         var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
@@ -187,7 +186,7 @@ public sealed class GameFactoryTests
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 
     private static Task<GameSaveSnapshot> CaptureAsync(IGame game) =>
-        Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+        Assert.IsType<IGameSaveSnapshotSource>(game, exactMatch: false)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
     [Fact]
@@ -204,7 +203,7 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
-        var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+        var snapshot = await Assert.IsType<IGameSaveSnapshotSource>(game, exactMatch: false)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
         Assert.Equal(1000m, snapshot.PlayerMoney);
@@ -229,7 +228,7 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+        var snapshot = await Assert.IsType<IGameSaveSnapshotSource>(game, exactMatch: false)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
         Assert.Equal(fixedNow, snapshot.GameCreatedAt);
     }

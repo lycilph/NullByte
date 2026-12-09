@@ -1,5 +1,3 @@
-using NullByte.Core.Persistence.Capture;
-
 namespace NullByte.Core.GameRuntime.Commands;
 
 /// <summary>
