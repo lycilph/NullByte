@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Botnet;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -129,7 +130,9 @@ public sealed class GameSaveRestorer
                 player.Skills.RestoreExperience(kind, experience);
             }
 
-            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem);
+            var botnet = new Botnet();
+            botnet.Restore(snapshot.BotnetNodes.Select(node => new BotnetNode(node.Level, node.Ram, node.Cores)), snapshot.BotnetTotalEarned);
+            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -227,6 +230,10 @@ public sealed class GameSaveRestorer
         if (snapshot.Files.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid file collection.");
         if (snapshot.Directories.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid directory collection.");
         if (snapshot.DiscoveredServerIds.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid discovered-server collection.");
+        if (snapshot.BotnetNodes.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid botnet node collection.");
+        if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0) throw new GameSaveRestoreException("The save contains invalid botnet lifetime earnings.");
+        if (snapshot.BotnetNodes.Any(node => node is null || node.Level < 1 || node.Ram < 1 || !int.IsPow2(node.Ram) || node.Cores < 1))
+            throw new GameSaveRestoreException("The save contains invalid botnet node data.");
         if (snapshot.PlayerSkillExperience is null) throw new GameSaveRestoreException("The save does not contain valid player skill data.");
         if (snapshot.Files.Any(file => file is null)) throw new GameSaveRestoreException("The save contains a missing file entry.");
         if (snapshot.Directories.Any(directory => directory is null)) throw new GameSaveRestoreException("The save contains a missing directory entry.");

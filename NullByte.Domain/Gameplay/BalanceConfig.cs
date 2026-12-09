@@ -35,4 +35,21 @@ public sealed record BalanceConfig
     public double ServerBaseGrowthIncrement { get; init; } = 0.03;
     public double ServerMaximumGrowthRate { get; init; } = 1.0035;
     public double ServerGrowthMultiplier { get; init; } = 1.0;
+
+    // Botnet balance (legacy Version0_8 values).
+    public double BotnetProductionMultiplier { get; init; } = 1.0;
+    public double BotnetPurchaseCostMultiplier { get; init; } = 1.0;
+    public double BotnetProductionPerLevel { get; init; } = 1.5;
+    public double BotnetRamProductionBase { get; init; } = 1.035;
+    public double BotnetNodeBaseCost { get; init; } = 1_000;
+    public double BotnetNodeCostGrowth { get; init; } = 1.85;
+    public double BotnetLevelBaseCost { get; init; } = 500;
+    public double BotnetLevelCostGrowth { get; init; } = 1.04;
+    public double BotnetRamBaseCost { get; init; } = 30_000;
+    public double BotnetRamCostGrowth { get; init; } = 1.28;
+    public double BotnetCoreBaseCost { get; init; } = 500_000;
+    public double BotnetCoreCostGrowth { get; init; } = 1.48;
+    public int BotnetMaxLevel { get; init; } = 200;
+    public int BotnetMaxRam { get; init; } = 64;
+    public int BotnetMaxCores { get; init; } = 16;
 }

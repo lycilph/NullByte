@@ -56,9 +56,13 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault)
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault)
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
+        if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
+            throw new ArgumentException("Botnet lifetime earnings must be finite and non-negative.", nameof(snapshot));
+        if (snapshot.BotnetNodes.Any(node => node is null || node.Level < 1 || node.Ram < 1 || !int.IsPow2(node.Ram) || node.Cores < 1))
+            throw new ArgumentException("The save snapshot contains invalid botnet node data.", nameof(snapshot));
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
         return new SaveGamePayloadDto
@@ -109,7 +113,8 @@ public sealed class GameSaveSerializer
             PlayerWorkingDirectory = snapshot.PlayerWorkingDirectory,
             HomeServerId = snapshot.HomeServerId?.ToString("N"),
             CurrentServerId = snapshot.CurrentServerId?.ToString("N"),
-            DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("N")).ToList()
+            DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("N")).ToList(),
+            Botnet = new SaveGameBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new SaveGameBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() }
         };
     }
 
@@ -159,7 +164,9 @@ public sealed class GameSaveSerializer
             PlayerWorkingDirectory = payload.PlayerWorkingDirectory,
             HomeServerId = ParseOptionalServerId(payload.HomeServerId),
             CurrentServerId = ParseOptionalServerId(payload.CurrentServerId),
-            DiscoveredServerIds = (payload.DiscoveredServerIds ?? []).Select(ParseServerId).ToImmutableArray()
+            DiscoveredServerIds = (payload.DiscoveredServerIds ?? []).Select(ParseServerId).ToImmutableArray(),
+            BotnetTotalEarned = payload.Botnet?.TotalEarned ?? 0,
+            BotnetNodes = (payload.Botnet?.Nodes ?? []).Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores)).ToImmutableArray()
         };
     }
 

@@ -25,6 +25,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly IFactsProcessor? factsProcessor;
     private readonly GameClock clock;
     private readonly SkillFormulas skillFormulas;
+    private readonly BotnetFormulas botnetFormulas;
     private readonly Channel<QueuedCommand> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -44,7 +45,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         IFactsProcessor? factsProcessor = null,
         GameClockRestoreState? clockRestoreState = null,
         SkillFormulas? skillFormulas = null,
-        IPersistentRandomSource? persistentRandom = null)
+        IPersistentRandomSource? persistentRandom = null,
+        BotnetFormulas? botnetFormulas = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -54,14 +56,15 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.handlers = handlers;
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
-        this.simulation = simulation ?? new GameSimulation();
         this.factsProcessor = factsProcessor;
         this.skillFormulas = skillFormulas ?? new SkillFormulas(new BalanceConfig());
+        this.botnetFormulas = botnetFormulas ?? new BotnetFormulas(new BalanceConfig());
+        this.simulation = simulation ?? new GameSimulation(this.botnetFormulas);
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
         this.handlers.Seal();
 
-        var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas);
+        var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
         publisher = new GamePublisher(initialView, CreateSaveSnapshot(initialView));
         mailbox = Channel.CreateBounded<QueuedCommand>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
@@ -337,7 +340,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameViewFactory.Create(state, operations.Active, skillFormulas);
+        var snapshot = GameViewFactory.Create(state, operations.Active, skillFormulas, botnetFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 

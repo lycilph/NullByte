@@ -18,7 +18,8 @@ public sealed record GameView
         ImmutableDictionary<string, double>? skillExperience = null,
         ImmutableDictionary<string, int>? skillLevels = null,
         ImmutableArray<GameFileView> files = default,
-        string currentDirectory = "")
+        string currentDirectory = "",
+        GameBotnetView? botnet = null)
     {
         if (playerMoney < 0) throw new ArgumentOutOfRangeException(nameof(playerMoney));
         if (servers.IsDefault) throw new ArgumentException("The server collection must be initialized.", nameof(servers));
@@ -33,6 +34,7 @@ public sealed record GameView
         SkillLevels = skillLevels ?? ImmutableDictionary<string, int>.Empty;
         Files = files.IsDefault ? [] : files;
         CurrentDirectory = currentDirectory;
+        Botnet = botnet ?? GameBotnetView.Empty;
     }
 
     public decimal PlayerMoney { get; }
@@ -48,4 +50,12 @@ public sealed record GameView
     public ImmutableArray<GameFileView> Files { get; }
     internal ImmutableArray<GameFileView> AllFiles { get; init; } = [];
     public string CurrentDirectory { get; }
+    public GameBotnetView Botnet { get; }
+}
+
+public sealed record GameBotnetNodeView(int Index, int Level, int Ram, int Cores, double ProductionPerSecond, decimal? LevelUpgradeCost, decimal? RamUpgradeCost, decimal? CoresUpgradeCost);
+
+public sealed record GameBotnetView(int NodeCount, double TotalEarned, double ProductionPerSecond, decimal NextNodeCost, System.Collections.Immutable.ImmutableArray<GameBotnetNodeView> Nodes)
+{
+    public static GameBotnetView Empty { get; } = new(0, 0, 0, 1_000m, []);
 }

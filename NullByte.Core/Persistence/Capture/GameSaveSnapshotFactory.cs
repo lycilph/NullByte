@@ -59,7 +59,9 @@ public static class GameSaveSnapshotFactory
                 Guid.Parse(file.ServerId), file.Path, file.Content!, file.Created, file.Modified)).ToImmutableArray(),
             Directories = view.AllFiles.Where(file => file.IsDirectory).Select(file => new GameSaveDirectorySnapshot(
                 Guid.Parse(file.ServerId), file.Path)).ToImmutableArray(),
-            PlayerWorkingDirectory = view.CurrentDirectory
+            PlayerWorkingDirectory = view.CurrentDirectory,
+            BotnetTotalEarned = view.Botnet.TotalEarned,
+            BotnetNodes = view.Botnet.Nodes.Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores)).ToImmutableArray()
         };
     }
 }

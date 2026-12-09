@@ -280,3 +280,18 @@ Capability/program/debug-mode availability restrictions, hotkey bindings, file/d
 ## Current implementation boundary
 
 The current repository contains the WPF shell, terminal session/dispatcher and command framework, Domain state model, authored Content definitions and validation, ScriptApi contracts, Roslyn-backed Scripting project, save snapshot/store contracts and Infrastructure persistence/content adapters. Core contains the M1 command runtime, M2 fixed-step clock/simulation loop, M3 timed-operation lifecycle, M4 minimal C# script host, M5 persistence, and M6 terminal command infrastructure. The terminal framework provides registered built-in commands, shared strict/tolerant parsing, command/alias/path completion, hostname completion from immutable GameView data, explicit multi-match selection, Escape dismissal without input mutation, automatic single-match completion, and application-session command history. The script host remains intentionally minimal; execution budgets, semantic safety analysis, RAM accounting, script execution persistence and a broader API remain later work.
+
+
+## M7.6 — Botnet (implemented on feature branch)
+
+Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
+
+- Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
+- Core exposes purchase and upgrade commands through the normal game command mailbox and projects botnet data into immutable `GameView` snapshots.
+- Passive income is calculated from simulation elapsed time; there is no independent timer.
+- The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
+- Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
+- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
+- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
+
+Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
