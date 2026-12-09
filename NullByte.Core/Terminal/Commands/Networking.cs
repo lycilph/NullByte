@@ -1,4 +1,6 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Domain.Networking;
 using GameplayAnalyzeCommand = NullByte.Core.Gameplay.AnalyzeCommand;
 using GameplayConnectCommand = NullByte.Core.Gameplay.ConnectCommand;
 using GameplayHomeCommand = NullByte.Core.Gameplay.HomeCommand;
@@ -76,15 +78,11 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: analyze [hostname]", TerminalOutputKind.System));
 
-        var hostname = arguments.Count == 1 ? arguments[0] : "current server";
+        var requestedHostname = arguments.Count == 1 ? arguments[0] : null;
+        var displayHostname = requestedHostname ?? "current server";
 
-        context.SetActiveOperation(new TerminalOperationProgress("analyze", hostname, 0));
-        _ = ReportAnalysisAsync(
-            context,
-            hostname,
-            context.Game.SubmitAsync(
-                new GameplayAnalyzeCommand(arguments.Count == 1 ? arguments[0] : null),
-                CommandContext.TerminalActor));
+        context.SetActiveOperation(new TerminalOperationProgress("analyze", displayHostname, 0));
+        _ = ReportAnalysisAsync(context, requestedHostname);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry($"Analyzing {hostname}...", TerminalOutputKind.Narrative));
@@ -95,11 +93,26 @@ internal sealed class Analyze : ICommand, ICommandCompleter
 
     private static async Task ReportAnalysisAsync(
         CommandContext context,
-        string hostname,
-        Task<CommandResult<AnalyzeResult>> operation)
+        string? requestedHostname)
     {
+        var hostname = requestedHostname ?? "current server";
         try
         {
+            if (requestedHostname is null)
+            {
+                var profile = await context.Queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
+                if (profile.CurrentServerId is { } currentServerId)
+                {
+                    var currentServer = await context.Queries.QueryAsync(
+                        new GetServerDetailsQuery(new ServerId(currentServerId))).ConfigureAwait(false);
+                    hostname = currentServer?.Hostname ?? hostname;
+                    context.SetActiveOperation(new TerminalOperationProgress("analyze", hostname, 0));
+                }
+            }
+
+            var operation = context.Game.SubmitAsync(
+                new GameplayAnalyzeCommand(requestedHostname),
+                CommandContext.TerminalActor);
             var result = await operation.ConfigureAwait(false);
             context.SetActiveOperation(null);
 
