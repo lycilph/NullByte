@@ -179,7 +179,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 22. Use named manual save slots and a reserved autosave slot
 
-**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running. The autosave slot cannot be deleted or overwritten through the manual-save operation.
+**Decision:** Manual saves use unlimited named slots. A single reserved `autosave` slot is updated every five minutes while the application is running, once more during orderly shutdown, and restored automatically before the main window is shown on the next launch. If restoration fails, the existing autosave is preserved and automatic writes are disabled for that run. The autosave slot cannot be deleted or overwritten through the manual-save operation.
 
 **Rationale:** Manual saves give players explicit control over checkpoints, while one predictable autosave slot provides regular recovery without generating an unbounded series of automatic files.
 
