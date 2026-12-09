@@ -1,0 +1,27 @@
+using System.Collections.Immutable;
+
+namespace NullByte.Core.GameRuntime.Queries;
+
+public sealed record GetNetworkOverviewQuery : IGameQuery<NetworkOverviewView>;
+
+internal sealed class GetNetworkOverviewQueryHandler : IGameQueryHandler<GetNetworkOverviewQuery, NetworkOverviewView>
+{
+    public NetworkOverviewView Handle(GetNetworkOverviewQuery query, NullByte.Domain.GameState state)
+    {
+        var discovered = state.Player.DiscoveredServerIds.ToHashSet();
+        var servers = state.Network.Servers
+            .Where(server => discovered.Contains(server.Id))
+            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
+            .Select(server => new NetworkServerSummaryView(
+                server.Id.Value,
+                server.Hostname,
+                state.Network.GetConnectedServers(server.Id)
+                    .Where(connected => discovered.Contains(connected.Id))
+                    .Select(connected => connected.Id.Value)
+                    .Order()
+                    .ToImmutableArray()))
+            .ToImmutableArray();
+
+        return new NetworkOverviewView(servers.Length, servers);
+    }
+}

@@ -42,8 +42,8 @@ public sealed class TerminalSessionTests
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
-        public CompletionResult Complete(string input, int cursorPosition) =>
-            new(0, 0, []);
+        public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new CompletionResult(0, 0, []));
         public string? LastCommand { get; private set; }
 
         public void SetOperation(TerminalOperationProgress? operation)

@@ -224,11 +224,13 @@ public sealed class GameSaveCoordinatorTests
     private sealed class StubGame : IGame
     {
         public bool IsDisposed { get; private set; }
-        public GameView Current { get; } = new(
+        public GameDynamicView Current { get; } = new(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray<GameOperationView>.Empty);
-        public IObservable<GameView> Views => EmptyObservable<GameView>.Instance;
+        public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new();
 

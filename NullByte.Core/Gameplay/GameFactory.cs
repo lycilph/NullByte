@@ -94,7 +94,7 @@ public sealed class GameFactory : IGameFactory
         var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
         var homeServer = network.FindByHostname(homeDefinition.Hostname)
             ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
-        var state = new GameState(new Player(0, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
+        var state = new GameState(new Player(1000, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
         return CreateGame(state);
     }
 
@@ -113,6 +113,16 @@ public sealed class GameFactory : IGameFactory
             ? new SeededRandomSource(saved)
             : SeededRandomSource.CreateUnseeded());
 
+        var botnetFormulas = new BotnetFormulas(balance);
+        var queryHandlers = new GameQueryHandlerRegistry();
+        queryHandlers.Register(new GetPlayerProfileQueryHandler());
+        queryHandlers.Register(new GetNetworkOverviewQueryHandler());
+        queryHandlers.Register(new GetServerDetailsQueryHandler());
+        queryHandlers.Register(new GetDirectoryListingQueryHandler());
+        queryHandlers.Register(new GetFileContentQueryHandler());
+        queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
+        queryHandlers.Register(new GetBotnetStateQueryHandler(botnetFormulas));
+
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
         var formulas = new ServerOperationFormulas(balance, skills);
@@ -126,7 +136,6 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOwnedOperationsCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
-        var botnetFormulas = new BotnetFormulas(balance);
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
 
@@ -138,7 +147,8 @@ public sealed class GameFactory : IGameFactory
             clockRestoreState: clockRestoreState,
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
-            botnetFormulas: botnetFormulas);
+            botnetFormulas: botnetFormulas,
+            queryHandlers: queryHandlers);
     }
 
     private static Guid CreateStableServerId(string hostname)

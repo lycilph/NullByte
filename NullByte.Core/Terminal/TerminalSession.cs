@@ -48,8 +48,11 @@ public sealed class TerminalSession : ITerminalSession
 
     public event Action? OperationStateChanged;
 
-    public CompletionResult Complete(string input, int cursorPosition) =>
-        commandDispatcher.Complete(input, cursorPosition);
+    public Task<CompletionResult> CompleteAsync(
+        string input,
+        int cursorPosition,
+        CancellationToken cancellationToken = default) =>
+        commandDispatcher.CompleteAsync(input, cursorPosition, cancellationToken);
 
     public void SubmitCommand(string command)
     {

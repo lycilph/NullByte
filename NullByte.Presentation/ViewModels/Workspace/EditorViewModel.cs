@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Services;
 
 namespace NullByte.ViewModels.Workspace;
@@ -103,12 +104,26 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
-        CommandResult<EditorFileResult> result;
+        var queries = session.Queries;
+        FileContentView? file;
+        ServerDetailsView? server;
         try
         {
-            result = await game.SubmitAsync(
-                new EditorFileCommand(EditorFileOperation.Read, FilePath),
-                new Actor(ActorKind.Ui, string.Empty));
+            var profile = await queries.QueryAsync(new GetPlayerProfileQuery());
+            if (profile.CurrentServerId is not { } currentServerId)
+            {
+                await dialogs.ShowErrorAsync("Open file failed", "The player is not connected to a server.");
+                return;
+            }
+
+            var path = FilePath.StartsWith('/')
+                ? FilePath[1..]
+                : profile.CurrentDirectory.Length == 0
+                    ? FilePath
+                    : profile.CurrentDirectory + "/" + FilePath;
+
+            file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, path));
+            server = await queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -124,21 +139,20 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
-        if (!result.IsSuccess || result.Value is null)
+        if (file is null)
         {
-            await dialogs.ShowErrorAsync("Open file failed", result.Message ?? "The file could not be opened.");
+            await dialogs.ShowErrorAsync("Open file failed", $"File not found: {FilePath}");
             return;
         }
 
-        var file = result.Value;
         SetDocument(file.Path, file.Content);
         FilePath = file.Path;
-        openedServerId = file.ServerId;
+        openedServerId = file.ServerId.ToString();
         openedPath = file.Path;
         openedGame = game;
-        openedFileModifiedAt = file.ModifiedAt;
-        DocumentServerName = file.Hostname;
-        FileStatus = $"Opened {file.Path} on {file.Hostname}.";
+        openedFileModifiedAt = file.Modified;
+        DocumentServerName = server?.Hostname ?? file.ServerId.ToString();
+        FileStatus = $"Opened {file.Path} on {DocumentServerName}.";
         CanUndo = false;
         CanRedo = false;
     }
@@ -159,7 +173,25 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
-        var currentServerId = game.Current.CurrentServerId;
+        var queries = session.Queries;
+        PlayerProfileView profile;
+        try
+        {
+            profile = await session.Queries.QueryAsync(new GetPlayerProfileQuery());
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            await dialogs.ShowErrorAsync("Save file failed", exception.Message);
+            return;
+        }
+
+        if (!ReferenceEquals(game, session.Current))
+        {
+            await dialogs.ShowErrorAsync("Save file failed", "The active game session changed while the player profile was being read.");
+            return;
+        }
+
+        var currentServerId = profile.CurrentServerId?.ToString();
         if (currentServerId is null)
         {
             await dialogs.ShowErrorAsync("Save file failed", "The player is not connected to a server.");

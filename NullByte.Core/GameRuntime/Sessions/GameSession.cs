@@ -20,6 +20,9 @@ public sealed class GameSession : IGameSession
 
     public IGame Current => Volatile.Read(ref current);
 
+    public IGameQueries Queries => Current as IGameQueries
+        ?? throw new InvalidOperationException("The active game runtime does not provide typed queries.");
+
     public event Action<IGame>? Changed;
 
     public async ValueTask ReplaceAsync(IGame replacement)

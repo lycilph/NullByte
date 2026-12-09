@@ -7,11 +7,11 @@ using NullByte.Domain.Simulation;
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
-/// Runs commands against one authoritative GameState on a dedicated owner thread.
+/// Runs commands and read-only queries against one authoritative GameState on a dedicated owner thread.
 /// The caller transfers ownership of the initial state to this instance and must not
 /// access or mutate it after construction.
 /// </summary>
-public sealed class Game : IGame, IGameSaveSnapshotSource
+public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 {
     // Polling while paused keeps clock controls responsive without coupling
     // the Domain clock to threading primitives.
@@ -19,6 +19,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
     private readonly GameState state;
     private readonly CommandHandlerRegistry handlers;
+    private readonly GameQueryHandlerRegistry queryHandlers;
     private readonly IActorPolicy actorPolicy;
     private readonly GameRuntimeOptions options;
     private readonly IGameSimulation simulation;
@@ -26,7 +27,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     private readonly GameClock clock;
     private readonly SkillFormulas skillFormulas;
     private readonly BotnetFormulas botnetFormulas;
-    private readonly Channel<QueuedCommand> mailbox;
+    private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
     private readonly PendingCommandTracker pendingCommands = new();
@@ -46,7 +47,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         GameClockRestoreState? clockRestoreState = null,
         SkillFormulas? skillFormulas = null,
         IPersistentRandomSource? persistentRandom = null,
-        BotnetFormulas? botnetFormulas = null)
+        BotnetFormulas? botnetFormulas = null,
+        GameQueryHandlerRegistry? queryHandlers = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -54,6 +56,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
         this.state = initialState;
         this.handlers = handlers;
+        this.queryHandlers = queryHandlers ?? new GameQueryHandlerRegistry();
         this.actorPolicy = actorPolicy;
         this.options = options ?? new GameRuntimeOptions();
         this.factsProcessor = factsProcessor;
@@ -63,10 +66,11 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
         this.handlers.Seal();
+        this.queryHandlers.Seal();
 
-        var initialView = GameViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.botnetFormulas);
-        publisher = new GamePublisher(initialView, CreateSaveSnapshot(initialView));
-        mailbox = Channel.CreateBounded<QueuedCommand>(
+        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas);
+        publisher = new GamePublisher(initialView);
+        mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
                 FullMode = BoundedChannelFullMode.Wait,
@@ -83,42 +87,69 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         executionThread.Start();
     }
 
-    public GameView Current => publisher.Current;
+    public GameDynamicView Current => publisher.Current;
 
-    public IObservable<GameView> Views => publisher.Views;
+    public IObservable<GameDynamicView> Views => publisher.DynamicViews;
 
     public IObservable<GameEvent> Events => publisher.Events;
 
     public GameClock Clock => clock;
 
     /// <summary>
-    /// Returns the latest published durable state. Timed operations are deliberately excluded.
-    /// Clock progress is refreshed only when its processed simulation boundary still matches the
-    /// published game state; a step in progress is therefore saved as pending accumulated time.
+    /// Requests a durable snapshot. The authoritative state and clock are projected on the
+    /// game-owner thread at the publication boundary that completes this request.
     /// </summary>
-    public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+    public async Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
+        string contentId,
+        string contentVersion,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentVersion);
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfNotAccepting();
 
-        var snapshot = publisher.SaveSnapshot;
-        var clockState = clock.CaptureRestoreState();
-
-        if (clockState.SimulationTime == snapshot.SimulationTime &&
-            clockState.SimulationTick == snapshot.SimulationTick)
+        var request = new QueuedSaveSnapshot(contentId, contentVersion, cancellationToken);
+        try
         {
-            snapshot = snapshot with
-            {
-                AccumulatedTime = clockState.AccumulatedTime,
-                SpeedMultiplier = clockState.SpeedMultiplier
-            };
+            await mailbox.Writer.WriteAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException)
+        {
+            ThrowIfNotAccepting();
+            throw new ObjectDisposedException(nameof(Game));
         }
 
-        return snapshot with
+        return await request.Completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<TResult> QueryAsync<TResult>(
+        IGameQuery<TResult> query,
+        CancellationToken cancellationToken = default) =>
+        QueryCoreAsync(query, cancellationToken);
+
+    private async Task<TResult> QueryCoreAsync<TResult>(
+        IGameQuery<TResult> query,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfNotAccepting();
+
+        var queuedQuery = new QueuedQuery<TResult>(query, cancellationToken);
+        try
         {
-            ContentId = contentId,
-            ContentVersion = contentVersion
-        };
+            await mailbox.Writer.WriteAsync(queuedQuery, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException)
+        {
+            ThrowIfNotAccepting();
+            throw new ObjectDisposedException(nameof(Game));
+        }
+
+        // Cancellation after acceptance cancels the caller's wait. If the query has not
+        // started, the owner thread also observes the token and skips its handler.
+        return await queuedQuery.Completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
@@ -179,7 +210,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
     private void Run()
     {
-        var batch = new List<QueuedCommand>(options.MaximumCommandsPerBatch);
+        var batch = new List<QueuedWorkItem>(options.MaximumCommandsPerBatch);
 
         try
         {
@@ -191,9 +222,8 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
 
                 var completedSteps = RunSimulationSteps(batch, commandOutput);
 
-                // Commands remain responsive while the clock is paused or has only
-                // a fractional step accumulated. Their own state transition is still
-                // published as a complete command-processing boundary.
+                // Mailbox work remains responsive while the clock is paused or has only
+                // a fractional step accumulated. Its result is completed at publication.
                 if (completedSteps == 0 && (batch.Count > 0 || pendingCommands.HasResolved))
                     PublishTick(commandOutput, batch, consumesStep: false);
             }
@@ -208,7 +238,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
             Volatile.Write(ref executionFailure, exception);
             mailbox.Writer.TryComplete(exception);
 
-            FailOutstandingCommands(exception, batch);
+            FailOutstandingWork(exception, batch);
 
             executionCompletion.TrySetException(exception);
         }
@@ -221,7 +251,7 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
     }
 
-    private void DrainMailbox(List<QueuedCommand> batch)
+    private void DrainMailbox(List<QueuedWorkItem> batch)
     {
         batch.Clear();
         while (batch.Count < options.MaximumCommandsPerBatch &&
@@ -232,14 +262,28 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Runs the batch in FIFO order and returns the events and facts of the commands that succeeded.
+    /// Runs the batch in FIFO order. Queries execute read-only; successful commands stage output.
     /// </summary>
-    private TickBuffer ExecuteCommands(IReadOnlyList<QueuedCommand> batch)
+    private TickBuffer ExecuteCommands(IReadOnlyList<QueuedWorkItem> batch)
     {
         var output = new TickBuffer();
 
-        foreach (var queuedCommand in batch)
+        foreach (var workItem in batch)
         {
+            if (workItem is QueuedQuery queuedQuery)
+            {
+                queuedQuery.Execute(queryHandlers, state);
+                if (queuedQuery.Failure is { } queryFailure)
+                    ReportRecoverableException(queryFailure);
+                continue;
+            }
+
+            if (workItem is QueuedSaveSnapshot)
+                continue;
+
+            if (workItem is not QueuedCommand queuedCommand)
+                throw new InvalidOperationException($"Unknown game work item '{workItem.GetType().Name}'.");
+
             try
             {
                 var context = new CommandContext(queuedCommand.Actor, GamePublisher.StageEvent, operations);
@@ -272,27 +316,27 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Runs as many fixed steps as the clock allows. The commands of this iteration and their
+    /// Runs as many fixed steps as the clock allows. The work items of this iteration and their
     /// output are published with the first step; later steps start from an empty buffer.
     /// </summary>
-    private int RunSimulationSteps(IReadOnlyList<QueuedCommand> batch, TickBuffer commandOutput)
+    private int RunSimulationSteps(IReadOnlyList<QueuedWorkItem> batch, TickBuffer commandOutput)
     {
         var stepDuration = options.FixedStepDuration;
         clock.AccumulateElapsedTime();
 
         var tick = commandOutput;
-        var commandsToComplete = batch;
+        var workItemsToComplete = batch;
         var completedSteps = 0;
 
         while (completedSteps < options.MaximumSimulationStepsPerIteration &&
                clock.HasAvailableStep(stepDuration))
         {
             AdvanceSimulation(tick, stepDuration);
-            PublishTick(tick, commandsToComplete, consumesStep: true);
+            PublishTick(tick, workItemsToComplete, consumesStep: true);
 
             completedSteps++;
             tick = new TickBuffer();
-            commandsToComplete = [];
+            workItemsToComplete = [];
         }
 
         return completedSteps;
@@ -331,28 +375,36 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Processes the tick's consequences, publishes the resulting snapshot and events, and only
-    /// then completes the callers whose commands are covered by this publication.
+    /// Processes consequences, publishes the snapshot and events, and only then completes the
+    /// callers whose mailbox work is covered by this publication.
     /// </summary>
-    private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedCommand> commandsToComplete, bool consumesStep)
+    private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
         ProcessFacts(tick);
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameViewFactory.Create(state, operations.Active, skillFormulas, botnetFormulas);
+        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
-        publisher.Publish(snapshot, CreateSaveSnapshot(snapshot), tick.Events);
+        foreach (var saveRequest in commandsToComplete.OfType<QueuedSaveSnapshot>())
+        {
+            saveRequest.Capture(() =>
+                GameSaveSnapshotFactory.Create(state, clock.CaptureRestoreState(), persistentRandom?.State));
+            if (saveRequest.Failure is { } captureFailure)
+                ReportRecoverableException(captureFailure);
+        }
 
-        foreach (var queuedCommand in commandsToComplete)
-            queuedCommand.CompleteAfterPublication();
+        publisher.Publish(snapshot, tick.Events);
+
+        foreach (var workItem in commandsToComplete)
+            workItem.CompleteAfterPublication();
         pendingCommands.CompleteResolved();
     }
 
     /// <summary>
-    /// Blocks until a command arrives or the next step is due. Returns false once the mailbox is closed.
+    /// Blocks until mailbox work arrives or the next step is due. Returns false once the mailbox is closed.
     /// </summary>
     private bool WaitForWork()
     {
@@ -403,17 +455,14 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
         }
     }
 
-    private GameSaveSnapshot CreateSaveSnapshot(GameView view) =>
-        GameSaveSnapshotFactory.Create(state.CreatedAt, view, clock.CaptureRestoreState(), persistentRandom?.State);
-
     // ---- Shutdown and failure ----------------------------------------------------------
 
     private void CompleteShutdown()
     {
-        // An orderly shutdown (disposal or session replacement) is not an error for the callers
-        // still waiting: they receive a rejected result they can handle without a try/catch.
-        while (mailbox.Reader.TryRead(out var queuedCommand))
-            queuedCommand.SetShutdown();
+        // Commands still waiting receive a normal shutdown rejection. Queries still queued
+        // after the owner loop ends are faulted with ObjectDisposedException.
+        while (mailbox.Reader.TryRead(out var workItem))
+            workItem.SetShutdown();
 
         pendingCommands.RejectAsShutdown();
         operations.Clear();
@@ -421,16 +470,15 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     }
 
     /// <summary>
-    /// Fails every command that has not produced a result yet: queued, in the current batch,
-    /// resolved but not yet published, or still waiting for an operation.
+    /// Fails every work item that has not produced a result yet, plus commands waiting on operations.
     /// </summary>
-    private void FailOutstandingCommands(Exception exception, IReadOnlyList<QueuedCommand> currentBatch)
+    private void FailOutstandingWork(Exception exception, IReadOnlyList<QueuedWorkItem> currentBatch)
     {
-        while (mailbox.Reader.TryRead(out var queuedCommand))
-            queuedCommand.SetException(exception);
+        while (mailbox.Reader.TryRead(out var workItem))
+            workItem.SetException(exception);
 
-        foreach (var queuedCommand in currentBatch)
-            queuedCommand.SetException(exception);
+        foreach (var workItem in currentBatch)
+            workItem.SetException(exception);
 
         pendingCommands.Fail(exception);
         operations.Clear();
@@ -449,5 +497,5 @@ public sealed class Game : IGame, IGameSaveSnapshotSource
     }
 
     private static InvalidOperationException CreateRuntimeFailureException(Exception failure) =>
-        new("The game runtime has faulted and can no longer accept commands.", failure);
+        new("The game runtime has faulted and can no longer accept work.", failure);
 }

@@ -163,15 +163,17 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task GameViewChanged_TerminalOwnedOperation_ProjectsProgress()
+    public async Task GameDynamicViewChanged_TerminalOwnedOperation_ProjectsProgress()
     {
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
         dispatcher.Dispatch("hack foodnstuff");
-        game.PublishView(new GameView(
+        game.PublishView(new GameDynamicView(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
@@ -186,15 +188,17 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task GameViewChanged_ScriptOwnedOperation_DoesNotBlockTerminal()
+    public async Task GameDynamicViewChanged_ScriptOwnedOperation_DoesNotBlockTerminal()
     {
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
         dispatcher.Dispatch("hack foodnstuff");
-        game.PublishView(new GameView(
+        game.PublishView(new GameDynamicView(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
@@ -364,16 +368,18 @@ public sealed class CommandDispatcherTests
         private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public GameView Current { get; } = new(
+        public GameDynamicView Current { get; } = new(
             0,
-            ImmutableArray<GameServerView>.Empty,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
             ImmutableArray<GameOperationView>.Empty);
 
-        private readonly TestObservable<GameView> views = new();
+        private readonly TestObservable<GameDynamicView> views = new();
 
-        public IObservable<GameView> Views => views;
+        public IObservable<GameDynamicView> Views => views;
 
-        public void PublishView(GameView view) => views.Publish(view);
+        public void PublishView(GameDynamicView view) => views.Publish(view);
 
         public IObservable<GameEvent> Events => null!;
 

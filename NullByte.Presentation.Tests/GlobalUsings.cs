@@ -1,3 +1,4 @@
+global using System.Collections.Immutable;
 global using NullByte.Core.GameRuntime.Commands;
 global using NullByte.Core.GameRuntime.Events;
 global using NullByte.Core.GameRuntime.Sessions;

@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
@@ -27,7 +28,8 @@ public sealed class TimedHackCompletionTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
-            factsProcessor: factsProcessor);
+            factsProcessor: factsProcessor,
+            queryHandlers: CreateQueryHandlers());
         var observer = new HackEventObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -53,8 +55,9 @@ public sealed class TimedHackCompletionTests
         Assert.False(result.Value.Succeeded);
         Assert.Equal(0m, result.Value.MoneyTransferred);
         Assert.Equal(0m, game.Current.PlayerMoney);
-        Assert.Equal(500m, game.Current.Servers.Single().Money);
-        Assert.Equal(1d, game.Current.Servers.Single().Security, 10);
+        var targetDetails = await GetTargetDetailsAsync(game);
+        Assert.Equal(500m, targetDetails.Money);
+        Assert.Equal(1d, targetDetails.Security, 10);
         Assert.Equal(new[] { "hack.completed" }, factsProcessor.FactIds);
         var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
         Assert.Equal(1, hackEvent.Sequence);
@@ -74,7 +77,8 @@ public sealed class TimedHackCompletionTests
             CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(timeProvider: timeProvider));
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers());
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -119,7 +123,8 @@ public sealed class TimedHackCompletionTests
             CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(timeProvider: timeProvider));
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers());
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -143,7 +148,8 @@ public sealed class TimedHackCompletionTests
         Assert.True(completed.Value!.Succeeded);
         Assert.Equal(CommandResultStatus.Rejected, cancel.Status);
         Assert.True(game.Current.PlayerMoney > 0);
-        Assert.Equal(500m - game.Current.PlayerMoney, game.Current.Servers.Single().Money);
+        var targetDetails = await GetTargetDetailsAsync(game);
+        Assert.Equal(500m - game.Current.PlayerMoney, targetDetails.Money);
     }
 
     [Fact]
@@ -180,6 +186,26 @@ public sealed class TimedHackCompletionTests
         Assert.Equal("operation-canceled", hack.Code);
         Assert.Empty(factsProcessor.FactIds);
         Assert.False(observer.Received.Task.IsCompleted);
+    }
+
+    private static GameQueryHandlerRegistry CreateQueryHandlers()
+    {
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetNetworkOverviewQueryHandler());
+        queries.Register(new GetServerDetailsQueryHandler());
+        return queries;
+    }
+
+    private static async Task<ServerDetailsView> GetTargetDetailsAsync(Game game)
+    {
+        var network = await game.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var target = Assert.Single(network.DiscoveredServers, server => server.Hostname == "target");
+        return await game.QueryAsync(
+            new GetServerDetailsQuery(target.Id),
+            TestContext.Current.CancellationToken)
+            ?? throw new InvalidOperationException("The discovered target server was not found.");
     }
 
     private static GameState CreateState()
@@ -246,7 +272,7 @@ public sealed class TimedHackCompletionTests
         public IReadOnlyList<string> FactIds { get; private set; } = [];
 
         public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context) =>
-            FactIds = facts.Select(fact => fact.Id).ToArray();
+            FactIds = FactIds.Concat(facts.Select(fact => fact.Id)).ToArray();
     }
 
     private sealed class HackEventObserver : IObserver<GameEvent>

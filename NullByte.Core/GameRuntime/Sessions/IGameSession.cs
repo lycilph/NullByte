@@ -7,6 +7,8 @@ public interface IGameSession : IAsyncDisposable
 {
     IGame Current { get; }
 
+    IGameQueries Queries { get; }
+
     event Action<IGame>? Changed;
 
     ValueTask ReplaceAsync(IGame replacement);

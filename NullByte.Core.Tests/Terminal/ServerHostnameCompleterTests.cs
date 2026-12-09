@@ -1,99 +1,75 @@
-using System.Collections.Immutable;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Terminal;
 using NullByte.Core.Terminal.Commands;
+using NullByte.Domain;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
 
 namespace NullByte.Core.Tests.Terminal;
 
 public sealed class ServerHostnameCompleterTests
 {
     [Fact]
-    public void GetCompletions_CurrentGameViewContainsServers_ReturnsTheirHostnames()
+    public async Task GetCompletions_CurrentNetworkContainsDiscoveredServers_ReturnsTheirHostnames()
     {
-        var gameView = new GameView(
-            0,
-            ImmutableArray.Create(
-                CreateServer("1", "home"),
-                CreateServer("2", "foodnstuff")),
-            discoveredServerIds: ImmutableArray.Create("1", "2"));
-        var context = new CompletionContext(
-            ["hack"],
-            "foo",
-            0,
-            gameView,
-            null);
+        await using var game = CreateGame();
+        var context = new CompletionContext(["hack"], "foo", 0, game, null);
         var completer = new ServerHostnameCompleter();
 
-        var suggestions = completer.GetCompletions(context);
+        var suggestions = await completer.GetCompletionsAsync(context);
 
         Assert.Equal(
             new[] { "foodnstuff", "home" },
             suggestions.Select(suggestion => suggestion.ReplacementText));
     }
 
-
     [Fact]
-    public void GetCompletions_SecondArgument_ReturnsNoSuggestions()
+    public async Task GetCompletions_SecondArgument_ReturnsNoSuggestions()
     {
-        var gameView = new GameView(
-            0,
-            ImmutableArray.Create(
-                CreateServer("1", "home"),
-                CreateServer("2", "foodnstuff")),
-            discoveredServerIds: ImmutableArray.Create("1", "2"));
-        var context = new CompletionContext(
-            ["hack", "home"],
-            "",
-            1,
-            gameView,
-            null);
+        await using var game = CreateGame();
+        var context = new CompletionContext(["hack", "home"], "", 1, game, null);
         var completer = new ServerHostnameCompleter();
 
-        var suggestions = completer.GetCompletions(context);
+        var suggestions = await completer.GetCompletionsAsync(context);
 
         Assert.Empty(suggestions);
     }
 
-
     [Fact]
-    public void ConnectCompleter_OnlySuggestsTheFirstArgument()
+    public async Task ConnectCompleter_OnlySuggestsAdjacentDiscoveredServersForFirstArgument()
     {
-        var gameView = new GameView(
-            0,
-            ImmutableArray.Create(
-                CreateServer("1", "home", ["2"]),
-                CreateServer("2", "foodnstuff")),
-            currentServerId: "1");
+        await using var game = CreateGame();
         var completer = new Connect();
 
-        var firstArgument = completer.GetCompletions(new CompletionContext(
-            ["connect"],
-            "",
-            0,
-            gameView,
-            null));
-        var secondArgument = completer.GetCompletions(new CompletionContext(
-            ["connect", "foodnstuff"],
-            "",
-            1,
-            gameView,
-            null));
+        var firstArgument = await completer.GetCompletionsAsync(new CompletionContext(
+            ["connect"], "", 0, game, null));
+        var secondArgument = await completer.GetCompletionsAsync(new CompletionContext(
+            ["connect", "foodnstuff"], "", 1, game, null));
 
         Assert.Equal("foodnstuff", Assert.Single(firstArgument).ReplacementText);
         Assert.Empty(secondArgument);
     }
 
-    private static GameServerView CreateServer(
-        string id,
-        string hostname,
-        ImmutableArray<string> connectedServerIds = default) =>
-        new(
-            id,
-            hostname,
-            0,
-            0,
-            1,
-            1,
-            4,
-            false,
-            connectedServerIds.IsDefault ? ImmutableArray<string>.Empty : connectedServerIds);
+    private static Game CreateGame()
+    {
+        var homeId = new ServerId(Guid.NewGuid());
+        var remoteId = new ServerId(Guid.NewGuid());
+        var network = new Network();
+        network.AddServer(new Server(homeId, "home", 0, 0, 1, 1, 4));
+        network.AddServer(new Server(remoteId, "foodnstuff", 0, 0, 1, 1, 4));
+        network.Connect(homeId, remoteId);
+
+        var player = new Player(0, homeId);
+        player.DiscoverServer(remoteId);
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetPlayerProfileQueryHandler());
+        queries.Register(new GetNetworkOverviewQueryHandler());
+
+        return new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+    }
 }

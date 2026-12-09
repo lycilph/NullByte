@@ -24,6 +24,7 @@ public sealed class Player
     public ServerId? CurrentServerId { get; private set; }
     public string CurrentDirectory { get; private set; } = "";
     public IReadOnlyCollection<ServerId> DiscoveredServerIds => discoveredServerIds.ToArray();
+    public int DiscoveredServerCount => discoveredServerIds.Count;
     public PlayerSkills Skills { get; } = new();
 
     public bool HasDiscoveredServer(ServerId serverId) => discoveredServerIds.Contains(serverId);

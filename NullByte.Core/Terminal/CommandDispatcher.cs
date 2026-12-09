@@ -45,8 +45,11 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         gameViewSubscription?.Dispose();
     }
 
-    public CompletionResult Complete(string input, int cursorPosition) =>
-        completionService.Complete(input, cursorPosition, commandContext);
+    public Task<CompletionResult> CompleteAsync(
+        string input,
+        int cursorPosition,
+        CancellationToken cancellationToken = default) =>
+        completionService.CompleteAsync(input, cursorPosition, commandContext, cancellationToken);
 
     public TerminalResult Dispatch(string command)
     {
@@ -116,11 +119,11 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     private void SubscribeToGame(IGame currentGame)
     {
         gameViewSubscription?.Dispose();
-        gameViewSubscription = currentGame.Views.Subscribe(new GameViewObserver(this));
-        OnGameViewChanged(currentGame.Current);
+        gameViewSubscription = currentGame.Views.Subscribe(new GameDynamicViewObserver(this));
+        OnGameDynamicViewChanged(currentGame.Current);
     }
 
-    private void OnGameViewChanged(GameView view)
+    private void OnGameDynamicViewChanged(GameDynamicView view)
     {
         var operation = view.Operations
             .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
@@ -149,9 +152,9 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
 
-    private sealed class GameViewObserver(CommandDispatcher dispatcher) : IObserver<GameView>
+    private sealed class GameDynamicViewObserver(CommandDispatcher dispatcher) : IObserver<GameDynamicView>
     {
-        public void OnNext(GameView value) => dispatcher.OnGameViewChanged(value);
+        public void OnNext(GameDynamicView value) => dispatcher.OnGameDynamicViewChanged(value);
         public void OnError(Exception error) => dispatcher.SetActiveOperation(null);
         public void OnCompleted() => dispatcher.SetActiveOperation(null);
     }

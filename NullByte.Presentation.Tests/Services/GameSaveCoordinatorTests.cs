@@ -164,17 +164,20 @@ public sealed class GameSaveCoordinatorTests
         public bool IsDisposed { get; private set; }
         public string? CapturedContentId { get; private set; }
         public string? CapturedContentVersion { get; private set; }
-        public GameView Current { get; } = new(snapshot.PlayerMoney, []);
-        public IObservable<GameView> Views => EmptyObservable<GameView>.Instance;
+        public GameDynamicView Current { get; } = new(snapshot.PlayerMoney, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
+        public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new(new GameClockRestoreState(
             snapshot.SimulationTime, snapshot.AccumulatedTime, snapshot.SimulationTick, snapshot.SpeedMultiplier));
 
-        public GameSaveSnapshot CaptureSaveSnapshot(string contentId, string contentVersion)
+        public Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
+            string contentId,
+            string contentVersion,
+            CancellationToken cancellationToken = default)
         {
             CapturedContentId = contentId;
             CapturedContentVersion = contentVersion;
-            return snapshot;
+            return Task.FromResult(snapshot);
         }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(

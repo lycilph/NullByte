@@ -1,0 +1,58 @@
+using System.Collections.Immutable;
+
+namespace NullByte.Core.GameRuntime.Queries;
+
+public sealed record PlayerProfileView(
+    Guid? HomeServerId,
+    Guid? CurrentServerId,
+    string CurrentDirectory,
+    ImmutableArray<Guid> DiscoveredServerIds);
+
+public sealed record NetworkServerSummaryView(
+    Guid Id,
+    string Hostname,
+    ImmutableArray<Guid> ConnectedDiscoveredServerIds);
+
+public sealed record NetworkOverviewView(
+    int DiscoveredServerCount,
+    ImmutableArray<NetworkServerSummaryView> DiscoveredServers);
+
+public sealed record ServerDetailsView(
+    Guid Id,
+    string Hostname,
+    decimal Money,
+    decimal MaximumMoney,
+    double Security,
+    double MinimumSecurity,
+    double RamGb,
+    bool HasRootAccess,
+    double BaseDifficulty,
+    int RequiredHackingLevel,
+    double GrowthParameter,
+    bool HasBackdoor,
+    ImmutableArray<Guid> ConnectedDiscoveredServerIds);
+
+public sealed record DirectoryEntryView(string Name, bool IsDirectory);
+
+public sealed record DirectoryListingView(
+    Guid ServerId,
+    string Directory,
+    ImmutableArray<DirectoryEntryView> Entries);
+
+public sealed record FileContentView(
+    Guid ServerId,
+    string Path,
+    string Content,
+    DateTimeOffset Created,
+    DateTimeOffset Modified);
+
+public sealed record BotnetConfigurationView(
+    int MaximumLevel,
+    int MaximumRam,
+    int MaximumCores,
+    string LevelUpgradeLabel,
+    string RamUpgradeLabel,
+    string CoresUpgradeLabel,
+    string LevelUpgradeDescription,
+    string RamUpgradeDescription,
+    string CoresUpgradeDescription);

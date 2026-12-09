@@ -21,10 +21,11 @@ public sealed class CompletionServiceTests
             registry,
             new CommandLineParser());
 
-        var result = service.Complete(
+        var result = await service.CompleteAsync(
             "network s",
             "network s".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new[] { "scan", "status" },
@@ -46,10 +47,11 @@ public sealed class CompletionServiceTests
             registry,
             new CommandLineParser());
 
-        var result = service.Complete(
+        var result = await service.CompleteAsync(
             "net s",
             "net s".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         var suggestion = Assert.Single(result.Suggestions);
         Assert.Equal("net scan", suggestion.DisplayText);
@@ -72,10 +74,11 @@ public sealed class CompletionServiceTests
             registry,
             new CommandLineParser());
 
-        var result = service.Complete(
+        var result = await service.CompleteAsync(
             "net scan rem",
             "net scan rem".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("remote-host", Assert.Single(result.Suggestions).ReplacementText);
         Assert.NotNull(completer.Context);
@@ -95,10 +98,11 @@ public sealed class CompletionServiceTests
             registry,
             new CommandLineParser());
 
-        var result = service.Complete(
+        var result = await service.CompleteAsync(
             "network scan remote",
             "network scan remote".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("remote-host", Assert.Single(result.Suggestions).ReplacementText);
         Assert.Equal(0, completer.Context!.ArgumentIndex);
@@ -139,20 +143,21 @@ public sealed class CompletionServiceTests
             IReadOnlyList<string> arguments) =>
             TerminalResult.Continue();
 
-        public IReadOnlyList<CommandSuggestion> GetCompletions(
+        public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
             CompletionContext context) =>
-            completer?.GetCompletions(context) ?? [];
+            completer?.GetCompletionsAsync(context) ?? Task.FromResult<IReadOnlyList<CommandSuggestion>>([]);
     }
 
     private sealed class RecordingCompleter : ICommandCompleter
     {
         public CompletionContext? Context { get; private set; }
 
-        public IReadOnlyList<CommandSuggestion> GetCompletions(
+        public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
             CompletionContext context)
         {
             Context = context;
-            return [new CommandSuggestion("remote-host", "remote-host")];
+            return Task.FromResult<IReadOnlyList<CommandSuggestion>>(
+                [new CommandSuggestion("remote-host", "remote-host")]);
         }
     }
 }

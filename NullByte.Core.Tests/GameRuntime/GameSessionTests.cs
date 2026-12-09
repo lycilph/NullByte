@@ -69,8 +69,8 @@ public sealed class GameSessionTests
     {
         public int DisposeCount { get; private set; }
         public bool IsDisposed => DisposeCount > 0;
-        public GameView Current { get; } = new(0, ImmutableArray<GameServerView>.Empty, ImmutableArray<GameOperationView>.Empty);
-        public IObservable<GameView> Views => EmptyObservable<GameView>.Instance;
+        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, ImmutableArray<GameOperationView>.Empty);
+        public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new();
 

@@ -56,10 +56,10 @@ Core owns orchestration; Domain owns gameplay rules; Infrastructure implements C
 
 The public game boundary is `IGame : IAsyncDisposable` with:
 - `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`
-- `Current`, the latest immutable GameView
+- `Current`, the latest immutable GameDynamicView
 - `Events`, an ordered observable stream of immutable GameEvent values
 
-Core owns typed commands, handlers, command results, actors, policy evaluation, mailbox processing, snapshots and event delivery. Handlers are synchronous and execute on the game thread. Expected gameplay rejections are values, not exceptions. Queries read the published snapshot and never enter the mailbox.
+Core owns typed commands and queries, their handlers and results, actors, policy evaluation, shared mailbox processing, dynamic snapshots and event delivery. Handlers are synchronous and execute on the game thread. Expected gameplay rejections are values, not exceptions. Typed read-only queries share the bounded FIFO mailbox with commands and return immutable purpose-specific DTOs.
 
 The game thread is the sole owner of mutable GameState. No mutable Domain entity crosses the Core boundary. Actor policy (capabilities, RAM cost, rate limits and actor-specific restrictions) is evaluated centrally on the game thread before handler execution; handlers do not branch on actor kind.
 
@@ -67,7 +67,7 @@ The tick order is fixed:
 1. Drain a bounded FIFO command batch.
 2. Advance timed operations and simulation systems.
 3. Evaluate facts, milestones and narrative consequences.
-4. Publish one immutable snapshot and ordered events, then complete callers whose commands/actions have completed.
+4. Publish one immutable dynamic snapshot and ordered events, then complete callers whose mailbox work has completed. Durable save snapshots are captured only for explicit save requests at this boundary, never on every tick.
 
 Commands submitted during a tick, including System-generated commands, are processed in the next batch. Event observers run asynchronously off the game thread. A successful command task completes after its resulting snapshot/event publication, but does not wait for subscriber callbacks to finish. New event subscribers receive no replay and use Current for initial state.
 
@@ -82,7 +82,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 - [x] Define Actor/ActorKind and stable actor identity conventions.
 - [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
-- [x] Define immutable GameView and GameEvent contracts.
+- [x] Define immutable GameDynamicView and GameEvent contracts.
 - [x] Introduce IGame : IAsyncDisposable with SubmitAsync, Current and Events.
 - [x] Add focused contract tests for actor identity, command-result semantics and immutable snapshot construction.
 - [x] Implement a bounded FIFO mailbox and dedicated game-state owner thread.
@@ -98,7 +98,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] Return structured policy rejection without invoking handlers or mutating state.
 - [x] Implement actor policy evaluation on the owner thread, before handlers.
 - [x] Ensure policy-rejected commands do not mutate state or invoke handlers, and expected rejection is represented as a result.
-- [x] Ensure query/read paths use Current and do not enter the mailbox; no separate query API is needed yet.
+- [x] Initially use Current for lightweight read paths; stable world data was subsequently moved to purpose-specific typed queries.
 - [x] Keep the existing terminal command dispatcher separate; no game-specific commands are added before the pipeline is ready.
 
 **Acceptance criteria**
@@ -111,7 +111,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 - [x] A successful task result is not observable before the resulting Current snapshot and events have been published.
 - [x] Event delivery is ordered and asynchronous; a slow observer cannot block command processing. A slow observer may delay other observers on the event-delivery worker.
 - [x] A new subscriber receives no replay and can initialize from Current.
-- [x] Queries use Current and do not enqueue work or mutate state.
+- [x] Current contains only frequently changing dynamic state; stable world reads use typed queries through the shared mailbox and do not mutate state.
 - [x] Disposal stops acceptance and resolves outstanding work according to the documented lifecycle contract.
 
 **Known limitation:** command execution is not transactional. A handler that mutates state and then throws can leave partial changes in live state. Failed commands discard staged events, but event sequence numbers may have gaps. Handlers should validate before mutation and avoid throwing after partial changes; this discipline is not enforced by Core.
@@ -244,7 +244,7 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Implement a shared shell-style tokenizer and parser with positional arguments, single/double-quoted arguments, empty quoted arguments and escaped characters.
 - [x] Ensure execution parsing rejects malformed/incomplete input while completion parsing accepts incomplete input and reports caret-relative replacement information.
 - [x] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
-- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
+- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and moving network/filesystem completion to asynchronous typed queries.
 - [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
 - [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
 - [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
@@ -264,9 +264,9 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
 - [x] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
 - [x] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
-- [x] The `hack` command offers hostname completion from the current immutable `GameView`.
+- [x] The `hack` command offers hostname completion through `GetNetworkOverviewQuery`.
 - [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
-- [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
+- [x] Terminal commands use typed `IGameQueries` requests or typed state-changing requests through `IGame`; they do not mutate Domain state directly.
 - [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
 - [x] Opening or cycling a multi-match completion list changes only the highlighted suggestion; it does not edit the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and preserves the original input. A single unambiguous suggestion is applied automatically without displaying the list.
 - [x] Completion acceptance appends a separator when needed so the next argument can be completed immediately.
@@ -300,12 +300,12 @@ The new command-object, parser and per-command-completer design remains authorit
 Port the gameplay systems from the legacy `Version0_8` branch into the new WPF runtime. The legacy branch is a behavioural reference only: gameplay state and rules belong in Domain, orchestration in Core, and terminal commands are adapters over the typed `IGame` command pipeline. Each implementation slice must remain independently testable and mergeable.
 
 **M7 scope**
-- Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
-- Network navigation: `scan`, `analyze`, `connect` and `home`.
-- Server actions: `hack`, `grow`, `weaken` and `backdoor`.
+- [x] Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
+- [x] Network navigation: `scan`, `analyze`, `connect` and `home`.
+- [x] Server actions: `hack`, `grow`, `weaken` and `backdoor`.
 - Programs: `nuke`, port openers and the graphical network map.
-- File and directory gameplay.
-- Botnet gameplay.
+- [x] File and directory gameplay.
+- [x] Botnet gameplay.
 - Cloud-server gameplay.
 - Work, study, training and crime activities.
 
@@ -318,12 +318,21 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Each feature slice has focused Domain/Core/terminal tests and updates authoritative documentation.
 
 **Implementation steps**
-1. **M7.1 — Player network state and navigation:** current slice. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
-2. **M7.2 — Server actions:** in progress. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
-3. **M7.3 — Programs and network map:** port `nuke`, port-opening programs and the graphical discovered-network map.
+1. **M7.1 — Player network state and navigation:** complete. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
+2. **M7.2 — Server actions:** complete. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed Hack and align Analyze duration with the hack formula. Manual operations use one thread while thread-aware mechanics remain available to scripting. Remaining work includes the Grow, Weaken and Backdoor terminal adapters and completion of the slice.
+3. **M7.3 — Programs and network map:** planned. port `nuke`, port-opening programs and the graphical discovered-network map.
 4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
 5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
 6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
+   - Keep botnet self-contained: it does not read or write progression state, unlocks, milestones, narrative state or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are deferred to M7.7.
+   - Keep ownership in the intended layers: Domain owns the botnet, ordered nodes, upgrade limits, formulas and passive-income simulation; Core exposes purchase and upgrade commands through the normal game command mailbox.
+   - Publish only botnet lifetime earnings in `GameDynamicView`. Read node count, production, node details and upgrade costs through `GetBotnetStateQuery` on activation and after botnet commands. Read stable labels, descriptions and limits through `GetBotnetConfigurationQuery`.
+   - Calculate passive income from simulation elapsed time; do not introduce an independent timer.
+   - Preserve the legacy `Version0_8` balance: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64 and cores 16.
+   - Use the existing decimal player-money balance for purchases and earnings. Keep formula values as double for parity with legacy formulas and convert at the command/simulation boundary.
+   - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income.
+   - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
+   - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
 7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
 8. **M7.8 — Work, Study, Training and Crime:** planned. Add the work, study, training and crime activity systems as a separate gameplay slice.
 
@@ -405,18 +414,3 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
 See `DEVELOPMENT.md` for build, formatting and workflow commands.
-
-
-## M7.6 — Botnet (implemented on feature branch)
-
-Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
-
-- Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
-- Core exposes purchase and upgrade commands through the normal game command mailbox and projects botnet data into immutable `GameView` snapshots.
-- Passive income is calculated from simulation elapsed time; there is no independent timer.
-- The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
-- Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
-- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
-- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
-
-Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.

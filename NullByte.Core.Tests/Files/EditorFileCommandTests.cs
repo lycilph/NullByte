@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -45,9 +46,12 @@ public sealed class EditorFileCommandTests
             Assert.Equal("scripts/new.cs", result.Value.Path);
             Assert.Equal("Console.WriteLine(1);", result.Value.Content);
 
-            var view = game.Current;
-            Assert.Contains(view.Files, file =>
-                file.Path == "scripts/new.cs" && file.Content == "Console.WriteLine(1);");
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "scripts/new.cs"),
+                TestContext.Current.CancellationToken);
+
+            Assert.NotNull(file);
+            Assert.Equal("Console.WriteLine(1);", file.Content);
         }
     }
 
@@ -100,8 +104,12 @@ public sealed class EditorFileCommandTests
 
             Assert.False(staleWrite.IsSuccess);
             Assert.Equal("file-changed", staleWrite.Code);
-            Assert.Contains(game.Current.Files, file =>
-                file.Path == "notes.txt" && file.Content == "terminal update");
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "notes.txt"),
+                TestContext.Current.CancellationToken);
+
+            Assert.NotNull(file);
+            Assert.Equal("terminal update", file.Content);
         }
     }
 
@@ -140,8 +148,12 @@ public sealed class EditorFileCommandTests
 
             Assert.False(result.IsSuccess);
             Assert.Equal("server-changed", result.Code);
-            Assert.Contains(game.Current.Files, file =>
-                file.Path == "notes.txt" && file.Content == "initial content");
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "notes.txt"),
+                TestContext.Current.CancellationToken);
+
+            Assert.NotNull(file);
+            Assert.Equal("initial content", file.Content);
         }
     }
 
@@ -157,6 +169,8 @@ public sealed class EditorFileCommandTests
 
         var handlers = new CommandHandlerRegistry();
         handlers.Register<EditorFileCommand, EditorFileResult>(new EditorFileCommandHandler());
-        return (new Game(state, handlers, AllowAllActorPolicy.Instance), home);
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetFileContentQueryHandler());
+        return (new Game(state, handlers, AllowAllActorPolicy.Instance, queryHandlers: queries), home);
     }
 }

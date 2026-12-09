@@ -51,7 +51,7 @@ public sealed class FileOperationCommandTests
             }
             Assert.True((await game.SubmitAsync(new FileOperationCommand(FileOperationKind.ChangeDirectory, ImmutableArray.Create("tools")), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
             Assert.Equal(new[] { "Files tools/a.txt copied to remote" }, (await Run("a.txt", "remote")).Output);
-            var snapshot = game.CaptureSaveSnapshot("nullbyte.default", "1.0.0");
+            var snapshot = await game.CaptureSaveSnapshotAsync("nullbyte.default", "1.0.0", TestContext.Current.CancellationToken);
             Assert.Contains(snapshot.Files, file => file.ServerId == remote.Id.Value && file.Path == "tools/a.txt" && file.Content == "payload");
             Assert.Contains(snapshot.Directories, directory => directory.ServerId == home.Id.Value && directory.Path == "archive/empty");
             Assert.Equal("tools", snapshot.PlayerWorkingDirectory);

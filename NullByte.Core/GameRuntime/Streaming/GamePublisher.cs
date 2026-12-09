@@ -1,8 +1,7 @@
 namespace NullByte.Core.GameRuntime.Streaming;
 
 /// <summary>
-/// Owns everything a game publishes: the latest view, the matching save snapshot, and the view
-/// and event streams with their delivery workers. Publication happens on the game-owner thread;
+/// Owns the latest dynamic view and the view and event streams with their delivery workers. Publication happens on the game-owner thread;
 /// the read side is safe from any thread.
 /// </summary>
 internal sealed class GamePublisher
@@ -10,29 +9,23 @@ internal sealed class GamePublisher
     private const long provisionalSequence = 0;
 
     private readonly GameEventStream eventStream = new();
-    private readonly GameViewStream viewStream = new();
+    private readonly GameDynamicViewStream viewStream = new();
     private readonly Task eventDeliveryTask;
     private readonly Task viewDeliveryTask;
-    private GameView current;
-    private GameSaveSnapshot saveSnapshot;
+    private GameDynamicView current;
     private long nextEventSequence;
 
-    public GamePublisher(GameView initialView, GameSaveSnapshot initialSaveSnapshot)
+    public GamePublisher(GameDynamicView initialView)
     {
         ArgumentNullException.ThrowIfNull(initialView);
-        ArgumentNullException.ThrowIfNull(initialSaveSnapshot);
-
         current = initialView;
-        saveSnapshot = initialSaveSnapshot;
         eventDeliveryTask = Task.Run(eventStream.RunAsync);
         viewDeliveryTask = Task.Run(viewStream.RunAsync);
     }
 
-    public GameView Current => Volatile.Read(ref current);
+    public GameDynamicView Current => Volatile.Read(ref current);
 
-    public GameSaveSnapshot SaveSnapshot => Volatile.Read(ref saveSnapshot);
-
-    public IObservable<GameView> Views => viewStream;
+    public IObservable<GameDynamicView> DynamicViews => viewStream;
 
     public IObservable<GameEvent> Events => eventStream;
 
@@ -52,9 +45,8 @@ internal sealed class GamePublisher
         return gameEvent;
     }
 
-    public void Publish(GameView view, GameSaveSnapshot snapshot, IReadOnlyList<GameEvent> stagedEvents)
+    public void Publish(GameDynamicView view, IReadOnlyList<GameEvent> stagedEvents)
     {
-        Volatile.Write(ref saveSnapshot, snapshot);
         Volatile.Write(ref current, view);
 
         if (!viewStream.Publish(view))

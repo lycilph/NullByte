@@ -27,7 +27,7 @@ public sealed class TerminalViewModelTests
             OperationProgressChanged?.Invoke(operation);
         }
 
-        public CompletionResult Complete(string input, int cursorPosition) => CompletionResult;
+        public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) => Task.FromResult(CompletionResult);
 
         public TerminalResult Dispatch(string command) =>
             command.Trim().ToLowerInvariant() switch
@@ -196,7 +196,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void CompleteAt_MultipleMatches_CyclesSelectionWithoutApplyingCompletion()
+    public async Task CompleteAt_MultipleMatches_CyclesSelectionWithoutApplyingCompletion()
     {
         var dispatcher = new TestDispatcher
         {
@@ -213,14 +213,14 @@ public sealed class TerminalViewModelTests
             CommandInput = "hack f"
         };
 
-        var caret = viewModel.CompleteAt(6);
+        var caret = await viewModel.CompleteAtAsync(6, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("hack f", viewModel.CommandInput);
         Assert.Equal(6, caret);
         Assert.True(viewModel.HasCompletionSuggestions);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
-        caret = viewModel.CompleteAt(caret);
+        caret = await viewModel.CompleteAtAsync(caret, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("hack f", viewModel.CommandInput);
         Assert.Equal(1, viewModel.SelectedCompletionIndex);
         Assert.Equal(6, caret);
@@ -231,7 +231,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void DismissCompletions_MultipleMatches_LeavesCommandInputUnchanged()
+    public async Task DismissCompletions_MultipleMatches_LeavesCommandInputUnchanged()
     {
         var dispatcher = new TestDispatcher
         {
@@ -248,7 +248,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "hack f"
         };
 
-        viewModel.CompleteAt(6);
+        await viewModel.CompleteAtAsync(6, cancellationToken: TestContext.Current.CancellationToken);
         viewModel.DismissCompletions();
 
         Assert.Equal("hack f", viewModel.CommandInput);
@@ -257,7 +257,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void CompleteAt_SingleMatch_AppliesCompletionWithoutShowingSuggestions()
+    public async Task CompleteAt_SingleMatch_AppliesCompletionWithoutShowingSuggestions()
     {
         var dispatcher = new TestDispatcher
         {
@@ -271,7 +271,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        var caret = viewModel.CompleteAt(2);
+        var caret = await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("help ", viewModel.CommandInput);
         Assert.Equal(5, caret);
@@ -281,7 +281,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void MoveCompletionSelection_NavigatesSuggestionsAndAppliesSelectedCompletion()
+    public async Task MoveCompletionSelection_NavigatesSuggestionsAndAppliesSelectedCompletion()
     {
         var dispatcher = new TestDispatcher
         {
@@ -298,7 +298,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        viewModel.CompleteAt(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(0, viewModel.SelectedCompletionIndex);
 
         viewModel.MoveCompletionSelection(-1);
@@ -314,7 +314,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void ApplySelectedCompletion_WhenWhitespaceAlreadyFollows_DoesNotDuplicateIt()
+    public async Task ApplySelectedCompletion_WhenWhitespaceAlreadyFollows_DoesNotDuplicateIt()
     {
         var dispatcher = new TestDispatcher
         {
@@ -328,7 +328,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he "
         };
 
-        viewModel.CompleteAt(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         var caret = viewModel.ApplySelectedCompletion();
 
         Assert.Equal("help ", viewModel.CommandInput);
@@ -336,7 +336,7 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
-    public void DismissCompletions_HidesSuggestionList()
+    public async Task DismissCompletions_HidesSuggestionList()
     {
         var dispatcher = new TestDispatcher
         {
@@ -350,7 +350,7 @@ public sealed class TerminalViewModelTests
             CommandInput = "he"
         };
 
-        viewModel.CompleteAt(2);
+        await viewModel.CompleteAtAsync(2, cancellationToken: TestContext.Current.CancellationToken);
         viewModel.DismissCompletions();
 
         Assert.False(viewModel.HasCompletionSuggestions);

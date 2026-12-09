@@ -90,11 +90,18 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         if (dispatcher.CheckAccess())
             SubscribeToGame(game);
         else
-            dispatcher.BeginInvoke(() => SubscribeToGame(game));
+            dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(session.Current, game))
+                    SubscribeToGame(game);
+            });
     }
 
     private void SubscribeToGame(IGame game)
     {
+        if (!ReferenceEquals(session.Current, game))
+            return;
+
         gameSubscription?.Dispose();
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
@@ -113,7 +120,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         var game = session.Current;
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
-        ServerCount = view.Servers.Length;
+        ServerCount = view.DiscoveredServerCount;
         HackingLevel = view.SkillLevels.GetValueOrDefault("Hacking", 1);
         StrengthLevel = view.SkillLevels.GetValueOrDefault("Strength", 1);
         DefenseLevel = view.SkillLevels.GetValueOrDefault("Defense", 1);

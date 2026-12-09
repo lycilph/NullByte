@@ -1,12 +1,12 @@
+using NullByte.Core.GameRuntime.Queries;
+
 namespace NullByte.Core.Terminal;
 
-/// <summary>
-/// Command-specific completion input. Arguments excludes the active argument.
-/// GameView is an immutable snapshot and is safe to inspect without entering the game mailbox.
-/// </summary>
+/// <summary>Command-specific completion input. Arguments excludes the active argument.</summary>
 public sealed record CompletionContext(
     IReadOnlyList<string> Arguments,
     string CurrentArgument,
     int ArgumentIndex,
-    GameView GameView,
-    char? QuoteCharacter);
+    IGameQueries Queries,
+    char? QuoteCharacter,
+    CancellationToken CancellationToken = default);

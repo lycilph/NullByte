@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Services;
 using NullByte.ViewModels.Workspace;
 
@@ -103,11 +104,11 @@ public sealed class EditorViewModelTests
     [Fact]
     public async Task OpenFileCommand_WhenSessionChangesDuringRead_KeepsCurrentDocument()
     {
-        var file = new EditorFileResult("server-1", "home", "notes.txt", "loaded content", DateTimeOffset.UnixEpoch);
+        var file = new EditorFileResult("00000000-0000-0000-0000-000000000001", "home", "notes.txt", "loaded content", DateTimeOffset.UnixEpoch);
         var originalGame = new FakeGame(file);
         var replacementGame = new FakeGame(file);
         var session = new GameSession(originalGame);
-        originalGame.OnSubmit = () => session.ReplaceAsync(replacementGame).AsTask();
+        originalGame.OnQuery = () => session.ReplaceAsync(replacementGame).AsTask();
         var dialogs = new FakeUserDialogService(true);
         var viewModel = new EditorViewModel(dialogs, session)
         {
@@ -138,24 +139,60 @@ public sealed class EditorViewModelTests
         }
     }
 
-    private sealed class FakeGame(EditorFileResult file) : IGame
+    private sealed class FakeGame(EditorFileResult file) : IGame, IGameQueries
     {
-        public Func<Task>? OnSubmit { get; set; }
+        public Func<Task>? OnQuery { get; set; }
 
-        public GameView Current => null!;
-        public IObservable<GameView> Views => null!;
+        public GameDynamicView Current => null!;
+        public IObservable<GameDynamicView> Views => null!;
         public IObservable<GameEvent> Events => null!;
         public GameClock Clock => null!;
 
-        public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
             Actor actor,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(CommandResult<TResult>.Success((TResult)(object)file));
+
+        public async Task<TResult> QueryAsync<TResult>(
+            IGameQuery<TResult> query,
             CancellationToken cancellationToken = default)
         {
-            if (OnSubmit is not null)
-                await OnSubmit();
+            if (OnQuery is not null)
+                await OnQuery();
 
-            return CommandResult<TResult>.Success((TResult)(object)file);
+            var serverId = Guid.Parse(file.ServerId);
+            object result = query switch
+            {
+                GetPlayerProfileQuery => new PlayerProfileView(
+                    serverId,
+                    serverId,
+                    string.Empty,
+                    ImmutableArray.Create(serverId)),
+                GetFileContentQuery => new FileContentView(
+                    serverId,
+                    file.Path,
+                    file.Content,
+                    DateTimeOffset.UnixEpoch,
+                    file.ModifiedAt),
+                GetServerDetailsQuery => new ServerDetailsView(
+                    serverId,
+                    file.Hostname,
+                    0,
+                    0,
+                    1,
+                    1,
+                    8,
+                    true,
+                    1,
+                    1,
+                    1,
+                    false,
+                    []),
+                _ => throw new NotSupportedException($"Query '{query.GetType().Name}' is not supported.")
+            };
+
+            return (TResult)result;
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

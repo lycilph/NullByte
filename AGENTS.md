@@ -8,7 +8,7 @@ NullByte is being rebuilt as a Windows WPF incremental hacking game.
 
 - The current development line is the WPF application in `NullByte.Presentation`.
 - The old console implementation is preserved on the `Version0_8` reference/release branch. Use it only to understand legacy behavior; do not copy its architecture into the new implementation.
-- The current runtime milestones M1–M6 are complete. M7 (progression, facts and narrative runtime) is planned and is the next major runtime milestone.
+- The current runtime milestones M1–M6 are complete. M7 gameplay porting is in progress; M8 (progression, facts and narrative runtime) is planned as the next major runtime milestone.
 - Treat the repository implementation as authoritative when it differs from stale documentation or historical code.
 
 Before making a change, consult the relevant sections of:
@@ -57,8 +57,8 @@ Architecture tests use ArchUnitNET to enforce dependency rules. Do not weaken or
 - The runtime does not currently guarantee transactional rollback after partial mutation followed by an exception. Avoid throwing after mutation and keep mutation sequences simple.
 - The game loop uses a monotonic scaled clock and fixed-step simulation (50 ms by default, configurable). Preserve bounded command batches and bounded catch-up so command traffic cannot starve simulation.
 - Timed operations are runtime-owned and are not currently persisted. Do not serialize tasks, continuations or in-flight operation objects.
-- Read/query behavior uses immutable published snapshots; do not add direct live-state query paths.
-- Keep facts, ordered Core events, authored progression and narrative deliveries conceptually distinct. Follow the M7 design and existing typed Condition/Fact decisions rather than introducing a generic event-bus or rules framework.
+- Frequently changing state belongs in immutable `GameDynamicView` snapshots. For the botnet, only lifetime earnings belong in the dynamic view; node count, production, node details and upgrade costs are queried on activation and after botnet commands. On-demand reads use purpose-specific `IGameQuery<TResult>` / `IGameQueryHandler<TQuery,TResult>` pairs through `IGameQueries`; handlers run read-only on the game-owner thread via the shared bounded FIFO mailbox and return immutable DTOs. Durable save snapshots are also captured on demand through that mailbox at a publication boundary; never traverse the full world or filesystem to rebuild a save snapshot on every tick. Never expose mutable Domain objects or block the UI thread.
+- Keep facts, ordered Core events, authored progression and narrative deliveries conceptually distinct. Follow the M8 design and existing typed Condition/Fact decisions rather than introducing a generic event-bus or rules framework.
 
 ## WPF and MVVM
 

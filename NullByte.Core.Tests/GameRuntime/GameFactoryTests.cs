@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
@@ -28,17 +29,28 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        Assert.Single(first.Current.Servers);
-        var home = Assert.Single(first.Current.Servers, server => server.Hostname == "home");
-        Assert.Empty(home.ConnectedServerIds);
-        Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
-        Assert.Equal(home.Id.ToString(), first.Current.HomeServerId);
-        Assert.Equal(home.Id.ToString(), first.Current.CurrentServerId);
-        Assert.Equal(new[] { home.Id.ToString() }, first.Current.DiscoveredServerIds);
+        var firstQueries = Assert.IsAssignableFrom<IGameQueries>(first);
+        var secondQueries = Assert.IsAssignableFrom<IGameQueries>(second);
+        var firstNetwork = await firstQueries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var secondNetwork = await secondQueries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var home = Assert.Single(firstNetwork.DiscoveredServers, server => server.Hostname == "home");
+        Assert.Empty(home.ConnectedDiscoveredServerIds);
+        Assert.Equal(home.Id, Assert.Single(secondNetwork.DiscoveredServers, server => server.Hostname == "home").Id);
+
+        var profile = await firstQueries.QueryAsync(
+            new GetPlayerProfileQuery(),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(home.Id, profile.HomeServerId);
+        Assert.Equal(home.Id, profile.CurrentServerId);
+        Assert.Equal(new[] { home.Id }, profile.DiscoveredServerIds);
     }
 
     [Fact]
-    public async Task GameView_SkillExperience_ProjectsLevelsForEverySkill()
+    public async Task GameDynamicView_SkillExperience_ProjectsLevelsForEverySkill()
     {
         var network = new Network();
         var home = new Server(
@@ -115,7 +127,7 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateRestoredGame(restored);
 
         Assert.Equal(1234m, game.Current.PlayerMoney);
-        Assert.Single(game.Current.Servers);
+        Assert.Equal(1, game.Current.DiscoveredServerCount);
         Assert.Equal(TimeSpan.FromMinutes(11), game.Clock.SimulationTime);
         Assert.Equal(TimeSpan.FromMinutes(1), game.Clock.AccumulatedTime);
         Assert.Equal(1440, game.Clock.SimulationTick);
@@ -130,7 +142,7 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        var snapshot = Capture(game);
+        var snapshot = await CaptureAsync(game);
         Assert.NotNull(snapshot.RandomState);
     }
 
@@ -155,7 +167,7 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateRestoredGame(restored);
 
-        Assert.Equal(987654321UL, Capture(game).RandomState);
+        Assert.Equal(987654321UL, (await CaptureAsync(game)).RandomState);
     }
 
     [Fact]
@@ -168,15 +180,15 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        Assert.Null(Capture(game).RandomState);
+        Assert.Null((await CaptureAsync(game)).RandomState);
     }
 
     private static InitialNetworkDefinition HomeOnlyNetwork() =>
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 
-    private static GameSaveSnapshot Capture(IGame game) =>
+    private static Task<GameSaveSnapshot> CaptureAsync(IGame game) =>
         Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task CaptureSaveSnapshot_UsesPublishedStateAndClockProgress()
@@ -192,10 +204,10 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
-        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+        var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
-        Assert.Equal(0m, snapshot.PlayerMoney);
+        Assert.Equal(1000m, snapshot.PlayerMoney);
         Assert.Equal(2, snapshot.Servers.Length);
         Assert.Equal(500m, Assert.Single(snapshot.Servers, server => server.Hostname == "target").Money);
         Assert.Single(snapshot.Connections);
@@ -217,8 +229,8 @@ public sealed class GameFactoryTests
 
         await using var game = factory.CreateNewGame();
 
-        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
-            .CaptureSaveSnapshot(TestContentIdentity.Id, TestContentIdentity.Version);
+        var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+            .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
         Assert.Equal(fixedNow, snapshot.GameCreatedAt);
     }
 
