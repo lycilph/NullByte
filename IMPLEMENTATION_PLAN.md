@@ -205,9 +205,10 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 - [x] Persist the durable state currently modelled by the runtime (player money, servers, network connections, creation time and complete clock progress).
 - [x] Preserve content identity and explicit save-version migrations. Saves with missing or unknown content identity are rejected; format migration does not infer compatibility.
 - [x] Restore state and clock as one validated transition, replacing the active session only after a new runtime has been reconstructed.
-- [x] Provide unlimited named manual slots and one reserved autosave slot updated every five minutes.
+- [x] Provide unlimited named manual slots and one reserved autosave slot updated every five minutes and once more during orderly shutdown.
 - [x] Retain one backup generation when replacing an existing save slot, including autosave; do not expose backups as slots.
 - [x] Confirm before overwriting an existing manual save.
+- [x] Restore the autosave before showing the main window; start a new game when no autosave exists, and preserve a failed autosave while disabling automatic writes for that run.
 - [x] Provide Settings UI for creating, listing, loading and deleting saves, including confirmations and autosave status.
 - [x] Keep application preferences separate from game saves; a loaded save's speed takes precedence for that session without changing the new-game default.
 - [x] Do not persist active timed operations or running scripts in M5. Their persistence remains a separate future feature; never serialize .NET tasks or execution continuations.
