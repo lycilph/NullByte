@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
@@ -43,7 +44,8 @@ public sealed class HackCommandTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(50),
-                timeProvider: timeProvider));
+                timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers());
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -75,8 +77,12 @@ public sealed class HackCommandTests
         Assert.True(result.Value.MoneyTransferred > 0);
         Assert.Equal(result.Value.MoneyTransferred, game.Current.PlayerMoney);
         Assert.Empty(game.Current.Operations);
-        Assert.Equal(500m - result.Value.MoneyTransferred, game.Current.Servers.Single().Money);
-        Assert.True(game.Current.Servers.Single().Security > 1);
+        var targetDetails = await game.QueryAsync(
+            new GetServerDetailsQuery(target.Id.Value),
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(targetDetails);
+        Assert.Equal(500m - result.Value.MoneyTransferred, targetDetails.Money);
+        Assert.True(targetDetails.Security > 1);
     }
 
     [Fact]
@@ -127,7 +133,8 @@ public sealed class HackCommandTests
             new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(timeProvider: timeProvider));
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers());
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -149,8 +156,12 @@ public sealed class HackCommandTests
         Assert.Equal(CommandResultStatus.Rejected, hackResult.Status);
         Assert.Equal("operation-canceled", hackResult.Code);
         Assert.Equal(0m, game.Current.PlayerMoney);
-        Assert.Equal(500m, game.Current.Servers.Single().Money);
-        Assert.Equal(1d, game.Current.Servers.Single().Security);
+        var targetDetails = await game.QueryAsync(
+            new GetServerDetailsQuery(target.Id.Value),
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(targetDetails);
+        Assert.Equal(500m, targetDetails.Money);
+        Assert.Equal(1d, targetDetails.Security);
         Assert.Empty(game.Current.Operations);
     }
 
@@ -208,6 +219,13 @@ public sealed class HackCommandTests
         Assert.Equal("operation-canceled", hackResult.Code);
         Assert.Empty(game.Current.Operations);
         Assert.Equal(0m, game.Current.PlayerMoney);
+    }
+
+    private static GameQueryHandlerRegistry CreateQueryHandlers()
+    {
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetServerDetailsQueryHandler());
+        return queries;
     }
 
     private static HackCommandHandler CreateHandler(IRandomSource random)
