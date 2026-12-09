@@ -1,5 +1,4 @@
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Views;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -22,7 +21,7 @@ public sealed class BotnetNodeViewModelTests
             "Adds one processing core.");
 
         viewModel.Update(
-            new GameBotnetNodeView(
+            new BotnetNodeView(
                 0,
                 3,
                 4,
