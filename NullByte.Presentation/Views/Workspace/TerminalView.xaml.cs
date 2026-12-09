@@ -111,7 +111,7 @@ public partial class TerminalView : UserControl
         else if (e.Key == Key.Tab)
         {
             e.Handled = true;
-            CommandInput.CaretIndex = viewModel.CompleteAt(
+            CommandInput.CaretIndex = await viewModel.CompleteAtAsync(
                 CommandInput.CaretIndex,
                 Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
             CommandInput.SelectionLength = 0;
