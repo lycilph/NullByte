@@ -37,3 +37,24 @@ public sealed record GameDynamicView
     public ImmutableArray<GameOperationView> Operations { get; }
     public GameBotnetView Botnet { get; }
 }
+
+/// <summary>Dynamic production and upgrade data for the current botnet.</summary>
+public sealed record GameBotnetNodeView(
+    int Index,
+    int Level,
+    int Ram,
+    int Cores,
+    double ProductionPerSecond,
+    decimal? LevelUpgradeCost,
+    decimal? RamUpgradeCost,
+    decimal? CoresUpgradeCost);
+
+public sealed record GameBotnetView(
+    int NodeCount,
+    double TotalEarned,
+    double ProductionPerSecond,
+    decimal NextNodeCost,
+    ImmutableArray<GameBotnetNodeView> Nodes)
+{
+    public static GameBotnetView Empty { get; } = new(0, 0, 0, 1_000m, []);
+}
