@@ -204,7 +204,7 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
-        var snapshot = Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
+        var snapshot = await Assert.IsAssignableFrom<IGameSaveSnapshotSource>(game)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
 
         Assert.Equal(0m, snapshot.PlayerMoney);
