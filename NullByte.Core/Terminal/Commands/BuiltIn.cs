@@ -78,7 +78,7 @@ internal sealed class Status : ICommand
         List<TerminalOutputEntry> output =
         [
             new($"Player funds: ${view.PlayerMoney:N0}"),
-            new($"Discovered servers: {view.DiscoveredServerIds.Length}"),
+            new($"Discovered servers: {view.DiscoveredServerCount}"),
             new("Skills:"),
             .. Enum.GetValues<NullByte.Domain.Players.SkillKind>().Select(kind =>
                 new TerminalOutputEntry($"  {kind}: {view.SkillLevels.GetValueOrDefault(kind.ToString(), 1)} (XP: {view.SkillExperience.GetValueOrDefault(kind.ToString()):N0})")),
@@ -120,8 +120,8 @@ internal sealed class Hack : ICommand, ICommandCompleter
             new TerminalOutputEntry($"Initiating hack against {hostname}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<CommandSuggestion> GetCompletions(CompletionContext context) =>
-        completer.GetCompletions(context);
+    public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context) =>
+        completer.GetCompletionsAsync(context);
 
     private static async Task ReportCompletionAsync(
         CommandContext context,
