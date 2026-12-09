@@ -114,7 +114,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
         if (dispatcher.CheckAccess())
             SubscribeToGame(game);
         else
-            dispatcher.BeginInvoke(() =>
+            _ = dispatcher.BeginInvoke(() =>
             {
                 if (ReferenceEquals(session.Current, game))
                     SubscribeToGame(game);
