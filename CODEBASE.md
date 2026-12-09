@@ -73,10 +73,10 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Presentation` | WPF executable, presentation, navigation, application settings/services and composition root |
 | `NullByte.Core` | Active game-session ownership, terminal session/dispatcher, save coordinator/snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
-| `NullByte.Content` | Authored network/progression definitions, conditions and validation |
+| `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored-network provider |
+| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored network/activity providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -139,7 +139,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player, operation, botnet lifetime earnings and activity progress values. Botnet node state, network and filesystem data are exposed through typed query DTOs.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
-- `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — Core-owned catalog DTO/port and typed start/stop/mode commands for the four activity areas.
+- `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — required Core-owned activity-catalog port/DTOs and typed start/stop/mode commands for the four activity areas.
 - `GameRuntime/Queries/ActivityQueries.cs` — configuration and live-state query DTOs/handlers, including current crime success chance.
 - Activity catalog DTOs are mapped in `GameFactory`; the simulation receives that catalog and the seeded random source.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
@@ -176,7 +176,7 @@ Infrastructure owns external mechanics:
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
 - `Content/ActivityCatalogProvider.cs` — maps the embedded `NullByte.Content/Activities/activities.json` definitions into Core DTOs and ignores legacy faction data.
 
-Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
+Content owns authored network, activity and progression definitions, typed condition definitions and validation. `Content/activities.json` is loaded by Infrastructure through typed Content definitions and validation, then mapped to Core DTOs; the game factory has no hard-coded activity-catalog fallback. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
 ## WPF presentation
 
