@@ -100,7 +100,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Handles one Tab or Shift+Tab press and returns the caret position after completion.
     /// </summary>
-    public int CompleteAt(int cursorPosition, bool reverse = false)
+    public async Task<int> CompleteAtAsync(int cursorPosition, bool reverse = false, CancellationToken cancellationToken = default)
     {
         if (IsBusy)
             return cursorPosition;
@@ -116,7 +116,20 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         {
             completionSourceInput = CommandInput;
             completionSourceCaret = cursorPosition;
-            completionResult = session.Complete(CommandInput, cursorPosition);
+            try
+            {
+                completionResult = await session.CompleteAsync(CommandInput, cursorPosition, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return cursorPosition;
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError("Terminal completion failed: {0}", exception);
+                ResetCompletionCycle();
+                return cursorPosition;
+            }
             SelectedCompletionIndex = -1;
             CompletionSuggestions.Clear();
 
