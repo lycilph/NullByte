@@ -205,8 +205,7 @@ public sealed class CommandDispatcherTests
                 "foodnstuff",
                 new Actor(ActorKind.Script, "script-1"),
                 TimeSpan.FromSeconds(1),
-                TimeSpan.FromSeconds(4))),
-            GameBotnetView.Empty));
+                TimeSpan.FromSeconds(4)))));
 
         Assert.Null(dispatcher.ActiveOperation);
     }
