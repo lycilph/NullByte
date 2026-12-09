@@ -126,7 +126,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Game runtime
 
 - `GameRuntime/IGame.cs` and `GameRuntime/GameRuntimeOptions.cs` — public runtime contract and owner-loop configuration.
-- `GameRuntime/Game.cs` — dedicated owner thread, shared bounded FIFO command/query mailbox, fixed-step simulation scheduling, dynamic snapshot publication and lifecycle. Save capture remains synchronized at the runtime publication boundary; durable snapshot projection is delegated to `Persistence/Capture/GameSaveSnapshotFactory.cs`.
+- `GameRuntime/Game.cs` — dedicated owner thread, shared bounded FIFO command/query/save-capture mailbox, fixed-step simulation scheduling, dynamic snapshot publication and lifecycle. Durable save snapshots are projected only on explicit request at a publication boundary by `Persistence/Capture/GameSaveSnapshotFactory.cs`.
 - `GameRuntime/Commands/` — typed command pipeline, actor identity, command results and actor-policy contracts.
 - `GameRuntime/Sessions/` — active runtime ownership, replacement notification and previous-session disposal.
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
