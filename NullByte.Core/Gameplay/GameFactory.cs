@@ -11,7 +11,7 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Creates a new game session from the validated initial network supplied by Infrastructure.</summary>
+/// <summary>Creates a game session from validated network and authored activity content supplied by Infrastructure.</summary>
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
