@@ -1,4 +1,5 @@
 using NullByte.Domain.Botnet;
+using BotnetState = NullByte.Domain.Botnet.Botnet;
 
 namespace NullByte.Domain.Gameplay;
 
@@ -31,7 +32,7 @@ public sealed class BotnetFormulas
             * balance.BotnetProductionMultiplier;
     }
 
-    public double CalculateTotalProduction(Botnet botnet)
+    public double CalculateTotalProduction(BotnetState botnet)
     {
         ArgumentNullException.ThrowIfNull(botnet);
         return botnet.Nodes.Sum(CalculateNodeProduction);
