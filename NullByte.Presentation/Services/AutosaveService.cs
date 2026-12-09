@@ -54,6 +54,49 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     }
 
     /// <summary>
+    /// Restores the reserved autosave when one exists. A failed restore is returned
+    /// so the application can report it and disable writes for this session.
+    /// </summary>
+    public async Task<AutosaveRestoreResult> RestoreAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var slots = await saveCoordinator.ListAsync(cancellationToken).ConfigureAwait(false);
+            var autosave = slots.FirstOrDefault(slot => slot.IsAutosave);
+            if (autosave is null)
+            {
+                lock (sync)
+                    lastAutosaveAt = null;
+                RaiseStatusChanged();
+                return new AutosaveRestoreResult(false, null);
+            }
+
+            lock (sync)
+                lastAutosaveAt = autosave.SavedAt;
+            RaiseStatusChanged();
+
+            await saveCoordinator.LoadAsync(
+                NullByte.Core.Persistence.Model.GameSaveSlotNames.Autosave,
+                cancellationToken).ConfigureAwait(false);
+            return new AutosaveRestoreResult(true, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(
+                "Could not restore the autosave. The existing autosave will be preserved: {0}",
+                exception);
+            lock (sync)
+                lastError = exception.Message;
+            RaiseStatusChanged();
+            return new AutosaveRestoreResult(false, exception);
+        }
+    }
+
+    /// <summary>
     /// Starts periodic autosaving. Set <paramref name="enableSaving"/> to false
     /// when startup restoration failed and the existing autosave must be preserved.
     /// </summary>
@@ -189,3 +232,5 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
         cancellation.Dispose();
     }
 }
+
+public sealed record AutosaveRestoreResult(bool Restored, Exception? Error);
