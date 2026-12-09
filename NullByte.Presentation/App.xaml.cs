@@ -45,12 +45,16 @@ public partial class App : Application
         themeService.Apply(settings.Theme);
 
         Exception? autosaveRestoreError = null;
+        var autosaveRestored = false;
         var saveCoordinator = services.GetRequiredService<IGameSaveCoordinator>();
         try
         {
             var saveSlots = await saveCoordinator.ListAsync();
             if (saveSlots.Any(slot => slot.IsAutosave))
+            {
                 await saveCoordinator.LoadAsync(GameSaveSlotNames.Autosave);
+                autosaveRestored = true;
+            }
         }
         catch (Exception exception)
         {
@@ -62,8 +66,11 @@ public partial class App : Application
                 exception);
         }
 
-        var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
-        services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
+        if (!autosaveRestored)
+        {
+            var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
+            services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
+        }
         services.GetRequiredService<AutosaveService>().Start(enableSaving: autosaveRestoreError is null);
 
         var shell = services.GetRequiredService<ShellWindow>();
