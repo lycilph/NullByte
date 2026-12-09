@@ -1,8 +1,10 @@
 using NullByte.Domain;
 using NullByte.Domain.Botnets;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -10,9 +12,10 @@ namespace NullByte.Core.Persistence.Restoration;
 public sealed class GameSaveRestorer
 {
     private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
+    private readonly IActivityCatalogProvider? activityCatalogProvider;
 
     public GameSaveRestorer()
-        : this([])
+        : this([], null)
     {
     }
 
@@ -21,10 +24,16 @@ public sealed class GameSaveRestorer
     /// from a given content version.
     /// </param>
     public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations)
+        : this(migrations, null)
+    {
+    }
+
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider? activityCatalogProvider)
     {
         ArgumentNullException.ThrowIfNull(migrations);
 
         this.migrations = [];
+        this.activityCatalogProvider = activityCatalogProvider;
         foreach (var migration in migrations)
         {
             ArgumentNullException.ThrowIfNull(migration);
@@ -55,7 +64,10 @@ public sealed class GameSaveRestorer
 
         try
         {
-            ValidateCollections(snapshot);
+            var activityCatalog = activityCatalogProvider is null
+                ? ActivityCatalog.Default
+                : GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
+            ValidateCollections(snapshot, activityCatalog);
             var network = new Network();
             foreach (var serverSnapshot in snapshot.Servers)
             {
@@ -132,7 +144,17 @@ public sealed class GameSaveRestorer
 
             var botnet = new Botnet();
             botnet.Restore(snapshot.BotnetNodes.Select(node => new BotnetNode(node.Level, node.Ram, node.Cores)), snapshot.BotnetTotalEarned);
-            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet);
+            var employment = new Employment();
+            employment.Restore(snapshot.CompanyReputation, snapshot.Employment.Select(x => new KeyValuePair<string, (string Career, int Rank)>(x.Key, (x.Value.Career, x.Value.Rank))));
+            var activityState = new ActivityState();
+            if (snapshot.Activity is { } savedActivity)
+            {
+                var kind = Enum.Parse<ActivityKind>(savedActivity.Kind, ignoreCase: false);
+                var active = new Activity(kind, savedActivity.DefinitionId, ActivityMode.Background, savedActivity.DurationSeconds, savedActivity.Repeat, savedActivity.FacilityId, savedActivity.CompanyId, savedActivity.CareerId, savedActivity.RankIndex);
+                active.Restore(TimeSpan.FromTicks(savedActivity.ElapsedTicks), savedActivity.CycleSeconds, savedActivity.MoneyEarned, savedActivity.ExperienceEarned, savedActivity.Attempts, savedActivity.Successes);
+                activityState.Restore(active);
+            }
+            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -221,7 +243,7 @@ public sealed class GameSaveRestorer
                 $"but the active content is '{expectedContentId}' version '{expectedContentVersion}'.");
     }
 
-    private static void ValidateCollections(GameSaveSnapshot snapshot)
+    private void ValidateCollections(GameSaveSnapshot snapshot, ActivityCatalog activityCatalog)
     {
         if (snapshot.Servers.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid server collection.");
         if (snapshot.Connections.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid connection collection.");
@@ -235,6 +257,40 @@ public sealed class GameSaveRestorer
         if (snapshot.BotnetNodes.Any(node => node is null || node.Level < 1 || node.Ram < 1 || !int.IsPow2(node.Ram) || node.Cores < 1))
             throw new GameSaveRestoreException("The save contains invalid botnet node data.");
         if (snapshot.PlayerSkillExperience is null) throw new GameSaveRestoreException("The save does not contain valid player skill data.");
+        if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
+        if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
+        foreach (var (companyId, job) in snapshot.Employment)
+        {
+            var company = activityCatalog.Companies.FirstOrDefault(c => c.Id.Equals(companyId, StringComparison.OrdinalIgnoreCase));
+            var career = company?.Careers.FirstOrDefault(c => c.Id.Equals(job.Career, StringComparison.OrdinalIgnoreCase));
+            if (career is null || job.Rank >= career.Ranks.Length)
+                throw new GameSaveRestoreException("The save contains an unknown company career rank.");
+        }
+
+        if (snapshot.Activity is { } active)
+        {
+            if (!Enum.TryParse<ActivityKind>(active.Kind, ignoreCase: false, out var kind) || !Enum.IsDefined(kind) ||
+                !Enum.TryParse<ActivityMode>(active.Mode, ignoreCase: false, out var mode) || !Enum.IsDefined(mode))
+                throw new GameSaveRestoreException("The save contains an unknown activity type or mode.");
+
+            var validDefinition = kind switch
+            {
+                ActivityKind.Study or ActivityKind.Training => active.DurationSeconds == 0 && active.RankIndex == 0 &&
+                    active.CompanyId is null && active.CareerId is null &&
+                    activityCatalog.Courses.Any(x => x.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind) &&
+                    activityCatalog.Facilities.Any(x => x.Id.Equals(active.FacilityId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind),
+                ActivityKind.Work => active.DurationSeconds == 0 && active.FacilityId is null && active.CompanyId is not null &&
+                    active.CompanyId.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && active.CareerId is not null &&
+                    activityCatalog.Companies.Any(company => company.Id.Equals(active.CompanyId, StringComparison.OrdinalIgnoreCase) &&
+                        company.Careers.Any(career => career.Id.Equals(active.CareerId, StringComparison.OrdinalIgnoreCase) && active.RankIndex < career.Ranks.Length)),
+                ActivityKind.Crime => active.RankIndex == 0 && active.FacilityId is null && active.CompanyId is null && active.CareerId is null &&
+                    activityCatalog.Crimes.Any(crime => crime.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) &&
+                        crime.DurationSeconds == active.DurationSeconds && active.CycleSeconds < crime.DurationSeconds),
+                _ => false
+            };
+            if (!validDefinition) throw new GameSaveRestoreException("The saved activity references an unavailable or invalid definition.");
+        }
+        if (snapshot.Activity is { } activityProgress && (activityProgress.ElapsedTicks < 0 || activityProgress.RankIndex < 0 || activityProgress.Attempts < 0 || activityProgress.Successes < 0 || activityProgress.Successes > activityProgress.Attempts || !double.IsFinite(activityProgress.DurationSeconds) || activityProgress.DurationSeconds < 0 || !double.IsFinite(activityProgress.CycleSeconds) || activityProgress.CycleSeconds < 0 || !double.IsFinite(activityProgress.MoneyEarned) || !double.IsFinite(activityProgress.ExperienceEarned) || activityProgress.ExperienceEarned < 0)) throw new GameSaveRestoreException("The save contains invalid activity progress.");
         if (snapshot.Files.Any(file => file is null)) throw new GameSaveRestoreException("The save contains a missing file entry.");
         if (snapshot.Directories.Any(directory => directory is null)) throw new GameSaveRestoreException("The save contains a missing directory entry.");
         var paths = new HashSet<(Guid ServerId, string Path)>();

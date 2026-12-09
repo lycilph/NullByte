@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Players;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.GameRuntime.Views;
 
@@ -14,8 +15,12 @@ internal static class GameDynamicViewFactory
     public static GameDynamicView Create(
         GameState state,
         IReadOnlyList<ITimedOperation> activeOperations,
-        SkillFormulas skillFormulas)
+        SkillFormulas skillFormulas,
+        ActivityCatalog? activityCatalog = null,
+        ActivityFormulas? activityFormulas = null)
     {
+        activityCatalog ??= ActivityCatalog.Default;
+        activityFormulas ??= new ActivityFormulas(new BalanceConfig(), skillFormulas);
         var operations = activeOperations
             .Select(operation => new GameOperationView(
                 operation.Id,
@@ -43,6 +48,7 @@ internal static class GameDynamicViewFactory
             skillExperience,
             skillLevels,
             operations,
-            state.Botnet.TotalEarned);
+            state.Botnet.TotalEarned,
+            (state.Activities.Current ?? state.Activities.LastActivity) is { } activity ? new ActivityProgressView(activity.Kind.ToString(), activity.DefinitionId, activity.Mode.ToString(), activity.Elapsed, activity.DurationSeconds > 0 ? Math.Clamp(activity.CycleSeconds / activity.DurationSeconds, 0, 1) : 0, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes, activity.Repeat, activity.Lifecycle.ToString(), activity.Kind == ActivityKind.Crime ? activityFormulas.CrimeChance(activityCatalog.Crimes.Single(x => x.Id == activity.DefinitionId), state.Player.Skills) : null) : null);
     }
 }

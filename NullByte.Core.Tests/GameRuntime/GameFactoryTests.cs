@@ -5,6 +5,7 @@ using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
@@ -47,6 +48,46 @@ public sealed class GameFactoryTests
         Assert.Equal(home.Id, profile.HomeServerId);
         Assert.Equal(home.Id, profile.CurrentServerId);
         Assert.Equal(new[] { home.Id }, profile.DiscoveredServerIds);
+    }
+
+    [Fact]
+    public async Task ActivityCommands_EnforceOneActiveActivityAndExposeConfiguration()
+    {
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()));
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+        var actor = new Actor(ActorKind.Ui, string.Empty);
+        var start = await game.SubmitAsync(new StartActivityCommand(ActivityArea.Study, "computer-science", "rothman-university"), actor, TestContext.Current.CancellationToken);
+        var duplicate = await game.SubmitAsync(new StartActivityCommand(ActivityArea.Crime, "shoplift"), actor, TestContext.Current.CancellationToken);
+        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
+        var configuration = await queries.QueryAsync(new GetActivityConfigurationQuery(), TestContext.Current.CancellationToken);
+        var state = await queries.QueryAsync(new GetActivityStateQuery(), TestContext.Current.CancellationToken);
+
+        Assert.True(start.IsSuccess);
+        Assert.Equal("activity-already-running", duplicate.Code);
+        Assert.Contains(configuration.Study, x => x.Id == "computer-science");
+        Assert.Contains(configuration.Crime, x => x.Id == "shoplift");
+        Assert.Equal("Study", state.Kind);
+        Assert.Equal("Focused", state.Mode);
+    }
+
+    [Fact]
+    public void Restorer_ActiveActivityAndEmployment_PreservesProgressAndResumesInBackground()
+    {
+        var snapshot = new GameSaveSnapshot(DateTimeOffset.UnixEpoch, 500m, TimeSpan.Zero, TimeSpan.Zero, 0, 1, [], [], "nullbyte.default", "1.0.0")
+        {
+            Activity = new GameSaveActivitySnapshot("Study", "algorithms", "rothman-university", null, null, 0, true, "Focused", 0, TimeSpan.FromSeconds(12).Ticks, 0, -40, 8, 0, 0),
+            CompanyReputation = ImmutableDictionary<string, double>.Empty.Add("pixelworks", 23),
+            Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 0))
+        };
+
+        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0").State;
+
+        Assert.Equal(ActivityMode.Background, restored.Activities.Current!.Mode);
+        Assert.Equal(TimeSpan.FromSeconds(12), restored.Activities.Current.Elapsed);
+        Assert.Equal(-40, restored.Activities.Current.MoneyEarned);
+        Assert.Equal(23, restored.Employment.GetReputation("pixelworks"));
+        Assert.Equal("software", restored.Employment.GetJob("pixelworks")!.Value.Career);
     }
 
     [Fact]

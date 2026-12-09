@@ -1,4 +1,5 @@
 using NullByte.Domain.Botnets;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -53,5 +54,53 @@ public sealed class GameSimulationTests
 
         Assert.Equal(0m, state.Player.Money);
         Assert.Equal(initialTotalEarned, state.Botnet.TotalEarned);
+    }
+
+    [Fact]
+    public void Advance_BackgroundStudy_AppliesRewardFactorAndCourseCost()
+    {
+        var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
+        state.Activities.TryStart(new Activity(ActivityKind.Study, "algorithms", ActivityMode.Background, facilityId: "rothman-university"));
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5);
+
+        simulation.Advance(state, TimeSpan.FromSeconds(1));
+
+        Assert.Equal(960m, state.Player.Money);
+        Assert.Equal(1.6, state.Player.Skills.GetExperience(SkillKind.Hacking), 6);
+        Assert.Equal(1, state.Activities.Current!.Elapsed.TotalSeconds);
+    }
+
+    [Fact]
+    public void Advance_SingleCrime_ResolvesOneAttemptAndRecordsCompletion()
+    {
+        var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch);
+        state.Activities.TryStart(new Activity(ActivityKind.Crime, "shoplift", ActivityMode.Background, 2, repeat: false));
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0);
+
+        simulation.Advance(state, TimeSpan.FromSeconds(2));
+
+        Assert.Null(state.Activities.Current);
+        Assert.Equal(ActivityLifecycle.Completed, state.Activities.LastActivity!.Lifecycle);
+        Assert.Equal(1, state.Activities.LastActivity.Attempts);
+        Assert.Equal(1, state.Activities.LastActivity.Successes);
+        Assert.Equal(240m, state.Player.Money);
+    }
+
+    [Fact]
+    public void Advance_Work_ReputationAndSkillRequirementsPromoteThePlayer()
+    {
+        var empty = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty;
+        var rankZero = new JobRankDefinition("Intern", 1, 100_000, 0, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
+        var rankOne = new JobRankDefinition("Developer", 2, 1, 1, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
+        var career = new CareerDefinition("software", [rankZero, rankOne]);
+        var catalog = new ActivityCatalog([], [], [new CompanyDefinition("pixelworks", [career])], []);
+        var state = new GameState(new Player(0), new Network(), DateTimeOffset.UnixEpoch);
+        state.Activities.TryStart(new Activity(ActivityKind.Work, "pixelworks", ActivityMode.Focused, companyId: "pixelworks", careerId: "software"));
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, catalog);
+
+        simulation.Advance(state, TimeSpan.FromSeconds(1));
+
+        Assert.Equal(1, state.Activities.Current!.RankIndex);
+        Assert.Equal(1, state.Employment.GetJob("pixelworks")!.Value.Rank);
     }
 }

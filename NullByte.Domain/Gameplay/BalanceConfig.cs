@@ -52,4 +52,15 @@ public sealed record BalanceConfig
     public int BotnetMaxLevel { get; init; } = 200;
     public int BotnetMaxRam { get; init; } = 64;
     public int BotnetMaxCores { get; init; } = 16;
+    public double UnfocusedRewardFactor { get; init; } = 0.8;
+    public double CrimeFailureExperienceFactor { get; init; } = 0.25;
+    public double CrimeSkillDivisor { get; init; } = 975.0;
+    public double ClassCostMultiplier { get; init; } = 1.0;
+    public double ClassExperienceMultiplier { get; init; } = 1.0;
+    public double JobSalaryMultiplier { get; init; } = 1.0;
+    public double JobExperienceMultiplier { get; init; } = 1.0;
+    public double JobReputationMultiplier { get; init; } = 1.0;
+    public double JobReputationSkillDivisor { get; init; } = 975.0;
+    public double CrimeMoneyMultiplier { get; init; } = 1.0;
+    public double CrimeExperienceMultiplier { get; init; } = 1.0;
 }

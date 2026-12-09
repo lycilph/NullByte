@@ -1,5 +1,7 @@
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Activities;
+using NullByte.Domain.Players;
 
 namespace NullByte.Domain.Simulation;
 
@@ -7,12 +9,23 @@ namespace NullByte.Domain.Simulation;
 public sealed class GameSimulation : IGameSimulation
 {
     private readonly BotnetFormulas botnetFormulas;
+    private readonly ActivityFormulas activityFormulas;
+    private readonly Func<double> random;
+    private readonly SkillFormulas skillFormulas;
+    private readonly ActivityCatalog activityCatalog;
 
-    public GameSimulation() : this(new BotnetFormulas(new BalanceConfig())) { }
+    public GameSimulation() : this(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5) { }
 
-    public GameSimulation(BotnetFormulas botnetFormulas)
+    public GameSimulation(BotnetFormulas botnetFormulas) : this(botnetFormulas, new BalanceConfig(), () => 0.5) { }
+
+    public GameSimulation(BotnetFormulas botnetFormulas, BalanceConfig balance, Func<double> random, ActivityCatalog? activityCatalog = null)
     {
         this.botnetFormulas = botnetFormulas ?? throw new ArgumentNullException(nameof(botnetFormulas));
+        ArgumentNullException.ThrowIfNull(balance);
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+        skillFormulas = new SkillFormulas(balance);
+        activityFormulas = new ActivityFormulas(balance, skillFormulas);
+        this.activityCatalog = activityCatalog ?? ActivityCatalog.Default;
     }
 
     public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)
@@ -21,9 +34,9 @@ public sealed class GameSimulation : IGameSimulation
         if (elapsedTime <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(elapsedTime), "Simulation duration must be positive.");
 
+        AdvanceActivity(state, elapsedTime);
         // Botnet is deliberately self-contained: it emits no progression facts or narrative events.
-        if (state.Botnet.NodeCount == 0)
-            return Array.Empty<IGameFact>();
+        if (state.Botnet.NodeCount == 0) return Array.Empty<IGameFact>();
 
         var earned = botnetFormulas.CalculateTotalProduction(state.Botnet) * elapsedTime.TotalSeconds;
         if (!double.IsFinite(earned) || earned < 0)
@@ -53,5 +66,60 @@ public sealed class GameSimulation : IGameSimulation
 
         // Passive income is a direct state update, not a progression or narrative trigger.
         return Array.Empty<IGameFact>();
+    }
+
+    private void AdvanceActivity(GameState state, TimeSpan elapsed)
+    {
+        var activity = state.Activities.Current;
+        if (activity is null) return;
+        var catalog = activityCatalog;
+        var factor = activityFormulas.RewardFactor(activity.Mode);
+        var seconds = elapsed.TotalSeconds;
+        if (activity.Kind is ActivityKind.Study or ActivityKind.Training)
+        {
+            var course = catalog.Courses.FirstOrDefault(x => x.Id == activity.DefinitionId);
+            var facility = catalog.Facilities.FirstOrDefault(x => x.Id == activity.FacilityId);
+            if (course is null || facility is null) throw new InvalidOperationException("The active course definition is unavailable.");
+            var cost = activityFormulas.ClassCost(course.CostPerSecond, facility.CostMultiplier, elapsed);
+            if (!state.Player.TrySubtractMoney(cost)) { state.Activities.Stop(); return; }
+            var gained = 0d;
+            foreach (var (skill, rate) in course.ExperiencePerSecond)
+            { var facilityFactor = course.CostPerSecond > 0 ? facility.ExperienceMultiplier : 1; var amount = activityFormulas.ClassExperience(rate * facilityFactor, activity.Mode) * seconds; state.Player.Skills.AddExperience(skill, amount); gained += amount; }
+            activity.Advance(elapsed, money: -(double)cost, xp: gained);
+        }
+        else if (activity.Kind == ActivityKind.Work)
+        {
+            var (company, career, rank) = FindRank(catalog, activity);
+            var reputation = activityFormulas.JobReputationPerSecond(rank, state.Player.Skills) * factor * seconds;
+            var expTotal = 0d;
+            foreach (var (skill, rate) in rank.ExperiencePerSecond) { var amount = activityFormulas.JobExperience(rate, activity.Mode) * seconds; state.Player.Skills.AddExperience(skill, amount); expTotal += amount; }
+            var salary = activityFormulas.JobSalary(rank.SalaryPerSecond, activity.Mode) * seconds;
+            state.Player.AddMoney((decimal)salary);
+            state.Employment.AddReputation(company.Id, reputation);
+            activity.Advance(elapsed, money: salary, xp: expTotal);
+            var next = career.Ranks.Skip(activity.RankIndex + 1).TakeWhile(r => r.RequiredReputation <= state.Employment.GetReputation(company.Id) && r.RequiredLevels.All(q => skillFormulas.CalculateLevel(q.Key, state.Player.Skills.GetExperience(q.Key)) >= q.Value)).Count();
+            if (next > 0) { activity.Promote(next); state.Employment.SetJob(company.Id, career.Id, activity.RankIndex); }
+        }
+        else if (activity.Kind == ActivityKind.Crime)
+        {
+            var crime = catalog.Crimes.First(x => x.Id == activity.DefinitionId);
+            var cycle = activity.CycleSeconds + seconds; var attempts = 0; var successes = 0; var money = 0d; var xp = 0d; var elapsedSpent = seconds;
+            while (cycle >= crime.DurationSeconds)
+            {
+                cycle -= crime.DurationSeconds; attempts++;
+                var won = random() < activityFormulas.CrimeChance(crime, state.Player.Skills);
+                if (won) { successes++; var reward = activityFormulas.CrimeMoney(crime.Reward, activity.Mode); state.Player.AddMoney((decimal)reward); money += reward; }
+                foreach (var (skill, rate) in crime.Experience) { var amount = rate * activityFormulas.CrimeExperienceFactor(won, activity.Mode); state.Player.Skills.AddExperience(skill, amount); xp += amount; }
+                if (!activity.Repeat) { elapsedSpent = seconds - cycle; cycle = 0; state.Activities.Complete(); break; }
+            }
+            activity.Advance(TimeSpan.FromSeconds(elapsedSpent), cycle, money, xp, attempts, successes);
+        }
+    }
+
+    private static (CompanyDefinition Company, CareerDefinition Career, JobRankDefinition Rank) FindRank(ActivityCatalog catalog, Activity activity)
+    {
+        var company = catalog.Companies.First(x => x.Id == activity.CompanyId);
+        var career = company.Careers.First(x => x.Id == activity.CareerId);
+        return (company, career, career.Ranks[activity.RankIndex]);
     }
 }

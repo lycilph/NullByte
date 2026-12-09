@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Simulation;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.GameRuntime;
 
@@ -27,6 +28,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly GameClock clock;
     private readonly SkillFormulas skillFormulas;
     private readonly BotnetFormulas botnetFormulas;
+    private readonly ActivityCatalog activityCatalog;
+    private readonly ActivityFormulas activityFormulas;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -48,7 +51,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         SkillFormulas? skillFormulas = null,
         IPersistentRandomSource? persistentRandom = null,
         BotnetFormulas? botnetFormulas = null,
-        GameQueryHandlerRegistry? queryHandlers = null)
+        GameQueryHandlerRegistry? queryHandlers = null,
+        ActivityCatalog? activityCatalog = null,
+        ActivityFormulas? activityFormulas = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -62,13 +67,15 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.factsProcessor = factsProcessor;
         this.skillFormulas = skillFormulas ?? new SkillFormulas(new BalanceConfig());
         this.botnetFormulas = botnetFormulas ?? new BotnetFormulas(new BalanceConfig());
+        this.activityCatalog = activityCatalog ?? ActivityCatalog.Default;
+        this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas);
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
         this.handlers.Seal();
         this.queryHandlers.Seal();
 
-        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas);
+        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.activityCatalog, this.activityFormulas);
         publisher = new GamePublisher(initialView);
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
@@ -384,7 +391,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas);
+        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, activityCatalog, activityFormulas);
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 

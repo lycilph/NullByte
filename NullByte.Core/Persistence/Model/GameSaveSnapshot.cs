@@ -32,7 +32,13 @@ public sealed record GameSaveSnapshot(
     public string PlayerWorkingDirectory { get; init; } = "";
     public double BotnetTotalEarned { get; init; }
     public ImmutableArray<GameSaveBotnetNodeSnapshot> BotnetNodes { get; init; } = [];
+    public GameSaveActivitySnapshot? Activity { get; init; }
+    public ImmutableDictionary<string, double> CompanyReputation { get; init; } = ImmutableDictionary<string, double>.Empty;
+    public ImmutableDictionary<string, GameSaveEmploymentSnapshot> Employment { get; init; } = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty;
 }
+
+public sealed record GameSaveActivitySnapshot(string Kind, string DefinitionId, string? FacilityId, string? CompanyId, string? CareerId, int RankIndex, bool Repeat, string Mode, double DurationSeconds, long ElapsedTicks, double CycleSeconds, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes);
+public sealed record GameSaveEmploymentSnapshot(string Career, int Rank);
 
 public sealed record GameSaveFileSnapshot(Guid ServerId, string Path, string Content, DateTimeOffset Created, DateTimeOffset Modified);
 public sealed record GameSaveDirectorySnapshot(Guid ServerId, string Path);

@@ -100,6 +100,18 @@ The WPF workspace integrates AvalonEdit as a general-purpose text editor with th
 
 **Outcome:** the in-game editor operates on the same per-server virtual files as terminal commands without introducing a second storage mechanism or allowing Presentation to access Domain directly.
 
+### M7.8 — Work, Study, Training and Crime
+**Status: Implemented**
+
+Domain owns shared activity lifecycle/progress, course/facility/company/career/rank/crime definitions, and durable employment/reputation. Infrastructure maps the legacy-authored activity catalogue into Core DTOs; Core maps them to Domain concepts. Study, training, work and crime advance in the existing fixed-step simulation. Focused activities receive full rewards; background activities receive 80%, with course costs unchanged. Crime chance is evaluated for each resolved attempt using current skills and the persisted random sequence; failed attempts award partial experience and no money. Repeated attempts are the default, with a single-attempt option.
+
+Typed Core commands start, stop and change activity mode; queries expose configuration and activity state. `GameDynamicView` publishes the active or most recently stopped/completed activity so all four activity pages can show its status. Save format v7 persists active progress and company employment/reputation. Restored activity progress resumes in background mode. The four workspace entries use one shared status/progress view. Faction work is excluded.
+
+### M7.9 — Factions and Faction Work
+**Status: Planned; separate design required**
+
+Investigate the legacy faction system, including invitations, membership, entry requirements, faction reputation and favor, work types and related progression. Define its Domain, Core, content and persistence boundaries before implementation. M7.8 has no faction state or faction-work dependencies.
+
 ## M8 — Progression, facts and narrative runtime
 **Status: Planned**
 

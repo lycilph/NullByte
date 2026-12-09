@@ -296,6 +296,16 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 - Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
 - Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
 
+## M7.8 — Work, Study, Training and Crime
+
+Domain owns the shared `ActivityState`, active activity progress, company employment/reputation, activity definitions, and activity formulas. The legacy-authored activities JSON is embedded in Content without faction entries. Infrastructure validates and maps it to Core-owned catalog DTOs; Core maps those into Domain definitions. Presentation uses only Core commands, queries and immutable views.
+
+Study, training, work and crime advance in the existing fixed-step simulation. Focused activities receive full rewards; background activities receive 80%, while course costs stay unchanged. Crime chance is evaluated for every resolved attempt using current skill levels and the game's seeded random source. Failed crimes award partial experience and no money; repeated attempts are the default, with a single-attempt option. Company rank promotion checks reputation and skill requirements. Only one activity may be active globally.
+
+`GameDynamicView` includes the active activity or the most recently stopped/completed activity, including progress and crime attempt results. `GetActivityConfigurationQuery` and `GetActivityStateQuery` return immutable DTOs. Save format v7 stores active activity progress, company reputation and employment; restoration resumes active progress in background mode. Static definitions are not duplicated in the save. M7.8 does not add faction state or faction work.
+
+M7.9 is planned as a separate investigation/design milestone for legacy faction invitations, membership and requirements, reputation, favor, work types and related progression. No M7.8 implementation depends on that work.
+
 Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
 
 
