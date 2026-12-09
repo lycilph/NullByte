@@ -123,7 +123,8 @@ public sealed class TimedHackCompletionTests
             CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(timeProvider: timeProvider));
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers());
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
