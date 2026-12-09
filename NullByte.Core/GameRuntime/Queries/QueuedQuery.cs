@@ -12,6 +12,7 @@ internal sealed class QueuedQuery<TResult>(
     CancellationToken cancellationToken) : QueuedQuery
 {
     private TResult? result;
+    private Exception? failure;
     private bool hasResult;
     private bool wasCanceled;
 
@@ -27,14 +28,29 @@ internal sealed class QueuedQuery<TResult>(
             return;
         }
 
-        result = handlers.Handle(query, state);
-        hasResult = true;
+        try
+        {
+            result = handlers.Handle(query, state);
+            hasResult = true;
+        }
+        catch (Exception exception)
+        {
+            // A query failure belongs to this request. It must not fault the game-owner
+            // loop or prevent later mailbox work from being processed.
+            failure = exception;
+        }
     }
 
     public override void CompleteAfterPublication()
     {
         if (wasCanceled)
             return;
+
+        if (failure is not null)
+        {
+            Completion.TrySetException(failure);
+            return;
+        }
 
         if (!hasResult)
             throw new InvalidOperationException("The query did not produce a result.");

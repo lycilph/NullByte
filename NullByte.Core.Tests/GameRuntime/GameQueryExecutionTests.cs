@@ -59,6 +59,29 @@ public sealed class GameQueryExecutionTests
     }
 
     [Fact]
+    public async Task QueryAsync_WhenHandlerThrows_FaultsOnlyQueryAndKeepsRuntimeAvailable()
+    {
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new ThrowingQueryHandler());
+        queries.Register(new PingQueryHandler());
+
+        await using var game = new Game(
+            GameRuntimeTestFactory.CreateState(17m),
+            new CommandHandlerRegistry(),
+            AllowAllActorPolicy.Instance,
+            queryHandlers: queries);
+        game.Clock.SetSpeedMultiplier(0);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => game.QueryAsync(new FailingQuery(), TestContext.Current.CancellationToken));
+
+        Assert.Equal("The query handler failed.", exception.Message);
+
+        var result = await game.QueryAsync(new PingQuery(), TestContext.Current.CancellationToken);
+        Assert.Equal(17m, result);
+    }
+
+    [Fact]
     public async Task QueryAsync_CanceledWhileQueued_SkipsHandler()
     {
         using var handlerStarted = new ManualResetEventSlim();
@@ -126,6 +149,14 @@ public sealed class GameQueryExecutionTests
 
         var result = await game.QueryAsync(new PingQuery(), TestContext.Current.CancellationToken);
         Assert.Equal(9m, result);
+    }
+
+    private sealed record FailingQuery : IGameQuery<decimal>;
+
+    private sealed class ThrowingQueryHandler : IGameQueryHandler<FailingQuery, decimal>
+    {
+        public decimal Handle(FailingQuery query, GameState state) =>
+            throw new InvalidOperationException("The query handler failed.");
     }
 
     private sealed record MoneyQuery : IGameQuery<decimal>;
