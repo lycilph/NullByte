@@ -142,19 +142,22 @@ public sealed class AutosaveServiceTests
     public async Task DisposeAsync_WhenPeriodicAutosaveIsEnabledAndShutdownSaveIsDisabled_DoesNotAddFinalSave()
     {
         var firstSaveStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var coordinator = new FakeSaveCoordinator([])
         {
-            BeforeAutosave = _ =>
+            BeforeAutosave = async _ =>
             {
                 firstSaveStarted.TrySetResult();
-                return Task.CompletedTask;
+                await releaseFirstSave.Task;
             }
         };
         var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
         service.Start(enablePeriodicAutosave: true, saveOnShutdown: false);
         await firstSaveStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
 
-        await service.DisposeAsync();
+        var disposal = service.DisposeAsync().AsTask();
+        releaseFirstSave.TrySetResult();
+        await disposal.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, coordinator.AutosaveCallCount);
     }
