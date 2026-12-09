@@ -22,8 +22,8 @@ public sealed class BotnetCommandTests
         game.Clock.SetSpeedMultiplier(0);
         var actor = new Actor(ActorKind.Ui, string.Empty);
 
-        var purchase = await game.SubmitAsync(new PurchaseBotnetNodeCommand(), actor);
-        var upgrade = await game.SubmitAsync(new UpgradeBotnetNodeCommand(0, BotnetUpgradeType.Level), actor);
+        var purchase = await game.SubmitAsync(new PurchaseBotnetNodeCommand(), actor, TestContext.Current.CancellationToken);
+        var upgrade = await game.SubmitAsync(new UpgradeBotnetNodeCommand(0, BotnetUpgradeType.Level), actor, TestContext.Current.CancellationToken);
 
         Assert.True(purchase.IsSuccess);
         Assert.Equal(0, purchase.Value!.NodeIndex);
@@ -43,7 +43,8 @@ public sealed class BotnetCommandTests
 
         var result = await game.SubmitAsync(
             new PurchaseBotnetNodeCommand(),
-            new Actor(ActorKind.Ui, string.Empty));
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(0, game.Current.Botnet.NodeCount);
