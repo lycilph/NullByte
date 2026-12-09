@@ -76,9 +76,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: analyze [hostname]", TerminalOutputKind.System));
 
-        var hostname = arguments.Count == 1
-            ? arguments[0]
-            : FindCurrentHostname(context.Game.Current) ?? "current server";
+        var hostname = arguments.Count == 1 ? arguments[0] : "current server";
 
         context.SetActiveOperation(new TerminalOperationProgress("analyze", hostname, 0));
         _ = ReportAnalysisAsync(
@@ -92,13 +90,8 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             new TerminalOutputEntry($"Analyzing {hostname}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<CommandSuggestion> GetCompletions(
-        CompletionContext context) => completer.GetCompletions(context);
-
-    private static string? FindCurrentHostname(GameView view) =>
-        view.DiscoveredServers
-            .FirstOrDefault(server => server.Id == view.CurrentServerId)
-            ?.Hostname;
+    public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
+        CompletionContext context) => completer.GetCompletionsAsync(context);
 
     private static async Task ReportAnalysisAsync(
         CommandContext context,
@@ -160,21 +153,28 @@ internal sealed class Connect : ICommand, ICommandCompleter
             new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.Narrative));
     }
 
-    public IReadOnlyList<CommandSuggestion> GetCompletions(
+    public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
         CompletionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-
         if (context.ArgumentIndex != 0)
             return [];
 
-        var current = context.GameView.DiscoveredServers
-            .FirstOrDefault(server => server.Id == context.GameView.CurrentServerId);
+        var profile = await context.Queries.QueryAsync(
+            new GetPlayerProfileQuery(),
+            context.CancellationToken).ConfigureAwait(false);
+        if (profile.CurrentServerId is not { } currentServerId)
+            return [];
+
+        var network = await context.Queries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            context.CancellationToken).ConfigureAwait(false);
+        var current = network.DiscoveredServers.FirstOrDefault(server => server.Id == currentServerId);
         if (current is null)
             return [];
 
-        var adjacentIds = current.ConnectedServerIds.ToHashSet(StringComparer.Ordinal);
-        return context.GameView.DiscoveredServers
+        var adjacentIds = current.ConnectedDiscoveredServerIds.ToHashSet();
+        return network.DiscoveredServers
             .Where(server => server.Id != current.Id && adjacentIds.Contains(server.Id))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .Select(server => new CommandSuggestion(server.Hostname, server.Hostname))
