@@ -42,7 +42,7 @@ public sealed class GameSimulationTests
     [Fact]
     public void Advance_LifetimeEarningsWouldOverflow_LeavesPlayerAndBotnetUnchanged()
     {
-        const double initialTotalEarned = double.MaxValue - 1e300;
+        const double initialTotalEarned = double.MaxValue - 1e299;
         var botnet = new Botnet();
         botnet.Restore([new BotnetNode()], initialTotalEarned);
         var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch, botnet: botnet);
