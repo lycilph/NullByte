@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime.Views;
@@ -18,6 +19,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
     private IDisposable? gameSubscription;
+    private BotnetConfigurationView? configuration;
     private int disposed;
 
     public BotnetViewModel(IGameSession session)
@@ -116,10 +118,38 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
     private void SubscribeToGame(IGame game)
     {
         gameSubscription?.Dispose();
+        configuration = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
         Refresh();
+        _ = LoadConfigurationAsync(game);
+    }
+
+    private async Task LoadConfigurationAsync(IGame game)
+    {
+        if (game is not IGameQueries queries)
+            return;
+
+        try
+        {
+            var result = await queries.QueryAsync(new GetBotnetConfigurationQuery()).ConfigureAwait(false);
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                return;
+
+            dispatcher.BeginInvoke(() =>
+            {
+                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                    return;
+
+                configuration = result;
+                Refresh();
+            });
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not load botnet configuration: {0}", exception);
+        }
     }
 
     private void Refresh()
@@ -142,7 +172,7 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             Nodes.RemoveAt(Nodes.Count - 1);
 
         for (var index = 0; index < botnet.Nodes.Length; index++)
-            Nodes[index].Update(botnet.Nodes[index], PlayerMoney);
+            Nodes[index].Update(botnet.Nodes[index], PlayerMoney, configuration);
     }
 }
 
@@ -164,6 +194,9 @@ public sealed class BotnetNodeViewModel : ObservableObject
     private string levelUpgradeLabel = "Upgrade level";
     private string ramUpgradeLabel = "Upgrade RAM";
     private string coresUpgradeLabel = "Upgrade cores";
+    private string levelUpgradeDescription = "Increases the node's production level.";
+    private string ramUpgradeDescription = "Doubles the node's RAM and increases production.";
+    private string coresUpgradeDescription = "Adds a core and increases production.";
 
     public int Index { get => index; private set => SetProperty(ref index, value); }
     public int NodeNumber { get => nodeNumber; private set => SetProperty(ref nodeNumber, value); }
@@ -183,8 +216,11 @@ public sealed class BotnetNodeViewModel : ObservableObject
     public string LevelUpgradeLabel { get => levelUpgradeLabel; private set => SetProperty(ref levelUpgradeLabel, value); }
     public string RamUpgradeLabel { get => ramUpgradeLabel; private set => SetProperty(ref ramUpgradeLabel, value); }
     public string CoresUpgradeLabel { get => coresUpgradeLabel; private set => SetProperty(ref coresUpgradeLabel, value); }
+    public string LevelUpgradeDescription { get => levelUpgradeDescription; private set => SetProperty(ref levelUpgradeDescription, value); }
+    public string RamUpgradeDescription { get => ramUpgradeDescription; private set => SetProperty(ref ramUpgradeDescription, value); }
+    public string CoresUpgradeDescription { get => coresUpgradeDescription; private set => SetProperty(ref coresUpgradeDescription, value); }
 
-    internal void Update(GameBotnetNodeView view, decimal playerMoney)
+    internal void Update(GameBotnetNodeView view, decimal playerMoney, BotnetConfigurationView? configuration)
     {
         Index = view.Index;
         NodeNumber = view.Index + 1;
@@ -199,8 +235,18 @@ public sealed class BotnetNodeViewModel : ObservableObject
         CanUpgradeRam = view.RamUpgradeCost is { } ramCost && playerMoney >= ramCost;
         CanUpgradeCores = view.CoresUpgradeCost is { } coresCost && playerMoney >= coresCost;
 
-        LevelUpgradeLabel = LevelUpgradeCost is { } levelCostValue ? $"Upgrade level — ${levelCostValue:N0}" : "Level maxed";
-        RamUpgradeLabel = RamUpgradeCost is { } ramCostValue ? $"Upgrade RAM — ${ramCostValue:N0}" : "RAM maxed";
-        CoresUpgradeLabel = CoresUpgradeCost is { } coresCostValue ? $"Upgrade cores — ${coresCostValue:N0}" : "Cores maxed";
+        var settings = configuration;
+        LevelUpgradeLabel = LevelUpgradeCost is { } levelCostValue
+            ? $"{settings?.LevelUpgradeLabel ?? "Upgrade level"} — ${levelCostValue:N0}"
+            : "Level maxed";
+        RamUpgradeLabel = RamUpgradeCost is { } ramCostValue
+            ? $"{settings?.RamUpgradeLabel ?? "Upgrade RAM"} — ${ramCostValue:N0}"
+            : "RAM maxed";
+        CoresUpgradeLabel = CoresUpgradeCost is { } coresCostValue
+            ? $"{settings?.CoresUpgradeLabel ?? "Upgrade cores"} — ${coresCostValue:N0}"
+            : "Cores maxed";
+        LevelUpgradeDescription = settings?.LevelUpgradeDescription ?? "Increases the node's production level.";
+        RamUpgradeDescription = settings?.RamUpgradeDescription ?? "Doubles the node's RAM and increases production.";
+        CoresUpgradeDescription = settings?.CoresUpgradeDescription ?? "Adds a core and increases production.";
     }
 }
