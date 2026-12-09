@@ -228,3 +228,10 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 - Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
 
 Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
+
+
+### Autosave and application preferences
+
+- `NullByte.Presentation/Services/AppSettings.cs` defines the persisted application preferences, including independent periodic-autosave and startup/shutdown-save switches. `JsonSettingsStore` keeps them in the application settings file, separate from game saves.
+- `AutosaveService` owns startup restoration, the periodic five-minute loop, status reporting and the final shutdown save. `App.xaml.cs` applies the two preferences during composition/startup and retains the safety rule that a failed restore must not be overwritten during that application run.
+- `SettingsViewModel` and `SettingsView.xaml` expose the preferences. `AutosaveServiceTests` verifies that periodic and shutdown writes can be enabled independently; settings tests cover defaults and persistence.
