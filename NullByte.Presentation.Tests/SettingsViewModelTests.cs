@@ -287,7 +287,7 @@ public sealed class SettingsViewModelTests
 
     private sealed class FakeGame(GameClock clock) : IGame
     {
-        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [], GameBotnetView.Empty);
+        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
         public IObservable<GameDynamicView> Views => Observable.Empty<GameDynamicView>();
         public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
         public GameClock Clock { get; } = clock;
