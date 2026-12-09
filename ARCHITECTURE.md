@@ -297,3 +297,10 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 - Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
 
 Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
+
+
+## Autosave lifecycle and application preferences
+
+`AutosaveService` owns the autosave lifecycle. The application settings `EnablePeriodicAutosave` and `SaveAndRestoreOnStartupShutdown` are independent: the first controls the five-minute periodic save loop, while the second controls both automatic restoration before the main window is shown and the final save during orderly shutdown. Both default to enabled so existing installations retain the current behavior. Manual save/load operations are unaffected.
+
+If startup restoration is enabled but fails, the application reports the error, starts a new game and disables both periodic and shutdown writes for that run. This preserves the unreadable autosave and its backup for recovery. If automatic startup/shutdown handling is disabled, startup restoration and the final shutdown save are both skipped; periodic autosave can still operate independently.
