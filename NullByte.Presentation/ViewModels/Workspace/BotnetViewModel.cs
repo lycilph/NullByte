@@ -123,13 +123,11 @@ public partial class BotnetViewModel : ObservableObject, IDisposable
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh(), error => System.Diagnostics.Trace.TraceError("Botnet view stream failed: {0}", error));
         Refresh();
-        _ = LoadConfigurationAsync(game);
+        _ = LoadConfigurationAsync(game, session.Queries);
     }
 
-    private async Task LoadConfigurationAsync(IGame game)
+    private async Task LoadConfigurationAsync(IGame game, IGameQueries queries)
     {
-        if (game is not IGameQueries queries)
-            return;
 
         try
         {
