@@ -8,7 +8,6 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
-using NullByte.Domain.Gameplay;
 using NullByte.Infrastructure.Content;
 using NullByte.Navigation;
 using NullByte.Presentation.Services;
@@ -127,8 +126,7 @@ public partial class App : Application
         services.AddSingleton<GameRuntimeOptions>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(
             provider.GetRequiredService<IInitialNetworkProvider>(),
-            new BalanceConfig(),
-            runtimeOptions: provider.GetRequiredService<GameRuntimeOptions>()));
+            provider.GetRequiredService<GameRuntimeOptions>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
