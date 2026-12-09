@@ -1,8 +1,7 @@
 namespace NullByte.Core.GameRuntime.Streaming;
 
 /// <summary>
-/// Owns everything a game publishes: the latest view, the matching save snapshot, and the view
-/// and event streams with their delivery workers. Publication happens on the game-owner thread;
+/// Owns the latest dynamic view and the view and event streams with their delivery workers. Publication happens on the game-owner thread;
 /// the read side is safe from any thread.
 /// </summary>
 internal sealed class GamePublisher
@@ -14,23 +13,17 @@ internal sealed class GamePublisher
     private readonly Task eventDeliveryTask;
     private readonly Task viewDeliveryTask;
     private GameDynamicView current;
-    private GameSaveSnapshot saveSnapshot;
     private long nextEventSequence;
 
-    public GamePublisher(GameDynamicView initialView, GameSaveSnapshot initialSaveSnapshot)
+    public GamePublisher(GameDynamicView initialView)
     {
         ArgumentNullException.ThrowIfNull(initialView);
-        ArgumentNullException.ThrowIfNull(initialSaveSnapshot);
-
         current = initialView;
-        saveSnapshot = initialSaveSnapshot;
         eventDeliveryTask = Task.Run(eventStream.RunAsync);
         viewDeliveryTask = Task.Run(viewStream.RunAsync);
     }
 
     public GameDynamicView Current => Volatile.Read(ref current);
-
-    public GameSaveSnapshot SaveSnapshot => Volatile.Read(ref saveSnapshot);
 
     public IObservable<GameDynamicView> DynamicViews => viewStream;
 
@@ -52,9 +45,8 @@ internal sealed class GamePublisher
         return gameEvent;
     }
 
-    public void Publish(GameDynamicView view, GameSaveSnapshot snapshot, IReadOnlyList<GameEvent> stagedEvents)
+    public void Publish(GameDynamicView view, IReadOnlyList<GameEvent> stagedEvents)
     {
-        Volatile.Write(ref saveSnapshot, snapshot);
         Volatile.Write(ref current, view);
 
         if (!viewStream.Publish(view))
