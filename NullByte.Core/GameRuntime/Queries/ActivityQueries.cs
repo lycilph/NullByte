@@ -56,7 +56,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
             .Select(course => new ActivityOptionView(
                 course.Id,
                 kind.ToString(),
-                $"{FormatCost(course.CostPerSecond)}; {FormatExperience(course.ExperiencePerSecond)}",
+                $"{FormatName(course.Id)}; {FormatCost(course.CostPerSecond)}; {FormatExperience(course.ExperiencePerSecond)}",
                 (double)course.CostPerSecond,
                 course.ExperiencePerSecond.Values.Sum()));
 
@@ -65,7 +65,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
             .Select(facility => new ActivityOptionView(
                 facility.Id,
                 "Facility",
-                $"Experience ×{facility.ExperienceMultiplier:N1}; cost ×{facility.CostMultiplier:N1}",
+                $"{FormatName(facility.Id)}; experience ×{facility.ExperienceMultiplier:N1}; cost ×{facility.CostMultiplier:N1}",
                 0,
                 0));
 
@@ -73,17 +73,36 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
     }
 
     private ImmutableArray<ActivityOptionView> GetWorkOptions(NullByte.Domain.GameState state) => catalog.Companies
-        .SelectMany(company => company.Careers.SelectMany(career => career.Ranks.Select((rank, index) =>
-            new ActivityOptionView(
+        .SelectMany(company => company.Careers.Select(career =>
+        {
+            var held = state.Employment.GetJob(company.Id);
+            var currentRank = held is { } job && job.Career.Equals(career.Id, StringComparison.OrdinalIgnoreCase)
+                ? job.Rank
+                : -1;
+            var reputation = state.Employment.GetReputation(company.Id);
+            var nextRank = career.Ranks
+                .Select((rank, index) => (rank, index))
+                .Where(item => item.rank.RequiredReputation <= reputation)
+                .Select(item => item.index)
+                .DefaultIfEmpty(-1)
+                .Max();
+            var rankDescription = currentRank >= 0
+                ? $"current rank: {career.Ranks[Math.Min(currentRank, career.Ranks.Length - 1)].Title}"
+                : "not employed";
+            var nextDescription = nextRank > currentRank && nextRank >= 0
+                ? $"; eligible rank: {career.Ranks[nextRank].Title}"
+                : "";
+            var salary = nextRank >= 0 ? career.Ranks[nextRank].SalaryPerSecond : career.Ranks[0].SalaryPerSecond;
+            return new ActivityOptionView(
                 company.Id,
-                $"Work — {rank.Title}",
-                $"{career.Id}; rank {index + 1}; ${rank.SalaryPerSecond:N2}/s; " +
-                $"company reputation {state.Employment.GetReputation(company.Id):N0}/{rank.RequiredReputation:N0}; " +
-                $"requirements: {FormatRequirements(rank.RequiredLevels)}",
+                "Work",
+                $"{FormatName(company.Id)} — {FormatName(career.Id)}; {rankDescription}{nextDescription}; " +
+                $"reputation {reputation:N0}; salary up to ${salary:N2}/s",
                 0,
-                rank.SalaryPerSecond,
+                salary,
                 company.Id,
-                career.Id))))
+                career.Id);
+        }))
         .ToImmutableArray();
 
     private ImmutableArray<ActivityOptionView> GetCrimeOptions(NullByte.Domain.GameState state) => catalog.Crimes
@@ -93,12 +112,16 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
             return new ActivityOptionView(
                 crime.Id,
                 "Crime",
-                $"{crime.DurationSeconds:N0}s; reward ${crime.Reward:N0}; success chance {chance:P1}",
+                $"{FormatName(crime.Id)}; {crime.DurationSeconds:N0}s; reward ${crime.Reward:N0}; success chance {chance:P1}",
                 0,
                 (double)crime.Reward,
                 SuccessChance: chance);
         })
         .ToImmutableArray();
+
+    private static string FormatName(string id) =>
+        string.Join(" ", id.Split('-', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
     private static string FormatCost(decimal cost) => cost == 0 ? "Free" : $"${cost:N2}/s";
 
