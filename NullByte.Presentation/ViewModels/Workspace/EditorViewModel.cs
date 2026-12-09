@@ -104,11 +104,12 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
+        var queries = session.Queries;
         FileContentView? file;
         ServerDetailsView? server;
         try
         {
-            var profile = await session.Queries.QueryAsync(new GetPlayerProfileQuery());
+            var profile = await queries.QueryAsync(new GetPlayerProfileQuery());
             if (profile.CurrentServerId is not { } currentServerId)
             {
                 await dialogs.ShowErrorAsync("Open file failed", "The player is not connected to a server.");
@@ -121,8 +122,8 @@ public partial class EditorViewModel : ObservableObject
                     ? FilePath
                     : profile.CurrentDirectory + "/" + FilePath;
 
-            file = await session.Queries.QueryAsync(new GetFileContentQuery(currentServerId, path));
-            server = await session.Queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
+            file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, path));
+            server = await queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -172,6 +173,7 @@ public partial class EditorViewModel : ObservableObject
         }
 
         var game = session.Current;
+        var queries = session.Queries;
         PlayerProfileView profile;
         try
         {
