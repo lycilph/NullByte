@@ -5,6 +5,7 @@ using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -122,7 +123,11 @@ public partial class App : Application
         services.AddSingleton<IGameContentIdentityProvider, ContentManifestIdentityProvider>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
-        services.AddSingleton<IGameFactory>(provider => new GameFactory(provider.GetRequiredService<IInitialNetworkProvider>()));
+        services.AddSingleton<GameRuntimeOptions>();
+        services.AddSingleton<IGameFactory>(provider => new GameFactory(
+            provider.GetRequiredService<IInitialNetworkProvider>(),
+            new BalanceConfig(),
+            runtimeOptions: provider.GetRequiredService<GameRuntimeOptions>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
