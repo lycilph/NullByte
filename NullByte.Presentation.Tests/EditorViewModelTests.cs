@@ -148,16 +148,11 @@ public sealed class EditorViewModelTests
         public IObservable<GameEvent> Events => null!;
         public GameClock Clock => null!;
 
-        public async Task<CommandResult<TResult>> SubmitAsync<TResult>(
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
             Actor actor,
-            CancellationToken cancellationToken = default)
-        {
-            if (OnSubmit is not null)
-                await OnSubmit();
-
-            return CommandResult<TResult>.Success((TResult)(object)file);
-        }
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(CommandResult<TResult>.Success((TResult)(object)file));
 
         public async Task<TResult> QueryAsync<TResult>(
             IGameQuery<TResult> query,
