@@ -19,6 +19,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
     private string? lastError;
     private bool isSaving;
     private bool autosaveEnabled;
+    private bool startupRestoreAttempted;
     private int disposed;
 
     public AutosaveService(IGameSaveCoordinator saveCoordinator)
@@ -62,6 +63,8 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
         try
         {
             var slots = await saveCoordinator.ListAsync(cancellationToken).ConfigureAwait(false);
+            lock (sync)
+                startupRestoreAttempted = true;
             var autosave = slots.FirstOrDefault(slot => slot.IsAutosave);
             if (autosave is null)
             {
@@ -109,33 +112,36 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
                 return;
 
             autosaveEnabled = enableSaving;
-            runTask = Task.Run(() => RunAsync(cancellation.Token, enableSaving));
+            runTask = Task.Run(() => RunAsync(cancellation.Token, enableSaving, readExistingAutosaveStatus: !startupRestoreAttempted));
         }
     }
 
-    private async Task RunAsync(CancellationToken cancellationToken, bool enableSaving)
+    private async Task RunAsync(CancellationToken cancellationToken, bool enableSaving, bool readExistingAutosaveStatus)
     {
-        try
+        if (readExistingAutosaveStatus)
         {
-            var existingAutosave = (await saveCoordinator.ListAsync(cancellationToken).ConfigureAwait(false))
-                .FirstOrDefault(slot => slot.IsAutosave);
-            if (existingAutosave is not null)
+            try
             {
+                var existingAutosave = (await saveCoordinator.ListAsync(cancellationToken).ConfigureAwait(false))
+                    .FirstOrDefault(slot => slot.IsAutosave);
+                if (existingAutosave is not null)
+                {
+                    lock (sync)
+                        lastAutosaveAt = existingAutosave.SavedAt;
+                    RaiseStatusChanged();
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError("Could not read previous autosave status: {0}", exception);
                 lock (sync)
-                    lastAutosaveAt = existingAutosave.SavedAt;
+                    lastError = exception.Message;
                 RaiseStatusChanged();
             }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception)
-        {
-            Trace.TraceError("Could not read previous autosave status: {0}", exception);
-            lock (sync)
-                lastError = exception.Message;
-            RaiseStatusChanged();
         }
 
         if (!enableSaving)
