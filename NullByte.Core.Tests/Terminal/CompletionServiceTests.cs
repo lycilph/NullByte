@@ -50,7 +50,8 @@ public sealed class CompletionServiceTests
         var result = await service.CompleteAsync(
             "net s",
             "net s".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         var suggestion = Assert.Single(result.Suggestions);
         Assert.Equal("net scan", suggestion.DisplayText);
@@ -76,7 +77,8 @@ public sealed class CompletionServiceTests
         var result = await service.CompleteAsync(
             "net scan rem",
             "net scan rem".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("remote-host", Assert.Single(result.Suggestions).ReplacementText);
         Assert.NotNull(completer.Context);
@@ -99,7 +101,8 @@ public sealed class CompletionServiceTests
         var result = await service.CompleteAsync(
             "network scan remote",
             "network scan remote".Length,
-            CreateContext(session));
+            CreateContext(session),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("remote-host", Assert.Single(result.Suggestions).ReplacementText);
         Assert.Equal(0, completer.Context!.ArgumentIndex);
