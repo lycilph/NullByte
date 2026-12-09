@@ -50,13 +50,13 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Policy returns an allow decision or a structured rejection with a stable code and safe message. Rejection becomes `CommandResult.Rejected`; the handler is not invoked and cannot mutate state or stage events. Policy implementations are deterministic and side-effect-free. Core does not isolate policy evaluation from live state, so policy implementations must not mutate it. Capability checks, script RAM charges, rate limits and actor-specific restrictions belong in the policy pipeline as gameplay requirements emerge. Handlers operate on gameplay intent and state, not actor kind.
 
-## 7. Snapshots are immutable and queries bypass the mailbox
+## 7. Dynamic snapshots are immutable; typed queries share the mailbox
 
-**Decision:** `IGame.Current` returns the latest immutable `GameView`, atomically replaced after processing. Queries read that snapshot without entering the command mailbox.
+**Decision:** `IGame.Current` returns the latest immutable `GameDynamicView`, atomically replaced after each publication. On-demand reads use typed `IGameQuery<TResult>` requests and registered `IGameQueryHandler<TQuery,TResult>` implementations through `IGameQueries`. Commands and queries share the same bounded FIFO mailbox and game-owner thread. Query handlers are synchronous, read-only and return purpose-specific immutable DTOs.
 
-**Rationale:** UI panels and terminal inspection should not block simulation or access mutable state. A snapshot provides a coherent view.
+**Rationale:** Frequently changing values need cheap snapshot publication; stable world data should be projected only when a consumer asks for it. Serializing queries with commands ensures they observe a coherent state without exposing mutable Domain objects or blocking the UI thread.
 
-**Consequences:** Readers may see the previous published state while a tick is in progress, but never partial state. Consumers retain snapshots safely. No Domain entities or mutable collections are exposed.
+**Consequences:** `GameDynamicView` contains player money, skills, discovered-server count, active operations and botnet values only. It excludes network/server collections, filesystem contents and stable player profile data. Query handlers execute on the owner thread, must be bounded and must not perform I/O, wait or mutate state. Query results complete after the corresponding dynamic snapshot and events are published. Query-only batches are processed while paused. Cancellation skips queued queries before execution; once started, a query runs to completion while the caller may cancel its wait. Unexpected handler exceptions fault the runtime.
 
 ## 8. Events are ordered facts delivered asynchronously
 
@@ -144,9 +144,9 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 
 
-## 18. Publish immutable game snapshots through a coalescing observer stream
+## 18. Publish dynamic game snapshots through a coalescing observer stream
 
-**Decision:** Expose `IGame.Views` alongside `Current` and `Events`. The stream delivers immutable snapshots asynchronously on a dedicated worker and coalesces intermediate snapshots when observers fall behind. It does not replay; consumers read `Current` for their initial state before subscribing.
+**Decision:** Expose `IGame.Views` alongside `Current` and `Events`. The stream delivers immutable `GameDynamicView` snapshots asynchronously on a dedicated worker and coalesces intermediate snapshots when observers fall behind. It does not replay; consumers read `Current` for their initial state before subscribing.
 
 **Rationale:** Presentation consumers need prompt state-change notifications without polling or receiving progress updates as gameplay events. A bounded latest-state stream prevents slow observers from creating an unbounded queue and never blocks the game owner.
 
@@ -217,7 +217,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Discovery and location are player progression state, not intrinsic properties of the network topology. Keeping them on Player allows multiple players or save states to share the same authored network rules without conflating what exists with what a player knows.
 
-**Consequences:** Public `GameView` server data contains only discovered servers and connections between discovered servers. The complete network remains available only to Core's save-capture projection so persistence does not discard undiscovered content. The old terminal `network` listing is removed; the graphical map is a later Program. Timed analysis uses the existing operation lifecycle and a clearly named temporary two-second duration until balance formulas are ported; no analyze formula is introduced in this slice.
+**Consequences:** The `GetNetworkOverviewQuery` and `GetServerDetailsQuery` expose only discovered servers and discovered-to-discovered connections. The complete network is captured directly from authoritative `GameState` by the save projection, so persistence retains undiscovered content. The old terminal `network` listing is removed; the graphical map is a later Program. Timed analysis uses the existing operation lifecycle and a clearly named temporary two-second duration until balance formulas are ported; no analyze formula is introduced in this slice.
 
 ## 27. Keep the virtual file system in Domain and persist it as game state
 
