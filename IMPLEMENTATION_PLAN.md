@@ -56,10 +56,10 @@ Core owns orchestration; Domain owns gameplay rules; Infrastructure implements C
 
 The public game boundary is `IGame : IAsyncDisposable` with:
 - `SubmitAsync<T>(ICommand<T>, Actor, CancellationToken)`
-- `Current`, the latest immutable GameView
+- `Current`, the latest immutable GameDynamicView
 - `Events`, an ordered observable stream of immutable GameEvent values
 
-Core owns typed commands, handlers, command results, actors, policy evaluation, mailbox processing, snapshots and event delivery. Handlers are synchronous and execute on the game thread. Expected gameplay rejections are values, not exceptions. Queries read the published snapshot and never enter the mailbox.
+Core owns typed commands and queries, their handlers and results, actors, policy evaluation, shared mailbox processing, dynamic snapshots and event delivery. Handlers are synchronous and execute on the game thread. Expected gameplay rejections are values, not exceptions. Typed read-only queries share the bounded FIFO mailbox with commands and return immutable purpose-specific DTOs.
 
 The game thread is the sole owner of mutable GameState. No mutable Domain entity crosses the Core boundary. Actor policy (capabilities, RAM cost, rate limits and actor-specific restrictions) is evaluated centrally on the game thread before handler execution; handlers do not branch on actor kind.
 
@@ -82,7 +82,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 
 - [x] Define Actor/ActorKind and stable actor identity conventions.
 - [x] Define typed ICommand<TResult>, synchronous ICommandHandler<TCommand,TResult>, CommandContext and CommandResult<T>.
-- [x] Define immutable GameView and GameEvent contracts.
+- [x] Define immutable GameDynamicView and GameEvent contracts.
 - [x] Introduce IGame : IAsyncDisposable with SubmitAsync, Current and Events.
 - [x] Add focused contract tests for actor identity, command-result semantics and immutable snapshot construction.
 - [x] Implement a bounded FIFO mailbox and dedicated game-state owner thread.
@@ -244,7 +244,7 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Implement a shared shell-style tokenizer and parser with positional arguments, single/double-quoted arguments, empty quoted arguments and escaped characters.
 - [x] Ensure execution parsing rejects malformed/incomplete input while completion parsing accepts incomplete input and reports caret-relative replacement information.
 - [x] Ensure actual dispatch uses the shared parser; do not split input independently in the dispatcher.
-- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and immutable GameView data.
+- [x] Extend completion to understand canonical command names, aliases and multi-word command paths, while retaining per-command completers and moving network/filesystem completion to asynchronous typed queries.
 - [x] Add command-name completion and command-specific argument completion infrastructure, including the initial server-hostname provider for `hack`.
 - [x] Migrate the six existing commands to registered command handlers while preserving output, clear behavior, asynchronous hack completion/progress, session-change updates and cancellation behavior.
 - [x] Keep command execution routed through the existing `IGame` command pipeline; terminal command adapters must not mutate Domain state directly.
@@ -264,9 +264,9 @@ The new command-object, parser and per-command-completer design remains authorit
 - [x] Quoted and escaped arguments are tokenized correctly during actual execution, including spaces and empty quoted values.
 - [x] Execution and completion use the same tokenization rules; malformed execution input is never submitted.
 - [x] Completion supports incomplete quoted input, caret-relative replacement and command-specific suggestions from immutable published state.
-- [x] The `hack` command offers hostname completion from the current immutable `GameView`.
+- [x] The `hack` command offers hostname completion through `GetNetworkOverviewQuery`.
 - [x] All six existing commands retain their externally observable behavior, including asynchronous operation progress/completion, Ctrl+C cancellation and session replacement.
-- [x] Terminal commands use read-only `GameView` queries or typed requests through `IGame`; they do not mutate Domain state directly.
+- [x] Terminal commands use typed `IGameQueries` requests or typed state-changing requests through `IGame`; they do not mutate Domain state directly.
 - [x] Core has no WPF dependency; WPF owns interactive input and suggestion presentation.
 - [x] Opening or cycling a multi-match completion list changes only the highlighted suggestion; it does not edit the command input. Enter or double-click applies the highlighted suggestion, while Escape dismisses the list and preserves the original input. A single unambiguous suggestion is applied automatically without displaying the list.
 - [x] Completion acceptance appends a separator when needed so the next argument can be completed immediately.
