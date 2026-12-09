@@ -229,8 +229,7 @@ public sealed class GameSaveCoordinatorTests
             0,
             ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty,
-            GameBotnetView.Empty);
+            ImmutableArray<GameOperationView>.Empty);
         public IObservable<GameDynamicView> Views => EmptyObservable<GameDynamicView>.Instance;
         public IObservable<GameEvent> Events => EmptyObservable<GameEvent>.Instance;
         public GameClock Clock { get; } = new();
