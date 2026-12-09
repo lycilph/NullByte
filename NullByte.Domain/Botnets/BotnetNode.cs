@@ -1,4 +1,4 @@
-namespace NullByte.Domain.Botnet;
+namespace NullByte.Domain.Botnets;
 
 /// <summary>A single passive-income node in the player's botnet.</summary>
 public sealed class BotnetNode

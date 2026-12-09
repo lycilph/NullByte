@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Botnets;
 
 namespace NullByte.Core.Gameplay;
 
@@ -24,10 +25,10 @@ public sealed class UpgradeBotnetNodeCommandHandler(BotnetFormulas formulas)
 
         var upgradeKind = command.UpgradeType switch
         {
-            BotnetUpgradeType.Level => NullByte.Domain.Botnet.BotnetUpgradeKind.Level,
-            BotnetUpgradeType.Ram => NullByte.Domain.Botnet.BotnetUpgradeKind.Ram,
-            BotnetUpgradeType.Cores => NullByte.Domain.Botnet.BotnetUpgradeKind.Cores,
-            _ => (NullByte.Domain.Botnet.BotnetUpgradeKind?)null
+            BotnetUpgradeType.Level => BotnetUpgradeKind.Level,
+            BotnetUpgradeType.Ram => BotnetUpgradeKind.Ram,
+            BotnetUpgradeType.Cores => BotnetUpgradeKind.Cores,
+            _ => (BotnetUpgradeKind?)null
         };
         if (upgradeKind is null)
             return CommandResult<BotnetPurchaseResult>.Rejected("botnet-upgrade-invalid", "That upgrade type is not supported.");

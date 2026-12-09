@@ -1,4 +1,4 @@
-using BotnetState = NullByte.Domain.Botnet.Botnet;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -7,7 +7,7 @@ namespace NullByte.Domain;
 
 public sealed class GameState
 {
-    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, BotnetState? botnet = null)
+    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(network);
@@ -16,7 +16,7 @@ public sealed class GameState
         Network = network;
         CreatedAt = createdAt;
         FileSystem = fileSystem ?? new VirtualFileSystem();
-        Botnet = botnet ?? new BotnetState();
+        Botnet = botnet ?? new Botnet();
         FileSystem.Changed += OnFileSystemChanged;
     }
 
@@ -24,7 +24,7 @@ public sealed class GameState
     public Network Network { get; }
     public DateTimeOffset CreatedAt { get; }
     public VirtualFileSystem FileSystem { get; }
-    public BotnetState Botnet { get; }
+    public Botnet Botnet { get; }
 
     private void OnFileSystemChanged(FileChange change)
     {

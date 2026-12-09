@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.GameRuntime.Views;
@@ -68,7 +69,7 @@ internal static class GameViewFactory
                     return new GameFileView(server.Id.ToString(), path, false, content, times.Created, times.Modified);
                 }))).ToImmutableArray();
 
-        var botnetNodes = state.Botnet.Nodes.Select((node, index) => new GameBotnetNodeView(index, node.Level, node.Ram, node.Cores, botnetFormulas.CalculateNodeProduction(node), ToMoney(botnetFormulas.CalculateUpgradeCost(node, NullByte.Domain.Botnet.BotnetUpgradeKind.Level)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, NullByte.Domain.Botnet.BotnetUpgradeKind.Ram)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, NullByte.Domain.Botnet.BotnetUpgradeKind.Cores)))).ToImmutableArray();
+        var botnetNodes = state.Botnet.Nodes.Select((node, index) => new GameBotnetNodeView(index, node.Level, node.Ram, node.Cores, botnetFormulas.CalculateNodeProduction(node), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Level)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Ram)), ToMoney(botnetFormulas.CalculateUpgradeCost(node, BotnetUpgradeKind.Cores)))).ToImmutableArray();
         var botnetView = new GameBotnetView(state.Botnet.NodeCount, state.Botnet.TotalEarned, botnetFormulas.CalculateTotalProduction(state.Botnet), ToMoney(botnetFormulas.CalculateNodePurchaseCost(state.Botnet.NodeCount)) ?? decimal.MaxValue, botnetNodes);
         var currentServerId = state.Player.CurrentServerId?.ToString();
         return new GameView(

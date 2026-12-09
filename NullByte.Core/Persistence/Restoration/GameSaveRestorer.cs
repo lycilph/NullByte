@@ -1,5 +1,5 @@
 using NullByte.Domain;
-using NullByte.Domain.Botnet;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;

@@ -1,4 +1,4 @@
-using NullByte.Domain.Botnet;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Gameplay;
 
 namespace NullByte.Domain.Tests.Gameplay;
