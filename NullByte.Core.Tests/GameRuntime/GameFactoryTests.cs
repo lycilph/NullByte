@@ -28,17 +28,26 @@ public sealed class GameFactoryTests
         await using var first = factory.CreateNewGame();
         await using var second = factory.CreateNewGame();
 
-        Assert.Single(first.Current.Servers);
-        var home = Assert.Single(first.Current.Servers, server => server.Hostname == "home");
-        Assert.Empty(home.ConnectedServerIds);
-        Assert.Equal(home.Id, Assert.Single(second.Current.Servers, server => server.Hostname == "home").Id);
-        Assert.Equal(home.Id.ToString(), first.Current.HomeServerId);
-        Assert.Equal(home.Id.ToString(), first.Current.CurrentServerId);
-        Assert.Equal(new[] { home.Id.ToString() }, first.Current.DiscoveredServerIds);
+        var firstNetwork = await first.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var secondNetwork = await second.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var home = Assert.Single(firstNetwork.DiscoveredServers, server => server.Hostname == "home");
+        Assert.Empty(home.ConnectedDiscoveredServerIds);
+        Assert.Equal(home.Id, Assert.Single(secondNetwork.DiscoveredServers, server => server.Hostname == "home").Id);
+
+        var profile = await first.QueryAsync(
+            new GetPlayerProfileQuery(),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(home.Id, profile.HomeServerId);
+        Assert.Equal(home.Id, profile.CurrentServerId);
+        Assert.Equal(new[] { home.Id }, profile.DiscoveredServerIds);
     }
 
     [Fact]
-    public async Task GameView_SkillExperience_ProjectsLevelsForEverySkill()
+    public async Task GameDynamicView_SkillExperience_ProjectsLevelsForEverySkill()
     {
         var network = new Network();
         var home = new Server(
@@ -115,7 +124,7 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateRestoredGame(restored);
 
         Assert.Equal(1234m, game.Current.PlayerMoney);
-        Assert.Single(game.Current.Servers);
+        Assert.Equal(1, game.Current.DiscoveredServerCount);
         Assert.Equal(TimeSpan.FromMinutes(11), game.Clock.SimulationTime);
         Assert.Equal(TimeSpan.FromMinutes(1), game.Clock.AccumulatedTime);
         Assert.Equal(1440, game.Clock.SimulationTick);
