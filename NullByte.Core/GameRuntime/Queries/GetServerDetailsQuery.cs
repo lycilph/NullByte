@@ -3,19 +3,19 @@ using NullByte.Domain.Networking;
 
 namespace NullByte.Core.GameRuntime.Queries;
 
-public sealed record GetServerDetailsQuery(ServerId ServerId) : IGameQuery<ServerDetailsView?>;
+public sealed record GetServerDetailsQuery(Guid ServerId) : IGameQuery<ServerDetailsView?>;
 
 internal sealed class GetServerDetailsQueryHandler : IGameQueryHandler<GetServerDetailsQuery, ServerDetailsView?>
 {
     public ServerDetailsView? Handle(GetServerDetailsQuery query, NullByte.Domain.GameState state)
     {
-        if (!state.Player.HasDiscoveredServer(query.ServerId) ||
-            !state.Network.Contains(query.ServerId))
+        if (!state.Player.HasDiscoveredServer(new ServerId(query.ServerId)) ||
+            !state.Network.Contains(new ServerId(query.ServerId)))
         {
             return null;
         }
 
-        var server = state.Network.GetServer(query.ServerId);
+        var server = state.Network.GetServer(new ServerId(query.ServerId));
         var discovered = state.Player.DiscoveredServerIds.ToHashSet();
         return new ServerDetailsView(
             server.Id.Value,
