@@ -44,16 +44,25 @@ public partial class App : Application
         themeService.Apply(settings.Theme);
 
         var autosaveService = services.GetRequiredService<AutosaveService>();
-        var startupRestore = await autosaveService.RestoreAsync();
-        var autosaveRestoreError = startupRestore.Error;
-        var autosaveRestored = startupRestore.Restored;
+        Exception? autosaveRestoreError = null;
+        var autosaveRestored = false;
+        if (settings.SaveAndRestoreOnStartupShutdown)
+        {
+            var startupRestore = await autosaveService.RestoreAsync();
+            autosaveRestoreError = startupRestore.Error;
+            autosaveRestored = startupRestore.Restored;
+        }
 
         if (!autosaveRestored)
         {
             var gameSpeed = GameSpeedOptions.Normalize(settings.GameSpeedMultiplier);
             services.GetRequiredService<IGameSession>().Current.Clock.SetSpeedMultiplier(gameSpeed);
         }
-        autosaveService.Start(enableSaving: autosaveRestoreError is null);
+
+        var canWriteAutosave = autosaveRestoreError is null;
+        autosaveService.Start(
+            enablePeriodicAutosave: canWriteAutosave && settings.EnablePeriodicAutosave,
+            saveOnShutdown: canWriteAutosave && settings.SaveAndRestoreOnStartupShutdown);
 
         var shell = services.GetRequiredService<ShellWindow>();
         shell.DataContext = services.GetRequiredService<ShellViewModel>();
