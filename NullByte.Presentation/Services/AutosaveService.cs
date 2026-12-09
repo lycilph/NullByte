@@ -93,7 +93,10 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveStatus
                 "Could not restore the autosave. The existing autosave will be preserved: {0}",
                 exception);
             lock (sync)
+            {
+                startupRestoreAttempted = true;
                 lastError = exception.Message;
+            }
             RaiseStatusChanged();
             return new AutosaveRestoreResult(false, exception);
         }
