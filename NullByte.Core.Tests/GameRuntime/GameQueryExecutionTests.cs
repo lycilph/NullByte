@@ -7,7 +7,7 @@ namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class GameQueryExecutionTests
 {
-    private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
+    private static readonly Actor Terminal = new(ActorKind.Terminal, "query-test");
 
     [Fact]
     public async Task QueryAsync_WhenClockIsPaused_ExecutesOnOwnerThreadAndCompletes()
