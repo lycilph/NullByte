@@ -282,3 +282,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Events beyond the limit published before anyone subscribes are dropped. `GameEventStream` publishing now takes a short lock; the view stream is unchanged.
 
+
+## 35. Capture durable snapshots only on request
+
+**Decision:** Durable save snapshots are captured through an explicit asynchronous request in the shared game mailbox. The owner thread projects authoritative `GameState` and the matching clock checkpoint at the publication boundary that completes the request. Ordinary simulation ticks publish only `GameDynamicView`; they do not enumerate the network or virtual file system to rebuild a save snapshot.
+
+**Rationale:** Save data is substantially broader than the dynamic presentation state and is needed only when saving. Rebuilding it at the simulation frequency would preserve the expensive full-world traversal that the dynamic-view refactor is intended to remove.
+
+**Consequences:** `IGameSaveSnapshotSource.CaptureSaveSnapshotAsync` is asynchronous. Cancellation before capture skips the request; once capture begins, the projection completes while the caller may cancel its wait. Capture failures fault the save request without stopping the game runtime. The durable snapshot format and its contents remain unchanged.
