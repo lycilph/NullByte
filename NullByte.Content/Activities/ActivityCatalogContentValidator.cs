@@ -93,7 +93,7 @@ public sealed class ActivityCatalogContentValidator
             var path = $"crimes[{i}]";
             ValidateName(crime.Name, $"{path}.name");
             ValidatePositive(crime.DurationSeconds, $"{path}.durationSeconds");
-            ValidateNonNegative(crime.Money, $"{path}.money");
+            ValidateNonNegativeMoney(crime.Money, $"{path}.money");
             ValidatePositive(crime.Difficulty, $"{path}.difficulty");
             ValidateSkills(crime.Experience, $"{path}.experience", requireEntries: true);
             ValidateSkills(crime.SuccessWeights, $"{path}.successWeights", requireEntries: true);
@@ -144,7 +144,7 @@ public sealed class ActivityCatalogContentValidator
                 Add(path, "Value must be finite and non-negative.");
         }
 
-        void ValidateNonNegative(decimal value, string path)
+        void ValidateNonNegativeMoney(decimal value, string path)
         {
             if (value < 0)
                 Add(path, "Value must be non-negative.");
