@@ -15,6 +15,8 @@ internal sealed class QueuedSaveSnapshot(
     private Exception? failure;
     private bool wasCanceled;
 
+    public Exception? Failure => failure;
+
     public TaskCompletionSource<GameSaveSnapshot> Completion { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
