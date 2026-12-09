@@ -102,8 +102,8 @@ public sealed class DebugViewModelTests
 
     private sealed class FakeGame : IGame
     {
-        public GameView Current { get; } = new(0, []);
-        public IObservable<GameView> Views => Observable.Empty<GameView>();
+        public GameDynamicView Current { get; } = new(0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [], GameBotnetView.Empty);
+        public IObservable<GameDynamicView> Views => Observable.Empty<GameDynamicView>();
         public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
         public GameClock Clock { get; } = new();
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default) =>
