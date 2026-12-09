@@ -26,12 +26,12 @@ public sealed class JsonSettingsStoreTests
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "settings.json");
         Directory.CreateDirectory(directory.Path);
-        File.WriteAllText(path, """{"Theme":"Light","ShowStartupAnimation":false,"GameSpeedMultiplier":2}""");
+        File.WriteAllText(path, """{"ShowStartupAnimation":false,"GameSpeedMultiplier":2}""");
         var store = new JsonSettingsStore(path);
 
         var settings = store.Load();
 
-        Assert.Equal(AppTheme.Light, settings.Theme);
+        Assert.Equal(AppTheme.Dark, settings.Theme);
         Assert.False(settings.ShowStartupAnimation);
         Assert.True(settings.EnablePeriodicAutosave);
         Assert.True(settings.SaveAndRestoreOnStartupShutdown);
