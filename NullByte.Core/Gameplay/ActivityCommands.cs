@@ -16,7 +16,7 @@ public sealed record StopActivityCommand : ICommand<string>;
 
 public sealed record SetActivityModeCommand(ActivityAttentionMode Mode) : ICommand<string>;
 
-public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFormulas skills)
+public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFormulas skills, ActivityFormulas activityFormulas)
     : ICommandHandler<StartActivityCommand, string>
 {
     public CommandResult<string> Handle(
@@ -57,7 +57,7 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
                     "Choose an available course and facility.");
             }
 
-            var initialCost = course.CostPerSecond * facility.CostMultiplier;
+            var initialCost = activityFormulas.ClassCost(course.CostPerSecond, facility.CostMultiplier, TimeSpan.FromSeconds(1));
             if (initialCost > state.Player.Money)
             {
                 return CommandResult<string>.Rejected("insufficient-funds", "You cannot afford this course.");
