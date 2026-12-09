@@ -104,7 +104,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
                 if (profile.CurrentServerId is { } currentServerId)
                 {
                     var currentServer = await context.Queries.QueryAsync(
-                        new GetServerDetailsQuery(new ServerId(currentServerId))).ConfigureAwait(false);
+                        new GetServerDetailsQuery(currentServerId)).ConfigureAwait(false);
                     hostname = currentServer?.Hostname ?? hostname;
                     context.SetActiveOperation(new TerminalOperationProgress("analyze", hostname, 0));
                 }
