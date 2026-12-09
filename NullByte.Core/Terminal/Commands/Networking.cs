@@ -84,7 +84,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         _ = ReportAnalysisAsync(context, requestedHostname);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Analyzing {hostname}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.Narrative));
     }
 
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
