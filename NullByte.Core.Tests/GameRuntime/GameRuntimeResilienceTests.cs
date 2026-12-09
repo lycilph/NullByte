@@ -284,7 +284,7 @@ public sealed class GameRuntimeResilienceTests
         public TaskCompletionSource<Exception?> Terminated { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void OnNext(GameView value)
+        public void OnNext(GameDynamicView value)
         {
         }
 
