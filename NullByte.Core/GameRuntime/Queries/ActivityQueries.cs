@@ -86,13 +86,16 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
                 ? $"current rank: {career.Ranks[Math.Min(currentRank, career.Ranks.Length - 1)].Title}"
                 : "not employed";
             var targetDescription = currentRank < 0 ? "entry rank" : "next rank";
-            var salary = targetRank.SalaryPerSecond;
+            var salary = currentRank >= 0
+                ? career.Ranks[Math.Min(currentRank, career.Ranks.Length - 1)].SalaryPerSecond
+                : targetRank.SalaryPerSecond;
+            var salaryDescription = currentRank >= 0 ? "current salary" : "entry salary";
             return new ActivityOptionView(
                 company.Id,
                 "Work",
                 $"{FormatName(company.Id)} — {FormatName(career.Id)}; {rankDescription}; {targetDescription}: {targetRank.Title} " +
                 $"(reputation {targetRank.RequiredReputation:N0}, {FormatRequirements(targetRank.RequiredLevels)}); " +
-                $"salary ${salary:N2}/s",
+                $"{salaryDescription} ${salary:N2}/s",
                 0,
                 salary,
                 company.Id,
