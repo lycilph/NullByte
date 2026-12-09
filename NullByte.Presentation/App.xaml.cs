@@ -86,7 +86,7 @@ public partial class App : Application
             await shell.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             await services.GetRequiredService<IUserDialogService>().ShowErrorAsync(
                 "Autosave could not be loaded",
-                $"A new game has been started. The existing autosave has been preserved and automatic saving is disabled for this session so it cannot be overwritten.\\n\\n{autosaveRestoreError.Message}");
+                $"A new game has been started. The existing autosave has been preserved and automatic saving is disabled for this session so it cannot be overwritten.\n\n{autosaveRestoreError.Message}");
         }
     }
 
