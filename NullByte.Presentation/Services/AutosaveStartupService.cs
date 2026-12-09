@@ -22,6 +22,10 @@ public sealed class AutosaveStartupService(IGameSaveCoordinator saveCoordinator)
                 cancellationToken).ConfigureAwait(false);
             return new AutosaveStartupResult(true, null);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception)
         {
             System.Diagnostics.Trace.TraceError(
