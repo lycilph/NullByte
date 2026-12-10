@@ -58,7 +58,7 @@
                                        FontSize="12"
                                        VerticalAlignment="Center"
                                        Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding Stats.ElapsedTimeDisplay}"
+                            <TextBlock Text="{Binding ElapsedTimeDisplay}"
                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                        FontFamily="Consolas"
                                        FontSize="12"
