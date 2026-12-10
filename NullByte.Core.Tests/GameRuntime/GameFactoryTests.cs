@@ -114,12 +114,27 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
-    public async Task StartStudy_WithNonDefaultClassCostMultiplier_UsesSimulationCostFormula()
+    public async Task StartStudy_WithAuthoredBalanceProvider_UsesLoadedConfiguration()
     {
+        var balanceProvider = new StaticBalanceConfigProvider(new BalanceConfig { ClassCostMultiplier = 100 });
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
-            new BalanceConfig { ClassCostMultiplier = 100 },
+            balanceProvider,
             TestActivityCatalogProvider.Instance);
+        Assert.Equal(1, balanceProvider.LoadCount);
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Study, "algorithms", "rothman-university"),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("insufficient-funds", result.Code);
+        Assert.Equal(1, balanceProvider.LoadCount);
+    }
+
+
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
@@ -377,6 +392,17 @@ public sealed class GameFactoryTests
         : IInitialNetworkProvider
     {
         public InitialNetworkDefinition Load() => definition;
+    }
+
+    private sealed class StaticBalanceConfigProvider(BalanceConfig balance) : IBalanceConfigProvider
+    {
+        public int LoadCount { get; private set; }
+
+        public BalanceConfig Load()
+        {
+            LoadCount++;
+            return balance;
+        }
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource
