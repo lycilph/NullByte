@@ -309,7 +309,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## 37. Apply autosave preferences immediately and report shutdown-save failures
 
-**Decision:** Changes to periodic autosave and startup/shutdown save preferences apply immediately to the running application. Disabling periodic autosave stops future scheduled attempts without aborting an attempt already in progress. The shutdown-save preference is evaluated when orderly disposal begins. If the final save fails, the application reports the failure before closing. A failed startup restore continues to block all automatic writes for the remainder of that run.
+**Decision:** Changes to periodic autosave and the shutdown-save preference apply immediately to the running application. The startup-restore preference is evaluated at the next application launch. Disabling periodic autosave stops future scheduled attempts without aborting an attempt already in progress. The shutdown-save preference is evaluated when orderly disposal begins. If the final save fails, the application reports the failure before closing. A failed startup restore continues to block all automatic writes for the remainder of that run.
 
 **Rationale:** Preferences should describe the behavior the player can expect now, rather than silently requiring a restart. A failed final save is the last opportunity to tell the player that the most recent progress may not have been persisted.
 
