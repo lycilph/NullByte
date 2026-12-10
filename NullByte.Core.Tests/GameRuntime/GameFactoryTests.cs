@@ -205,7 +205,9 @@ public sealed class GameFactoryTests
         var definition = new InitialNetworkDefinition(
             [new InitialServerDefinition("server", 0, 0, 1, 1, 8, true)],
             []);
-        var factory = new GameFactory(new StaticInitialNetworkProvider(definition), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance);
 
         var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateNewGame());
 
@@ -312,7 +314,9 @@ public sealed class GameFactoryTests
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);
-        var factory = new GameFactory(new StaticInitialNetworkProvider(definition), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
