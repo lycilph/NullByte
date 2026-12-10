@@ -14,7 +14,7 @@ The current development line is a runnable WPF game with an owner-thread command
 | `WPF_CONVENTIONS.md` | WPF view, view-model, XAML resource and template organization |
 | `CODEBASE.md` | Current repository map and where to look first |
 | `DECISIONS.md` | Current architectural decisions and clearly labelled legacy context |
-| `DEVELOPMENT.md` | Build/test commands, conventions and development workflow |
+| `DEVELOPMENT.md` | Build/test commands, conventions and development workflow, including local builds through ChatGPT |
 | `ROADMAP.md` | Status of the new implementation milestones |
 | `NARRATIVE.md` | Narrative direction and story reference material |
 
@@ -34,4 +34,4 @@ Run the current test project with:
 dotnet test NullByte.slnx
 ```
 
-See `DEVELOPMENT.md` for platform requirements, CI and the separately maintained VS Code extension.
+See `DEVELOPMENT.md` for platform requirements, CI, local builds through ChatGPT and the separately maintained VS Code extension.
