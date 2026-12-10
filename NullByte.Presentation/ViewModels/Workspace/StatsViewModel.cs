@@ -66,9 +66,6 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int ServerCount { get; set; }
 
-    [ObservableProperty]
-    public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
-
     public void Dispose()
     {
         if (Interlocked.Exchange(ref isDisposed, 1) != 0)
@@ -120,7 +117,6 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.DiscoveredServerCount;
-        ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
 
         foreach (var skill in Skills)
         {

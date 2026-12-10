@@ -1,4 +1,7 @@
+using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.GameRuntime.Sessions;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -8,6 +11,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
+    private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
 
     public WorkspaceViewModel(
@@ -20,10 +24,14 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         StudyPageViewModel studyPage,
         TrainingPageViewModel trainingPage,
         CrimePageViewModel crimePage,
+        IGameSession session,
         StatsViewModel stats,
         DebugViewModel debug)
     {
         Menu = menu;
+        sessionTimeDisplay = new WorkspaceSessionTimeDisplay(
+            session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
+        sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
         this.terminal = terminal;
         this.editor = editor;
         this.botnet = botnet;
@@ -53,6 +61,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial StatsViewModel Stats { get; set; }
 
+    public string ElapsedTimeDisplay => sessionTimeDisplay.Display;
+
     [ObservableProperty]
     public partial DebugViewModel Debug { get; set; }
 
@@ -66,8 +76,16 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.ActivityRequested -= ShowActivity;
+        sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
+        sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
         ActivityBar.Dispose();
+    }
+
+    private void OnSessionTimeDisplayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(WorkspaceSessionTimeDisplay.Display))
+            OnPropertyChanged(nameof(ElapsedTimeDisplay));
     }
 
     private void ShowEditor() => MainContent = editor;
