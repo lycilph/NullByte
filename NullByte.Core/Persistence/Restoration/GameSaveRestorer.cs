@@ -271,8 +271,11 @@ public sealed class GameSaveRestorer
             {
                 ActivityKind.Study or ActivityKind.Training => active.DurationSeconds == 0 && active.RankIndex == 0 &&
                     active.CompanyId is null && active.CareerId is null &&
-                    activityCatalog.Courses.Any(x => x.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind) &&
-                    activityCatalog.Facilities.Any(x => x.Id.Equals(active.FacilityId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind),
+                    activityCatalog.Courses.Any(course => course.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) &&
+                        course.Kind == kind && activityCatalog.Facilities.Any(facility =>
+                            facility.Id.Equals(active.FacilityId, StringComparison.OrdinalIgnoreCase) && facility.Kind == kind &&
+                            (course.AllowedFacilityIds.IsDefaultOrEmpty ||
+                             course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase)))),
                 ActivityKind.Work => active.DurationSeconds == 0 && active.FacilityId is null && active.CompanyId is not null &&
                     active.CompanyId.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && active.CareerId is not null &&
                     activityCatalog.Companies.Any(company => company.Id.Equals(active.CompanyId, StringComparison.OrdinalIgnoreCase) &&
