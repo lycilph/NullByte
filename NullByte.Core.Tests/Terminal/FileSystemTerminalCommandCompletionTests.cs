@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
@@ -81,6 +82,6 @@ public sealed class FileSystemTerminalCommandCompletionTests
             new GameState(player, network, DateTimeOffset.UtcNow, fileSystem),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
     }
 }
