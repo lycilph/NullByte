@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
+using NullByte.Core.Gameplay;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -30,6 +31,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly BotnetFormulas botnetFormulas;
     private readonly ActivityCatalog activityCatalog;
     private readonly ActivityFormulas activityFormulas;
+    private readonly ActivityConfigurationWatcher activityWatcher;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -69,6 +71,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.botnetFormulas = botnetFormulas ?? new BotnetFormulas(new BalanceConfig());
         this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
         this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
+        activityWatcher = new ActivityConfigurationWatcher(this.activityCatalog, this.skillFormulas);
+        activityWatcher.Observe(initialState);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
@@ -388,6 +392,11 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
         ProcessFacts(tick);
+
+        // Observed after every state change of this tick (commands, operations, simulation, facts) so one
+        // event per publication tells activity pages to reload their configuration.
+        if (activityWatcher.Observe(state))
+            tick.Events.Add(GamePublisher.StageEvent(sequence => new ActivityConfigurationChangedEvent(sequence)));
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
