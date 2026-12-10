@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Collections.Immutable;
 using NullByte.Content.Balance;
 using NullByte.Core.Gameplay;
