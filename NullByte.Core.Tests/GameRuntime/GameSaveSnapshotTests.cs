@@ -7,6 +7,7 @@ using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Simulation;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -195,7 +196,7 @@ public sealed class GameSaveSnapshotTests
             new GameRuntimeOptions(
                 fixedStepDuration: fixedStepDuration,
                 timeProvider: timeProvider),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class BlockingSimulation : IGameSimulation
