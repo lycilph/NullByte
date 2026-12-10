@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using NullByte.Content.Activities;
 using NullByte.Core.Gameplay;
 
@@ -13,22 +12,27 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly string manifestPath;
+    private readonly ContentManifestProvider manifestProvider;
 
     public ActivityCatalogProvider()
-        : this(Path.Combine(AppContext.BaseDirectory, "Content", "manifest.json"))
+        : this(new ContentManifestProvider())
     {
     }
 
     public ActivityCatalogProvider(string manifestPath)
+        : this(new ContentManifestProvider(manifestPath))
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
-        this.manifestPath = Path.GetFullPath(manifestPath);
+    }
+
+    public ActivityCatalogProvider(ContentManifestProvider manifestProvider)
+    {
+        ArgumentNullException.ThrowIfNull(manifestProvider);
+        this.manifestProvider = manifestProvider;
     }
 
     public ActivityCatalogDefinition Load()
     {
-        var contentPath = ResolveContentPath();
+        var contentPath = manifestProvider.GetContentFilePath("activities");
         var json = File.ReadAllText(contentPath);
         var definition = JsonSerializer.Deserialize<ActivityCatalogContentDefinition>(json, JsonOptions)
             ?? throw new InvalidDataException("The activity content is empty.");
@@ -74,37 +78,6 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
                 crime.Difficulty,
                 ToImmutable(crime.Experience),
                 ToImmutable(crime.SuccessWeights))).ToImmutableArray());
-    }
-
-    private string ResolveContentPath()
-    {
-        using var stream = File.OpenRead(manifestPath);
-        using var document = JsonDocument.Parse(stream);
-
-        if (document.RootElement.ValueKind != JsonValueKind.Object ||
-            !document.RootElement.TryGetProperty("activities", out var activitiesProperty) ||
-            activitiesProperty.ValueKind != JsonValueKind.String ||
-            string.IsNullOrWhiteSpace(activitiesProperty.GetString()))
-        {
-            throw new InvalidDataException(
-                $"The content manifest '{manifestPath}' must declare a non-empty 'activities' file.");
-        }
-
-        var relativePath = activitiesProperty.GetString()!;
-        if (Path.IsPathRooted(relativePath))
-        {
-            throw new InvalidDataException("The 'activities' manifest entry must be a relative path.");
-        }
-
-        var contentDirectory = Path.GetDirectoryName(manifestPath)!;
-        var contentPath = Path.GetFullPath(Path.Combine(contentDirectory, relativePath));
-        var directoryPrefix = Path.GetFullPath(contentDirectory) + Path.DirectorySeparatorChar;
-        if (!contentPath.StartsWith(directoryPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException("The 'activities' manifest entry must resolve within the content directory.");
-        }
-
-        return contentPath;
     }
 
     private static string MapKind(string kind) => kind.ToLowerInvariant() switch
