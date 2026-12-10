@@ -16,6 +16,7 @@ public sealed record ActivityCourseContentDefinition
     public decimal CostPerSecond { get; init; }
     public IReadOnlyDictionary<string, double> ExperiencePerSecond { get; init; } =
         new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+    public IReadOnlyList<string> AllowedFacilityIds { get; init; } = [];
 }
 
 public sealed record ActivityFacilityContentDefinition
