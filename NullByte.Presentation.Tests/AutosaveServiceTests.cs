@@ -209,6 +209,27 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task Configure_AfterFailedStartupRestore_KeepsAutomaticWritesDisabled()
+    {
+        var coordinator = new FakeSaveCoordinator(
+            [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true)])
+        {
+            LoadException = new IOException("Autosave is invalid.")
+        };
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
+
+        var restore = await service.RestoreAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(restore.Error);
+
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: false);
+        service.Configure(enablePeriodicAutosave: true, saveOnShutdown: true);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await service.DisposeAsync();
+
+        Assert.Equal(0, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
     public async Task Configure_WhenPeriodicAutosaveIsDisabled_StopsFuturePeriodicSaves()
     {
         var coordinator = new FakeSaveCoordinator([]);
