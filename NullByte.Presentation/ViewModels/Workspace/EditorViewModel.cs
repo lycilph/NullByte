@@ -86,21 +86,29 @@ public partial class EditorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task OpenFileAsync()
+    private Task OpenFileAsync() => OpenFileAsync(FilePath);
+
+    /// <summary>Opens a virtual file, preserving the existing unsaved-change and session checks.</summary>
+    public async Task<bool> OpenFileAsync(string path)
     {
-        if (string.IsNullOrWhiteSpace(FilePath))
+        if (string.IsNullOrWhiteSpace(path))
         {
             await dialogs.ShowInformationAsync("Open file", "Enter a virtual file path first.");
-            return;
+            return false;
         }
 
+        var previousPath = FilePath;
+        FilePath = path;
         if (!await ConfirmDiscardIfDirtyAsync("open another file"))
-            return;
+        {
+            FilePath = previousPath;
+            return false;
+        }
 
         if (session is null)
         {
             await dialogs.ShowErrorAsync("Open file failed", "The game session is not available.");
-            return;
+            return false;
         }
 
         var game = session.Current;
@@ -113,22 +121,22 @@ public partial class EditorViewModel : ObservableObject
             if (profile.CurrentServerId is not { } currentServerId)
             {
                 await dialogs.ShowErrorAsync("Open file failed", "The player is not connected to a server.");
-                return;
+                return false;
             }
 
-            var path = FilePath.StartsWith('/')
-                ? FilePath[1..]
+            var resolvedPath = path.StartsWith('/')
+                ? path[1..]
                 : profile.CurrentDirectory.Length == 0
-                    ? FilePath
-                    : profile.CurrentDirectory + "/" + FilePath;
+                    ? path
+                    : profile.CurrentDirectory + "/" + path;
 
-            file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, path));
+            file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, resolvedPath));
             server = await queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
             await dialogs.ShowErrorAsync("Open file failed", exception.Message);
-            return;
+            return false;
         }
 
         if (!ReferenceEquals(session.Current, game))
@@ -136,13 +144,13 @@ public partial class EditorViewModel : ObservableObject
             await dialogs.ShowErrorAsync(
                 "Open file failed",
                 "The active game session changed while the file was being opened. Retry the operation.");
-            return;
+            return false;
         }
 
         if (file is null)
         {
-            await dialogs.ShowErrorAsync("Open file failed", $"File not found: {FilePath}");
-            return;
+            await dialogs.ShowErrorAsync("Open file failed", $"File not found: {path}");
+            return false;
         }
 
         SetDocument(file.Path, file.Content);
@@ -155,6 +163,7 @@ public partial class EditorViewModel : ObservableObject
         FileStatus = $"Opened {file.Path} on {DocumentServerName}.";
         CanUndo = false;
         CanRedo = false;
+        return true;
     }
 
     [RelayCommand]
