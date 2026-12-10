@@ -1,18 +1,16 @@
-using System.Reflection;
+using System.Collections.Immutable;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using NullByte.Content.Balance;
 using NullByte.Core.Gameplay;
-using NullByte.Domain.Gameplay;
 
 namespace NullByte.Infrastructure.Content;
 
-/// <summary>Loads and validates the balance configuration referenced by the content manifest.</summary>
+/// <summary>Loads and validates authored balance values without depending on Domain models.</summary>
 public sealed class BalanceConfigProvider : IBalanceConfigProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
-        PropertyNameCaseInsensitive = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+        PropertyNameCaseInsensitive = true
     };
 
     private readonly string manifestPath;
@@ -28,26 +26,24 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
         this.manifestPath = Path.GetFullPath(manifestPath);
     }
 
-    public BalanceConfig Load()
+    public BalanceConfigDefinition Load()
     {
         var contentPath = ResolveContentPath();
-        using var document = JsonDocument.Parse(File.ReadAllText(contentPath));
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("The balance content must be a JSON object.");
+        var definition = JsonSerializer.Deserialize<BalanceConfigContentDefinition>(
+            File.ReadAllText(contentPath),
+            JsonOptions) ?? throw new InvalidDataException("The balance content is empty.");
 
-        var properties = typeof(BalanceConfig).GetProperties(BindingFlags.Instance | BindingFlags.Public);
-        foreach (var property in properties)
+        var errors = new BalanceConfigContentValidator().Validate(definition);
+        if (errors.Count > 0)
         {
-            var jsonName = JsonNamingPolicy.CamelCase.ConvertName(property.Name);
-            if (!document.RootElement.TryGetProperty(jsonName, out _))
-                throw new InvalidDataException($"The balance content is missing required value '{jsonName}'.");
+            var details = string.Join(
+                Environment.NewLine,
+                errors.Select(error => $"{error.Path}: {error.Message}"));
+            throw new InvalidDataException($"The balance content is invalid:{Environment.NewLine}{details}");
         }
 
-        var balance = JsonSerializer.Deserialize<BalanceConfig>(document.RootElement.GetRawText(), JsonOptions)
-            ?? throw new InvalidDataException("The balance content is empty.");
-
-        Validate(balance);
-        return balance;
+        return new BalanceConfigDefinition(
+            definition.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
     }
 
     private string ResolveContentPath()
@@ -75,39 +71,5 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
             throw new InvalidDataException("The 'balance' manifest entry must resolve within the content directory.");
 
         return path;
-    }
-
-    private static void Validate(BalanceConfig balance)
-    {
-        foreach (var property in typeof(BalanceConfig).GetProperties(BindingFlags.Instance | BindingFlags.Public))
-        {
-            var value = property.GetValue(balance);
-            if (value is double number && (!double.IsFinite(number) || number < 0))
-                throw new InvalidDataException($"Balance value '{property.Name}' must be finite and non-negative.");
-            if (value is int integer && integer <= 0)
-                throw new InvalidDataException($"Balance value '{property.Name}' must be positive.");
-        }
-
-        var positiveValues = new[]
-        {
-            balance.HackBalanceFactor,
-            balance.HackDifficultyFactor,
-            balance.HackDifficultyBase,
-            balance.HackSkillBase,
-            balance.SkillLogarithmMultiplier,
-            balance.SkillExperienceOffset,
-            balance.SkillLevelOffset,
-            balance.BotnetProductionPerLevel,
-            balance.BotnetRamProductionBase,
-            balance.BotnetNodeCostGrowth,
-            balance.BotnetLevelCostGrowth,
-            balance.BotnetRamCostGrowth,
-            balance.BotnetCoreCostGrowth,
-            balance.CrimeSkillDivisor,
-            balance.JobReputationSkillDivisor
-        };
-
-        if (positiveValues.Any(value => value <= 0))
-            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
     }
 }
