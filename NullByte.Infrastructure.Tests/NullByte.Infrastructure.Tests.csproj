@@ -21,7 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="../Content/balance.json">\n      <Link>Content/balance.json</Link>\n      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>\n    </Content>\n    <Content Include="../Content/activities.json">
+    <Content Include="../Content/balance.json">
+      <Link>Content/balance.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="../Content/activities.json">
       <Link>Content/activities.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
