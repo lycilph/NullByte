@@ -3,25 +3,25 @@ using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.GameRuntime.Views;
 
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>
 /// Shared lifecycle for the Work, Study, Training and Crime pages. While a page is visible it follows the
-/// published game view and re-queries its configuration about once a second, because reputation, success
-/// chances and skill thresholds change as the activity runs.
+/// published game view for values that change every tick and reloads its configuration when the game
+/// publishes <see cref="ActivityConfigurationChangedEvent"/> (skill level, employment or rank changes).
 /// </summary>
 public abstract partial class ActivityPageViewModelBase : ObservableObject, IDisposable
 {
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
     private IDisposable? subscription;
     private volatile bool isActive;
-    private int refreshing;
+    private int refreshRunning;
+    private int refreshRequested;
     private int disposed;
 
     protected ActivityPageViewModelBase(IGameSession session)
@@ -52,23 +52,37 @@ public abstract partial class ActivityPageViewModelBase : ObservableObject, IDis
         subscription = null;
     }
 
+    /// <summary>
+    /// Reloads the page's data. Requests made while a load is running are coalesced into one more load
+    /// afterwards, so a change published during a load is never missed.
+    /// </summary>
     public async Task RefreshAsync()
     {
-        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
-        if (Interlocked.CompareExchange(ref refreshing, 1, 0) != 0) return;
+        Volatile.Write(ref refreshRequested, 1);
+        while (Volatile.Read(ref refreshRequested) == 1)
+        {
+            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
 
-        var game = Session.Current;
-        try
-        {
-            await LoadAsync(game, Session.Queries).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
-        {
-            System.Diagnostics.Trace.TraceError("Could not refresh the activity page: {0}", exception);
-        }
-        finally
-        {
-            Interlocked.Exchange(ref refreshing, 0);
+            try
+            {
+                while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
+                {
+                    if (Volatile.Read(ref disposed) != 0 || !isActive) break;
+
+                    try
+                    {
+                        await LoadAsync(Session.Current, Session.Queries).ConfigureAwait(false);
+                    }
+                    catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+                    {
+                        System.Diagnostics.Trace.TraceError("Could not refresh the activity page: {0}", exception);
+                    }
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref refreshRunning, 0);
+            }
         }
     }
 
@@ -109,7 +123,6 @@ public abstract partial class ActivityPageViewModelBase : ObservableObject, IDis
             }
 
             Status = result.IsSuccess ? result.Value! : result.Message ?? fallbackMessage;
-            RequestRefresh();
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -139,9 +152,10 @@ public abstract partial class ActivityPageViewModelBase : ObservableObject, IDis
             game.Views
                 .ObserveOn(context)
                 .Subscribe(OnViewChanged, error => System.Diagnostics.Trace.TraceError("Activity view stream failed: {0}", error)),
-            game.Views
-                .Sample(RefreshInterval)
-                .Subscribe(_ => RequestRefresh(), error => System.Diagnostics.Trace.TraceError("Activity refresh stream failed: {0}", error)));
+            game.Events
+                .OfType<ActivityConfigurationChangedEvent>()
+                .ObserveOn(context)
+                .Subscribe(_ => RequestRefresh(), error => System.Diagnostics.Trace.TraceError("Activity event stream failed: {0}", error)));
         OnViewChanged(game.Current);
         RequestRefresh();
     }

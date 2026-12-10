@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.GameRuntime.Views;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -27,6 +27,15 @@ public sealed partial class WorkPageViewModel(IGameSession session) : ActivityPa
         SelectedCompany = SelectedCompany is { } selected && Companies.Contains(selected)
             ? selected
             : Companies.FirstOrDefault();
+    }
+
+    /// <summary>Reputation grows every tick while working, so it comes from the live view rather than from a query.</summary>
+    protected override void OnViewChanged(GameDynamicView view)
+    {
+        base.OnViewChanged(view);
+        if (view.Activity is not { Kind: "Work", Reputation: { } reputation } activity) return;
+        foreach (var company in Companies.Where(item => item.Id == activity.DefinitionId))
+            company.UpdateReputation(reputation);
     }
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
@@ -70,10 +79,17 @@ public sealed partial class WorkCompanyItemViewModel : ObservableObject
         var employed = view.Careers.FirstOrDefault(career => career.IsEmployed);
         Summary = employed is null ? "Not employed" : employed.RankTitle;
     }
+
+    public void UpdateReputation(double reputation)
+    {
+        foreach (var career in Careers) career.UpdateReputation(reputation);
+    }
 }
 
 public sealed partial class WorkCareerItemViewModel : ObservableObject
 {
+    private double? nextRankReputation;
+
     public WorkCareerItemViewModel(string companyId, string companyName, WorkCareerView view)
     {
         CompanyId = companyId;
@@ -109,8 +125,15 @@ public sealed partial class WorkCareerItemViewModel : ObservableObject
         SalaryPerSecond = view.SalaryPerSecond;
         ReputationPerSecond = view.ReputationPerSecond;
         ExperienceText = ActivityText.Skills(view.ExperiencePerSecond, "0.##") + " XP/s";
-        var next = view.NextRankReputation;
-        ShowReputationProgress = view.IsEmployed && next is > 0;
+        nextRankReputation = view.NextRankReputation;
+        UpdateReputation(reputation);
+    }
+
+    /// <summary>Recomputes the promotion progress; called every tick while this company's job is running.</summary>
+    public void UpdateReputation(double reputation)
+    {
+        var next = nextRankReputation;
+        ShowReputationProgress = IsEmployed && next is > 0;
         ReputationProgress = next is > 0 ? Math.Clamp(reputation / next.Value, 0, 1) : 0;
         ReputationText = next is > 0 ? $"Reputation {reputation:N0} / {next.Value:N0} toward the next promotion" : "";
         ReputationTooltip = next is > 0

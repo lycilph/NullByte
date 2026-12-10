@@ -291,6 +291,14 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** `IGameSaveSnapshotSource.CaptureSaveSnapshotAsync` is asynchronous. Cancellation before capture skips the request; once capture begins, the projection completes while the caller may cancel its wait. Capture failures fault the save request without stopping the game runtime. The durable snapshot format and its contents remain unchanged.
 
+## 36. Activity pages refresh on a configuration-changed event
+
+**Decision:** The runtime publishes `ActivityConfigurationChangedEvent` when the inputs of `GetActivityConfigurationQuery` and `GetSkillProgressQuery` change: a skill level, employment, or the work rank a player can take. `ActivityConfigurationWatcher` detects this by comparing a compact stamp after each publication and stages at most one event per tick. Activity pages reload only on that event, and read continuously changing values from the dynamic view (`ActivityProgressView.Reputation` joins `CrimeChance`).
+
+**Rationale:** Polling re-queried the configuration every second even when nothing had changed. Experience, money and reputation change every tick and already belong in the dynamic view, while the configuration changes rarely.
+
+**Consequences:** Reloads that are requested while a load is running are coalesced into one more load, so a change published mid-load is not lost. Every new input to the activity configuration queries must also be part of the watcher's stamp, or pages will not refresh when it changes. As decision 34 describes, the first event subscriber also receives earlier events; for the pages that only causes one extra reload.
+
 ## Autosave preferences
 
 - Periodic autosave and automatic startup restoration/final shutdown saving are separate application preferences.

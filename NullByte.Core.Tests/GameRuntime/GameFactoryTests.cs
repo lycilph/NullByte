@@ -79,6 +79,26 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task StartActivity_Work_PublishesConfigurationChangedEventAndLiveReputation()
+    {
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+        var changed = new TaskCompletionSource<ActivityConfigurationChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = game.Events.Subscribe(new ConfigurationChangedObserver(changed));
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Work, "pixelworks", CareerId: "software"),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var published = await changed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.True(published.Sequence > 0);
+        Assert.Equal(0d, game.Current.Activity?.Reputation);
+    }
+
+    [Fact]
     public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
     {
         var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
@@ -326,6 +346,21 @@ public sealed class GameFactoryTests
         var snapshot = await Assert.IsType<IGameSaveSnapshotSource>(game, exactMatch: false)
             .CaptureSaveSnapshotAsync(TestContentIdentity.Id, TestContentIdentity.Version, TestContext.Current.CancellationToken);
         Assert.Equal(fixedNow, snapshot.GameCreatedAt);
+    }
+
+    private sealed class ConfigurationChangedObserver(TaskCompletionSource<ActivityConfigurationChangedEvent> changed)
+        : IObserver<GameEvent>
+    {
+        public void OnNext(GameEvent value)
+        {
+            if (value is ActivityConfigurationChangedEvent configurationChanged) changed.TrySetResult(configurationChanged);
+        }
+
+        public void OnError(Exception error) => changed.TrySetException(error);
+
+        public void OnCompleted()
+        {
+        }
     }
 
     private sealed class FixedClockTimeProvider(DateTimeOffset utcNow) : TimeProvider

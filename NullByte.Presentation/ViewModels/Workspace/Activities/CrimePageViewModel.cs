@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Sessions;
 
 namespace NullByte.ViewModels.Workspace;
 

@@ -113,6 +113,29 @@ public sealed class ActivityItemViewModelTests
     }
 
     [Fact]
+    public void WorkCareerItem_UpdateReputation_RecomputesProgressWithoutANewConfiguration()
+    {
+        var item = new WorkCareerItemViewModel("acme", "Acme", Career(isEmployed: true, nextRankReputation: 500));
+        item.Update(Career(isEmployed: true, nextRankReputation: 500), reputation: 100);
+
+        item.UpdateReputation(400);
+
+        Assert.True(item.ShowReputationProgress);
+        Assert.Equal(0.8, item.ReputationProgress, precision: 6);
+    }
+
+    [Fact]
+    public void WorkCompanyItem_UpdateReputation_UpdatesEveryCareer()
+    {
+        var company = new WorkCompanyView("acme", "Acme", 0, [Career(isEmployed: true, nextRankReputation: 200)]);
+        var item = new WorkCompanyItemViewModel(company);
+
+        item.UpdateReputation(50);
+
+        Assert.Equal(0.25, Assert.Single(item.Careers).ReputationProgress, precision: 6);
+    }
+
+    [Fact]
     public void WorkCareerItem_Update_LabelsEntryAndCurrentRanks()
     {
         var item = new WorkCareerItemViewModel("acme", "Acme", Career(isEmployed: false, nextRankReputation: 100));
