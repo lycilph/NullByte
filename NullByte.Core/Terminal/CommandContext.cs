@@ -12,23 +12,19 @@ public sealed class CommandContext
     private readonly IGameSession session;
     private readonly Action<TerminalOutputEntry> publishOutput;
     private readonly Action<TerminalOperationProgress?> setActiveOperation;
-    private readonly Action<string> requestEditor;
 
     public CommandContext(
         IGameSession session,
         Action<TerminalOutputEntry> publishOutput,
-        Action<TerminalOperationProgress?> setActiveOperation,
-        Action<string> requestEditor)
+        Action<TerminalOperationProgress?> setActiveOperation)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(publishOutput);
         ArgumentNullException.ThrowIfNull(setActiveOperation);
-        ArgumentNullException.ThrowIfNull(requestEditor);
 
         this.session = session;
         this.publishOutput = publishOutput;
         this.setActiveOperation = setActiveOperation;
-        this.requestEditor = requestEditor;
     }
 
     /// <summary>
@@ -48,9 +44,4 @@ public sealed class CommandContext
     public void SetActiveOperation(TerminalOperationProgress? operation) =>
         setActiveOperation(operation);
 
-    public void RequestEditor(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        requestEditor(path);
-    }
 }
