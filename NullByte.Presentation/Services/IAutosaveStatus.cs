@@ -1,4 +1,4 @@
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 /// <summary>
 /// Read-only autosave status exposed to presentation consumers.

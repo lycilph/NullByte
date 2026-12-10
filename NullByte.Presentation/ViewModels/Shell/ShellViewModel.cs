@@ -2,8 +2,8 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
-using NullByte.Navigation;
-using NullByte.Services;
+using NullByte.Presentation.Navigation;
+using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 

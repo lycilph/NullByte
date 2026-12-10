@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NullByte.Navigation;
+using NullByte.Presentation.Navigation;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Startup;
 

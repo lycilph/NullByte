@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 /// <summary>
 /// Runs periodic autosaves for the active game session and performs a final save
@@ -85,7 +85,7 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveControl
             RaiseStatusChanged();
 
             await saveCoordinator.LoadAsync(
-                NullByte.Core.Persistence.Model.GameSaveSlotNames.Autosave,
+                GameSaveSlotNames.Autosave,
                 cancellationToken).ConfigureAwait(false);
             return new AutosaveRestoreResult(true, null);
         }

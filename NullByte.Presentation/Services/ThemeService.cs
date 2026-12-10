@@ -1,7 +1,7 @@
 using System.Windows;
 using ControlzEx.Theming;
 
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 public sealed class ThemeService : IThemeService
 {

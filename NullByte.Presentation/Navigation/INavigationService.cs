@@ -1,4 +1,4 @@
-namespace NullByte.Navigation;
+namespace NullByte.Presentation.Navigation;
 
 public interface INavigationService
 {

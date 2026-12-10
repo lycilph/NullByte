@@ -1,4 +1,4 @@
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 public interface IThemeService
 {

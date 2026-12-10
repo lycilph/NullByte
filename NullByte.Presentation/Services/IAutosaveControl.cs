@@ -1,4 +1,4 @@
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 /// <summary>
 /// Autosave status plus controls for applying the user's current autosave preferences.
