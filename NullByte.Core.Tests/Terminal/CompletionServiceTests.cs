@@ -110,7 +110,7 @@ public sealed class CompletionServiceTests
     }
 
     private static CommandContext CreateContext(GameSession session) =>
-        new(session, _ => { }, _ => { }, _ => { });
+        new(session, _ => { }, _ => { });
 
     private static Game CreateGame()
     {
