@@ -86,8 +86,8 @@ public sealed class ActivityCatalog
     public ImmutableArray<CompanyDefinition> Companies { get; }
     public ImmutableArray<CrimeDefinition> Crimes { get; }
 
-    /// <summary>A small fallback catalogue for direct Core runtime construction without a content provider.</summary>
-    public static ActivityCatalog Default { get; } = CreateDefault();
+    /// <summary>An explicitly selected empty catalogue for tests and runtimes with no activity content.</summary>
+    public static ActivityCatalog Empty { get; } = new([], [], [], []);
 
     private static ActivityCatalog CreateDefault()
     {
