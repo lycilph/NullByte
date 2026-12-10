@@ -60,6 +60,7 @@ internal sealed class GamePublisher
             if (!eventStream.Publish(gameEvent))
                 throw new InvalidOperationException("The game event stream is no longer accepting events.");
         }
+    }
 
     /// <summary>
     /// Ends both streams. A faulted game passes its failure so observers receive an error
