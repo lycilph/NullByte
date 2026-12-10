@@ -16,7 +16,8 @@ public sealed record ActivityOptionView(
     double RewardPerSecond,
     string? FacilityId = null,
     string? CareerId = null,
-    double? SuccessChance = null);
+    double? SuccessChance = null,
+    ImmutableArray<string> AllowedFacilityIds = default);
 
 public sealed record ActivityConfigurationView(
     ImmutableArray<ActivityOptionView> Study,
@@ -58,7 +59,8 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
                 kind.ToString(),
                 $"{FormatName(course.Id)}; {FormatCost(course.CostPerSecond)}; {FormatExperience(course.ExperiencePerSecond)}",
                 (double)course.CostPerSecond,
-                course.ExperiencePerSecond.Values.Sum()));
+                course.ExperiencePerSecond.Values.Sum(),
+                AllowedFacilityIds: course.AllowedFacilityIds));
 
         var facilities = catalog.Facilities
             .Where(facility => facility.Kind == kind)
