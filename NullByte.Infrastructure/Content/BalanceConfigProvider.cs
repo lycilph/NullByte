@@ -10,7 +10,8 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip
     };
 
     private readonly ContentManifestProvider manifestProvider;
