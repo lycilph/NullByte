@@ -50,6 +50,13 @@ public sealed class ActivityCatalogContentValidator
             if (!definition.Facilities.Any(x => string.Equals(x.Kind, course.Kind, StringComparison.OrdinalIgnoreCase)))
                 Add($"{path}.kind", $"No facility is defined for kind '{course.Kind}'.");
             ValidateSkills(course.ExperiencePerSecond, $"{path}.experiencePerSecond", requireEntries: true);
+            ValidateUnique(course.AllowedFacilityIds, x => x, $"{path}.allowedFacilityIds");
+            foreach (var facilityId in course.AllowedFacilityIds)
+            {
+                var facility = definition.Facilities.FirstOrDefault(x => string.Equals(x.Name, facilityId, StringComparison.OrdinalIgnoreCase));
+                if (facility is null || !string.Equals(facility.Kind, course.Kind, StringComparison.OrdinalIgnoreCase))
+                    Add($"{path}.allowedFacilityIds", $"Facility '{facilityId}' does not exist or is incompatible with course kind '{course.Kind}'.");
+            }
         }
 
         for (var companyIndex = 0; companyIndex < definition.Companies.Count; companyIndex++)
