@@ -1,7 +1,7 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Services;
+using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;

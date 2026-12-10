@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.Presentation.ViewModels.Workspace.Activities;
 
 /// <summary>Updates an observable collection in place so existing items keep their identity (selection, focus) between refreshes.</summary>
 internal static class CollectionSync

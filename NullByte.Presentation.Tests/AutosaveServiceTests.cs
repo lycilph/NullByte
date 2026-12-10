@@ -1,5 +1,5 @@
 using System.IO;
-using NullByte.Services;
+using NullByte.Presentation.Services;
 
 namespace NullByte.Presentation.Tests;
 
@@ -209,6 +209,75 @@ public sealed class AutosaveServiceTests
     }
 
     [Fact]
+    public async Task Configure_AfterFailedStartupRestore_KeepsAutomaticWritesDisabled()
+    {
+        var coordinator = new FakeSaveCoordinator(
+            [new GameSaveSlotInfo(GameSaveSlotNames.Autosave, DateTimeOffset.UtcNow, TimeSpan.Zero, true)])
+        {
+            LoadException = new IOException("Autosave is invalid.")
+        };
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(10));
+
+        var restore = await service.RestoreAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(restore.Error);
+
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: false);
+        service.Configure(enablePeriodicAutosave: true, saveOnShutdown: true);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await service.DisposeAsync();
+
+        Assert.Equal(0, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
+    public async Task Configure_WhenPeriodicAutosaveIsDisabled_StopsFuturePeriodicSaves()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        var service = new AutosaveService(coordinator, TimeSpan.FromMilliseconds(30));
+        service.Start(enablePeriodicAutosave: true, saveOnShutdown: false);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        service.Configure(enablePeriodicAutosave: false, saveOnShutdown: false);
+        await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, coordinator.AutosaveCallCount);
+
+        service.Configure(enablePeriodicAutosave: true, saveOnShutdown: false);
+        await coordinator.AutosaveCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await service.DisposeAsync();
+        Assert.True(coordinator.AutosaveCallCount >= 1);
+    }
+
+    [Fact]
+    public async Task Configure_WhenShutdownSaveIsDisabled_DoesNotSaveOnDispose()
+    {
+        var coordinator = new FakeSaveCoordinator([]);
+        var service = new AutosaveService(coordinator, TimeSpan.FromHours(1));
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: true);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        service.Configure(enablePeriodicAutosave: false, saveOnShutdown: false);
+        await service.DisposeAsync();
+
+        Assert.Equal(0, coordinator.AutosaveCallCount);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenFinalAutosaveFails_ExposesShutdownSaveError()
+    {
+        var expected = new IOException("Disk is full.");
+        var coordinator = new FakeSaveCoordinator([]) { AutosaveException = expected };
+        var service = new AutosaveService(coordinator, TimeSpan.FromHours(1));
+        service.Start(enablePeriodicAutosave: false, saveOnShutdown: true);
+        await coordinator.ListCompleted.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await service.DisposeAsync();
+
+        Assert.Same(expected, service.ShutdownSaveError);
+        Assert.Equal("Disk is full.", service.LastError);
+    }
+
+    [Fact]
     public void DefaultInterval_IsFiveMinutes() =>
         Assert.Equal(TimeSpan.FromMinutes(5), AutosaveService.DefaultInterval);
 
@@ -221,6 +290,9 @@ public sealed class AutosaveServiceTests
         public bool FailFirstAutosave { get; init; }
         public string? LoadedSlot { get; private set; }
         public Exception? LoadException { get; init; }
+        public Exception? AutosaveException { get; init; }
+        public TaskCompletionSource AutosaveCompleted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Func<int, Task>? BeforeAutosave { get; init; }
         public TaskCompletionSource ListCompleted { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -236,6 +308,9 @@ public sealed class AutosaveServiceTests
                 await BeforeAutosave(call);
             if (FailFirstAutosave && call == 1)
                 throw new IOException("Temporary storage failure.");
+            if (AutosaveException is not null)
+                throw AutosaveException;
+            AutosaveCompleted.TrySetResult();
         }
 
         public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)

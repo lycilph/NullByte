@@ -1,4 +1,4 @@
-using NullByte.Navigation;
+using NullByte.Presentation.Navigation;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;

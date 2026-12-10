@@ -4,7 +4,7 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Services;
+using NullByte.Presentation.Services;
 
 namespace NullByte.ViewModels.Workspace;
 

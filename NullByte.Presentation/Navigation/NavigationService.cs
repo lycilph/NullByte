@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace NullByte.Navigation;
+namespace NullByte.Presentation.Navigation;
 
 public sealed class NavigationService(IServiceProvider serviceProvider) : INavigationService
 {

@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
+using NullByte.Presentation.ViewModels.Workspace.Activities;
 
 namespace NullByte.ViewModels.Workspace;
 

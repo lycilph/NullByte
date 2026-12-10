@@ -1,4 +1,4 @@
-namespace NullByte.Views.Startup;
+namespace NullByte.Presentation.Views.Startup;
 
 /// <summary>
 /// Maintains the falling character streams used by the legacy NullByte Matrix rain.

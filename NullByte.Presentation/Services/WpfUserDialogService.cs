@@ -4,7 +4,7 @@ using MahApps.Metro.Controls.Dialogs;
 using NullByte.ViewModels.Shell;
 using NullByte.Views.Dialogs;
 
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 public sealed class WpfUserDialogService(
     IDialogCoordinator dialogCoordinator,

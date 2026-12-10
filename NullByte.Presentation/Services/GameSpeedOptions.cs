@@ -1,4 +1,4 @@
-namespace NullByte.Services;
+namespace NullByte.Presentation.Services;
 
 /// <summary>
 /// Defines the supported game-speed multipliers used by the settings UI and application startup.

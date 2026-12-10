@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.GameRuntime.Queries;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.Presentation.ViewModels.Workspace.Activities;
 
 internal static class ActivityText
 {

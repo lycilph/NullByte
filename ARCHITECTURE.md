@@ -314,3 +314,8 @@ Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progressi
 `AutosaveService` owns the autosave lifecycle. The application settings `EnablePeriodicAutosave` and `SaveAndRestoreOnStartupShutdown` are independent: the first controls the five-minute periodic save loop, while the second controls both automatic restoration before the main window is shown and the final save during orderly shutdown. Both default to enabled so existing installations retain the current behavior. Manual save/load operations are unaffected.
 
 If startup restoration is enabled but fails, the application reports the error, starts a new game and disables both periodic and shutdown writes for that run. This preserves the unreadable autosave and its backup for recovery. If automatic startup/shutdown handling is disabled, startup restoration and the final shutdown save are both skipped; periodic autosave can still operate independently.
+
+
+### Live autosave configuration and shutdown failures
+
+`AutosaveService.Configure` applies changes to periodic autosave and the final shutdown-save preference immediately. Disabling periodic autosave prevents subsequent scheduled attempts; an attempt already in progress is allowed to finish. The startup-restore preference is evaluated only during the next application launch, while the shutdown-save preference is read when the current session begins disposal. A failed final save is retained as `ShutdownSaveError` and presented to the player before the application closes. A failed startup restore continues to block automatic writes for the remainder of that application run, regardless of later preference changes.

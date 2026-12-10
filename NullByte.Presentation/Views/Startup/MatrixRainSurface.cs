@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace NullByte.Views.Startup;
+namespace NullByte.Presentation.Views.Startup;
 
 /// <summary>
 /// Draws the legacy Matrix rain as a lightweight WPF visual behind the startup content.

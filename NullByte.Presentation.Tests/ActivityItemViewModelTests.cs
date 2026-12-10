@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Presentation.ViewModels.Workspace.Activities;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;

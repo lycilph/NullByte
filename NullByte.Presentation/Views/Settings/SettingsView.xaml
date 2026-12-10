@@ -234,7 +234,7 @@
                                        Style="{StaticResource SecondaryTextStyle}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,0,0" />
-                            <TextBlock Text="Periodic autosave runs every five minutes when enabled. Saving on exit and restoring on startup can be controlled separately."
+                            <TextBlock Text="Periodic autosave runs every five minutes when enabled. Saving on exit and restoring on startup share one setting. Changes to periodic autosave and saving on exit apply immediately; startup restoration is evaluated on the next launch. A save already in progress is allowed to finish."
                                        Style="{StaticResource SecondaryTextStyle}"
                                        TextWrapping="Wrap"
                                        Margin="0,4,0,0" />
