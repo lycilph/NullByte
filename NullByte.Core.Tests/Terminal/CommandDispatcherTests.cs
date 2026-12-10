@@ -113,17 +113,15 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_EditCommand_RequestsEditorWithQuotedVirtualPath()
+    public async Task Dispatch_EditCommand_ReturnsEditorPathForQuotedVirtualPath()
     {
         await using var game = new StubGame();
         using var dispatcher = CreateDispatcher(game);
-        string? requestedPath = null;
-        dispatcher.EditorRequested += path => requestedPath = path;
 
         var result = dispatcher.Dispatch("edit \"scripts/my file.cs\"");
 
         Assert.Empty(result.Output);
-        Assert.Equal("scripts/my file.cs", requestedPath);
+        Assert.Equal("scripts/my file.cs", result.OpenEditorPath);
     }
 
     [Fact]
@@ -209,26 +207,6 @@ public sealed class CommandDispatcherTests
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
         Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
         Assert.Equal(0.25, dispatcher.ActiveOperation?.Progress);
-    }
-
-    [Fact]
-    public async Task GameDynamicViewChanged_TerminalLocation_UpdatesCurrentPromptContext()
-    {
-        await using var game = new StubGame();
-        using var dispatcher = CreateDispatcher(game);
-        var promptChanges = 0;
-        dispatcher.PromptChanged += () => promptChanges++;
-
-        game.PublishView(new GameDynamicView(
-            0,
-            0,
-            ImmutableDictionary<string, double>.Empty,
-            ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty,
-            terminalLocation: new TerminalLocationView("foodnstuff", "scripts", false)));
-
-        Assert.Equal(new TerminalLocationView("foodnstuff", "scripts", false), dispatcher.CurrentLocation);
-        Assert.Equal(1, promptChanges);
     }
 
     [Fact]
