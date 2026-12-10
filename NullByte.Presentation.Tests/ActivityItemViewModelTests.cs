@@ -99,7 +99,7 @@ public sealed class ActivityItemViewModelTests
 
         Assert.True(employedProgress.ShowReputationProgress);
         Assert.Equal(0.5005, employedProgress.ReputationProgress, precision: 6);
-        Assert.Equal("Acme reputation: 250.25\\nNext promotion: 500.00\\nRemaining: 249.75", tooltip);
+        Assert.Equal("Acme reputation: 250.25\nNext promotion: 500.00\nRemaining: 249.75", tooltip);
         Assert.False(notEmployed);
         Assert.False(topRank);
     }
@@ -107,7 +107,7 @@ public sealed class ActivityItemViewModelTests
     [Fact]
     public void WorkCareerItem_Update_LabelsEntryAndCurrentRanks()
     {
-        var item = new WorkCareerItemViewModel("acme", Career(isEmployed: false, nextRankReputation: 100));
+        var item = new WorkCareerItemViewModel("acme", "Acme", Career(isEmployed: false, nextRankReputation: 100));
 
         Assert.Equal("Entry rank", item.RankLabel);
         Assert.Equal("Apply as Junior Developer", item.ActionText);
