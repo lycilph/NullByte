@@ -62,6 +62,18 @@ Do not create a folder just because it is conventional in other WPF applications
 - Composite feature views compose child view models through `ContentControl` and implicit data templates. For example, `WorkspaceView` composes the menu, terminal and stats areas.
 - The startup page is the shell's initial content when enabled. Its view model owns the ordered boot-message sequence; its code-behind starts that sequence when the page loads and hosts the visual digital-rain effect.
 
+## UI updates and event-driven state
+
+Prefer reacting to events or observable state changes over polling when keeping the UI up to date.
+
+- Subscribe to the relevant application notifications (for example, `IGame.Views`, `IGame.Events` or a feature-specific observable) and update the view model when a meaningful change is published.
+- Avoid timers, repeated queries or dispatcher loops that periodically check whether state has changed. They add unnecessary work and can make the UI lag behind the actual change.
+- Keep subscriptions scoped to the lifetime of the consuming view model or service, and dispose/unsubscribe when that owner is disposed or the observed game session is replaced.
+- Marshal notifications to the WPF dispatcher when updating properties or collections that are bound to UI elements.
+- Use polling only when the underlying source provides no change notification, or when periodic sampling is itself the intended behavior. Keep the interval and lifecycle explicit in those cases.
+
+The UI should remain a consumer of published state and notifications; it must not reach into mutable game state to detect changes.
+
 ## Data-template based view resolution
 
 Register the application-wide mapping from view-model types to views in `Resources/Templates/ViewTemplates.xaml`. Keep this mapping declarative and let WPF resolve the view for a view model through implicit `DataTemplate` selection.
