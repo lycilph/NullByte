@@ -95,6 +95,23 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void PromptChanged_WhenServerOrDirectoryChanges_UpdatesPrompt()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+
+        dispatcher.SetLocation(new NullByte.Core.GameRuntime.Views.TerminalLocationView("foodnstuff", "scripts", true));
+        FlushDispatcher();
+
+        Assert.Equal("root@foodnstuff:/scripts $ ", viewModel.Prompt);
+
+        dispatcher.SetLocation(new NullByte.Core.GameRuntime.Views.TerminalLocationView("foodnstuff", string.Empty, false));
+        FlushDispatcher();
+
+        Assert.Equal("guest@foodnstuff $ ", viewModel.Prompt);
+    }
+
+    [Fact]
     public void AppendOutput_NewSystemMessage_ReflectsItInPresentationState()
     {
         var session = new TerminalSession(new TestDispatcher());
@@ -120,7 +137,7 @@ public sealed class TerminalViewModelTests
         FlushDispatcher();
 
         Assert.Equal(string.Empty, viewModel.CommandInput);
-        Assert.Contains(viewModel.OutputLines, line => line.Text == "guest@nullbyte $  help");
+        Assert.Contains(viewModel.OutputLines, line => line.Text == "guest@nullbyte $ help");
         Assert.Contains(viewModel.OutputLines, line => line.Text == "Available commands:");
     }
 
