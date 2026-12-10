@@ -1,6 +1,6 @@
 namespace NullByte.Core.Terminal;
 
-public interface ITerminalSession
+public interface ITerminalSession : IDisposable
 {
     string Prompt { get; }
     IReadOnlyList<TerminalOutputEntry> Output { get; }
@@ -8,7 +8,7 @@ public interface ITerminalSession
     TerminalOperationProgress? ActiveOperation { get; }
     event Action<TerminalOutputEntry>? OutputAdded;
     event Action? PromptChanged;
-    event Action<string>? EditorRequested;
+    event Action<string>? EditorOpenRequested;
     event Action? OutputCleared;
     event Action? OperationStateChanged;
     void SubmitCommand(string command);
