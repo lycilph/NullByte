@@ -12,25 +12,21 @@ namespace NullByte.Core.Persistence.Restoration;
 public sealed class GameSaveRestorer
 {
     private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
-    private readonly IActivityCatalogProvider? activityCatalogProvider;
-
-    public GameSaveRestorer()
-        : this([], null)
-    {
-    }
+    private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <param name="migrations">
     /// Upgrades for saves written against older content versions. At most one migration may start
     /// from a given content version.
     /// </param>
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations)
-        : this(migrations, null)
+    public GameSaveRestorer(IActivityCatalogProvider activityCatalogProvider)
+        : this([], activityCatalogProvider)
     {
     }
 
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider? activityCatalogProvider)
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider)
     {
         ArgumentNullException.ThrowIfNull(migrations);
+        ArgumentNullException.ThrowIfNull(activityCatalogProvider);
 
         this.migrations = [];
         this.activityCatalogProvider = activityCatalogProvider;
@@ -64,9 +60,7 @@ public sealed class GameSaveRestorer
 
         try
         {
-            var activityCatalog = activityCatalogProvider is null
-                ? ActivityCatalog.Default
-                : GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
+            var activityCatalog = GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
             ValidateCollections(snapshot, activityCatalog);
             var network = new Network();
             foreach (var serverSnapshot in snapshot.Servers)
