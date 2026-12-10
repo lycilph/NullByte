@@ -277,7 +277,7 @@ public sealed class GameSaveRestorerTests
     {
         var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0" };
         var restorer = new GameSaveRestorer(
-            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", _ => throw new InvalidOperationException("Broken."))]);
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", _ => throw new InvalidOperationException("Broken."))], TestActivityCatalogProvider.Instance);
 
         var exception = Assert.Throws<GameSaveRestoreException>(
             () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
