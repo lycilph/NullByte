@@ -7,6 +7,8 @@ public interface ITerminalSession
     bool IsBusy { get; }
     TerminalOperationProgress? ActiveOperation { get; }
     event Action<TerminalOutputEntry>? OutputAdded;
+    event Action? PromptChanged;
+    event Action<string>? EditorRequested;
     event Action? OutputCleared;
     event Action? OperationStateChanged;
     void SubmitCommand(string command);
