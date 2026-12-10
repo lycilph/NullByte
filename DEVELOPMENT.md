@@ -81,6 +81,14 @@ See the bridge's [installation guide](https://github.com/lycilph/LocalBuildBridg
 
 Supported operations are `build`, `test` and `build-and-test`; the normal full verification request uses `build-and-test` with `Release` configuration. The bridge's worktrees are separate from your regular checkout, so the build does not switch branches or modify your current working tree.
 
+### Skipping GitHub Actions for local-only commits
+
+When a commit is intended to be validated through LocalBuildBridge rather than GitHub Actions, you can include `[skip ci]` in its **commit message**. GitHub Actions recognizes this marker and skips workflows triggered by the corresponding `push` and `pull_request` events. The marker must be present when the commit is created; adding it to a PR title or description has no effect.
+
+This is optional. Use it only when you intend to run the relevant validation locally through LocalBuildBridge. Do not use it for ordinary commits that should receive the normal GitHub Actions validation.
+
+**Important:** GitHub may leave required status checks pending when workflows are skipped. If those checks are required for merging, the PR can be blocked. Avoid using `[skip ci]` on commits that need to pass required GitHub Actions checks.
+
 ### Security and troubleshooting
 
 - Only approve commits and branches you trust. Restore, build and test execute repository-controlled code on your computer.
