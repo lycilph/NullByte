@@ -141,7 +141,7 @@ public sealed class GameFactoryTests
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            skillFormulas: formulas);
+            skillFormulas: formulas, activityCatalog: ActivityCatalog.Empty);
 
         Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), game.Current.SkillLevels["Hacking"]);
         Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), game.Current.SkillLevels["Strength"]);
