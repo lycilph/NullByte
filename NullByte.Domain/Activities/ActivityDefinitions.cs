@@ -89,52 +89,7 @@ public sealed class ActivityCatalog
     /// <summary>An explicitly selected empty catalogue for tests and runtimes with no activity content.</summary>
     public static ActivityCatalog Empty { get; } = new([], [], [], []);
 
-    private static ActivityCatalog CreateDefault()
-    {
-        static ImmutableDictionary<SkillKind, double> Xp(SkillKind skill, double value) =>
-            ImmutableDictionary<SkillKind, double>.Empty.Add(skill, value);
 
-        static ImmutableDictionary<SkillKind, int> Requirement(SkillKind skill, int value) =>
-            ImmutableDictionary<SkillKind, int>.Empty.Add(skill, value);
-
-        static ImmutableDictionary<SkillKind, double> Weight(SkillKind skill) => Xp(skill, 1);
-
-        var emptyLevels = ImmutableDictionary<SkillKind, int>.Empty;
-        var careers = ImmutableArray.Create(
-            new CareerDefinition("software", [
-                new JobRankDefinition("Junior Developer", 1, .1, 0, emptyLevels, Xp(SkillKind.Hacking, .1), Weight(SkillKind.Hacking)),
-                new JobRankDefinition("Senior Developer", 4, .5, 100, Requirement(SkillKind.Hacking, 5), Xp(SkillKind.Hacking, .3), Weight(SkillKind.Hacking))]),
-            new CareerDefinition("security", [
-                new JobRankDefinition("Security Guard", 1.5, .15, 0, emptyLevels, Xp(SkillKind.Defense, .1), Weight(SkillKind.Defense)),
-                new JobRankDefinition("Security Officer", 5, .6, 100, Requirement(SkillKind.Defense, 5), Xp(SkillKind.Defense, .3), Weight(SkillKind.Defense))]));
-
-        return new ActivityCatalog(
-            [
-                new("computer-science", ActivityKind.Study, 0, Xp(SkillKind.Hacking, .5)),
-                new("algorithms", ActivityKind.Study, 40, Xp(SkillKind.Hacking, 2)),
-                new("management", ActivityKind.Study, 40, Xp(SkillKind.Charisma, 1)),
-                new("leadership", ActivityKind.Study, 80, Xp(SkillKind.Charisma, 2)),
-                new("strength", ActivityKind.Training, 30, Xp(SkillKind.Strength, 1)),
-                new("defense", ActivityKind.Training, 30, Xp(SkillKind.Defense, 1)),
-                new("dexterity", ActivityKind.Training, 30, Xp(SkillKind.Dexterity, 1)),
-                new("agility", ActivityKind.Training, 30, Xp(SkillKind.Agility, 1))
-            ],
-            [
-                new("rothman-university", ActivityKind.Study, 1, 1),
-                new("summit-university", ActivityKind.Study, 2, 3),
-                new("iron-gym", ActivityKind.Training, 1, 1),
-                new("powerhouse-gym", ActivityKind.Training, 2, 4)
-            ],
-            [new("pixelworks", careers)],
-            [
-                new("shoplift", 2, 300, .05, Xp(SkillKind.Dexterity, 2).Add(SkillKind.Agility, 2),
-                    Weight(SkillKind.Dexterity).SetItem(SkillKind.Agility, 1)),
-                new("mug", 4, 720, .2, Xp(SkillKind.Strength, 3).Add(SkillKind.Defense, 3).Add(SkillKind.Dexterity, 3).Add(SkillKind.Agility, 3),
-                    Xp(SkillKind.Strength, 1.5).Add(SkillKind.Defense, .5).Add(SkillKind.Dexterity, 1.5).Add(SkillKind.Agility, .5)),
-                new("rob-store", 60, 8000, .2, Xp(SkillKind.Hacking, 30).Add(SkillKind.Dexterity, 45).Add(SkillKind.Agility, 45),
-                    Xp(SkillKind.Hacking, .5).Add(SkillKind.Dexterity, 2).Add(SkillKind.Agility, 1))
-            ]);
-    }
 }
 
 public sealed class ActivityState
