@@ -43,9 +43,12 @@ public sealed class SettingsViewModelTests
             EnablePeriodicAutosave = true,
             SaveAndRestoreOnStartupShutdown = true
         });
-        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Light), store, CreateSession());
+        var autosave = new FakeAutosaveStatus();
+        var viewModel = CreateViewModel(new FakeThemeService(AppTheme.Light), store, CreateSession(), autosave: autosave);
 
         viewModel.EnablePeriodicAutosave = false;
+        Assert.False(autosave.PeriodicEnabled);
+        Assert.True(autosave.ShutdownSaveEnabled);
 
         var periodicDisabled = store.Load();
         Assert.False(periodicDisabled.EnablePeriodicAutosave);
@@ -54,6 +57,8 @@ public sealed class SettingsViewModelTests
         Assert.False(periodicDisabled.ShowStartupAnimation);
 
         viewModel.SaveAndRestoreOnStartupShutdown = false;
+        Assert.False(autosave.PeriodicEnabled);
+        Assert.False(autosave.ShutdownSaveEnabled);
 
         var bothDisabled = store.Load();
         Assert.False(bothDisabled.EnablePeriodicAutosave);
@@ -276,14 +281,15 @@ public sealed class SettingsViewModelTests
         ISettingsStore settingsStore,
         IGameSession session,
         FakeSaveCoordinator? coordinator = null,
-        FakeUserDialogService? dialogs = null) =>
+        FakeUserDialogService? dialogs = null,
+        FakeAutosaveStatus? autosave = null) =>
         new(
             themeService,
             settingsStore,
             new FakeNavigationService(),
             session,
             coordinator ?? new FakeSaveCoordinator(),
-            new FakeAutosaveStatus(),
+            autosave ?? new FakeAutosaveStatus(),
             dialogs ?? new FakeUserDialogService());
 
     private static IGameSession CreateSession(GameClock? clock = null) =>
@@ -328,8 +334,16 @@ public sealed class SettingsViewModelTests
         }
     }
 
-    private sealed class FakeAutosaveStatus : IAutosaveStatus
+    private sealed class FakeAutosaveStatus : IAutosaveControl
     {
+        public bool? PeriodicEnabled { get; private set; }
+        public bool? ShutdownSaveEnabled { get; private set; }
+
+        public void Configure(bool enablePeriodicAutosave, bool saveOnShutdown)
+        {
+            PeriodicEnabled = enablePeriodicAutosave;
+            ShutdownSaveEnabled = saveOnShutdown;
+        }
         public event EventHandler? StatusChanged { add { } remove { } }
         public DateTimeOffset? LastAutosaveAt => null;
         public string? LastError => null;
