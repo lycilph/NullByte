@@ -6,6 +6,7 @@ using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -45,7 +46,7 @@ public sealed class HackCommandTests
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(50),
                 timeProvider: timeProvider),
-            queryHandlers: CreateQueryHandlers());
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -95,7 +96,7 @@ public sealed class HackCommandTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new HackCommand("missing"),
@@ -134,7 +135,7 @@ public sealed class HackCommandTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
-            queryHandlers: CreateQueryHandlers());
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -189,7 +190,7 @@ public sealed class HackCommandTests
         await using var game = new Game(
             new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow),
             registry,
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
