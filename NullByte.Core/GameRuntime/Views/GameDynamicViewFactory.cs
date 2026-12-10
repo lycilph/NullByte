@@ -17,10 +17,9 @@ internal static class GameDynamicViewFactory
         IReadOnlyList<ITimedOperation> activeOperations,
         SkillFormulas skillFormulas,
         ActivityCatalog activityCatalog,
-        ActivityFormulas? activityFormulas = null)
+        ActivityFormulas activityFormulas)
     {
         ArgumentNullException.ThrowIfNull(activityCatalog);
-        activityFormulas ??= new ActivityFormulas(new BalanceConfig(), skillFormulas);
         var operations = activeOperations
             .Select(operation => new GameOperationView(
                 operation.Id,
