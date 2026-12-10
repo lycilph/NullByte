@@ -78,6 +78,21 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
+    {
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Study, "computer-science", "summit-university"),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("activity-definition-not-found", result.Code);
+    }
+
+    [Fact]
     public async Task StartStudy_WithNonDefaultClassCostMultiplier_UsesSimulationCostFormula()
     {
         var factory = new GameFactory(
