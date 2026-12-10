@@ -170,6 +170,54 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public async Task OpenFileAsync_WhenFileDoesNotExistAndCreateIfMissingIsTrue_CreatesAndOpensEmptyFile()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "scripts/placeholder.cs",
+            string.Empty,
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file) { CurrentDirectory = "scripts", FileExists = false };
+        await using var session = new GameSession(game);
+        var viewModel = new EditorViewModel(new FakeUserDialogService(true), session);
+
+        var opened = await viewModel.OpenFileAsync("new.cs", createIfMissing: true);
+
+        Assert.True(opened);
+        var command = Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand);
+        Assert.Equal(EditorFileOperation.Write, command.Operation);
+        Assert.Equal("new.cs", command.Path);
+        Assert.Equal(string.Empty, command.Content);
+        Assert.Equal(file.ServerId, command.ExpectedServerId);
+        Assert.Equal("scripts/new.cs", viewModel.FilePath);
+        Assert.Empty(viewModel.Text);
+        Assert.False(viewModel.IsDirty);
+        Assert.Equal("Opened scripts/new.cs on home.", viewModel.FileStatus);
+    }
+
+    [Fact]
+    public async Task OpenFileAsync_WhenFileDoesNotExistAndCreateIfMissingIsFalse_DoesNotCreateFile()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "scripts/placeholder.cs",
+            string.Empty,
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file) { CurrentDirectory = "scripts", FileExists = false };
+        await using var session = new GameSession(game);
+        var dialogs = new FakeUserDialogService(true);
+        var viewModel = new EditorViewModel(dialogs, session);
+
+        var opened = await viewModel.OpenFileAsync("new.cs");
+
+        Assert.False(opened);
+        Assert.Null(game.LastSubmittedCommand);
+        Assert.Contains(dialogs.Errors, message => message.Contains("File not found", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task OpenFileAsync_WhenUnsavedChangesAreRejected_KeepsCurrentDocument()
     {
         var file = new EditorFileResult(
@@ -236,6 +284,8 @@ public sealed class EditorViewModelTests
 
         public string CurrentDirectory { get; set; } = string.Empty;
 
+        public bool FileExists { get; set; } = true;
+
         public string? LastQueriedPath { get; private set; }
 
         public object? LastSubmittedCommand { get; private set; }
@@ -251,7 +301,17 @@ public sealed class EditorViewModelTests
             CancellationToken cancellationToken = default)
         {
             LastSubmittedCommand = command;
-            return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)file));
+            object result = command is EditorFileCommand { Operation: EditorFileOperation.Write } write
+                ? new EditorFileResult(
+                    file.ServerId,
+                    file.Hostname,
+                    write.Path.StartsWith('/')
+                        ? write.Path[1..]
+                        : CurrentDirectory.Length == 0 ? write.Path : CurrentDirectory + "/" + write.Path,
+                    write.Content!,
+                    file.ModifiedAt)
+                : file;
+            return Task.FromResult(CommandResult<TResult>.Success((TResult)result));
         }
 
         public async Task<TResult> QueryAsync<TResult>(
@@ -269,7 +329,7 @@ public sealed class EditorViewModelTests
                     serverId,
                     CurrentDirectory,
                     ImmutableArray.Create(serverId)),
-                GetFileContentQuery fileQuery => ReadFile(fileQuery),
+                GetFileContentQuery fileQuery => FileExists ? ReadFile(fileQuery) : null!,
                 GetServerDetailsQuery => new ServerDetailsView(
                     serverId,
                     file.Hostname,
