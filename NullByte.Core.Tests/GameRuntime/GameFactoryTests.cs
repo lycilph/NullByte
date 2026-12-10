@@ -130,6 +130,18 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public void Restorer_FreeCourseAtSummitUniversity_RejectsInvalidSavedActivity()
+    {
+        var snapshot = new GameSaveSnapshot(DateTimeOffset.UnixEpoch, 500m, TimeSpan.Zero, TimeSpan.Zero, 0, 1, [], [], "nullbyte.default", "1.0.0")
+        {
+            Activity = new GameSaveActivitySnapshot("Study", "computer-science", "summit-university", null, null, 0, true, "Focused", 0, 0, 0, 0, 0, 0, 0)
+        };
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
     public async Task GameDynamicView_SkillExperience_ProjectsLevelsForEverySkill()
     {
         var network = new Network();
