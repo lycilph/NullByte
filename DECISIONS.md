@@ -314,3 +314,9 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Preferences should describe the behavior the player can expect now, rather than silently requiring a restart. A failed final save is the last opportunity to tell the player that the most recent progress may not have been persisted.
 
 **Consequences:** `AutosaveService` exposes a configuration control alongside status. Its final-save exception is retained separately from ordinary periodic failures so the application can report it after service disposal. No automatic save is attempted after a failed startup restore, even if the player changes settings later.
+
+## Authored gameplay balance
+
+**Decision:** Gameplay balance values are authored in `Content/balance.json`, referenced by the content manifest and loaded through `IBalanceConfigProvider`. The provider validates a complete configuration; `GameFactory` loads it once and shares the same immutable `BalanceConfig` across a session's formulas and simulation. Balance is content rather than application settings or save state. Balance edits advance the existing manifest `contentVersion`; no separate balance version, runtime reload or per-save balance snapshot is introduced.
+
+**Consequences:** Production game composition must use the authored provider and must not silently fall back to embedded defaults. Tests may construct explicit `BalanceConfig` instances to isolate formulas and runtime behavior.
