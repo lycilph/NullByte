@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.ViewModels.Workspace;
 
@@ -99,7 +100,14 @@ public sealed class ActivityItemViewModelTests
 
         Assert.True(employedProgress.ShowReputationProgress);
         Assert.Equal(0.5005, employedProgress.ReputationProgress, precision: 6);
-        Assert.Equal("Acme reputation: 250.25\nNext promotion: 500.00\nRemaining: 249.75", tooltip);
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                "Acme reputation: {0:N2}\nNext promotion: {1:N2}\nRemaining: {2:N2}",
+                250.25,
+                500,
+                249.75),
+            tooltip);
         Assert.False(notEmployed);
         Assert.False(topRank);
     }
