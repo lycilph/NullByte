@@ -76,7 +76,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (await editor.OpenFileAsync(path))
+            if (await editor.OpenFileAsync(path, createIfMissing: true))
                 MainContent = editor;
         }
         catch (Exception exception)
