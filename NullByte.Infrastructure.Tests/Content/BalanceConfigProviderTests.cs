@@ -1,5 +1,5 @@
 using System.Text.Json;
-using NullByte.Domain.Gameplay;
+using NullByte.Core.Gameplay;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 
@@ -12,11 +12,11 @@ public sealed class BalanceConfigProviderTests
     {
         var balance = new BalanceConfigProvider().Load();
 
-        Assert.Equal(1.75, balance.HackChanceSkillFactor);
-        Assert.Equal(1.5, balance.BotnetProductionPerLevel);
-        Assert.Equal(200, balance.BotnetMaxLevel);
-        Assert.Equal(0.8, balance.UnfocusedRewardFactor);
-        Assert.Equal(975, balance.JobReputationSkillDivisor);
+        Assert.Equal(1.75, balance.Values["HackChanceSkillFactor"]);
+        Assert.Equal(1.5, balance.Values["BotnetProductionPerLevel"]);
+        Assert.Equal(200, balance.Values["BotnetMaxLevel"]);
+        Assert.Equal(0.8, balance.Values["UnfocusedRewardFactor"]);
+        Assert.Equal(975, balance.Values["JobReputationSkillDivisor"]);
     }
 
     [Fact]
@@ -101,6 +101,6 @@ public sealed class BalanceConfigProviderTests
         await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), "{ not valid json", TestContext.Current.CancellationToken);
 
-        Assert.Throws<JsonException>(() => new BalanceConfigProvider(manifestPath).Load());
+        Assert.ThrowsAny<JsonException>(() => new BalanceConfigProvider(manifestPath).Load());
     }
 }
