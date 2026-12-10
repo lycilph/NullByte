@@ -65,7 +65,7 @@ public sealed partial class WorkCompanyItemViewModel : ObservableObject
             view.Careers,
             career => career.Id,
             item => item.CareerId,
-            career => new WorkCareerItemViewModel(view.Id, career),
+            career => new WorkCareerItemViewModel(view.Id, view.Name, career),
             (item, career) => item.Update(career, view.Reputation));
         var employed = view.Careers.FirstOrDefault(career => career.IsEmployed);
         Summary = employed is null ? "Not employed" : employed.RankTitle;
@@ -74,16 +74,18 @@ public sealed partial class WorkCompanyItemViewModel : ObservableObject
 
 public sealed partial class WorkCareerItemViewModel : ObservableObject
 {
-    public WorkCareerItemViewModel(string companyId, WorkCareerView view)
+    public WorkCareerItemViewModel(string companyId, string companyName, WorkCareerView view)
     {
         CompanyId = companyId;
         CareerId = view.Id;
+        CompanyName = companyName;
         CareerName = view.Name;
         Update(view, 0);
     }
 
     public string CompanyId { get; }
     public string CareerId { get; }
+    public string CompanyName { get; }
     public string CareerName { get; }
 
     [ObservableProperty] public partial string RankTitle { get; set; } = "";
@@ -96,6 +98,7 @@ public sealed partial class WorkCareerItemViewModel : ObservableObject
     [ObservableProperty] public partial bool ShowReputationProgress { get; set; }
     [ObservableProperty] public partial double ReputationProgress { get; set; }
     [ObservableProperty] public partial string ReputationText { get; set; } = "";
+    [ObservableProperty] public partial string ReputationTooltip { get; set; } = "";
 
     public void Update(WorkCareerView view, double reputation)
     {
@@ -110,5 +113,8 @@ public sealed partial class WorkCareerItemViewModel : ObservableObject
         ShowReputationProgress = view.IsEmployed && next is > 0;
         ReputationProgress = next is > 0 ? Math.Clamp(reputation / next.Value, 0, 1) : 0;
         ReputationText = next is > 0 ? $"Reputation {reputation:N0} / {next.Value:N0} toward the next promotion" : "";
+        ReputationTooltip = next is > 0
+            ? $"{CompanyName} reputation: {reputation:N2}\\nNext promotion: {next.Value:N2}\\nRemaining: {Math.Max(0, next.Value - reputation):N2}"
+            : $"{CompanyName} reputation: {reputation:N2}";
     }
 }
