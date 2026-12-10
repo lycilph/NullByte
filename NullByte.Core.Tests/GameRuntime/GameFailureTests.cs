@@ -2,6 +2,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -111,7 +112,7 @@ public sealed class GameFailureTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(commandExceptionObserver: exception => reported.TrySetResult(exception)));
+            new GameRuntimeOptions(commandExceptionObserver: exception => reported.TrySetResult(exception)), activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new ThrowingCommand(),
@@ -135,7 +136,7 @@ public sealed class GameFailureTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(
-                commandExceptionObserver: _ => throw new InvalidOperationException("Observer failure.")));
+                commandExceptionObserver: _ => throw new InvalidOperationException("Observer failure.")), activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new ThrowingCommand(),
@@ -163,7 +164,7 @@ public sealed class GameFailureTests
             registry,
             AllowAllActorPolicy.Instance,
             options,
-            factsProcessor: factsProcessor);
+            factsProcessor: factsProcessor, activityCatalog: ActivityCatalog.Empty);
     }
 
     private static async Task WaitForActiveOperationAsync(Game game)
