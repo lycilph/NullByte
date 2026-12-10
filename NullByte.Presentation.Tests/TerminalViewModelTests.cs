@@ -9,6 +9,9 @@ public sealed class TerminalViewModelTests
     private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
+        public NullByte.Core.GameRuntime.Views.TerminalLocationView? CurrentLocation { get; private set; }
+        public event Action? PromptChanged;
+        public event Action<string>? EditorRequested;
 
         public CompletionResult CompletionResult { get; set; } =
             new(0, 0, []);
@@ -19,6 +22,12 @@ public sealed class TerminalViewModelTests
         {
             add { }
             remove { }
+        }
+
+        public void SetLocation(NullByte.Core.GameRuntime.Views.TerminalLocationView? location)
+        {
+            CurrentLocation = location;
+            PromptChanged?.Invoke();
         }
 
         public void SetOperation(TerminalOperationProgress? operation)
@@ -75,7 +84,7 @@ public sealed class TerminalViewModelTests
         var session = new TerminalSession(new TestDispatcher());
         var viewModel = new TerminalViewModel(session);
 
-        Assert.Equal("root@nullbyte:~$", viewModel.Prompt);
+        Assert.Equal("guest@nullbyte $ ", viewModel.Prompt);
         Assert.Collection(
             viewModel.OutputLines,
             line => Assert.Equal(TerminalLineKind.Narrative, line.Kind),
@@ -111,7 +120,7 @@ public sealed class TerminalViewModelTests
         FlushDispatcher();
 
         Assert.Equal(string.Empty, viewModel.CommandInput);
-        Assert.Contains(viewModel.OutputLines, line => line.Text == "root@nullbyte:~$ help");
+        Assert.Contains(viewModel.OutputLines, line => line.Text == "guest@nullbyte $  help");
         Assert.Contains(viewModel.OutputLines, line => line.Text == "Available commands:");
     }
 
