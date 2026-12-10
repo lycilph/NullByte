@@ -28,7 +28,8 @@ public sealed record CourseDefinition(
     string Id,
     ActivityKind Kind,
     decimal CostPerSecond,
-    ImmutableDictionary<SkillKind, double> ExperiencePerSecond);
+    ImmutableDictionary<SkillKind, double> ExperiencePerSecond,
+    ImmutableArray<string> AllowedFacilityIds = default);
 
 public sealed record FacilityDefinition(
     string Id,
