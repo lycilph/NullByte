@@ -36,54 +36,35 @@
 
         <StackPanel Margin="0,24,0,0">
             <TextBlock Text="SKILLS" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,10" />
-            <Grid Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Hacking" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding HackingLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
-            <Grid Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Strength" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding StrengthLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
-            <Grid Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Defense" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding DefenseLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
-            <Grid Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Dexterity" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding DexterityLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
-            <Grid Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Agility" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding AgilityLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Charisma" Foreground="{DynamicResource PrimaryTextBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding CharismaLevel}" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
-            </Grid>
+            <ItemsControl ItemsSource="{Binding Skills}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,0,9">
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Level}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           FontWeight="SemiBold" />
+                            </Grid>
+                            <ProgressBar Minimum="0"
+                                         Maximum="1"
+                                         Value="{Binding Progress}"
+                                         Height="5"
+                                         Foreground="{DynamicResource AccentBrush}"
+                                         Background="{DynamicResource PanelBorderBrush}"
+                                         BorderThickness="0"
+                                         ToolTip="{Binding Tooltip}"
+                                         ToolTipService.InitialShowDelay="200" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
     </StackPanel>
 </UserControl>
