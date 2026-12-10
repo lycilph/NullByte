@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Data/">
+    <File Path="Content/balance.json" />
     <File Path="Content/manifest.json" />
     <File Path="Content/network.json" />
     <File Path="Content/activities.json" />
