@@ -5,6 +5,7 @@ using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.ViewModels.Workspace;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Presentation.Tests;
 
@@ -37,7 +38,7 @@ public sealed class StatsViewModelTests
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            skillFormulas: formulas);
+            skillFormulas: formulas, activityCatalog: ActivityCatalog.Empty);
         using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()));
 
         Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), viewModel.HackingLevel);
