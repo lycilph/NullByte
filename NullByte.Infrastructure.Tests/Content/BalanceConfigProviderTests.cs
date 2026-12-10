@@ -21,6 +21,26 @@ public sealed class BalanceConfigProviderTests
     }
 
     [Fact]
+    public async Task Load_CommentedContent_LoadsEveryBalanceValue()
+    {
+        using var directory = new TemporaryDirectory();
+        var content = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Content", "balance.json"),
+            TestContext.Current.CancellationToken);
+        var commentedContent = content.Replace(
+            "{",
+            "{\\n  // JSON comments are ignored by the balance content reader.",
+            StringComparison.Ordinal);
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), commentedContent, TestContext.Current.CancellationToken);
+
+        var balance = new BalanceConfigProvider(manifestPath).Load();
+
+        Assert.Equal(58, balance.Values.Count);
+    }
+
+    [Fact]
     public async Task Load_ManifestReferencesBalanceFile_UsesDeclaredFile()
     {
         using var directory = new TemporaryDirectory();
