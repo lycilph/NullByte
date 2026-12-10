@@ -1,60 +1,133 @@
 {
+  // Hacking chance
+  // Player skill is multiplied by this value when calculating hack chance.
   "hackChanceSkillFactor": 1.75,
+  // Global multiplier applied to hacking success chance.
   "hackingChanceMultiplier": 1,
+  // Intelligence contribution to hacking formulas; intelligence is not currently modelled.
   "hackingIntelligenceBonus": 1,
+
+  // Hacking money
+  // Divisor used to calculate the percentage of server money stolen by one successful thread.
   "hackBalanceFactor": 240,
+  // Global multiplier applied to money stolen by hacking.
   "hackingMoneyMultiplier": 1,
+
+  // Security effects
+  // Security added by each hacking thread when a hack completes.
   "hackSecurityIncrease": 0.002,
+  // Security added by each growing thread when a grow completes.
   "growSecurityIncrease": 0.004,
+  // Security removed by each weakening thread when a weaken completes.
   "weakenSecurityDecrease": 0.05,
+
+  // Action durations
+  // Multiplier applied to the calculated hacking skill factor in the hack-time formula.
   "hackTimeMultiplier": 5,
+  // Weight of server difficulty in the hacking-time formula.
   "hackDifficultyFactor": 2.5,
+  // Constant added to the difficulty side of the hacking-time formula.
   "hackDifficultyBase": 500,
+  // Constant added to player skill in the hacking-time formula.
   "hackSkillBase": 50,
+  // Global multiplier controlling hacking speed.
   "hackingSpeedMultiplier": 1,
+  // Grow duration relative to calculated hacking duration.
   "growDurationMultiplier": 3.2,
+  // Weaken duration relative to calculated hacking duration.
   "weakenDurationMultiplier": 4,
+  // Backdoor duration relative to calculated hacking duration.
   "backdoorDurationMultiplier": 1,
+
+  // Experience and skill progression
+  // Multiplier applied when deriving hacking skill from experience.
   "hackingSkillMultiplier": 1,
+  // Multiplier applied when deriving strength skill from experience.
   "strengthSkillMultiplier": 1,
+  // Multiplier applied when deriving defense skill from experience.
   "defenseSkillMultiplier": 1,
+  // Multiplier applied when deriving dexterity skill from experience.
   "dexteritySkillMultiplier": 1,
+  // Multiplier applied when deriving agility skill from experience.
   "agilitySkillMultiplier": 1,
+  // Multiplier applied when deriving charisma skill from experience.
   "charismaSkillMultiplier": 1,
+  // Logarithmic multiplier in the skill-from-experience formula.
   "skillLogarithmMultiplier": 32,
+  // Experience offset in the skill-from-experience formula.
   "skillExperienceOffset": 534.6,
+  // Level offset subtracted by the skill-from-experience formula.
   "skillLevelOffset": 200,
+  // Base hacking experience awarded by hack, grow, and weaken.
   "baseHackingExperience": 3,
+  // Share of the experience a failed hack awards.
   "failedHackExperienceFactor": 0.25,
+  // Additional experience awarded per point of server base difficulty.
   "hackingExperienceDifficultyFactor": 0.3,
+  // Global multiplier applied to hacking experience.
   "hackingExperienceMultiplier": 1,
+
+  // Server growth
+  // Base increment used by the server-growth formula.
   "serverBaseGrowthIncrement": 0.03,
+  // Maximum growth rate per server-growth cycle.
   "serverMaximumGrowthRate": 1.0035,
+  // Global multiplier applied to server growth.
   "serverGrowthMultiplier": 1,
+
+  // Botnet economy
+  // Multiplier applied to all botnet production, independently of cost curves.
   "botnetProductionMultiplier": 1,
+  // Multiplier applied to botnet node and upgrade costs.
   "botnetPurchaseCostMultiplier": 1,
+  // Money produced per second by each node level, before RAM and core bonuses.
   "botnetProductionPerLevel": 1.5,
+  // Production growth factor for every point of RAM above one.
   "botnetRamProductionBase": 1.035,
+  // Cost of the first node; each further node follows the node cost growth factor.
   "botnetNodeBaseCost": 1000,
+  // Cost multiplier applied for each additional node.
   "botnetNodeCostGrowth": 1.85,
+  // Cost of raising a level-one node to level two.
   "botnetLevelBaseCost": 500,
+  // Cost multiplier applied for each further node level.
   "botnetLevelCostGrowth": 1.04,
+  // Cost per point of current RAM for the first RAM upgrade.
   "botnetRamBaseCost": 30000,
+  // Cost multiplier applied for each further RAM upgrade.
   "botnetRamCostGrowth": 1.28,
+  // Cost of the first extra core.
   "botnetCoreBaseCost": 500000,
+  // Cost multiplier applied for each further core.
   "botnetCoreCostGrowth": 1.48,
+  // Maximum level a botnet node can reach.
   "botnetMaxLevel": 200,
+  // Maximum RAM available to a botnet node.
   "botnetMaxRam": 64,
+  // Maximum number of cores available to a botnet node.
   "botnetMaxCores": 16,
+
+  // Activities
+  // Share of rewards granted while the player is not focused on an activity; costs are unchanged.
   "unfocusedRewardFactor": 0.8,
+  // Share of crime experience still awarded after a failed attempt; failure pays no money.
   "crimeFailureExperienceFactor": 0.25,
+  // Divisor used by the crime success formula.
   "crimeSkillDivisor": 975,
+  // Global multiplier applied to course costs.
   "classCostMultiplier": 1,
+  // Global multiplier applied to course experience.
   "classExperienceMultiplier": 1,
+  // Global multiplier applied to job salaries.
   "jobSalaryMultiplier": 1,
+  // Global multiplier applied to job experience.
   "jobExperienceMultiplier": 1,
+  // Global multiplier applied to job reputation.
   "jobReputationMultiplier": 1,
+  // Skill level at which a job's weighted reputation contribution reaches its configured base rate.
   "jobReputationSkillDivisor": 975,
+  // Global multiplier applied to money earned from crimes.
   "crimeMoneyMultiplier": 1,
+  // Global multiplier applied to experience earned from crimes.
   "crimeExperienceMultiplier": 1
 }
