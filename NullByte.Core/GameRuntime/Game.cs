@@ -86,12 +86,6 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         publisher = new GamePublisher(initialView);
         lastPublishedLocation = GetPlayerLocation(initialState);
         lastPublishedWorkingDirectory = initialState.Player.CurrentDirectory;
-        publisher.PublishEvents([
-            GamePublisher.StageEvent(sequence => new PlayerLocationChangedEvent(
-                sequence, lastPublishedLocation.Hostname, lastPublishedLocation.HasRootAccess)),
-            GamePublisher.StageEvent(sequence => new WorkingDirectoryChangedEvent(
-                sequence, lastPublishedWorkingDirectory))
-        ]);
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
