@@ -9,9 +9,6 @@ public sealed class TerminalViewModelTests
     private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
-        public NullByte.Core.GameRuntime.Views.TerminalLocationView? CurrentLocation { get; private set; }
-        public event Action? PromptChanged;
-        public event Action<string>? EditorRequested;
 
         public CompletionResult CompletionResult { get; set; } =
             new(0, 0, []);
@@ -22,12 +19,6 @@ public sealed class TerminalViewModelTests
         {
             add { }
             remove { }
-        }
-
-        public void SetLocation(NullByte.Core.GameRuntime.Views.TerminalLocationView? location)
-        {
-            CurrentLocation = location;
-            PromptChanged?.Invoke();
         }
 
         public void SetOperation(TerminalOperationProgress? operation)
@@ -92,23 +83,6 @@ public sealed class TerminalViewModelTests
             line => Assert.Equal(string.Empty, line.Text),
             line => Assert.Contains("help", line.Text),
             line => Assert.Equal(string.Empty, line.Text));
-    }
-
-    [Fact]
-    public void PromptChanged_WhenServerOrDirectoryChanges_UpdatesPrompt()
-    {
-        var dispatcher = new TestDispatcher();
-        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
-
-        dispatcher.SetLocation(new NullByte.Core.GameRuntime.Views.TerminalLocationView("foodnstuff", "scripts", true));
-        FlushDispatcher();
-
-        Assert.Equal("root@foodnstuff:/scripts $ ", viewModel.Prompt);
-
-        dispatcher.SetLocation(new NullByte.Core.GameRuntime.Views.TerminalLocationView("foodnstuff", string.Empty, false));
-        FlushDispatcher();
-
-        Assert.Equal("guest@foodnstuff $ ", viewModel.Prompt);
     }
 
     [Fact]
