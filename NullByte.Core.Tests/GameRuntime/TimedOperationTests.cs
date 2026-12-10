@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -22,7 +23,7 @@ public sealed class TimedOperationTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(50),
-                timeProvider: timeProvider));
+                timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
 
         var operationTask = game.SubmitAsync(
             new StartOperationCommand(),
@@ -69,7 +70,7 @@ public sealed class TimedOperationTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(50),
-                timeProvider: timeProvider));
+                timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
 
         var recorder = new EventRecorder(expectedCount: 2);
         using var subscription = game.Events.Subscribe(recorder);
