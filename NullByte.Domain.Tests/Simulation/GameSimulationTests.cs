@@ -61,7 +61,13 @@ public sealed class GameSimulationTests
     {
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
         state.Activities.TryStart(new Activity(ActivityKind.Study, "algorithms", ActivityMode.Background, facilityId: "rothman-university"));
-        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 2);
+        var catalog = new ActivityCatalog(
+            [new CourseDefinition("algorithms", ActivityKind.Study, 40, skills)],
+            [new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1)],
+            [],
+            []);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, catalog);
 
         simulation.Advance(state, TimeSpan.FromSeconds(1));
 
@@ -75,7 +81,13 @@ public sealed class GameSimulationTests
     {
         var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch);
         state.Activities.TryStart(new Activity(ActivityKind.Crime, "shoplift", ActivityMode.Background, 2, repeat: false));
-        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0, ActivityCatalog.Empty);
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Dexterity, 1);
+        var catalog = new ActivityCatalog(
+            [],
+            [],
+            [],
+            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0, catalog);
 
         simulation.Advance(state, TimeSpan.FromSeconds(2));
 
