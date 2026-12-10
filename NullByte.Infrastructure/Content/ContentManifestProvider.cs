@@ -53,6 +53,7 @@ public sealed class ContentManifestProvider : IGameContentIdentityProvider
             var contentPath = Path.GetFullPath(Path.Combine(contentDirectory, relativePath));
             var relativeToContent = Path.GetRelativePath(contentDirectory, contentPath);
             if (Path.IsPathRooted(relativeToContent) ||
+                relativeToContent == "." ||
                 relativeToContent == ".." ||
                 relativeToContent.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
                 relativeToContent.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
