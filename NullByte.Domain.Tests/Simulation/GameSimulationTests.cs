@@ -12,7 +12,7 @@ public sealed class GameSimulationTests
     [Fact]
     public void Advance_NullGameState_ThrowsArgumentNullException()
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         Assert.Throws<ArgumentNullException>(() => simulation.Advance(null!, TimeSpan.FromMilliseconds(50)));
     }
@@ -22,7 +22,7 @@ public sealed class GameSimulationTests
     [InlineData(-1)]
     public void Advance_NonPositiveDuration_ThrowsArgumentOutOfRangeException(int milliseconds)
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
 
         Assert.Throws<ArgumentOutOfRangeException>(
@@ -32,7 +32,7 @@ public sealed class GameSimulationTests
     [Fact]
     public void Advance_ValidStateAndDuration_Completes()
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
 
         var facts = simulation.Advance(state, TimeSpan.FromMilliseconds(50));
@@ -48,7 +48,7 @@ public sealed class GameSimulationTests
         botnet.Restore([new BotnetNode()], initialTotalEarned);
         var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch, botnet: botnet);
         var formulas = new BotnetFormulas(new BalanceConfig { BotnetProductionPerLevel = 1e300 });
-        var simulation = new GameSimulation(formulas);
+        var simulation = new GameSimulation(formulas, new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         Assert.Throws<OverflowException>(() => simulation.Advance(state, TimeSpan.FromSeconds(1)));
 
