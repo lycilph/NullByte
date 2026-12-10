@@ -29,7 +29,7 @@ public sealed class BalanceConfigProviderTests
             TestContext.Current.CancellationToken);
         var commentedContent = content.Replace(
             "{",
-            "{\\n  // JSON comments are ignored by the balance content reader.",
+            "{\n  // JSON comments are ignored by the balance content reader.",
             StringComparison.Ordinal);
         var manifestPath = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "balance.json" }""", TestContext.Current.CancellationToken);
