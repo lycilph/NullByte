@@ -41,12 +41,12 @@ public sealed class StatsViewModelTests
             skillFormulas: formulas, activityCatalog: ActivityCatalog.Empty);
         using var viewModel = new StatsViewModel(game, new TerminalSession(new StubDispatcher()));
 
-        Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), viewModel.HackingLevel);
-        Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), viewModel.StrengthLevel);
-        Assert.Equal(1, viewModel.DefenseLevel);
-        Assert.Equal(1, viewModel.DexterityLevel);
-        Assert.Equal(1, viewModel.AgilityLevel);
-        Assert.Equal(1, viewModel.CharismaLevel);
+        Assert.Equal(6, viewModel.Skills.Count);
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), viewModel.Skills.Single(skill => skill.Name == "Hacking").Level);
+        Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), viewModel.Skills.Single(skill => skill.Name == "Strength").Level);
+        Assert.Equal(
+            ["Hacking", "Strength", "Defense", "Dexterity", "Agility", "Charisma"],
+            viewModel.Skills.Select(skill => skill.Name));
     }
 
     private sealed class StubDispatcher : ICommandDispatcher

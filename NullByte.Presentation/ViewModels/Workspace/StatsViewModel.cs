@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
@@ -5,6 +6,8 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Terminal;
 
 namespace NullByte.ViewModels.Workspace;
@@ -18,7 +21,15 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     private IDisposable? gameSubscription;
     private readonly CompositeDisposable subscriptions = [];
     private readonly Dispatcher dispatcher;
+    private IReadOnlyDictionary<string, SkillThresholdView> skillThresholds =
+        new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
+    private string? requestedThresholdLevels;
     private int isDisposed;
+
+    private static readonly string[] SkillNames =
+    [
+        "Hacking", "Strength", "Defense", "Dexterity", "Agility", "Charisma"
+    ];
 
     public StatsViewModel(IGame game, ITerminalSession terminalSession)
         : this(new GameSession(game), terminalSession)
@@ -32,6 +43,8 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
 
         this.session = session;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+        Skills = new ObservableCollection<SkillStatViewModel>(
+            SkillNames.Select(name => new SkillStatViewModel(name)));
 
         var terminalOutput = Observable
             .FromEvent<TerminalOutputEntry>(
@@ -45,29 +58,13 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         SubscribeToGame(session.Current);
     }
 
+    public ObservableCollection<SkillStatViewModel> Skills { get; }
+
     [ObservableProperty]
     public partial string MoneyDisplay { get; set; } = "$0";
 
     [ObservableProperty]
     public partial int ServerCount { get; set; }
-
-    [ObservableProperty]
-    public partial int HackingLevel { get; set; }
-
-    [ObservableProperty]
-    public partial int StrengthLevel { get; set; }
-
-    [ObservableProperty]
-    public partial int DefenseLevel { get; set; }
-
-    [ObservableProperty]
-    public partial int DexterityLevel { get; set; }
-
-    [ObservableProperty]
-    public partial int AgilityLevel { get; set; }
-
-    [ObservableProperty]
-    public partial int CharismaLevel { get; set; }
 
     [ObservableProperty]
     public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
@@ -103,6 +100,8 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
             return;
 
         gameSubscription?.Dispose();
+        skillThresholds = new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
+        requestedThresholdLevels = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(
@@ -121,12 +120,102 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         var view = game.Current;
         MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
         ServerCount = view.DiscoveredServerCount;
-        HackingLevel = view.SkillLevels.GetValueOrDefault("Hacking", 1);
-        StrengthLevel = view.SkillLevels.GetValueOrDefault("Strength", 1);
-        DefenseLevel = view.SkillLevels.GetValueOrDefault("Defense", 1);
-        DexterityLevel = view.SkillLevels.GetValueOrDefault("Dexterity", 1);
-        AgilityLevel = view.SkillLevels.GetValueOrDefault("Agility", 1);
-        CharismaLevel = view.SkillLevels.GetValueOrDefault("Charisma", 1);
         ElapsedTimeDisplay = game.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
+
+        foreach (var skill in Skills)
+        {
+            var experience = view.SkillExperience.GetValueOrDefault(skill.Name);
+            var level = view.SkillLevels.GetValueOrDefault(skill.Name, 1);
+            skill.Update(level, experience, skillThresholds.GetValueOrDefault(skill.Name));
+        }
+
+        var levelsKey = string.Join(",", Skills.Select(skill =>
+            view.SkillLevels.GetValueOrDefault(skill.Name, 1)));
+        if (!string.Equals(requestedThresholdLevels, levelsKey, StringComparison.Ordinal))
+        {
+            requestedThresholdLevels = levelsKey;
+            _ = LoadSkillThresholdsAsync(game);
+        }
+    }
+
+    private async Task LoadSkillThresholdsAsync(IGame game)
+    {
+        try
+        {
+            var progress = await session.Queries.QueryAsync(new GetSkillProgressQuery()).ConfigureAwait(false);
+            if (Volatile.Read(ref isDisposed) != 0 || !ReferenceEquals(session.Current, game))
+                return;
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (Volatile.Read(ref isDisposed) != 0 || !ReferenceEquals(session.Current, game))
+                    return;
+
+                skillThresholds = progress.Skills.ToDictionary(item => item.Skill, StringComparer.Ordinal);
+                foreach (var skill in Skills)
+                {
+                    var experience = game.Current.SkillExperience.GetValueOrDefault(skill.Name);
+                    var level = game.Current.SkillLevels.GetValueOrDefault(skill.Name, 1);
+                    skill.Update(level, experience, skillThresholds.GetValueOrDefault(skill.Name));
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not load workspace skill progression thresholds: {0}", exception);
+        }
+    }
+}
+
+/// <summary>Bindable progress and tooltip information for one player skill.</summary>
+public sealed partial class SkillStatViewModel : ObservableObject
+{
+    public SkillStatViewModel(string name) => Name = name;
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    public partial int Level { get; set; }
+
+    [ObservableProperty]
+    public partial double CurrentExperience { get; set; }
+
+    [ObservableProperty]
+    public partial double NextLevelExperience { get; set; }
+
+    [ObservableProperty]
+    public partial double RemainingExperience { get; set; }
+
+    [ObservableProperty]
+    public partial double Progress { get; set; }
+
+    [ObservableProperty]
+    public partial string Tooltip { get; set; } = "";
+
+    public void Update(int level, double experience, SkillThresholdView? threshold)
+    {
+        Level = level;
+        CurrentExperience = experience;
+
+        if (threshold is null || threshold.Level != level)
+        {
+            NextLevelExperience = 0;
+            RemainingExperience = 0;
+            Progress = 0;
+            Tooltip = $"{experience:N0} XP";
+            return;
+        }
+
+        NextLevelExperience = threshold.ExperienceForNextLevel;
+        RemainingExperience = Math.Max(0, threshold.ExperienceForNextLevel - experience);
+        var levelSpan = threshold.ExperienceForNextLevel - threshold.ExperienceAtLevel;
+        Progress = levelSpan > 0
+            ? Math.Clamp((experience - threshold.ExperienceAtLevel) / levelSpan, 0, 1)
+            : 0;
+        Tooltip =
+            $"Current experience: {CurrentExperience:N0} XP\n" +
+            $"Experience needed for next level: {NextLevelExperience:N0} XP\n" +
+            $"Remaining: {RemainingExperience:N0} XP";
     }
 }
