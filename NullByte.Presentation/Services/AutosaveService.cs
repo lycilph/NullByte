@@ -196,6 +196,9 @@ public sealed class AutosaveService : IAsyncDisposable, IAutosaveControl
                     return;
             }
 
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
             if (completed != delay)
                 continue;
 
