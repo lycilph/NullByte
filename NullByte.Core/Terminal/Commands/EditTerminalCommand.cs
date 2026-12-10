@@ -15,8 +15,7 @@ internal sealed class EditTerminalCommand : ICommand, ICommandCompleter
             return TerminalResult.Continue(
                 new TerminalOutputEntry($"Usage: {Descriptor.Usage}", TerminalOutputKind.System));
 
-        context.RequestEditor(arguments[0]);
-        return TerminalResult.Continue();
+        return TerminalResult.OpenFileInEditor(arguments[0]);
     }
 
     public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context)
