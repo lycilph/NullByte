@@ -317,6 +317,6 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## Authored gameplay balance
 
-**Decision:** Gameplay balance values are authored in `Content/balance.json`, referenced by the content manifest and loaded through `IBalanceConfigProvider`. The provider validates a complete configuration; `GameFactory` loads it once and shares the same immutable `BalanceConfig` across a session's formulas and simulation. Balance is content rather than application settings or save state. Balance edits advance the existing manifest `contentVersion`; no separate balance version, runtime reload or per-save balance snapshot is introduced.
+**Decision:** Gameplay balance values are authored in `Content/balance.json`, referenced by the content manifest and loaded through `IBalanceConfigProvider`. The provider validates the content-owned definition and returns a Core-owned immutable DTO without referencing Domain; `GameFactory` maps it to Domain `BalanceConfig`, loads it once and shares the same immutable configuration across a session's formulas and simulation. Balance is content rather than application settings or save state. Balance edits advance the existing manifest `contentVersion`; no separate balance version, runtime reload or per-save balance snapshot is introduced.
 
 **Consequences:** Production game composition must use the authored provider and must not silently fall back to embedded defaults. Tests may construct explicit `BalanceConfig` instances to isolate formulas and runtime behavior.
