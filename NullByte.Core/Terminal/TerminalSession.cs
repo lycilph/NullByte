@@ -1,14 +1,22 @@
+using NullByte.Core.GameRuntime.Events;
+using NullByte.Core.GameRuntime.Sessions;
+
 namespace NullByte.Core.Terminal;
 
 /// <summary>
 /// Owns the terminal transcript and coordinates submitted commands.
-/// Background command completions are marshaled to the captured synchronization context.
+/// Background notifications are marshaled to the captured synchronization context.
 /// </summary>
 public sealed class TerminalSession : ITerminalSession
 {
     private readonly ICommandDispatcher commandDispatcher;
+    private readonly IGameSession? gameSession;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
     private readonly Lock sync = new();
+    private IDisposable? gameEventSubscription;
+    private PlayerLocation? currentLocation;
+    private string currentDirectory = string.Empty;
+    private int disposed;
 
     private readonly List<TerminalOutputEntry> output =
     [
@@ -19,29 +27,33 @@ public sealed class TerminalSession : ITerminalSession
         new(string.Empty)
     ];
 
-    public TerminalSession(ICommandDispatcher commandDispatcher)
+    public TerminalSession(ICommandDispatcher commandDispatcher, IGameSession? gameSession = null)
     {
         ArgumentNullException.ThrowIfNull(commandDispatcher);
         this.commandDispatcher = commandDispatcher;
+        this.gameSession = gameSession;
         this.commandDispatcher.OutputProduced += AppendOutput;
         this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
-        this.commandDispatcher.PromptChanged += OnPromptChanged;
-        this.commandDispatcher.EditorRequested += OnEditorRequested;
+
+        if (gameSession is not null)
+        {
+            gameSession.Changed += OnGameSessionChanged;
+            SubscribeToGame(gameSession.Current);
+        }
     }
 
     public string Prompt
     {
         get
         {
-            var location = commandDispatcher.CurrentLocation;
-            if (location is null)
+            var location = Volatile.Read(ref currentLocation);
+            if (location?.Hostname is null)
                 return "guest@nullbyte $ ";
 
             var user = location.HasRootAccess ? "root" : "guest";
-            var directory = string.IsNullOrEmpty(location.CurrentDirectory)
-                ? string.Empty
-                : $":/{location.CurrentDirectory}";
-            return $"{user}@{location.Hostname}{directory} $ ";
+            var directory = Volatile.Read(ref currentDirectory);
+            var directoryPart = string.IsNullOrEmpty(directory) ? string.Empty : $":/{directory}";
+            return $"{user}@{location.Hostname}{directoryPart} $ ";
         }
     }
 
@@ -55,17 +67,11 @@ public sealed class TerminalSession : ITerminalSession
     }
 
     public event Action<TerminalOutputEntry>? OutputAdded;
-
     public event Action? PromptChanged;
-
-    public event Action<string>? EditorRequested;
-
+    public event Action<string>? EditorOpenRequested;
     public event Action? OutputCleared;
-
     public bool IsBusy => ActiveOperation is not null;
-
     public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
-
     public event Action? OperationStateChanged;
 
     public Task<CompletionResult> CompleteAsync(
@@ -100,6 +106,9 @@ public sealed class TerminalSession : ITerminalSession
 
         foreach (var entry in result.Output)
             AppendOutput(entry);
+
+        if (result.OpenEditorPath is { } path)
+            Publish(() => EditorOpenRequested?.Invoke(path));
     }
 
     public void AppendOutput(TerminalOutputEntry entry)
@@ -111,9 +120,40 @@ public sealed class TerminalSession : ITerminalSession
         Publish(() => OutputAdded?.Invoke(entry));
     }
 
-    private void OnPromptChanged() => Publish(() => PromptChanged?.Invoke());
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
 
-    private void OnEditorRequested(string path) => Publish(() => EditorRequested?.Invoke(path));
+        commandDispatcher.OutputProduced -= AppendOutput;
+        commandDispatcher.OperationProgressChanged -= OnOperationProgressChanged;
+        if (gameSession is not null)
+            gameSession.Changed -= OnGameSessionChanged;
+        gameEventSubscription?.Dispose();
+    }
+
+    private void OnGameSessionChanged(IGame replacement) => SubscribeToGame(replacement);
+
+    private void SubscribeToGame(IGame game)
+    {
+        gameEventSubscription?.Dispose();
+        gameEventSubscription = game.Events.Subscribe(new GameEventObserver(this));
+    }
+
+    private void OnGameEvent(GameEvent gameEvent)
+    {
+        switch (gameEvent)
+        {
+            case PlayerLocationChangedEvent location:
+                Volatile.Write(ref currentLocation, new PlayerLocation(location.Hostname, location.HasRootAccess));
+                Publish(() => PromptChanged?.Invoke());
+                break;
+            case WorkingDirectoryChangedEvent directory:
+                Volatile.Write(ref currentDirectory, directory.CurrentDirectory);
+                Publish(() => PromptChanged?.Invoke());
+                break;
+        }
+    }
 
     private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
         Publish(() => OperationStateChanged?.Invoke());
@@ -128,5 +168,15 @@ public sealed class TerminalSession : ITerminalSession
         }
 
         notification();
+    }
+
+    private sealed record PlayerLocation(string? Hostname, bool HasRootAccess);
+
+    private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
+    {
+        public void OnNext(GameEvent value) => session.OnGameEvent(value);
+        public void OnError(Exception error) =>
+            System.Diagnostics.Trace.TraceError("Terminal game-event stream failed: {0}", error);
+        public void OnCompleted() { }
     }
 }
