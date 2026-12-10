@@ -11,7 +11,7 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Creates a game session from validated network and authored activity content supplied by Infrastructure.</summary>
+/// <summary>Creates a game session from validated network, balance and authored activity content supplied by Infrastructure.</summary>
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
@@ -21,23 +21,28 @@ public sealed class GameFactory : IGameFactory
     private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <summary>
-    /// Creates a factory that uses the supplied authored activity catalogue for every new or
-    /// restored game. Activity content is required; Core has no built-in gameplay catalogue.
+    /// Creates a factory that loads the required authored balance and activity content once
+    /// and shares the resulting immutable configuration across every game session.
     /// </summary>
     public GameFactory(
         IInitialNetworkProvider networkProvider,
+        IBalanceConfigProvider balanceConfigProvider,
         IActivityCatalogProvider activityCatalogProvider)
-        : this(networkProvider, new BalanceConfig(), activityCatalogProvider)
+        : this(networkProvider, balanceConfigProvider, activityCatalogProvider, runtimeOptions: null)
     {
     }
 
     public GameFactory(
         IInitialNetworkProvider networkProvider,
-        GameRuntimeOptions runtimeOptions,
-        IActivityCatalogProvider activityCatalogProvider)
-        : this(networkProvider, new BalanceConfig(), activityCatalogProvider, runtimeOptions: runtimeOptions)
+        IBalanceConfigProvider balanceConfigProvider,
+        IActivityCatalogProvider activityCatalogProvider,
+        GameRuntimeOptions? runtimeOptions)
+        : this(
+            networkProvider,
+            MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
+            activityCatalogProvider,
+            runtimeOptions: runtimeOptions)
     {
-        ArgumentNullException.ThrowIfNull(runtimeOptions);
     }
 
     /// <param name="randomSource">
@@ -171,6 +176,108 @@ public sealed class GameFactory : IGameFactory
             activityFormulas: activityFormulas,
             queryHandlers: queryHandlers,
             activityCatalog: activityCatalog);
+    }
+
+    private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var balance = new BalanceConfig
+        {
+            HackChanceSkillFactor = GetDouble(definition.Values, nameof(BalanceConfig.HackChanceSkillFactor)),
+            HackingChanceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingChanceMultiplier)),
+            HackingIntelligenceBonus = GetDouble(definition.Values, nameof(BalanceConfig.HackingIntelligenceBonus)),
+            HackBalanceFactor = GetDouble(definition.Values, nameof(BalanceConfig.HackBalanceFactor)),
+            HackingMoneyMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingMoneyMultiplier)),
+            HackSecurityIncrease = GetDouble(definition.Values, nameof(BalanceConfig.HackSecurityIncrease)),
+            GrowSecurityIncrease = GetDouble(definition.Values, nameof(BalanceConfig.GrowSecurityIncrease)),
+            WeakenSecurityDecrease = GetDouble(definition.Values, nameof(BalanceConfig.WeakenSecurityDecrease)),
+            HackTimeMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackTimeMultiplier)),
+            HackDifficultyFactor = GetDouble(definition.Values, nameof(BalanceConfig.HackDifficultyFactor)),
+            HackDifficultyBase = GetDouble(definition.Values, nameof(BalanceConfig.HackDifficultyBase)),
+            HackSkillBase = GetDouble(definition.Values, nameof(BalanceConfig.HackSkillBase)),
+            HackingSpeedMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingSpeedMultiplier)),
+            GrowDurationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.GrowDurationMultiplier)),
+            WeakenDurationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.WeakenDurationMultiplier)),
+            BackdoorDurationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.BackdoorDurationMultiplier)),
+            HackingSkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingSkillMultiplier)),
+            StrengthSkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.StrengthSkillMultiplier)),
+            DefenseSkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.DefenseSkillMultiplier)),
+            DexteritySkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.DexteritySkillMultiplier)),
+            AgilitySkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AgilitySkillMultiplier)),
+            CharismaSkillMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CharismaSkillMultiplier)),
+            SkillLogarithmMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.SkillLogarithmMultiplier)),
+            SkillExperienceOffset = GetDouble(definition.Values, nameof(BalanceConfig.SkillExperienceOffset)),
+            SkillLevelOffset = GetDouble(definition.Values, nameof(BalanceConfig.SkillLevelOffset)),
+            BaseHackingExperience = GetDouble(definition.Values, nameof(BalanceConfig.BaseHackingExperience)),
+            FailedHackExperienceFactor = GetDouble(definition.Values, nameof(BalanceConfig.FailedHackExperienceFactor)),
+            HackingExperienceDifficultyFactor = GetDouble(definition.Values, nameof(BalanceConfig.HackingExperienceDifficultyFactor)),
+            HackingExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingExperienceMultiplier)),
+            ServerBaseGrowthIncrement = GetDouble(definition.Values, nameof(BalanceConfig.ServerBaseGrowthIncrement)),
+            ServerMaximumGrowthRate = GetDouble(definition.Values, nameof(BalanceConfig.ServerMaximumGrowthRate)),
+            ServerGrowthMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.ServerGrowthMultiplier)),
+            BotnetProductionMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.BotnetProductionMultiplier)),
+            BotnetPurchaseCostMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.BotnetPurchaseCostMultiplier)),
+            BotnetProductionPerLevel = GetDouble(definition.Values, nameof(BalanceConfig.BotnetProductionPerLevel)),
+            BotnetRamProductionBase = GetDouble(definition.Values, nameof(BalanceConfig.BotnetRamProductionBase)),
+            BotnetNodeBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.BotnetNodeBaseCost)),
+            BotnetNodeCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.BotnetNodeCostGrowth)),
+            BotnetLevelBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.BotnetLevelBaseCost)),
+            BotnetLevelCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.BotnetLevelCostGrowth)),
+            BotnetRamBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.BotnetRamBaseCost)),
+            BotnetRamCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.BotnetRamCostGrowth)),
+            BotnetCoreBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.BotnetCoreBaseCost)),
+            BotnetCoreCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.BotnetCoreCostGrowth)),
+            BotnetMaxLevel = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxLevel)),
+            BotnetMaxRam = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxRam)),
+            BotnetMaxCores = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxCores)),
+            UnfocusedRewardFactor = GetDouble(definition.Values, nameof(BalanceConfig.UnfocusedRewardFactor)),
+            CrimeFailureExperienceFactor = GetDouble(definition.Values, nameof(BalanceConfig.CrimeFailureExperienceFactor)),
+            CrimeSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.CrimeSkillDivisor)),
+            ClassCostMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.ClassCostMultiplier)),
+            ClassExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.ClassExperienceMultiplier)),
+            JobSalaryMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.JobSalaryMultiplier)),
+            JobExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.JobExperienceMultiplier)),
+            JobReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.JobReputationMultiplier)),
+            JobReputationSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.JobReputationSkillDivisor)),
+            CrimeMoneyMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeMoneyMultiplier)),
+            CrimeExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeExperienceMultiplier)),
+        };
+
+        var positiveValues = new[]
+        {
+            balance.HackBalanceFactor,
+            balance.HackDifficultyFactor,
+            balance.HackDifficultyBase,
+            balance.HackSkillBase,
+            balance.SkillLogarithmMultiplier,
+            balance.SkillExperienceOffset,
+            balance.SkillLevelOffset,
+            balance.BotnetProductionPerLevel,
+            balance.BotnetRamProductionBase,
+            balance.BotnetNodeCostGrowth,
+            balance.BotnetLevelCostGrowth,
+            balance.BotnetRamCostGrowth,
+            balance.BotnetCoreCostGrowth,
+            balance.CrimeSkillDivisor,
+            balance.JobReputationSkillDivisor
+        };
+        if (positiveValues.Any(value => value <= 0))
+            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
+
+        return balance;
+    }
+
+    private static double GetDouble(ImmutableDictionary<string, double> values, string name) =>
+        values.TryGetValue(name, out var value) && double.IsFinite(value) && value >= 0
+            ? value
+            : throw new InvalidDataException($"Balance value '{name}' is missing or invalid.");
+
+    private static int GetInt(ImmutableDictionary<string, double> values, string name)
+    {
+        var value = GetDouble(values, name);
+        if (value <= 0 || value > int.MaxValue || value != Math.Truncate(value))
+            throw new InvalidDataException($"Balance value '{name}' must be a positive integer.");
+        return (int)value;
     }
 
     internal static ActivityCatalog MapActivityCatalog(ActivityCatalogDefinition definition)

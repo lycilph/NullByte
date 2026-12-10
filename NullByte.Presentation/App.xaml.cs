@@ -154,15 +154,19 @@ public partial class App : Application
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
             provider.GetRequiredService<IDialogCoordinator>(),
             () => provider.GetRequiredService<ShellViewModel>()));
-        services.AddSingleton<IGameContentIdentityProvider, ContentManifestIdentityProvider>();
+        services.AddSingleton<ContentManifestProvider>();
+        services.AddSingleton<IGameContentIdentityProvider>(provider =>
+            provider.GetRequiredService<ContentManifestProvider>());
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
+        services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton<GameRuntimeOptions>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(
             provider.GetRequiredService<IInitialNetworkProvider>(),
-            provider.GetRequiredService<GameRuntimeOptions>(),
-            provider.GetRequiredService<IActivityCatalogProvider>()));
+            provider.GetRequiredService<IBalanceConfigProvider>(),
+            provider.GetRequiredService<IActivityCatalogProvider>(),
+            provider.GetRequiredService<GameRuntimeOptions>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));

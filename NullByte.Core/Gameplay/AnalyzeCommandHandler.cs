@@ -9,11 +9,6 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
 {
     private readonly ServerOperationFormulas formulas;
 
-    public AnalyzeCommandHandler()
-        : this(CreateDefaultFormulas())
-    {
-    }
-
     public AnalyzeCommandHandler(ServerOperationFormulas formulas)
     {
         this.formulas = formulas ?? throw new ArgumentNullException(nameof(formulas));
@@ -59,12 +54,6 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
                     server.MinimumSecurity,
                     server.RamGb);
             }));
-    }
-
-    private static ServerOperationFormulas CreateDefaultFormulas()
-    {
-        var balance = new BalanceConfig();
-        return new ServerOperationFormulas(balance, new SkillFormulas(balance));
     }
 
     private static Server? ResolveTarget(AnalyzeCommand command, GameState state)

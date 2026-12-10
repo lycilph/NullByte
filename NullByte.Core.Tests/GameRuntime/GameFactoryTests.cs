@@ -54,7 +54,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task ActivityCommands_EnforceOneActiveActivityAndExposeConfiguration()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var actor = new Actor(ActorKind.Ui, string.Empty);
@@ -81,7 +81,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartActivity_Work_PublishesConfigurationChangedEventAndLiveReputation()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var changed = new TaskCompletionSource<ActivityConfigurationChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -101,7 +101,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
@@ -114,12 +114,14 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
-    public async Task StartStudy_WithNonDefaultClassCostMultiplier_UsesSimulationCostFormula()
+    public async Task StartStudy_WithAuthoredBalanceProvider_UsesLoadedConfiguration()
     {
+        var balanceProvider = new StaticBalanceConfigProvider(new BalanceConfig { ClassCostMultiplier = 100 });
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
-            new BalanceConfig { ClassCostMultiplier = 100 },
+            balanceProvider,
             TestActivityCatalogProvider.Instance);
+        Assert.Equal(1, balanceProvider.LoadCount);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
@@ -129,6 +131,7 @@ public sealed class GameFactoryTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal("insufficient-funds", result.Code);
+        Assert.Equal(1, balanceProvider.LoadCount);
     }
 
     [Fact]
@@ -205,7 +208,9 @@ public sealed class GameFactoryTests
         var definition = new InitialNetworkDefinition(
             [new InitialServerDefinition("server", 0, 0, 1, 1, 8, true)],
             []);
-        var factory = new GameFactory(new StaticInitialNetworkProvider(definition), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance);
 
         var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateNewGame());
 
@@ -234,7 +239,7 @@ public sealed class GameFactoryTests
         };
         var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateRestoredGame(restored);
 
@@ -250,7 +255,7 @@ public sealed class GameFactoryTests
     public async Task CreateNewGame_WithoutInjectedRandomSource_SavesItsRandomState()
     {
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateNewGame();
 
@@ -262,7 +267,7 @@ public sealed class GameFactoryTests
     public async Task CreateRestoredGame_WithRandomState_ContinuesFromTheSavedSequencePosition()
     {
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         var snapshot = new GameSaveSnapshot(
             DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
             0m,
@@ -312,7 +317,9 @@ public sealed class GameFactoryTests
                 new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
             ],
             [new InitialConnectionDefinition("home", "target")]);
-        var factory = new GameFactory(new StaticInitialNetworkProvider(definition), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
@@ -338,8 +345,9 @@ public sealed class GameFactoryTests
         var fixedNow = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
-            new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)),
-            TestActivityCatalogProvider.Instance);
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            runtimeOptions: new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
 
         await using var game = factory.CreateNewGame();
 
@@ -372,6 +380,22 @@ public sealed class GameFactoryTests
         : IInitialNetworkProvider
     {
         public InitialNetworkDefinition Load() => definition;
+    }
+
+    private sealed class StaticBalanceConfigProvider(BalanceConfig balance) : IBalanceConfigProvider
+    {
+        public int LoadCount { get; private set; }
+
+        public BalanceConfigDefinition Load()
+        {
+            LoadCount++;
+            var values = typeof(BalanceConfig).GetProperties()
+                .ToImmutableDictionary(
+                    property => property.Name,
+                    property => Convert.ToDouble(property.GetValue(balance)),
+                    StringComparer.OrdinalIgnoreCase);
+            return new BalanceConfigDefinition(values);
+        }
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource

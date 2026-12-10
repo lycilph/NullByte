@@ -11,6 +11,7 @@ public sealed class NetworkContentProviderTests
         var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "network.json");
+        var manifestPath = Path.Combine(directory, "manifest.json");
 
         try
         {
@@ -41,7 +42,11 @@ public sealed class NetworkContentProviderTests
                 }
                 """, TestContext.Current.CancellationToken);
 
-            var definition = new NetworkContentProvider(path).Load();
+            await File.WriteAllTextAsync(manifestPath, """
+                { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "network": "network.json" }
+                """, TestContext.Current.CancellationToken);
+
+            var definition = new NetworkContentProvider(manifestPath).Load();
 
             Assert.Equal(2, definition.Servers.Count);
             Assert.True(definition.Servers[0].IsHomeServer);
@@ -64,12 +69,17 @@ public sealed class NetworkContentProviderTests
         var directory = Path.Combine(Path.GetTempPath(), $"NullByte-{Guid.NewGuid():D}");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "network.json");
+        var manifestPath = Path.Combine(directory, "manifest.json");
 
         try
         {
             await File.WriteAllTextAsync(path, """{ "servers": [{ "hostname": "", "maximumMoney": 0, "startingMoney": 0, "minimumSecurity": 1, "startingSecurity": 1, "maximumRam": 8 }], "connections": [] }""", TestContext.Current.CancellationToken);
 
-            Assert.Throws<InvalidDataException>(() => new NetworkContentProvider(path).Load());
+            await File.WriteAllTextAsync(manifestPath, """
+                { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "network": "network.json" }
+                """, TestContext.Current.CancellationToken);
+
+            Assert.Throws<InvalidDataException>(() => new NetworkContentProvider(manifestPath).Load());
         }
         finally
         {

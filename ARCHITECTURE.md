@@ -18,6 +18,10 @@ Editor persistence crosses the same owner-thread boundary as terminal file opera
 
 A file opened from a server retains its originating game instance, immutable server ID and last-observed modification timestamp. Opening is discarded if the active game session changes while the read is in flight. Saving the same path is rejected if the game session or active server has changed, or if the file has been modified or deleted since it was opened. The timestamp comparison and write occur together on the game owner thread, preventing lost updates from terminal commands. Changing the path permits an explicit save-as copy on the active server. Failed reads and writes leave the in-memory document intact; opening another file or creating a new document prompts before discarding dirty content.
 
+## Authored content manifest
+
+Infrastructure's `ContentManifestProvider` reads and caches `Content/manifest.json`. It supplies the authored content identity through `IGameContentIdentityProvider` and resolves any named file entry to a path within the manifest directory. Network, activity-catalogue and balance providers use this shared resolver; each remains responsible for deserializing and validating its own content. The manifest is the only source of content filenames, and paths that are rooted or escape the content directory are rejected. The WPF composition root registers one singleton so identity and all content providers use the same manifest snapshot.
+
 ## Project responsibilities and dependencies
 
 | Project | Responsibility |
@@ -319,3 +323,7 @@ If startup restoration is enabled but fails, the application reports the error, 
 ### Live autosave configuration and shutdown failures
 
 `AutosaveService.Configure` applies changes to periodic autosave and the final shutdown-save preference immediately. Disabling periodic autosave prevents subsequent scheduled attempts; an attempt already in progress is allowed to finish. The startup-restore preference is evaluated only during the next application launch, while the shutdown-save preference is read when the current session begins disposal. A failed final save is retained as `ShutdownSaveError` and presented to the player before the application closes. A failed startup restore continues to block automatic writes for the remainder of that application run, regardless of later preference changes.
+
+## Authored balance configuration
+
+Gameplay tuning is authored in the file referenced by the `balance` entry in `Content/manifest.json` (currently `Content/balance.json`). Infrastructure deserializes and validates the content-owned definition, then maps it to a Core-owned immutable `BalanceConfigDefinition`; it has no Domain dependency. Core maps that definition to the Domain `BalanceConfig`. The WPF composition root registers the provider and `GameFactory` loads the configuration once; all formulas, command handlers, queries and simulation components in a session share that same immutable configuration. Balance is content, not application settings or save-game state. A balance change therefore changes the existing manifest `contentVersion` and follows the established save content-compatibility/migration policy. There is no runtime hot reload or per-save balance snapshot.

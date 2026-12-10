@@ -173,9 +173,8 @@ Infrastructure owns external mechanics:
 - `Persistence/Serialization/` — current save DTOs, JSON serializer and format exceptions.
 - `Persistence/Migration/` — versioned save-format migration pipeline.
 - `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
-- Manifest-based authored content loading and validation.
-- `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
-- `Infrastructure/Content/ActivityCatalogProvider.cs` — loads `Content/activities.json`, validates typed Content definitions and maps them into Core DTOs.
+- `Content/ContentManifestProvider.cs` — reads and caches the manifest identity and resolves generic content-file entries, rejecting rooted paths and paths outside the content directory.
+- `Content/NetworkContentProvider.cs`, `ActivityCatalogProvider.cs` and `BalanceConfigProvider.cs` — resolve their filenames through the shared manifest provider, validate typed Content definitions and map them to Core DTOs without depending on Domain.
 
 Content owns authored network, activity and progression definitions, typed condition definitions and validation. `Content/activities.json` is loaded by Infrastructure through typed Content definitions and validation, then mapped to Core DTOs; the game factory has no hard-coded activity-catalog fallback. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
@@ -253,3 +252,11 @@ M7.9 — Factions and Faction Work remains planned for separate design. Invitati
 - `NullByte.Presentation/Services/AppSettings.cs` defines the persisted application preferences, including independent periodic-autosave and startup/shutdown-save switches. `JsonSettingsStore` keeps them in the application settings file, separate from game saves.
 - `AutosaveService` owns startup restoration, the periodic five-minute loop, status reporting and the final shutdown save. `App.xaml.cs` applies the two preferences during composition/startup and retains the safety rule that a failed restore must not be overwritten during that application run.
 - `SettingsViewModel` and `SettingsView.xaml` expose the preferences. `AutosaveServiceTests` verifies that periodic and shutdown writes can be enabled independently; settings tests cover defaults and persistence.
+
+## Authored balance configuration
+
+- `Content/balance.json` contains all gameplay tuning values previously initialized in `Domain.Gameplay.BalanceConfig`.
+- `Content/manifest.json` references the file through its `balance` entry.
+- `Content/Balance/BalanceConfigContentDefinition.cs` and `BalanceConfigContentValidator.cs` define and validate the authored numeric schema. `Core/Gameplay/IBalanceConfigProvider.cs` returns a Core-owned immutable `BalanceConfigDefinition`; Infrastructure resolves the manifest path and returns that DTO without referencing Domain. `GameFactory` maps it to Domain `BalanceConfig`.
+- The WPF composition root registers the provider. `GameFactory` loads it once and shares the same configuration across skill, server-operation, botnet, activity and simulation formulas.
+- Infrastructure tests copy the authored file and cover manifest resolution, missing/invalid data and path traversal.
