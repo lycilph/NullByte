@@ -161,7 +161,6 @@ public sealed class GameFactory : IGameFactory
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            activityCatalog,
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog),
@@ -169,7 +168,8 @@ public sealed class GameFactory : IGameFactory
             persistentRandom: random as IPersistentRandomSource,
             botnetFormulas: botnetFormulas,
             activityFormulas: activityFormulas,
-            queryHandlers: queryHandlers);
+            queryHandlers: queryHandlers,
+            activityCatalog: activityCatalog);
     }
 
     internal static ActivityCatalog MapActivityCatalog(ActivityCatalogDefinition definition)
