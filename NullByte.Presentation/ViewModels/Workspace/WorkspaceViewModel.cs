@@ -5,6 +5,7 @@ namespace NullByte.ViewModels.Workspace;
 public partial class WorkspaceViewModel : ObservableObject, IDisposable
 {
     private readonly EditorViewModel editor;
+    private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private int disposed;
@@ -23,6 +24,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         DebugViewModel debug)
     {
         Menu = menu;
+        this.terminal = terminal;
         this.editor = editor;
         this.botnet = botnet;
         ActivityBar = activityBar;
@@ -37,6 +39,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Debug = debug;
         MainContent = terminal;
         Menu.EditorRequested += ShowEditor;
+        terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.ActivityRequested += ShowActivity;
     }
@@ -60,6 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         Menu.EditorRequested -= ShowEditor;
+        terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.ActivityRequested -= ShowActivity;
         foreach (var page in activities.Values) page.Dispose();
@@ -67,6 +71,19 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     }
 
     private void ShowEditor() => MainContent = editor;
+
+    private async void OnEditorOpenRequested(string path)
+    {
+        try
+        {
+            if (await editor.OpenFileAsync(path, createIfMissing: true))
+                MainContent = editor;
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("Could not open editor file '{0}': {1}", path, exception);
+        }
+    }
 
     private void ShowBotnet() => MainContent = botnet;
     private void ShowActivity(string kind)

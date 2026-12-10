@@ -43,4 +43,5 @@ public sealed class CommandContext
 
     public void SetActiveOperation(TerminalOperationProgress? operation) =>
         setActiveOperation(operation);
+
 }

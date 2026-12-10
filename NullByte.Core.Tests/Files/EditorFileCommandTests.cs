@@ -132,6 +132,22 @@ public sealed class EditorFileCommandTests
     }
 
     [Fact]
+    public async Task Write_WhenPathResolvesToRoot_ReturnsRejectedResult()
+    {
+        var (game, _) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Write, "..", string.Empty),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("invalid-file-path", result.Code);
+        }
+    }
+
+    [Fact]
     public async Task Write_WhenExpectedServerMatchesActiveServer_AcceptsWrite()
     {
         var (game, home) = CreateGame();

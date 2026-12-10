@@ -115,11 +115,12 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 ### Terminal
 
-- `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination.
+- `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination. The session listens directly to game location and working-directory events to update the prompt.
 - `Terminal/ICommandDispatcher.cs` and `Terminal/CommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
 - `Terminal/TerminalResult.cs` — terminal-specific dispatch result.
 - `Terminal/CommandDescriptor.cs`, `CommandArgumentDescriptor.cs`, `ICommand.cs`, `CommandContext.cs`, `CommandRegistry.cs` and `CommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
 - `Terminal/Commands/FileSystemTerminalCommand.cs` — thin adapters and current-server path completion for the nine M7.4 file commands.
+- `Terminal/Commands/EditTerminalCommand.cs` — returns an editor-open request in `TerminalResult`, with current-directory path completion.
 - `Terminal/CommandLineParser.cs`, `CommandLineParseResult.cs` and `CommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `ICommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
 - `Terminal/ServerHostnameCompleter.cs` — hostname suggestions loaded asynchronously through `GetNetworkOverviewQuery`, limited to discovered servers.
@@ -152,7 +153,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 
 The `GameSession` owns the current `IGame`; long-lived consumers resolve the active runtime through `IGameSession` and rebind when it changes. Replacement is performed only after a new runtime has been reconstructed. The previous runtime is disposed after consumers are notified.
 
-The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The built-in registry drives help and command completion; gameplay and file commands use the existing IGame request pipeline. `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` are thin adapters over Core handlers and Domain virtual-file operations. Completion requests use the tolerant parser and asynchronous typed queries for the relevant network or directory projection. M7.4 has no narrative or scripting integration. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`.
+The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The game publishes location and working-directory change events, which the terminal session consumes directly to maintain its prompt. The `edit <filename>` command returns the requested virtual path in `TerminalResult`; Workspace opens the file through the existing editor workflow and navigates only after a successful open. The built-in registry drives help and command completion; gameplay and file commands use the existing IGame request pipeline. `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv` and `scp` are thin adapters over Core handlers and Domain virtual-file operations. Completion requests use the tolerant parser and asynchronous typed queries for the relevant network or directory projection. M7.4 has no narrative or scripting integration. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`.
 
 ### Persistence
 

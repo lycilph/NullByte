@@ -1,14 +1,27 @@
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Events;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Sessions;
+
 namespace NullByte.Core.Terminal;
 
 /// <summary>
 /// Owns the terminal transcript and coordinates submitted commands.
-/// Background command completions are marshaled to the captured synchronization context.
+/// Background notifications are marshaled to the captured synchronization context.
 /// </summary>
 public sealed class TerminalSession : ITerminalSession
 {
     private readonly ICommandDispatcher commandDispatcher;
+    private readonly IGameSession? gameSession;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
     private readonly Lock sync = new();
+    private readonly Lock promptSync = new();
+    private IDisposable? gameEventSubscription;
+    private PromptState promptState = new(null, false, string.Empty);
+    private long gameGeneration;
+    private long locationRevision;
+    private long directoryRevision;
+    private int disposed;
 
     private readonly List<TerminalOutputEntry> output =
     [
@@ -19,15 +32,36 @@ public sealed class TerminalSession : ITerminalSession
         new(string.Empty)
     ];
 
-    public TerminalSession(ICommandDispatcher commandDispatcher)
+    public TerminalSession(ICommandDispatcher commandDispatcher, IGameSession? gameSession = null)
     {
         ArgumentNullException.ThrowIfNull(commandDispatcher);
         this.commandDispatcher = commandDispatcher;
+        this.gameSession = gameSession;
         this.commandDispatcher.OutputProduced += AppendOutput;
         this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
+
+        if (gameSession is not null)
+        {
+            gameSession.Changed += OnGameSessionChanged;
+            SubscribeToGame(gameSession.Current);
+        }
     }
 
-    public string Prompt => "root@nullbyte:~$";
+    public string Prompt
+    {
+        get
+        {
+            var state = Volatile.Read(ref promptState);
+            if (state.Hostname is null)
+                return "guest@nullbyte $ ";
+
+            var user = state.HasRootAccess ? "root" : "guest";
+            var directory = string.IsNullOrEmpty(state.CurrentDirectory)
+                ? string.Empty
+                : $":/{state.CurrentDirectory}";
+            return $"{user}@{state.Hostname}{directory} $ ";
+        }
+    }
 
     public IReadOnlyList<TerminalOutputEntry> Output
     {
@@ -39,13 +73,11 @@ public sealed class TerminalSession : ITerminalSession
     }
 
     public event Action<TerminalOutputEntry>? OutputAdded;
-
+    public event Action? PromptChanged;
+    public event Action<string>? EditorOpenRequested;
     public event Action? OutputCleared;
-
     public bool IsBusy => ActiveOperation is not null;
-
     public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
-
     public event Action? OperationStateChanged;
 
     public Task<CompletionResult> CompleteAsync(
@@ -67,7 +99,7 @@ public sealed class TerminalSession : ITerminalSession
                 StringComparison.OrdinalIgnoreCase))
             return;
 
-        AppendOutput(new TerminalOutputEntry($"{Prompt} {submittedCommand}", TerminalOutputKind.Command));
+        AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
 
         var result = commandDispatcher.Dispatch(submittedCommand);
         if (result.ClearOutput)
@@ -80,6 +112,9 @@ public sealed class TerminalSession : ITerminalSession
 
         foreach (var entry in result.Output)
             AppendOutput(entry);
+
+        if (result.OpenEditorPath is { } path)
+            Publish(() => EditorOpenRequested?.Invoke(path));
     }
 
     public void AppendOutput(TerminalOutputEntry entry)
@@ -89,6 +124,113 @@ public sealed class TerminalSession : ITerminalSession
             output.Add(entry);
 
         Publish(() => OutputAdded?.Invoke(entry));
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
+
+        commandDispatcher.OutputProduced -= AppendOutput;
+        commandDispatcher.OperationProgressChanged -= OnOperationProgressChanged;
+        if (gameSession is not null)
+            gameSession.Changed -= OnGameSessionChanged;
+        gameEventSubscription?.Dispose();
+    }
+
+    private void OnGameSessionChanged(IGame replacement) => SubscribeToGame(replacement);
+
+    private void SubscribeToGame(IGame game)
+    {
+        gameEventSubscription?.Dispose();
+        long generation;
+        lock (promptSync)
+        {
+            generation = ++gameGeneration;
+            locationRevision = 0;
+            directoryRevision = 0;
+            Volatile.Write(ref promptState, new PromptState(null, false, string.Empty));
+        }
+
+        gameEventSubscription = game.Events.Subscribe(new GameEventObserver(this));
+        _ = InitializePromptAsync(game, generation);
+    }
+
+    private async Task InitializePromptAsync(IGame game, long generation)
+    {
+        if (game is not IGameQueries queries)
+            return;
+
+        long initialLocationRevision;
+        long initialDirectoryRevision;
+        lock (promptSync)
+        {
+            initialLocationRevision = locationRevision;
+            initialDirectoryRevision = directoryRevision;
+        }
+
+        try
+        {
+            var profile = await queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
+            ServerDetailsView? server = profile.CurrentServerId is { } serverId
+                ? await queries.QueryAsync(new GetServerDetailsQuery(serverId)).ConfigureAwait(false)
+                : null;
+
+            lock (promptSync)
+            {
+                if (generation != gameGeneration ||
+                    gameSession is not null && !ReferenceEquals(gameSession.Current, game))
+                    return;
+
+                var current = promptState;
+                Volatile.Write(ref promptState, current with
+                {
+                    Hostname = locationRevision == initialLocationRevision ? server?.Hostname : current.Hostname,
+                    HasRootAccess = locationRevision == initialLocationRevision
+                        ? server?.HasRootAccess ?? false
+                        : current.HasRootAccess,
+                    CurrentDirectory = directoryRevision == initialDirectoryRevision
+                        ? profile.CurrentDirectory
+                        : current.CurrentDirectory
+                });
+            }
+
+            Publish(() => PromptChanged?.Invoke());
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not initialize terminal prompt: {0}", exception);
+        }
+    }
+
+    private void OnGameEvent(GameEvent gameEvent)
+    {
+        lock (promptSync)
+        {
+            var current = promptState;
+            switch (gameEvent)
+            {
+                case PlayerLocationChangedEvent location:
+                    locationRevision++;
+                    Volatile.Write(ref promptState, current with
+                    {
+                        Hostname = location.Hostname,
+                        HasRootAccess = location.HasRootAccess
+                    });
+                    break;
+                case WorkingDirectoryChangedEvent directory:
+                    directoryRevision++;
+                    Volatile.Write(ref promptState, current with
+                    {
+                        CurrentDirectory = directory.CurrentDirectory
+                    });
+                    break;
+                default:
+                    return;
+            }
+        }
+
+        Publish(() => PromptChanged?.Invoke());
     }
 
     private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
@@ -104,5 +246,15 @@ public sealed class TerminalSession : ITerminalSession
         }
 
         notification();
+    }
+
+    private sealed record PromptState(string? Hostname, bool HasRootAccess, string CurrentDirectory);
+
+    private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
+    {
+        public void OnNext(GameEvent value) => session.OnGameEvent(value);
+        public void OnError(Exception error) =>
+            System.Diagnostics.Trace.TraceError("Terminal game-event stream failed: {0}", error);
+        public void OnCompleted() { }
     }
 }
