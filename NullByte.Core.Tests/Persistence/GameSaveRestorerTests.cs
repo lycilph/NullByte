@@ -1,3 +1,4 @@
+using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Persistence;
@@ -13,7 +14,7 @@ public sealed class GameSaveRestorerTests
         var createdAt = DateTimeOffset.Parse("2026-12-01T10:15:00+01:00");
         var snapshot = CreateSnapshot() with { GameCreatedAt = createdAt };
 
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
 
         Assert.Equal(createdAt, restored.State.CreatedAt);
         Assert.Equal(1234.50m, restored.State.Player.Money);
@@ -54,7 +55,7 @@ public sealed class GameSaveRestorerTests
             PlayerWorkingDirectory = "tools"
         };
 
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
 
         Assert.Equal("tools", restored.State.Player.CurrentDirectory);
         Assert.True(restored.State.FileSystem.TryReadFile(new(homeId), "tools/a.txt", out var content));
@@ -76,7 +77,7 @@ public sealed class GameSaveRestorerTests
             PlayerWorkingDirectory = "missing"
         };
         Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -89,7 +90,7 @@ public sealed class GameSaveRestorerTests
         };
 
         var exception = Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
 
         Assert.Contains("targets content", exception.Message);
     }
@@ -100,7 +101,7 @@ public sealed class GameSaveRestorerTests
         var snapshot = CreateSnapshot() with { ContentVersion = "2.0.0" };
 
         var exception = Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
 
         Assert.Contains("targets content", exception.Message);
     }
@@ -111,7 +112,7 @@ public sealed class GameSaveRestorerTests
         var snapshot = CreateSnapshot() with { PlayerMoney = -1m };
 
         Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public sealed class GameSaveRestorerTests
         };
 
         Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public sealed class GameSaveRestorerTests
         };
 
         Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -147,13 +148,13 @@ public sealed class GameSaveRestorerTests
         var snapshot = CreateSnapshot() with { SpeedMultiplier = double.NaN };
 
         Assert.Throws<GameSaveRestoreException>(
-            () => new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0"));
+            () => new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
     public void Restore_SnapshotWithRandomState_CarriesItToTheRestoredGame()
     {
-        var restored = new GameSaveRestorer().Restore(
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(
             CreateSnapshot() with { RandomState = 123456789UL }, "nullbyte.default", "1.0.0");
 
         Assert.Equal(123456789UL, restored.RandomState);
@@ -162,7 +163,7 @@ public sealed class GameSaveRestorerTests
     [Fact]
     public void Restore_SnapshotWithoutRandomState_RestoresWithNone()
     {
-        var restored = new GameSaveRestorer().Restore(CreateSnapshot(), "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(CreateSnapshot(), "nullbyte.default", "1.0.0");
 
         Assert.Null(restored.RandomState);
     }
@@ -194,7 +195,7 @@ public sealed class GameSaveRestorerTests
     {
         var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0", PlayerMoney = 10m };
         var restorer = new GameSaveRestorer(
-            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { PlayerMoney = old.PlayerMoney + 5m })]);
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { PlayerMoney = old.PlayerMoney + 5m })], TestActivityCatalogProvider.Instance);
 
         var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
 
@@ -210,7 +211,7 @@ public sealed class GameSaveRestorerTests
         [
             new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => { order.Add("0.9->1.0"); return old; }),
             new StubMigration("nullbyte.default", "0.8.0", "0.9.0", old => { order.Add("0.8->0.9"); return old; })
-        ]);
+        ], TestActivityCatalogProvider.Instance);
 
         restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
 
@@ -263,7 +264,7 @@ public sealed class GameSaveRestorerTests
         [
             new StubMigration("nullbyte.default", "0.8.0", "0.9.0", old => old),
             new StubMigration("nullbyte.default", "0.9.0", "0.8.0", old => old)
-        ]);
+        ], TestActivityCatalogProvider.Instance);
 
         var exception = Assert.Throws<GameSaveRestoreException>(
             () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
