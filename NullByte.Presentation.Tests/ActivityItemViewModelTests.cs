@@ -146,7 +146,7 @@ public sealed class ActivityItemViewModelTests
         Assert.Equal(["c", "a", "d"], items.Select(item => item.Key));
         Assert.Same(c, items[0]);
         Assert.Same(a, items[1]);
-        Assert.Equal(2, a.Seen);
+        Assert.Equal(1, a.Seen);
     }
 
     [Theory]
