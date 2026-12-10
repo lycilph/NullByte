@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Sessions;
