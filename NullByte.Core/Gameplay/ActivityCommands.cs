@@ -50,7 +50,8 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
             var facility = catalog.Facilities.FirstOrDefault(definition =>
                 definition.Id.Equals(command.FacilityId, StringComparison.OrdinalIgnoreCase) && definition.Kind == domainKind);
 
-            if (course is null || facility is null)
+            if (course is null || facility is null ||
+                (!course.AllowedFacilityIds.IsDefaultOrEmpty && !course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase)))
             {
                 return CommandResult<string>.Rejected(
                     "activity-definition-not-found",
