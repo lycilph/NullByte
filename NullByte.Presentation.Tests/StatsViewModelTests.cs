@@ -52,9 +52,6 @@ public sealed class StatsViewModelTests
     private sealed class StubDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation => null;
-        public NullByte.Core.GameRuntime.Views.TerminalLocationView? CurrentLocation => null;
-        public event Action? PromptChanged { add { } remove { } }
-        public event Action<string>? EditorRequested { add { } remove { } }
 
         public event Action<TerminalOperationProgress?>? OperationProgressChanged
         {
