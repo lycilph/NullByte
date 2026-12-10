@@ -91,6 +91,7 @@ public sealed class ActivityItemViewModelTests
 
         item.Update(Career(isEmployed: true, nextRankReputation: 500), reputation: 250.25);
         var employedProgress = (item.ShowReputationProgress, item.ReputationProgress);
+        var tooltip = item.ReputationTooltip;
         item.Update(Career(isEmployed: false, nextRankReputation: 500), reputation: 250);
         var notEmployed = item.ShowReputationProgress;
         item.Update(Career(isEmployed: true, nextRankReputation: null), reputation: 250);
@@ -98,7 +99,7 @@ public sealed class ActivityItemViewModelTests
 
         Assert.True(employedProgress.ShowReputationProgress);
         Assert.Equal(0.5, employedProgress.ReputationProgress, precision: 6);
-        Assert.Equal("Acme reputation: 250.25\\nNext promotion: 500.00\\nRemaining: 249.75", item.ReputationTooltip);
+        Assert.Equal("Acme reputation: 250.25\\nNext promotion: 500.00\\nRemaining: 249.75", tooltip);
         Assert.False(notEmployed);
         Assert.False(topRank);
     }
