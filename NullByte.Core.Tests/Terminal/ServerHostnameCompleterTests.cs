@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Terminal;
@@ -70,6 +71,6 @@ public sealed class ServerHostnameCompleterTests
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
     }
 }
