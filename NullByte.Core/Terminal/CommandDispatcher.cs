@@ -15,6 +15,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     private readonly CommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
+    private TerminalLocationView? currentLocation;
 
     public CommandDispatcher(IGame game, CommandRegistry registry)
         : this(new GameSession(game), registry)
@@ -40,7 +41,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     public event Action<string>? EditorRequested;
 
-    public TerminalLocationView? CurrentLocation => session.Current.Current.TerminalLocation;
+    public TerminalLocationView? CurrentLocation => Volatile.Read(ref currentLocation);
 
     public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
@@ -132,7 +133,13 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void OnGameDynamicViewChanged(GameDynamicView view)
     {
-        PromptChanged?.Invoke();
+        var previousLocation = Volatile.Read(ref currentLocation);
+        if (previousLocation != view.TerminalLocation)
+        {
+            Volatile.Write(ref currentLocation, view.TerminalLocation);
+            PromptChanged?.Invoke();
+        }
+
         var operation = view.Operations
             .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
             .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)
