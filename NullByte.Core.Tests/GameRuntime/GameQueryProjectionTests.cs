@@ -1,4 +1,8 @@
+using System.Collections.Immutable;
+using NullByte.Core.Files;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -12,6 +16,62 @@ namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class GameQueryProjectionTests
 {
+    [Fact]
+    public async Task Game_PublishesLocationAndWorkingDirectoryChanges()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var homeId = new ServerId(Guid.NewGuid());
+        var targetId = new ServerId(Guid.NewGuid());
+        var network = new Network();
+        network.AddServer(new Server(homeId, "home", 0, 0, 1, 1, 8, hasRootAccess: true));
+        network.AddServer(new Server(targetId, "foodnstuff", 100, 1_000, 2, 2, 4));
+        network.Connect(homeId, targetId);
+
+        var player = new Player(25, homeId);
+        player.DiscoverServer(targetId);
+        var fileSystem = new VirtualFileSystem();
+        fileSystem.WriteFile(targetId, "scripts/main.cs", "Print(1);");
+
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register(new ConnectCommandHandler());
+        handlers.Register(new FileOperationCommandHandler());
+
+        await using var game = new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow, fileSystem, new Botnet()),
+            handlers,
+            AllowAllActorPolicy.Instance,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var locationChanged = new TaskCompletionSource<PlayerLocationChangedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var directoryChanged = new TaskCompletionSource<WorkingDirectoryChangedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = game.Events.Subscribe(new CallbackObserver<GameEvent>(gameEvent =>
+        {
+            if (gameEvent is PlayerLocationChangedEvent location)
+                locationChanged.TrySetResult(location);
+            if (gameEvent is WorkingDirectoryChangedEvent directory)
+                directoryChanged.TrySetResult(directory);
+        }));
+
+        var actor = new Actor(ActorKind.Terminal, string.Empty);
+        var connect = await game.SubmitAsync(new ConnectCommand("foodnstuff"), actor, cancellationToken);
+        Assert.True(connect.IsSuccess);
+
+        var location = await locationChanged.Task.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken);
+        Assert.Equal("foodnstuff", location.Hostname);
+        Assert.False(location.HasRootAccess);
+
+        var changeDirectory = await game.SubmitAsync(
+            new FileOperationCommand(FileOperationKind.ChangeDirectory, ImmutableArray.Create("scripts")),
+            actor,
+            cancellationToken);
+        Assert.True(changeDirectory.IsSuccess);
+
+        var directory = await directoryChanged.Task.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken);
+        Assert.Equal("scripts", directory.CurrentDirectory);
+    }
+
     [Fact]
     public async Task Queries_ReturnPurposeSpecificData_AndDoNotExposeUndiscoveredServers()
     {
@@ -79,5 +139,11 @@ public sealed class GameQueryProjectionTests
         var botnetConfiguration = await game.QueryAsync(new GetBotnetConfigurationQuery(), cancellationToken);
         Assert.Equal(200, botnetConfiguration.MaximumLevel);
         Assert.Equal("Upgrade RAM", botnetConfiguration.RamUpgradeLabel);
+    }
+    private sealed class CallbackObserver<T>(Action<T> onNext) : IObserver<T>
+    {
+        public void OnNext(T value) => onNext(value);
+        public void OnError(Exception error) => throw error;
+        public void OnCompleted() { }
     }
 }
