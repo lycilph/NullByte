@@ -181,7 +181,7 @@ public sealed class GameFactory : IGameFactory
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return new BalanceConfig
+        var balance = new BalanceConfig
         {
             HackChanceSkillFactor = GetDouble(definition.Values, nameof(BalanceConfig.HackChanceSkillFactor)),
             HackingChanceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.HackingChanceMultiplier)),
