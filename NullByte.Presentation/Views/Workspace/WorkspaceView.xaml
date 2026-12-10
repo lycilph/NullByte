@@ -17,7 +17,14 @@
             <ContentControl Content="{Binding Menu}" />
         </Border>
         <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
-            <ContentControl Content="{Binding MainContent}" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <ContentControl Grid.Row="0" Content="{Binding ActivityBar}" />
+                <ContentControl Grid.Row="1" Content="{Binding MainContent}" />
+            </Grid>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <Grid>
