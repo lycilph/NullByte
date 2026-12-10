@@ -29,7 +29,7 @@
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Reputation" Style="{StaticResource SecondaryTextStyle}" />
-                            <TextBlock Text="{Binding ReputationPerSecond, StringFormat={}{0:N2}/s}" />
+                            <TextBlock Text="{Binding ReputationPerSecond, StringFormat={}{0:N4}/s}" />
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Experience" Style="{StaticResource SecondaryTextStyle}" />
