@@ -114,7 +114,7 @@ public sealed partial class WorkCareerItemViewModel : ObservableObject
         ReputationProgress = next is > 0 ? Math.Clamp(reputation / next.Value, 0, 1) : 0;
         ReputationText = next is > 0 ? $"Reputation {reputation:N0} / {next.Value:N0} toward the next promotion" : "";
         ReputationTooltip = next is > 0
-            ? $"{CompanyName} reputation: {reputation:N2}\\nNext promotion: {next.Value:N2}\\nRemaining: {Math.Max(0, next.Value - reputation):N2}"
+            ? $"{CompanyName} reputation: {reputation:N2}\nNext promotion: {next.Value:N2}\nRemaining: {Math.Max(0, next.Value - reputation):N2}"
             : $"{CompanyName} reputation: {reputation:N2}";
     }
 }
