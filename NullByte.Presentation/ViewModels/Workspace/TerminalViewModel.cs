@@ -35,7 +35,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(session);
 
         this.session = session;
-        session.EditorRequested += OnEditorRequested;
+        session.EditorOpenRequested += OnEditorOpenRequested;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         OutputLines = new ObservableCollection<TerminalLineViewModel>(
@@ -90,7 +90,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     public string Prompt => session.Prompt;
 
-    public event Action<string>? EditorRequested;
+    public event Action<string>? EditorOpenRequested;
 
     public bool IsBusy => session.IsBusy;
 
@@ -313,7 +313,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             return;
 
         subscriptions.Dispose();
-        session.EditorRequested -= OnEditorRequested;
+        session.EditorOpenRequested -= OnEditorOpenRequested;
     }
 
     public int ApplySelectedCompletion()
@@ -393,7 +393,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         SelectedCompletionIndex = -1;
     }
 
-    private void OnEditorRequested(string path) => EditorRequested?.Invoke(path);
+    private void OnEditorOpenRequested(string path) => EditorOpenRequested?.Invoke(path);
 
     private void RefreshOperationState()
     {
