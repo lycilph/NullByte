@@ -1,5 +1,4 @@
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Views;
 
 namespace NullByte.Core.Terminal;
 
@@ -15,7 +14,6 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     private readonly CommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
-    private TerminalLocationView? currentLocation;
 
     public CommandDispatcher(IGame game, CommandRegistry registry)
         : this(new GameSession(game), registry)
@@ -30,18 +28,12 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         this.session = session;
         this.registry = registry;
         completionService = new CompletionService(registry, parser);
-        commandContext = new CommandContext(session, Publish, SetActiveOperation, RequestEditor);
+        commandContext = new CommandContext(session, Publish, SetActiveOperation);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
     }
 
     public event Action<TerminalOutputEntry>? OutputProduced;
-
-    public event Action? PromptChanged;
-
-    public event Action<string>? EditorRequested;
-
-    public TerminalLocationView? CurrentLocation => Volatile.Read(ref currentLocation);
 
     public event Action<TerminalOperationProgress?>? OperationProgressChanged;
 
@@ -133,13 +125,6 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void OnGameDynamicViewChanged(GameDynamicView view)
     {
-        var previousLocation = Volatile.Read(ref currentLocation);
-        if (previousLocation != view.TerminalLocation)
-        {
-            Volatile.Write(ref currentLocation, view.TerminalLocation);
-            PromptChanged?.Invoke();
-        }
-
         var operation = view.Operations
             .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
             .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)
@@ -166,8 +151,6 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     }
 
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
-
-    private void RequestEditor(string path) => EditorRequested?.Invoke(path);
 
     private sealed class GameDynamicViewObserver(CommandDispatcher dispatcher) : IObserver<GameDynamicView>
     {
