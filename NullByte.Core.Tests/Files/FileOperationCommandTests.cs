@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using System.Collections.Immutable;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
@@ -95,7 +96,7 @@ public sealed class FileOperationCommandTests
         state.FileSystem.CreateDirectory(home.Id, "archive/empty");
         var handlers = new CommandHandlerRegistry();
         handlers.Register<FileOperationCommand, FileOperationResult>(new FileOperationCommandHandler());
-        return (new Game(state, handlers, AllowAllActorPolicy.Instance), home, remote);
+        return (new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty), home, remote);
     }
 
     private static Server CreateServer(string hostname) =>
