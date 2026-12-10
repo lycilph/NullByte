@@ -305,3 +305,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 - Both preferences default to enabled to preserve behavior for existing installations.
 - Disabling startup/shutdown handling skips both startup restoration and the final shutdown save, but does not disable periodic autosave.
 - A failed enabled startup restore disables all automatic writes for the current run so the existing autosave and backup cannot be overwritten.
+
+
+## 37. Apply autosave preferences immediately and report shutdown-save failures
+
+**Decision:** Changes to periodic autosave and startup/shutdown save preferences apply immediately to the running application. Disabling periodic autosave stops future scheduled attempts without aborting an attempt already in progress. The shutdown-save preference is evaluated when orderly disposal begins. If the final save fails, the application reports the failure before closing. A failed startup restore continues to block all automatic writes for the remainder of that run.
+
+**Rationale:** Preferences should describe the behavior the player can expect now, rather than silently requiring a restart. A failed final save is the last opportunity to tell the player that the most recent progress may not have been persisted.
+
+**Consequences:** `AutosaveService` exposes a configuration control alongside status. Its final-save exception is retained separately from ordinary periodic failures so the application can report it after service disposal. No automatic save is attempted after a failed startup restore, even if the player changes settings later.
