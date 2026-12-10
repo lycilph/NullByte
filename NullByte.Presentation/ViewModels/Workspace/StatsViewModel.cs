@@ -23,7 +23,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     private readonly Dispatcher dispatcher;
     private IReadOnlyDictionary<string, SkillThresholdView> skillThresholds =
         new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
-    private bool thresholdQueryPending;
+    private string? requestedThresholdLevels;
     private int isDisposed;
 
     private static readonly string[] SkillNames =
@@ -101,7 +101,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
 
         gameSubscription?.Dispose();
         skillThresholds = new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
-        thresholdQueryPending = false;
+        requestedThresholdLevels = null;
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(
@@ -129,17 +129,17 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
             skill.Update(level, experience, skillThresholds.GetValueOrDefault(skill.Name));
         }
 
-        if (!thresholdQueryPending && Skills.Any(skill =>
-                !skillThresholds.TryGetValue(skill.Name, out var threshold) ||
-                threshold.Level != skill.Level))
+        var levelsKey = string.Join(",", Skills.Select(skill =>
+            view.SkillLevels.GetValueOrDefault(skill.Name, 1)));
+        if (!string.Equals(requestedThresholdLevels, levelsKey, StringComparison.Ordinal))
         {
+            requestedThresholdLevels = levelsKey;
             _ = LoadSkillThresholdsAsync(game);
         }
     }
 
     private async Task LoadSkillThresholdsAsync(IGame game)
     {
-        thresholdQueryPending = true;
         try
         {
             var progress = await session.Queries.QueryAsync(new GetSkillProgressQuery()).ConfigureAwait(false);
@@ -164,10 +164,6 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         {
             System.Diagnostics.Trace.TraceError(
                 "Could not load workspace skill progression thresholds: {0}", exception);
-        }
-        finally
-        {
-            thresholdQueryPending = false;
         }
     }
 }
