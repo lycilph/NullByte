@@ -67,9 +67,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.factsProcessor = factsProcessor;
         this.skillFormulas = skillFormulas ?? new SkillFormulas(new BalanceConfig());
         this.botnetFormulas = botnetFormulas ?? new BotnetFormulas(new BalanceConfig());
-        this.activityCatalog = activityCatalog ?? ActivityCatalog.Default;
+        this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
         this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
-        this.simulation = simulation ?? new GameSimulation(this.botnetFormulas);
+        this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
         this.handlers.Seal();
