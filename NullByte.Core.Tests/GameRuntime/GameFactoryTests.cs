@@ -344,7 +344,7 @@ public sealed class GameFactoryTests
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
-            new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
+            runtimeOptions: new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
 
         await using var game = factory.CreateNewGame();
 
