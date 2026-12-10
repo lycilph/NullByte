@@ -160,7 +160,7 @@ public sealed class AnalyzeCommandTests
         network.AddServer(home);
         network.AddServer(target);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(new ServerOperationFormulas(new BalanceConfig(), new SkillFormulas(new BalanceConfig()))));
         await using var game = new Game(
             new GameState(new Player(0, home.Id), network, DateTimeOffset.UtcNow),
             registry,
