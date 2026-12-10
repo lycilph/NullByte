@@ -52,11 +52,6 @@ internal sealed class GamePublisher
         if (!viewStream.Publish(view))
             throw new InvalidOperationException("The game snapshot stream is no longer accepting snapshots.");
 
-        PublishEvents(stagedEvents);
-    }
-
-    public void PublishEvents(IReadOnlyList<GameEvent> stagedEvents)
-    {
         foreach (var stagedEvent in stagedEvents)
         {
             // Sequence numbers are assigned here, in publication order, so events discarded
@@ -65,7 +60,6 @@ internal sealed class GamePublisher
             if (!eventStream.Publish(gameEvent))
                 throw new InvalidOperationException("The game event stream is no longer accepting events.");
         }
-    }
 
     /// <summary>
     /// Ends both streams. A faulted game passes its failure so observers receive an error
