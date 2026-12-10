@@ -89,7 +89,7 @@ public partial class EditorViewModel : ObservableObject
     private Task OpenFileAsync() => OpenFileAsync(FilePath);
 
     /// <summary>Opens a virtual file, preserving the existing unsaved-change and session checks.</summary>
-    public async Task<bool> OpenFileAsync(string path)
+    public async Task<bool> OpenFileAsync(string path, bool createIfMissing = false)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -115,9 +115,12 @@ public partial class EditorViewModel : ObservableObject
         var queries = session.Queries;
         FileContentView? file;
         ServerDetailsView? server;
+        PlayerProfileView profile;
+        string? createdHostname = null;
+        DateTimeOffset? createdModifiedAt = null;
         try
         {
-            var profile = await queries.QueryAsync(new GetPlayerProfileQuery());
+            profile = await queries.QueryAsync(new GetPlayerProfileQuery());
             if (profile.CurrentServerId is not { } currentServerId)
             {
                 await dialogs.ShowErrorAsync("Open file failed", "The player is not connected to a server.");
@@ -131,6 +134,30 @@ public partial class EditorViewModel : ObservableObject
                     : profile.CurrentDirectory + "/" + path;
 
             file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, resolvedPath));
+            if (file is null && createIfMissing)
+            {
+                var createResult = await game.SubmitAsync(
+                    new EditorFileCommand(EditorFileOperation.Write, path, string.Empty, currentServerId.ToString()),
+                    new Actor(ActorKind.Ui, string.Empty));
+                if (!createResult.IsSuccess || createResult.Value is null)
+                {
+                    await dialogs.ShowErrorAsync(
+                        "Create file failed",
+                        createResult.Message ?? $"Could not create file: {path}");
+                    return false;
+                }
+
+                var createdFile = createResult.Value;
+                file = new FileContentView(
+                    currentServerId,
+                    createdFile.Path,
+                    createdFile.Content,
+                    createdFile.ModifiedAt,
+                    createdFile.ModifiedAt);
+                createdHostname = createdFile.Hostname;
+                createdModifiedAt = createdFile.ModifiedAt;
+            }
+
             server = await queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
@@ -158,8 +185,8 @@ public partial class EditorViewModel : ObservableObject
         openedServerId = file.ServerId.ToString();
         openedPath = file.Path;
         openedGame = game;
-        openedFileModifiedAt = file.Modified;
-        DocumentServerName = server?.Hostname ?? file.ServerId.ToString();
+        openedFileModifiedAt = createdModifiedAt ?? file.Modified;
+        DocumentServerName = createdHostname ?? server?.Hostname ?? file.ServerId.ToString();
         FileStatus = $"Opened {file.Path} on {DocumentServerName}.";
         CanUndo = false;
         CanRedo = false;
