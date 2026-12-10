@@ -151,6 +151,30 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public async Task SaveFileCommand_WhenOpenedFromSubdirectory_UsesCanonicalAbsolutePath()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "scripts/tool.cs",
+            "original",
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file) { CurrentDirectory = "scripts" };
+        await using var session = new GameSession(game);
+        var dialogs = new FakeUserDialogService(true);
+        var viewModel = new EditorViewModel(dialogs, session);
+
+        Assert.True(await viewModel.OpenFileAsync("tool.cs"));
+        viewModel.Text = "updated";
+        await viewModel.SaveFileCommand.ExecuteAsync(null);
+
+        var command = Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand);
+        Assert.Equal("/scripts/tool.cs", command.Path);
+        Assert.Empty(dialogs.Errors);
+        Assert.False(viewModel.IsDirty);
+    }
+
+    [Fact]
     public async Task OpenFileAsync_WithAbsolutePath_OpensFromServerRoot()
     {
         var file = new EditorFileResult(
@@ -194,6 +218,14 @@ public sealed class EditorViewModelTests
         Assert.Empty(viewModel.Text);
         Assert.False(viewModel.IsDirty);
         Assert.Equal("Opened scripts/new.cs on home.", viewModel.FileStatus);
+
+        viewModel.Text = "class NewFile {}";
+        await viewModel.SaveFileCommand.ExecuteAsync(null);
+
+        var saveCommand = Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand);
+        Assert.Equal("/scripts/new.cs", saveCommand.Path);
+        Assert.Equal("class NewFile {}", saveCommand.Content);
+        Assert.False(viewModel.IsDirty);
     }
 
     [Fact]
