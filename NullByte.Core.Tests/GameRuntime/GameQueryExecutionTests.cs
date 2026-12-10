@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
@@ -20,7 +21,7 @@ public sealed class GameQueryExecutionTests
             GameRuntimeTestFactory.CreateState(17m),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var result = await game.QueryAsync(new MoneyQuery(), TestContext.Current.CancellationToken);
@@ -41,7 +42,7 @@ public sealed class GameQueryExecutionTests
             GameRuntimeTestFactory.CreateState(5m),
             commands,
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var commandTask = game.SubmitAsync(
@@ -74,7 +75,7 @@ public sealed class GameQueryExecutionTests
             GameRuntimeTestFactory.CreateState(5m),
             commands,
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var blockingCommandTask = game.SubmitAsync(
@@ -112,7 +113,7 @@ public sealed class GameQueryExecutionTests
             GameRuntimeTestFactory.CreateState(17m),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -142,7 +143,7 @@ public sealed class GameQueryExecutionTests
             commands,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 1),
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var blockingCommand = game.SubmitAsync(
@@ -178,7 +179,7 @@ public sealed class GameQueryExecutionTests
             GameRuntimeTestFactory.CreateState(9m),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queries);
+            queryHandlers: queries, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
