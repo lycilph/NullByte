@@ -6,6 +6,7 @@ using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.ScriptApi;
 using NullByte.Scripting.Tests.Infrastructure;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Scripting.Tests;
 
@@ -360,7 +361,7 @@ public sealed class ScriptHostTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
-                timeProvider: timeProvider));
+                timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class SynchronizedOutput
