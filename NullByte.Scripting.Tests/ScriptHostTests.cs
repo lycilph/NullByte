@@ -1,12 +1,12 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.ScriptApi;
 using NullByte.Scripting.Tests.Infrastructure;
-using NullByte.Domain.Activities;
 
 namespace NullByte.Scripting.Tests;
 

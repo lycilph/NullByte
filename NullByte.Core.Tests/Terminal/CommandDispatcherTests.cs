@@ -4,10 +4,10 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
-using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.Terminal;
 

@@ -1,8 +1,8 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
-using NullByte.Domain.Facts;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Tests.GameRuntime;
 

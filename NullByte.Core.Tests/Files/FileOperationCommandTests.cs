@@ -1,10 +1,10 @@
-using NullByte.Domain.Activities;
 using System.Collections.Immutable;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 

@@ -1,11 +1,11 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.ViewModels.Workspace;
-using NullByte.Domain.Activities;
 
 namespace NullByte.Presentation.Tests;
 

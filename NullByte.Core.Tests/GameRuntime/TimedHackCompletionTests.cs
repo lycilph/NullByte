@@ -1,9 +1,9 @@
-using NullByte.Domain.Activities;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;

@@ -1,7 +1,6 @@
+using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
-using NullByte.Domain.Activities;
-using NullByte.Domain.Players;
 
 namespace NullByte.Domain.Simulation;
 
