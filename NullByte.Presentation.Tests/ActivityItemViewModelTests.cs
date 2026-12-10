@@ -87,9 +87,9 @@ public sealed class ActivityItemViewModelTests
     [Fact]
     public void WorkCareerItem_Update_ShowsReputationProgressOnlyWhenEmployedWithANextRank()
     {
-        var item = new WorkCareerItemViewModel("acme", Career(isEmployed: true, nextRankReputation: 500));
+        var item = new WorkCareerItemViewModel("acme", "Acme", Career(isEmployed: true, nextRankReputation: 500));
 
-        item.Update(Career(isEmployed: true, nextRankReputation: 500), reputation: 250);
+        item.Update(Career(isEmployed: true, nextRankReputation: 500), reputation: 250.25);
         var employedProgress = (item.ShowReputationProgress, item.ReputationProgress);
         item.Update(Career(isEmployed: false, nextRankReputation: 500), reputation: 250);
         var notEmployed = item.ShowReputationProgress;
@@ -98,6 +98,7 @@ public sealed class ActivityItemViewModelTests
 
         Assert.True(employedProgress.ShowReputationProgress);
         Assert.Equal(0.5, employedProgress.ReputationProgress, precision: 6);
+        Assert.Equal("Acme reputation: 250.25\\nNext promotion: 500.00\\nRemaining: 249.75", item.ReputationTooltip);
         Assert.False(notEmployed);
         Assert.False(topRank);
     }
