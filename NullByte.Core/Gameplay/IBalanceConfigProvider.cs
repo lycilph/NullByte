@@ -1,9 +1,12 @@
-using NullByte.Domain.Gameplay;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Loads the authored balance configuration used to compose a game session.</summary>
+/// <summary>Loads authored gameplay balance values without exposing Domain types across the Infrastructure boundary.</summary>
 public interface IBalanceConfigProvider
 {
-    BalanceConfig Load();
+    BalanceConfigDefinition Load();
 }
+
+/// <summary>Immutable, Core-owned balance values mapped to the Domain configuration during composition.</summary>
+public sealed record BalanceConfigDefinition(ImmutableDictionary<string, double> Values);
