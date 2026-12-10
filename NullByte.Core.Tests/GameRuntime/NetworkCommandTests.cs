@@ -6,6 +6,7 @@ using NullByte.Domain;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -21,7 +22,7 @@ public sealed class NetworkCommandTests
         registry.Register<ScanCommand, ScanResult>(new ScanCommandHandler());
         registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
         registry.Register<HomeCommand, HomeResult>(new HomeCommandHandler());
-        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers());
+        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var initialProfile = await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken);
         var initialNetwork = await game.QueryAsync(new GetNetworkOverviewQuery(), TestContext.Current.CancellationToken);
@@ -68,7 +69,7 @@ public sealed class NetworkCommandTests
         state.Player.DiscoverServer(leaf.Id);
         var registry = new CommandHandlerRegistry();
         registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
-        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers());
+        await using var game = new Game(state, registry, AllowAllActorPolicy.Instance, queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(new ConnectCommand(leaf.Hostname), Terminal, TestContext.Current.CancellationToken);
 
@@ -129,7 +130,7 @@ public sealed class AnalyzeCommandTests
             state,
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(fixedStepDuration: analyzeDuration, timeProvider: timeProvider));
+            new GameRuntimeOptions(fixedStepDuration: analyzeDuration, timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
 
         var analysisTask = game.SubmitAsync(new AnalyzeCommand("target"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -163,7 +164,7 @@ public sealed class AnalyzeCommandTests
         await using var game = new Game(
             new GameState(new Player(0, home.Id), network, DateTimeOffset.UtcNow),
             registry,
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(new AnalyzeCommand("target"), Terminal, TestContext.Current.CancellationToken);
 
