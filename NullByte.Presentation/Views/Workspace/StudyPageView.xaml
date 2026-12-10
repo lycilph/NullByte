@@ -1,0 +1,65 @@
+<UserControl x:Class="NullByte.Views.Workspace.StudyPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:StudyPageViewModel}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="CourseTemplate" DataType="{x:Type vm:CourseItemViewModel}">
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,8">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PrimarySkill}" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource HeadingTextStyle}" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding ExperienceText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding CostText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding EfficiencyText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,8" />
+                    <Button Content="Start course"
+                            HorizontalAlignment="Left"
+                            Padding="12,4"
+                            Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            IsEnabled="{Binding IsAvailable}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding PlayerMoney, StringFormat=Money: ${0:N2}}" Style="{StaticResource SecondaryTextStyle}" />
+            <TextBlock Text="Study" Style="{StaticResource TitleTextStyle}" />
+        </DockPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+            <TextBlock Text="UNIVERSITY" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
+            <ItemsControl ItemsSource="{Binding Facilities}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </StackPanel>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="COURSES" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Courses}" ItemTemplate="{StaticResource CourseTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="3" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    </Grid>
+</UserControl>

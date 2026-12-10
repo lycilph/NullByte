@@ -6,7 +6,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 {
     private readonly EditorViewModel editor;
     private readonly BotnetViewModel botnet;
-    private readonly IReadOnlyDictionary<string, ActivityPageViewModel> activities;
+    private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private int disposed;
 
     public WorkspaceViewModel(
@@ -14,24 +14,25 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         TerminalViewModel terminal,
         EditorViewModel editor,
         BotnetViewModel botnet,
-        ActivityPageViewModel workPage,
-        ActivityPageViewModel studyPage,
-        ActivityPageViewModel trainingPage,
-        ActivityPageViewModel crimePage,
+        ActiveActivityViewModel activityBar,
+        WorkPageViewModel workPage,
+        StudyPageViewModel studyPage,
+        TrainingPageViewModel trainingPage,
+        CrimePageViewModel crimePage,
         StatsViewModel stats,
         DebugViewModel debug)
     {
         Menu = menu;
         this.editor = editor;
         this.botnet = botnet;
-        activities = new Dictionary<string, ActivityPageViewModel>(StringComparer.Ordinal)
+        ActivityBar = activityBar;
+        activities = new Dictionary<string, ActivityPageViewModelBase>(StringComparer.Ordinal)
         {
             ["Work"] = workPage,
             ["Study"] = studyPage,
             ["Training"] = trainingPage,
             ["Crime"] = crimePage
         };
-        foreach (var (area, page) in activities) page.SelectArea(area);
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
@@ -42,6 +43,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial WorkspaceMenuViewModel Menu { get; set; }
+
+    /// <summary>The activity bar shown above whichever page is open.</summary>
+    public ActiveActivityViewModel ActivityBar { get; }
 
     [ObservableProperty]
     public partial StatsViewModel Stats { get; set; }
@@ -59,6 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.BotnetRequested -= ShowBotnet;
         Menu.ActivityRequested -= ShowActivity;
         foreach (var page in activities.Values) page.Dispose();
+        ActivityBar.Dispose();
     }
 
     private void ShowEditor() => MainContent = editor;

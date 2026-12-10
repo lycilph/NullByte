@@ -192,7 +192,7 @@ Content includes the authored M7.8 activity catalogue (`Content/activities.json`
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `ViewModels/Workspace/EditorViewModel.cs` and `Views/Workspace/EditorView.xaml` — AvalonEdit document workspace with C# highlighting, theme-aware syntax colors, search/replace, dirty-state tracking and Core-backed virtual file open/save.
-- `ViewModels/Workspace/ActivityPageViewModel.cs` and `Views/Workspace/ActivityPageView.xaml` — shared Work/Study/Training/Crime options and live activity status, using only Core contracts.
+- `ViewModels/Workspace/Activities/` and `Views/Workspace/` — separate Work, Study, Training and Crime pages, shared page lifecycle/refresh logic, facility/course cards, and a workspace-wide active-activity bar. The pages consume structured Core query DTOs and submit typed Core commands.
 - Editor persistence is submitted through `IGameSession.Current` as typed Core commands; Presentation does not access Domain or the VFS directly. An opened file retains its originating game-session and server identity plus its last-observed modification timestamp. Opening is rejected if the session changes during the read; saving is rejected after a session/server change or external file modification (unless the path is changed to save a copy).
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
@@ -242,7 +242,7 @@ Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progressi
 
 ## M7.8 — Work, Study, Training and Crime (implemented)
 
-The legacy-authored activity catalogue supplies eight courses, four facilities, three companies/career trees and six crimes. The simulation advances activities on the existing fixed timestep. `StartActivityCommand`, `StopActivityCommand` and `SetActivityModeCommand` enforce the global activity lifecycle; activity configuration/state use typed Core queries. Crime chance is recalculated at each attempt, and save restoration sets active work to background while preserving accumulated progress. The workspace menu has a separate entry for each activity area, all showing the same active/last activity status.
+The legacy-authored activity catalogue supplies eight courses, four facilities, three companies/career trees and six crimes. The simulation advances activities on the existing fixed timestep. `StartActivityCommand`, `StopActivityCommand` and `SetActivityModeCommand` enforce the global activity lifecycle; activity configuration/state use typed Core queries. Crime chance is recalculated at each attempt, and save restoration sets active work to background while preserving accumulated progress. The workspace menu has a separate entry for each activity area. The activity pages retain their own selection and refresh state while active, and a shared activity bar remains visible above the current workspace content, including when another page is open.
 
 M7.9 — Factions and Faction Work remains planned for separate design. Invitations, membership, requirements, reputation, favor, work types and related progression are excluded from M7.8.
 
