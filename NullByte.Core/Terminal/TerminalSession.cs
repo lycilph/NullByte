@@ -87,7 +87,7 @@ public sealed class TerminalSession : ITerminalSession
                 StringComparison.OrdinalIgnoreCase))
             return;
 
-        AppendOutput(new TerminalOutputEntry($"{Prompt} {submittedCommand}", TerminalOutputKind.Command));
+        AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
 
         var result = commandDispatcher.Dispatch(submittedCommand);
         if (result.ClearOutput)
