@@ -25,9 +25,25 @@ public sealed class TerminalSession : ITerminalSession
         this.commandDispatcher = commandDispatcher;
         this.commandDispatcher.OutputProduced += AppendOutput;
         this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
+        this.commandDispatcher.PromptChanged += OnPromptChanged;
+        this.commandDispatcher.EditorRequested += OnEditorRequested;
     }
 
-    public string Prompt => "root@nullbyte:~$";
+    public string Prompt
+    {
+        get
+        {
+            var location = commandDispatcher.CurrentLocation;
+            if (location is null)
+                return "guest@nullbyte $ ";
+
+            var user = location.HasRootAccess ? "root" : "guest";
+            var directory = string.IsNullOrEmpty(location.CurrentDirectory)
+                ? string.Empty
+                : $":/{location.CurrentDirectory}";
+            return $"{user}@{location.Hostname}{directory} $ ";
+        }
+    }
 
     public IReadOnlyList<TerminalOutputEntry> Output
     {
@@ -39,6 +55,10 @@ public sealed class TerminalSession : ITerminalSession
     }
 
     public event Action<TerminalOutputEntry>? OutputAdded;
+
+    public event Action? PromptChanged;
+
+    public event Action<string>? EditorRequested;
 
     public event Action? OutputCleared;
 
@@ -90,6 +110,10 @@ public sealed class TerminalSession : ITerminalSession
 
         Publish(() => OutputAdded?.Invoke(entry));
     }
+
+    private void OnPromptChanged() => Publish(() => PromptChanged?.Invoke());
+
+    private void OnEditorRequested(string path) => Publish(() => EditorRequested?.Invoke(path));
 
     private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
         Publish(() => OperationStateChanged?.Invoke());
