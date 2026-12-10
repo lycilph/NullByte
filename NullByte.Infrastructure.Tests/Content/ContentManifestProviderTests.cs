@@ -26,16 +26,19 @@ public sealed class ContentManifestProviderTests
         using var directory = new TemporaryDirectory();
         var path = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(path, """
-            { "contentId": "nullbyte.default", "contentVersion": "1.0.0" }
+            { "contentId": "nullbyte.default", "contentVersion": "1.0.0", "custom": "first.json" }
             """, TestContext.Current.CancellationToken);
         var provider = new ContentManifestProvider(path);
 
         var first = provider.Load();
+        var firstFile = provider.GetContentFilePath("custom");
         await File.WriteAllTextAsync(path, """
-            { "contentId": "nullbyte.default", "contentVersion": "9.9.9" }
+            { "contentId": "nullbyte.default", "contentVersion": "9.9.9", "custom": "second.json" }
             """, TestContext.Current.CancellationToken);
 
         Assert.Same(first, provider.Load());
+        Assert.Equal(Path.GetFullPath(directory.GetFilePath("first.json")), firstFile);
+        Assert.Equal(firstFile, provider.GetContentFilePath("custom"));
     }
 
     [Theory]
