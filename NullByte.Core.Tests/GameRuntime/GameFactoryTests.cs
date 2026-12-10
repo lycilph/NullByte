@@ -134,18 +134,6 @@ public sealed class GameFactoryTests
         Assert.Equal(1, balanceProvider.LoadCount);
     }
 
-
-        await using var game = factory.CreateNewGame();
-        game.Clock.SetSpeedMultiplier(0);
-
-        var result = await game.SubmitAsync(
-            new StartActivityCommand(ActivityArea.Study, "algorithms", "rothman-university"),
-            new Actor(ActorKind.Ui, string.Empty),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal("insufficient-funds", result.Code);
-    }
-
     [Fact]
     public void Restorer_ActiveActivityAndEmployment_PreservesProgressAndResumesInBackground()
     {
