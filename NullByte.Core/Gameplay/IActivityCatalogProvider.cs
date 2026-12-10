@@ -9,7 +9,7 @@ public interface IActivityCatalogProvider
 }
 
 public sealed record ActivityCatalogDefinition(ImmutableArray<ActivityCourseDefinition> Courses, ImmutableArray<ActivityFacilityDefinition> Facilities, ImmutableArray<ActivityCompanyDefinition> Companies, ImmutableArray<ActivityCrimeDefinition> Crimes);
-public sealed record ActivityCourseDefinition(string Id, string Kind, decimal CostPerSecond, ImmutableDictionary<string, double> ExperiencePerSecond);
+public sealed record ActivityCourseDefinition(string Id, string Kind, decimal CostPerSecond, ImmutableDictionary<string, double> ExperiencePerSecond, ImmutableArray<string> AllowedFacilityIds = default);
 public sealed record ActivityFacilityDefinition(string Id, string Kind, double ExperienceMultiplier, decimal CostMultiplier);
 public sealed record ActivityRankDefinition(string Title, double SalaryPerSecond, double ReputationPerSecond, double RequiredReputation, ImmutableDictionary<string, int> RequiredLevels, ImmutableDictionary<string, double> ExperiencePerSecond, ImmutableDictionary<string, double> ReputationWeights, double ReputationSkillFloor);
 public sealed record ActivityCareerDefinition(string Id, ImmutableArray<ActivityRankDefinition> Ranks);
