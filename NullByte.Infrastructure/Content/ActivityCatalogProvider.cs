@@ -47,7 +47,8 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
                 course.Name,
                 MapKind(course.Kind),
                 course.CostPerSecond,
-                ToImmutable(course.ExperiencePerSecond))).ToImmutableArray(),
+                ToImmutable(course.ExperiencePerSecond),
+                course.AllowedFacilityIds.ToImmutableArray())).ToImmutableArray(),
             definition.Facilities.Select(facility => new ActivityFacilityDefinition(
                 facility.Name,
                 MapKind(facility.Kind),
