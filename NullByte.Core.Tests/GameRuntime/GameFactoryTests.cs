@@ -386,10 +386,15 @@ public sealed class GameFactoryTests
     {
         public int LoadCount { get; private set; }
 
-        public BalanceConfig Load()
+        public BalanceConfigDefinition Load()
         {
             LoadCount++;
-            return balance;
+            var values = typeof(BalanceConfig).GetProperties()
+                .ToImmutableDictionary(
+                    property => property.Name,
+                    property => Convert.ToDouble(property.GetValue(balance)),
+                    StringComparer.OrdinalIgnoreCase);
+            return new BalanceConfigDefinition(values);
         }
     }
 
