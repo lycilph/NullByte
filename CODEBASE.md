@@ -253,3 +253,11 @@ M7.9 — Factions and Faction Work remains planned for separate design. Invitati
 - `NullByte.Presentation/Services/AppSettings.cs` defines the persisted application preferences, including independent periodic-autosave and startup/shutdown-save switches. `JsonSettingsStore` keeps them in the application settings file, separate from game saves.
 - `AutosaveService` owns startup restoration, the periodic five-minute loop, status reporting and the final shutdown save. `App.xaml.cs` applies the two preferences during composition/startup and retains the safety rule that a failed restore must not be overwritten during that application run.
 - `SettingsViewModel` and `SettingsView.xaml` expose the preferences. `AutosaveServiceTests` verifies that periodic and shutdown writes can be enabled independently; settings tests cover defaults and persistence.
+
+## Authored balance configuration
+
+- `Content/balance.json` contains all gameplay tuning values previously initialized in `Domain.Gameplay.BalanceConfig`.
+- `Content/manifest.json` references the file through its `balance` entry.
+- `Core/Gameplay/IBalanceConfigProvider.cs` is the provider port; `Infrastructure/Content/BalanceConfigProvider.cs` resolves the manifest path, requires every balance value, validates values and returns the Domain configuration.
+- The WPF composition root registers the provider. `GameFactory` loads it once and shares the same configuration across skill, server-operation, botnet, activity and simulation formulas.
+- Infrastructure tests copy the authored file and cover manifest resolution, missing/invalid data and path traversal.
