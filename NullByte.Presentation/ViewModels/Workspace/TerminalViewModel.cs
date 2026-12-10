@@ -35,6 +35,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(session);
 
         this.session = session;
+        session.EditorRequested += OnEditorRequested;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         OutputLines = new ObservableCollection<TerminalLineViewModel>(
@@ -56,6 +57,15 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             })
             .Select(_ => (Action)OutputLines.Clear);
 
+        var promptChanged = Observable
+            .Create<Unit>(observer =>
+            {
+                Action handler = () => observer.OnNext(Unit.Default);
+                session.PromptChanged += handler;
+                return Disposable.Create(() => session.PromptChanged -= handler);
+            })
+            .Select(_ => (Action)(() => OnPropertyChanged(nameof(Prompt))));
+
         var operationStateChanged = Observable
             .Create<Unit>(observer =>
             {
@@ -66,7 +76,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             .Select(_ => (Action)RefreshOperationState);
 
         subscriptions.Add(
-            Observable.Merge(outputAdded, outputCleared, operationStateChanged)
+            Observable.Merge(outputAdded, outputCleared, operationStateChanged, promptChanged)
                 .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
                 .Subscribe(
                     update => update(),
@@ -79,6 +89,8 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     public ObservableCollection<TerminalCompletionSuggestionViewModel> CompletionSuggestions { get; }
 
     public string Prompt => session.Prompt;
+
+    public event Action<string>? EditorRequested;
 
     public bool IsBusy => session.IsBusy;
 
@@ -301,6 +313,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             return;
 
         subscriptions.Dispose();
+        session.EditorRequested -= OnEditorRequested;
     }
 
     public int ApplySelectedCompletion()
@@ -379,6 +392,8 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         lastAppliedCompletionCaret = 0;
         SelectedCompletionIndex = -1;
     }
+
+    private void OnEditorRequested(string path) => EditorRequested?.Invoke(path);
 
     private void RefreshOperationState()
     {
