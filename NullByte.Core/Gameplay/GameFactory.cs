@@ -11,7 +11,7 @@ using NullByte.Domain.Players;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Creates a game session from validated network and authored activity content supplied by Infrastructure.</summary>
+/// <summary>Creates a game session from validated network, balance and authored activity content supplied by Infrastructure.</summary>
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
@@ -21,23 +21,28 @@ public sealed class GameFactory : IGameFactory
     private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <summary>
-    /// Creates a factory that uses the supplied authored activity catalogue for every new or
-    /// restored game. Activity content is required; Core has no built-in gameplay catalogue.
+    /// Creates a factory that loads the required authored balance and activity content once
+    /// and shares the resulting immutable configuration across every game session.
     /// </summary>
     public GameFactory(
         IInitialNetworkProvider networkProvider,
+        IBalanceConfigProvider balanceConfigProvider,
         IActivityCatalogProvider activityCatalogProvider)
-        : this(networkProvider, new BalanceConfig(), activityCatalogProvider)
+        : this(networkProvider, balanceConfigProvider, activityCatalogProvider, runtimeOptions: null)
     {
     }
 
     public GameFactory(
         IInitialNetworkProvider networkProvider,
-        GameRuntimeOptions runtimeOptions,
-        IActivityCatalogProvider activityCatalogProvider)
-        : this(networkProvider, new BalanceConfig(), activityCatalogProvider, runtimeOptions: runtimeOptions)
+        IBalanceConfigProvider balanceConfigProvider,
+        IActivityCatalogProvider activityCatalogProvider,
+        GameRuntimeOptions? runtimeOptions)
+        : this(
+            networkProvider,
+            (balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load(),
+            activityCatalogProvider,
+            runtimeOptions: runtimeOptions)
     {
-        ArgumentNullException.ThrowIfNull(runtimeOptions);
     }
 
     /// <param name="randomSource">
