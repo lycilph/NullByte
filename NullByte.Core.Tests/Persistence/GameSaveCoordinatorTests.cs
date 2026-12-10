@@ -116,7 +116,7 @@ public sealed class GameSaveCoordinatorTests
             session,
             factory,
             new StubSaveSlotStore(CreateSnapshot()),
-            new GameSaveRestorer(),
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance),
             new FixedIdentityProvider(new GameContentIdentity(TestContentIdentity.Id, "2.0.0")));
 
         await Assert.ThrowsAsync<GameSaveRestoreException>(
@@ -136,7 +136,7 @@ public sealed class GameSaveCoordinatorTests
             session,
             factory,
             new StubSaveSlotStore(CreateSnapshot()),
-            new GameSaveRestorer([new UpgradeMigration()]),
+            new GameSaveRestorer([new UpgradeMigration()], TestActivityCatalogProvider.Instance),
             new FixedIdentityProvider(new GameContentIdentity(TestContentIdentity.Id, "2.0.0")));
 
         await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
@@ -162,7 +162,7 @@ public sealed class GameSaveCoordinatorTests
         IGameSession session,
         IGameFactory factory,
         GameSaveSnapshot snapshot) =>
-        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer(), TestContentIdentity.Provider);
+        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer(TestActivityCatalogProvider.Instance), TestContentIdentity.Provider);
 
     private static GameSaveSnapshot CreateSnapshot() =>
         new(
