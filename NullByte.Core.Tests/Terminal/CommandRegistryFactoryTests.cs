@@ -33,7 +33,7 @@ public sealed class CommandRegistryFactoryTests
     }
 
     [Fact]
-    public void CreateDefault_RegistersAllVirtualFileCommands()
+    public void CreateDefault_RegistersFileAndEditorCommands()
     {
         var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
