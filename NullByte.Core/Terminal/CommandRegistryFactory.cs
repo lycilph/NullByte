@@ -31,6 +31,7 @@ public static class CommandRegistryFactory
         registry.Register(new FileSystemTerminalCommand("rm", "Delete a file or recursively delete a directory.", "rm [-r] <path>", FileOperationKind.Remove));
         registry.Register(new FileSystemTerminalCommand("mv", "Move or rename a file or directory.", "mv <source> <destination>", FileOperationKind.Move));
         registry.Register(new FileSystemTerminalCommand("scp", "Copy files to another server.", "scp <file...> <hostname>", FileOperationKind.Copy));
+        registry.Register(new EditTerminalCommand());
         registry.Seal();
         return registry;
     }
