@@ -26,4 +26,6 @@
     <SolidColorBrush x:Key="EditorNumberBrush" Color="#B9A0F0" />
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#E3B341" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
 </ResourceDictionary>

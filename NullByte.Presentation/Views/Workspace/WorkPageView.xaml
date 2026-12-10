@@ -1,0 +1,85 @@
+<UserControl x:Class="NullByte.Views.Workspace.WorkPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:WorkPageViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <DataTemplate x:Key="CompanyTemplate" DataType="{x:Type vm:WorkCompanyItemViewModel}">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource HeadingTextStyle}" />
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource SecondaryTextStyle}" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="CareerTemplate" DataType="{x:Type vm:WorkCareerItemViewModel}">
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CareerName}" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock Text="{Binding RankTitle}" FontSize="16" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding RankLabel}" Style="{StaticResource SecondaryTextStyle}" />
+                    <UniformGrid Columns="3" Margin="0,8">
+                        <StackPanel>
+                            <TextBlock Text="Salary" Style="{StaticResource SecondaryTextStyle}" />
+                            <TextBlock Text="{Binding SalaryPerSecond, StringFormat=${0:N2}/s}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Reputation" Style="{StaticResource SecondaryTextStyle}" />
+                            <TextBlock Text="{Binding ReputationPerSecond, StringFormat={}{0:N2}/s}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Experience" Style="{StaticResource SecondaryTextStyle}" />
+                            <TextBlock Text="{Binding ExperienceText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </UniformGrid>
+                    <StackPanel Visibility="{Binding ShowReputationProgress, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding ReputationText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+                        <ProgressBar Height="6" Maximum="1" Value="{Binding ReputationProgress}"
+                                     Foreground="{DynamicResource AccentBrush}" />
+                    </StackPanel>
+                    <Button Content="{Binding ActionText}"
+                            HorizontalAlignment="Left"
+                            Padding="12,4"
+                            Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding PlayerMoney, StringFormat=Money: ${0:N2}}" Style="{StaticResource SecondaryTextStyle}" />
+            <TextBlock Text="Work" Style="{StaticResource TitleTextStyle}" />
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                <TextBlock DockPanel.Dock="Top" Text="COMPANIES" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
+                <ListBox ItemsSource="{Binding Companies}"
+                         SelectedItem="{Binding SelectedCompany}"
+                         ItemTemplate="{StaticResource CompanyTemplate}"
+                         ItemContainerStyle="{StaticResource SelectableRowStyle}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+            </DockPanel>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding SelectedCompany.Careers}"
+                              ItemTemplate="{StaticResource CareerTemplate}" />
+            </ScrollViewer>
+        </Grid>
+        <TextBlock Grid.Row="2" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    </Grid>
+</UserControl>

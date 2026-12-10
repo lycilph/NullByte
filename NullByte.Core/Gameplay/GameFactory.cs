@@ -126,7 +126,8 @@ public sealed class GameFactory : IGameFactory
 
         var botnetFormulas = new BotnetFormulas(balance);
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
-        var activityFormulas = new ActivityFormulas(balance, new SkillFormulas(balance));
+        var skills = new SkillFormulas(balance);
+        var activityFormulas = new ActivityFormulas(balance, skills);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
@@ -135,11 +136,11 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
         queryHandlers.Register(new GetBotnetStateQueryHandler(botnetFormulas));
-        queryHandlers.Register(new GetActivityConfigurationQueryHandler(activityCatalog, activityFormulas));
-        queryHandlers.Register(new GetActivityStateQueryHandler());
+        queryHandlers.Register(new GetActivityConfigurationQueryHandler(activityCatalog, activityFormulas, skills));
+        queryHandlers.Register(new GetActivityStateQueryHandler(activityCatalog));
+        queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
 
         var handlers = new CommandHandlerRegistry();
-        var skills = new SkillFormulas(balance);
         var formulas = new ServerOperationFormulas(balance, skills);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));

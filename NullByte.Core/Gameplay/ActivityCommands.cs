@@ -84,11 +84,7 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
             }
 
             var reputation = state.Employment.GetReputation(company.Id);
-            var highestQualifiedRank = FindHighestQualifiedRank(career, state, reputation);
-            if (held is { } currentJob && currentJob.Career.Equals(career.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                highestQualifiedRank = Math.Max(highestQualifiedRank, currentJob.Rank);
-            }
+            var highestQualifiedRank = WorkRanks.Resolve(career, held, state, reputation, skills);
 
             if (highestQualifiedRank < 0)
             {
@@ -129,24 +125,6 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
         }
 
         return CommandResult<string>.Success($"Started {activity.Kind}: {activity.DefinitionId}.");
-    }
-
-    private int FindHighestQualifiedRank(CareerDefinition career, NullByte.Domain.GameState state, double reputation)
-    {
-        var highest = -1;
-        for (var index = 0; index < career.Ranks.Length; index++)
-        {
-            var rank = career.Ranks[index];
-            if (rank.RequiredReputation > reputation || rank.RequiredLevels.Any(requirement =>
-                    skills.CalculateLevel(requirement.Key, state.Player.Skills.GetExperience(requirement.Key)) < requirement.Value))
-            {
-                break;
-            }
-
-            highest = index;
-        }
-
-        return highest;
     }
 
     private static ActivityKind ToDomainKind(ActivityArea area) => area switch
