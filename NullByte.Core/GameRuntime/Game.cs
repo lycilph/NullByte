@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -37,6 +38,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly OperationRegistry operations = new();
     private readonly PendingCommandTracker pendingCommands = new();
     private readonly GamePublisher publisher;
+    private (string? Hostname, bool HasRootAccess) lastPublishedLocation;
+    private string lastPublishedWorkingDirectory = string.Empty;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Exception? executionFailure;
     private Task<bool>? waitToRead;
@@ -81,6 +84,14 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.activityCatalog, this.activityFormulas);
         publisher = new GamePublisher(initialView);
+        lastPublishedLocation = GetPlayerLocation(initialState);
+        lastPublishedWorkingDirectory = initialState.Player.CurrentDirectory;
+        publisher.PublishEvents([
+            GamePublisher.StageEvent(sequence => new PlayerLocationChangedEvent(
+                sequence, lastPublishedLocation.Hostname, lastPublishedLocation.HasRootAccess)),
+            GamePublisher.StageEvent(sequence => new WorkingDirectoryChangedEvent(
+                sequence, lastPublishedWorkingDirectory))
+        ]);
         mailbox = Channel.CreateBounded<QueuedWorkItem>(
             new BoundedChannelOptions(this.options.MailboxCapacity)
             {
@@ -392,6 +403,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
         ProcessFacts(tick);
+        PublishLocationChanges(tick.Events);
 
         // Observed after every state change of this tick (commands, operations, simulation, facts) so one
         // event per publication tells activity pages to reload their configuration.
@@ -445,6 +457,34 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         waitToRead = null;
         return true;
+    }
+
+    private void PublishLocationChanges(ICollection<GameEvent> events)
+    {
+        var location = GetPlayerLocation(state);
+        if (location != lastPublishedLocation)
+        {
+            events.Add(GamePublisher.StageEvent(sequence =>
+                new PlayerLocationChangedEvent(sequence, location.Hostname, location.HasRootAccess)));
+            lastPublishedLocation = location;
+        }
+
+        var workingDirectory = state.Player.CurrentDirectory;
+        if (!string.Equals(workingDirectory, lastPublishedWorkingDirectory, StringComparison.Ordinal))
+        {
+            events.Add(GamePublisher.StageEvent(sequence =>
+                new WorkingDirectoryChangedEvent(sequence, workingDirectory)));
+            lastPublishedWorkingDirectory = workingDirectory;
+        }
+    }
+
+    private static (string? Hostname, bool HasRootAccess) GetPlayerLocation(GameState gameState)
+    {
+        if (gameState.Player.CurrentServerId is not { } currentServerId)
+            return (null, false);
+
+        var server = gameState.Network.GetServer(currentServerId);
+        return (server.Hostname, server.HasRootAccess);
     }
 
     private void ProcessFacts(TickBuffer tick)
