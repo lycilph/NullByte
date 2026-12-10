@@ -1,0 +1,106 @@
+using System.Text.Json;
+using NullByte.Domain.Gameplay;
+using NullByte.Infrastructure.Content;
+using NullByte.Infrastructure.Tests.Infrastructure;
+
+namespace NullByte.Infrastructure.Tests.Content;
+
+public sealed class BalanceConfigProviderTests
+{
+    [Fact]
+    public void Load_AuthoredContent_MapsEveryBalanceValue()
+    {
+        var balance = new BalanceConfigProvider().Load();
+
+        Assert.Equal(1.75, balance.HackChanceSkillFactor);
+        Assert.Equal(1.5, balance.BotnetProductionPerLevel);
+        Assert.Equal(200, balance.BotnetMaxLevel);
+        Assert.Equal(0.8, balance.UnfocusedRewardFactor);
+        Assert.Equal(975, balance.JobReputationSkillDivisor);
+    }
+
+    [Fact]
+    public async Task Load_ManifestReferencesBalanceFile_UsesDeclaredFile()
+    {
+        using var directory = new TemporaryDirectory();
+        var content = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Content", "balance.json"),
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("custom-balance.json"), content, TestContext.Current.CancellationToken);
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """
+            { "balance": "custom-balance.json" }
+            """, TestContext.Current.CancellationToken);
+
+        var balance = new BalanceConfigProvider(manifestPath).Load();
+
+        Assert.Equal(1.5, balance.BotnetProductionPerLevel);
+    }
+
+    [Fact]
+    public async Task Load_MissingBalanceEntry_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, "{}", TestContext.Current.CancellationToken);
+
+        var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
+
+        Assert.Contains("balance", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Load_MissingBalanceValue_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), """{ "hackChanceSkillFactor": 1.75 }""", TestContext.Current.CancellationToken);
+
+        var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
+
+        Assert.Contains("hackingChanceMultiplier", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Load_NegativeBalanceValue_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        var content = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Content", "balance.json"),
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), content.Replace(
+            "\"hackChanceSkillFactor\": 1.75",
+            "\"hackChanceSkillFactor\": -1.0",
+            StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
+
+        Assert.Contains("HackChanceSkillFactor", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Load_BalancePathEscapingContentDirectory_ThrowsInvalidDataException()
+    {
+        using var directory = new TemporaryDirectory();
+        var contentDirectory = Path.Combine(directory.Path, "Content");
+        Directory.CreateDirectory(contentDirectory);
+        var manifestPath = Path.Combine(contentDirectory, "manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """{ "balance": "../balance.json" }""", TestContext.Current.CancellationToken);
+
+        Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
+    }
+
+    [Fact]
+    public async Task Load_MalformedBalanceJson_ThrowsJsonException()
+    {
+        using var directory = new TemporaryDirectory();
+        var manifestPath = directory.GetFilePath("manifest.json");
+        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), "{ not valid json", TestContext.Current.CancellationToken);
+
+        Assert.Throws<JsonException>(() => new BalanceConfigProvider(manifestPath).Load());
+    }
+}
