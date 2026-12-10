@@ -121,7 +121,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private void RefreshElapsedTime()
     {
         if (Volatile.Read(ref disposed) == 0)
-            ElapsedTimeDisplay = session.Current.Clock.SimulationTime.ToString(@"hh\\:mm\\:ss");
+            ElapsedTimeDisplay = session.Current.Clock.SimulationTime.ToString(@"hh\:mm\:ss");
     }
 
     private void ShowEditor() => MainContent = editor;
