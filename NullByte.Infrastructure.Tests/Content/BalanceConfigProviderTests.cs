@@ -30,7 +30,7 @@ public sealed class BalanceConfigProviderTests
         await File.WriteAllTextAsync(directory.GetFilePath("custom-balance.json"), content, TestContext.Current.CancellationToken);
         var manifestPath = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(manifestPath, """
-            { "balance": "custom-balance.json" }
+            { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "custom-balance.json" }
             """, TestContext.Current.CancellationToken);
 
         var balance = new BalanceConfigProvider(manifestPath).Load();
@@ -43,7 +43,7 @@ public sealed class BalanceConfigProviderTests
     {
         using var directory = new TemporaryDirectory();
         var manifestPath = directory.GetFilePath("manifest.json");
-        await File.WriteAllTextAsync(manifestPath, "{}", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0" }""", TestContext.Current.CancellationToken);
 
         var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
 
@@ -55,7 +55,7 @@ public sealed class BalanceConfigProviderTests
     {
         using var directory = new TemporaryDirectory();
         var manifestPath = directory.GetFilePath("manifest.json");
-        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "balance.json" }""", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), """{ "hackChanceSkillFactor": 1.75 }""", TestContext.Current.CancellationToken);
 
         var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
@@ -71,7 +71,7 @@ public sealed class BalanceConfigProviderTests
         var content = await File.ReadAllTextAsync(
             Path.Combine(AppContext.BaseDirectory, "Content", "balance.json"),
             TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "balance.json" }""", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), content.Replace(
             "\"hackChanceSkillFactor\": 1.75",
             "\"hackChanceSkillFactor\": -1.0",
@@ -89,7 +89,7 @@ public sealed class BalanceConfigProviderTests
         var contentDirectory = Path.Combine(directory.Path, "Content");
         Directory.CreateDirectory(contentDirectory);
         var manifestPath = Path.Combine(contentDirectory, "manifest.json");
-        await File.WriteAllTextAsync(manifestPath, """{ "balance": "../balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "../balance.json" }""", TestContext.Current.CancellationToken);
 
         Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
     }
@@ -99,7 +99,7 @@ public sealed class BalanceConfigProviderTests
     {
         using var directory = new TemporaryDirectory();
         var manifestPath = directory.GetFilePath("manifest.json");
-        await File.WriteAllTextAsync(manifestPath, """{ "balance": "balance.json" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifestPath, """{ "contentId": "nullbyte.test", "contentVersion": "1.0.0", "balance": "balance.json" }""", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("balance.json"), "{ not valid json", TestContext.Current.CancellationToken);
 
         Assert.ThrowsAny<JsonException>(() => new BalanceConfigProvider(manifestPath).Load());
