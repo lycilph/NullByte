@@ -113,6 +113,29 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_EditCommand_RequestsEditorWithQuotedVirtualPath()
+    {
+        await using var game = new StubGame();
+        using var dispatcher = CreateDispatcher(game);
+        string? requestedPath = null;
+        dispatcher.EditorRequested += path => requestedPath = path;
+
+        var result = dispatcher.Dispatch("edit \"scripts/my file.cs\"");
+
+        Assert.Empty(result.Output);
+        Assert.Equal("scripts/my file.cs", requestedPath);
+    }
+
+    [Fact]
+    public async Task Dispatch_EditCommandWithoutPath_ReturnsUsage()
+    {
+        await using var game = new StubGame();
+        var result = CreateDispatcher(game).Dispatch("edit");
+
+        Assert.Contains(result.Output, entry => entry.Text == "Usage: edit <filename>");
+    }
+
+    [Fact]
     public async Task Dispatch_MalformedQuotedInput_ReturnsParseErrorWithoutSubmittingCommand()
     {
         await using var game = new StubGame();
