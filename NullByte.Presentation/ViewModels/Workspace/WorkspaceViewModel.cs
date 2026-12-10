@@ -1,4 +1,9 @@
+using System.Reactive.Linq;
+using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Sessions;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -8,6 +13,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
+    private readonly IGameSession session;
+    private readonly Dispatcher dispatcher;
+    private IDisposable? gameSubscription;
     private int disposed;
 
     public WorkspaceViewModel(
@@ -20,10 +28,13 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         StudyPageViewModel studyPage,
         TrainingPageViewModel trainingPage,
         CrimePageViewModel crimePage,
+        IGameSession session,
         StatsViewModel stats,
         DebugViewModel debug)
     {
         Menu = menu;
+        this.session = session;
+        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         this.terminal = terminal;
         this.editor = editor;
         this.botnet = botnet;
@@ -42,6 +53,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.ActivityRequested += ShowActivity;
+        session.Changed += OnSessionChanged;
+        SubscribeToGame(session.Current);
     }
 
     [ObservableProperty]
@@ -52,6 +65,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial StatsViewModel Stats { get; set; }
+
+    [ObservableProperty]
+    public partial string ElapsedTimeDisplay { get; set; } = "00:00:00";
 
     [ObservableProperty]
     public partial DebugViewModel Debug { get; set; }
@@ -66,8 +82,46 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.ActivityRequested -= ShowActivity;
+        session.Changed -= OnSessionChanged;
+        gameSubscription?.Dispose();
         foreach (var page in activities.Values) page.Dispose();
         ActivityBar.Dispose();
+    }
+
+    private void OnSessionChanged(IGame game)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+
+        if (dispatcher.CheckAccess())
+            SubscribeToGame(game);
+        else
+            dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(session.Current, game))
+                    SubscribeToGame(game);
+            });
+    }
+
+    private void SubscribeToGame(IGame game)
+    {
+        if (!ReferenceEquals(session.Current, game))
+            return;
+
+        gameSubscription?.Dispose();
+        gameSubscription = game.Views
+            .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
+            .Subscribe(
+                _ => RefreshElapsedTime(),
+                error => System.Diagnostics.Trace.TraceError(
+                    "Workspace session-time stream failed: {0}", error));
+        RefreshElapsedTime();
+    }
+
+    private void RefreshElapsedTime()
+    {
+        if (Volatile.Read(ref disposed) == 0)
+            ElapsedTimeDisplay = session.Current.Clock.SimulationTime.ToString(@"hh\\:mm\\:ss");
     }
 
     private void ShowEditor() => MainContent = editor;
