@@ -131,6 +131,68 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public async Task OpenFileAsync_WithRelativePath_ResolvesAgainstWorkingDirectory()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "scripts/tool.cs",
+            "content",
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file) { CurrentDirectory = "scripts" };
+        await using var session = new GameSession(game);
+        var viewModel = new EditorViewModel(new FakeUserDialogService(true), session);
+
+        var opened = await viewModel.OpenFileAsync("tool.cs");
+
+        Assert.True(opened);
+        Assert.Equal("scripts/tool.cs", game.LastQueriedPath);
+        Assert.Equal("content", viewModel.Text);
+    }
+
+    [Fact]
+    public async Task OpenFileAsync_WithAbsolutePath_OpensFromServerRoot()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "scripts/tool.cs",
+            "content",
+            DateTimeOffset.UnixEpoch);
+        var game = new FakeGame(file) { CurrentDirectory = "other" };
+        await using var session = new GameSession(game);
+        var viewModel = new EditorViewModel(new FakeUserDialogService(true), session);
+
+        var opened = await viewModel.OpenFileAsync("/scripts/tool.cs");
+
+        Assert.True(opened);
+        Assert.Equal("scripts/tool.cs", game.LastQueriedPath);
+    }
+
+    [Fact]
+    public async Task OpenFileAsync_WhenUnsavedChangesAreRejected_KeepsCurrentDocument()
+    {
+        var file = new EditorFileResult(
+            "00000000-0000-0000-0000-000000000001",
+            "home",
+            "new.txt",
+            "new content",
+            DateTimeOffset.UnixEpoch);
+        await using var session = new GameSession(new FakeGame(file));
+        var viewModel = new EditorViewModel(new FakeUserDialogService(false), session);
+        viewModel.SetDocument("current.txt", "original");
+        viewModel.Text = "modified";
+        viewModel.FilePath = "current.txt";
+
+        var opened = await viewModel.OpenFileAsync("new.txt");
+
+        Assert.False(opened);
+        Assert.Equal("current.txt", viewModel.DocumentName);
+        Assert.Equal("current.txt", viewModel.FilePath);
+        Assert.Equal("modified", viewModel.Text);
+    }
+
+    [Fact]
     public async Task OpenFileCommand_WhenSessionChangesDuringRead_KeepsCurrentDocument()
     {
         var file = new EditorFileResult("00000000-0000-0000-0000-000000000001", "home", "notes.txt", "loaded content", DateTimeOffset.UnixEpoch);
@@ -172,6 +234,10 @@ public sealed class EditorViewModelTests
     {
         public Func<Task>? OnQuery { get; set; }
 
+        public string CurrentDirectory { get; set; } = string.Empty;
+
+        public string? LastQueriedPath { get; private set; }
+
         public object? LastSubmittedCommand { get; private set; }
 
         public GameDynamicView Current => null!;
@@ -201,14 +267,9 @@ public sealed class EditorViewModelTests
                 GetPlayerProfileQuery => new PlayerProfileView(
                     serverId,
                     serverId,
-                    string.Empty,
+                    CurrentDirectory,
                     ImmutableArray.Create(serverId)),
-                GetFileContentQuery => new FileContentView(
-                    serverId,
-                    file.Path,
-                    file.Content,
-                    DateTimeOffset.UnixEpoch,
-                    file.ModifiedAt),
+                GetFileContentQuery fileQuery => ReadFile(fileQuery),
                 GetServerDetailsQuery => new ServerDetailsView(
                     serverId,
                     file.Hostname,
@@ -227,6 +288,17 @@ public sealed class EditorViewModelTests
             };
 
             return (TResult)result;
+        }
+
+        private FileContentView ReadFile(GetFileContentQuery query)
+        {
+            LastQueriedPath = query.Path;
+            return new FileContentView(
+                query.ServerId,
+                file.Path,
+                file.Content,
+                DateTimeOffset.UnixEpoch,
+                file.ModifiedAt);
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
