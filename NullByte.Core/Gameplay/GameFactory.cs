@@ -161,13 +161,13 @@ public sealed class GameFactory : IGameFactory
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            runtimeOptions,
+            activityCatalog,
+            options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog),
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
             botnetFormulas: botnetFormulas,
-            activityCatalog: activityCatalog,
             activityFormulas: activityFormulas,
             queryHandlers: queryHandlers);
     }
