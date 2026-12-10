@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime.Events;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
 
 namespace NullByte.Core.Terminal;
@@ -13,9 +14,12 @@ public sealed class TerminalSession : ITerminalSession
     private readonly IGameSession? gameSession;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
     private readonly Lock sync = new();
+    private readonly Lock promptSync = new();
     private IDisposable? gameEventSubscription;
-    private PlayerLocation? currentLocation;
-    private string currentDirectory = string.Empty;
+    private PromptState promptState = new(null, false, string.Empty);
+    private long gameGeneration;
+    private long locationRevision;
+    private long directoryRevision;
     private int disposed;
 
     private readonly List<TerminalOutputEntry> output =
@@ -46,14 +50,15 @@ public sealed class TerminalSession : ITerminalSession
     {
         get
         {
-            var location = Volatile.Read(ref currentLocation);
-            if (location?.Hostname is null)
+            var state = Volatile.Read(ref promptState);
+            if (state.Hostname is null)
                 return "guest@nullbyte $ ";
 
-            var user = location.HasRootAccess ? "root" : "guest";
-            var directory = Volatile.Read(ref currentDirectory);
-            var directoryPart = string.IsNullOrEmpty(directory) ? string.Empty : $":/{directory}";
-            return $"{user}@{location.Hostname}{directoryPart} $ ";
+            var user = state.HasRootAccess ? "root" : "guest";
+            var directory = string.IsNullOrEmpty(state.CurrentDirectory)
+                ? string.Empty
+                : $":/{state.CurrentDirectory}";
+            return $"{user}@{state.Hostname}{directory} $ ";
         }
     }
 
@@ -137,22 +142,94 @@ public sealed class TerminalSession : ITerminalSession
     private void SubscribeToGame(IGame game)
     {
         gameEventSubscription?.Dispose();
+        long generation;
+        lock (promptSync)
+        {
+            generation = ++gameGeneration;
+            locationRevision = 0;
+            directoryRevision = 0;
+            Volatile.Write(ref promptState, new PromptState(null, false, string.Empty));
+        }
+
         gameEventSubscription = game.Events.Subscribe(new GameEventObserver(this));
+        _ = InitializePromptAsync(game, generation);
+    }
+
+    private async Task InitializePromptAsync(IGame game, long generation)
+    {
+        if (game is not IGameQueries queries)
+            return;
+
+        long initialLocationRevision;
+        long initialDirectoryRevision;
+        lock (promptSync)
+        {
+            initialLocationRevision = locationRevision;
+            initialDirectoryRevision = directoryRevision;
+        }
+
+        try
+        {
+            var profile = await queries.QueryAsync(new GetPlayerProfileQuery()).ConfigureAwait(false);
+            ServerDetailsView? server = profile.CurrentServerId is { } serverId
+                ? await queries.QueryAsync(new GetServerDetailsQuery(serverId)).ConfigureAwait(false)
+                : null;
+
+            lock (promptSync)
+            {
+                if (generation != gameGeneration ||
+                    gameSession is not null && !ReferenceEquals(gameSession.Current, game))
+                    return;
+
+                var current = promptState;
+                Volatile.Write(ref promptState, current with
+                {
+                    Hostname = locationRevision == initialLocationRevision ? server?.Hostname : current.Hostname,
+                    HasRootAccess = locationRevision == initialLocationRevision
+                        ? server?.HasRootAccess ?? false
+                        : current.HasRootAccess,
+                    CurrentDirectory = directoryRevision == initialDirectoryRevision
+                        ? profile.CurrentDirectory
+                        : current.CurrentDirectory
+                });
+            }
+
+            Publish(() => PromptChanged?.Invoke());
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not initialize terminal prompt: {0}", exception);
+        }
     }
 
     private void OnGameEvent(GameEvent gameEvent)
     {
-        switch (gameEvent)
+        lock (promptSync)
         {
-            case PlayerLocationChangedEvent location:
-                Volatile.Write(ref currentLocation, new PlayerLocation(location.Hostname, location.HasRootAccess));
-                Publish(() => PromptChanged?.Invoke());
-                break;
-            case WorkingDirectoryChangedEvent directory:
-                Volatile.Write(ref currentDirectory, directory.CurrentDirectory);
-                Publish(() => PromptChanged?.Invoke());
-                break;
+            var current = promptState;
+            switch (gameEvent)
+            {
+                case PlayerLocationChangedEvent location:
+                    locationRevision++;
+                    Volatile.Write(ref promptState, current with
+                    {
+                        Hostname = location.Hostname,
+                        HasRootAccess = location.HasRootAccess
+                    });
+                    break;
+                case WorkingDirectoryChangedEvent directory:
+                    directoryRevision++;
+                    Volatile.Write(ref promptState, current with
+                    {
+                        CurrentDirectory = directory.CurrentDirectory
+                    });
+                    break;
+                default:
+                    return;
+            }
         }
+
+        Publish(() => PromptChanged?.Invoke());
     }
 
     private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
@@ -170,7 +247,7 @@ public sealed class TerminalSession : ITerminalSession
         notification();
     }
 
-    private sealed record PlayerLocation(string? Hostname, bool HasRootAccess);
+    private sealed record PromptState(string? Hostname, bool HasRootAccess, string CurrentDirectory);
 
     private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
     {
