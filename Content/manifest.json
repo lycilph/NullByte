@@ -4,5 +4,6 @@
   "contentVersion": "1.0.0",
   "network": "network.json",
   "progression": "progression.json",
-  "activities": "activities.json"
+  "activities": "activities.json",
+  "balance": "balance.json"
 }
