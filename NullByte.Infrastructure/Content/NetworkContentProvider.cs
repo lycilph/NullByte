@@ -12,21 +12,27 @@ public sealed class NetworkContentProvider : IInitialNetworkProvider
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly string contentPath;
+    private readonly ContentManifestProvider manifestProvider;
 
     public NetworkContentProvider()
-        : this(Path.Combine(AppContext.BaseDirectory, "Content", "network.json"))
+        : this(new ContentManifestProvider())
     {
     }
 
-    public NetworkContentProvider(string contentPath)
+    public NetworkContentProvider(string manifestPath)
+        : this(new ContentManifestProvider(manifestPath))
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(contentPath);
-        this.contentPath = Path.GetFullPath(contentPath);
+    }
+
+    public NetworkContentProvider(ContentManifestProvider manifestProvider)
+    {
+        ArgumentNullException.ThrowIfNull(manifestProvider);
+        this.manifestProvider = manifestProvider;
     }
 
     public InitialNetworkDefinition Load()
     {
+        var contentPath = manifestProvider.GetContentFilePath("network");
         var json = File.ReadAllText(contentPath);
         var definition = JsonSerializer.Deserialize<NetworkContentDefinition>(json, JsonOptions)
             ?? throw new InvalidDataException("The initial network content is empty.");

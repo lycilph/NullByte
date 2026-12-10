@@ -13,22 +13,27 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly string manifestPath;
+    private readonly ContentManifestProvider manifestProvider;
 
     public BalanceConfigProvider()
-        : this(Path.Combine(AppContext.BaseDirectory, "Content", "manifest.json"))
+        : this(new ContentManifestProvider())
     {
     }
 
     public BalanceConfigProvider(string manifestPath)
+        : this(new ContentManifestProvider(manifestPath))
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
-        this.manifestPath = Path.GetFullPath(manifestPath);
+    }
+
+    public BalanceConfigProvider(ContentManifestProvider manifestProvider)
+    {
+        ArgumentNullException.ThrowIfNull(manifestProvider);
+        this.manifestProvider = manifestProvider;
     }
 
     public BalanceConfigDefinition Load()
     {
-        var contentPath = ResolveContentPath();
+        var contentPath = manifestProvider.GetContentFilePath("balance");
         var definition = JsonSerializer.Deserialize<BalanceConfigContentDefinition>(
             File.ReadAllText(contentPath),
             JsonOptions) ?? throw new InvalidDataException("The balance content is empty.");
@@ -44,32 +49,5 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
 
         return new BalanceConfigDefinition(
             definition.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
-    }
-
-    private string ResolveContentPath()
-    {
-        using var stream = File.OpenRead(manifestPath);
-        using var document = JsonDocument.Parse(stream);
-
-        if (document.RootElement.ValueKind != JsonValueKind.Object ||
-            !document.RootElement.TryGetProperty("balance", out var property) ||
-            property.ValueKind != JsonValueKind.String ||
-            string.IsNullOrWhiteSpace(property.GetString()))
-        {
-            throw new InvalidDataException(
-                $"The content manifest '{manifestPath}' must declare a non-empty 'balance' file.");
-        }
-
-        var relativePath = property.GetString()!;
-        if (Path.IsPathRooted(relativePath))
-            throw new InvalidDataException("The 'balance' manifest entry must be a relative path.");
-
-        var directory = Path.GetDirectoryName(manifestPath)!;
-        var path = Path.GetFullPath(Path.Combine(directory, relativePath));
-        var prefix = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
-        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("The 'balance' manifest entry must resolve within the content directory.");
-
-        return path;
     }
 }

@@ -31,7 +31,7 @@ public sealed class ActivityCatalogProviderTests
         await File.WriteAllTextAsync(directory.GetFilePath("custom-activities.json"), content, TestContext.Current.CancellationToken);
         var manifestPath = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(manifestPath, """
-            { "activities": "custom-activities.json" }
+            { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "activities": "custom-activities.json" }
             """, TestContext.Current.CancellationToken);
 
         var catalog = new ActivityCatalogProvider(manifestPath).Load();
@@ -59,7 +59,7 @@ public sealed class ActivityCatalogProviderTests
         using var directory = new TemporaryDirectory();
         var manifestPath = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(manifestPath, """
-            { "activities": "activities.json" }
+            { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "activities": "activities.json" }
             """, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("activities.json"), "{ not valid json", TestContext.Current.CancellationToken);
 
@@ -76,7 +76,7 @@ public sealed class ActivityCatalogProviderTests
             """, TestContext.Current.CancellationToken);
         var manifestPath = directory.GetFilePath("manifest.json");
         await File.WriteAllTextAsync(manifestPath, """
-            { "activities": "activities.json" }
+            { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "activities": "activities.json" }
             """, TestContext.Current.CancellationToken);
 
         var exception = Assert.Throws<InvalidDataException>(() => new ActivityCatalogProvider(manifestPath).Load());

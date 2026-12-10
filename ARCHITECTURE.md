@@ -18,6 +18,10 @@ Editor persistence crosses the same owner-thread boundary as terminal file opera
 
 A file opened from a server retains its originating game instance, immutable server ID and last-observed modification timestamp. Opening is discarded if the active game session changes while the read is in flight. Saving the same path is rejected if the game session or active server has changed, or if the file has been modified or deleted since it was opened. The timestamp comparison and write occur together on the game owner thread, preventing lost updates from terminal commands. Changing the path permits an explicit save-as copy on the active server. Failed reads and writes leave the in-memory document intact; opening another file or creating a new document prompts before discarding dirty content.
 
+## Authored content manifest
+
+Infrastructure's `ContentManifestProvider` reads and caches `Content/manifest.json`. It supplies the authored content identity through `IGameContentIdentityProvider` and resolves any named file entry to a path within the manifest directory. Network, activity-catalogue and balance providers use this shared resolver; each remains responsible for deserializing and validating its own content. The manifest is the only source of content filenames, and paths that are rooted or escape the content directory are rejected. The WPF composition root registers one singleton so identity and all content providers use the same manifest snapshot.
+
 ## Project responsibilities and dependencies
 
 | Project | Responsibility |
