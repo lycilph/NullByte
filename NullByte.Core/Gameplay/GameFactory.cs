@@ -242,6 +242,29 @@ public sealed class GameFactory : IGameFactory
             CrimeMoneyMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeMoneyMultiplier)),
             CrimeExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeExperienceMultiplier)),
         };
+
+        var positiveValues = new[]
+        {
+            balance.HackBalanceFactor,
+            balance.HackDifficultyFactor,
+            balance.HackDifficultyBase,
+            balance.HackSkillBase,
+            balance.SkillLogarithmMultiplier,
+            balance.SkillExperienceOffset,
+            balance.SkillLevelOffset,
+            balance.BotnetProductionPerLevel,
+            balance.BotnetRamProductionBase,
+            balance.BotnetNodeCostGrowth,
+            balance.BotnetLevelCostGrowth,
+            balance.BotnetRamCostGrowth,
+            balance.BotnetCoreCostGrowth,
+            balance.CrimeSkillDivisor,
+            balance.JobReputationSkillDivisor
+        };
+        if (positiveValues.Any(value => value <= 0))
+            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
+
+        return balance;
     }
 
     private static double GetDouble(ImmutableDictionary<string, double> values, string name) =>
