@@ -212,6 +212,26 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task GameDynamicViewChanged_TerminalLocation_UpdatesCurrentPromptContext()
+    {
+        await using var game = new StubGame();
+        using var dispatcher = CreateDispatcher(game);
+        var promptChanges = 0;
+        dispatcher.PromptChanged += () => promptChanges++;
+
+        game.PublishView(new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty,
+            terminalLocation: new TerminalLocationView("foodnstuff", "scripts", false)));
+
+        Assert.Equal(new TerminalLocationView("foodnstuff", "scripts", false), dispatcher.CurrentLocation);
+        Assert.Equal(1, promptChanges);
+    }
+
+    [Fact]
     public async Task GameDynamicViewChanged_ScriptOwnedOperation_DoesNotBlockTerminal()
     {
         await using var game = new StubGame();
