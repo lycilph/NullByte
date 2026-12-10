@@ -236,7 +236,7 @@ public sealed class GameFactoryTests
         };
         var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateRestoredGame(restored);
 
@@ -252,7 +252,7 @@ public sealed class GameFactoryTests
     public async Task CreateNewGame_WithoutInjectedRandomSource_SavesItsRandomState()
     {
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
 
         await using var game = factory.CreateNewGame();
 
@@ -264,7 +264,7 @@ public sealed class GameFactoryTests
     public async Task CreateRestoredGame_WithRandomState_ContinuesFromTheSavedSequencePosition()
     {
         var factory = new GameFactory(
-            new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         var snapshot = new GameSaveSnapshot(
             DateTimeOffset.Parse("2026-12-01T10:15:00+01:00"),
             0m,
