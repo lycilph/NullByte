@@ -175,7 +175,7 @@ public sealed class GameFactory : IGameFactory
     internal static ActivityCatalog MapActivityCatalog(ActivityCatalogDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        var courses = definition.Courses.Select(x => new CourseDefinition(x.Id, MapActivityKind(x.Kind), x.CostPerSecond, MapActivitySkills(x.ExperiencePerSecond))).ToImmutableArray();
+        var courses = definition.Courses.Select(x => new CourseDefinition(x.Id, MapActivityKind(x.Kind), x.CostPerSecond, MapActivitySkills(x.ExperiencePerSecond), x.AllowedFacilityIds)).ToImmutableArray();
         var facilities = definition.Facilities.Select(x => new FacilityDefinition(x.Id, MapActivityKind(x.Kind), x.ExperienceMultiplier, x.CostMultiplier)).ToImmutableArray();
         var companies = definition.Companies.Select(c => new CompanyDefinition(c.Id, c.Careers.Select(career => new CareerDefinition(career.Id, career.Ranks.Select(r => new JobRankDefinition(r.Title, r.SalaryPerSecond, r.ReputationPerSecond, r.RequiredReputation, MapActivityRequirements(r.RequiredLevels), MapActivitySkills(r.ExperiencePerSecond), MapActivitySkills(r.ReputationWeights)) { ReputationSkillFloor = r.ReputationSkillFloor }).ToImmutableArray())).ToImmutableArray())).ToImmutableArray();
         var crimes = definition.Crimes.Select(x => new CrimeDefinition(x.Id, x.DurationSeconds, x.Reward, x.Difficulty, MapActivitySkills(x.Experience), MapActivitySkills(x.SuccessWeights))).ToImmutableArray();
