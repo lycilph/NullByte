@@ -39,7 +39,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Debug = debug;
         MainContent = terminal;
         Menu.EditorRequested += ShowEditor;
-        terminal.EditorRequested += OnEditorRequested;
+        terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.ActivityRequested += ShowActivity;
     }
@@ -63,7 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         Menu.EditorRequested -= ShowEditor;
-        terminal.EditorRequested -= OnEditorRequested;
+        terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.ActivityRequested -= ShowActivity;
         foreach (var page in activities.Values) page.Dispose();
@@ -72,7 +72,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowEditor() => MainContent = editor;
 
-    private async void OnEditorRequested(string path)
+    private async void OnEditorOpenRequested(string path)
     {
         try
         {
