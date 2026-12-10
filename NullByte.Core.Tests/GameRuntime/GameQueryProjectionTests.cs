@@ -1,5 +1,6 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Botnets;
@@ -51,6 +52,8 @@ public sealed class GameQueryProjectionTests
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
             queryHandlers: queryHandlers, activityCatalog: ActivityCatalog.Empty);
+
+        Assert.Equal(new TerminalLocationView("home", string.Empty, true), game.Current.TerminalLocation);
 
         var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken);
         Assert.Equal(homeId.Value, profile.HomeServerId);
