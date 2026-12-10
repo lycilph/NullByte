@@ -246,13 +246,17 @@ public partial class EditorViewModel : ObservableObject
             return;
         }
 
+        // Open-file paths are canonical and server-root-relative. Resolve them as absolute
+        // paths so the command handler does not prepend the current working directory again.
+        var savePath = isSavingOpenedFile ? "/" + openedPath : FilePath;
+
         CommandResult<EditorFileResult> result;
         try
         {
             result = await game.SubmitAsync(
                 new EditorFileCommand(
                     EditorFileOperation.Write,
-                    FilePath,
+                    savePath,
                     Text,
                     currentServerId,
                     isSavingOpenedFile ? openedFileModifiedAt : null),
