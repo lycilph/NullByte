@@ -34,7 +34,7 @@ public sealed class BalanceConfigProviderTests
 
         var balance = new BalanceConfigProvider(manifestPath).Load();
 
-        Assert.Equal(1.5, balance.BotnetProductionPerLevel);
+        Assert.Equal(1.5, balance.Values["BotnetProductionPerLevel"]);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class BalanceConfigProviderTests
 
         var exception = Assert.Throws<InvalidDataException>(() => new BalanceConfigProvider(manifestPath).Load());
 
-        Assert.Contains("HackChanceSkillFactor", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("hackChanceSkillFactor", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
