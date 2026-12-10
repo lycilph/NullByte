@@ -36,6 +36,19 @@ public sealed class TerminalSessionTests
         Assert.Equal("Operation completed.", Assert.Single(added).Text);
     }
 
+    [Fact]
+    public void EditorRequested_ByDispatcher_ForwardsPathToTerminalConsumers()
+    {
+        var dispatcher = new RecordingDispatcher();
+        var session = new TerminalSession(dispatcher);
+        string? requestedPath = null;
+        session.EditorRequested += path => requestedPath = path;
+
+        dispatcher.RequestEditor("scripts/tool.cs");
+
+        Assert.Equal("scripts/tool.cs", requestedPath);
+    }
+
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
@@ -62,5 +75,7 @@ public sealed class TerminalSessionTests
         }
 
         public void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
+
+        public void RequestEditor(string path) => EditorRequested?.Invoke(path);
     }
 }
