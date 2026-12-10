@@ -32,7 +32,8 @@ public sealed class GameDynamicViewTests
             state,
             [],
             skillFormulas,
-            ActivityCatalog.Empty);
+            ActivityCatalog.Empty,
+            new ActivityFormulas(balance, skillFormulas));
 
         Assert.Equal(25m, view.PlayerMoney);
         Assert.Equal(2, view.DiscoveredServerCount);
