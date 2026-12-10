@@ -98,7 +98,7 @@ public sealed class ActivityItemViewModelTests
         var topRank = item.ShowReputationProgress;
 
         Assert.True(employedProgress.ShowReputationProgress);
-        Assert.Equal(0.5, employedProgress.ReputationProgress, precision: 6);
+        Assert.Equal(0.5005, employedProgress.ReputationProgress, precision: 6);
         Assert.Equal("Acme reputation: 250.25\\nNext promotion: 500.00\\nRemaining: 249.75", tooltip);
         Assert.False(notEmployed);
         Assert.False(topRank);
