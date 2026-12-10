@@ -99,9 +99,17 @@ public partial class App : Application
             return;
 
         shutdownInProgress = true;
+        var autosaveService = services?.GetService<AutosaveService>();
+        var dialogs = services?.GetService<IUserDialogService>();
         try
         {
             await DisposeServicesAsync();
+            if (autosaveService?.ShutdownSaveError is { } saveError && dialogs is not null)
+            {
+                await dialogs.ShowErrorAsync(
+                    "Final autosave failed",
+                    $"The game could not be saved while closing. Your most recent successful autosave may be older than your current progress.\n\n{saveError.Message}");
+            }
         }
         catch (Exception exception)
         {
@@ -142,6 +150,7 @@ public partial class App : Application
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
+        services.AddSingleton<IAutosaveControl>(provider => provider.GetRequiredService<AutosaveService>());
         services.AddSingleton<IDialogCoordinator>(_ => DialogCoordinator.Instance);
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
             provider.GetRequiredService<IDialogCoordinator>(),
