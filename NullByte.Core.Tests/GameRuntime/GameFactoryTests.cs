@@ -105,7 +105,7 @@ public sealed class GameFactoryTests
             Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 0))
         };
 
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0").State;
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0").State;
 
         Assert.Equal(ActivityMode.Background, restored.Activities.Current!.Mode);
         Assert.Equal(TimeSpan.FromSeconds(12), restored.Activities.Current.Elapsed);
@@ -184,7 +184,7 @@ public sealed class GameFactoryTests
             CurrentServerId = homeId,
             DiscoveredServerIds = [homeId]
         };
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
 
@@ -227,7 +227,7 @@ public sealed class GameFactoryTests
             "nullbyte.default",
             "1.0.0",
             RandomState: 987654321UL);
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
 
         await using var game = factory.CreateRestoredGame(restored);
 
