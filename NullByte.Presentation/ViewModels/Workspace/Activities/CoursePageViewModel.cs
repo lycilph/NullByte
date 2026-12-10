@@ -87,6 +87,11 @@ public abstract partial class CoursePageViewModel : ActivityPageViewModelBase
     private Task StartAsync(CourseItemViewModel? course)
     {
         if (course is null) return Task.CompletedTask;
+        if (!course.IsAvailable)
+        {
+            Status = "This course is not available at the selected facility.";
+            return Task.CompletedTask;
+        }
         if (SelectedFacility is null)
         {
             Status = "Choose a facility first.";
@@ -174,6 +179,7 @@ public sealed partial class CourseItemViewModel : ObservableObject
     /// <summary>The skill the course trains; courses in the authored content train one skill.</summary>
     public string PrimarySkill { get; }
 
+    [ObservableProperty] public partial bool IsAvailable { get; set; }
     [ObservableProperty] public partial string CostText { get; set; } = "";
     [ObservableProperty] public partial string ExperienceText { get; set; } = "";
     [ObservableProperty] public partial string EfficiencyText { get; set; } = "";
@@ -192,6 +198,7 @@ public sealed partial class CourseItemViewModel : ObservableObject
     {
         facilityId = selectedFacilityId;
         var offer = view.Offers.FirstOrDefault(item => item.FacilityId == selectedFacilityId);
+        IsAvailable = offer is not null;
         if (offer is null)
         {
             CostText = "";

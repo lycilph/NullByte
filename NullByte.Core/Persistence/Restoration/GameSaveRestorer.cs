@@ -1,10 +1,10 @@
+using NullByte.Core.Gameplay;
 using NullByte.Domain;
-using NullByte.Domain.Botnets;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
-using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -12,25 +12,21 @@ namespace NullByte.Core.Persistence.Restoration;
 public sealed class GameSaveRestorer
 {
     private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
-    private readonly IActivityCatalogProvider? activityCatalogProvider;
-
-    public GameSaveRestorer()
-        : this([], null)
-    {
-    }
+    private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <param name="migrations">
     /// Upgrades for saves written against older content versions. At most one migration may start
     /// from a given content version.
     /// </param>
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations)
-        : this(migrations, null)
+    public GameSaveRestorer(IActivityCatalogProvider activityCatalogProvider)
+        : this([], activityCatalogProvider)
     {
     }
 
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider? activityCatalogProvider)
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider)
     {
         ArgumentNullException.ThrowIfNull(migrations);
+        ArgumentNullException.ThrowIfNull(activityCatalogProvider);
 
         this.migrations = [];
         this.activityCatalogProvider = activityCatalogProvider;
@@ -64,9 +60,7 @@ public sealed class GameSaveRestorer
 
         try
         {
-            var activityCatalog = activityCatalogProvider is null
-                ? ActivityCatalog.Default
-                : GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
+            var activityCatalog = GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
             ValidateCollections(snapshot, activityCatalog);
             var network = new Network();
             foreach (var serverSnapshot in snapshot.Servers)
@@ -277,8 +271,11 @@ public sealed class GameSaveRestorer
             {
                 ActivityKind.Study or ActivityKind.Training => active.DurationSeconds == 0 && active.RankIndex == 0 &&
                     active.CompanyId is null && active.CareerId is null &&
-                    activityCatalog.Courses.Any(x => x.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind) &&
-                    activityCatalog.Facilities.Any(x => x.Id.Equals(active.FacilityId, StringComparison.OrdinalIgnoreCase) && x.Kind == kind),
+                    activityCatalog.Courses.Any(course => course.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) &&
+                        course.Kind == kind && activityCatalog.Facilities.Any(facility =>
+                            facility.Id.Equals(active.FacilityId, StringComparison.OrdinalIgnoreCase) && facility.Kind == kind &&
+                            (course.AllowedFacilityIds.IsDefaultOrEmpty ||
+                             course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase)))),
                 ActivityKind.Work => active.DurationSeconds == 0 && active.FacilityId is null && active.CompanyId is not null &&
                     active.CompanyId.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && active.CareerId is not null &&
                     activityCatalog.Companies.Any(company => company.Id.Equals(active.CompanyId, StringComparison.OrdinalIgnoreCase) &&

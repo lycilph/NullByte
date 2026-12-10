@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using CommandContext = NullByte.Core.Terminal.CommandContext;
@@ -127,7 +128,7 @@ public sealed class CompletionServiceTests
         return new Game(
             new GameState(new Player(0), network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class TestCommand(

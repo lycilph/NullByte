@@ -1,7 +1,6 @@
+using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
-using NullByte.Domain.Activities;
-using NullByte.Domain.Players;
 
 namespace NullByte.Domain.Simulation;
 
@@ -14,18 +13,14 @@ public sealed class GameSimulation : IGameSimulation
     private readonly SkillFormulas skillFormulas;
     private readonly ActivityCatalog activityCatalog;
 
-    public GameSimulation() : this(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5) { }
-
-    public GameSimulation(BotnetFormulas botnetFormulas) : this(botnetFormulas, new BalanceConfig(), () => 0.5) { }
-
-    public GameSimulation(BotnetFormulas botnetFormulas, BalanceConfig balance, Func<double> random, ActivityCatalog? activityCatalog = null)
+    public GameSimulation(BotnetFormulas botnetFormulas, BalanceConfig balance, Func<double> random, ActivityCatalog activityCatalog)
     {
         this.botnetFormulas = botnetFormulas ?? throw new ArgumentNullException(nameof(botnetFormulas));
         ArgumentNullException.ThrowIfNull(balance);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         skillFormulas = new SkillFormulas(balance);
         activityFormulas = new ActivityFormulas(balance, skillFormulas);
-        this.activityCatalog = activityCatalog ?? ActivityCatalog.Default;
+        this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
     }
 
     public IReadOnlyList<IGameFact> Advance(GameState state, TimeSpan elapsedTime)

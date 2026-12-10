@@ -43,7 +43,7 @@ public sealed record CourseAreaView(ImmutableArray<FacilityView> Facilities, Imm
 
 public sealed record FacilityView(string Id, string Name, double ExperienceMultiplier, decimal CostMultiplier);
 
-public sealed record CourseView(string Id, string Name, ImmutableArray<CourseOfferView> Offers);
+public sealed record CourseView(string Id, string Name, ImmutableArray<string> AllowedFacilityIds, ImmutableArray<CourseOfferView> Offers);
 
 /// <summary>What a course costs and awards per second at one facility.</summary>
 public sealed record CourseOfferView(
@@ -140,7 +140,9 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
             .Select(course => new CourseView(
                 course.Id,
                 ActivityNames.Format(course.Id),
-                facilities.Select(facility => CreateOffer(course, facility)).ToImmutableArray()))
+                course.AllowedFacilityIds,
+                facilities.Where(facility => course.AllowedFacilityIds.IsDefaultOrEmpty || course.AllowedFacilityIds.Contains(facility.Id, StringComparer.OrdinalIgnoreCase))
+                    .Select(facility => CreateOffer(course, facility)).ToImmutableArray()))
             .ToImmutableArray();
         return new CourseAreaView(
             facilities

@@ -1,5 +1,5 @@
-using NullByte.Domain.Botnets;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Botnets;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -12,7 +12,7 @@ public sealed class GameSimulationTests
     [Fact]
     public void Advance_NullGameState_ThrowsArgumentNullException()
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         Assert.Throws<ArgumentNullException>(() => simulation.Advance(null!, TimeSpan.FromMilliseconds(50)));
     }
@@ -22,7 +22,7 @@ public sealed class GameSimulationTests
     [InlineData(-1)]
     public void Advance_NonPositiveDuration_ThrowsArgumentOutOfRangeException(int milliseconds)
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
 
         Assert.Throws<ArgumentOutOfRangeException>(
@@ -32,7 +32,7 @@ public sealed class GameSimulationTests
     [Fact]
     public void Advance_ValidStateAndDuration_Completes()
     {
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
 
         var facts = simulation.Advance(state, TimeSpan.FromMilliseconds(50));
@@ -48,7 +48,7 @@ public sealed class GameSimulationTests
         botnet.Restore([new BotnetNode()], initialTotalEarned);
         var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch, botnet: botnet);
         var formulas = new BotnetFormulas(new BalanceConfig { BotnetProductionPerLevel = 1e300 });
-        var simulation = new GameSimulation(formulas);
+        var simulation = new GameSimulation(formulas, new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         Assert.Throws<OverflowException>(() => simulation.Advance(state, TimeSpan.FromSeconds(1)));
 
@@ -61,7 +61,13 @@ public sealed class GameSimulationTests
     {
         var state = new GameState(new Player(1000m), new Network(), DateTimeOffset.UnixEpoch);
         state.Activities.TryStart(new Activity(ActivityKind.Study, "algorithms", ActivityMode.Background, facilityId: "rothman-university"));
-        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5);
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 2);
+        var catalog = new ActivityCatalog(
+            [new CourseDefinition("algorithms", ActivityKind.Study, 40, skills)],
+            [new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1)],
+            [],
+            []);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, catalog);
 
         simulation.Advance(state, TimeSpan.FromSeconds(1));
 
@@ -75,7 +81,13 @@ public sealed class GameSimulationTests
     {
         var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch);
         state.Activities.TryStart(new Activity(ActivityKind.Crime, "shoplift", ActivityMode.Background, 2, repeat: false));
-        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0);
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Dexterity, 1);
+        var catalog = new ActivityCatalog(
+            [],
+            [],
+            [],
+            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0, catalog);
 
         simulation.Advance(state, TimeSpan.FromSeconds(2));
 

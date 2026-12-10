@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Gameplay;
@@ -49,7 +50,7 @@ public sealed class GameQueryProjectionTests
             new GameState(player, network, DateTimeOffset.UtcNow, fileSystem, botnet),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            queryHandlers: queryHandlers);
+            queryHandlers: queryHandlers, activityCatalog: ActivityCatalog.Empty);
 
         var profile = await game.QueryAsync(new GetPlayerProfileQuery(), cancellationToken);
         Assert.Equal(homeId.Value, profile.HomeServerId);

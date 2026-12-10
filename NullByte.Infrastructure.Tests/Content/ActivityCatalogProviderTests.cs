@@ -1,9 +1,8 @@
 using System.Text.Json;
+using NullByte.Core.Persistence.Restoration;
 using NullByte.Domain.Activities;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
-using NullByte.Core.Persistence.Model;
-using NullByte.Core.Persistence.Restoration;
 
 namespace NullByte.Infrastructure.Tests.Content;
 

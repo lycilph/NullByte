@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
@@ -95,7 +96,7 @@ public sealed class FileOperationCommandTests
         state.FileSystem.CreateDirectory(home.Id, "archive/empty");
         var handlers = new CommandHandlerRegistry();
         handlers.Register<FileOperationCommand, FileOperationResult>(new FileOperationCommandHandler());
-        return (new Game(state, handlers, AllowAllActorPolicy.Instance), home, remote);
+        return (new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty), home, remote);
     }
 
     private static Server CreateServer(string hostname) =>

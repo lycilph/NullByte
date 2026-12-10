@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -30,7 +31,8 @@ public sealed class GameDynamicViewTests
         var view = GameDynamicViewFactory.Create(
             state,
             [],
-            skillFormulas);
+            skillFormulas,
+            ActivityCatalog.Empty);
 
         Assert.Equal(25m, view.PlayerMoney);
         Assert.Equal(2, view.DiscoveredServerCount);

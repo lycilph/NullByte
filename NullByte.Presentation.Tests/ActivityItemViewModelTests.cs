@@ -49,6 +49,7 @@ public sealed class ActivityItemViewModelTests
         var free = new CourseView(
             "computer-science",
             "Computer Science",
+            [],
             [new CourseOfferView("rothman", 0m, [new SkillValueView("Hacking", 0.5)])]);
         var item = new CourseItemViewModel(free);
 
@@ -145,7 +146,7 @@ public sealed class ActivityItemViewModelTests
         Assert.Equal(["c", "a", "d"], items.Select(item => item.Key));
         Assert.Same(c, items[0]);
         Assert.Same(a, items[1]);
-        Assert.Equal(2, a.Seen);
+        Assert.Equal(1, a.Seen);
     }
 
     [Theory]
@@ -164,6 +165,7 @@ public sealed class ActivityItemViewModelTests
     private static CourseView Course() => new(
         "algorithms",
         "Algorithms",
+        [],
         [
             new CourseOfferView("rothman", 40m, [new SkillValueView("Hacking", 2)]),
             new CourseOfferView("summit", 120m, [new SkillValueView("Hacking", 4)])

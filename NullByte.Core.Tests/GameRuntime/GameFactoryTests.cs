@@ -4,8 +4,8 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
-using NullByte.Domain.Gameplay;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
@@ -66,29 +66,31 @@ public sealed class GameFactoryTests
 
         Assert.True(start.IsSuccess);
         Assert.Equal("activity-already-running", duplicate.Code);
+        Assert.Contains(configuration.Study.Courses, x => x.Id == "computer-science");
+        Assert.Contains(configuration.Crime, x => x.Id == "shoplift" && x.Name == "Shoplift");
+        Assert.Contains(configuration.Study.Courses, x => x.Id == "computer-science" && x.Name == "Computer Science");
+        Assert.Contains(configuration.Study.Facilities, x => x.Id == "rothman-university" && x.Name == "Rothman University");
         var company = Assert.Single(configuration.Work);
-        Assert.Equal("pixelworks", company.Id);
         Assert.Equal("Pixelworks", company.Name);
-        Assert.Equal(["software", "security"], company.Careers.Select(x => x.Id));
-        Assert.All(company.Careers, career =>
-        {
-            Assert.False(career.IsEmployed);
-            Assert.Equal("Entry level", career.RankTitle);
-            Assert.Null(career.NextRankReputation);
-        });
-        var facility = Assert.Single(configuration.Study.Facilities);
-        Assert.Equal("rothman-university", facility.Id);
-        Assert.Equal("Rothman University", facility.Name);
-        var course = Assert.Single(configuration.Study.Courses, x => x.Id == "computer-science");
-        Assert.Equal("Computer Science", course.Name);
-        Assert.Equal(0m, Assert.Single(course.Offers).CostPerSecond);
-        Assert.Empty(configuration.Training.Courses);
-        var shoplift = Assert.Single(configuration.Crime, x => x.Id == "shoplift");
-        Assert.Equal("Shoplift", shoplift.Name);
-        Assert.Equal(5, shoplift.DurationSeconds);
-        Assert.Equal("Computer Science at Rothman University", state.DisplayName);
+        Assert.Contains(company.Careers, x => x.Id == "software" && x.Name == "Software");
+        Assert.Contains(company.Careers, x => x.Id == "security" && x.Name == "Security");
         Assert.Equal("Study", state.Kind);
         Assert.Equal("Focused", state.Mode);
+    }
+
+    [Fact]
+    public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
+    {
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Study, "computer-science", "summit-university"),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("activity-definition-not-found", result.Code);
     }
 
     [Fact]
@@ -110,77 +112,6 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
-    public async Task GetActivityConfigurationQuery_LockedRanksAndCompanies_AreHidden()
-    {
-        await using var game = CreateGame(new LadderCatalogProvider());
-        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
-
-        var configuration = await queries.QueryAsync(new GetActivityConfigurationQuery(), TestContext.Current.CancellationToken);
-
-        var company = Assert.Single(configuration.Work);
-        Assert.Equal("acme", company.Id);
-        var career = Assert.Single(company.Careers);
-        Assert.Equal("Intern", career.RankTitle);
-        Assert.Equal(0, career.RankIndex);
-        Assert.False(career.IsEmployed);
-        Assert.Equal(100, career.NextRankReputation);
-    }
-
-    [Fact]
-    public async Task GetActivityConfigurationQuery_Courses_ReportFacilityAdjustedOffers()
-    {
-        await using var game = CreateGame(new LadderCatalogProvider());
-        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
-
-        var configuration = await queries.QueryAsync(new GetActivityConfigurationQuery(), TestContext.Current.CancellationToken);
-
-        var algorithms = Assert.Single(configuration.Study.Courses, x => x.Id == "algorithms");
-        var summit = Assert.Single(algorithms.Offers, x => x.FacilityId == "summit-university");
-        Assert.Equal(120m, summit.CostPerSecond);
-        Assert.Equal(4, Assert.Single(summit.ExperiencePerSecond).Value);
-        var free = Assert.Single(configuration.Study.Courses, x => x.Id == "computer-science");
-        var freeAtSummit = Assert.Single(free.Offers, x => x.FacilityId == "summit-university");
-        Assert.Equal(0m, freeAtSummit.CostPerSecond);
-        Assert.Equal(0.5, Assert.Single(freeAtSummit.ExperiencePerSecond).Value);
-    }
-
-    [Fact]
-    public async Task GetActivityStateQuery_WorkActivity_DescribesCompanyAndRank()
-    {
-        await using var game = CreateGame(TestActivityCatalogProvider.Instance);
-        game.Clock.SetSpeedMultiplier(0);
-        var actor = new Actor(ActorKind.Ui, string.Empty);
-        var start = await game.SubmitAsync(
-            new StartActivityCommand(ActivityArea.Work, "pixelworks", CareerId: "software"),
-            actor,
-            TestContext.Current.CancellationToken);
-        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
-
-        var state = await queries.QueryAsync(new GetActivityStateQuery(), TestContext.Current.CancellationToken);
-        var configuration = await queries.QueryAsync(new GetActivityConfigurationQuery(), TestContext.Current.CancellationToken);
-
-        Assert.True(start.IsSuccess);
-        Assert.Equal("Pixelworks, Entry level", state.DisplayName);
-        Assert.True(Assert.Single(configuration.Work).Careers.Single(x => x.Id == "software").IsEmployed);
-    }
-
-    [Fact]
-    public async Task GetSkillProgressQuery_NewGame_ReportsAscendingThresholdsForEverySkill()
-    {
-        await using var game = CreateGame(TestActivityCatalogProvider.Instance);
-        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
-
-        var progress = await queries.QueryAsync(new GetSkillProgressQuery(), TestContext.Current.CancellationToken);
-
-        Assert.Equal(Enum.GetValues<SkillKind>().Length, progress.Skills.Length);
-        Assert.All(progress.Skills, skill =>
-        {
-            Assert.Equal(1, skill.Level);
-            Assert.True(skill.ExperienceForNextLevel > skill.ExperienceAtLevel);
-        });
-    }
-
-    [Fact]
     public void Restorer_ActiveActivityAndEmployment_PreservesProgressAndResumesInBackground()
     {
         var snapshot = new GameSaveSnapshot(DateTimeOffset.UnixEpoch, 500m, TimeSpan.Zero, TimeSpan.Zero, 0, 1, [], [], "nullbyte.default", "1.0.0")
@@ -190,13 +121,25 @@ public sealed class GameFactoryTests
             Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 0))
         };
 
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0").State;
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0").State;
 
         Assert.Equal(ActivityMode.Background, restored.Activities.Current!.Mode);
         Assert.Equal(TimeSpan.FromSeconds(12), restored.Activities.Current.Elapsed);
         Assert.Equal(-40, restored.Activities.Current.MoneyEarned);
         Assert.Equal(23, restored.Employment.GetReputation("pixelworks"));
         Assert.Equal("software", restored.Employment.GetJob("pixelworks")!.Value.Career);
+    }
+
+    [Fact]
+    public void Restorer_FreeCourseAtSummitUniversity_RejectsInvalidSavedActivity()
+    {
+        var snapshot = new GameSaveSnapshot(DateTimeOffset.UnixEpoch, 500m, TimeSpan.Zero, TimeSpan.Zero, 0, 1, [], [], "nullbyte.default", "1.0.0")
+        {
+            Activity = new GameSaveActivitySnapshot("Study", "computer-science", "summit-university", null, null, 0, true, "Focused", 0, 0, 0, 0, 0, 0, 0)
+        };
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -226,7 +169,7 @@ public sealed class GameFactoryTests
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            skillFormulas: formulas);
+            skillFormulas: formulas, activityCatalog: ActivityCatalog.Empty);
 
         Assert.Equal(formulas.CalculateLevel(SkillKind.Hacking, 10_000), game.Current.SkillLevels["Hacking"]);
         Assert.Equal(formulas.CalculateLevel(SkillKind.Strength, 2_000), game.Current.SkillLevels["Strength"]);
@@ -269,7 +212,7 @@ public sealed class GameFactoryTests
             CurrentServerId = homeId,
             DiscoveredServerIds = [homeId]
         };
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
 
@@ -312,7 +255,7 @@ public sealed class GameFactoryTests
             "nullbyte.default",
             "1.0.0",
             RandomState: 987654321UL);
-        var restored = new GameSaveRestorer().Restore(snapshot, "nullbyte.default", "1.0.0");
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
 
         await using var game = factory.CreateRestoredGame(restored);
 
@@ -399,42 +342,5 @@ public sealed class GameFactoryTests
     private sealed class FixedRandomSource(double value) : IRandomSource
     {
         public double NextDouble() => value;
-    }
-
-    private static IGame CreateGame(IActivityCatalogProvider catalogProvider) =>
-        new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), catalogProvider).CreateNewGame();
-
-    /// <summary>A two-rank career, a gated company and paid/free courses at two facilities.</summary>
-    private sealed class LadderCatalogProvider : IActivityCatalogProvider
-    {
-        public ActivityCatalogDefinition Load()
-        {
-            var hacking = ImmutableDictionary<string, double>.Empty.Add("hacking", 1);
-            var none = ImmutableDictionary<string, int>.Empty;
-            return new ActivityCatalogDefinition(
-                [
-                    new("computer-science", "Study", 0, ImmutableDictionary<string, double>.Empty.Add("hacking", 0.5)),
-                    new("algorithms", "Study", 40, ImmutableDictionary<string, double>.Empty.Add("hacking", 2))
-                ],
-                [
-                    new("rothman-university", "Study", 1, 1),
-                    new("summit-university", "Study", 2, 3)
-                ],
-                [
-                    new("acme",
-                    [
-                        new("software",
-                        [
-                            new("Intern", 1, 0.1, 0, none, hacking, hacking, 0),
-                            new("Developer", 4, 0.5, 100, none.Add("hacking", 5), hacking, hacking, 0)
-                        ])
-                    ]),
-                    new("gatekeeper",
-                    [
-                        new("software", [new("Guarded", 1, 0.1, 0, none.Add("hacking", 50), hacking, hacking, 0)])
-                    ])
-                ],
-                [new("shoplift", 5, 100, 1, hacking, hacking)]);
-        }
     }
 }

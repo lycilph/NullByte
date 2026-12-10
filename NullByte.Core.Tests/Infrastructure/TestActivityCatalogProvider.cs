@@ -25,11 +25,12 @@ public sealed class TestActivityCatalogProvider : IActivityCatalogProvider
 
         return new ActivityCatalogDefinition(
             [
-                new("computer-science", "Study", 0, hacking),
+                new("computer-science", "Study", 0, hacking, ["rothman-university"]),
                 new("algorithms", "Study", 40, hacking)
             ],
             [
-                new("rothman-university", "Study", 1, 1)
+                new("rothman-university", "Study", 1, 1),
+                new("summit-university", "Study", 2, 3)
             ],
             [
                 new("pixelworks",

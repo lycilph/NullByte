@@ -26,7 +26,8 @@
                             HorizontalAlignment="Left"
                             Padding="12,4"
                             Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
+                            CommandParameter="{Binding}"
+                            IsEnabled="{Binding IsAvailable}" />
                 </StackPanel>
             </Border>
         </DataTemplate>
