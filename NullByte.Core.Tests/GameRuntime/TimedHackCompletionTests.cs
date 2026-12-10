@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
@@ -29,7 +30,7 @@ public sealed class TimedHackCompletionTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
             factsProcessor: factsProcessor,
-            queryHandlers: CreateQueryHandlers());
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
         var observer = new HackEventObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -78,7 +79,7 @@ public sealed class TimedHackCompletionTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
-            queryHandlers: CreateQueryHandlers());
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -124,7 +125,7 @@ public sealed class TimedHackCompletionTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
-            queryHandlers: CreateQueryHandlers());
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
             new HackCommand("target"),
@@ -164,7 +165,7 @@ public sealed class TimedHackCompletionTests
             CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            factsProcessor: factsProcessor);
+            factsProcessor: factsProcessor, activityCatalog: ActivityCatalog.Empty);
         var observer = new HackEventObserver();
         using var subscription = game.Events.Subscribe(observer);
 
