@@ -66,13 +66,14 @@ public sealed class GameFactoryTests
 
         Assert.True(start.IsSuccess);
         Assert.Equal("activity-already-running", duplicate.Code);
-        Assert.Contains(configuration.Study, x => x.Id == "computer-science");
-        Assert.Contains(configuration.Crime, x => x.Id == "shoplift" && x.Description.StartsWith("Shoplift;", StringComparison.Ordinal));
-        Assert.Contains(configuration.Study, x => x.Id == "computer-science" && x.Description.StartsWith("Computer Science;", StringComparison.Ordinal));
-        Assert.Contains(configuration.Study, x => x.Kind == "Facility" && x.Description.StartsWith("Rothman University;", StringComparison.Ordinal));
-        Assert.Equal(2, configuration.Work.Length);
-        Assert.Contains(configuration.Work, x => x.CareerId == "software" && x.Description.Contains("Pixelworks — Software", StringComparison.Ordinal));
-        Assert.Contains(configuration.Work, x => x.CareerId == "security" && x.Description.Contains("Pixelworks — Security", StringComparison.Ordinal));
+        Assert.Contains(configuration.Study.Courses, x => x.Id == "computer-science");
+        Assert.Contains(configuration.Crime, x => x.Id == "shoplift" && x.Name == "Shoplift");
+        Assert.Contains(configuration.Study.Courses, x => x.Id == "computer-science" && x.Name == "Computer Science");
+        Assert.Contains(configuration.Study.Facilities, x => x.Id == "rothman-university" && x.Name == "Rothman University");
+        var company = Assert.Single(configuration.Work);
+        Assert.Equal("Pixelworks", company.Name);
+        Assert.Contains(company.Careers, x => x.Id == "software" && x.Name == "Software");
+        Assert.Contains(company.Careers, x => x.Id == "security" && x.Name == "Security");
         Assert.Equal("Study", state.Kind);
         Assert.Equal("Focused", state.Mode);
     }
