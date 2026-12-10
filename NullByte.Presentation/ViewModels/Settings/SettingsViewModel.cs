@@ -17,7 +17,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly INavigationService navigation;
     private readonly IGameSession session;
     private readonly IGameSaveCoordinator saveCoordinator;
-    private readonly IAutosaveStatus autosaveService;
+    private readonly IAutosaveControl autosaveService;
     private readonly IUserDialogService dialogs;
     private bool isInitializing = true;
     private bool isApplyingSessionSpeed;
@@ -29,7 +29,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         INavigationService navigation,
         IGameSession session,
         IGameSaveCoordinator saveCoordinator,
-        IAutosaveStatus autosaveService,
+        IAutosaveControl autosaveService,
         IUserDialogService dialogs)
     {
         this.themeService = themeService;
@@ -241,14 +241,20 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     partial void OnEnablePeriodicAutosaveChanged(bool value)
     {
-        if (!isInitializing)
-            SaveSettings();
+        if (isInitializing)
+            return;
+
+        SaveSettings();
+        ApplyAutosaveSettings();
     }
 
     partial void OnSaveAndRestoreOnStartupShutdownChanged(bool value)
     {
-        if (!isInitializing)
-            SaveSettings();
+        if (isInitializing)
+            return;
+
+        SaveSettings();
+        ApplyAutosaveSettings();
     }
 
     partial void OnGameSpeedIndexChanged(int value)
@@ -387,6 +393,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         return 3;
     }
+
+    private void ApplyAutosaveSettings() =>
+        autosaveService.Configure(EnablePeriodicAutosave, SaveAndRestoreOnStartupShutdown);
 
     private void SaveSettings(bool includeGameSpeedPreference = false)
     {
