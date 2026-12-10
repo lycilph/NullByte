@@ -52,6 +52,11 @@ internal sealed class GamePublisher
         if (!viewStream.Publish(view))
             throw new InvalidOperationException("The game snapshot stream is no longer accepting snapshots.");
 
+        PublishEvents(stagedEvents);
+    }
+
+    public void PublishEvents(IReadOnlyList<GameEvent> stagedEvents)
+    {
         foreach (var stagedEvent in stagedEvents)
         {
             // Sequence numbers are assigned here, in publication order, so events discarded
