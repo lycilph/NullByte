@@ -258,6 +258,6 @@ M7.9 — Factions and Faction Work remains planned for separate design. Invitati
 
 - `Content/balance.json` contains all gameplay tuning values previously initialized in `Domain.Gameplay.BalanceConfig`.
 - `Content/manifest.json` references the file through its `balance` entry.
-- `Core/Gameplay/IBalanceConfigProvider.cs` is the provider port; `Infrastructure/Content/BalanceConfigProvider.cs` resolves the manifest path, requires every balance value, validates values and returns the Domain configuration.
+- `Content/Balance/BalanceConfigContentDefinition.cs` and `BalanceConfigContentValidator.cs` define and validate the authored numeric schema. `Core/Gameplay/IBalanceConfigProvider.cs` returns a Core-owned immutable `BalanceConfigDefinition`; Infrastructure resolves the manifest path and returns that DTO without referencing Domain. `GameFactory` maps it to Domain `BalanceConfig`.
 - The WPF composition root registers the provider. `GameFactory` loads it once and shares the same configuration across skill, server-operation, botnet, activity and simulation formulas.
 - Infrastructure tests copy the authored file and cover manifest resolution, missing/invalid data and path traversal.
