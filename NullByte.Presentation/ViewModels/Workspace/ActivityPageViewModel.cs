@@ -35,6 +35,7 @@ public sealed partial class ActivityPageViewModel : ObservableObject, IDisposabl
     [ObservableProperty] public partial decimal PlayerMoney { get; set; }
     [ObservableProperty] public partial ActivityOptionView? SelectedOption { get; set; }
     [ObservableProperty] public partial ActivityOptionView? SelectedFacility { get; set; }
+    partial void OnSelectedFacilityChanged(ActivityOptionView? value) => RefreshCourseOptions();
     [ObservableProperty] public partial bool RepeatCrime { get; set; } = true;
     public ObservableCollection<ActivityOptionView> Options { get; } = [];
     public ObservableCollection<ActivityOptionView> Facilities { get; } = [];
@@ -138,7 +139,22 @@ public sealed partial class ActivityPageViewModel : ObservableObject, IDisposabl
         Options.Clear(); Facilities.Clear();
         foreach (var option in values)
             if (option.Kind == "Facility") Facilities.Add(option); else Options.Add(option);
-        SelectedOption = Options.FirstOrDefault(); SelectedFacility = Facilities.FirstOrDefault();
+        SelectedFacility = Facilities.FirstOrDefault();
+        RefreshCourseOptions();
+    }
+
+    private void RefreshCourseOptions()
+    {
+        if (Area is not ("Study" or "Training")) return;
+        var facilityId = SelectedFacility?.Id;
+        var available = (configuration?.Study ?? []).Concat(configuration?.Training ?? [])
+            .Where(option => option.Kind != "Facility" &&
+                (option.AllowedFacilityIds.IsDefaultOrEmpty || (facilityId is not null && option.AllowedFacilityIds.Contains(facilityId, StringComparer.OrdinalIgnoreCase))) &&
+                option.Kind == Area);
+        var selectedId = SelectedOption?.Id;
+        Options.Clear();
+        foreach (var option in available) Options.Add(option);
+        SelectedOption = Options.FirstOrDefault(option => option.Id == selectedId) ?? Options.FirstOrDefault();
     }
 
     public void Dispose()
