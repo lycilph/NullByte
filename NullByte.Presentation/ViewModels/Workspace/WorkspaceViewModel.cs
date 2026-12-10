@@ -11,7 +11,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
-    private readonly IGameSession session;
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
 
@@ -30,7 +29,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         DebugViewModel debug)
     {
         Menu = menu;
-        this.session = session;
         sessionTimeDisplay = new WorkspaceSessionTimeDisplay(
             session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
@@ -52,7 +50,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.ActivityRequested += ShowActivity;
-        
     }
 
     [ObservableProperty]
