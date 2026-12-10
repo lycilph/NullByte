@@ -44,6 +44,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         GameState initialState,
         CommandHandlerRegistry handlers,
         IActorPolicy actorPolicy,
+        ActivityCatalog activityCatalog,
         GameRuntimeOptions? options = null,
         IGameSimulation? simulation = null,
         IFactsProcessor? factsProcessor = null,
@@ -52,7 +53,6 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         IPersistentRandomSource? persistentRandom = null,
         BotnetFormulas? botnetFormulas = null,
         GameQueryHandlerRegistry? queryHandlers = null,
-        ActivityCatalog? activityCatalog = null,
         ActivityFormulas? activityFormulas = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
