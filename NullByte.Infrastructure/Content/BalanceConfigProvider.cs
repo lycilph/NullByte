@@ -50,5 +50,4 @@ public sealed class BalanceConfigProvider : IBalanceConfigProvider
         return new BalanceConfigDefinition(
             definition.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
     }
-
 }
