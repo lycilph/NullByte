@@ -39,6 +39,9 @@ public sealed class TerminalSessionTests
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
+        public event Action? PromptChanged;
+        public event Action<string>? EditorRequested;
+        public NullByte.Core.GameRuntime.Views.TerminalLocationView? CurrentLocation => null;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
