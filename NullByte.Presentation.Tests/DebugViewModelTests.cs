@@ -94,6 +94,9 @@ public sealed class DebugViewModelTests
     private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation => null;
+        public NullByte.Core.GameRuntime.Views.TerminalLocationView? CurrentLocation => null;
+        public event Action? PromptChanged { add { } remove { } }
+        public event Action<string>? EditorRequested { add { } remove { } }
         public event Action<TerminalOperationProgress?>? OperationProgressChanged { add { } remove { } }
         public event Action<TerminalOutputEntry>? OutputProduced { add { } remove { } }
         public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) => Task.FromResult(new CompletionResult(0, 0, []));
