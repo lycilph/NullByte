@@ -359,7 +359,7 @@ public sealed class ScriptHostTests
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(
+            options: new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
     }
