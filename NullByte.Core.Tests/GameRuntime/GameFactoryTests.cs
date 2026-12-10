@@ -54,7 +54,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task ActivityCommands_EnforceOneActiveActivityAndExposeConfiguration()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var actor = new Actor(ActorKind.Ui, string.Empty);
@@ -81,7 +81,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartActivity_Work_PublishesConfigurationChangedEventAndLiveReputation()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var changed = new TaskCompletionSource<ActivityConfigurationChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -101,7 +101,7 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
@@ -338,8 +338,9 @@ public sealed class GameFactoryTests
         var fixedNow = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
-            new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)),
-            TestActivityCatalogProvider.Instance);
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            new GameRuntimeOptions(timeProvider: new FixedClockTimeProvider(fixedNow)));
 
         await using var game = factory.CreateNewGame();
 
