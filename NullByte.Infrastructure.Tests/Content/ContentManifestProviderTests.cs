@@ -80,7 +80,7 @@ public sealed class ContentManifestProviderTests
     {
         using var directory = new TemporaryDirectory();
         var manifestPath = directory.GetFilePath("manifest.json");
-        await File.WriteAllTextAsync(manifestPath, $"""
+        await File.WriteAllTextAsync(manifestPath, $$"""
             { "contentId": "nullbyte.default", "contentVersion": "1.0.0", "custom": "{{filePath}}" }
             """, TestContext.Current.CancellationToken);
 
