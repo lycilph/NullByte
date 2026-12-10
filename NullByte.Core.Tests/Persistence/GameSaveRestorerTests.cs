@@ -223,7 +223,7 @@ public sealed class GameSaveRestorerTests
     {
         var snapshot = CreateSnapshot() with { ContentVersion = "0.9.0" };
         var restorer = new GameSaveRestorer(
-            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { ContentVersion = "0.9.0" })]);
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old with { ContentVersion = "0.9.0" })], TestActivityCatalogProvider.Instance);
 
         var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
 
@@ -235,7 +235,7 @@ public sealed class GameSaveRestorerTests
     {
         var snapshot = CreateSnapshot() with { ContentVersion = "0.5.0" };
         var restorer = new GameSaveRestorer(
-            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old)]);
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old)], TestActivityCatalogProvider.Instance);
 
         var exception = Assert.Throws<GameSaveRestoreException>(
             () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
@@ -249,7 +249,7 @@ public sealed class GameSaveRestorerTests
         var applied = false;
         var snapshot = CreateSnapshot() with { ContentId = "other.content", ContentVersion = "0.9.0" };
         var restorer = new GameSaveRestorer(
-            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => { applied = true; return old; })]);
+            [new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => { applied = true; return old; })], TestActivityCatalogProvider.Instance);
 
         Assert.Throws<GameSaveRestoreException>(
             () => restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
@@ -292,7 +292,7 @@ public sealed class GameSaveRestorerTests
         [
             new StubMigration("nullbyte.default", "0.9.0", "1.0.0", old => old),
             new StubMigration("nullbyte.default", "0.9.0", "0.9.5", old => old)
-        ]));
+        ], TestActivityCatalogProvider.Instance));
     }
 
     private sealed class StubMigration(
