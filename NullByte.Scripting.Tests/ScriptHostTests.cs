@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -358,9 +359,9 @@ public sealed class ScriptHostTests
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(
+            options: new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
-                timeProvider: timeProvider));
+                timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class SynchronizedOutput

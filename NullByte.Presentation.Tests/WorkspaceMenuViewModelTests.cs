@@ -29,6 +29,21 @@ public sealed class WorkspaceMenuViewModelTests
         Assert.Equal(1, requestCount);
     }
 
+    [Fact]
+    public void ShowActivityCommands_RaiseTheRequestedActivityArea()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requested = new List<string>();
+        viewModel.ActivityRequested += requested.Add;
+
+        viewModel.ShowWorkCommand.Execute(null);
+        viewModel.ShowStudyCommand.Execute(null);
+        viewModel.ShowTrainingCommand.Execute(null);
+        viewModel.ShowCrimeCommand.Execute(null);
+
+        Assert.Equal(["Work", "Study", "Training", "Crime"], requested);
+    }
+
     private sealed class FakeNavigationService : INavigationService
     {
         public object? CurrentViewModel { get; private set; }

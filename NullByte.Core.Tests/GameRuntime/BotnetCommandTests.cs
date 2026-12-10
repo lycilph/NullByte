@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -24,7 +25,7 @@ public sealed class BotnetCommandTests
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            queryHandlers: queryHandlers);
+            queryHandlers: queryHandlers, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
         var actor = new Actor(ActorKind.Ui, string.Empty);
 
@@ -52,7 +53,7 @@ public sealed class BotnetCommandTests
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            queryHandlers: queryHandlers);
+            queryHandlers: queryHandlers, activityCatalog: ActivityCatalog.Empty);
         game.Clock.SetSpeedMultiplier(0);
 
         var result = await game.SubmitAsync(

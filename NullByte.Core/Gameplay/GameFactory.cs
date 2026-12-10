@@ -1,33 +1,41 @@
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Creates a new game session from the validated initial network supplied by Infrastructure.</summary>
+/// <summary>Creates a game session from validated network and authored activity content supplied by Infrastructure.</summary>
 public sealed class GameFactory : IGameFactory
 {
     private readonly IInitialNetworkProvider networkProvider;
     private readonly BalanceConfig balance;
     private readonly IRandomSource? randomSource;
     private readonly GameRuntimeOptions runtimeOptions;
+    private readonly IActivityCatalogProvider activityCatalogProvider;
 
     /// <summary>
-    /// Creates a factory whose games each own a seeded random sequence that is saved with the
-    /// game, so loading a save continues the sequence instead of re-rolling outcomes.
+    /// Creates a factory that uses the supplied authored activity catalogue for every new or
+    /// restored game. Activity content is required; Core has no built-in gameplay catalogue.
     /// </summary>
-    public GameFactory(IInitialNetworkProvider networkProvider)
-        : this(networkProvider, new BalanceConfig())
+    public GameFactory(
+        IInitialNetworkProvider networkProvider,
+        IActivityCatalogProvider activityCatalogProvider)
+        : this(networkProvider, new BalanceConfig(), activityCatalogProvider)
     {
     }
 
-    public GameFactory(IInitialNetworkProvider networkProvider, GameRuntimeOptions runtimeOptions)
-        : this(networkProvider, new BalanceConfig(), runtimeOptions: runtimeOptions)
+    public GameFactory(
+        IInitialNetworkProvider networkProvider,
+        GameRuntimeOptions runtimeOptions,
+        IActivityCatalogProvider activityCatalogProvider)
+        : this(networkProvider, new BalanceConfig(), activityCatalogProvider, runtimeOptions: runtimeOptions)
     {
         ArgumentNullException.ThrowIfNull(runtimeOptions);
     }
@@ -44,16 +52,19 @@ public sealed class GameFactory : IGameFactory
     public GameFactory(
         IInitialNetworkProvider networkProvider,
         BalanceConfig balance,
+        IActivityCatalogProvider activityCatalogProvider,
         IRandomSource? randomSource = null,
         GameRuntimeOptions? runtimeOptions = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
+        ArgumentNullException.ThrowIfNull(activityCatalogProvider);
 
         this.networkProvider = networkProvider;
         this.balance = balance;
         this.randomSource = randomSource;
         this.runtimeOptions = runtimeOptions ?? new GameRuntimeOptions();
+        this.activityCatalogProvider = activityCatalogProvider;
     }
 
     public IGame CreateNewGame()
@@ -114,6 +125,8 @@ public sealed class GameFactory : IGameFactory
             : SeededRandomSource.CreateUnseeded());
 
         var botnetFormulas = new BotnetFormulas(balance);
+        var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
+        var activityFormulas = new ActivityFormulas(balance, new SkillFormulas(balance));
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
@@ -122,6 +135,8 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
         queryHandlers.Register(new GetBotnetStateQueryHandler(botnetFormulas));
+        queryHandlers.Register(new GetActivityConfigurationQueryHandler(activityCatalog, activityFormulas));
+        queryHandlers.Register(new GetActivityStateQueryHandler());
 
         var handlers = new CommandHandlerRegistry();
         var skills = new SkillFormulas(balance);
@@ -138,18 +153,39 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new EditorFileCommandHandler());
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
+        handlers.Register(new StartActivityCommandHandler(activityCatalog, skills, activityFormulas));
+        handlers.Register(new StopActivityCommandHandler());
+        handlers.Register(new SetActivityModeCommandHandler());
 
         return new Game(
             state,
             handlers,
             AllowAllActorPolicy.Instance,
-            runtimeOptions,
+            options: runtimeOptions,
             clockRestoreState: clockRestoreState,
+            simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog),
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
             botnetFormulas: botnetFormulas,
-            queryHandlers: queryHandlers);
+            activityFormulas: activityFormulas,
+            queryHandlers: queryHandlers,
+            activityCatalog: activityCatalog);
     }
+
+    internal static ActivityCatalog MapActivityCatalog(ActivityCatalogDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var courses = definition.Courses.Select(x => new CourseDefinition(x.Id, MapActivityKind(x.Kind), x.CostPerSecond, MapActivitySkills(x.ExperiencePerSecond), x.AllowedFacilityIds)).ToImmutableArray();
+        var facilities = definition.Facilities.Select(x => new FacilityDefinition(x.Id, MapActivityKind(x.Kind), x.ExperienceMultiplier, x.CostMultiplier)).ToImmutableArray();
+        var companies = definition.Companies.Select(c => new CompanyDefinition(c.Id, c.Careers.Select(career => new CareerDefinition(career.Id, career.Ranks.Select(r => new JobRankDefinition(r.Title, r.SalaryPerSecond, r.ReputationPerSecond, r.RequiredReputation, MapActivityRequirements(r.RequiredLevels), MapActivitySkills(r.ExperiencePerSecond), MapActivitySkills(r.ReputationWeights)) { ReputationSkillFloor = r.ReputationSkillFloor }).ToImmutableArray())).ToImmutableArray())).ToImmutableArray();
+        var crimes = definition.Crimes.Select(x => new CrimeDefinition(x.Id, x.DurationSeconds, x.Reward, x.Difficulty, MapActivitySkills(x.Experience), MapActivitySkills(x.SuccessWeights))).ToImmutableArray();
+        return new ActivityCatalog(courses, facilities, companies, crimes);
+    }
+
+    private static SkillKind ParseSkill(string value) => Enum.TryParse<SkillKind>(value, true, out var skill) && Enum.IsDefined(skill) ? skill : throw new InvalidOperationException($"Unknown activity skill '{value}'.");
+    private static ActivityKind MapActivityKind(string value) => value switch { "Study" => ActivityKind.Study, "Training" => ActivityKind.Training, "Work" => ActivityKind.Work, "Crime" => ActivityKind.Crime, _ => throw new InvalidOperationException($"Unknown activity kind '{value}'.") };
+    private static ImmutableDictionary<SkillKind, double> MapActivitySkills(ImmutableDictionary<string, double> map) => map.ToImmutableDictionary(x => ParseSkill(x.Key), x => x.Value);
+    private static ImmutableDictionary<SkillKind, int> MapActivityRequirements(ImmutableDictionary<string, int> map) => map.ToImmutableDictionary(x => ParseSkill(x.Key), x => x.Value);
 
     private static Guid CreateStableServerId(string hostname)
     {

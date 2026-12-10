@@ -141,7 +141,7 @@ public sealed class GameSaveCoordinatorTests
         IGameSession session,
         FakeSaveSlotStore store,
         FakeGameFactory? factory = null) =>
-        new(session, factory ?? new FakeGameFactory(), store, new GameSaveRestorer(), TestContentIdentity.Provider);
+        new(session, factory ?? new FakeGameFactory(), store, new GameSaveRestorer(new EmptyActivityCatalogProvider()), TestContentIdentity.Provider);
 
     private static GameSaveSnapshot CreateSnapshot()
     {
@@ -271,4 +271,9 @@ public sealed class GameSaveCoordinatorTests
         public static EmptySubscription Instance { get; } = new();
         public void Dispose() { }
     }
+    private sealed class EmptyActivityCatalogProvider : IActivityCatalogProvider
+    {
+        public ActivityCatalogDefinition Load() => new([], [], [], []);
+    }
+
 }

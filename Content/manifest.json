@@ -3,5 +3,6 @@
   "contentId": "nullbyte.default",
   "contentVersion": "1.0.0",
   "network": "network.json",
-  "progression": "progression.json"
+  "progression": "progression.json",
+  "activities": "activities.json"
 }

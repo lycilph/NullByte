@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 
@@ -17,7 +18,7 @@ public sealed class GameSimulationLoopTests
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(50)),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -55,7 +56,7 @@ public sealed class GameSimulationLoopTests
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: timeProvider),
             simulation,
-            processor);
+            processor, activityCatalog: ActivityCatalog.Empty);
         var observer = new OrderedEventObserver(2);
         using var subscription = game.Events.Subscribe(observer);
 
@@ -97,7 +98,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
-            factsProcessor: processor);
+            factsProcessor: processor, activityCatalog: ActivityCatalog.Empty);
         game.Clock.Pause();
 
         try
@@ -146,7 +147,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(timeProvider: new ManualTimeProvider()),
-            factsProcessor: processor);
+            factsProcessor: processor, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -274,7 +275,7 @@ public sealed class GameSimulationLoopTests
             GameRuntimeTestFactory.CreateState(),
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            simulation: simulation);
+            simulation: simulation, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -308,7 +309,7 @@ public sealed class GameSimulationLoopTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            simulation: simulation);
+            simulation: simulation, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -341,7 +342,7 @@ public sealed class GameSimulationLoopTests
             initialState,
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
-            simulation: simulation);
+            simulation: simulation, activityCatalog: ActivityCatalog.Empty);
         var initialView = game.Current;
 
         await simulation.Started.Task.WaitAsync(
@@ -365,7 +366,7 @@ public sealed class GameSimulationLoopTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            simulation: simulation);
+            simulation: simulation, activityCatalog: ActivityCatalog.Empty);
         var observer = new CompletionObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -415,7 +416,7 @@ public sealed class GameSimulationLoopTests
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 timeProvider: timeProvider,
-                maximumAccumulatedTime: TimeSpan.FromMilliseconds(100)));
+                maximumAccumulatedTime: TimeSpan.FromMilliseconds(100)), activityCatalog: ActivityCatalog.Empty);
 
         timeProvider.Advance(TimeSpan.FromHours(1));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -440,7 +441,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(500)),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -474,7 +475,7 @@ public sealed class GameSimulationLoopTests
             new CommandHandlerRegistry(),
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(fixedStepDuration: TimeSpan.FromMilliseconds(20)),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
         simulation.GetCurrentView = () => game.Current;
         simulation.Ready.Set();
 
@@ -512,7 +513,7 @@ public sealed class GameSimulationLoopTests
             new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 maximumSimulationStepsPerIteration: 1),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
 
         try
         {
@@ -556,7 +557,7 @@ public sealed class GameSimulationLoopTests
             registry,
             AllowAllActorPolicy.Instance,
             new GameRuntimeOptions(maximumSimulationStepsPerIteration: 1),
-            simulation);
+            simulation, activityCatalog: ActivityCatalog.Empty);
         simulation.Game = game;
         simulation.Ready.Set();
 

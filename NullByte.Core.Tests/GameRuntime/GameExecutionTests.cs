@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -18,7 +19,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var snapshotReceived = new TaskCompletionSource<GameDynamicView>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -51,7 +52,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 32, maximumCommandsPerBatch: 8));
+            new GameRuntimeOptions(mailboxCapacity: 32, maximumCommandsPerBatch: 8), activityCatalog: ActivityCatalog.Empty);
 
         var submissions = Enumerable.Range(0, 100)
             .Select(_ => game.SubmitAsync(new AddMoneyCommand(1), Terminal, TestContext.Current.CancellationToken))
@@ -74,7 +75,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 4));
+            new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 4), activityCatalog: ActivityCatalog.Empty);
 
         var submissions = Enumerable.Range(1, 40)
             .Select(value => game.SubmitAsync(new SequenceCommand(value), Terminal, TestContext.Current.CancellationToken))
@@ -96,7 +97,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 8));
+            new GameRuntimeOptions(mailboxCapacity: 64, maximumCommandsPerBatch: 8), activityCatalog: ActivityCatalog.Empty);
 
         var submissions = Enumerable.Range(0, 40)
             .Select(_ => game.SubmitAsync(new ThreadCommand(), Terminal, TestContext.Current.CancellationToken))
@@ -114,7 +115,7 @@ public sealed class GameExecutionTests
         var registry = new CommandHandlerRegistry();
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
         cancellation.Cancel();
@@ -139,7 +140,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 4));
+            new GameRuntimeOptions(mailboxCapacity: 4, maximumCommandsPerBatch: 4), activityCatalog: ActivityCatalog.Empty);
 
         var blockingSubmission = game.SubmitAsync(
             new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
@@ -176,7 +177,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 1, maximumCommandsPerBatch: 1));
+            new GameRuntimeOptions(mailboxCapacity: 1, maximumCommandsPerBatch: 1), activityCatalog: ActivityCatalog.Empty);
 
         var runningSubmission = game.SubmitAsync(
             new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
@@ -212,7 +213,7 @@ public sealed class GameExecutionTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(mailboxCapacity: 2, maximumCommandsPerBatch: 1));
+            new GameRuntimeOptions(mailboxCapacity: 2, maximumCommandsPerBatch: 1), activityCatalog: ActivityCatalog.Empty);
 
         var runningSubmission = game.SubmitAsync(
             new BlockCommand(), Terminal, TestContext.Current.CancellationToken);
@@ -240,7 +241,7 @@ public sealed class GameExecutionTests
         var registry = new CommandHandlerRegistry();
         registry.Register<AddMoneyCommand, decimal>(new AddMoneyHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new AddMoneyCommand(12), Terminal, TestContext.Current.CancellationToken);
@@ -260,7 +261,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
-            new RejectingActorPolicy());
+            new RejectingActorPolicy(), activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new AddMoneyCommand(10),
@@ -284,7 +285,7 @@ public sealed class GameExecutionTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(5),
             registry,
-            policy);
+            policy, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
             new AddMoneyCommand(10),

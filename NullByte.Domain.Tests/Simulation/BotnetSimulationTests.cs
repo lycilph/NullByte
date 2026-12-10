@@ -1,3 +1,4 @@
+using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -12,7 +13,7 @@ public sealed class BotnetSimulationTests
     {
         var state = new GameState(new Player(0), new Network(), DateTimeOffset.UnixEpoch);
         state.Botnet.AddNode();
-        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()));
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
 
@@ -25,7 +26,7 @@ public sealed class BotnetSimulationTests
     public void Advance_WithoutNodes_DoesNotChangePlayerMoney()
     {
         var state = new GameState(new Player(10), new Network(), DateTimeOffset.UnixEpoch);
-        var simulation = new GameSimulation();
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, ActivityCatalog.Empty);
 
         simulation.Advance(state, TimeSpan.FromSeconds(5));
 

@@ -62,6 +62,24 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public void NavigatingAwayFromTransientViewModel_DisposesPreviousViewModel()
+    {
+        var navigation = new FakeNavigationService(new StartupViewModel());
+        var shell = new ShellViewModel(
+            navigation,
+            new FakeSettingsStore(showStartupAnimation: false),
+            CreateSession());
+        var disposable = new TrackingDisposable();
+        navigation.NextViewModel = disposable;
+
+        navigation.NavigateTo<WorkspaceViewModel>();
+        navigation.NavigateTo<StartupViewModel>();
+
+        Assert.True(disposable.IsDisposed);
+        Assert.IsType<StartupViewModel>(shell.Current);
+    }
+
+    [Fact]
     public void TogglePauseCommand_TogglesBetweenZeroAndPreviousSpeed()
     {
         var clock = new GameClock();
@@ -132,8 +150,15 @@ public sealed class ShellViewModelTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    private sealed class TrackingDisposable : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+        public void Dispose() => IsDisposed = true;
+    }
+
     private sealed class FakeNavigationService(StartupViewModel startupViewModel) : INavigationService
     {
+        public object? NextViewModel { get; set; }
         public object? CurrentViewModel { get; private set; }
         public List<Type> NavigatedViewModels { get; } = [];
         public event EventHandler? CurrentViewModelChanged;
@@ -143,7 +168,7 @@ public sealed class ShellViewModelTests
             NavigatedViewModels.Add(typeof(TViewModel));
             CurrentViewModel = typeof(TViewModel) == typeof(StartupViewModel)
                 ? startupViewModel
-                : new object();
+                : NextViewModel ?? new object();
             CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
         }
     }

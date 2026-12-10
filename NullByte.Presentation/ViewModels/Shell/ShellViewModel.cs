@@ -15,6 +15,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly IGameSession session;
     private double resumeSpeedMultiplier;
     private StartupViewModel? startupViewModel;
+    private object? currentViewModel;
 
     [ObservableProperty]
     public partial object? Current { get; set; }
@@ -67,7 +68,11 @@ public partial class ShellViewModel : ObservableObject
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
 
-        Current = navigation.CurrentViewModel;
+        if (currentViewModel is IDisposable disposable && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel))
+            disposable.Dispose();
+
+        currentViewModel = navigation.CurrentViewModel;
+        Current = currentViewModel;
         startupViewModel = Current as StartupViewModel;
 
         if (startupViewModel is not null)

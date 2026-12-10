@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -14,7 +15,7 @@ public sealed class GameEventDeliveryTests
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(handler);
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
         var observer = new RecordingObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -40,7 +41,7 @@ public sealed class GameEventDeliveryTests
         await using var game = new Game(
             GameRuntimeTestFactory.CreateState(),
             registry,
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
         var observer = new RecordingObserver();
         using var subscription = game.Events.Subscribe(observer);
 
@@ -76,7 +77,7 @@ public sealed class GameEventDeliveryTests
     public async Task Subscribe_AfterGameDisposal_NotifiesObserverOfCompletion()
     {
         var registry = new CommandHandlerRegistry();
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         await game.DisposeAsync();
 
@@ -93,7 +94,7 @@ public sealed class GameEventDeliveryTests
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(new PublishingHandler());
 
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
         using var callbackStarted = new ManualResetEventSlim();
         using var releaseCallback = new ManualResetEventSlim();
         var blockingObserver = new BlockingObserver(

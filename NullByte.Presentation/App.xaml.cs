@@ -138,7 +138,7 @@ public partial class App : Application
         });
 
         services.AddSingleton<GameSaveSerializer>();
-        services.AddSingleton<GameSaveRestorer>();
+        services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer([], provider.GetRequiredService<IActivityCatalogProvider>()));
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
@@ -149,10 +149,12 @@ public partial class App : Application
         services.AddSingleton<IGameContentIdentityProvider, ContentManifestIdentityProvider>();
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
+        services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
         services.AddSingleton<GameRuntimeOptions>();
         services.AddSingleton<IGameFactory>(provider => new GameFactory(
             provider.GetRequiredService<IInitialNetworkProvider>(),
-            provider.GetRequiredService<GameRuntimeOptions>()));
+            provider.GetRequiredService<GameRuntimeOptions>(),
+            provider.GetRequiredService<IActivityCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
@@ -173,6 +175,7 @@ public partial class App : Application
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<EditorViewModel>();
         services.AddSingleton<BotnetViewModel>();
+        services.AddTransient<ActivityPageViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

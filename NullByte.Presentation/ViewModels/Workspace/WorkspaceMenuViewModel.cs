@@ -14,6 +14,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     public event Action? EditorRequested;
     public event Action? BotnetRequested;
+    public event Action<string>? ActivityRequested;
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
@@ -23,6 +24,11 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();
+
+    [RelayCommand] private void ShowWork() => ActivityRequested?.Invoke("Work");
+    [RelayCommand] private void ShowStudy() => ActivityRequested?.Invoke("Study");
+    [RelayCommand] private void ShowTraining() => ActivityRequested?.Invoke("Training");
+    [RelayCommand] private void ShowCrime() => ActivityRequested?.Invoke("Crime");
 
     [RelayCommand]
     private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();

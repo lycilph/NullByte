@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -81,7 +82,7 @@ public sealed class GameRuntimeResilienceTests
             GameRuntimeTestFactory.CreateState(),
             registry,
             AllowAllActorPolicy.Instance,
-            new GameRuntimeOptions(fixedStepDuration: step, timeProvider: timeProvider));
+            new GameRuntimeOptions(fixedStepDuration: step, timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
         var observer = new TerminationObserver();
         using var subscription = game.Views.Subscribe(observer);
 
@@ -113,7 +114,7 @@ public sealed class GameRuntimeResilienceTests
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(new PublishHandler());
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         await game.SubmitAsync(new PublishCommand(), terminal, TestContext.Current.CancellationToken);
         var observer = new EventObserver(expected: 1);
@@ -130,7 +131,7 @@ public sealed class GameRuntimeResilienceTests
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<PublishCommand, int>(new PublishHandler());
-        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance);
+        await using var game = new Game(GameRuntimeTestFactory.CreateState(), registry, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
         var first = new EventObserver(expected: 2);
         using var firstSubscription = game.Events.Subscribe(first);
 
@@ -186,7 +187,7 @@ public sealed class GameRuntimeResilienceTests
             new GameRuntimeOptions(
                 fixedStepDuration: step,
                 timeProvider: timeProvider,
-                commandExceptionObserver: exception => reported.TrySetResult(exception)));
+                commandExceptionObserver: exception => reported.TrySetResult(exception)), activityCatalog: ActivityCatalog.Empty);
 
         return (game, timeProvider, reported);
     }

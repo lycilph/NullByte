@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
 
@@ -38,13 +39,16 @@ public sealed class GameSaveSerializerTests
             CurrentServerId = remoteId,
             DiscoveredServerIds = [homeId, remoteId],
             BotnetTotalEarned = 987.65,
-            BotnetNodes = [new(2, 4, 3), new(1, 1, 1)]
+            BotnetNodes = [new(2, 4, 3), new(1, 1, 1)],
+            Activity = new GameSaveActivitySnapshot("Crime", "shoplift", null, null, null, 0, false, "Focused", 2, 100, 1, -10, 2, 1, 1),
+            CompanyReputation = ImmutableDictionary<string, double>.Empty.Add("pixelworks", 12.5),
+            Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 1))
         };
 
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 6", json);
+        Assert.Contains("\"formatVersion\": 7", json);
         Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
@@ -65,6 +69,9 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.DiscoveredServerIds.ToArray(), restored.DiscoveredServerIds.ToArray());
         Assert.Equal(snapshot.BotnetTotalEarned, restored.BotnetTotalEarned);
         Assert.Equal(snapshot.BotnetNodes.ToArray(), restored.BotnetNodes.ToArray());
+        Assert.Equal(snapshot.Activity, restored.Activity);
+        Assert.Equal(snapshot.CompanyReputation, restored.CompanyReputation);
+        Assert.Equal(snapshot.Employment, restored.Employment);
     }
 
     [Fact]
@@ -83,6 +90,23 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(serializer.Serialize(CreateMinimalSnapshot()));
 
         Assert.Null(restored.RandomState);
+    }
+
+    [Fact]
+    public void Deserialize_V6Save_AddsEmptyEmploymentCollections()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        document["formatVersion"] = 6;
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("activity");
+        payload.Remove("companyReputation");
+        payload.Remove("employment");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Null(restored.Activity);
+        Assert.Empty(restored.CompanyReputation);
+        Assert.Empty(restored.Employment);
     }
 
     private static GameSaveSnapshot CreateMinimalSnapshot() =>
@@ -220,7 +244,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(7)]
+    [InlineData(8)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

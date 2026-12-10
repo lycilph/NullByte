@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M6 are complete; M7 gameplay porting is in progress. M7.1 is complete; M7.2 is in progress, with shared skill/server-action mechanics and timed hack integration implemented. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M6 are complete; M7 gameplay porting is in progress. M7.8 is implemented. M7.2 still has terminal adapters outstanding. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, minimal scripting slice, persistence, and terminal command infrastructure are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -304,11 +304,12 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - [x] Player domain state: discovered servers, skills and current location, with the home server explicitly identified by authored content.
 - [x] Network navigation: `scan`, `analyze`, `connect` and `home`.
 - [x] Server actions: `hack`, `grow`, `weaken` and `backdoor`.
-- Programs: `nuke`, port openers and the graphical network map.
+- [ ] Programs: `nuke`, port openers and the graphical network map.
 - [x] File and directory gameplay.
 - [x] Botnet gameplay.
-- Cloud-server gameplay.
-- Work, study, training and crime activities.
+- [ ] Cloud-server gameplay.
+- [x] Work, study, training and crime activities.
+- [ ] Factions and Faction Work
 
 **Acceptance criteria**
 - Gameplay rules are implemented in Domain and reached through Core commands; terminal adapters do not mutate Domain state.
@@ -331,11 +332,12 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
    - Calculate passive income from simulation elapsed time; do not introduce an independent timer.
    - Preserve the legacy `Version0_8` balance: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64 and cores 16.
    - Use the existing decimal player-money balance for purchases and earnings. Keep formula values as double for parity with legacy formulas and convert at the command/simulation boundary.
-   - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income.
+   - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income. M7.8 advances the current save format to v7.
    - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
    - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
 7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
-8. **M7.8 — Work, Study, Training and Crime:** planned. Add the work, study, training and crime activity systems as a separate gameplay slice.
+8. **M7.8 — Work, Study, Training and Crime:** complete. Authored definitions are mapped into immutable Domain concepts; Core commands and queries use the bounded owner-thread mailbox; the existing fixed-step simulation advances courses, company work and individual crime attempts using the persisted random sequence. One global activity can run focused or in the background (80% rewards), companies retain reputation/employment, crimes repeat by default or stop after one attempt, and save format v7 restores active progress in background mode. The Work, Study, Training and Crime workspace entries share live activity status and expose costs, requirements, rewards and crime chance. Faction work and faction state are excluded.
+9. **M7.9 — Factions and Faction Work:** planned for separate investigation and design. Review legacy invitations, membership and entry requirements, faction reputation and favor, work types, and related progression. Do not add faction dependencies to M7.8.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
@@ -415,3 +417,8 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
 
 See `DEVELOPMENT.md` for build, formatting and workflow commands.
+
+
+## Authored activity content pipeline
+
+Activity definitions are authored in the file named by the `activities` entry in `Content/manifest.json` (currently `Content/activities.json`), alongside `Content/network.json`. The manifest is the source of the activity file path; Infrastructure resolves that path rather than hard-coding the filename. The WPF application and Infrastructure tests copy the manifest and referenced content files to the output `Content/` directory. `NullByte.Content.Activities` owns the strongly typed authored definitions and their validation; Infrastructure loads and validates the JSON and maps it to the Core-owned `IActivityCatalogProvider` DTO contract. Core's `GameFactory` requires this provider and maps the validated definitions into the Domain runtime catalogue. There is no embedded-resource loader or built-in `ActivityCatalog.Default` fallback; game creation, simulation and save restoration require an explicitly supplied catalogue. Course definitions can restrict their eligible facilities through `allowedFacilityIds`; the free `computer-science` course is restricted to `rothman-university`, and the restriction is enforced in both activity selection and command/restoration validation. Faction content remains outside M7.8.

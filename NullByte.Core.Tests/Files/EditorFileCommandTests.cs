@@ -2,6 +2,7 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 
@@ -192,6 +193,6 @@ public sealed class EditorFileCommandTests
         handlers.Register<EditorFileCommand, EditorFileResult>(new EditorFileCommandHandler());
         var queries = new GameQueryHandlerRegistry();
         queries.Register(new GetFileContentQueryHandler());
-        return (new Game(state, handlers, AllowAllActorPolicy.Instance, queryHandlers: queries), home);
+        return (new Game(state, handlers, AllowAllActorPolicy.Instance, queryHandlers: queries, activityCatalog: ActivityCatalog.Empty), home);
     }
 }

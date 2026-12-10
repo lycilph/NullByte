@@ -33,6 +33,9 @@ internal sealed class SaveGamePayloadDto
     public string? CurrentServerId { get; init; }
     public List<string>? DiscoveredServerIds { get; init; }
     public SaveGameBotnetDto? Botnet { get; init; }
+    public SaveGameActivityDto? Activity { get; init; }
+    public Dictionary<string, double>? CompanyReputation { get; init; }
+    public Dictionary<string, SaveGameEmploymentDto>? Employment { get; init; }
 }
 
 internal sealed class SaveGameFileDto
@@ -74,3 +77,5 @@ internal sealed class SaveGameConnectionDto
 
 internal sealed class SaveGameBotnetDto { public double TotalEarned { get; init; } public List<SaveGameBotnetNodeDto> Nodes { get; init; } = []; }
 internal sealed class SaveGameBotnetNodeDto { public int Level { get; init; } public int Ram { get; init; } public int Cores { get; init; } }
+internal sealed class SaveGameActivityDto { public required string Kind { get; init; } public required string DefinitionId { get; init; } public string? FacilityId { get; init; } public string? CompanyId { get; init; } public string? CareerId { get; init; } public int RankIndex { get; init; } public bool Repeat { get; init; } public string Mode { get; init; } = "Background"; public double DurationSeconds { get; init; } public long ElapsedTicks { get; init; } public double CycleSeconds { get; init; } public double MoneyEarned { get; init; } public double ExperienceEarned { get; init; } public int Attempts { get; init; } public int Successes { get; init; } }
+internal sealed class SaveGameEmploymentDto { public required string Career { get; init; } public int Rank { get; init; } }

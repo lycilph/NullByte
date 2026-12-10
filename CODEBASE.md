@@ -39,15 +39,17 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   └── Gameplay/                game factory, initial-world contracts, typed commands and randomness
 ├── NullByte.Domain/            runtime domain model
 │   ├── GameState.cs             session aggregate root and virtual file-system owner
+│   ├── Activities/              activity definitions, lifecycle, progress and employment state
 │   ├── Players/                 Player money, home/current server and discovery state
 │   ├── Networking/              Network, Server and ServerId
 │   ├── Gameplay/                initial hack rules and outcome
 │   ├── Facts/                   typed domain facts, including hack completion
 │   └── Simulation/              synchronous simulation boundary returning step facts
-├── NullByte.Content/           authored definitions and validation
+├── NullByte.Content/           authored definitions and validation, including activities.json
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
 ├── NullByte.Infrastructure/    external adapters and persistence mechanics
+│   ├── Content/                 authored network/activity catalog adapters
 │   └── Persistence/             Serialization/, Migration/ and Storage/
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
@@ -71,10 +73,10 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Presentation` | WPF executable, presentation, navigation, application settings/services and composition root |
 | `NullByte.Core` | Active game-session ownership, terminal session/dispatcher, save coordinator/snapshot/store contracts, command pipeline, fixed-step clock, timed-operation lifecycle, game factory and gameplay commands |
 | `NullByte.Domain` | GameState, Player, Network, Server, ServerId, typed `IGameFact` contract and simulation coordinator |
-| `NullByte.Content` | Authored network/progression definitions, conditions and validation |
+| `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored-network provider |
+| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored network/activity providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -89,12 +91,14 @@ The WPF project targets Windows. Core and Domain are plain .NET projects and mus
 
 Important current files:
 
-- `NullByte.Domain/GameState.cs` — aggregate root for Player, Network and VirtualFileSystem.
+- `NullByte.Domain/GameState.cs` — aggregate root for Player, Network, VirtualFileSystem, activities and employment.
+- `NullByte.Domain/Activities/ActivityDefinitions.cs` — activity/catalog definitions, lifecycle and durable company employment/reputation.
 - `NullByte.Domain/Files/` — virtual file and directory storage, path validation/resolution and working-directory rules.
 - `NullByte.Domain/Players/Player.cs` — includes the current directory and resets it when the connected server changes.
 - `NullByte.Domain/Players/Player.cs` — player state, decimal money operations and six-skill experience collection.
 - `NullByte.Domain/Players/PlayerSkills.cs` and `SkillKind.cs` — per-skill accumulated experience and the six supported skill kinds.
 - `NullByte.Domain/Gameplay/BalanceConfig.cs`, `SkillFormulas.cs`, `ServerOperationFormulas.cs` and `ServerActionMechanics.cs` — shared balance values, derived skill levels, server-action calculations and state transitions for Hack/Grow/Weaken/Backdoor.
+- `NullByte.Domain/Gameplay/ActivityFormulas.cs` — focused/background reward factors and work/crime reward calculations.
 - `NullByte.Domain/Gameplay/ServerActionOutcomes.cs` — immutable outcomes returned by server-action mechanics.
 - `NullByte.Domain/Networking/Network.cs` — server ownership, ID/hostname lookup and undirected connections.
 - `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
@@ -132,9 +136,12 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
 - `GameRuntime/Simulation/` — tick context, staged facts/events and fact processing.
-- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player and operation values plus botnet lifetime earnings only. Botnet node count, production, node details and upgrade costs are read through `GetBotnetStateQuery`; network and filesystem data are exposed through typed query DTOs.
+- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player, operation, botnet lifetime earnings and activity progress values. Botnet node state, network and filesystem data are exposed through typed query DTOs.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
+- `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — required Core-owned activity-catalog port/DTOs and typed start/stop/mode commands for the four activity areas.
+- `GameRuntime/Queries/ActivityQueries.cs` — configuration and live-state query DTOs/handlers, including current crime success chance.
+- Activity catalog DTOs are mapped in `GameFactory`; the simulation receives that catalog and the seeded random source.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
 - `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis using the shared hack-duration formula.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
@@ -167,10 +174,13 @@ Infrastructure owns external mechanics:
 - `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
 - Manifest-based authored content loading and validation.
 - `Content/NetworkContentProvider.cs` — validates `Content/network.json` and maps authored definitions to Core-owned initial-network DTOs without depending on Domain.
+- `Infrastructure/Content/ActivityCatalogProvider.cs` — loads `Content/activities.json`, validates typed Content definitions and maps them into Core DTOs.
 
-Content owns authored network and progression definitions, typed condition definitions and validation. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
+Content owns authored network, activity and progression definitions, typed condition definitions and validation. `Content/activities.json` is loaded by Infrastructure through typed Content definitions and validation, then mapped to Core DTOs; the game factory has no hard-coded activity-catalog fallback. These are not live Domain entities. ScriptApi exposes only `HackAsync(hostname)`, the immutable `ScriptHackResult` DTO and `Print(message)`. `NullByte.Scripting` compiles C# source with Roslyn, loads the emitted assembly in a collectible context and adapts API calls to the current session's `IGame` pipeline using `Actor.Script(id)`. Compiled scripts reference ScriptApi plus a deliberately small allow-list of platform assemblies, but not Core or Domain; the Scripting host references Core and ScriptApi.
 
 ## WPF presentation
+
+Content includes the authored M7.8 activity catalogue (`Content/activities.json`) alongside network and progression content.
 
 - `NullByte.Presentation/App.xaml` and `App.xaml.cs` — application resources and composition root; restores the autosave before showing the main window, preserves a failed autosave by disabling automatic writes for that run, and registers the active `IGameSession`, save coordinator, and five-minute autosave service.
 - `Services/WpfApplicationLifecycle.cs` — adapts Core's `IApplicationLifetime` port to a dispatcher-scheduled `MainWindow.Close()`. `App.OnMainWindowClosing` intercepts the first close, asynchronously disposes the service provider, then schedules the final close after disposal. The `exit` command therefore follows the same cleanup path as the window close button.
@@ -182,6 +192,7 @@ Content owns authored network and progression definitions, typed condition defin
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `ViewModels/Workspace/EditorViewModel.cs` and `Views/Workspace/EditorView.xaml` — AvalonEdit document workspace with C# highlighting, theme-aware syntax colors, search/replace, dirty-state tracking and Core-backed virtual file open/save.
+- `ViewModels/Workspace/ActivityPageViewModel.cs` and `Views/Workspace/ActivityPageView.xaml` — shared Work/Study/Training/Crime options and live activity status, using only Core contracts.
 - Editor persistence is submitted through `IGameSession.Current` as typed Core commands; Presentation does not access Domain or the VFS directly. An opened file retains its originating game-session and server identity plus its last-observed modification timestamp. Opening is rejected if the session changes during the read; saving is rejected after a session/server change or external file modification (unless the path is changed to save a copy).
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
@@ -224,10 +235,16 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 - Passive income is calculated from simulation elapsed time; there is no independent timer.
 - The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
 - Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
-- Save format v6 persists ordered node stats and lifetime earnings. V5 and earlier saves migrate to an empty botnet; restore itself does not award income.
+- Save format v6 introduced persisted ordered node stats and lifetime earnings. Save format v7 extends it with activity progress and company employment/reputation; migrations preserve v6 botnet state.
 - Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
 
 Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
+
+## M7.8 — Work, Study, Training and Crime (implemented)
+
+The legacy-authored activity catalogue supplies eight courses, four facilities, three companies/career trees and six crimes. The simulation advances activities on the existing fixed timestep. `StartActivityCommand`, `StopActivityCommand` and `SetActivityModeCommand` enforce the global activity lifecycle; activity configuration/state use typed Core queries. Crime chance is recalculated at each attempt, and save restoration sets active work to background while preserving accumulated progress. The workspace menu has a separate entry for each activity area, all showing the same active/last activity status.
+
+M7.9 — Factions and Faction Work remains planned for separate design. Invitations, membership, requirements, reputation, favor, work types and related progression are excluded from M7.8.
 
 
 ### Autosave and application preferences

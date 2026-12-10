@@ -109,7 +109,10 @@ public static class GameSaveSnapshotFactory
             BotnetTotalEarned = state.Botnet.TotalEarned,
             BotnetNodes = state.Botnet.Nodes
                 .Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores))
-                .ToImmutableArray()
+                .ToImmutableArray(),
+            Activity = state.Activities.Current is { } activity ? new GameSaveActivitySnapshot(activity.Kind.ToString(), activity.DefinitionId, activity.FacilityId, activity.CompanyId, activity.CareerId, activity.RankIndex, activity.Repeat, activity.Mode.ToString(), activity.DurationSeconds, activity.Elapsed.Ticks, activity.CycleSeconds, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes) : null,
+            CompanyReputation = state.Employment.Reputation.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+            Employment = state.Employment.Jobs.ToImmutableDictionary(x => x.Key, x => new GameSaveEmploymentSnapshot(x.Value.Career, x.Value.Rank), StringComparer.OrdinalIgnoreCase)
         };
     }
 }
