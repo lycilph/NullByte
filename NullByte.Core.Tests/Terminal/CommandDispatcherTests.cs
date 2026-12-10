@@ -7,6 +7,7 @@ using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.Tests.Terminal;
 
@@ -337,7 +338,7 @@ public sealed class CommandDispatcherTests
         return new Game(
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
-            AllowAllActorPolicy.Instance);
+            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class TestObservable<T> : IObservable<T>
