@@ -66,14 +66,14 @@ public sealed class JoinFactionCommandHandler(FactionCatalog catalog)
 {
     public CommandResult<string> Handle(JoinFactionCommand command, GameState state, CommandContext context)
     {
-        if (string.IsNullOrWhiteSpace(command.FactionId) || !catalog.TryGet(command.FactionId, out var faction))
+        if (string.IsNullOrWhiteSpace(command.FactionId) || !catalog.TryGet(command.FactionId, out var faction) || faction is null)
             return CommandResult<string>.Rejected("faction-not-found", "That faction does not exist.");
         if (!state.Factions.IsInvited(faction.Id))
             return CommandResult<string>.Rejected("faction-invitation-required", $"You have not been invited to {faction.Name}.");
         var enemy = faction.Enemies.FirstOrDefault(state.Factions.IsJoined);
         if (enemy is not null)
         {
-            var enemyName = catalog.TryGet(enemy, out var enemyFaction) ? enemyFaction.Name : enemy;
+            var enemyName = catalog.TryGet(enemy, out var enemyFaction) && enemyFaction is not null ? enemyFaction.Name : enemy;
             return CommandResult<string>.Rejected("faction-enemy-membership", $"You cannot join {faction.Name} while you belong to {enemyName}.");
         }
         if (!state.Factions.Join(faction.Id))
