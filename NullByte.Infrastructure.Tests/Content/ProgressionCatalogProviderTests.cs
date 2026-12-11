@@ -28,7 +28,7 @@ public sealed class ProgressionCatalogProviderTests
     {
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(directory.GetFilePath("factions.json"), "{ invalid", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(directory.GetFilePath("augmentations.json"), "{ }");
+        await File.WriteAllTextAsync(directory.GetFilePath("augmentations.json"), "{ }", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("manifest.json"), """
             { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "factions": "factions.json", "augmentations": "augmentations.json" }
             """, TestContext.Current.CancellationToken);
