@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M6 are complete; M7 gameplay porting is complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M7 and M9 are implemented; M8 progression and narrative integration remain planned. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, extended Roslyn scripting runtime, versioned save/restore, gameplay systems and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -78,11 +78,11 @@ Port legacy gameplay into the new Domain/Core runtime in independently testable 
 Player discovery, current location and the authored home server are durable. The terminal provides `scan`, timed `analyze`, `connect` and `home`; typed network queries expose only discovered servers and discovered-to-discovered connections; dynamic snapshots contain frequently changing player state and botnet lifetime earnings only. The old `network` listing command is removed; the graphical map is deferred to a later Program.
 
 ### M7.2 — Server actions
-**Status: In progress**
+**Status: Complete**
 
 The Domain now owns the shared balance configuration, skill-level formulas, server-operation formulas and server-action mechanics for Hack, Grow, Weaken and Backdoor. Player skill experience is tracked independently for Hacking, Strength, Defense, Dexterity, Agility and Charisma, with levels derived from the shared skill formulas. Server state includes the action-related properties and invariants, including required hacking level, base difficulty, growth parameter, root access and backdoor state.
 
-The timed terminal hack path uses these formulas and mechanics, including the legacy success/failure experience behavior. Manual operations use one thread; thread counts remain available to scripting-facing mechanics. The Analyze command uses a fixed two-second duration. Grow, Weaken and Backdoor terminal command adapters remain part of the unfinished M7.2 work.
+The timed terminal Hack, Grow, Weaken and Backdoor commands use these formulas and mechanics, including legacy success/failure experience behavior. Manual operations use one thread; thread counts remain available to scripting-facing mechanics. The Analyze command uses a fixed two-second duration.
 
 **Outcome:** legacy server-action rules are brought into the new Domain/Core runtime without reintroducing the old console architecture.
 
@@ -136,7 +136,7 @@ Connect completed gameplay facts to authored milestones, capabilities, discoveri
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
 ## M9 — Scripting and extended gameplay
-**Status: Implemented on `feature/m9-scripting-extended-gameplay` (Slices 1–4; awaiting review/PR)**
+**Status: Implemented on `integration/m9-scripting` (Slices 1–4; CI green, PR preparation)**
 
 Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script. M8 remains planned and is not a prerequisite: scripting uses the existing program-ownership and root-access checks until the capability system lands.
 
