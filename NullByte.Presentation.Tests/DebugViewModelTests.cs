@@ -1,7 +1,9 @@
 using System.Reactive.Linq;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
+using NullByte.Presentation.Navigation;
 using NullByte.Scripting;
+using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -62,11 +64,39 @@ public sealed class DebugViewModelTests
         Assert.Equal(TerminalOutputKind.Script, entry.Kind);
     }
 
+    [Fact]
+    public void ReplayStartup_NavigatesToStartupViewModel()
+    {
+        var navigation = new FakeNavigationService();
+        using var viewModel = new DebugViewModel(
+            new FakeGame(),
+            new BlockingScriptHost(),
+            new TerminalSession(new TestDispatcher()),
+            navigation);
+
+        viewModel.ReplayStartupCommand.Execute(null);
+
+        Assert.Equal(typeof(StartupViewModel), navigation.CurrentViewModel);
+    }
+
     private static DebugViewModel CreateViewModel(IScriptHost scriptHost, out ITerminalSession terminalSession, out FakeGame game)
     {
         terminalSession = new TerminalSession(new TestDispatcher());
         game = new FakeGame();
-        return new DebugViewModel(game, scriptHost, terminalSession);
+        return new DebugViewModel(game, scriptHost, terminalSession, new FakeNavigationService());
+    }
+
+    private sealed class FakeNavigationService : INavigationService
+    {
+        public object? CurrentViewModel { get; private set; }
+
+        public event EventHandler? CurrentViewModelChanged;
+
+        public void NavigateTo<TViewModel>() where TViewModel : class
+        {
+            CurrentViewModel = typeof(TViewModel);
+            CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private sealed class PrintingScriptHost(string message) : IScriptHost
