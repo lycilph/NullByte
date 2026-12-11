@@ -54,7 +54,7 @@ internal sealed class ScriptProcessManager
                 // is unwinding and its cancellation cleanup is being processed.
                 .Where(process => process.HostServerId == hostServerId &&
                                   (process.State == ScriptProcessState.Running ||
-                                   process.Execution is { IsCompleted: false }))
+                                   process.Execution is null or { IsCompleted: false }))
                 .OrderBy(process => process.Pid)
                 .ToArray();
     }
