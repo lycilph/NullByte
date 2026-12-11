@@ -115,10 +115,26 @@ public sealed class ScriptServiceTests
 
         Assert.True(world.Service.Kill(started.Pid));
         await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 0);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.IsEmpty);
 
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
         Assert.Equal(0m, world.Game.Current.PlayerMoney);
         Assert.Empty(world.Game.Current.Operations);
+    }
+
+    [Fact]
+    public async Task StartAsync_UnawaitedChildTask_CannotStartGameplayAfterParentCompletes()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "fire-and-forget.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+
+        await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 0);
+        await Task.Delay(150, TestContext.Current.CancellationToken);
+
+        Assert.Empty(world.Game.Current.Operations);
+        Assert.Equal(0m, world.Game.Current.PlayerMoney);
     }
 
     [Fact]
