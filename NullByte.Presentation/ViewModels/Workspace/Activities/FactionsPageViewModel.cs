@@ -12,6 +12,7 @@ namespace NullByte.ViewModels.Workspace;
 public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
 {
     public FactionsPageViewModel(IGameSession session) : base(session) { }
+
     public ObservableCollection<FactionItemViewModel> Factions { get; } = [];
 
     [ObservableProperty]
@@ -19,14 +20,24 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
     {
-        await game.SubmitAsync(new EvaluateFactionInvitationsCommand(), new Actor(ActorKind.Ui, string.Empty)).ConfigureAwait(false);
+        await game.SubmitAsync(
+            new EvaluateFactionInvitationsCommand(),
+            new Actor(ActorKind.Ui, string.Empty)).ConfigureAwait(false);
+
         var view = await queries.QueryAsync(new GetFactionStateQuery()).ConfigureAwait(false);
         await ApplyAsync(game, () =>
         {
             var selectedId = SelectedFaction?.Id;
-            CollectionSync.Update(Factions, view.Factions, x => x.Id, x => x.Id,
-                x => new FactionItemViewModel(x), (item, x) => item.Update(x));
-            SelectedFaction = Factions.FirstOrDefault(x => x.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase))
+            CollectionSync.Update(
+                Factions,
+                view.Factions,
+                faction => faction.Id,
+                item => item.Id,
+                faction => new FactionItemViewModel(faction),
+                (item, faction) => item.Update(faction));
+
+            SelectedFaction = Factions.FirstOrDefault(item =>
+                item.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase))
                 ?? Factions.FirstOrDefault();
         });
     }
@@ -34,8 +45,12 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
     [RelayCommand]
     private async Task JoinSelectedFactionAsync()
     {
-        if (SelectedFaction is not { IsInvited: true } faction) return;
-        await SubmitAsync(new JoinFactionCommand(faction.Id), "Could not join the faction.");
+        if (SelectedFaction is not { IsInvited: true } faction)
+            return;
+
+        await SubmitAsync(
+            new JoinFactionCommand(faction.Id),
+            "Could not join the faction.");
         await RefreshAsync();
     }
 
@@ -47,43 +62,87 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
             Status = "Join a faction before starting faction work.";
             return;
         }
+
         if (!faction.WorkKinds.Contains(workKind))
         {
             Status = $"{faction.Name} does not offer {workKind.ToString().ToLowerInvariant()} work.";
             return;
         }
-        await SubmitAsync(new StartFactionWorkCommand(faction.Id, workKind), "Could not start faction work.");
+
+        await SubmitAsync(
+            new StartFactionWorkCommand(faction.Id, workKind),
+            "Could not start faction work.");
     }
 }
 
 public sealed partial class FactionItemViewModel : ObservableObject
 {
-    public FactionItemViewModel(FactionStandingView view) { Id = view.Id; Update(view); }
+    public FactionItemViewModel(FactionStandingView view)
+    {
+        Id = view.Id;
+        Update(view);
+    }
+
     public string Id { get; }
-    [ObservableProperty] public partial string Name { get; set; } = "";
-    [ObservableProperty] public partial string Description { get; set; } = "";
-    [ObservableProperty] public partial string RequirementsText { get; set; } = "";
-    [ObservableProperty] public partial bool IsInvited { get; set; }
-    [ObservableProperty] public partial bool IsJoined { get; set; }
-    [ObservableProperty] public partial double Reputation { get; set; }
-    [ObservableProperty] public partial double Favor { get; set; }
-    [ObservableProperty] public partial string WorkKindsText { get; set; } = "";
-    [ObservableProperty] public partial bool HasHackingWork { get; set; }
-    [ObservableProperty] public partial bool HasFieldWork { get; set; }
-    [ObservableProperty] public partial bool HasSecurityWork { get; set; }
+
+    [ObservableProperty]
+    public partial string Name { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Description { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string RequirementsText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsInvited { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsJoined { get; set; }
+
+    [ObservableProperty]
+    public partial double Reputation { get; set; }
+
+    [ObservableProperty]
+    public partial double Favor { get; set; }
+
+    [ObservableProperty]
+    public partial string WorkKindsText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool HasHackingWork { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasFieldWork { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSecurityWork { get; set; }
+
     public bool CanJoin => IsInvited;
+
     public bool CanStartHackingWork => IsJoined && HasHackingWork;
+
     public bool CanStartFieldWork => IsJoined && HasFieldWork;
+
     public bool CanStartSecurityWork => IsJoined && HasSecurityWork;
-    public string MembershipStatus => IsJoined ? "Member" : IsInvited ? "Invitation received" : "No invitation";
+
+    public string MembershipStatus =>
+        IsJoined ? "Member" : IsInvited ? "Invitation received" : "No invitation";
 
     public void Update(FactionStandingView view)
     {
-        Name=view.Name; Description=view.Description; RequirementsText=view.RequirementsText; IsInvited=view.IsInvited; IsJoined=view.IsJoined;
-        Reputation=view.Reputation; Favor=view.Favor; WorkKindsText=string.Join(" · ",view.WorkKinds);
-        HasHackingWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Hacking));
-        HasFieldWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Field));
-        HasSecurityWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Security));
+        Name = view.Name;
+        Description = view.Description;
+        RequirementsText = view.RequirementsText;
+        IsInvited = view.IsInvited;
+        IsJoined = view.IsJoined;
+        Reputation = view.Reputation;
+        Favor = view.Favor;
+        WorkKindsText = string.Join(" · ", view.WorkKinds);
+        HasHackingWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Hacking));
+        HasFieldWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Field));
+        HasSecurityWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Security));
+
         OnPropertyChanged(nameof(MembershipStatus));
         OnPropertyChanged(nameof(CanJoin));
         OnPropertyChanged(nameof(CanStartHackingWork));

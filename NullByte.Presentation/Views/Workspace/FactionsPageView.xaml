@@ -14,6 +14,8 @@
     <TextBlock Text="{Binding SelectedFaction.Name}" Style="{StaticResource TitleTextStyle}"/>
     <TextBlock Text="{Binding SelectedFaction.MembershipStatus}" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,12"/>
     <TextBlock Text="{Binding SelectedFaction.Description}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+    <TextBlock Text="Invitation requirements" FontWeight="SemiBold" Margin="0,0,0,6"/>
+    <TextBlock Text="{Binding SelectedFaction.RequirementsText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,0,0,16"/>
     <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <StackPanel><TextBlock Text="REPUTATION" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedFaction.Reputation,StringFormat={}{0:N2}}" FontSize="20"/></StackPanel>
      <StackPanel Grid.Column="1"><TextBlock Text="FACTION FAVOR" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedFaction.Favor,StringFormat={}{0:N2}}" FontSize="20"/></StackPanel>
