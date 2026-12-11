@@ -72,7 +72,8 @@ internal sealed class ScriptProcessManager
         {
             if (!processes.TryGetValue(pid, out process) || process.State != ScriptProcessState.Running)
                 return false;
-            process.State = ScriptProcessState.Killed;
+            if (!process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Killed))
+                return false;
         }
 
         process.Cancellation.Cancel();
@@ -88,8 +89,8 @@ internal sealed class ScriptProcessManager
             {
                 if (process.State != ScriptProcessState.Running)
                     continue;
-                process.State = ScriptProcessState.Killed;
-                toCancel.Add(process);
+                if (process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Killed))
+                    toCancel.Add(process);
             }
         }
 
