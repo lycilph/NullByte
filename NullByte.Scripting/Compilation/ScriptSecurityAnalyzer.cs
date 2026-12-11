@@ -169,24 +169,19 @@ internal static class ScriptSecurityAnalyzer
                 node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             .Any(node => IsYieldPoint(node, model));
 
-    private static bool IsYieldPoint(SyntaxNode node, SemanticModel model) => node switch
-    {
-        // Awaiting something that is already complete continues synchronously, so it does not yield.
-        AwaitExpressionSyntax awaitExpression => !IsCompletedTask(awaitExpression.Expression, model),
-        CommonForEachStatementSyntax forEach => forEach.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
-        UsingStatementSyntax usingStatement => usingStatement.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
-        LocalDeclarationStatementSyntax declaration => declaration.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
-        _ => false
-    };
+    private static bool IsYieldPoint(SyntaxNode node, SemanticModel model) =>
+        node is AwaitExpressionSyntax awaitExpression &&
+        IsCancellableScriptApiAwait(awaitExpression.Expression, model);
 
-    private static bool IsCompletedTask(ExpressionSyntax expression, SemanticModel model)
+    // Only host-provided API calls observe the process lifetime token. Task.Yield,
+    // Task.Delay and script-defined tasks do not provide cooperative cancellation.
+    private static bool IsCancellableScriptApiAwait(ExpressionSyntax expression, SemanticModel model)
     {
-        var target = expression is InvocationExpressionSyntax invocation ? invocation.Expression : expression;
-        var symbol = model.GetSymbolInfo(target).Symbol;
+        if (expression is not InvocationExpressionSyntax invocation ||
+            model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol method)
+            return false;
 
-        return symbol is { Name: "CompletedTask" or "FromResult" or "FromCanceled" or "FromException" }
-            && symbol.ContainingType is { MetadataName: "Task" or "ValueTask" } type
-            && type.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
+        return method.ContainingType?.ContainingNamespace?.ToDisplayString() == "NullByte.ScriptApi";
     }
 
     private static ISymbol? GetReferencedSymbol(SemanticModel model, SyntaxNode node) => node switch
