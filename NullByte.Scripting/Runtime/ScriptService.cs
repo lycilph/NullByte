@@ -177,7 +177,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         return processManager.RunningForHostname(hostname.Trim()).Sum(process => process.RamCost);
     }
 
-    private double GetUsedRam(Guid hostServerId) =>
+    public double GetUsedRam(Guid hostServerId) =>
         processManager.RunningForHost(hostServerId).Sum(process => process.RamCost);
 
     private void OnSessionChanged(IGame game)
