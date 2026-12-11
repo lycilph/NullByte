@@ -12,10 +12,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
-    <Border Width="920"
-            Height="620"
-            CornerRadius="8"
-            ClipToBounds="True">
+    <Border ClipToBounds="True">
         <Grid x:Name="RootGrid" ClipToBounds="True">
         <Rectangle Fill="Black" Opacity="0.5" />
         <Border Width="520"

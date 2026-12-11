@@ -3,6 +3,7 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Dialogs;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Media;
 
 namespace NullByte.Presentation.Services;
@@ -38,6 +39,16 @@ public sealed class WpfActiveActivityDialogService(
             {
                 shellViewModel = shellViewModelFactory();
                 var view = new ActiveActivityDialogView { DataContext = viewModel };
+                // MahApps offers no dialog-content height, so size the view to
+                // the main window itself: the rain backdrop then covers the
+                // whole window (and follows resizes) instead of a centered block.
+                if (Application.Current?.MainWindow is { } mainWindow)
+                {
+                    view.SetBinding(FrameworkElement.WidthProperty,
+                        new Binding(nameof(Window.ActualWidth)) { Source = mainWindow });
+                    view.SetBinding(FrameworkElement.HeightProperty,
+                        new Binding(nameof(Window.ActualHeight)) { Source = mainWindow });
+                }
                 settings = new MetroDialogSettings
                 {
                     ColorScheme = MetroDialogColorScheme.Theme,
@@ -49,14 +60,11 @@ public sealed class WpfActiveActivityDialogService(
                 };
                 completion = new TaskCompletionSource<object?>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
-                // The view is a fixed-size rain backdrop around the panel; MahApps
-                // centers it in the dimmed shell, clipping rain (never the panel)
-                // on smaller windows.
                 dialog = new CustomDialog
                 {
                     Content = view,
                     Background = Brushes.Transparent,
-                    DialogContentWidth = new GridLength(920),
+                    DialogContentWidth = new GridLength(1, GridUnitType.Star),
                     DialogContentMargin = new GridLength(0)
                 };
                 completionTask = completion.Task;
