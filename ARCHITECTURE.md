@@ -221,7 +221,7 @@ Cancellation is part of the operation lifecycle and is processed by the game own
 
 ## Minimal scripting slice (M4)
 
-M4 introduces a deliberately small C# scripting vertical slice using Roslyn. `NullByte.Scripting` parses C# source, generates an async entry-point wrapper, compiles an in-memory assembly and executes it in a collectible `AssemblyLoadContext`. The initial public surface in `NullByte.ScriptApi` contains only the parameterless `HackAsync()`, its immutable `ScriptHackResult` DTO and `Print(message)`. 
+M4 introduces a deliberately small C# scripting vertical slice using Roslyn. `NullByte.Scripting` parses C# source, generates an async entry-point wrapper, compiles an in-memory assembly and executes it in a collectible `AssemblyLoadContext`. The initial public surface in `NullByte.ScriptApi` contains only the parameterless `HackAsync()`, its immutable `ScriptHackResult` DTO and `Print(message)`.
 
 The terminal command handler and script host are separate adapters, not separate gameplay implementations. Both submit the same parameterless `HackCommand` through Core's `IGame` pipeline, which always targets the player's current server; script submissions identify themselves as `Actor.Script(id)` and pass through the same actor-policy evaluation. The script compilation references ScriptApi plus a deliberately small allow-list of platform assemblies; Core and Domain are not compiler references. The Scripting host translates ScriptApi calls to Core commands and does not expose Core or Domain objects to script code.
 
