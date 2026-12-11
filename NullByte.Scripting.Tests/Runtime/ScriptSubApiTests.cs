@@ -19,7 +19,7 @@ public sealed class ScriptSubApiTests
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
 
     [Fact]
-    public async Task RunAsync_PlayerSubApi_ReportsMoneyAndSkills()
+    public async Task RunAsync_PlayerAndActivitiesSubApis_ReportsMoneyAndSkills()
     {
         await using var game = CreateGame(new ManualTimeProvider());
         var host = new ScriptHost(game);
@@ -27,7 +27,7 @@ public sealed class ScriptSubApiTests
 
         await host.RunAsync("""
             nb.Print(nb.Player.Money.ToString());
-            nb.Print((await nb.Player.GetSkillLevelAsync("hacking")) >= 1 ? "level-ok" : "level-bad");
+            nb.Print((await nb.Activities.GetSkillLevelAsync("hacking")) >= 1 ? "level-ok" : "level-bad");
             nb.Print((await nb.Player.GetSkillsAsync()).Hacking.Level >= 1 ? "skills-ok" : "skills-bad");
             try { await nb.Player.GetSkillLevelAsync("luck"); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
