@@ -78,6 +78,28 @@ public sealed class NetworkCommandTests
         Assert.Equal(home.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
     }
 
+
+    [Fact]
+    public async Task Connect_BackdooredDiscoveredServer_AllowsDirectConnectionFromAnywhere()
+    {
+        var (state, home, _, target) = CreateNetworkState();
+        state.Player.DiscoverServer(target.Id);
+        target.InstallBackdoor();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
+        await using var game = new Game(
+            state, registry, AllowAllActorPolicy.Instance,
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new ConnectCommand(target.Hostname), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(target.Hostname, result.Value!.Hostname);
+        Assert.Equal(target.Id.Value,
+            (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
+    }
+
     private static GameQueryHandlerRegistry CreateQueryHandlers()
     {
         var queries = new GameQueryHandlerRegistry();
