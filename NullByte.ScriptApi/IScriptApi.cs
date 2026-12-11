@@ -7,11 +7,11 @@ namespace NullByte.ScriptApi;
 public interface IScriptApi
 {
     /// <summary>
-    /// Starts a hack against the named host and completes when the game operation finishes.
+    /// Starts a hack against the player's current server and completes when the game operation finishes.
     /// Throws <see cref="ScriptApiException"/> when the game rejects or fails the hack (for example
-    /// <c>server-not-found</c>) and <see cref="OperationCanceledException"/> when the operation is canceled.
+    /// <c>not-connected</c>) and <see cref="OperationCanceledException"/> when the operation is canceled.
     /// </summary>
-    Task<ScriptHackResult> HackAsync(string hostname);
+    Task<ScriptHackResult> HackAsync();
 
     /// <summary>Writes a line to the output of this script run.</summary>
     void Print(string message);
