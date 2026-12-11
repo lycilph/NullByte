@@ -36,9 +36,16 @@ public sealed record GameSaveSnapshot(
     public ImmutableDictionary<string, double> CompanyReputation { get; init; } = ImmutableDictionary<string, double>.Empty;
     public ImmutableDictionary<string, GameSaveEmploymentSnapshot> Employment { get; init; } = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty;
     public ImmutableArray<string> PurchasedProgramIds { get; init; } = [];
+    public ImmutableArray<string> FactionInvited { get; init; } = [];
+    public ImmutableArray<string> FactionJoined { get; init; } = [];
+    public ImmutableDictionary<string, double> FactionReputation { get; init; } = ImmutableDictionary<string, double>.Empty;
+    public ImmutableDictionary<string, double> FactionFavor { get; init; } = ImmutableDictionary<string, double>.Empty;
+    public ImmutableDictionary<string, int> InstalledAugmentations { get; init; } = ImmutableDictionary<string, int>.Empty;
+    public ImmutableArray<string> QueuedAugmentations { get; init; } = [];
+    public int AugmentationInstallCount { get; init; }
 }
 
-public sealed record GameSaveActivitySnapshot(string Kind, string DefinitionId, string? FacilityId, string? CompanyId, string? CareerId, int RankIndex, bool Repeat, string Mode, double DurationSeconds, long ElapsedTicks, double CycleSeconds, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes);
+public sealed record GameSaveActivitySnapshot(string Kind, string DefinitionId, string? FacilityId, string? CompanyId, string? CareerId, int RankIndex, bool Repeat, string Mode, double DurationSeconds, long ElapsedTicks, double CycleSeconds, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, string? FactionWorkKind = null, double FactionFavorAtStart = 0);
 public sealed record GameSaveEmploymentSnapshot(string Career, int Rank);
 
 public sealed record GameSaveFileSnapshot(Guid ServerId, string Path, string Content, DateTimeOffset Created, DateTimeOffset Modified);

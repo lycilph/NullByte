@@ -5,6 +5,8 @@
     <File Path="Content/network.json" />
     <File Path="Content/activities.json" />
     <File Path="Content/progression.json" />
+    <File Path="Content/factions.json" />
+    <File Path="Content/augmentations.json" />
   </Folder>
   <Folder Name="/Docs/">
     <File Path="AGENTS.md" />

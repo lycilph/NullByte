@@ -11,6 +11,9 @@ public interface IGameSaveCoordinator
 
     Task StartNewGameAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Installs queued augmentations and starts a fresh run while retaining permanent progress.</summary>
+    Task PrestigeAsync(CancellationToken cancellationToken = default);
+
     Task LoadAsync(string slotName, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(CancellationToken cancellationToken = default);

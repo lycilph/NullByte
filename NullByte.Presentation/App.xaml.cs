@@ -161,6 +161,7 @@ public partial class App : Application
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
+        services.AddSingleton<IProgressionCatalogProvider, ProgressionCatalogProvider>();
         services.AddSingleton<IProgramCatalogProvider, ProgramCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton(provider => new GameRuntimeOptions(
@@ -170,7 +171,8 @@ public partial class App : Application
             provider.GetRequiredService<IBalanceConfigProvider>(),
             provider.GetRequiredService<IActivityCatalogProvider>(),
             provider.GetRequiredService<GameRuntimeOptions>(),
-            provider.GetRequiredService<IProgramCatalogProvider>()));
+            provider.GetRequiredService<IProgramCatalogProvider>(),
+            provider.GetRequiredService<IProgressionCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
@@ -198,6 +200,8 @@ public partial class App : Application
         services.AddTransient<StudyPageViewModel>();
         services.AddTransient<TrainingPageViewModel>();
         services.AddTransient<CrimePageViewModel>();
+        services.AddTransient<FactionsPageViewModel>();
+        services.AddTransient<AugmentationsPageViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

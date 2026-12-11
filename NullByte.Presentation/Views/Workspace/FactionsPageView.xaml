@@ -1,0 +1,35 @@
+<UserControl x:Class="NullByte.Views.Workspace.FactionsPageView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+ xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
+ mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:FactionsPageViewModel}">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Factions" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,12"/>
+  <ListBox Grid.Row="1" ItemsSource="{Binding Factions}" SelectedItem="{Binding SelectedFaction}" DisplayMemberPath="Name"
+   ItemContainerStyle="{StaticResource SelectableRowStyle}" Background="Transparent" BorderThickness="0"/>
+  <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="20,0,0,0">
+    <TextBlock Text="{Binding SelectedFaction.Name}" Style="{StaticResource TitleTextStyle}"/>
+    <TextBlock Text="{Binding SelectedFaction.MembershipStatus}" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,12"/>
+    <TextBlock Text="{Binding SelectedFaction.Description}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+    <TextBlock Text="Invitation requirements" FontWeight="SemiBold" Margin="0,0,0,6"/>
+    <TextBlock Text="{Binding SelectedFaction.RequirementsText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+    <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel><TextBlock Text="REPUTATION" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedFaction.Reputation,StringFormat={}{0:N2}}" FontSize="20"/></StackPanel>
+     <StackPanel Grid.Column="1"><TextBlock Text="FACTION FAVOR" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedFaction.Favor,StringFormat={}{0:N2}}" FontSize="20"/></StackPanel>
+    </Grid>
+    <TextBlock Text="Available work" FontWeight="SemiBold" Margin="0,0,0,8"/>
+    <TextBlock Text="{Binding SelectedFaction.WorkKindsText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,12"/>
+    <WrapPanel>
+     <Button Content="Hacking" Command="{Binding StartFactionWorkCommand}" CommandParameter="Hacking" IsEnabled="{Binding SelectedFaction.CanStartHackingWork}" Margin="0,0,8,8"/>
+     <Button Content="Field" Command="{Binding StartFactionWorkCommand}" CommandParameter="Field" IsEnabled="{Binding SelectedFaction.CanStartFieldWork}" Margin="0,0,8,8"/>
+     <Button Content="Security" Command="{Binding StartFactionWorkCommand}" CommandParameter="Security" IsEnabled="{Binding SelectedFaction.CanStartSecurityWork}" Margin="0,0,8,8"/>
+    </WrapPanel>
+    <Button Content="Join faction" Command="{Binding JoinSelectedFactionCommand}" IsEnabled="{Binding SelectedFaction.CanJoin}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+   </StackPanel>
+  </ScrollViewer>
+  <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+ </Grid>
+</UserControl>

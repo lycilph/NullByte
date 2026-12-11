@@ -56,7 +56,7 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
@@ -118,10 +118,17 @@ public sealed class GameSaveSerializer
             CurrentServerId = snapshot.CurrentServerId?.ToString("D"),
             DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("D")).ToList(),
             Botnet = new SaveGameBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new SaveGameBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() },
-            Activity = snapshot.Activity is { } activity ? new SaveGameActivityDto { Kind = activity.Kind, DefinitionId = activity.DefinitionId, FacilityId = activity.FacilityId, CompanyId = activity.CompanyId, CareerId = activity.CareerId, RankIndex = activity.RankIndex, Repeat = activity.Repeat, Mode = activity.Mode, DurationSeconds = activity.DurationSeconds, ElapsedTicks = activity.ElapsedTicks, CycleSeconds = activity.CycleSeconds, MoneyEarned = activity.MoneyEarned, ExperienceEarned = activity.ExperienceEarned, Attempts = activity.Attempts, Successes = activity.Successes } : null,
+            Activity = snapshot.Activity is { } activity ? new SaveGameActivityDto { Kind = activity.Kind, DefinitionId = activity.DefinitionId, FacilityId = activity.FacilityId, CompanyId = activity.CompanyId, CareerId = activity.CareerId, RankIndex = activity.RankIndex, Repeat = activity.Repeat, Mode = activity.Mode, DurationSeconds = activity.DurationSeconds, ElapsedTicks = activity.ElapsedTicks, CycleSeconds = activity.CycleSeconds, MoneyEarned = activity.MoneyEarned, ExperienceEarned = activity.ExperienceEarned, Attempts = activity.Attempts, Successes = activity.Successes, FactionWorkKind = activity.FactionWorkKind, FactionFavorAtStart = activity.FactionFavorAtStart } : null,
             CompanyReputation = snapshot.CompanyReputation.ToDictionary(),
             Employment = snapshot.Employment.ToDictionary(x => x.Key, x => new SaveGameEmploymentDto { Career = x.Value.Career, Rank = x.Value.Rank }),
-            PurchasedProgramIds = snapshot.PurchasedProgramIds.ToList()
+            PurchasedProgramIds = snapshot.PurchasedProgramIds.ToList(),
+            FactionInvited = snapshot.FactionInvited.ToList(),
+            FactionJoined = snapshot.FactionJoined.ToList(),
+            FactionReputation = snapshot.FactionReputation.ToDictionary(),
+            FactionFavor = snapshot.FactionFavor.ToDictionary(),
+            InstalledAugmentations = snapshot.InstalledAugmentations.ToDictionary(),
+            QueuedAugmentations = snapshot.QueuedAugmentations.ToList(),
+            AugmentationInstallCount = snapshot.AugmentationInstallCount
         };
     }
 
@@ -177,10 +184,17 @@ public sealed class GameSaveSerializer
             DiscoveredServerIds = (payload.DiscoveredServerIds ?? []).Select(ParseServerId).ToImmutableArray(),
             BotnetTotalEarned = payload.Botnet?.TotalEarned ?? 0,
             BotnetNodes = (payload.Botnet?.Nodes ?? []).Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores)).ToImmutableArray(),
-            Activity = payload.Activity is { } activity ? new GameSaveActivitySnapshot(activity.Kind, activity.DefinitionId, activity.FacilityId, activity.CompanyId, activity.CareerId, activity.RankIndex, activity.Repeat, activity.Mode, activity.DurationSeconds, activity.ElapsedTicks, activity.CycleSeconds, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes) : null,
+            Activity = payload.Activity is { } activity ? new GameSaveActivitySnapshot(activity.Kind, activity.DefinitionId, activity.FacilityId, activity.CompanyId, activity.CareerId, activity.RankIndex, activity.Repeat, activity.Mode, activity.DurationSeconds, activity.ElapsedTicks, activity.CycleSeconds, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes, activity.FactionWorkKind, activity.FactionFavorAtStart) : null,
             CompanyReputation = (payload.CompanyReputation ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             Employment = (payload.Employment ?? []).ToImmutableDictionary(x => x.Key, x => new GameSaveEmploymentSnapshot(x.Value.Career, x.Value.Rank), StringComparer.OrdinalIgnoreCase),
-            PurchasedProgramIds = (payload.PurchasedProgramIds ?? []).ToImmutableArray()
+            PurchasedProgramIds = (payload.PurchasedProgramIds ?? []).ToImmutableArray(),
+            FactionInvited = (payload.FactionInvited ?? []).ToImmutableArray(),
+            FactionJoined = (payload.FactionJoined ?? []).ToImmutableArray(),
+            FactionReputation = (payload.FactionReputation ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+            FactionFavor = (payload.FactionFavor ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+            InstalledAugmentations = (payload.InstalledAugmentations ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+            QueuedAugmentations = (payload.QueuedAugmentations ?? []).ToImmutableArray(),
+            AugmentationInstallCount = payload.AugmentationInstallCount
         };
     }
 

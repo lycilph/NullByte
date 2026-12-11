@@ -46,7 +46,14 @@ public sealed class GameSaveSerializerTests
             BotnetNodes = [new(2, 4, 3), new(1, 1, 1)],
             Activity = new GameSaveActivitySnapshot("Crime", "shoplift", null, null, null, 0, false, "Focused", 2, 100, 1, -10, 2, 1, 1),
             CompanyReputation = ImmutableDictionary<string, double>.Empty.Add("pixelworks", 12.5),
-            Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 1))
+            Employment = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty.Add("pixelworks", new("software", 1)),
+            FactionInvited = ["nightwatch"],
+            FactionJoined = ["test-lab"],
+            FactionReputation = ImmutableDictionary<string, double>.Empty.Add("test-lab", 12.5),
+            FactionFavor = ImmutableDictionary<string, double>.Empty.Add("ghostline", 3),
+            InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 2),
+            QueuedAugmentations = ["test-augmentation"],
+            AugmentationInstallCount = 4
         };
 
         var json = serializer.Serialize(snapshot);
@@ -78,6 +85,13 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.CompanyReputation, restored.CompanyReputation);
         Assert.Equal(snapshot.Employment, restored.Employment);
         Assert.Equal(snapshot.PurchasedProgramIds, restored.PurchasedProgramIds);
+        Assert.Equal(snapshot.FactionInvited, restored.FactionInvited);
+        Assert.Equal(snapshot.FactionJoined, restored.FactionJoined);
+        Assert.Equal(snapshot.FactionReputation, restored.FactionReputation);
+        Assert.Equal(snapshot.FactionFavor, restored.FactionFavor);
+        Assert.Equal(snapshot.InstalledAugmentations, restored.InstalledAugmentations);
+        Assert.Equal(snapshot.QueuedAugmentations, restored.QueuedAugmentations);
+        Assert.Equal(snapshot.AugmentationInstallCount, restored.AugmentationInstallCount);
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
@@ -108,6 +122,13 @@ public sealed class GameSaveSerializerTests
         document["formatVersion"] = 7;
         var payload = document["payload"]!.AsObject();
         payload.Remove("purchasedProgramIds");
+        payload.Remove("factionInvited");
+        payload.Remove("factionJoined");
+        payload.Remove("factionReputation");
+        payload.Remove("factionFavor");
+        payload.Remove("installedAugmentations");
+        payload.Remove("queuedAugmentations");
+        payload.Remove("augmentationInstallCount");
         var restored = serializer.Deserialize(document.ToJsonString());
         Assert.Empty(restored.PurchasedProgramIds);
         Assert.Empty(restored.Servers);

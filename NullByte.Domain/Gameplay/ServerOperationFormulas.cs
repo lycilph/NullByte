@@ -1,5 +1,6 @@
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Domain.Gameplay;
 
@@ -8,11 +9,13 @@ public sealed class ServerOperationFormulas
 {
     private readonly BalanceConfig balance;
     private readonly SkillFormulas skills;
+    private readonly AugmentationModifiers modifiers;
 
-    public ServerOperationFormulas(BalanceConfig balance, SkillFormulas skills)
+    public ServerOperationFormulas(BalanceConfig balance, SkillFormulas skills, AugmentationModifiers? modifiers = null)
     {
         this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
         this.skills = skills ?? throw new ArgumentNullException(nameof(skills));
+        this.modifiers = modifiers ?? AugmentationModifiers.Neutral;
     }
 
     public int GetHackingLevel(Player player)
@@ -27,7 +30,8 @@ public sealed class ServerOperationFormulas
         var difficulty = (100 - server.Security) / 100;
         var effectiveSkill = Math.Max(1, balance.HackChanceSkillFactor * level);
         var skillChance = (effectiveSkill - server.RequiredHackingLevel) / effectiveSkill;
-        return Math.Clamp(skillChance * difficulty * balance.HackingChanceMultiplier * balance.HackingIntelligenceBonus, 0, 1);
+        return Math.Clamp(skillChance * difficulty * balance.HackingChanceMultiplier * balance.HackingIntelligenceBonus
+            * modifiers.Get(AugmentationModifier.HackingChance), 0, 1);
     }
 
     public double CalculateHackPercent(Player player, Server server)
@@ -38,7 +42,8 @@ public sealed class ServerOperationFormulas
         var level = GetHackingLevel(player);
         var difficulty = (100 - server.Security) / 100;
         var skillMultiplier = (level - (server.RequiredHackingLevel - 1.0)) / level;
-        return Math.Clamp(difficulty * skillMultiplier * balance.HackingMoneyMultiplier / balance.HackBalanceFactor, 0, 1);
+        return Math.Clamp(difficulty * skillMultiplier * balance.HackingMoneyMultiplier
+            * modifiers.Get(AugmentationModifier.HackingMoney) / balance.HackBalanceFactor, 0, 1);
     }
 
     public decimal CalculateHackAmount(Player player, Server server, int threads = 1)
@@ -57,7 +62,8 @@ public sealed class ServerOperationFormulas
         var factor = (balance.HackDifficultyFactor * difficulty + balance.HackDifficultyBase)
             / (level + balance.HackSkillBase);
         var seconds = balance.HackTimeMultiplier * factor
-            / (balance.HackingSpeedMultiplier * balance.HackingIntelligenceBonus);
+            / (balance.HackingSpeedMultiplier * balance.HackingIntelligenceBonus
+                * modifiers.Get(AugmentationModifier.HackingSpeed));
         if (!double.IsFinite(seconds) || seconds <= 0)
             throw new InvalidOperationException("The calculated hack duration must be finite and positive.");
         return TimeSpan.FromSeconds(seconds);
@@ -81,7 +87,7 @@ public sealed class ServerOperationFormulas
             Math.Log(1 + balance.ServerBaseGrowthIncrement / server.Security),
             Math.Log(balance.ServerMaximumGrowthRate));
         var growthLog = adjustedLog * (server.GrowthParameter / 100)
-            * balance.ServerGrowthMultiplier * threads;
+            * balance.ServerGrowthMultiplier * modifiers.Get(AugmentationModifier.HackingGrow) * threads;
         var factor = Math.Exp(growthLog);
         var target = Math.Min((double)(server.Money + threads) * factor, (double)server.MaximumMoney);
         return Math.Max(0, (decimal)target - server.Money);
@@ -102,7 +108,7 @@ public sealed class ServerOperationFormulas
         ValidateThreads(threads);
         return server.BaseDifficulty <= 0 ? 0
             : (balance.BaseHackingExperience + server.BaseDifficulty * balance.HackingExperienceDifficultyFactor)
-                * balance.HackingExperienceMultiplier * threads;
+                * balance.HackingExperienceMultiplier * skills.ApplyExperienceModifier(SkillKind.Hacking, threads);
     }
 
     public double FailedHackExperienceFactor => balance.FailedHackExperienceFactor;

@@ -5,6 +5,7 @@ using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -159,12 +160,17 @@ public sealed class GameSaveRestorer
             if (snapshot.Activity is { } savedActivity)
             {
                 var kind = Enum.Parse<ActivityKind>(savedActivity.Kind, ignoreCase: false);
-                var active = new Activity(kind, savedActivity.DefinitionId, ActivityMode.Background, savedActivity.DurationSeconds, savedActivity.Repeat, savedActivity.FacilityId, savedActivity.CompanyId, savedActivity.CareerId, savedActivity.RankIndex);
+                var active = new Activity(kind, savedActivity.DefinitionId, ActivityMode.Background, savedActivity.DurationSeconds, savedActivity.Repeat, savedActivity.FacilityId, savedActivity.CompanyId, savedActivity.CareerId, savedActivity.RankIndex, savedActivity.FactionWorkKind is null ? null : Enum.Parse<FactionWorkKind>(savedActivity.FactionWorkKind, ignoreCase: false), savedActivity.FactionFavorAtStart);
                 active.Restore(TimeSpan.FromTicks(savedActivity.ElapsedTicks), savedActivity.CycleSeconds, savedActivity.MoneyEarned, savedActivity.ExperienceEarned, savedActivity.Attempts, savedActivity.Successes);
                 activityState.Restore(active);
             }
             player.RestorePrograms(snapshot.PurchasedProgramIds);
-            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment);
+            var factions = new FactionState();
+            factions.Restore(snapshot.FactionInvited, snapshot.FactionJoined, snapshot.FactionReputation, snapshot.FactionFavor);
+            var augmentations = new AugmentationState();
+            augmentations.RestoreInstalled(snapshot.InstalledAugmentations, snapshot.AugmentationInstallCount);
+            augmentations.RestoreQueued(snapshot.QueuedAugmentations);
+            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment, factions, augmentations);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -269,6 +275,20 @@ public sealed class GameSaveRestorer
         if (snapshot.PlayerSkillExperience is null) throw new GameSaveRestoreException("The save does not contain valid player skill data.");
         if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
         if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
+        if (snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault ||
+            snapshot.FactionReputation is null || snapshot.FactionFavor is null || snapshot.InstalledAugmentations is null ||
+            snapshot.AugmentationInstallCount < 0)
+            throw new GameSaveRestoreException("The save contains invalid progression state.");
+        if (snapshot.FactionInvited.Any(string.IsNullOrWhiteSpace) || snapshot.FactionJoined.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.FactionInvited.Intersect(snapshot.FactionJoined, StringComparer.OrdinalIgnoreCase).Any() ||
+            snapshot.FactionInvited.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionInvited.Length ||
+            snapshot.FactionJoined.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionJoined.Length ||
+            snapshot.QueuedAugmentations.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.InstalledAugmentations.Any(x => string.IsNullOrWhiteSpace(x.Key) || x.Value < 1) ||
+            snapshot.FactionReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0) ||
+            snapshot.FactionFavor.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0))
+            throw new GameSaveRestoreException("The save contains invalid faction or augmentation data.");
+
         foreach (var (companyId, job) in snapshot.Employment)
         {
             var company = activityCatalog.Companies.FirstOrDefault(c => c.Id.Equals(companyId, StringComparison.OrdinalIgnoreCase));
@@ -296,6 +316,11 @@ public sealed class GameSaveRestorer
                     active.CompanyId.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && active.CareerId is not null &&
                     activityCatalog.Companies.Any(company => company.Id.Equals(active.CompanyId, StringComparison.OrdinalIgnoreCase) &&
                         company.Careers.Any(career => career.Id.Equals(active.CareerId, StringComparison.OrdinalIgnoreCase) && active.RankIndex < career.Ranks.Length)),
+                ActivityKind.FactionWork => active.RankIndex == 0 && active.DurationSeconds == 0 &&
+                    active.FacilityId is null && active.CompanyId is null && active.CareerId is null &&
+                    active.FactionWorkKind is not null &&
+                    Enum.TryParse<FactionWorkKind>(active.FactionWorkKind, ignoreCase: false, out var factionWorkKind) &&
+                    Enum.IsDefined(factionWorkKind) && double.IsFinite(active.FactionFavorAtStart) && active.FactionFavorAtStart >= 0,
                 ActivityKind.Crime => active.RankIndex == 0 && active.FacilityId is null && active.CompanyId is null && active.CareerId is null &&
                     activityCatalog.Crimes.Any(crime => crime.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) &&
                         crime.DurationSeconds == active.DurationSeconds && active.CycleSeconds < crime.DurationSeconds),
@@ -303,7 +328,7 @@ public sealed class GameSaveRestorer
             };
             if (!validDefinition) throw new GameSaveRestoreException("The saved activity references an unavailable or invalid definition.");
         }
-        if (snapshot.Activity is { } activityProgress && (activityProgress.ElapsedTicks < 0 || activityProgress.RankIndex < 0 || activityProgress.Attempts < 0 || activityProgress.Successes < 0 || activityProgress.Successes > activityProgress.Attempts || !double.IsFinite(activityProgress.DurationSeconds) || activityProgress.DurationSeconds < 0 || !double.IsFinite(activityProgress.CycleSeconds) || activityProgress.CycleSeconds < 0 || !double.IsFinite(activityProgress.MoneyEarned) || !double.IsFinite(activityProgress.ExperienceEarned) || activityProgress.ExperienceEarned < 0)) throw new GameSaveRestoreException("The save contains invalid activity progress.");
+        if (snapshot.Activity is { } activityProgress && (!double.IsFinite(activityProgress.FactionFavorAtStart) || activityProgress.FactionFavorAtStart < 0 || activityProgress.ElapsedTicks < 0 || activityProgress.RankIndex < 0 || activityProgress.Attempts < 0 || activityProgress.Successes < 0 || activityProgress.Successes > activityProgress.Attempts || !double.IsFinite(activityProgress.DurationSeconds) || activityProgress.DurationSeconds < 0 || !double.IsFinite(activityProgress.CycleSeconds) || activityProgress.CycleSeconds < 0 || !double.IsFinite(activityProgress.MoneyEarned) || !double.IsFinite(activityProgress.ExperienceEarned) || activityProgress.ExperienceEarned < 0)) throw new GameSaveRestoreException("The save contains invalid activity progress.");
         if (snapshot.Files.Any(file => file is null)) throw new GameSaveRestoreException("The save contains a missing file entry.");
         if (snapshot.Directories.Any(directory => directory is null)) throw new GameSaveRestoreException("The save contains a missing directory entry.");
         var paths = new HashSet<(Guid ServerId, string Path)>();

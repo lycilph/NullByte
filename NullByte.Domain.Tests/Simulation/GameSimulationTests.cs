@@ -3,6 +3,7 @@ using NullByte.Domain.Botnets;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
 
 namespace NullByte.Domain.Tests.Simulation;
@@ -96,6 +97,36 @@ public sealed class GameSimulationTests
         Assert.Equal(1, state.Activities.LastActivity.Attempts);
         Assert.Equal(1, state.Activities.LastActivity.Successes);
         Assert.Equal(240m, state.Player.Money);
+    }
+
+
+    [Fact]
+    public void Advance_FactionFieldWork_AwardsWeightedExperienceAndReputationWithoutMoney()
+    {
+        var balance = new BalanceConfig();
+        var state = new GameState(new Player(1234m), new Network(), DateTimeOffset.UnixEpoch);
+        state.Factions.AddFavor("ghostline", 10);
+        state.Activities.TryStart(new Activity(
+            ActivityKind.FactionWork,
+            "ghostline",
+            ActivityMode.Focused,
+            factionWorkKind: FactionWorkKind.Field,
+            factionFavorAtStart: state.Factions.GetFavor("ghostline")));
+        var simulation = new GameSimulation(
+            new BotnetFormulas(balance),
+            balance,
+            () => 0.5,
+            ActivityCatalog.Empty);
+
+        simulation.Advance(state, TimeSpan.FromSeconds(1));
+
+        Assert.Equal(1234m, state.Player.Money);
+        Assert.Equal(10, state.Factions.GetFavor("ghostline"));
+        Assert.True(state.Factions.GetReputation("ghostline") > 0);
+        Assert.Equal(0.1, state.Player.Skills.GetExperience(SkillKind.Hacking), 6);
+        Assert.Equal(0.1, state.Player.Skills.GetExperience(SkillKind.Strength), 6);
+        Assert.Equal(0.5, state.Player.Skills.GetExperience(SkillKind.Charisma), 6);
+        Assert.Equal(1, state.Activities.Current!.Elapsed.TotalSeconds);
     }
 
     [Fact]

@@ -42,6 +42,31 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
+    public void Restore_ProgressionState_PreservesFactionStandingAndAugmentationQueue()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            FactionInvited = ["nightwatch"],
+            FactionJoined = ["test-lab"],
+            FactionReputation = ImmutableDictionary<string, double>.Empty.Add("test-lab", 125.5),
+            FactionFavor = ImmutableDictionary<string, double>.Empty.Add("ghostline", 4),
+            InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 2),
+            QueuedAugmentations = ["test-augmentation", "test-augmentation"],
+            AugmentationInstallCount = 3
+        };
+
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Contains("nightwatch", restored.State.Factions.Invited);
+        Assert.Contains("test-lab", restored.State.Factions.Joined);
+        Assert.Equal(125.5, restored.State.Factions.GetReputation("test-lab"));
+        Assert.Equal(4, restored.State.Factions.GetFavor("ghostline"));
+        Assert.Equal(2, restored.State.Augmentations.GetInstalledLevel("neural-boost"));
+        Assert.Equal(new[] { "test-augmentation", "test-augmentation" }, restored.State.Augmentations.Queued);
+        Assert.Equal(3, restored.State.Augmentations.InstallCount);
+    }
+
+    [Fact]
     public void Restore_FileSystemAndWorkingDirectory_ReconstructsFilesDirectoriesAndTimes()
     {
         var created = DateTimeOffset.Parse("2026-12-01T10:15:00Z");

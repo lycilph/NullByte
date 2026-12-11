@@ -8,6 +8,7 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
 
@@ -20,6 +21,7 @@ public sealed class GameFactory : IGameFactory
     private readonly GameRuntimeOptions runtimeOptions;
     private readonly IActivityCatalogProvider activityCatalogProvider;
     private readonly IProgramCatalogProvider? programCatalogProvider;
+    private readonly IProgressionCatalogProvider? progressionCatalogProvider;
 
     /// <summary>
     /// Creates a factory that loads the required authored balance and activity content once
@@ -38,13 +40,15 @@ public sealed class GameFactory : IGameFactory
         IBalanceConfigProvider balanceConfigProvider,
         IActivityCatalogProvider activityCatalogProvider,
         GameRuntimeOptions? runtimeOptions,
-        IProgramCatalogProvider? programCatalogProvider = null)
+        IProgramCatalogProvider? programCatalogProvider = null,
+        IProgressionCatalogProvider? progressionCatalogProvider = null)
         : this(
             networkProvider,
             MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
             activityCatalogProvider,
             runtimeOptions: runtimeOptions,
-            programCatalogProvider: programCatalogProvider)
+            programCatalogProvider: programCatalogProvider,
+            progressionCatalogProvider: progressionCatalogProvider)
     {
     }
 
@@ -63,7 +67,8 @@ public sealed class GameFactory : IGameFactory
         IActivityCatalogProvider activityCatalogProvider,
         IRandomSource? randomSource = null,
         GameRuntimeOptions? runtimeOptions = null,
-        IProgramCatalogProvider? programCatalogProvider = null)
+        IProgramCatalogProvider? programCatalogProvider = null,
+        IProgressionCatalogProvider? progressionCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
@@ -75,6 +80,7 @@ public sealed class GameFactory : IGameFactory
         this.runtimeOptions = runtimeOptions ?? new GameRuntimeOptions();
         this.activityCatalogProvider = activityCatalogProvider;
         this.programCatalogProvider = programCatalogProvider;
+        this.progressionCatalogProvider = progressionCatalogProvider;
     }
 
     public IGame CreateNewGame()
@@ -136,13 +142,19 @@ public sealed class GameFactory : IGameFactory
             ? new SeededRandomSource(saved)
             : SeededRandomSource.CreateUnseeded());
 
-        var botnetFormulas = new BotnetFormulas(balance);
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
-        var skills = new SkillFormulas(balance);
-        var activityFormulas = new ActivityFormulas(balance, skills);
+        var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
+        var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
+        var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
+        var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
+        var botnetFormulas = new BotnetFormulas(balance, augmentationModifiers);
+        var skills = new SkillFormulas(balance, augmentationModifiers);
+        var activityFormulas = new ActivityFormulas(balance, skills, augmentationModifiers);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
+        queryHandlers.Register(new GetFactionStateQueryHandler(factionCatalog));
+        queryHandlers.Register(new GetAugmentationStateQueryHandler(augmentationCatalog, balance));
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
         queryHandlers.Register(new GetProgramCatalogQueryHandler(programCatalog));
         queryHandlers.Register(new GetServerDetailsQueryHandler());
@@ -155,7 +167,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
 
         var handlers = new CommandHandlerRegistry();
-        var formulas = new ServerOperationFormulas(balance, skills);
+        var formulas = new ServerOperationFormulas(balance, skills, augmentationModifiers);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
         handlers.Register(new GrowCommandHandler(formulas, mechanics));
@@ -177,6 +189,10 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new StartActivityCommandHandler(activityCatalog, skills, activityFormulas));
         handlers.Register(new StopActivityCommandHandler());
         handlers.Register(new SetActivityModeCommandHandler());
+        handlers.Register(new StartFactionWorkCommandHandler(factionCatalog));
+        handlers.Register(new EvaluateFactionInvitationsCommandHandler(factionCatalog, skills));
+        handlers.Register(new JoinFactionCommandHandler(factionCatalog));
+        handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
 
         return new Game(
             state,
@@ -184,7 +200,7 @@ public sealed class GameFactory : IGameFactory
             AllowAllActorPolicy.Instance,
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
-            simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog),
+            simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
             botnetFormulas: botnetFormulas,
@@ -256,6 +272,19 @@ public sealed class GameFactory : IGameFactory
             JobReputationSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.JobReputationSkillDivisor)),
             CrimeMoneyMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeMoneyMultiplier)),
             CrimeExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeExperienceMultiplier)),
+            FactionWorkReputationPerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkReputationPerSecond)),
+            FactionReputationSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationSkillDivisor)),
+            FactionFieldWorkFactor = GetDouble(definition.Values, nameof(BalanceConfig.FactionFieldWorkFactor)),
+            FactionSecurityWorkFactor = GetDouble(definition.Values, nameof(BalanceConfig.FactionSecurityWorkFactor)),
+            FactionWorkExperiencePerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkExperiencePerSecond)),
+            FactionReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationMultiplier)),
+            FavorReputationBonusPerPoint = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBonusPerPoint)),
+            FavorReputationBase = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBase)),
+            FavorReputationGrowth = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationGrowth)),
+            AugmentationPriceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationPriceMultiplier)),
+            AugmentationReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationReputationMultiplier)),
+            AugmentationQueuePriceGrowth = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationQueuePriceGrowth)),
+            RepeatableAugmentationCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.RepeatableAugmentationCostGrowth)),
         };
 
         var positiveValues = new[]
@@ -274,10 +303,15 @@ public sealed class GameFactory : IGameFactory
             balance.BotnetRamCostGrowth,
             balance.BotnetCoreCostGrowth,
             balance.CrimeSkillDivisor,
-            balance.JobReputationSkillDivisor
+            balance.JobReputationSkillDivisor,
+            balance.FactionReputationSkillDivisor,
+            balance.FavorReputationBase,
+            balance.FavorReputationGrowth,
+            balance.AugmentationQueuePriceGrowth,
+            balance.RepeatableAugmentationCostGrowth
         };
-        if (positiveValues.Any(value => value <= 0))
-            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
+        if (positiveValues.Any(value => value <= 0) || balance.FavorReputationGrowth <= 1)
+            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive; favor growth must exceed one.");
 
         return balance;
     }

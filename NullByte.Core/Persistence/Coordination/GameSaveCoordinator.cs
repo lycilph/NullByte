@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 
@@ -14,6 +15,8 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     private readonly IGameSaveSlotStore saveStore;
     private readonly GameSaveRestorer restorer;
     private readonly IGameContentIdentityProvider contentIdentityProvider;
+    private readonly double favorReputationBase;
+    private readonly double favorReputationGrowth;
     private readonly SemaphoreSlim operationLock = new(1, 1);
 
     public GameSaveCoordinator(
@@ -21,7 +24,8 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         IGameFactory gameFactory,
         IGameSaveSlotStore saveStore,
         GameSaveRestorer restorer,
-        IGameContentIdentityProvider contentIdentityProvider)
+        IGameContentIdentityProvider contentIdentityProvider,
+        IBalanceConfigProvider? balanceConfigProvider = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(gameFactory);
@@ -34,6 +38,12 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         this.saveStore = saveStore;
         this.restorer = restorer;
         this.contentIdentityProvider = contentIdentityProvider;
+        var balanceValues = balanceConfigProvider?.Load().Values;
+        favorReputationBase = balanceValues?.GetValueOrDefault("favorReputationBase") ?? 500.0;
+        favorReputationGrowth = balanceValues?.GetValueOrDefault("favorReputationGrowth") ?? 1.02;
+        if (!double.IsFinite(favorReputationBase) || favorReputationBase <= 0 ||
+            !double.IsFinite(favorReputationGrowth) || favorReputationGrowth <= 1)
+            throw new InvalidDataException("Favor conversion balance values must be finite and positive.");
     }
 
     public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
@@ -88,6 +98,117 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
 
             operationLock.Release();
         }
+    }
+
+    public async Task PrestigeAsync(CancellationToken cancellationToken = default)
+    {
+        await operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        IGame? baselineGame = null;
+        IGame? replacement = null;
+        try
+        {
+            var currentGame = session.Current;
+            if (currentGame is not IGameSaveSnapshotSource currentSource)
+                throw new InvalidOperationException("The active game runtime does not support save snapshot capture.");
+
+            var identity = contentIdentityProvider.Load();
+            var current = await currentSource.CaptureSaveSnapshotAsync(
+                identity.Id, identity.Version, cancellationToken).ConfigureAwait(false);
+            if (current.QueuedAugmentations.IsDefaultOrEmpty)
+                throw new InvalidOperationException("Purchase at least one augmentation before installing augmentations.");
+
+            // Build from a fresh authored game so money, skills, employment, network progress,
+            // activities and botnet state all return to their initial values.
+            baselineGame = gameFactory.CreateNewGame();
+            if (baselineGame is not IGameSaveSnapshotSource baselineSource)
+                throw new InvalidOperationException("The new game runtime does not support save snapshot capture.");
+
+            var baseline = await baselineSource.CaptureSaveSnapshotAsync(
+                identity.Id, identity.Version, cancellationToken).ConfigureAwait(false);
+
+            if (current.HomeServerId is not { } oldHomeId || baseline.HomeServerId is not { } newHomeId)
+                throw new InvalidOperationException("Prestige requires a configured home server.");
+
+            var installed = current.InstalledAugmentations.ToBuilder();
+            foreach (var augmentationId in current.QueuedAugmentations)
+                installed[augmentationId] = checked(installed.GetValueOrDefault(augmentationId) + 1);
+
+            var favor = ConvertReputationToFavor(current.FactionFavor, current.FactionReputation, favorReputationBase, favorReputationGrowth);
+            var homeFiles = current.Files
+                .Where(file => file.ServerId == oldHomeId)
+                .Select(file => file with { ServerId = newHomeId });
+            var homeDirectories = current.Directories
+                .Where(directory => directory.ServerId == oldHomeId)
+                .Select(directory => directory with { ServerId = newHomeId });
+
+            var prestigeSnapshot = baseline with
+            {
+                PurchasedProgramIds = current.PurchasedProgramIds,
+                Files = baseline.Files.Where(file => file.ServerId != newHomeId)
+                    .Concat(homeFiles).ToImmutableArray(),
+                Directories = baseline.Directories.Where(directory => directory.ServerId != newHomeId)
+                    .Concat(homeDirectories).ToImmutableArray(),
+                FactionInvited = [],
+                FactionJoined = [],
+                FactionReputation = ImmutableDictionary<string, double>.Empty,
+                FactionFavor = favor,
+                InstalledAugmentations = installed.ToImmutable(),
+                QueuedAugmentations = [],
+                AugmentationInstallCount = checked(current.AugmentationInstallCount + 1)
+            };
+
+            await baselineGame.DisposeAsync().ConfigureAwait(false);
+            baselineGame = null;
+
+            var restored = restorer.Restore(prestigeSnapshot, identity.Id, identity.Version);
+            replacement = gameFactory.CreateRestoredGame(restored);
+
+            // Persist the replacement state before swapping runtimes. A failed write leaves
+            // the current session active and its previous autosave untouched.
+            await saveStore.SaveAsync(
+                GameSaveSlotNames.Autosave, prestigeSnapshot, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await session.ReplaceAsync(replacement).ConfigureAwait(false);
+            replacement = null;
+        }
+        finally
+        {
+            if (baselineGame is not null)
+                await baselineGame.DisposeAsync().ConfigureAwait(false);
+            if (replacement is not null && !ReferenceEquals(session.Current, replacement))
+                await replacement.DisposeAsync().ConfigureAwait(false);
+
+            operationLock.Release();
+        }
+    }
+
+    private static ImmutableDictionary<string, double> ConvertReputationToFavor(
+        IReadOnlyDictionary<string, double> existingFavor,
+        IReadOnlyDictionary<string, double> reputation,
+        double favorReputationBase,
+        double favorReputationGrowth)
+    {
+        var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (factionId, amount) in existingFavor)
+            result[factionId] = amount;
+
+        foreach (var factionId in existingFavor.Keys.Concat(reputation.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var favor = existingFavor.GetValueOrDefault(factionId);
+            var remainingReputation = reputation.GetValueOrDefault(factionId);
+            while (remainingReputation >= favorReputationBase * Math.Pow(favorReputationGrowth, favor))
+            {
+                remainingReputation -= favorReputationBase * Math.Pow(favorReputationGrowth, favor);
+                favor += 1.0;
+            }
+
+            if (favor > 0)
+                result[factionId] = favor;
+        }
+
+        return result.ToImmutable();
     }
 
     public async Task LoadAsync(string slotName, CancellationToken cancellationToken = default)

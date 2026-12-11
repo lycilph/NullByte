@@ -25,6 +25,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         StudyPageViewModel studyPage,
         TrainingPageViewModel trainingPage,
         CrimePageViewModel crimePage,
+        FactionsPageViewModel factionsPage,
+        AugmentationsPageViewModel augmentationsPage,
         IGameSession session,
         StatsViewModel stats,
         DebugViewModel debug,
@@ -46,7 +48,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             ["Work"] = workPage,
             ["Study"] = studyPage,
             ["Training"] = trainingPage,
-            ["Crime"] = crimePage
+            ["Crime"] = crimePage,
+            ["Factions"] = factionsPage,
+            ["Augmentations"] = augmentationsPage
         };
         Stats = stats;
         Debug = debug;
@@ -59,6 +63,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (darkWeb is not null) darkWeb.ProgramsChanged += OnProgramsChanged;
         _ = RefreshMapAvailabilityAsync();
         Menu.ActivityRequested += ShowActivity;
+        Menu.FactionsRequested += ShowFactions;
+        Menu.AugmentationsRequested += ShowAugmentations;
+        augmentationsPage.InstallationCompleted += ShowTerminal;
     }
 
     [ObservableProperty]
@@ -88,6 +95,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.NetworkMapRequested -= ShowNetworkMap;
         if (darkWeb is not null) darkWeb.ProgramsChanged -= OnProgramsChanged;
         Menu.ActivityRequested -= ShowActivity;
+        Menu.FactionsRequested -= ShowFactions;
+        Menu.AugmentationsRequested -= ShowAugmentations;
+        if (activities["Augmentations"] is AugmentationsPageViewModel augmentationsPage)
+            augmentationsPage.InstallationCompleted -= ShowTerminal;
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
@@ -99,6 +110,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (args.PropertyName == nameof(WorkspaceSessionTimeDisplay.Display))
             OnPropertyChanged(nameof(ElapsedTimeDisplay));
     }
+
+    private void ShowTerminal() => MainContent = terminal;
 
     private void ShowEditor() => MainContent = editor;
 
@@ -116,6 +129,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     }
 
     private void ShowBotnet() => MainContent = botnet;
+    private void ShowFactions() { if (activities.TryGetValue("Factions", out var page)) MainContent = page; }
+    private void ShowAugmentations() { if (activities.TryGetValue("Augmentations", out var page)) MainContent = page; }
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
     private async void ShowNetworkMap() { if (networkMap is null) return; await networkMap.RefreshAsync(); if (networkMap.IsUnlocked) MainContent = networkMap; }
     private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();

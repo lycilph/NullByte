@@ -129,5 +129,20 @@
   // Global multiplier applied to money earned from crimes.
   "crimeMoneyMultiplier": 1,
   // Global multiplier applied to experience earned from crimes.
-  "crimeExperienceMultiplier": 1
+  "crimeExperienceMultiplier": 1,
+
+  // Faction work
+  "factionWorkReputationPerSecond": 10,
+  "factionReputationSkillDivisor": 975,
+  "factionFieldWorkFactor": 0.9,
+  "factionSecurityWorkFactor": 0.8,
+  "factionWorkExperiencePerSecond": 1,
+  "factionReputationMultiplier": 1,
+  "favorReputationBonusPerPoint": 0.01,
+  "favorReputationBase": 500,
+  "favorReputationGrowth": 1.02,
+  "augmentationPriceMultiplier": 1.0,
+  "augmentationReputationMultiplier": 1.0,
+  "augmentationQueuePriceGrowth": 1.9,
+  "repeatableAugmentationCostGrowth": 1.14
 }

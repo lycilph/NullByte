@@ -301,6 +301,8 @@ public sealed class AutosaveServiceTests
 
         public Task StartNewGameAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+        public Task PrestigeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public async Task AutosaveAsync(CancellationToken cancellationToken = default)
         {
             var call = Interlocked.Increment(ref autosaveCallCount);

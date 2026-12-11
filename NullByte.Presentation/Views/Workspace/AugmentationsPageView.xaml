@@ -1,0 +1,57 @@
+<UserControl x:Class="NullByte.Views.Workspace.AugmentationsPageView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+ xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
+ mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:AugmentationsPageViewModel}">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Augmentations" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,12"/>
+  <ListBox Grid.Row="1" ItemsSource="{Binding Augmentations}" SelectedItem="{Binding SelectedAugmentation}"
+   ItemContainerStyle="{StaticResource SelectableRowStyle}" Background="Transparent" BorderThickness="0">
+   <ListBox.ItemTemplate>
+    <DataTemplate>
+     <StackPanel Margin="4">
+      <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+      <TextBlock Text="{Binding AvailabilityText}" Style="{StaticResource SecondaryTextStyle}" FontSize="11"/>
+     </StackPanel>
+    </DataTemplate>
+   </ListBox.ItemTemplate>
+  </ListBox>
+  <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="20,0,0,0">
+    <TextBlock Text="{Binding SelectedAugmentation.Name}" Style="{StaticResource TitleTextStyle}"/>
+    <TextBlock Text="{Binding SelectedAugmentation.Description}" TextWrapping="Wrap" Margin="0,8,0,16"/>
+    <Grid Margin="0,0,0,16">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel><TextBlock Text="PRICE" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.PriceText}" FontSize="20"/></StackPanel>
+     <StackPanel Grid.Column="1"><TextBlock Text="REPUTATION REQUIRED" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.ReputationRequired,StringFormat={}{0:N0}}" FontSize="20"/></StackPanel>
+    </Grid>
+    <TextBlock Text="Seller faction" FontWeight="SemiBold"/>
+    <TextBlock Text="{Binding SelectedAugmentation.SellerText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,2,0,12"/>
+    <TextBlock Text="Prerequisites" FontWeight="SemiBold"/>
+    <TextBlock Text="{Binding SelectedAugmentation.PrerequisitesText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+    <TextBlock Text="Effects" FontWeight="SemiBold"/>
+    <TextBlock Text="{Binding SelectedAugmentation.EffectsText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+    <TextBlock Text="{Binding SelectedAugmentation.AvailabilityText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,12"/>
+    <Button Content="Purchase augmentation" Command="{Binding PurchaseSelectedAugmentationCommand}"
+     IsEnabled="{Binding SelectedAugmentation.CanPurchase}" HorizontalAlignment="Left"/>
+    <Button Content="Install queued augmentations" Command="{Binding InstallAugmentationsCommand}"
+     IsEnabled="{Binding CanInstallAugmentations}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+    <TextBlock Text="INSTALL PREVIEW" Style="{StaticResource SecondaryTextStyle}" Margin="0,16,0,4"/>
+    <TextBlock Text="{Binding InstallPreviewText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"/>
+    <TextBlock Text="FACTION FAVOR PREVIEW" Style="{StaticResource SecondaryTextStyle}" Margin="0,12,0,4"/>
+    <TextBlock Text="{Binding FavorPreviewText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"/>
+   </StackPanel>
+  </ScrollViewer>
+  <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MahApps.Brushes.Control.Border}" Padding="0,10,0,0" Margin="0,12,0,0">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel><TextBlock Text="PURCHASE QUEUE" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding QueueText}" TextWrapping="Wrap"/></StackPanel>
+    <StackPanel Grid.Column="1"><TextBlock Text="INSTALLED" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding InstalledText}" TextWrapping="Wrap"/></StackPanel>
+    <StackPanel Grid.Column="2" HorizontalAlignment="Right"><TextBlock Text="INSTALLATIONS" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding InstallCount}" FontSize="20" HorizontalAlignment="Right"/></StackPanel>
+   </Grid>
+  </Border>
+  <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,4,0,0"/>
+ </Grid>
+</UserControl>

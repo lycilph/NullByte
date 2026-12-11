@@ -121,6 +121,30 @@
                     <TextBlock Text="Crime" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+            <Button Command="{Binding ShowFactionsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Users" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Factions" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowAugmentationsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Dna" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Augmentations" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ReplayStartupCommand}"
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="RefreshCw"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Replay Startup" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <Button Grid.Row="2" Command="{Binding ShowSettingsCommand}" Style="{StaticResource NavigationButtonStyle}">
