@@ -17,6 +17,7 @@ public sealed class ProgressionCatalogProviderTests
         Assert.Contains("hacking", ghostline.WorkKinds);
         var testLab = Assert.Single(catalog.Factions, faction => faction.Id == "test-lab");
         Assert.Equal(3, testLab.WorkKinds.Count);
+        Assert.Empty(testLab.Enemies);
         Assert.Contains("hacking", testLab.WorkKinds);
         Assert.Contains("field", testLab.WorkKinds);
         Assert.Contains("security", testLab.WorkKinds);
