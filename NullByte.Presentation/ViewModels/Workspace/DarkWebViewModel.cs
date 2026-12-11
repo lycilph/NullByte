@@ -28,7 +28,8 @@ public partial class DarkWebViewModel : ObservableObject
             await (System.Windows.Application.Current?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher).InvokeAsync(() =>
             {
                 Programs.Clear();
-                foreach (var offer in offers) Programs.Add(new ProgramOfferViewModel(offer.Id, offer.Name, offer.Description, offer.Price, offer.IsOwned, PurchaseAsync));
+                var programViewModels = offers.Select(offer => new ProgramOfferViewModel(offer.Id, offer.Name, offer.Description, offer.Price, offer.IsOwned, PurchaseAsync));
+                foreach (var offer in ProgramOfferViewModel.SortByPrice(programViewModels)) Programs.Add(offer);
                 PlayerMoney = game.Current.PlayerMoney;
             });
         }
@@ -54,6 +55,9 @@ public sealed partial class ProgramOfferViewModel : ObservableObject
     private readonly Func<string, Task> purchase;
     public ProgramOfferViewModel(string id, string name, string description, decimal price, bool isOwned, Func<string, Task> purchase)
     { Id = id; Name = name; Description = description; Price = price; IsOwned = isOwned; this.purchase = purchase; }
+    internal static IOrderedEnumerable<ProgramOfferViewModel> SortByPrice(IEnumerable<ProgramOfferViewModel> programs) =>
+        programs.OrderBy(program => program.Price).ThenBy(program => program.Name, StringComparer.OrdinalIgnoreCase);
+
     public string Id { get; }
     public string Name { get; }
     public string Description { get; }
