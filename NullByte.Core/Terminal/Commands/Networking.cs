@@ -193,7 +193,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 
         var adjacentIds = current.ConnectedDiscoveredServerIds.ToHashSet();
         return network.DiscoveredServers
-            .Where(server => server.Id != current.Id && adjacentIds.Contains(server.Id))
+            .Where(server => server.Id != current.Id && (adjacentIds.Contains(server.Id) || server.HasBackdoor))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .Select(server => new CommandSuggestion(server.Hostname, server.Hostname))
             .ToArray();
