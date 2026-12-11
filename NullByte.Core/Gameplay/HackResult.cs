@@ -6,4 +6,5 @@ namespace NullByte.Core.Gameplay;
 public sealed record HackResult(
     bool Succeeded,
     decimal MoneyTransferred,
-    double SecurityAfter);
+    double SecurityAfter,
+    string TargetHostname);
