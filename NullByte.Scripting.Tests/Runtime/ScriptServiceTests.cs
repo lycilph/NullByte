@@ -258,6 +258,14 @@ public sealed class ScriptServiceTests
             var pid = await nb.RunAsync("child.cx");
             nb.Print(pid > 0 ? "parent-ok" : "parent-fail");
             """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "fire-and-forget.cx", """
+            async Task Later()
+            {
+                await Task.Delay(50);
+                await nb.HackAsync();
+            }
+            _ = Later();
+            """);
         state.FileSystem.WriteFile(foodnstuff.Id, "lib.cx", """
             public static class Lib { public static string Value() => "from-lib"; }
             """);
