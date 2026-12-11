@@ -1,5 +1,4 @@
 using System.Text.Json;
-using NullByte.Domain.Progression;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 
@@ -12,15 +11,15 @@ public sealed class ProgressionCatalogProviderTests
     {
         var catalog = new ProgressionCatalogProvider().Load();
 
-        Assert.Equal(7, catalog.Factions.Factions.Count);
-        Assert.Equal(24, catalog.Augmentations.Augmentations.Count);
-        Assert.True(catalog.Factions.TryGet("ghostline", out var ghostline));
-        Assert.Contains(FactionWorkKind.Hacking, ghostline!.WorkKinds);
-        Assert.True(catalog.Factions.TryGet("nightwatch", out var nightwatch));
-        Assert.Contains("redline", nightwatch!.Enemies);
-        Assert.True(catalog.Augmentations.TryGet("neuroflux-governor", out var repeatable));
-        Assert.True(repeatable!.Repeatable);
-        Assert.Equal(1.01, repeatable.Effects[AugmentationModifier.HackingSkill]);
+        Assert.Equal(7, catalog.Factions.Count);
+        Assert.Equal(24, catalog.Augmentations.Count);
+        var ghostline = Assert.Single(catalog.Factions, faction => faction.Id == "ghostline");
+        Assert.Contains("hacking", ghostline.WorkKinds);
+        var nightwatch = Assert.Single(catalog.Factions, faction => faction.Id == "nightwatch");
+        Assert.Contains("redline", nightwatch.Enemies);
+        var repeatable = Assert.Single(catalog.Augmentations, augmentation => augmentation.Id == "neuroflux-governor");
+        Assert.True(repeatable.Repeatable);
+        Assert.Equal(1.01, repeatable.Effects["hackingSkill"]);
     }
 
     [Fact]
