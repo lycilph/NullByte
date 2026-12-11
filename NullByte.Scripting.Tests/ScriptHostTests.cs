@@ -40,7 +40,7 @@ public sealed class ScriptHostTests
 
         await session.ReplaceAsync(replacement);
         await host.RunAsync(
-            "await nb.HackAsync(\"foodnstuff\");",
+            "await nb.HackAsync();",
             _ => { },
             TestContext.Current.CancellationToken);
 
@@ -208,11 +208,11 @@ public sealed class ScriptHostTests
         var secondOutput = new SynchronizedOutput();
 
         var first = host.RunAsync(
-            "await nb.HackAsync(\"foodnstuff\"); nb.Print(\"first\");",
+            "await nb.HackAsync(); nb.Print(\"first\");",
             firstOutput.Add,
             TestContext.Current.CancellationToken);
         var second = host.RunAsync(
-            "await nb.HackAsync(\"foodnstuff\"); nb.Print(\"second\");",
+            "await nb.HackAsync(); nb.Print(\"second\");",
             secondOutput.Add,
             TestContext.Current.CancellationToken);
 
@@ -233,11 +233,11 @@ public sealed class ScriptHostTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var canceled = host.RunAsync(
-            "await nb.HackAsync(\"foodnstuff\");",
+            "await nb.HackAsync();",
             _ => { },
             cancellation.Token);
         var survivor = host.RunAsync(
-            "await nb.HackAsync(\"foodnstuff\");",
+            "await nb.HackAsync();",
             _ => { },
             TestContext.Current.CancellationToken);
 
