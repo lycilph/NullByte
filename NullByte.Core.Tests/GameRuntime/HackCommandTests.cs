@@ -103,8 +103,9 @@ public sealed class HackCommandTests
             Terminal,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSuccess);
-        Assert.Single(game.Current.Operations);
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("not-connected", result.Code);
+        Assert.Empty(game.Current.Operations);
     }
 
 
