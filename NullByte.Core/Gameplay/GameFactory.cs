@@ -186,6 +186,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new StartActivityCommandHandler(activityCatalog, skills, activityFormulas));
         handlers.Register(new StopActivityCommandHandler());
         handlers.Register(new SetActivityModeCommandHandler());
+        handlers.Register(new StartFactionWorkCommandHandler(factionCatalog));
         handlers.Register(new EvaluateFactionInvitationsCommandHandler(factionCatalog, skills));
         handlers.Register(new JoinFactionCommandHandler(factionCatalog));
 
