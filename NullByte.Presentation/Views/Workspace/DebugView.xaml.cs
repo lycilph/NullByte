@@ -74,8 +74,22 @@ public partial class DebugView : UserControl
         // Clicking outside the drawer hides it. While the panel is open the
         // green-tinted scrim in WorkspaceView is the hit target there, so the
         // click dismisses the panel instead of reaching the workspace beneath.
-        if (e.Source is DependencyObject source && IsOutsidePanelContent(source))
+        // Hit-test ancestry alone is not sufficient: clicks on hit-test
+        // transparent areas inside the panel (gaps between cards, empty
+        // scroll area, spaces between text glyphs) fall through to the
+        // workspace below, so also treat any point geometrically inside
+        // this drawer as an inside click.
+        if (e.Source is DependencyObject source && IsOutsidePanelContent(source) && !IsInsideDrawer(e))
             viewModel.IsPanelVisible = false;
+    }
+
+    private bool IsInsideDrawer(MouseButtonEventArgs e)
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0)
+            return false;
+
+        var position = e.GetPosition(this);
+        return position.X >= 0 && position.Y >= 0 && position.X <= ActualWidth && position.Y <= ActualHeight;
     }
 
     private bool IsOutsidePanelContent(DependencyObject source)

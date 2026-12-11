@@ -87,6 +87,19 @@
                     </Border>
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
                         <StackPanel>
+                            <TextBlock Text="PLAYER MONEY" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding PlayerMoneyDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <WrapPanel>
+                                <TextBox Text="{Binding MoneyToAdd, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="140" Padding="6,4" Margin="0,0,8,0"
+                                         VerticalContentAlignment="Center" />
+                                <Button Content="Add money" Command="{Binding AddMoneyCommand}" Padding="10,4" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding MoneyStatus}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                        <StackPanel>
                             <TextBlock Text="STARTUP" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
                             <TextBlock Text="Replay the startup sequence." Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8" />
                             <Button Content="Replay startup" Command="{Binding ReplayStartupCommand}" />
