@@ -13,23 +13,25 @@ public sealed class GameSaveRestorer
 {
     private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
     private readonly IActivityCatalogProvider activityCatalogProvider;
+    private readonly IInitialNetworkProvider? networkProvider;
 
     /// <param name="migrations">
     /// Upgrades for saves written against older content versions. At most one migration may start
     /// from a given content version.
     /// </param>
     public GameSaveRestorer(IActivityCatalogProvider activityCatalogProvider)
-        : this([], activityCatalogProvider)
+        : this([], activityCatalogProvider, null)
     {
     }
 
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider)
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider, IInitialNetworkProvider? networkProvider = null)
     {
         ArgumentNullException.ThrowIfNull(migrations);
         ArgumentNullException.ThrowIfNull(activityCatalogProvider);
 
         this.migrations = [];
         this.activityCatalogProvider = activityCatalogProvider;
+        this.networkProvider = networkProvider;
         foreach (var migration in migrations)
         {
             ArgumentNullException.ThrowIfNull(migration);
@@ -63,8 +65,18 @@ public sealed class GameSaveRestorer
             var activityCatalog = GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
             ValidateCollections(snapshot, activityCatalog);
             var network = new Network();
+            var authoredServers = networkProvider?.Load().Servers.ToDictionary(server => server.Hostname, StringComparer.OrdinalIgnoreCase);
             foreach (var serverSnapshot in snapshot.Servers)
             {
+                var supportedPorts = serverSnapshot.SupportedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)).ToArray();
+                var requiredPorts = serverSnapshot.RequiredPorts;
+                if (supportedPorts.Length == 0 && requiredPorts == 0 && authoredServers is not null &&
+                    authoredServers.TryGetValue(serverSnapshot.Hostname, out var authoredServer))
+                {
+                    supportedPorts = authoredServer.Ports.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)).ToArray();
+                    requiredPorts = authoredServer.RequiredPorts;
+                }
+
                 network.AddServer(new Server(
                     new ServerId(serverSnapshot.Id),
                     serverSnapshot.Hostname,
@@ -78,8 +90,8 @@ public sealed class GameSaveRestorer
                     serverSnapshot.RequiredHackingLevel,
                     serverSnapshot.GrowthParameter,
                     serverSnapshot.HasBackdoor,
-                    serverSnapshot.SupportedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)),
-                    serverSnapshot.RequiredPorts,
+                    supportedPorts,
+                    requiredPorts,
                     serverSnapshot.OpenedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true))));
             }
 
