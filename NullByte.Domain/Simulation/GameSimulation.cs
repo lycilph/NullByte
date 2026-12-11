@@ -1,6 +1,7 @@
 using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Domain.Simulation;
 
@@ -94,6 +95,22 @@ public sealed class GameSimulation : IGameSimulation
             activity.Advance(elapsed, money: salary, xp: expTotal);
             var next = career.Ranks.Skip(activity.RankIndex + 1).TakeWhile(r => r.RequiredReputation <= state.Employment.GetReputation(company.Id) && r.RequiredLevels.All(q => skillFormulas.CalculateLevel(q.Key, state.Player.Skills.GetExperience(q.Key)) >= q.Value)).Count();
             if (next > 0) { activity.Promote(next); state.Employment.SetJob(company.Id, career.Id, activity.RankIndex); }
+        }
+        else if (activity.Kind == ActivityKind.FactionWork)
+        {
+            if (activity.FactionWorkKind is not { } workKind)
+                throw new InvalidOperationException("Faction work is missing its work kind.");
+            var rates = activityFormulas.FactionWorkRates(workKind, state.Player.Skills, activity.FactionFavorAtStart, activity.Mode);
+            var reputation = rates.ReputationPerSecond * seconds;
+            var experienceTotal = 0d;
+            foreach (var (skill, rate) in rates.ExperiencePerSecond)
+            {
+                var amount = rate * seconds;
+                state.Player.Skills.AddExperience(skill, amount);
+                experienceTotal += amount;
+            }
+            state.Factions.AddReputation(activity.DefinitionId, reputation);
+            activity.Advance(elapsed, xp: experienceTotal);
         }
         else if (activity.Kind == ActivityKind.Crime)
         {
