@@ -331,7 +331,7 @@ The following is the current implemented sequence.
 | Runtime status | Successful `status` | `host.controls`, `network.scan`, `player.profile` | Host controls and network scanning become available. |
 | First scan | Successful scan discovers at least one new host | `network.analyze` | SYSTEM introduces `analyze <host>`. |
 | First analysis | Successful analysis | `network.connect`, `network.inspect` | SYSTEM introduces `connect <host>` and `home`. |
-| First connection | Successful connection | `server.root-access` | SYSTEM introduces `nuke <host>`. |
+| First connection | Successful connection | `server.root-access` | SYSTEM introduces `nuke` (current server). |
 | First root access | Root access is newly acquired | `server.operations`, `server.backdoor` | SYSTEM introduces `hack`, `grow`, `weaken` and `backdoor`. |
 | First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
 | First file created | A new non-directory file is created | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
