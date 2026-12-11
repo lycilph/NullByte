@@ -1,3 +1,3 @@
 namespace NullByte.Core.Gameplay;
 
-public sealed record NukeCommand(string Hostname) : ICommand<NukeResult>;
+public sealed record NukeCommand : ICommand<NukeResult>;
