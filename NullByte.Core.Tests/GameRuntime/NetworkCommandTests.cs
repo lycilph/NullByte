@@ -109,7 +109,7 @@ public sealed class AnalyzeCommandTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
     [Fact]
-    public async Task AnalyzeCommand_CompletesAfterCalculatedDuration_AndReturnsServerDetails()
+    public async Task AnalyzeCommand_CompletesAfterFixedDuration_AndReturnsServerDetails()
     {
         var timeProvider = new ManualTimeProvider();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -120,11 +120,9 @@ public sealed class AnalyzeCommandTests
         var player = new Player(0, home.Id);
         player.DiscoverServer(target.Id);
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
-        var balance = new BalanceConfig();
-        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
-        var analyzeDuration = formulas.CalculateHackDuration(player, target);
+        var analyzeDuration = TimeSpan.FromSeconds(2);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(formulas));
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
         registry.Register<PingCommand, int>(new PingHandler());
         await using var game = new Game(
             state,
@@ -160,7 +158,7 @@ public sealed class AnalyzeCommandTests
         network.AddServer(home);
         network.AddServer(target);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(new ServerOperationFormulas(new BalanceConfig(), new SkillFormulas(new BalanceConfig()))));
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
         await using var game = new Game(
             new GameState(new Player(0, home.Id), network, DateTimeOffset.UtcNow),
             registry,
