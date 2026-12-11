@@ -22,6 +22,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     private readonly ScriptRunner runner = new();
     private readonly ScriptProcessManager processManager = new();
     private readonly SemaphoreSlim startLock = new(1, 1);
+    private readonly object sessionGate = new();
     private int disposed;
 
     public ScriptService(IGameSession session)
@@ -41,8 +42,10 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
         session.Changed -= OnSessionChanged;
-        processManager.KillAll();
-        startLock.Dispose();
+        lock (sessionGate)
+            processManager.KillAll();
+        // An in-flight StartAsync may still need to release this semaphore.
+        // It is managed-only and will be reclaimed with the service.
     }
 
     public async Task<ScriptStartResult> StartAsync(
@@ -64,6 +67,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         await startLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
             processManager.RemoveCompleted();
 
             var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
@@ -87,17 +91,28 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                     $"Required: {ramCost:F2} GB. Available: {Math.Max(0, available):F2} GB.");
             }
 
-            var process = processManager.Create(normalized, details.Id, details.Hostname, args, threads, ramCost);
-            var actor = new Actor(ActorKind.Script, $"process-{process.Pid}");
-            var api = new ScriptApiAdapter(
-                game,
-                queries,
-                actor,
-                process.Cancellation.Token,
-                line => PublishOutput(process.Pid, line),
-                hostHostname: details.Hostname,
-                processThreads: threads,
-                launcher: this);
+            ScriptProcess process;
+            ScriptApiAdapter api;
+            Actor actor;
+            lock (sessionGate)
+            {
+                if (Volatile.Read(ref disposed) != 0)
+                    return ScriptStartResult.Failure("The script service is shutting down.");
+                if (!ReferenceEquals(game, session.Current))
+                    return ScriptStartResult.Failure("The active game changed while the script was being prepared.");
+
+                process = processManager.Create(normalized, details.Id, details.Hostname, args, threads, ramCost);
+                actor = new Actor(ActorKind.Script, $"process-{process.Pid}");
+                api = new ScriptApiAdapter(
+                    game,
+                    queries,
+                    actor,
+                    process.Cancellation.Token,
+                    line => PublishOutput(process.Pid, line),
+                    hostHostname: details.Hostname,
+                    processThreads: threads,
+                    launcher: this);
+            }
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
@@ -165,7 +180,11 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     private double GetUsedRam(Guid hostServerId) =>
         processManager.RunningForHost(hostServerId).Sum(process => process.RamCost);
 
-    private void OnSessionChanged(IGame game) => processManager.KillAll();
+    private void OnSessionChanged(IGame game)
+    {
+        lock (sessionGate)
+            processManager.KillAll();
+    }
 
     private async Task<LoadedScript> LoadAndCompileAsync(
         string hostname,
@@ -246,10 +265,11 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         {
             try
             {
-                if (token.IsCancellationRequested)
-                    await cancellationCompletion.Task.ConfigureAwait(false);
-                else
-                    await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
+                // A script's lifetime ends with its entry point. Cancel its token even
+                // on normal completion so unawaited child tasks cannot submit later work.
+                if (!token.IsCancellationRequested)
+                    process.Cancellation.Cancel();
+                await cancellationCompletion.Task.ConfigureAwait(false);
             }
             catch (Exception exception)
             {
