@@ -46,5 +46,5 @@ public sealed record ProgramOffer(
 
 public sealed record ProgramListingView(string Id, string Name, string Description, decimal Price, bool IsOwned);
 public sealed record ProgramPurchaseResult(string ProgramName, decimal Price);
-public sealed record PortOpeningResult(string Hostname, ServerPort Port, int OpenedPorts, int RequiredPorts);
+public sealed record PortOpeningResult(string Hostname, string Port, int OpenedPorts, int RequiredPorts);
 public sealed record NukeResult(string Hostname);

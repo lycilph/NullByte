@@ -6,4 +6,5 @@ namespace NullByte.ScriptApi;
 public sealed record ScriptHackResult(
     bool Succeeded,
     decimal MoneyTransferred,
-    double SecurityAfter);
+    double SecurityAfter,
+    string TargetHostname = "");

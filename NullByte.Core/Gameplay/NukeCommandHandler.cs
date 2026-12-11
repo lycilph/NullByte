@@ -13,12 +13,10 @@ public sealed class NukeCommandHandler(SkillFormulas skills) : ICommandHandler<N
         ArgumentNullException.ThrowIfNull(context);
         if (!state.Player.OwnsProgram(ProgramIds.Nuke))
             return CommandResult<NukeResult>.Rejected("program-required", "You need the NUKE program.");
-        if (state.Player.CurrentServerId is not { } currentServerId)
-            return CommandResult<NukeResult>.Rejected("not-connected", "You are not connected to a server.");
 
-        var server = state.Network.GetServer(currentServerId);
-        if (!state.Player.HasDiscoveredServer(server.Id))
-            return CommandResult<NukeResult>.Rejected("server-not-discovered", "You must discover the server before attempting to nuke it.");
+        if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var server, out var code, out var message))
+            return CommandResult<NukeResult>.Rejected(code, message);
+
         if (server.HasRootAccess)
             return CommandResult<NukeResult>.Rejected("already-rooted", "Root access is already available.");
         if (skills.CalculateLevel(NullByte.Domain.Players.SkillKind.Hacking, state.Player.Skills.GetExperience(NullByte.Domain.Players.SkillKind.Hacking)) < server.RequiredHackingLevel)

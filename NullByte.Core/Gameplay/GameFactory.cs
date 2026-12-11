@@ -159,6 +159,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
         queryHandlers.Register(new GetProgramCatalogQueryHandler(programCatalog));
         queryHandlers.Register(new GetServerDetailsQueryHandler());
+        queryHandlers.Register(new GetServerDetailsByHostnameQueryHandler());
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
@@ -175,6 +176,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new GrowCommandHandler(formulas, mechanics));
         handlers.Register(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register(new BackdoorCommandHandler(formulas, mechanics));
+        handlers.Register(new SleepCommandHandler());
         handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
         handlers.Register(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register(new NukeCommandHandler(skills));
@@ -185,6 +187,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
+        handlers.Register(new ServerFileCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
         handlers.Register(new AddPlayerMoneyCommandHandler());
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
@@ -203,7 +206,7 @@ public sealed class GameFactory : IGameFactory
         return new Game(
             state,
             handlers,
-            AllowAllActorPolicy.Instance,
+            ScriptRestrictedActorPolicy.Instance,
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),

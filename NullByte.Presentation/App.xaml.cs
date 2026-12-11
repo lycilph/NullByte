@@ -7,11 +7,13 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Scripting;
+using NullByte.Scripting.Runtime;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
@@ -25,6 +27,9 @@ public partial class App : Application
     private IServiceProvider? services;
     private bool shutdownInProgress;
     private bool shutdownComplete;
+    private IScriptLauncher? scriptLauncher;
+    private Action<int, string>? scriptOutputHandler;
+    private Action<ScriptProcessInfo, Exception>? scriptFailedHandler;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -127,6 +132,19 @@ public partial class App : Application
 
     private async Task DisposeServicesAsync()
     {
+        // Stop script-process output before the provider (and the terminal
+        // session it owns) is disposed.
+        if (scriptLauncher is not null)
+        {
+            if (scriptOutputHandler is not null)
+                scriptLauncher.ProcessOutput -= scriptOutputHandler;
+            if (scriptFailedHandler is not null)
+                scriptLauncher.ProcessFailed -= scriptFailedHandler;
+            scriptLauncher = null;
+            scriptOutputHandler = null;
+            scriptFailedHandler = null;
+        }
+
         var provider = services;
         services = null;
         if (provider is IAsyncDisposable asyncDisposable)
@@ -135,7 +153,7 @@ public partial class App : Application
             (provider as IDisposable)?.Dispose();
     }
 
-    private static IServiceProvider ConfigureServices()
+    private IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
         services.AddLogging(builder =>
@@ -174,11 +192,17 @@ public partial class App : Application
             provider.GetRequiredService<IProgramCatalogProvider>(),
             provider.GetRequiredService<IProgressionCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
+        services.AddSingleton<IScriptLauncher>(provider =>
+            new ScriptService(provider.GetRequiredService<IGameSession>()));
         services.AddSingleton(provider =>
-            CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
+            CommandRegistryFactory.CreateDefault(
+                provider.GetRequiredService<IApplicationLifetime>(),
+                provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
-        services.AddSingleton<IScriptHost, ScriptHost>();
+        services.AddSingleton<IScriptHost>(provider => new ScriptHost(
+            provider.GetRequiredService<IGameSession>(),
+            provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -207,6 +231,20 @@ public partial class App : Application
         services.AddTransient<ShellWindow>();
 
         var provider = services.BuildServiceProvider();
+
+        // Launched script processes print into the same terminal transcript as
+        // the showcase host; failures are reported there too. Handlers are
+        // removed in DisposeServicesAsync before the provider is disposed.
+        scriptLauncher = provider.GetRequiredService<IScriptLauncher>();
+        var terminalSession = provider.GetRequiredService<ITerminalSession>();
+        scriptOutputHandler = (_, line) =>
+            terminalSession.AppendOutput(new TerminalOutputEntry(line, TerminalOutputKind.Script));
+        scriptFailedHandler = (info, exception) =>
+            terminalSession.AppendOutput(new TerminalOutputEntry(
+                $"Script {info.Pid} ({info.Filename}) failed: {exception.Message}", TerminalOutputKind.System));
+        scriptLauncher.ProcessOutput += scriptOutputHandler;
+        scriptLauncher.ProcessFailed += scriptFailedHandler;
+
         return provider;
     }
 

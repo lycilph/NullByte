@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -307,6 +308,183 @@ public sealed class ScriptHostTests
         Assert.True(unloaded, "The compiled script assembly is still loaded after its run finished.");
     }
 
+    [Fact]
+    public async Task RunAsync_GrowWeakenBackdoor_CompleteAgainstCurrentServer()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var game = CreateGame(timeProvider);
+        var host = new ScriptHost(game);
+        var output = new SynchronizedOutput();
+
+        var execution = host.RunAsync("""
+            var grow = await nb.GrowAsync();
+            nb.Print(grow.MoneyGrown > 0 ? "grew" : "no-grow");
+            var weaken = await nb.WeakenAsync();
+            nb.Print(weaken.SecurityReduced > 0 ? "weakened" : "no-weaken");
+            var backdoor = await nb.BackdoorAsync();
+            nb.Print(backdoor.TargetHostname);
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        await WaitForOperationCountAsync(game, 1);
+        // Each queued operation registers only after the previous one completes,
+        // so keep advancing manual time until the whole script finishes.
+        for (var attempt = 0; attempt < 200 && !execution.IsCompleted; attempt++)
+        {
+            timeProvider.Advance(TimeSpan.FromMilliseconds(250));
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        await execution.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["grew", "weakened", "foodnstuff"], output.Snapshot());
+    }
+
+    [Fact]
+    public async Task RunAsync_HackWithExplicitHostnameAndThreads_TargetsThatServer()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var game = CreateGame(timeProvider);
+        var host = new ScriptHost(game);
+        var output = new SynchronizedOutput();
+
+        var execution = host.RunAsync("""
+            var result = await nb.HackAsync("other", threads: 2);
+            nb.Print(result.TargetHostname);
+            nb.Print(result.Succeeded ? "succeeded" : "failed");
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        await WaitForOperationCountAsync(game, 1);
+        Assert.Equal("other", game.Current.Operations.Single().Target);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await execution.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["other", "succeeded"], output.Snapshot());
+        Assert.True(game.Current.PlayerMoney > 0);
+    }
+
+    [Fact]
+    public async Task RunAsync_UnknownHostname_ScriptCatchesServerNotFoundCode()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.HackAsync("no-such-server"); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["server-not-found"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_UndiscoveredHostname_ScriptCatchesServerNotDiscoveredCode()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.HackAsync("secret"); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["server-not-discovered"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_InvalidThreads_ScriptCatchesInvalidThreadsCode()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.HackAsync(threads: 0); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["invalid-threads"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_ServerInspectors_ReturnDiscoveredServerValues()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            nb.Print(await nb.HasRootAccessAsync("other") ? "root" : "no-root");
+            nb.Print(await nb.GetServerRequiredHackingLevelAsync("other"));
+            nb.Print(await nb.GetServerMaxRamAsync("other"));
+            nb.Print((await nb.GetServerMoneyAvailableAsync("other")).ToString());
+            var ports = await nb.GetServerPortsAsync("other");
+            nb.Print(ports[0].Port);
+            nb.Print(ports[0].IsOpen ? "open" : "closed");
+            var neighbours = await nb.ScanAsync("foodnstuff");
+            nb.Print(neighbours.Contains("other") ? "scanned" : "not-scanned");
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["root", "1", "8", "500", "ssh", "closed", "scanned"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_OpenPortAndNuke_ChangeVictimServerState()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            var opened = await nb.OpenPortAsync("ssh", "victim");
+            nb.Print(opened.Port);
+            var nuked = await nb.NukeAsync("victim");
+            nb.Print(nuked.TargetHostname);
+            nb.Print(await nb.HasRootAccessAsync("victim") ? "rooted" : "not-rooted");
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["ssh", "victim", "rooted"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_SleepAsync_PrintsOnlyAfterGameTimeElapses()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var game = CreateGame(timeProvider);
+        var host = new ScriptHost(game);
+        var output = new SynchronizedOutput();
+
+        var execution = host.RunAsync("""
+            nb.Print("before");
+            await nb.SleepAsync(TimeSpan.FromMilliseconds(100));
+            nb.Print("after");
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        await WaitForOperationCountAsync(game, 1);
+        Assert.Equal(["before"], output.Snapshot());
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(200));
+        await execution.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["before", "after"], output.Snapshot());
+    }
+
+    [Fact]
+    public async Task RunAsync_PrintObjectValue_WritesTextRepresentation()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            nb.Print(42);
+            nb.Print(true);
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["42", "True"], output);
+    }
+
     private static async Task WaitForOperationCountAsync(IGame game, int count)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -319,26 +497,57 @@ public sealed class ScriptHostTests
     private static IGame CreateGame(TimeProvider timeProvider, bool connectPlayer = true)
     {
         var network = new Network();
-        network.AddServer(new Server(
-            new ServerId(Guid.NewGuid()),
-            "home",
-            0,
-            0,
-            1,
-            1,
-            8,
-            true));
-        network.AddServer(new Server(
+        var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
+        var foodnstuff = new Server(
             new ServerId(Guid.NewGuid()),
             "foodnstuff",
             100,
-            100,
+            10_000,
             1,
             1,
             4,
-            true));
+            true,
+            growthParameter: 50,
+            ports: [ServerPort.Ssh, ServerPort.Ftp],
+            requiredPorts: 1);
+        var other = new Server(
+            new ServerId(Guid.NewGuid()),
+            "other",
+            500,
+            1_000,
+            1,
+            10,
+            8,
+            true,
+            ports: [ServerPort.Ssh],
+            requiredPorts: 1);
+        var victim = new Server(
+            new ServerId(Guid.NewGuid()),
+            "victim",
+            0,
+            1_000,
+            1,
+            10,
+            8,
+            false,
+            ports: [ServerPort.Ssh],
+            requiredPorts: 0);
+        var secret = new Server(
+            new ServerId(Guid.NewGuid()), "secret", 500, 1_000, 1, 10, 8, true);
+        network.AddServer(home);
+        network.AddServer(foodnstuff);
+        network.AddServer(other);
+        network.AddServer(victim);
+        network.AddServer(secret);
+        network.Connect(home.Id, foodnstuff.Id);
+        network.Connect(foodnstuff.Id, other.Id);
+        network.Connect(foodnstuff.Id, victim.Id);
 
-        var player = new Player(0, connectPlayer ? network.Servers.Last().Id : null);
+        var player = new Player(0, connectPlayer ? foodnstuff.Id : null);
+        player.DiscoverServer(other.Id);
+        player.DiscoverServer(victim.Id);
+        player.AddProgram("nuke");
+        player.AddProgram("brutessh");
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var handlers = new CommandHandlerRegistry();
         var balance = new BalanceConfig
@@ -348,10 +557,24 @@ public sealed class ScriptHostTests
             HackDifficultyBase = 1,
             HackSkillBase = 0
         };
-        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        var skills = new SkillFormulas(balance);
+        var formulas = new ServerOperationFormulas(balance, skills);
         var mechanics = new ServerActionMechanics(formulas, new FixedRandomSource().NextDouble);
         handlers.Register<HackCommand, HackResult>(new HackCommandHandler(formulas, mechanics));
+        handlers.Register<GrowCommand, GrowResult>(new GrowCommandHandler(formulas, mechanics));
+        handlers.Register<WeakenCommand, WeakenResult>(new WeakenCommandHandler(formulas, mechanics));
+        handlers.Register<BackdoorCommand, BackdoorResult>(new BackdoorCommandHandler(formulas, mechanics));
+        handlers.Register<SleepCommand, bool>(new SleepCommandHandler());
+        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
+        var catalog = new ProgramCatalog([new("brutessh", "BruteSSH", "Open SSH.", 1_000m, [])]);
+        handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(catalog));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
+
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetPlayerProfileQueryHandler());
+        queries.Register(new GetNetworkOverviewQueryHandler());
+        queries.Register(new GetServerDetailsQueryHandler());
+        queries.Register(new GetServerDetailsByHostnameQueryHandler());
 
         return new Game(
             state,
@@ -359,7 +582,9 @@ public sealed class ScriptHostTests
             AllowAllActorPolicy.Instance,
             options: new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
-                timeProvider: timeProvider), activityCatalog: ActivityCatalog.Empty);
+                timeProvider: timeProvider),
+            queryHandlers: queries,
+            activityCatalog: ActivityCatalog.Empty);
     }
 
     private sealed class SynchronizedOutput

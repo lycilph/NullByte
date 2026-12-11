@@ -13,7 +13,8 @@ internal sealed class ScriptRunner
     public async Task RunAsync(
         ScriptCompilation compilation,
         IScriptApi api,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? args = null)
     {
         ArgumentNullException.ThrowIfNull(compilation);
         ArgumentNullException.ThrowIfNull(api);
@@ -22,7 +23,7 @@ internal sealed class ScriptRunner
         var loadContext = new ScriptLoadContext();
         try
         {
-            await RunInstanceAsync(loadContext, compilation.Assembly, api).ConfigureAwait(false);
+            await RunInstanceAsync(loadContext, compilation.Assembly, api, args?.ToArray() ?? []).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
         }
         finally
@@ -34,7 +35,8 @@ internal sealed class ScriptRunner
     private static async Task RunInstanceAsync(
         ScriptLoadContext loadContext,
         byte[] assemblyBytes,
-        IScriptApi api)
+        IScriptApi api,
+        string[] args)
     {
         using var stream = new MemoryStream(assemblyBytes, writable: false);
         var assembly = loadContext.LoadFromStream(stream);
@@ -45,7 +47,7 @@ internal sealed class ScriptRunner
         var runMethod = scriptType.GetMethod("Run", BindingFlags.Instance | BindingFlags.Public)
             ?? throw new InvalidOperationException("The compiled script entry point could not be found.");
 
-        var execution = runMethod.Invoke(instance, [api]) as Task
+        var execution = runMethod.Invoke(instance, [api, args]) as Task
             ?? throw new InvalidOperationException("The compiled script entry point did not return a Task.");
 
         await execution.ConfigureAwait(false);

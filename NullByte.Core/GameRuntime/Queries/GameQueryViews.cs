@@ -36,7 +36,10 @@ public sealed record ServerDetailsView(
     int RequiredHackingLevel,
     double GrowthParameter,
     bool HasBackdoor,
-    ImmutableArray<Guid> ConnectedDiscoveredServerIds);
+    ImmutableArray<Guid> ConnectedDiscoveredServerIds,
+    ImmutableArray<string> SupportedPorts = default,
+    ImmutableArray<string> OpenedPorts = default,
+    int RequiredPorts = 0);
 
 public sealed record DirectoryEntryView(string Name, bool IsDirectory);
 

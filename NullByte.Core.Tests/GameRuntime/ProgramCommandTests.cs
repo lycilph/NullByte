@@ -46,16 +46,16 @@ public sealed class ProgramCommandTests
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(Catalog));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
-        var withoutProgram = await game.SubmitAsync(new OpenServerPortCommand(ServerPort.Ssh), Terminal, TestContext.Current.CancellationToken);
+        var withoutProgram = await game.SubmitAsync(new OpenServerPortCommand("ssh"), Terminal, TestContext.Current.CancellationToken);
         Assert.Equal("program-required", withoutProgram.Code);
 
         var purchase = await game.SubmitAsync(new PurchaseProgramCommand("brutessh"), Terminal, TestContext.Current.CancellationToken);
         Assert.True(purchase.IsSuccess);
         var smtpPurchase = await game.SubmitAsync(new PurchaseProgramCommand("relaysmtp"), Terminal, TestContext.Current.CancellationToken);
         Assert.True(smtpPurchase.IsSuccess);
-        var unsupported = await game.SubmitAsync(new OpenServerPortCommand(ServerPort.Smtp), Terminal, TestContext.Current.CancellationToken);
+        var unsupported = await game.SubmitAsync(new OpenServerPortCommand("smtp"), Terminal, TestContext.Current.CancellationToken);
         Assert.Equal("port-not-supported", unsupported.Code);
-        var opened = await game.SubmitAsync(new OpenServerPortCommand(ServerPort.Ssh), Terminal, TestContext.Current.CancellationToken);
+        var opened = await game.SubmitAsync(new OpenServerPortCommand("ssh"), Terminal, TestContext.Current.CancellationToken);
 
         Assert.True(opened.IsSuccess);
         Assert.True(server.HasPortOpen(ServerPort.Ssh));
@@ -78,12 +78,12 @@ public sealed class ProgramCommandTests
         Assert.True((await game.SubmitAsync(new PurchaseProgramCommand("nuke"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
         Assert.True((await game.SubmitAsync(new PurchaseProgramCommand("brutessh"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
         Assert.True((await game.SubmitAsync(new PurchaseProgramCommand("ftpcrack"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
-        Assert.True((await game.SubmitAsync(new OpenServerPortCommand(ServerPort.Ssh), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.True((await game.SubmitAsync(new OpenServerPortCommand("ssh"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
 
         var tooFewPorts = await game.SubmitAsync(new NukeCommand(), Terminal, TestContext.Current.CancellationToken);
         Assert.Equal("not-enough-open-ports", tooFewPorts.Code);
 
-        Assert.True((await game.SubmitAsync(new OpenServerPortCommand(ServerPort.Ftp), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.True((await game.SubmitAsync(new OpenServerPortCommand("ftp"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);
         var result = await game.SubmitAsync(new NukeCommand(), Terminal, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);

@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
-using NullByte.ScriptApi;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Scripting.Compilation;
 using NullByte.Scripting.Runtime;
 
@@ -8,22 +9,27 @@ namespace NullByte.Scripting;
 
 /// <summary>
 /// Coordinates script compilation, actor identity, execution and script-owned cancellation.
+/// This host runs source directly (the showcase/debug path); file-based
+/// processes with lifetimes and RAM accounting are managed by
+/// <see cref="Runtime.ScriptService"/>.
 /// </summary>
 public sealed class ScriptHost : IScriptHost
 {
     private readonly IGameSession session;
+    private readonly IScriptLauncher? launcher;
     private readonly ScriptCompiler compiler = new();
     private readonly ScriptRunner runner = new();
 
-    public ScriptHost(IGame game)
-        : this(new GameSession(game))
+    public ScriptHost(IGame game, IScriptLauncher? launcher = null)
+        : this(new GameSession(game), launcher)
     {
     }
 
-    public ScriptHost(IGameSession session)
+    public ScriptHost(IGameSession session, IScriptLauncher? launcher = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         this.session = session;
+        this.launcher = launcher;
     }
 
     public async Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default)
@@ -32,8 +38,10 @@ public sealed class ScriptHost : IScriptHost
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Roslyn compilation is CPU-bound once include resolution completes. Keep it
+        // off the WPF dispatcher even when the include resolver returns synchronously.
         var compilation = await Task.Run(
-            () => compiler.Compile(source),
+            () => compiler.CompileAsync(source, cancellationToken: cancellationToken),
             cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -42,28 +50,29 @@ public sealed class ScriptHost : IScriptHost
 
         var game = session.Current;
         var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("D"));
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var lifetimeToken = lifetime.Token;
         var cancellationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var cancellationRegistration = cancellationToken.Register(
+        using var cancellationRegistration = lifetimeToken.Register(
             () => _ = CancelOwnedOperationsAndCompleteAsync(game, actor, cancellationCompletion));
 
         var api = new ScriptApiAdapter(
             game,
+            game as IGameQueries,
             actor,
-            cancellationToken,
-            output);
+            lifetimeToken,
+            output,
+            launcher: launcher);
 
         try
         {
-            await runner.RunAsync(compilation, api, cancellationToken).ConfigureAwait(false);
+            await runner.RunAsync(compilation, api, lifetimeToken).ConfigureAwait(false);
         }
         finally
         {
-            // A script's lifetime bounds the lifetime of its operations: whatever it left running,
-            // whether it was never awaited or the script failed, is canceled when the script ends.
-            if (cancellationToken.IsCancellationRequested)
-                await cancellationCompletion.Task.ConfigureAwait(false);
-            else
-                await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
+            // Stop unawaited API work when the script entry point returns, including normal completion.
+            lifetime.Cancel();
+            await cancellationCompletion.Task.ConfigureAwait(false);
         }
     }
 
@@ -99,47 +108,6 @@ public sealed class ScriptHost : IScriptHost
         catch (InvalidOperationException exception)
         {
             System.Diagnostics.Trace.TraceWarning("Could not cancel operations for a stopping script: {0}", exception.Message);
-        }
-    }
-
-    private sealed class ScriptApiAdapter(
-        IGame game,
-        Actor actor,
-        CancellationToken cancellationToken,
-        Action<string> print) : IScriptApi
-    {
-        public async Task<ScriptHackResult> HackAsync()
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var result = await game.SubmitAsync(
-                new HackCommand(),
-                actor,
-                cancellationToken).ConfigureAwait(false);
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            return result.Status switch
-            {
-                CommandResultStatus.Succeeded when result.Value is not null =>
-                    new ScriptHackResult(
-                        result.Value.Succeeded,
-                        result.Value.MoneyTransferred,
-                        result.Value.SecurityAfter),
-                CommandResultStatus.Rejected when result.Code == CommandResultCodes.OperationCanceled =>
-                    throw new OperationCanceledException(cancellationToken),
-                CommandResultStatus.Rejected or CommandResultStatus.Failed =>
-                    throw new ScriptApiException(
-                        result.Code ?? "unknown",
-                        result.Message ?? "The hack command could not be completed."),
-                _ => throw new InvalidOperationException("The hack command returned an unexpected result.")
-            };
-        }
-
-        public void Print(string message)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(message);
-            print(message);
         }
     }
 }
