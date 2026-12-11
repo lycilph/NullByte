@@ -1,5 +1,12 @@
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Terminal;
+using System.Reactive.Subjects;
+using System.Windows.Threading;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -47,6 +54,119 @@ public sealed class StatsViewModelTests
         Assert.Equal(
             ["Hacking", "Strength", "Defense", "Dexterity", "Agility", "Charisma"],
             viewModel.Skills.Select(skill => skill.Name));
+    }
+
+    [Fact]
+    public async Task Refresh_BackgroundActiveActivity_ShowsHeadingAndDetailsTooltip()
+    {
+        var activity = new ActivityProgressView(
+            "Study", "algorithms", "Background", TimeSpan.FromSeconds(65), 0, 12.5, 3.25, 0, 0, true);
+        var game = new FakeGame(CreateView(activity));
+        await using var session = new GameSession(game);
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+
+        PumpDispatcher(Dispatcher.CurrentDispatcher);
+
+        Assert.True(viewModel.IsBackgroundActivityVisible);
+        Assert.Equal("Algorithms", viewModel.BackgroundActivityName);
+        Assert.Equal(ActivityDisplayFormatter.Details(activity), viewModel.BackgroundActivityTooltip);
+    }
+
+    [Theory]
+    [InlineData("Background", "Active", true)]
+    [InlineData("Focused", "Active", false)]
+    [InlineData("Background", "Stopped", false)]
+    [InlineData("Background", "Completed", false)]
+    public async Task Refresh_ModeAndLifecycle_ShowsIndicatorOnlyWhenActiveAndBackground(
+        string mode, string lifecycle, bool expectedVisible)
+    {
+        var activity = new ActivityProgressView(
+            "Study", "algorithms", mode, TimeSpan.FromSeconds(65), 0, 0, 0, 0, 0, true, lifecycle);
+        var game = new FakeGame(CreateView(activity));
+        await using var session = new GameSession(game);
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+
+        Assert.Equal(expectedVisible, viewModel.IsBackgroundActivityVisible);
+    }
+
+    [Fact]
+    public async Task Refresh_NoActivity_HidesIndicator()
+    {
+        var game = new FakeGame(CreateView(null));
+        await using var session = new GameSession(game);
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+
+        Assert.False(viewModel.IsBackgroundActivityVisible);
+    }
+
+    [Fact]
+    public async Task FocusActivityCommand_BackgroundActivity_SubmitsFocusedModeCommand()
+    {
+        var activity = new ActivityProgressView(
+            "Study", "algorithms", "Background", TimeSpan.FromSeconds(65), 0, 0, 0, 0, 0, true);
+        var game = new FakeGame(CreateView(activity));
+        await using var session = new GameSession(game);
+        using var viewModel = new StatsViewModel(session, new TerminalSession(new StubDispatcher()));
+
+        await ((IAsyncRelayCommand)viewModel.FocusActivityCommand).ExecuteAsync(null);
+
+        var command = Assert.Single(game.SubmittedCommands);
+        Assert.IsType<SetActivityModeCommand>(command);
+        Assert.Equal(ActivityAttentionMode.Focused, ((SetActivityModeCommand)command).Mode);
+    }
+
+    private static GameDynamicView CreateView(ActivityProgressView? activity) => new(
+        0, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, [],
+        activity: activity);
+
+    private static void PumpDispatcher(Dispatcher dispatcher)
+    {
+        var frame = new DispatcherFrame();
+        dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
+    private sealed class FakeGame(GameDynamicView current) : IGame, IGameQueries
+    {
+        private readonly Subject<GameDynamicView> views = new();
+
+        public List<object> SubmittedCommands { get; } = [];
+        public GameDynamicView Current { get; } = current;
+        public IObservable<GameDynamicView> Views => views;
+        public IObservable<GameEvent> Events => System.Reactive.Linq.Observable.Empty<GameEvent>();
+        public GameClock Clock { get; } = new();
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default)
+        {
+            SubmittedCommands.Add(command);
+            return Task.FromResult(CommandResult<TResult>.Success(default!));
+        }
+
+        public Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query, CancellationToken cancellationToken = default)
+        {
+            if (query is GetActivityStateQuery)
+            {
+                var view = new ActivityStateView(
+                    "Study", "algorithms", "Background", TimeSpan.Zero, 0, 0, 0, 0, 0, true,
+                    null, null, 0, "Algorithms");
+                return Task.FromResult((TResult)(object)view);
+            }
+
+            if (query is GetSkillProgressQuery)
+            {
+                var view = new SkillProgressView([]);
+                return Task.FromResult((TResult)(object)view);
+            }
+
+            throw new NotSupportedException(query.GetType().Name);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            views.Dispose();
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class StubDispatcher : ICommandDispatcher

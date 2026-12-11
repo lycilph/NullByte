@@ -22,7 +22,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         EditorViewModel editor,
         BotnetViewModel botnet,
         CloudServersViewModel cloudServers,
-        ActiveActivityViewModel activityBar,
+        ActiveActivityViewModel activeActivity,
         WorkPageViewModel workPage,
         StudyPageViewModel studyPage,
         TrainingPageViewModel trainingPage,
@@ -45,7 +45,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
         this.networkMap = networkMap;
-        ActivityBar = activityBar;
+        ActiveActivity = activeActivity;
         activities = new Dictionary<string, ActivityPageViewModelBase>(StringComparer.Ordinal)
         {
             ["Work"] = workPage,
@@ -75,8 +75,11 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial WorkspaceMenuViewModel Menu { get; set; }
 
-    /// <summary>The activity bar shown above whichever page is open.</summary>
-    public ActiveActivityViewModel ActivityBar { get; }
+    /// <summary>
+    /// Owns the focused-activity dialog projection. It is not bound in the
+    /// workspace view; the dialog service hosts it while an activity is focused.
+    /// </summary>
+    public ActiveActivityViewModel ActiveActivity { get; }
 
     [ObservableProperty]
     public partial StatsViewModel Stats { get; set; }
@@ -109,7 +112,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
-        ActivityBar.Dispose();
+        ActiveActivity.Dispose();
     }
 
     private void OnSessionTimeDisplayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)

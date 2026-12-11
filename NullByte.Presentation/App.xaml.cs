@@ -173,6 +173,9 @@ public partial class App : Application
         services.AddSingleton<IUserDialogService>(provider => new WpfUserDialogService(
             provider.GetRequiredService<IDialogCoordinator>(),
             () => provider.GetRequiredService<ShellViewModel>()));
+        services.AddSingleton<IActiveActivityDialogService>(provider => new WpfActiveActivityDialogService(
+            provider.GetRequiredService<IDialogCoordinator>(),
+            () => provider.GetRequiredService<ShellViewModel>()));
         services.AddSingleton<ContentManifestProvider>();
         services.AddSingleton<IGameContentIdentityProvider>(provider =>
             provider.GetRequiredService<ContentManifestProvider>());
