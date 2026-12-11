@@ -40,6 +40,8 @@
      IsEnabled="{Binding CanInstallAugmentations}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
     <TextBlock Text="INSTALL PREVIEW" Style="{StaticResource SecondaryTextStyle}" Margin="0,16,0,4"/>
     <TextBlock Text="{Binding InstallPreviewText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"/>
+    <TextBlock Text="FACTION FAVOR PREVIEW" Style="{StaticResource SecondaryTextStyle}" Margin="0,12,0,4"/>
+    <TextBlock Text="{Binding FavorPreviewText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"/>
    </StackPanel>
   </ScrollViewer>
   <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MahApps.Brushes.Control.Border}" Padding="0,10,0,0" Margin="0,12,0,0">
