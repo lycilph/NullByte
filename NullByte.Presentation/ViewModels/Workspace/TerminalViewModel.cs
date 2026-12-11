@@ -96,6 +96,10 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     public bool HasCompletionSuggestions => CompletionSuggestions.Count > 0;
 
+    public string OperationHeading => session.ActiveOperation is { } operation
+        ? $"{operation.Type.ToUpperInvariant()} IN PROGRESS"
+        : string.Empty;
+
     public string OperationDescription => session.ActiveOperation is { } operation
         ? $"{operation.Type.ToUpperInvariant()}  /  {operation.Target}"
         : string.Empty;
@@ -401,6 +405,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             return;
 
         OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(OperationHeading));
         OnPropertyChanged(nameof(OperationDescription));
         OnPropertyChanged(nameof(OperationProgressPercent));
         SubmitCommandCommand.NotifyCanExecuteChanged();
