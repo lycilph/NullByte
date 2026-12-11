@@ -69,6 +69,44 @@ public sealed class CloudServersViewModelTests
         Assert.Contains(nameof(CloudServersViewModel.SelectedRamTier), changedProperties);
     }
 
+
+    [Fact]
+    public async Task Activate_WhenHostnameSortOrderChanges_PreservesRenameDraftWithItsServer()
+    {
+        var firstServerId = Guid.NewGuid();
+        var secondServerId = Guid.NewGuid();
+        var game = new FakeGame(
+            [8, 16, 32, 64, 128, 256],
+            new CloudServerView(firstServerId, "alpha", 8, 16, 100m),
+            new CloudServerView(secondServerId, "beta", 8, 16, 100m));
+        await using var session = new GameSession(game);
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        using var viewModel = new CloudServersViewModel(session);
+
+        viewModel.Activate();
+        PumpDispatcher(dispatcher);
+        PumpDispatcher(dispatcher);
+
+        var firstServerItem = Assert.Single(viewModel.Servers, item => item.Id == firstServerId);
+        var secondServerItem = Assert.Single(viewModel.Servers, item => item.Id == secondServerId);
+        firstServerItem.NewHostname = "unsaved draft";
+
+        viewModel.Deactivate();
+        game.SetServers(
+            new CloudServerView(secondServerId, "beta", 8, 16, 100m),
+            new CloudServerView(firstServerId, "zulu", 8, 16, 100m));
+        viewModel.Activate();
+        PumpDispatcher(dispatcher);
+        PumpDispatcher(dispatcher);
+
+        Assert.Collection(
+            viewModel.Servers,
+            item => Assert.Same(secondServerItem, item),
+            item => Assert.Same(firstServerItem, item));
+        Assert.Equal("unsaved draft", firstServerItem.NewHostname);
+        Assert.Equal("zulu", firstServerItem.Hostname);
+    }
+
     private static void PumpDispatcher(Dispatcher dispatcher)
     {
         var frame = new DispatcherFrame();
@@ -76,10 +114,20 @@ public sealed class CloudServersViewModelTests
         Dispatcher.PushFrame(frame);
     }
 
-    private sealed class FakeGame(int[] ramTiers) : IGame, IGameQueries
+    private sealed class FakeGame : IGame, IGameQueries
     {
+        private readonly int[] ramTiers;
         private readonly Subject<GameDynamicView> views = new();
         private readonly Subject<GameEvent> events = new();
+        private CloudServerView[] servers;
+
+        public FakeGame(int[] ramTiers, params CloudServerView[] servers)
+        {
+            this.ramTiers = ramTiers;
+            this.servers = servers;
+        }
+
+        public void SetServers(params CloudServerView[] updatedServers) => servers = updatedServers;
 
         public GameDynamicView Current { get; } =
             new(1_000m, 1, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
@@ -98,7 +146,7 @@ public sealed class CloudServersViewModelTests
                     5,
                     ramTiers.ToImmutableArray(),
                     ramTiers.Select(_ => (decimal?)100m).ToImmutableArray(),
-                    [])),
+                    servers.ToImmutableArray())),
                 _ => throw new NotSupportedException(query.GetType().Name)
             };
 
