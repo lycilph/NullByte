@@ -3,12 +3,13 @@ using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Domain;
 
 public sealed class GameState
 {
-    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, Employment? employment = null)
+    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, Employment? employment = null, FactionState? factions = null, AugmentationState? augmentations = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(network);
@@ -20,6 +21,8 @@ public sealed class GameState
         Botnet = botnet ?? new Botnet();
         Activities = activities ?? new ActivityState();
         Employment = employment ?? new Employment();
+        Factions = factions ?? new FactionState();
+        Augmentations = augmentations ?? new AugmentationState();
         FileSystem.Changed += OnFileSystemChanged;
     }
 
@@ -30,6 +33,8 @@ public sealed class GameState
     public Botnet Botnet { get; }
     public ActivityState Activities { get; }
     public Employment Employment { get; }
+    public FactionState Factions { get; }
+    public AugmentationState Augmentations { get; }
 
     private void OnFileSystemChanged(FileChange change)
     {
