@@ -130,6 +130,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             var analysis = result.Value;
             context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.Narrative));
             context.PublishOutput(new TerminalOutputEntry($"Root access: {(analysis.HasRootAccess ? "Yes" : "No")}"));
+            context.PublishOutput(new TerminalOutputEntry($"Backdoor: {(analysis.HasBackdoor ? "Installed" : "Not installed")}"));
             context.PublishOutput(new TerminalOutputEntry($"Ports [required {analysis.RequiredPorts}]:"));
             foreach (var port in analysis.Ports)
                 context.PublishOutput(new TerminalOutputEntry(
