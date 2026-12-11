@@ -138,5 +138,9 @@
   "factionSecurityWorkFactor": 0.8,
   "factionWorkExperiencePerSecond": 1,
   "factionReputationMultiplier": 1,
-  "favorReputationBonusPerPoint": 0.01
+  "favorReputationBonusPerPoint": 0.01,
+  "augmentationPriceMultiplier": 1.0,
+  "augmentationReputationMultiplier": 1.0,
+  "augmentationQueuePriceGrowth": 1.9,
+  "repeatableAugmentationCostGrowth": 1.14
 }

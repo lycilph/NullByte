@@ -1,6 +1,7 @@
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
@@ -11,7 +12,7 @@ public sealed record PurchaseAugmentationCommand(string AugmentationId, string? 
 
 public sealed record AugmentationOfferView(
     string Id, string Name, string Description, string SellerFactionId, decimal Price,
-    double ReputationRequired, bool Repeatable, string Availability,
+    double ReputationRequired, bool Repeatable, AugmentationAvailability Availability,
     IReadOnlyList<string> Prerequisites, int InstalledLevel, int QueuedCount,
     IReadOnlyDictionary<string, double> Effects);
 
@@ -84,7 +85,7 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
                     ? AugmentationAvailability.NeedsReputation
                     : state.Player.Money < price ? AugmentationAvailability.NeedsMoney : AugmentationAvailability.Available;
         return new AugmentationOfferView(augmentation.Id, augmentation.Name, augmentation.Description, factionId,
-            price, reputation, augmentation.Repeatable, availability.ToString(), augmentation.Prerequisites.ToArray(),
+            price, reputation, augmentation.Repeatable, availability, augmentation.Prerequisites.ToArray(),
             state.Augmentations.GetInstalledLevel(augmentation.Id), state.Augmentations.GetQueuedCount(augmentation.Id),
             augmentation.Effects.ToDictionary(x => x.Key.ToString(), x => x.Value));
     }
