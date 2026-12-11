@@ -1,7 +1,7 @@
 <UserControl x:Class="NullByte.Views.Workspace.FactionsPageView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
- xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace" xmlns:progression="clr-namespace:NullByte.Domain.Progression;assembly=NullByte.Domain"
+ xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
  mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:FactionsPageViewModel}">
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -23,9 +23,9 @@
     <TextBlock Text="Available work" FontWeight="SemiBold" Margin="0,0,0,8"/>
     <TextBlock Text="{Binding SelectedFaction.WorkKindsText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,12"/>
     <WrapPanel>
-     <Button Content="Hacking" Command="{Binding StartFactionWorkCommand}" CommandParameter="{x:Static progression:FactionWorkKind.Hacking}" IsEnabled="{Binding SelectedFaction.CanStartHackingWork}" Margin="0,0,8,8"/>
-     <Button Content="Field" Command="{Binding StartFactionWorkCommand}" CommandParameter="{x:Static progression:FactionWorkKind.Field}" IsEnabled="{Binding SelectedFaction.CanStartFieldWork}" Margin="0,0,8,8"/>
-     <Button Content="Security" Command="{Binding StartFactionWorkCommand}" CommandParameter="{x:Static progression:FactionWorkKind.Security}" IsEnabled="{Binding SelectedFaction.CanStartSecurityWork}" Margin="0,0,8,8"/>
+     <Button Content="Hacking" Command="{Binding StartFactionWorkCommand}" CommandParameter="Hacking" IsEnabled="{Binding SelectedFaction.CanStartHackingWork}" Margin="0,0,8,8"/>
+     <Button Content="Field" Command="{Binding StartFactionWorkCommand}" CommandParameter="Field" IsEnabled="{Binding SelectedFaction.CanStartFieldWork}" Margin="0,0,8,8"/>
+     <Button Content="Security" Command="{Binding StartFactionWorkCommand}" CommandParameter="Security" IsEnabled="{Binding SelectedFaction.CanStartSecurityWork}" Margin="0,0,8,8"/>
     </WrapPanel>
     <Button Content="Join faction" Command="{Binding JoinSelectedFactionCommand}" IsEnabled="{Binding SelectedFaction.CanJoin}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
    </StackPanel>
