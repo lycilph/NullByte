@@ -247,7 +247,11 @@ Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progressi
 
 The legacy-authored activity catalogue supplies eight courses, four facilities, three companies/career trees and six crimes. The simulation advances activities on the existing fixed timestep. `StartActivityCommand`, `StopActivityCommand` and `SetActivityModeCommand` enforce the global activity lifecycle; activity configuration/state use typed Core queries. Crime chance is recalculated at each attempt, and save restoration sets active work to background while preserving accumulated progress. The workspace menu has a separate entry for each activity area. The activity pages retain their own selection and refresh state while active, and a shared activity bar remains visible above the current workspace content, including when another page is open.
 
-M7.9 — Factions and Faction Work remains planned for separate design. Invitations, membership, requirements, reputation, favor, work types and related progression are excluded from M7.8.
+## M7.9 — Factions and Faction Work (in progress)
+
+The authored faction and augmentation catalogues are loaded through the content manifest and mapped into Domain progression state. The Factions workspace page evaluates invitations, shows membership and reputation/favor, enforces enemy-faction restrictions and starts Hacking, Field or Security work. Faction work awards weighted skill experience and reputation, not money.
+
+The Augmentations workspace page exposes offers from joined factions, eligibility, prerequisites, effects, prices and the ordered purchase queue. Core purchase handling applies the legacy queue and repeatable price growth, checks reputation without spending it, deducts money and queues purchases without applying effects. Save snapshots preserve invitations, membership, faction reputation/favor, installed levels, queue order and installation count; older saves default these optional fields to empty state. Default content includes the Test Lab faction and Test Augmentation for the purchase path. Modifier application and prestige installation/reset remain future M7.9 work; narrative and general-purpose progression/capability systems remain in M8.
 
 
 ### Autosave and application preferences
