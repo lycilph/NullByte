@@ -113,7 +113,11 @@ public sealed class AnalyzeCommandTests
     {
         var timeProvider = new ManualTimeProvider();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
-        var target = new Server(new ServerId(Guid.NewGuid()), "target", 250, 1_000, 1, 1.25, 16, false);
+        var target = new Server(
+            new ServerId(Guid.NewGuid()), "target", 250, 1_000, 1, 1.25, 16, false,
+            ports: [ServerPort.Ssh, ServerPort.Ftp, ServerPort.Smtp],
+            requiredPorts: 2,
+            openedPorts: [ServerPort.Ssh]);
         var network = new Network();
         network.AddServer(home);
         network.AddServer(target);
@@ -143,6 +147,14 @@ public sealed class AnalyzeCommandTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal("target", result.Value!.Hostname);
+        Assert.Equal(2, result.Value.RequiredPorts);
+        Assert.Equal(
+            [
+                new AnalyzePortStatus(ServerPort.Ssh, true),
+                new AnalyzePortStatus(ServerPort.Ftp, false),
+                new AnalyzePortStatus(ServerPort.Smtp, false)
+            ],
+            result.Value.Ports);
         Assert.Equal(250m, result.Value.Money);
         Assert.Equal(1_000m, result.Value.MaximumMoney);
         Assert.Equal(1.25, result.Value.Security);
