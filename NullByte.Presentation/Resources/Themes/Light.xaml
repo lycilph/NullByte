@@ -4,6 +4,7 @@
     <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="StartupPanelBackgroundBrush" Color="#B3FFFFFF" />
     <SolidColorBrush x:Key="PanelBorderBrush" Color="#C9D8CE" />
+    <SolidColorBrush x:Key="OverlayScrimBrush" Color="#33122A18" />
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="#17251C" />
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#607568" />
     <SolidColorBrush x:Key="AccentBrush" Color="#168A45" />
