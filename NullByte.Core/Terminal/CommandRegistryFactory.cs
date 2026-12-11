@@ -24,9 +24,6 @@ public static class CommandRegistryFactory
         registry.Register(new Grow());
         registry.Register(new Weaken());
         registry.Register(new Backdoor());
-        registry.Register(new Factions());
-        registry.Register(new JoinFaction());
-        registry.Register(new FactionWork());
         registry.Register(new OpenPortTerminalCommand("brutessh", "Open an SSH port using BruteSSH.", NullByte.Domain.Networking.ServerPort.Ssh));
         registry.Register(new OpenPortTerminalCommand("ftpcrack", "Open an FTP port using FTPCrack.", NullByte.Domain.Networking.ServerPort.Ftp));
         registry.Register(new OpenPortTerminalCommand("relaysmtp", "Open an SMTP port using relaySMTP.", NullByte.Domain.Networking.ServerPort.Smtp));

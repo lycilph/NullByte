@@ -30,6 +30,16 @@ public sealed class WorkspaceMenuViewModelTests
     }
 
     [Fact]
+    public void ShowFactionsCommand_RaisesFactionsRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var count = 0;
+        viewModel.FactionsRequested += () => count++;
+        viewModel.ShowFactionsCommand.Execute(null);
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
     public void ShowActivityCommands_RaiseTheRequestedActivityArea()
     {
         var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());

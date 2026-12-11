@@ -45,6 +45,9 @@
     <DataTemplate DataType="{x:Type workspaceVm:CrimePageViewModel}">
         <workspaceView:CrimePageView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:FactionsPageViewModel}">
+        <workspaceView:FactionsPageView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:FacilityItemViewModel}">
         <workspaceView:FacilityCard />
     </DataTemplate>
