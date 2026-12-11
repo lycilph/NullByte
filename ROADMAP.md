@@ -82,12 +82,12 @@ Player discovery, current location and the authored home server are durable. The
 
 The Domain now owns the shared balance configuration, skill-level formulas, server-operation formulas and server-action mechanics for Hack, Grow, Weaken and Backdoor. Player skill experience is tracked independently for Hacking, Strength, Defense, Dexterity, Agility and Charisma, with levels derived from the shared skill formulas. Server state includes the action-related properties and invariants, including required hacking level, base difficulty, growth parameter, root access and backdoor state.
 
-The timed terminal hack path uses these formulas and mechanics, including the legacy success/failure experience behavior. Manual operations use one thread; thread counts remain available to scripting-facing mechanics. The Analyze duration follows the same hack-duration formula. Grow, Weaken and Backdoor terminal command adapters remain part of the unfinished M7.2 work.
+The timed terminal hack path uses these formulas and mechanics, including the legacy success/failure experience behavior. Manual operations use one thread; thread counts remain available to scripting-facing mechanics. The Analyze command uses a fixed two-second duration. Grow, Weaken and Backdoor terminal command adapters remain part of the unfinished M7.2 work.
 
 **Outcome:** legacy server-action rules are brought into the new Domain/Core runtime without reintroducing the old console architecture.
 
 ### M7.3 — Programs and network map
-**Status: In progress**
+**Status: Complete**
 
 Authored progression content in Content/progression.json defines the temporary M7 programs and mock capabilities; Infrastructure validates and maps those definitions into Core's immutable catalog projection. The catalog defines Network Map Software ($500), BruteSSH ($1,000), FTPCrack ($10,000), relaySMTP ($50,000), HTTPWorm ($250,000), SQLInject ($1,500,000) and NUKE ($100). Programs are purchased through a dedicated Dark Web workspace page. The five port openers are used through their matching terminal commands; NUKE grants root access only when the program is owned, the hacking-level requirement is met and the server's required number of ports are open. A separate Network Map workspace page is gated by Network Map Software and displays only discovered servers and links between discovered servers, with current location, root and backdoor state. Save format v8 persists program ownership, server port configuration and opened ports; v7 and older saves migrate with no purchased programs and no opened ports.
 
