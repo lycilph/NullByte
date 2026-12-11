@@ -36,6 +36,8 @@
     <TextBlock Text="{Binding SelectedAugmentation.AvailabilityText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,12"/>
     <Button Content="Purchase augmentation" Command="{Binding PurchaseSelectedAugmentationCommand}"
      IsEnabled="{Binding SelectedAugmentation.CanPurchase}" HorizontalAlignment="Left"/>
+    <Button Content="Install queued augmentations" Command="{Binding InstallAugmentationsCommand}"
+     IsEnabled="{Binding CanInstallAugmentations}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
    </StackPanel>
   </ScrollViewer>
   <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MahApps.Brushes.Control.Border}" Padding="0,10,0,0" Margin="0,12,0,0">
