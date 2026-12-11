@@ -242,31 +242,27 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         using var cancellationRegistration = token.Register(
             () => _ = CancelOwnedOperationsAndCompleteAsync(game, actor, cancellationCompletion));
 
+        var terminalState = ScriptProcessState.Completed;
+        Exception? failure = null;
         try
         {
             await runner.RunAsync(compilation, api, token, process.Args).ConfigureAwait(false);
-
-            if (process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Completed))
-                NotifyCompleted(process);
         }
         catch (OperationCanceledException)
         {
-            process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Killed);
+            terminalState = ScriptProcessState.Killed;
         }
         catch (Exception exception)
         {
-            if (process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Failed))
-            {
-                process.Failure = exception;
-                NotifyFailed(process, exception);
-            }
+            terminalState = ScriptProcessState.Failed;
+            failure = exception;
         }
         finally
         {
             try
             {
-                // A script's lifetime ends with its entry point. Cancel its token even
-                // on normal completion so unawaited child tasks cannot submit later work.
+                // Keep the process (and its RAM reservation) alive until its owned
+                // operations have been cancelled and cancellation has propagated to child tasks.
                 if (!token.IsCancellationRequested)
                     process.Cancellation.Cancel();
                 await cancellationCompletion.Task.ConfigureAwait(false);
@@ -275,6 +271,21 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
             {
                 System.Diagnostics.Trace.TraceWarning(
                     "Could not cancel operations for a finished script process: {0}", exception.Message);
+            }
+        }
+
+        // Publish the terminal state only after cleanup. Kill/session replacement may
+        // already have transitioned the process to Killed while execution was unwinding.
+        if (process.TrySetState(ScriptProcessState.Running, terminalState))
+        {
+            if (terminalState == ScriptProcessState.Failed && failure is not null)
+            {
+                process.Failure = failure;
+                NotifyFailed(process, failure);
+            }
+            else if (terminalState == ScriptProcessState.Completed)
+            {
+                NotifyCompleted(process);
             }
         }
     }
