@@ -139,6 +139,8 @@
   "factionWorkExperiencePerSecond": 1,
   "factionReputationMultiplier": 1,
   "favorReputationBonusPerPoint": 0.01,
+  "favorReputationBase": 500,
+  "favorReputationGrowth": 1.02,
   "augmentationPriceMultiplier": 1.0,
   "augmentationReputationMultiplier": 1.0,
   "augmentationQueuePriceGrowth": 1.9,
