@@ -24,6 +24,12 @@
     <DataTemplate DataType="{x:Type workspaceVm:BotnetViewModel}">
         <workspaceView:BotnetView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:DarkWebViewModel}">
+        <workspaceView:DarkWebView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:NetworkMapViewModel}">
+        <workspaceView:NetworkMapView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:ActiveActivityViewModel}">
         <workspaceView:ActiveActivityBarView />
     </DataTemplate>
