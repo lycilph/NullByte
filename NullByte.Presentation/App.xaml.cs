@@ -171,7 +171,8 @@ public partial class App : Application
             provider.GetRequiredService<IBalanceConfigProvider>(),
             provider.GetRequiredService<IActivityCatalogProvider>(),
             provider.GetRequiredService<GameRuntimeOptions>(),
-            provider.GetRequiredService<IProgramCatalogProvider>()));
+            provider.GetRequiredService<IProgramCatalogProvider>(),
+            provider.GetRequiredService<IProgressionCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
