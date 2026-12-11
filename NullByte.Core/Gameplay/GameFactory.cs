@@ -206,7 +206,7 @@ public sealed class GameFactory : IGameFactory
         return new Game(
             state,
             handlers,
-            AllowAllActorPolicy.Instance,
+            ScriptRestrictedActorPolicy.Instance,
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),

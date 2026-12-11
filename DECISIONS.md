@@ -386,3 +386,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Sub-APIs should be thin adapters over the one authoritative command/query surface. A targeted file command is the smallest Core addition that lets scripts address their host/another discovered server without weakening the connected-server working-directory rules for terminal/editor paths.
 
 **Consequences:** `WorkCareerView` gained `RankCount` and `FactionStandingView` gained `Enemies` for complete job/faction DTOs. Bool-style sub-API results (botnet/cloud purchases, activity starts, crime outcomes) report expected failures in their result instead of throwing; getters and inspectors throw `ScriptApiException` with stable codes for unknown names/servers.
+
+## 45. Production games deny scripts a small command deny-list through central actor policy
+
+**Decision:** `GameFactory` composes production games with `ScriptRestrictedActorPolicy` instead of `AllowAllActorPolicy`. For `Actor.Script` only, it rejects (`script-command-forbidden`, handler never invoked): `AddPlayerMoneyCommand` (debug panel), `PurchaseProgramCommand` (Dark Web UI), `PurchaseAugmentationCommand`, `JoinFactionCommand`, `StartFactionWorkCommand`, `EvaluateFactionInvitationsCommand`, and the connected-server `FileOperationCommand`/`EditorFileCommand` (scripts use targeted `ServerFileCommand` instead). Terminal, UI and System actors are unaffected. `AllowAllActorPolicy` remains available for tests and other explicit compositions. No rate limiting or capability rules are added here; capability gating remains M8 work, and CPU-bound scripts remain cooperatively cancelled only (plus the compiler loop check).
+
+**Rationale:** Decision 6 anticipated concrete restrictions landing in the central policy once gameplay existed. A deny-list for UI/debug-only commands closes the obvious script escapes (free money, purchases/installation flows reserved for the player) without forbidding the gameplay commands scripts legitimately automate.
+
+**Consequences:** A script submitting a forbidden command directly through Core (future API additions) receives a structured rejection rather than a handler execution; the current ScriptApi exposes no such calls. Tests that construct `Game` directly keep choosing their policy explicitly.
