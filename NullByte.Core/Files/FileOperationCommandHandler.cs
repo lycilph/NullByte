@@ -102,6 +102,23 @@ public sealed class FileOperationCommandHandler : ICommandHandler<FileOperationC
             var moved = isFile ? files.MoveFile(serverId, source, destination) : files.MoveDirectory(serverId, source, destination);
             return [moved ? $"Moved {source} to {destination} on {hostname}." : $"Could not move {source}."];
         }
+        if (command.Operation == FileOperationKind.CopyFile)
+        {
+            if (!workingDirectory.TryResolveFile(args[0], out var source, out var error)) return [error];
+            if (!files.TryReadFile(serverId, source, out _))
+                return files.DirectoryExists(serverId, source) ? [$"{args[0]} is a directory; copy copies files only."] : [$"File not found: {args[0]}"];
+            if (!workingDirectory.TryResolve(args[1], out var destinationPath, out error)) return [error];
+            // An existing directory destination (root included) keeps the source file name.
+            var destination = files.DirectoryExists(serverId, destinationPath)
+                ? (destinationPath.Length == 0 ? VirtualPath.Name(source) : destinationPath + "/" + VirtualPath.Name(source))
+                : destinationPath;
+            if (!VirtualPath.TryNormalizeFile(destination, out destination, out error)) return [error];
+            if (files.TryReadFile(serverId, destination, out _)) return [$"File already exists: {destination}"];
+            if (files.DirectoryExists(serverId, destination)) return [$"Directory already exists: {destination}"];
+            var blocker = VirtualPath.Ancestors(destination).FirstOrDefault(ancestor => files.TryReadFile(serverId, ancestor, out _));
+            if (blocker is not null) return [$"{blocker} is a file, not a directory."];
+            return [files.CopyFile(serverId, source, destination) ? $"Copied {source} to {destination} on {hostname}." : $"Could not copy {source}."];
+        }
         if (command.Operation == FileOperationKind.Copy)
         {
             var destination = state.Network.FindByHostname(args[^1]);

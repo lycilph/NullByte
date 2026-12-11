@@ -3,10 +3,10 @@ using System.Collections.Immutable;
 
 namespace NullByte.Core.Terminal.Commands;
 
-internal sealed class FileSystemTerminalCommand(string name, string description, string usage, FileOperationKind operation)
+internal sealed class FileSystemTerminalCommand(string name, string description, string usage, FileOperationKind operation, string[]? aliases = null)
     : ICommand, ICommandCompleter
 {
-    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Arguments: ArgumentsFor(name));
+    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name));
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -77,6 +77,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         FileOperationKind.Read or FileOperationKind.MakeDirectory or FileOperationKind.RemoveDirectory => count == 1,
         FileOperationKind.Remove => count is 1 or 2,
         FileOperationKind.Move => count == 2,
+        FileOperationKind.CopyFile => count == 2,
         FileOperationKind.Copy => count >= 2,
         _ => false
     };
@@ -110,6 +111,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         "rmdir" => [new("directory", "Empty directory to remove.", true)],
         "rm" => [new("path", "File or directory to remove.", true)],
         "mv" => [new("source", "Source path.", true), new("destination", "Destination path.", true)],
+        "copy" => [new("source", "Source file.", true), new("destination", "Destination file or directory.", true)],
         "scp" => [new("file...", "Files to copy followed by a destination hostname.", true)],
         _ => null
     };

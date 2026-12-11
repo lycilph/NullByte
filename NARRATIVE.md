@@ -381,7 +381,7 @@ The journal derives guidance from capabilities already unlocked.
 | Network connection | `network.connect` | `connect <host>`, `home` |
 | Access | `server.root-access` | `nuke` and the matching port-opening program commands (current server) |
 | Server operations | `server.operations` | `hack`, `grow`, `weaken` |
-| Files | `files.navigation` | `ls`, `cd`, `pwd`, `cat`, `rm`, `mkdir`, `rmdir`, `mv`, `scp`, `edit` |
+| Files | `files.navigation` | `ls`, `cd`, `pwd`, `cat`, `rm`, `mkdir`, `rmdir`, `mv`, `copy`, `scp`, `edit` |
 | Automation | `scripts.execute` | `run <file>`, `mem`, `free`, `ps`, `kill`, `killall` |
 | Expansion | `botnet.inspect` | botnet and activity commands |
 | Cloud servers | `cloud.inspect` | `cloud`, `cloud buy`, `cloud upgrade`, `cloud rename` |

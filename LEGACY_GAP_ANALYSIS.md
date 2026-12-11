@@ -122,9 +122,9 @@ Missing or partial:
 
 ## 4. Terminal parity
 
-Master registry (`NullByte.Core/Terminal/CommandRegistryFactory.cs`, 35 commands) covers:
+Master registry (`NullByte.Core/Terminal/CommandRegistryFactory.cs`, 36 commands) covers:
 `help/exit/clear/status`, `scan/analyze/connect/home`, `hack/grow/weaken/backdoor`,
-`brutessh/ftpcrack/relaysmtp/httpworm/sqlinject`, `nuke`, `cancel`, 9 file commands, `edit`,
+`brutessh/ftpcrack/relaysmtp/httpworm/sqlinject`, `nuke`, `cancel`, 10 file commands, `edit`,
 `run/mem/free/ps/kill/killall`.
 
 Legacy ConsoleUI groups with **no terminal equivalent** on master (the gameplay exists via WPF

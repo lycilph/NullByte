@@ -2,6 +2,7 @@ using NullByte.Core.Files;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Scripting;
 using NullByte.Core.Terminal.Commands;
+using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Terminal;
 
@@ -26,11 +27,11 @@ public static class CommandRegistryFactory
         registry.Register(new Grow());
         registry.Register(new Weaken());
         registry.Register(new Backdoor());
-        registry.Register(new OpenPortTerminalCommand("brutessh", "Open an SSH port using BruteSSH.", NullByte.Domain.Networking.ServerPort.Ssh));
-        registry.Register(new OpenPortTerminalCommand("ftpcrack", "Open an FTP port using FTPCrack.", NullByte.Domain.Networking.ServerPort.Ftp));
-        registry.Register(new OpenPortTerminalCommand("relaysmtp", "Open an SMTP port using relaySMTP.", NullByte.Domain.Networking.ServerPort.Smtp));
-        registry.Register(new OpenPortTerminalCommand("httpworm", "Open an HTTP port using HTTPWorm.", NullByte.Domain.Networking.ServerPort.Http));
-        registry.Register(new OpenPortTerminalCommand("sqlinject", "Open an SQL port using SQLInject.", NullByte.Domain.Networking.ServerPort.Sql));
+        registry.Register(new OpenPortTerminalCommand("brutessh", "Open an SSH port using BruteSSH.", ServerPort.Ssh));
+        registry.Register(new OpenPortTerminalCommand("ftpcrack", "Open an FTP port using FTPCrack.", ServerPort.Ftp));
+        registry.Register(new OpenPortTerminalCommand("relaysmtp", "Open an SMTP port using relaySMTP.", ServerPort.Smtp));
+        registry.Register(new OpenPortTerminalCommand("httpworm", "Open an HTTP port using HTTPWorm.", ServerPort.Http));
+        registry.Register(new OpenPortTerminalCommand("sqlinject", "Open an SQL port using SQLInject.", ServerPort.Sql));
         registry.Register(new Nuke());
         registry.Register(new Cancel());
         registry.Register(new FileSystemTerminalCommand("ls", "List files and directories.", "ls [directory]", FileOperationKind.List));
@@ -41,6 +42,7 @@ public static class CommandRegistryFactory
         registry.Register(new FileSystemTerminalCommand("rmdir", "Delete an empty directory.", "rmdir <directory>", FileOperationKind.RemoveDirectory));
         registry.Register(new FileSystemTerminalCommand("rm", "Delete a file or recursively delete a directory.", "rm [-r] <path>", FileOperationKind.Remove));
         registry.Register(new FileSystemTerminalCommand("mv", "Move or rename a file or directory.", "mv <source> <destination>", FileOperationKind.Move));
+        registry.Register(new FileSystemTerminalCommand("copy", "Copy a file within the current server.", "copy <source> <destination>", FileOperationKind.CopyFile, ["cp"]));
         registry.Register(new FileSystemTerminalCommand("scp", "Copy files to another server.", "scp <file...> <hostname>", FileOperationKind.Copy));
         registry.Register(new EditTerminalCommand());
         registry.Register(new RunScript(scriptLauncher));
