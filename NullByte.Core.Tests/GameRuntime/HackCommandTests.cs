@@ -19,6 +19,16 @@ public sealed class HackCommandTests
     {
         var timeProvider = new ManualTimeProvider();
         var network = new Network();
+        var home = new Server(
+            new ServerId(Guid.NewGuid()),
+            "home",
+            money: 0,
+            maximumMoney: 0,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8,
+            hasRootAccess: true);
+        network.AddServer(home);
         var target = new Server(
             new ServerId(Guid.NewGuid()),
             "target",
@@ -29,8 +39,12 @@ public sealed class HackCommandTests
             ramGb: 8,
             hasRootAccess: true);
         network.AddServer(target);
+        network.Connect(home.Id, target.Id);
+        var player = new Player(0, home.Id);
+        player.DiscoverServer(target.Id);
+        player.ConnectToServer(target.Id);
 
-        var state = new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow);
+        var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var balance = TestBalance();
         var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
         var mechanics = new ServerActionMechanics(formulas, () => 0);
