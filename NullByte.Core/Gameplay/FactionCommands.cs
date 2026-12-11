@@ -72,7 +72,10 @@ public sealed class JoinFactionCommandHandler(FactionCatalog catalog)
             return CommandResult<string>.Rejected("faction-invitation-required", $"You have not been invited to {faction.Name}.");
         var enemy = faction.Enemies.FirstOrDefault(state.Factions.IsJoined);
         if (enemy is not null)
-            return CommandResult<string>.Rejected("faction-enemy-membership", $"You cannot join {faction.Name} while you belong to {catalog.Get(enemy).Name}.");
+        {
+            var enemyName = catalog.TryGet(enemy, out var enemyFaction) ? enemyFaction.Name : enemy;
+            return CommandResult<string>.Rejected("faction-enemy-membership", $"You cannot join {faction.Name} while you belong to {enemyName}.");
+        }
         if (!state.Factions.Join(faction.Id))
             return CommandResult<string>.Rejected("faction-join-rejected", "The faction invitation is no longer available.");
 
