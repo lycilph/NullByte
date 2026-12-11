@@ -9,7 +9,7 @@ public sealed class FactionsPageViewModelTests
     [Fact]
     public void FactionItemViewModel_Update_ProjectsMembershipAndAvailableWork()
     {
-        var item = new FactionItemViewModel(CreateView(isInvited: true, isJoined: false));
+        var item = new FactionItemViewModel(CreateView(isInvited: true, isJoined: false, "Hacking"));
 
         Assert.Equal("Invitation received", item.MembershipStatus);
         Assert.True(item.CanJoin);
@@ -17,7 +17,7 @@ public sealed class FactionsPageViewModelTests
         Assert.True(item.HasHackingWork);
         Assert.False(item.HasFieldWork);
 
-        item.Update(CreateView(isInvited: false, isJoined: true));
+        item.Update(CreateView(isInvited: false, isJoined: true, "Hacking", "Field"));
 
         Assert.Equal("Member", item.MembershipStatus);
         Assert.False(item.CanJoin);
@@ -26,7 +26,7 @@ public sealed class FactionsPageViewModelTests
         Assert.False(item.CanStartSecurityWork);
     }
 
-    private static FactionStandingView CreateView(bool isInvited, bool isJoined) =>
+    private static FactionStandingView CreateView(bool isInvited, bool isJoined, params string[] workKinds) =>
         new(
             "ghostline",
             "Ghostline",
@@ -36,5 +36,5 @@ public sealed class FactionsPageViewModelTests
             125,
             4,
             "Hacking level 10",
-            ImmutableArray.Create("Hacking", "Field"));
+            workKinds.ToImmutableArray());
 }
