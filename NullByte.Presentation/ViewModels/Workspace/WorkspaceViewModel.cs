@@ -65,6 +65,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.ActivityRequested += ShowActivity;
         Menu.FactionsRequested += ShowFactions;
         Menu.AugmentationsRequested += ShowAugmentations;
+        augmentationsPage.InstallationCompleted += ShowTerminal;
     }
 
     [ObservableProperty]
@@ -96,6 +97,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.ActivityRequested -= ShowActivity;
         Menu.FactionsRequested -= ShowFactions;
         Menu.AugmentationsRequested -= ShowAugmentations;
+        if (activities["Augmentations"] is AugmentationsPageViewModel augmentationsPage)
+            augmentationsPage.InstallationCompleted -= ShowTerminal;
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
@@ -107,6 +110,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (args.PropertyName == nameof(WorkspaceSessionTimeDisplay.Display))
             OnPropertyChanged(nameof(ElapsedTimeDisplay));
     }
+
+    private void ShowTerminal() => MainContent = terminal;
 
     private void ShowEditor() => MainContent = editor;
 
