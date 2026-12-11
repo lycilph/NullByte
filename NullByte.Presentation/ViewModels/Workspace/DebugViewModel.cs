@@ -6,7 +6,9 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.Terminal;
 using NullByte.Presentation.Navigation;
 using NullByte.Scripting;
@@ -78,9 +80,20 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int ActiveOperationCount { get; set; }
 
+    [ObservableProperty]
+    public partial string PlayerMoneyDisplay { get; set; } = "$0.00";
+
+    [ObservableProperty]
+    public partial string MoneyToAdd { get; set; } = "100000";
+
+    [ObservableProperty]
+    public partial string MoneyStatus { get; set; } = string.Empty;
+
     public ObservableCollection<string> ActiveOperations { get; } = [];
 
     public string ScriptStatusDisplay => IsScriptRunning ? "Running" : "Idle";
+
+    partial void OnMoneyToAddChanged(string value) => AddMoneyCommand.NotifyCanExecuteChanged();
 
     partial void OnIsScriptRunningChanged(bool value)
     {
@@ -94,6 +107,51 @@ public partial class DebugViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ReplayStartup() => navigation.NavigateTo<StartupViewModel>();
+
+    [RelayCommand(CanExecute = nameof(CanAddMoney))]
+    private async Task AddMoneyAsync()
+    {
+        if (!TryParseMoneyAmount(MoneyToAdd, out var amount))
+        {
+            MoneyStatus = "Enter a positive amount.";
+            return;
+        }
+
+        var game = session.Current;
+        try
+        {
+            var result = await game.SubmitAsync(
+                new AddPlayerMoneyCommand(amount),
+                new Actor(ActorKind.Ui, string.Empty));
+            if (!ReferenceEquals(game, session.Current))
+            {
+                MoneyStatus = "The active game changed before the money was added.";
+                return;
+            }
+
+            MoneyStatus = result.IsSuccess
+                ? $"Added ${result.Value!.AmountAdded:N2}. Balance: ${result.Value.PlayerMoney:N2}."
+                : result.Message ?? "Adding money was rejected.";
+            if (result.IsSuccess)
+                Refresh();
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            MoneyStatus = exception.Message;
+        }
+    }
+
+    private bool CanAddMoney() => TryParseMoneyAmount(MoneyToAdd, out _);
+
+    private static bool TryParseMoneyAmount(string? text, out decimal amount)
+    {
+        amount = 0;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        return decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount) && amount > 0
+            || decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount) && amount > 0;
+    }
 
     [RelayCommand(CanExecute = nameof(CanRunShowcaseScript))]
     private async Task RunShowcaseScriptAsync()
@@ -172,6 +230,7 @@ public partial class DebugViewModel : ObservableObject, IDisposable
         ClockStateDisplay = clock.State.ToString();
         SpeedMultiplierDisplay = $"{clock.SpeedMultiplier.ToString("0.##", CultureInfo.InvariantCulture)}x";
         ActiveOperationCount = view.Operations.Length;
+        PlayerMoneyDisplay = $"${view.PlayerMoney.ToString("N2", CultureInfo.InvariantCulture)}";
 
         ActiveOperations.Clear();
         foreach (var operation in view.Operations)
