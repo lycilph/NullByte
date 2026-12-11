@@ -50,7 +50,11 @@ internal sealed class ScriptProcessManager
     {
         lock (gate)
             return processes.Values
-                .Where(process => process.HostServerId == hostServerId && process.State == ScriptProcessState.Running)
+                // A killed process still owns its RAM reservation while its execution
+                // is unwinding and its cancellation cleanup is being processed.
+                .Where(process => process.HostServerId == hostServerId &&
+                                  (process.State == ScriptProcessState.Running ||
+                                   process.Execution is { IsCompleted: false }))
                 .OrderBy(process => process.Pid)
                 .ToArray();
     }
