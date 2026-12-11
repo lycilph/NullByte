@@ -35,7 +35,7 @@ public sealed class TimedHackCompletionTests
         using var subscription = game.Events.Subscribe(observer);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -82,7 +82,7 @@ public sealed class TimedHackCompletionTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -128,7 +128,7 @@ public sealed class TimedHackCompletionTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -170,7 +170,7 @@ public sealed class TimedHackCompletionTests
         using var subscription = game.Events.Subscribe(observer);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);

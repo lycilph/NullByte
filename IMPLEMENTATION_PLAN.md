@@ -178,7 +178,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 - [x] Expose only `HackAsync(hostname)`, an immutable `ScriptHackResult` and `Print(message)` through `NullByte.ScriptApi`.
 - [x] Compile C# source with Roslyn, including ordinary using directives and type declarations needed by a simple script.
 - [x] Execute a showcase script that awaits `HackAsync` and prints its result only after the timed operation completes.
-- [x] Keep the terminal `hack` command and script API as separate adapters into the same `HackCommand` and handler. Do not duplicate gameplay logic.
+- [x] Keep the no-argument terminal `hack` command and script API's `HackAsync()` as separate adapters into the same current-server `HackCommand` and handler. Do not duplicate gameplay logic.
 - [x] Submit script-originated work as `Actor.Script(id)`; route it through `IGame` and centralized actor policy.
 - [x] Compile scripts against ScriptApi and a deliberately small allow-list of platform assemblies, without references to Core or Domain. The scripting host may depend on Core and ScriptApi, but not Domain, Infrastructure or Presentation.
 - [x] Forward script output through a Presentation adapter into the existing terminal transcript with a distinct output kind.

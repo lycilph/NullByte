@@ -19,6 +19,16 @@ public sealed class HackCommandTests
     {
         var timeProvider = new ManualTimeProvider();
         var network = new Network();
+        var home = new Server(
+            new ServerId(Guid.NewGuid()),
+            "home",
+            money: 0,
+            maximumMoney: 0,
+            minimumSecurity: 1,
+            security: 1,
+            ramGb: 8,
+            hasRootAccess: true);
+        network.AddServer(home);
         var target = new Server(
             new ServerId(Guid.NewGuid()),
             "target",
@@ -29,8 +39,12 @@ public sealed class HackCommandTests
             ramGb: 8,
             hasRootAccess: true);
         network.AddServer(target);
+        network.Connect(home.Id, target.Id);
+        var player = new Player(0, home.Id);
+        player.DiscoverServer(target.Id);
+        player.ConnectToServer(target.Id);
 
-        var state = new GameState(new Player(0, target.Id), network, DateTimeOffset.UtcNow);
+        var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var balance = TestBalance();
         var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
         var mechanics = new ServerActionMechanics(formulas, () => 0);
@@ -49,7 +63,7 @@ public sealed class HackCommandTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
 
@@ -87,7 +101,7 @@ public sealed class HackCommandTests
     }
 
     [Fact]
-    public async Task HackCommand_UnknownHostname_IsRejectedWithoutStartingOperation()
+    public async Task HackCommand_WithoutCurrentServer_IsRejected()
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
@@ -99,12 +113,12 @@ public sealed class HackCommandTests
             AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
-            new HackCommand("missing"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CommandResultStatus.Rejected, result.Status);
-        Assert.Equal("server-not-found", result.Code);
+        Assert.Equal("not-connected", result.Code);
         Assert.Empty(game.Current.Operations);
     }
 
@@ -138,7 +152,7 @@ public sealed class HackCommandTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -193,7 +207,7 @@ public sealed class HackCommandTests
             AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);

@@ -4,7 +4,7 @@ using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Schedules and resolves a skill-based hack against a target server.</summary>
+/// <summary>Schedules and resolves a skill-based hack against the player's current server.</summary>
 public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult>
 {
     private readonly ServerOperationFormulas formulas;
@@ -25,15 +25,10 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (string.IsNullOrWhiteSpace(command.Hostname))
-            return CommandResult<HackResult>.Rejected("invalid-target", "A target hostname is required.");
+        if (state.Player.CurrentServerId is not { } currentServerId)
+            return CommandResult<HackResult>.Rejected("not-connected", "You are not connected to a server.");
 
-        var target = state.Network.FindByHostname(command.Hostname);
-        if (target is null)
-            return CommandResult<HackResult>.Rejected(
-                "server-not-found",
-                $"No server named '{command.Hostname}' was found.");
-
+        var target = state.Network.GetServer(currentServerId);
         if (!target.HasRootAccess)
             return CommandResult<HackResult>.Rejected("root-access-required", "Root access is required.");
 
@@ -53,7 +48,8 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
                 return new HackResult(
                     outcome.Succeeded,
                     outcome.MoneyStolen,
-                    currentTarget.Security);
+                    currentTarget.Security,
+                    currentTarget.Hostname);
             },
             (result, operation) =>
             {

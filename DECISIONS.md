@@ -337,3 +337,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Programs are required for the M7 gameplay port, but the complete progression/capability engine is intentionally deferred to M8. This boundary must be easy to replace rather than becoming a parallel progression framework.
 
 **Consequences:** Program ownership, supported/opened server ports and required port counts are durable Domain state. Save format v8 persists these values; older saves migrate with empty program ownership and no opened ports. The M7 direct program-ID checks must be replaced by evaluation of the authored capability IDs when the proper M8 capability engine is introduced.
+
+
+## 39. Target server actions at the player's current server
+
+**Decision:** The terminal `hack`, `nuke` and five port-opening commands (`brutessh`, `ftpcrack`, `relaysmtp`, `httpworm` and `sqlinject`) take no hostname argument. Their typed Core commands resolve the target from `Player.CurrentServerId` on the game owner thread. The script API's hack operation is likewise parameterless (`HackAsync()`) and targets the current server. Help output keeps the existing alphabetical command order and sizes its usage column to the longest registered usage string.
+
+**Rationale:** These actions operate on the server the player is physically connected to in the network model; accepting a second hostname would allow the command target to diverge from the player's location. A dynamically sized usage column keeps help descriptions aligned as command syntax evolves.
+
+**Consequences:** Attempts made without a current server are rejected. Hostname arguments are rejected by the terminal adapters. The earlier `HackAsync(hostname)` scripting decision is superseded; terminal and script callers share the same current-server `HackCommand`.

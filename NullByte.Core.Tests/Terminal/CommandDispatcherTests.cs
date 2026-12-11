@@ -23,13 +23,35 @@ public sealed class CommandDispatcherTests
 
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
-        Assert.Contains(result.Output, entry => entry.Text.Contains("hack <hostname>"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("hack"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("connect <hostname>"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
         Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
+
+        var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
+        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Discover servers directly connected"));
+        Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
+            scanLine.Text.IndexOf("Discover servers directly connected", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Dispatch_HelpCommand_ShowsAliasesAfterDescriptions()
+    {
+        await using var game = CreateGame();
+        using var dispatcher = CreateDispatcher(game);
+
+        var result = dispatcher.Dispatch("help");
+
+        var exitLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("exit", StringComparison.Ordinal));
+        var clearLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("clear", StringComparison.Ordinal));
+        var hackLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
+
+        Assert.EndsWith("Exits the game. [quit, bye]", exitLine.Text.Trim(), StringComparison.Ordinal);
+        Assert.EndsWith("Clear the terminal output. [cls]", clearLine.Text.Trim(), StringComparison.Ordinal);
+        Assert.EndsWith("Start a timed hack operation on the current server.", hackLine.Text.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -89,27 +111,41 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_HackCommandWithoutHostname_ReturnsUsage()
+    public async Task Dispatch_HackCommandWithNoArguments_SubmitsCurrentServerCommand()
     {
-        await using var game = CreateGame();
-
+        await using var game = new StubGame();
         var result = CreateDispatcher(game).Dispatch("hack");
 
-        Assert.Contains(result.Output, entry => entry.Text == "Usage: hack <hostname>");
+        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
+        Assert.IsType<HackCommand>(game.LastCommand);
     }
 
     [Fact]
-    public async Task Dispatch_HackCommand_QuotedHostname_PreservesEmbeddedWhitespace()
+    public async Task Dispatch_HackCommandWithArguments_ReturnsUsage()
     {
         await using var game = new StubGame();
-        var dispatcher = CreateDispatcher(game);
+        var result = CreateDispatcher(game).Dispatch("hack foodnstuff");
 
-        var result = dispatcher.Dispatch("hack \"backup server\"");
+        Assert.Contains(result.Output, entry => entry.Text == "Usage: hack");
+        Assert.Null(game.LastCommand);
+    }
+    [Fact]
+    public async Task Dispatch_PortOpeningAndNukeCommands_UseCurrentServerWithoutArguments()
+    {
+        foreach (var commandName in new[] { "brutessh", "ftpcrack", "relaysmtp", "httpworm", "sqlinject", "nuke" })
+        {
+            await using var game = new StubGame();
+            var result = CreateDispatcher(game).Dispatch(commandName);
 
-        Assert.Contains(result.Output, entry =>
-            entry.Text == "Initiating hack against backup server...");
-        var command = Assert.IsType<HackCommand>(game.LastCommand);
-        Assert.Equal("backup server", command.Hostname);
+            Assert.NotEmpty(result.Output);
+            Assert.NotNull(game.LastCommand);
+            Assert.True(game.LastCommand is OpenServerPortCommand or NukeCommand);
+
+            await using var invalidGame = new StubGame();
+            var invalid = CreateDispatcher(invalidGame).Dispatch(commandName + " foodnstuff");
+            Assert.Contains(invalid.Output, entry => entry.Text == $"Usage: {commandName}");
+            Assert.Null(invalidGame.LastCommand);
+        }
     }
 
     [Fact]
@@ -170,11 +206,11 @@ public sealed class CommandDispatcherTests
                 completion.TrySetResult(entry);
         };
 
-        var result = dispatcher.Dispatch("hack foodnstuff");
+        var result = dispatcher.Dispatch("hack");
 
-        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against foodnstuff...");
+        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
         Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
-        game.CompleteHack(new HackResult(true, 250m, 1.2));
+        game.CompleteHack(new HackResult(true, 250m, 1.2, "foodnstuff"));
 
         var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
@@ -190,7 +226,7 @@ public sealed class CommandDispatcherTests
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
-        dispatcher.Dispatch("hack foodnstuff");
+        dispatcher.Dispatch("hack");
         game.PublishView(new GameDynamicView(
             0,
             0,
@@ -199,13 +235,13 @@ public sealed class CommandDispatcherTests
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
-                "foodnstuff",
+                "current server",
                 new Actor(ActorKind.Terminal, ""),
                 TimeSpan.FromSeconds(1),
                 TimeSpan.FromSeconds(4)))));
 
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
-        Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
+        Assert.Equal("current server", dispatcher.ActiveOperation?.Target);
         Assert.Equal(0.25, dispatcher.ActiveOperation?.Progress);
     }
 
@@ -215,7 +251,7 @@ public sealed class CommandDispatcherTests
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
-        dispatcher.Dispatch("hack foodnstuff");
+        dispatcher.Dispatch("hack");
         game.PublishView(new GameDynamicView(
             0,
             0,
@@ -424,6 +460,12 @@ public sealed class CommandDispatcherTests
 
             if (command is CancelOwnedOperationsCommand)
                 return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)2));
+
+            if (command is OpenServerPortCommand)
+                return Task.FromResult(CommandResult<TResult>.Rejected("test", "test"));
+
+            if (command is NukeCommand)
+                return Task.FromResult(CommandResult<TResult>.Rejected("test", "test"));
 
             throw new InvalidOperationException($"Unexpected command: {command.GetType().Name}");
         }

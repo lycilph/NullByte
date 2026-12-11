@@ -331,7 +331,7 @@ The following is the current implemented sequence.
 | Runtime status | Successful `status` | `host.controls`, `network.scan`, `player.profile` | Host controls and network scanning become available. |
 | First scan | Successful scan discovers at least one new host | `network.analyze` | SYSTEM introduces `analyze <host>`. |
 | First analysis | Successful analysis | `network.connect`, `network.inspect` | SYSTEM introduces `connect <host>` and `home`. |
-| First connection | Successful connection | `server.root-access` | SYSTEM introduces `nuke <host>`. |
+| First connection | Successful connection | `server.root-access` | SYSTEM introduces `nuke` (current server). |
 | First root access | Root access is newly acquired | `server.operations`, `server.backdoor` | SYSTEM introduces `hack`, `grow`, `weaken` and `backdoor`. |
 | First successful hack | A hack succeeds | `files.navigation`, `files.read`, `files.manage` | SYSTEM introduces filesystem navigation, reading and management. |
 | First file created | A new non-directory file is created | `scripts.execute` | SYSTEM introduces running files as independent processes with `run <file>`. |
@@ -379,7 +379,7 @@ The journal derives guidance from capabilities already unlocked.
 | Network discovery | `network.scan` | `scan` |
 | Network analysis | `network.analyze` | `analyze <host>` |
 | Network connection | `network.connect` | `connect <host>`, `home` |
-| Access | `server.root-access` | `nuke <host>`, `openport <port>` |
+| Access | `server.root-access` | `nuke` and the matching port-opening program commands (current server) |
 | Server operations | `server.operations` | `hack`, `grow`, `weaken` |
 | Files | `files.navigation` | `ls`, `cd`, `pwd`, `cat`, `rm`, `mkdir`, `rmdir`, `mv`, `scp`, `edit` |
 | Automation | `scripts.execute` | `run <file>`, `mem`, `free`, `ps`, `kill`, `killall` |

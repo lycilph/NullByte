@@ -91,7 +91,7 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     private async Task RunShowcaseScriptAsync()
     {
         const string source = """
-            var result = await nb.HackAsync("foodnstuff");
+            var result = await nb.HackAsync();
             nb.Print($"Hack completed: {result.Succeeded}; {result.MoneyTransferred:N2} transferred.");
             """;
 
