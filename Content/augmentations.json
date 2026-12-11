@@ -179,5 +179,12 @@
         "hackingExperience": 1.01, "factionReputation": 1.01
       }
     }
+    {
+      "name": "test-augmentation",
+      "description": "A basic neural enhancement used to verify augmentation purchasing and installation.",
+      "factions": [ "test-lab" ],
+      "basePrice": 1000, "baseReputation": 1,
+      "effects": { "hackingSkill": 1.10 }
+    }
   ]
 }
