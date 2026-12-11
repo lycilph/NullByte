@@ -23,9 +23,11 @@ internal sealed class Help(CommandRegistry registry) : ICommand
 
         foreach (var command in commands)
         {
-            var aliases = command.Descriptor.Aliases?.Count > 0 ? " (Aliases: " + string.Join(", ", command.Descriptor.Aliases) + ")" : "";
+            var aliases = command.Descriptor.Aliases?.Count > 0
+                ? $" [{string.Join(", ", command.Descriptor.Aliases)}]"
+                : string.Empty;
             output.Add(new TerminalOutputEntry(
-                $"  {command.Descriptor.Usage.PadRight(usageWidth)} {command.Descriptor.Description} {aliases}"));
+                $"  {command.Descriptor.Usage.PadRight(usageWidth)} {command.Descriptor.Description}{aliases}"));
         }
 
         return new TerminalResult(false, output);
