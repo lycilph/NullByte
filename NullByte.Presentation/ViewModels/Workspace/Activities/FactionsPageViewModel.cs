@@ -15,7 +15,6 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
     public ObservableCollection<FactionItemViewModel> Factions { get; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(JoinSelectedFactionCommand))]
     public partial FactionItemViewModel? SelectedFaction { get; set; }
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
@@ -32,9 +31,7 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
         });
     }
 
-    private bool CanJoinSelectedFaction() => SelectedFaction?.IsInvited == true;
-
-    [RelayCommand(CanExecute = nameof(CanJoinSelectedFaction))]
+    [RelayCommand]
     private async Task JoinSelectedFactionAsync()
     {
         if (SelectedFaction is not { IsInvited: true } faction) return;
@@ -57,8 +54,6 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
         }
         await SubmitAsync(new StartFactionWorkCommand(faction.Id, workKind), "Could not start faction work.");
     }
-
-    partial void OnSelectedFactionChanged(FactionItemViewModel? value) => JoinSelectedFactionCommand.NotifyCanExecuteChanged();
 }
 
 public sealed partial class FactionItemViewModel : ObservableObject
@@ -67,6 +62,7 @@ public sealed partial class FactionItemViewModel : ObservableObject
     public string Id { get; }
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial string Description { get; set; } = "";
+    [ObservableProperty] public partial string RequirementsText { get; set; } = "";
     [ObservableProperty] public partial bool IsInvited { get; set; }
     [ObservableProperty] public partial bool IsJoined { get; set; }
     [ObservableProperty] public partial double Reputation { get; set; }
@@ -75,15 +71,23 @@ public sealed partial class FactionItemViewModel : ObservableObject
     [ObservableProperty] public partial bool HasHackingWork { get; set; }
     [ObservableProperty] public partial bool HasFieldWork { get; set; }
     [ObservableProperty] public partial bool HasSecurityWork { get; set; }
+    public bool CanJoin => IsInvited;
+    public bool CanStartHackingWork => IsJoined && HasHackingWork;
+    public bool CanStartFieldWork => IsJoined && HasFieldWork;
+    public bool CanStartSecurityWork => IsJoined && HasSecurityWork;
     public string MembershipStatus => IsJoined ? "Member" : IsInvited ? "Invitation received" : "No invitation";
 
     public void Update(FactionStandingView view)
     {
-        Name=view.Name; Description=view.Description; IsInvited=view.IsInvited; IsJoined=view.IsJoined;
+        Name=view.Name; Description=view.Description; RequirementsText=view.RequirementsText; IsInvited=view.IsInvited; IsJoined=view.IsJoined;
         Reputation=view.Reputation; Favor=view.Favor; WorkKindsText=string.Join(" · ",view.WorkKinds);
         HasHackingWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Hacking));
         HasFieldWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Field));
         HasSecurityWork=view.WorkKinds.Contains(nameof(FactionWorkKind.Security));
         OnPropertyChanged(nameof(MembershipStatus));
+        OnPropertyChanged(nameof(CanJoin));
+        OnPropertyChanged(nameof(CanStartHackingWork));
+        OnPropertyChanged(nameof(CanStartFieldWork));
+        OnPropertyChanged(nameof(CanStartSecurityWork));
     }
 }
