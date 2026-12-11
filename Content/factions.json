@@ -50,5 +50,11 @@
       "enemies": [ "ironclad-guild" ],
       "work": [ "hacking", "field", "security" ]
     }
+    {
+      "name": "test-lab",
+      "description": "A small research collective that welcomes new operators and provides a place to test faction work and augmentations.",
+      "requirements": {},
+      "work": [ "hacking", "field", "security" ]
+    }
   ]
 }
