@@ -261,11 +261,20 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
                 ServerCount = result.ServerCount;
                 MaximumCount = result.MaximumCount;
 
-                RamTiers.Clear();
-                foreach (var tier in result.RamTiers)
-                    RamTiers.Add(tier);
-                if (!RamTiers.Contains(SelectedRamTier) && RamTiers.Count > 0)
-                    SelectedRamTier = RamTiers[0];
+                // Rebuilding the collection clears the ComboBox selection even when the
+                // selected tier is re-added, and an unchanged SelectedRamTier raises no
+                // notification to restore it. Only rebuild when the tiers actually
+                // changed, and re-notify the (still valid) selection after a rebuild.
+                if (!RamTiers.SequenceEqual(result.RamTiers))
+                {
+                    RamTiers.Clear();
+                    foreach (var tier in result.RamTiers)
+                        RamTiers.Add(tier);
+                    if (RamTiers.Count > 0 && !RamTiers.Contains(SelectedRamTier))
+                        SelectedRamTier = RamTiers[0];
+                    else
+                        OnPropertyChanged(nameof(SelectedRamTier));
+                }
 
                 OnPropertyChanged(nameof(SelectedPurchaseCost));
                 Refresh();
