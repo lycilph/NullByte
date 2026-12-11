@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
+using NullByte.Scripting.Adapters;
 using NullByte.Scripting.Compilation;
 using NullByte.Scripting.Runtime;
 
