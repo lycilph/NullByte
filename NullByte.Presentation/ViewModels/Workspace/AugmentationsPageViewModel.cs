@@ -91,6 +91,7 @@ public sealed class AugmentationItemViewModel : ObservableObject
     public string Description { get; }
     public string SellerFactionId { get; }
     public decimal Price { get; }
+    public string PriceText => $"\${Price:N0}";
     public double ReputationRequired { get; }
     public bool Repeatable { get; }
     public AugmentationAvailability Availability { get; }

@@ -5,7 +5,7 @@
  mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:AugmentationsPageViewModel}">
  <Grid>
   <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Augmentations" Style="{StaticResource TitleTextStyle}" Margin="0,0,0,12"/>
   <ListBox Grid.Row="1" ItemsSource="{Binding Augmentations}" SelectedItem="{Binding SelectedAugmentation}"
    ItemContainerStyle="{StaticResource SelectableRowStyle}" Background="Transparent" BorderThickness="0">
@@ -24,7 +24,7 @@
     <TextBlock Text="{Binding SelectedAugmentation.Description}" TextWrapping="Wrap" Margin="0,8,0,16"/>
     <Grid Margin="0,0,0,16">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <StackPanel><TextBlock Text="PRICE" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.Price,StringFormat={}{0:C0}}" FontSize="20"/></StackPanel>
+     <StackPanel><TextBlock Text="PRICE" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.PriceText}" FontSize="20"/></StackPanel>
      <StackPanel Grid.Column="1"><TextBlock Text="REPUTATION REQUIRED" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.ReputationRequired,StringFormat={}{0:N0}}" FontSize="20"/></StackPanel>
     </Grid>
     <TextBlock Text="Seller faction" FontWeight="SemiBold"/>
@@ -46,6 +46,6 @@
     <StackPanel Grid.Column="2" HorizontalAlignment="Right"><TextBlock Text="INSTALLATIONS" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding InstallCount}" FontSize="20" HorizontalAlignment="Right"/></StackPanel>
    </Grid>
   </Border>
-  <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,4,0,0"/>
+  <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="0,4,0,0"/>
  </Grid>
 </UserControl>
