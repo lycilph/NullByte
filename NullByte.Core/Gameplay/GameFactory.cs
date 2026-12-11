@@ -95,7 +95,9 @@ public sealed class GameFactory : IGameFactory
                 serverDefinition.HasRootAccess,
                 serverDefinition.BaseDifficulty,
                 serverDefinition.RequiredHackingLevel,
-                serverDefinition.GrowthParameter));
+                serverDefinition.GrowthParameter,
+                ports: serverDefinition.Ports.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)),
+                requiredPorts: serverDefinition.RequiredPorts));
         }
 
         foreach (var connection in definition.Connections)
@@ -136,6 +138,7 @@ public sealed class GameFactory : IGameFactory
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
+        queryHandlers.Register(new GetProgramCatalogQueryHandler());
         queryHandlers.Register(new GetServerDetailsQueryHandler());
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
@@ -149,6 +152,9 @@ public sealed class GameFactory : IGameFactory
         var formulas = new ServerOperationFormulas(balance, skills);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
+        handlers.Register(new PurchaseProgramCommandHandler());
+        handlers.Register(new OpenServerPortCommandHandler());
+        handlers.Register(new NukeCommandHandler(skills));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler(formulas));
         handlers.Register(new ConnectCommandHandler());

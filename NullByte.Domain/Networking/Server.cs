@@ -5,6 +5,9 @@ namespace NullByte.Domain.Networking;
 [DebuggerDisplay("{Hostname,nq} | $={Money,nq}/{MaximumMoney,nq} | Sec={Security,nq} | Root={HasRootAccess}")]
 public sealed class Server
 {
+    private readonly HashSet<ServerPort> supportedPorts;
+    private readonly HashSet<ServerPort> openedPorts;
+
     public Server(
         ServerId id,
         string hostname,
@@ -17,7 +20,10 @@ public sealed class Server
         double baseDifficulty = 0,
         int requiredHackingLevel = 1,
         double growthParameter = 0,
-        bool hasBackdoor = false)
+        bool hasBackdoor = false,
+        IEnumerable<ServerPort>? ports = null,
+        int requiredPorts = 0,
+        IEnumerable<ServerPort>? openedPorts = null)
     {
         if (id.Value == Guid.Empty) throw new ArgumentException("A server ID cannot be empty.", nameof(id));
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
@@ -30,6 +36,18 @@ public sealed class Server
         if (!double.IsFinite(baseDifficulty) || baseDifficulty < 0) throw new ArgumentOutOfRangeException(nameof(baseDifficulty));
         if (requiredHackingLevel < 1) throw new ArgumentOutOfRangeException(nameof(requiredHackingLevel));
         if (!double.IsFinite(growthParameter) || growthParameter < 0) throw new ArgumentOutOfRangeException(nameof(growthParameter));
+        if (requiredPorts < 0) throw new ArgumentOutOfRangeException(nameof(requiredPorts));
+
+        this.supportedPorts = ports?.ToHashSet() ?? [];
+        this.openedPorts = openedPorts?.ToHashSet() ?? [];
+        if (this.supportedPorts.Any(port => !Enum.IsDefined(port)))
+            throw new ArgumentOutOfRangeException(nameof(ports));
+        if (this.openedPorts.Any(port => !Enum.IsDefined(port)))
+            throw new ArgumentOutOfRangeException(nameof(openedPorts));
+        if (this.openedPorts.Except(this.supportedPorts).Any())
+            throw new ArgumentException("Opened ports must be supported by the server.", nameof(openedPorts));
+        if (requiredPorts > this.supportedPorts.Count)
+            throw new ArgumentOutOfRangeException(nameof(requiredPorts));
 
         Id = id;
         Hostname = hostname.Trim();
@@ -43,6 +61,7 @@ public sealed class Server
         RequiredHackingLevel = requiredHackingLevel;
         GrowthParameter = growthParameter;
         HasBackdoor = hasBackdoor;
+        RequiredPorts = requiredPorts;
     }
 
     public ServerId Id { get; }
@@ -57,6 +76,29 @@ public sealed class Server
     public int RequiredHackingLevel { get; }
     public double GrowthParameter { get; }
     public bool HasBackdoor { get; private set; }
+    public int RequiredPorts { get; }
+    public IReadOnlyCollection<ServerPort> SupportedPorts => supportedPorts.ToArray();
+    public IReadOnlyCollection<ServerPort> OpenedPorts => openedPorts.ToArray();
+    public bool HasPortOpen(ServerPort port) => openedPorts.Contains(port);
+
+    public bool OpenPort(ServerPort port)
+    {
+        if (!supportedPorts.Contains(port))
+            throw new InvalidOperationException($"Port '{port}' is not supported by server '{Hostname}'.");
+        return openedPorts.Add(port);
+    }
+
+    public void RestoreOpenedPorts(IEnumerable<ServerPort> ports)
+    {
+        ArgumentNullException.ThrowIfNull(ports);
+        foreach (var port in ports)
+        {
+            if (!supportedPorts.Contains(port))
+                throw new InvalidOperationException($"Port '{port}' is not supported by server '{Hostname}'.");
+            if (!openedPorts.Add(port))
+                throw new InvalidOperationException($"Port '{port}' is duplicated.");
+        }
+    }
 
     public void SetMoney(decimal money)
     {

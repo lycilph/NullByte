@@ -77,7 +77,10 @@ public sealed class GameSaveRestorer
                     serverSnapshot.BaseDifficulty,
                     serverSnapshot.RequiredHackingLevel,
                     serverSnapshot.GrowthParameter,
-                    serverSnapshot.HasBackdoor));
+                    serverSnapshot.HasBackdoor,
+                    serverSnapshot.SupportedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)),
+                    serverSnapshot.RequiredPorts,
+                    serverSnapshot.OpenedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true))));
             }
 
             foreach (var connection in snapshot.Connections)
@@ -148,6 +151,7 @@ public sealed class GameSaveRestorer
                 active.Restore(TimeSpan.FromTicks(savedActivity.ElapsedTicks), savedActivity.CycleSeconds, savedActivity.MoneyEarned, savedActivity.ExperienceEarned, savedActivity.Attempts, savedActivity.Successes);
                 activityState.Restore(active);
             }
+            player.RestorePrograms(snapshot.PurchasedProgramIds);
             var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment);
             if (player.CurrentServerId is not null)
             {

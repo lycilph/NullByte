@@ -14,8 +14,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.slnx               solution
 ├── NullByte.Presentation/      WPF application and presentation
 │   ├── App.xaml(.cs)            resources and composition root
-│   ├── Views/                   feature-organized WPF views
-│   ├── ViewModels/              MVVM presentation projections
+│   ├── Views/                   feature-organized WPF views, including Dark Web and Network Map
+│   ├── ViewModels/              MVVM presentation projections, including program purchase and network map pages
 │   ├── Services/                application settings, theme and presentation services
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
@@ -41,7 +41,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── GameState.cs             session aggregate root and virtual file-system owner
 │   ├── Activities/              activity definitions, lifecycle, progress and employment state
 │   ├── Players/                 Player money, home/current server and discovery state
-│   ├── Networking/              Network, Server and ServerId
+│   ├── Networking/              Network, Server, ServerId and supported/opened server ports
+│   ├── Progression/              temporary M7 program ID constants
 │   ├── Gameplay/                initial hack rules and outcome
 │   ├── Facts/                   typed domain facts, including hack completion
 │   └── Simulation/              synchronous simulation boundary returning step facts
@@ -76,7 +77,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored network/activity providers |
+| `NullByte.Infrastructure` | Versioned save serializer/storage (format v8) and validated authored network/activity providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |

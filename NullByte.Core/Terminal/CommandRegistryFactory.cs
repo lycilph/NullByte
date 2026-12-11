@@ -21,6 +21,12 @@ public static class CommandRegistryFactory
         registry.Register(new Connect());
         registry.Register(new Home());
         registry.Register(new Hack());
+        registry.Register(new OpenPortTerminalCommand("brutessh", "Open an SSH port using BruteSSH.", NullByte.Domain.Networking.ServerPort.Ssh));
+        registry.Register(new OpenPortTerminalCommand("ftpcrack", "Open an FTP port using FTPCrack.", NullByte.Domain.Networking.ServerPort.Ftp));
+        registry.Register(new OpenPortTerminalCommand("relaysmtp", "Open an SMTP port using relaySMTP.", NullByte.Domain.Networking.ServerPort.Smtp));
+        registry.Register(new OpenPortTerminalCommand("httpworm", "Open an HTTP port using HTTPWorm.", NullByte.Domain.Networking.ServerPort.Http));
+        registry.Register(new OpenPortTerminalCommand("sqlinject", "Open an SQL port using SQLInject.", NullByte.Domain.Networking.ServerPort.Sql));
+        registry.Register(new Nuke());
         registry.Register(new Cancel());
         registry.Register(new FileSystemTerminalCommand("ls", "List files and directories.", "ls [directory]", FileOperationKind.List));
         registry.Register(new FileSystemTerminalCommand("cd", "Change the working directory.", "cd [directory]", FileOperationKind.ChangeDirectory));

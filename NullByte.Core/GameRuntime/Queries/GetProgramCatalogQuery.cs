@@ -1,0 +1,13 @@
+using System.Collections.Immutable;
+using NullByte.Core.Gameplay;
+
+namespace NullByte.Core.GameRuntime.Queries;
+
+public sealed record GetProgramCatalogQuery : IGameQuery<ImmutableArray<ProgramListingView>>;
+
+internal sealed class GetProgramCatalogQueryHandler : IGameQueryHandler<GetProgramCatalogQuery, ImmutableArray<ProgramListingView>>
+{
+    public ImmutableArray<ProgramListingView> Handle(GetProgramCatalogQuery query, NullByte.Domain.GameState state) =>
+        ProgramCatalog.Offers.Select(offer => new ProgramListingView(
+            offer.Id, offer.Name, offer.Description, offer.Price, state.Player.OwnsProgram(offer.Id))).ToImmutableArray();
+}

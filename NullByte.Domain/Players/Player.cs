@@ -7,6 +7,7 @@ namespace NullByte.Domain.Players;
 public sealed class Player
 {
     private readonly HashSet<ServerId> discoveredServerIds = [];
+    private readonly HashSet<string> ownedProgramIds = new(StringComparer.OrdinalIgnoreCase);
 
     public Player(decimal money) : this(money, null) { }
 
@@ -24,6 +25,7 @@ public sealed class Player
     public ServerId? CurrentServerId { get; private set; }
     public string CurrentDirectory { get; private set; } = "";
     public IReadOnlyCollection<ServerId> DiscoveredServerIds => discoveredServerIds.ToArray();
+    public IReadOnlyCollection<string> OwnedProgramIds => ownedProgramIds.ToArray();
     public int DiscoveredServerCount => discoveredServerIds.Count;
     public PlayerSkills Skills { get; } = new();
 
@@ -34,6 +36,26 @@ public sealed class Player
         if (serverId.Value == Guid.Empty)
             throw new ArgumentException("A server ID cannot be empty.", nameof(serverId));
         return discoveredServerIds.Add(serverId);
+    }
+
+    public bool OwnsProgram(string programId) =>
+        !string.IsNullOrWhiteSpace(programId) && ownedProgramIds.Contains(programId);
+
+    public bool AddProgram(string programId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(programId);
+        return ownedProgramIds.Add(programId);
+    }
+
+    public void RestorePrograms(IEnumerable<string> programIds)
+    {
+        ArgumentNullException.ThrowIfNull(programIds);
+        foreach (var programId in programIds)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(programId);
+            if (!ownedProgramIds.Add(programId))
+                throw new InvalidOperationException($"Program '{programId}' is duplicated.");
+        }
     }
 
     public void ConnectToServer(ServerId serverId)
@@ -53,7 +75,6 @@ public sealed class Player
     }
 
     internal void ChangeDirectory(string directory) => CurrentDirectory = directory ?? throw new ArgumentNullException(nameof(directory));
-
     internal void ResetDirectory() => CurrentDirectory = "";
 
     public decimal Money { get; private set; }

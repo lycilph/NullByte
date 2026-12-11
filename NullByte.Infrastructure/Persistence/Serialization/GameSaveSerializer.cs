@@ -56,7 +56,7 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault)
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
@@ -90,7 +90,10 @@ public sealed class GameSaveSerializer
                 BaseDifficulty = server.BaseDifficulty,
                 RequiredHackingLevel = server.RequiredHackingLevel,
                 GrowthParameter = server.GrowthParameter,
-                HasBackdoor = server.HasBackdoor
+                HasBackdoor = server.HasBackdoor,
+                SupportedPorts = server.SupportedPorts.ToList(),
+                OpenedPorts = server.OpenedPorts.ToList(),
+                RequiredPorts = server.RequiredPorts
             }).ToList(),
             Connections = snapshot.Connections.Select(connection => new SaveGameConnectionDto
             {
@@ -117,7 +120,8 @@ public sealed class GameSaveSerializer
             Botnet = new SaveGameBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new SaveGameBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() },
             Activity = snapshot.Activity is { } activity ? new SaveGameActivityDto { Kind = activity.Kind, DefinitionId = activity.DefinitionId, FacilityId = activity.FacilityId, CompanyId = activity.CompanyId, CareerId = activity.CareerId, RankIndex = activity.RankIndex, Repeat = activity.Repeat, Mode = activity.Mode, DurationSeconds = activity.DurationSeconds, ElapsedTicks = activity.ElapsedTicks, CycleSeconds = activity.CycleSeconds, MoneyEarned = activity.MoneyEarned, ExperienceEarned = activity.ExperienceEarned, Attempts = activity.Attempts, Successes = activity.Successes } : null,
             CompanyReputation = snapshot.CompanyReputation.ToDictionary(),
-            Employment = snapshot.Employment.ToDictionary(x => x.Key, x => new SaveGameEmploymentDto { Career = x.Value.Career, Rank = x.Value.Rank })
+            Employment = snapshot.Employment.ToDictionary(x => x.Key, x => new SaveGameEmploymentDto { Career = x.Value.Career, Rank = x.Value.Rank }),
+            PurchasedProgramIds = snapshot.PurchasedProgramIds.ToList()
         };
     }
 
@@ -140,7 +144,10 @@ public sealed class GameSaveSerializer
                 BaseDifficulty = server.BaseDifficulty,
                 RequiredHackingLevel = server.RequiredHackingLevel,
                 GrowthParameter = server.GrowthParameter,
-                HasBackdoor = server.HasBackdoor
+                HasBackdoor = server.HasBackdoor,
+                SupportedPorts = (server.SupportedPorts ?? []).ToImmutableArray(),
+                OpenedPorts = (server.OpenedPorts ?? []).ToImmutableArray(),
+                RequiredPorts = server.RequiredPorts
             };
         }).ToImmutableArray();
         var connections = payload.Connections.Select(connection =>
@@ -172,7 +179,8 @@ public sealed class GameSaveSerializer
             BotnetNodes = (payload.Botnet?.Nodes ?? []).Select(node => new GameSaveBotnetNodeSnapshot(node.Level, node.Ram, node.Cores)).ToImmutableArray(),
             Activity = payload.Activity is { } activity ? new GameSaveActivitySnapshot(activity.Kind, activity.DefinitionId, activity.FacilityId, activity.CompanyId, activity.CareerId, activity.RankIndex, activity.Repeat, activity.Mode, activity.DurationSeconds, activity.ElapsedTicks, activity.CycleSeconds, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes) : null,
             CompanyReputation = (payload.CompanyReputation ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
-            Employment = (payload.Employment ?? []).ToImmutableDictionary(x => x.Key, x => new GameSaveEmploymentSnapshot(x.Value.Career, x.Value.Rank), StringComparer.OrdinalIgnoreCase)
+            Employment = (payload.Employment ?? []).ToImmutableDictionary(x => x.Key, x => new GameSaveEmploymentSnapshot(x.Value.Career, x.Value.Rank), StringComparer.OrdinalIgnoreCase),
+            PurchasedProgramIds = (payload.PurchasedProgramIds ?? []).ToImmutableArray()
         };
     }
 

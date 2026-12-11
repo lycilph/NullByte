@@ -187,6 +187,8 @@ public partial class App : Application
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<EditorViewModel>();
         services.AddSingleton<BotnetViewModel>();
+        services.AddTransient<DarkWebViewModel>();
+        services.AddTransient<NetworkMapViewModel>();
         services.AddTransient<ActiveActivityViewModel>();
         services.AddTransient<WorkPageViewModel>();
         services.AddTransient<StudyPageViewModel>();

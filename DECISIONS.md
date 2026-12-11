@@ -320,3 +320,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Decision:** Gameplay balance values are authored in `Content/balance.json`, referenced by the content manifest and loaded through `IBalanceConfigProvider`. The provider validates the content-owned definition and returns a Core-owned immutable DTO without referencing Domain; `GameFactory` maps it to Domain `BalanceConfig`, loads it once and shares the same immutable configuration across a session's formulas and simulation. Balance is content rather than application settings or save state. Balance edits advance the existing manifest `contentVersion`; no separate balance version, runtime reload or per-save balance snapshot is introduced.
 
 **Consequences:** Production game composition must use the authored provider and must not silently fall back to embedded defaults. Tests may construct explicit `BalanceConfig` instances to isolate formulas and runtime behavior.
+
+
+## Temporary M7.3 program unlocks
+
+**Decision:** Implement M7 programs as a small, explicit ownership set on Player, with stable program IDs and direct checks in the port-opening and NUKE command handlers. The catalog is owned by Core for this slice. Network Map Software gates the WPF Network Map page; Dark Web purchasing remains accessible independently.
+
+**Rationale:** Programs are required for the M7 gameplay port, but the complete progression/capability engine is intentionally deferred to M8. This boundary must be easy to replace rather than becoming a parallel progression framework.
+
+**Consequences:** Program ownership, supported/opened server ports and required port counts are durable Domain state. Save format v8 persists these values; older saves migrate with empty program ownership and no opened ports. The M7 direct program-ID checks must be replaced when the proper M8 capability evaluation is introduced.

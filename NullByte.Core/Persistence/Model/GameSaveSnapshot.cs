@@ -35,6 +35,7 @@ public sealed record GameSaveSnapshot(
     public GameSaveActivitySnapshot? Activity { get; init; }
     public ImmutableDictionary<string, double> CompanyReputation { get; init; } = ImmutableDictionary<string, double>.Empty;
     public ImmutableDictionary<string, GameSaveEmploymentSnapshot> Employment { get; init; } = ImmutableDictionary<string, GameSaveEmploymentSnapshot>.Empty;
+    public ImmutableArray<string> PurchasedProgramIds { get; init; } = [];
 }
 
 public sealed record GameSaveActivitySnapshot(string Kind, string DefinitionId, string? FacilityId, string? CompanyId, string? CareerId, int RankIndex, bool Repeat, string Mode, double DurationSeconds, long ElapsedTicks, double CycleSeconds, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes);
@@ -57,6 +58,9 @@ public sealed record GameSaveServerSnapshot(
     public int RequiredHackingLevel { get; init; } = 1;
     public double GrowthParameter { get; init; }
     public bool HasBackdoor { get; init; }
+    public ImmutableArray<string> SupportedPorts { get; init; } = [];
+    public ImmutableArray<string> OpenedPorts { get; init; } = [];
+    public int RequiredPorts { get; init; }
 }
 
 public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);
