@@ -34,7 +34,7 @@ public sealed class CommandDispatcherTests
         var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
         var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Discover servers directly connected"));
         Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
-            scanLine.Text.IndexOf("Scan for adjacent servers", StringComparison.Ordinal));
+            scanLine.Text.IndexOf("Discover servers directly connected", StringComparison.Ordinal));
     }
 
     [Fact]
