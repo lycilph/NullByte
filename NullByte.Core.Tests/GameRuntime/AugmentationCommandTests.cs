@@ -15,6 +15,20 @@ public sealed class AugmentationCommandTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
     [Fact]
+    public void GetOffers_WhenPlayerHasNoFactionMembership_StillShowsLockedAugmentations()
+    {
+        var catalog = new AugmentationCatalog([CreateAugmentation("basic", 1000m, 1)]);
+        var state = CreateState();
+
+        var offers = PurchaseAugmentationCommandHandler.GetOffers(catalog, new BalanceConfig(), state);
+
+        var offer = Assert.Single(offers);
+        Assert.Equal("basic", offer.Id);
+        Assert.Equal(AugmentationAvailability.NeedsFactionMembership, offer.Availability);
+        Assert.Equal("lab", offer.SellerFactionId);
+    }
+
+    [Fact]
     public async Task PurchaseAugmentationCommand_WhenEligible_ChargesMoneyAndQueuesPurchase()
     {
         var augmentation = CreateAugmentation("basic", 1000m, 1);

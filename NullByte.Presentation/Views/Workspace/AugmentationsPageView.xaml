@@ -28,7 +28,7 @@
      <StackPanel Grid.Column="1"><TextBlock Text="REPUTATION REQUIRED" Style="{StaticResource SecondaryTextStyle}"/><TextBlock Text="{Binding SelectedAugmentation.ReputationRequired,StringFormat={}{0:N0}}" FontSize="20"/></StackPanel>
     </Grid>
     <TextBlock Text="Seller faction" FontWeight="SemiBold"/>
-    <TextBlock Text="{Binding SelectedAugmentation.SellerFactionId}" Style="{StaticResource SecondaryTextStyle}" Margin="0,2,0,12"/>
+    <TextBlock Text="{Binding SelectedAugmentation.SellerText}" Style="{StaticResource SecondaryTextStyle}" Margin="0,2,0,12"/>
     <TextBlock Text="Prerequisites" FontWeight="SemiBold"/>
     <TextBlock Text="{Binding SelectedAugmentation.PrerequisitesText}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap" Margin="0,2,0,12"/>
     <TextBlock Text="Effects" FontWeight="SemiBold"/>

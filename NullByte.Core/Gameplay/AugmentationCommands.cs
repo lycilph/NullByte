@@ -7,7 +7,7 @@ using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
 
-public enum AugmentationAvailability { Available, AlreadyOwned, MissingPrerequisites, NeedsReputation, NeedsMoney }
+public enum AugmentationAvailability { Available, AlreadyOwned, NeedsFactionMembership, MissingPrerequisites, NeedsReputation, NeedsMoney }
 
 public sealed record PurchaseAugmentationCommand(string AugmentationId, string? FactionId = null) : ICommand<string>;
 
@@ -82,13 +82,16 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
                 : 1m);
         var price = augmentation.BasePrice * priceFactor;
         var reputation = augmentation.BaseReputation * balance.AugmentationReputationMultiplier * repeatableFactor;
+        var sellerReputation = string.IsNullOrWhiteSpace(factionId) ? 0 : state.Factions.GetReputation(factionId);
         var availability = !augmentation.Repeatable && ownedLevels > 0
             ? AugmentationAvailability.AlreadyOwned
-            : !augmentation.Prerequisites.All(id => HasOrQueued(id, state))
-                ? AugmentationAvailability.MissingPrerequisites
-                : state.Factions.GetReputation(factionId) < reputation
-                    ? AugmentationAvailability.NeedsReputation
-                    : state.Player.Money < price ? AugmentationAvailability.NeedsMoney : AugmentationAvailability.Available;
+            : string.IsNullOrWhiteSpace(factionId) || !state.Factions.IsJoined(factionId)
+                ? AugmentationAvailability.NeedsFactionMembership
+                : !augmentation.Prerequisites.All(id => HasOrQueued(id, state))
+                    ? AugmentationAvailability.MissingPrerequisites
+                    : sellerReputation < reputation
+                        ? AugmentationAvailability.NeedsReputation
+                        : state.Player.Money < price ? AugmentationAvailability.NeedsMoney : AugmentationAvailability.Available;
         return new AugmentationOfferView(augmentation.Id, augmentation.Name, augmentation.Description, factionId,
             price, reputation, augmentation.Repeatable, availability, augmentation.Prerequisites.ToArray(),
             state.Augmentations.GetInstalledLevel(augmentation.Id), state.Augmentations.GetQueuedCount(augmentation.Id),
@@ -120,7 +123,10 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
             var seller = state.Factions.Joined.Where(faction => IsSoldBy(augmentation, faction))
                 .OrderByDescending(faction => state.Factions.GetReputation(faction))
                 .ThenBy(faction => faction, StringComparer.Ordinal).FirstOrDefault();
-            if (seller is not null) offers.Add(handler.CreateOffer(augmentation, seller, state));
+            seller ??= augmentation.Repeatable
+                ? string.Empty
+                : augmentation.FactionIds.OrderBy(faction => faction, StringComparer.Ordinal).FirstOrDefault() ?? string.Empty;
+            offers.Add(handler.CreateOffer(augmentation, seller, state));
         }
         return offers;
     }

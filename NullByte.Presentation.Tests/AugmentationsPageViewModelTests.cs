@@ -32,6 +32,17 @@ public sealed class AugmentationsPageViewModelTests
     }
 
     [Fact]
+    public void AugmentationItemViewModel_WhenFactionMembershipIsRequired_ShowsLockedStatus()
+    {
+        var item = new AugmentationItemViewModel(new AugmentationOfferView(
+            "test-augmentation", "Test Augmentation", "A test enhancement.", "test-lab",
+            1000m, 1, false, AugmentationAvailability.NeedsFactionMembership, [], 0, 0, new Dictionary<string, double>()));
+
+        Assert.Equal("Join a selling faction", item.AvailabilityText);
+        Assert.False(item.CanPurchase);
+    }
+
+    [Fact]
     public void AugmentationItemViewModel_WhenFundsAreInsufficient_DisablesPurchase()
     {
         var item = new AugmentationItemViewModel(new AugmentationOfferView(

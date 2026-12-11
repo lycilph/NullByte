@@ -90,6 +90,7 @@ public sealed class AugmentationItemViewModel : ObservableObject
     public string Name { get; }
     public string Description { get; }
     public string SellerFactionId { get; }
+    public string SellerText => string.IsNullOrWhiteSpace(SellerFactionId) ? "Any faction" : SellerFactionId;
     public decimal Price { get; }
     public string PriceText => $"${Price:N0}";
     public double ReputationRequired { get; }
@@ -104,6 +105,7 @@ public sealed class AugmentationItemViewModel : ObservableObject
     {
         AugmentationAvailability.Available => "Available",
         AugmentationAvailability.AlreadyOwned => "Already owned",
+        AugmentationAvailability.NeedsFactionMembership => "Join a selling faction",
         AugmentationAvailability.MissingPrerequisites => "Missing prerequisites",
         AugmentationAvailability.NeedsReputation => "Insufficient faction reputation",
         AugmentationAvailability.NeedsMoney => "Insufficient funds",
