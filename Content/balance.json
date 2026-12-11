@@ -144,17 +144,30 @@
   "crimeExperienceMultiplier": 1,
 
   // Faction work
+  // Reputation per second from faction hacking work when weighted skill equals the configured divisor.
   "factionWorkReputationPerSecond": 10,
+  // Weighted skill level at which faction work earns its full base reputation rate.
   "factionReputationSkillDivisor": 975,
+  // Reputation from field work as a share of the amount earned from hacking work.
   "factionFieldWorkFactor": 0.9,
+  // Reputation from security work as a share of the amount earned from hacking work.
   "factionSecurityWorkFactor": 0.8,
+  // Experience per second, per unit of skill weight, awarded for faction work.
   "factionWorkExperiencePerSecond": 1,
+  // Global multiplier applied to reputation earned with all factions.
   "factionReputationMultiplier": 1,
+  // Each favor point increases reputation earned with that faction by this share.
   "favorReputationBonusPerPoint": 0.01,
+  // Reputation required to earn the first favor point; later thresholds use the favor growth factor.
   "favorReputationBase": 500,
+  // Multiplier applied to the reputation threshold for each subsequent favor point.
   "favorReputationGrowth": 1.02,
+  // Global multiplier applied to augmentation prices.
   "augmentationPriceMultiplier": 1.0,
+  // Global multiplier applied to the faction reputation required by augmentations.
   "augmentationReputationMultiplier": 1.0,
+  // Multiplier applied to the price of each subsequent augmentation bought before installation.
   "augmentationQueuePriceGrowth": 1.9,
+  // Multiplier applied to the price of each subsequent level of a repeatable augmentation.
   "repeatableAugmentationCostGrowth": 1.14
 }
