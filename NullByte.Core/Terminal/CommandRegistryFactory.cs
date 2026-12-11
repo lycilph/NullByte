@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Scripting;
 using NullByte.Core.Terminal.Commands;
 
 namespace NullByte.Core.Terminal;
@@ -9,8 +10,9 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public static class CommandRegistryFactory
 {
-    public static CommandRegistry CreateDefault(IApplicationLifetime applicationLifetime)
+    public static CommandRegistry CreateDefault(IApplicationLifetime applicationLifetime, IScriptLauncher? scriptLauncher = null)
     {
+        scriptLauncher ??= NullScriptLauncher.Instance;
         var registry = new CommandRegistry();
         registry.Register(new Help(registry));
         registry.Register(new Exit(applicationLifetime));
@@ -41,6 +43,12 @@ public static class CommandRegistryFactory
         registry.Register(new FileSystemTerminalCommand("mv", "Move or rename a file or directory.", "mv <source> <destination>", FileOperationKind.Move));
         registry.Register(new FileSystemTerminalCommand("scp", "Copy files to another server.", "scp <file...> <hostname>", FileOperationKind.Copy));
         registry.Register(new EditTerminalCommand());
+        registry.Register(new RunScript(scriptLauncher));
+        registry.Register(new ScriptMemory(scriptLauncher));
+        registry.Register(new ScriptFree(scriptLauncher));
+        registry.Register(new ScriptPs(scriptLauncher));
+        registry.Register(new ScriptKill(scriptLauncher));
+        registry.Register(new ScriptKillAll(scriptLauncher));
         registry.Seal();
         return registry;
     }

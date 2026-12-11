@@ -90,14 +90,51 @@ public interface IScriptApi
     [RamCost(0.1)]
     Task<double> GetServerMaxRamAsync(string hostname = "");
 
-    /// <summary>
-    /// Gets the RAM (GB) currently used by running scripts on the target server.
-    /// Script RAM allocation tracking arrives with the process model; until then this is 0.
-    /// </summary>
+    /// <summary>Gets the RAM (GB) reserved by running script processes on the target server.</summary>
     [RamCost(0.1)]
     Task<double> GetServerUsedRamAsync(string hostname = "");
 
     /// <summary>Whether the player has root access to the target server.</summary>
     [RamCost(0.1)]
     Task<bool> HasRootAccessAsync(string hostname = "");
+
+    /// <summary>
+    /// Starts a script file on the server running the current script (same host,
+    /// no root re-check beyond launch rules) and returns its process id, or 0
+    /// if the script could not be started. The child runs in the background;
+    /// its output goes to the same terminal output as this script.
+    /// </summary>
+    [RamCost(1.0)]
+    Task<int> RunAsync(string filename, params string[] args);
+
+    /// <summary>
+    /// Starts a script file on the named server and returns its process id, or
+    /// 0 if the script could not be started (unknown server/file, no root
+    /// access there, or not enough free RAM).
+    /// </summary>
+    [RamCost(1.3)]
+    Task<int> ExecAsync(string filename, string hostname, params string[] args);
+
+    /// <summary>Lists the script processes retained on the target server (default: this script's host).</summary>
+    [RamCost(0.2)]
+    Task<IReadOnlyList<ScriptProcessInfo>> PsAsync(string hostname = "");
+
+    /// <summary>Requests cancellation of the named process. Returns false if no such running process.</summary>
+    [RamCost(0.5)]
+    bool Kill(int pid);
+
+    /// <summary>Requests cancellation of every running process. Returns how many were killed.</summary>
+    [RamCost(0.5)]
+    int KillAll();
+
+    /// <summary>Whether the named script file is currently running on the target server (default: this script's host).</summary>
+    [RamCost(1.0)]
+    Task<bool> ScriptRunningAsync(string filename, string hostname = "");
+
+    /// <summary>
+    /// Static RAM cost (per thread) of a script file on the target server
+    /// (default: this script's host), or 0 if it cannot be measured.
+    /// </summary>
+    [RamCost(0.1)]
+    Task<double> GetScriptRamAsync(string filename, string hostname = "");
 }

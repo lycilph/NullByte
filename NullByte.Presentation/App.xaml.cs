@@ -7,11 +7,13 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Scripting;
+using NullByte.Scripting.Runtime;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
@@ -174,11 +176,17 @@ public partial class App : Application
             provider.GetRequiredService<IProgramCatalogProvider>(),
             provider.GetRequiredService<IProgressionCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
+        services.AddSingleton<IScriptLauncher>(provider =>
+            new ScriptService(provider.GetRequiredService<IGameSession>()));
         services.AddSingleton(provider =>
-            CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
+            CommandRegistryFactory.CreateDefault(
+                provider.GetRequiredService<IApplicationLifetime>(),
+                provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
-        services.AddSingleton<IScriptHost, ScriptHost>();
+        services.AddSingleton<IScriptHost>(provider => new ScriptHost(
+            provider.GetRequiredService<IGameSession>(),
+            provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -207,6 +215,18 @@ public partial class App : Application
         services.AddTransient<ShellWindow>();
 
         var provider = services.BuildServiceProvider();
+
+        // Launched script processes print into the same terminal transcript as
+        // the showcase host; failures are reported there too. Subscriptions
+        // are rooted by the singleton launcher for the application lifetime.
+        var scriptLauncher = provider.GetRequiredService<IScriptLauncher>();
+        var terminalSession = provider.GetRequiredService<ITerminalSession>();
+        scriptLauncher.ProcessOutput += (_, line) =>
+            terminalSession.AppendOutput(new TerminalOutputEntry(line, TerminalOutputKind.Script));
+        scriptLauncher.ProcessFailed += (info, exception) =>
+            terminalSession.AppendOutput(new TerminalOutputEntry(
+                $"Script {info.Pid} ({info.Filename}) failed: {exception.Message}", TerminalOutputKind.System));
+
         return provider;
     }
 
