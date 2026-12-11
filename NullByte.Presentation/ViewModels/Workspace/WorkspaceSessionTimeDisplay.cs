@@ -2,7 +2,6 @@ using System.Reactive.Linq;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Sessions;
 
 namespace NullByte.ViewModels.Workspace;
 

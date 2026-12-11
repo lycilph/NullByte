@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.Threading.Channels;
 using NullByte.Core.Gameplay;
-using NullByte.Core.GameRuntime.Events;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -28,6 +27,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly IGameSimulation simulation;
     private readonly IFactsProcessor? factsProcessor;
     private readonly GameClock clock;
+    private readonly GameLoopHealthMonitor? health;
     private readonly SkillFormulas skillFormulas;
     private readonly BotnetFormulas botnetFormulas;
     private readonly ActivityCatalog activityCatalog;
@@ -79,6 +79,16 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
         this.persistentRandom = persistentRandom;
         clock = new GameClock(this.options.TimeProvider, clockRestoreState, this.options.MaximumAccumulatedTime);
+        if (this.options.Logger is { } logger)
+        {
+            health = new GameLoopHealthMonitor(
+                logger,
+                clock,
+                this.options.TimeProvider,
+                this.options.FixedStepDuration,
+                this.options.HealthReportInterval,
+                this.options.MailboxCapacity);
+        }
         this.handlers.Seal();
         this.queryHandlers.Seal();
 
@@ -232,6 +242,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         {
             do
             {
+                var iterationStart = health?.BeginIteration(mailbox.Reader.Count) ?? 0;
                 DrainMailbox(batch);
                 var commandOutput = ExecuteCommands(batch);
                 pendingCommands.CollectResolved();
@@ -242,6 +253,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
                 // a fractional step accumulated. Its result is completed at publication.
                 if (completedSteps == 0 && (batch.Count > 0 || pendingCommands.HasResolved))
                     PublishTick(commandOutput, batch, consumesStep: false);
+
+                // A step still due here means the per-iteration step cap was reached.
+                health?.EndIteration(iterationStart, clock.HasAvailableStep(options.FixedStepDuration));
             }
             while (WaitForWork());
 
@@ -347,8 +361,10 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         while (completedSteps < options.MaximumSimulationStepsPerIteration &&
                clock.HasAvailableStep(stepDuration))
         {
+            var stepStart = health?.BeginStep() ?? 0;
             AdvanceSimulation(tick, stepDuration);
             PublishTick(tick, workItemsToComplete, consumesStep: true);
+            health?.EndStep(stepStart);
 
             completedSteps++;
             tick = new TickBuffer();
