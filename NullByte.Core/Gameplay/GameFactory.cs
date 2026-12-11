@@ -279,6 +279,8 @@ public sealed class GameFactory : IGameFactory
             FactionWorkExperiencePerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkExperiencePerSecond)),
             FactionReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationMultiplier)),
             FavorReputationBonusPerPoint = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBonusPerPoint)),
+            FavorReputationBase = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBase)),
+            FavorReputationGrowth = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationGrowth)),
             AugmentationPriceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationPriceMultiplier)),
             AugmentationReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationReputationMultiplier)),
             AugmentationQueuePriceGrowth = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationQueuePriceGrowth)),
@@ -303,11 +305,13 @@ public sealed class GameFactory : IGameFactory
             balance.CrimeSkillDivisor,
             balance.JobReputationSkillDivisor,
             balance.FactionReputationSkillDivisor,
+            balance.FavorReputationBase,
+            balance.FavorReputationGrowth,
             balance.AugmentationQueuePriceGrowth,
             balance.RepeatableAugmentationCostGrowth
         };
-        if (positiveValues.Any(value => value <= 0))
-            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
+        if (positiveValues.Any(value => value <= 0) || balance.FavorReputationGrowth <= 1)
+            throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive; favor growth must exceed one.");
 
         return balance;
     }
