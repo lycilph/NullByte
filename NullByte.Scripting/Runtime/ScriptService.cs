@@ -218,8 +218,11 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
             return included?.Content;
         }
 
-        var compilation = await compiler.CompileAsync(
-            file.Content, normalized, ReadIncludeAsync, cancellationToken).ConfigureAwait(false);
+        // Include resolution may complete synchronously for a script without includes;
+        // run the Roslyn parse/analyze/emit path on the pool rather than the caller's UI thread.
+        var compilation = await Task.Run(
+            () => compiler.CompileAsync(file.Content, normalized, ReadIncludeAsync, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
         if (!compilation.Succeeded)
         {
             return LoadedScript.Fail(ScriptStartResult.Failure(
