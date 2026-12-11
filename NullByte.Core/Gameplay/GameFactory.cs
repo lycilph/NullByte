@@ -158,6 +158,9 @@ public sealed class GameFactory : IGameFactory
         var formulas = new ServerOperationFormulas(balance, skills);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
+        handlers.Register(new GrowCommandHandler(formulas, mechanics));
+        handlers.Register(new WeakenCommandHandler(formulas, mechanics));
+        handlers.Register(new BackdoorCommandHandler(formulas, mechanics));
         handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
         handlers.Register(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register(new NukeCommandHandler(skills));
