@@ -64,6 +64,48 @@ public sealed class FactionCommandTests
         Assert.False(view.Factions.Single(faction => faction.Id == "redline").IsJoined);
     }
 
+
+    [Fact]
+    public async Task StartFactionWorkCommand_WhenMemberAndWorkIsAvailable_StartsActivityWithFavorSnapshot()
+    {
+        var faction = CreateFaction("ghostline");
+        var catalog = new FactionCatalog([faction]);
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register(new StartFactionWorkCommandHandler(catalog));
+        var state = CreateState();
+        state.Factions.Invite("ghostline");
+        state.Factions.Join("ghostline");
+        state.Factions.AddFavor("ghostline", 12);
+        await using var game = CreateGame(state, handlers, catalog, new SkillFormulas(new BalanceConfig()));
+
+        var result = await game.SubmitAsync(
+            new StartFactionWorkCommand("ghostline", FactionWorkKind.Hacking),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ActivityKind.FactionWork, state.Activities.Current!.Kind);
+        Assert.Equal(FactionWorkKind.Hacking, state.Activities.Current.FactionWorkKind);
+        Assert.Equal(12, state.Activities.Current.FactionFavorAtStart);
+    }
+
+    [Fact]
+    public async Task StartFactionWorkCommand_WhenNotFactionMember_IsRejected()
+    {
+        var catalog = new FactionCatalog([CreateFaction("ghostline")]);
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register(new StartFactionWorkCommandHandler(catalog));
+        await using var game = CreateGame(CreateState(), handlers, catalog, new SkillFormulas(new BalanceConfig()));
+
+        var result = await game.SubmitAsync(
+            new StartFactionWorkCommand("ghostline", FactionWorkKind.Hacking),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("faction-membership-required", result.Code);
+    }
+
     private static GameState CreateState()
     {
         var network = new Network();
@@ -73,7 +115,7 @@ public sealed class FactionCommandTests
     }
 
     private static FactionDefinition CreateFaction(string id, IReadOnlyList<string>? enemies = null) =>
-        new(id, id, "Test faction", new FactionRequirements(), enemies ?? [], [FactionWorkKind.Hacking]);
+        new(id, id, "Test faction", new FactionRequirements(), enemies ?? [], [FactionWorkKind.Hacking, FactionWorkKind.Field, FactionWorkKind.Security]);
 
     private static Game CreateGame(GameState state, CommandHandlerRegistry handlers, FactionCatalog catalog, SkillFormulas skills)
     {
