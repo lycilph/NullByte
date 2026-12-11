@@ -1,5 +1,6 @@
 using NullByte.Domain.Activities;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Domain.Gameplay;
 
@@ -84,6 +85,56 @@ public sealed class ActivityFormulas
 
     public double JobSalary(double rate, ActivityMode mode) =>
         rate * balance.JobSalaryMultiplier * RewardFactor(mode);
+
+
+    private static readonly IReadOnlyDictionary<FactionWorkKind, IReadOnlyDictionary<SkillKind, double>> FactionWorkWeights =
+        new Dictionary<FactionWorkKind, IReadOnlyDictionary<SkillKind, double>>
+        {
+            [FactionWorkKind.Hacking] = new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 1.0 },
+            [FactionWorkKind.Field] = new Dictionary<SkillKind, double>
+            {
+                [SkillKind.Hacking] = 0.1, [SkillKind.Strength] = 0.1, [SkillKind.Defense] = 0.1,
+                [SkillKind.Dexterity] = 0.1, [SkillKind.Agility] = 0.1, [SkillKind.Charisma] = 0.5
+            },
+            [FactionWorkKind.Security] = new Dictionary<SkillKind, double>
+            {
+                [SkillKind.Hacking] = 0.1, [SkillKind.Strength] = 0.2, [SkillKind.Defense] = 0.2,
+                [SkillKind.Dexterity] = 0.2, [SkillKind.Agility] = 0.2, [SkillKind.Charisma] = 0.1
+            }
+        };
+
+    public (double ReputationPerSecond, IReadOnlyDictionary<SkillKind, double> ExperiencePerSecond)
+        FactionWorkRates(FactionWorkKind kind, PlayerSkills playerSkills, double favor, ActivityMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(playerSkills);
+        if (!FactionWorkWeights.TryGetValue(kind, out var weights))
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        if (!double.IsFinite(favor) || favor < 0)
+            throw new ArgumentOutOfRangeException(nameof(favor));
+        if (!double.IsFinite(balance.FactionReputationSkillDivisor) || balance.FactionReputationSkillDivisor <= 0)
+            throw new InvalidOperationException("Faction reputation skill divisor must be finite and positive.");
+
+        var weightedLevel = weights.Sum(entry =>
+            entry.Value * skills.CalculateLevel(entry.Key, playerSkills.GetExperience(entry.Key)));
+        var workFactor = kind switch
+        {
+            FactionWorkKind.Hacking => 1.0,
+            FactionWorkKind.Field => balance.FactionFieldWorkFactor,
+            FactionWorkKind.Security => balance.FactionSecurityWorkFactor,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        var reward = RewardFactor(mode);
+        var reputation = balance.FactionWorkReputationPerSecond
+            * weightedLevel / balance.FactionReputationSkillDivisor
+            * workFactor
+            * (1.0 + favor * balance.FavorReputationBonusPerPoint)
+            * balance.FactionReputationMultiplier
+            * reward;
+        var experience = weights.ToDictionary(
+            entry => entry.Key,
+            entry => entry.Value * balance.FactionWorkExperiencePerSecond * reward);
+        return (reputation, experience);
+    }
 
     private static bool IsRewardFactor(double value) => double.IsFinite(value) && value >= 0 && value <= 1;
 }
