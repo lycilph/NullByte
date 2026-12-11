@@ -49,7 +49,7 @@ public sealed class HackCommandTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
 
@@ -87,7 +87,7 @@ public sealed class HackCommandTests
     }
 
     [Fact]
-    public async Task HackCommand_UnknownHostname_IsRejectedWithoutStartingOperation()
+    public async Task HackCommand_UsesCurrentServer()
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
@@ -99,13 +99,12 @@ public sealed class HackCommandTests
             AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(
-            new HackCommand("missing"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(CommandResultStatus.Rejected, result.Status);
-        Assert.Equal("server-not-found", result.Code);
-        Assert.Empty(game.Current.Operations);
+        Assert.True(result.IsSuccess);
+        Assert.Single(game.Current.Operations);
     }
 
 
@@ -138,7 +137,7 @@ public sealed class HackCommandTests
             queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
@@ -193,7 +192,7 @@ public sealed class HackCommandTests
             AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var hackTask = game.SubmitAsync(
-            new HackCommand("target"),
+            new HackCommand(),
             Terminal,
             TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
