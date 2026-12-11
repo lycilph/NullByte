@@ -38,7 +38,11 @@ public sealed class ScriptHost : IScriptHost
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var compilation = await compiler.CompileAsync(source, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Roslyn compilation is CPU-bound once include resolution completes. Keep it
+        // off the WPF dispatcher even when the include resolver returns synchronously.
+        var compilation = await Task.Run(
+            () => compiler.CompileAsync(source, cancellationToken: cancellationToken),
+            cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!compilation.Succeeded)
@@ -46,30 +50,29 @@ public sealed class ScriptHost : IScriptHost
 
         var game = session.Current;
         var actor = new Actor(ActorKind.Script, Guid.NewGuid().ToString("D"));
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var lifetimeToken = lifetime.Token;
         var cancellationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var cancellationRegistration = cancellationToken.Register(
+        using var cancellationRegistration = lifetimeToken.Register(
             () => _ = CancelOwnedOperationsAndCompleteAsync(game, actor, cancellationCompletion));
 
         var api = new ScriptApiAdapter(
             game,
             game as IGameQueries,
             actor,
-            cancellationToken,
+            lifetimeToken,
             output,
             launcher: launcher);
 
         try
         {
-            await runner.RunAsync(compilation, api, cancellationToken).ConfigureAwait(false);
+            await runner.RunAsync(compilation, api, lifetimeToken).ConfigureAwait(false);
         }
         finally
         {
-            // A script's lifetime bounds the lifetime of its operations: whatever it left running,
-            // whether it was never awaited or the script failed, is canceled when the script ends.
-            if (cancellationToken.IsCancellationRequested)
-                await cancellationCompletion.Task.ConfigureAwait(false);
-            else
-                await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
+            // Stop unawaited API work when the script entry point returns, including normal completion.
+            lifetime.Cancel();
+            await cancellationCompletion.Task.ConfigureAwait(false);
         }
     }
 
