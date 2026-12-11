@@ -21,8 +21,8 @@ public sealed class WeakenCommandHandler : ICommandHandler<WeakenCommand, Weaken
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (command.Threads < 1)
-            return CommandResult<WeakenResult>.Rejected("invalid-threads", "Thread count must be at least 1.");
+        if (command.Threads < 1 || command.Threads > ServerTargetResolver.MaxThreads)
+            return CommandResult<WeakenResult>.Rejected("invalid-threads", "Thread count must be between 1 and 1024.");
 
         if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var target, out var code, out var message))
             return CommandResult<WeakenResult>.Rejected(code, message);

@@ -35,6 +35,11 @@ internal static class ScriptNameMatching
 
     public static ScriptApiException UnknownSkill(string skill) =>
         new("unknown-skill", $"Unknown skill '{skill}'. Expected one of: hacking, strength, defense, dexterity, agility, charisma.");
+
+    public static string RequireName(string? value, string label) =>
+        string.IsNullOrWhiteSpace(value)
+            ? throw new ScriptApiException("invalid-argument", $"A {label} is required.")
+            : value.Trim();
 }
 
 internal sealed class ScriptPlayerApiAdapter(ScriptApiAdapter core) : IScriptPlayerApi
@@ -56,20 +61,13 @@ internal sealed class ScriptPlayerApiAdapter(ScriptApiAdapter core) : IScriptPla
         ScriptSkillInfo Skill(string name)
         {
             var view = progress.Skills.FirstOrDefault(item => string.Equals(item.Skill, name, StringComparison.OrdinalIgnoreCase));
-            return new ScriptSkillInfo(view?.Level ?? 1, experience.GetValueOrDefault(name));
+            var level = view?.Level ?? core.Game.Current.SkillLevels.GetValueOrDefault(name, 1);
+            return new ScriptSkillInfo(level, experience.GetValueOrDefault(name));
         }
 
         return new ScriptSkillsInfo(
             Skill("Hacking"), Skill("Strength"), Skill("Defense"),
             Skill("Dexterity"), Skill("Agility"), Skill("Charisma"));
-    }
-
-    public async Task<int> GetSkillLevelAsync(string skill)
-    {
-        var canonical = ScriptNameMatching.NormalizeSkill(skill) ?? throw ScriptNameMatching.UnknownSkill(skill);
-        var progress = await core.QueryAsync(new GetSkillProgressQuery()).ConfigureAwait(false);
-        return progress.Skills.FirstOrDefault(item => string.Equals(item.Skill, canonical, StringComparison.OrdinalIgnoreCase))?.Level
-            ?? throw ScriptNameMatching.UnknownSkill(skill);
     }
 }
 
@@ -102,7 +100,8 @@ internal sealed class ScriptFilesApiAdapter(ScriptApiAdapter core) : IScriptFile
 
     public async Task<bool> WriteAsync(string filename, string content, string hostname = "")
     {
-        ArgumentNullException.ThrowIfNull(content);
+        if (content is null)
+            throw new ScriptApiException("invalid-argument", "File content cannot be null.");
         var server = await core.ResolveServerAsync(hostname).ConfigureAwait(false);
         return await TrySubmitAsync(new ServerFileCommand(
             ServerFileOperationKind.Write, server.Id, filename, Content: content)).ConfigureAwait(false);
@@ -125,7 +124,8 @@ internal sealed class ScriptFilesApiAdapter(ScriptApiAdapter core) : IScriptFile
 
     public async Task<bool> CopyAsync(string sourceHostname, string destinationHostname, IReadOnlyList<string> files)
     {
-        ArgumentNullException.ThrowIfNull(files);
+        if (files is null)
+            throw new ScriptApiException("invalid-argument", "A file list is required.");
         var source = await core.ResolveServerAsync(sourceHostname).ConfigureAwait(false);
         var destination = await core.ResolveServerAsync(destinationHostname).ConfigureAwait(false);
         return await TrySubmitAsync(new ServerFileCommand(
@@ -164,7 +164,7 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
         }
         catch (ScriptApiException exception)
         {
-            return Failed(exception.Message);
+            return Failed(exception.Message, exception.Code);
         }
     }
 
@@ -182,13 +182,13 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
     }
 
     public async Task<decimal?> GetLevelUpgradeCostAsync(int nodeIndex) =>
-        (await GetNodeAsync(nodeIndex).ConfigureAwait(false)).LevelUpgradeCost;
+        (await TryGetNodeAsync(nodeIndex).ConfigureAwait(false))?.LevelUpgradeCost;
 
     public async Task<decimal?> GetRamUpgradeCostAsync(int nodeIndex) =>
-        (await GetNodeAsync(nodeIndex).ConfigureAwait(false)).RamUpgradeCost;
+        (await TryGetNodeAsync(nodeIndex).ConfigureAwait(false))?.RamUpgradeCost;
 
     public async Task<decimal?> GetCoreUpgradeCostAsync(int nodeIndex) =>
-        (await GetNodeAsync(nodeIndex).ConfigureAwait(false)).CoresUpgradeCost;
+        (await TryGetNodeAsync(nodeIndex).ConfigureAwait(false))?.CoresUpgradeCost;
 
     public Task<ScriptBotnetPurchaseResult> UpgradeLevelAsync(int nodeIndex) =>
         UpgradeAsync(nodeIndex, BotnetUpgradeType.Level);
@@ -210,7 +210,7 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
         }
         catch (ScriptApiException exception)
         {
-            return Failed(exception.Message);
+            return Failed(exception.Message, exception.Code);
         }
     }
 
@@ -221,11 +221,17 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
             ?? throw new ScriptApiException("index-out-of-range", $"There is no botnet node at index {nodeIndex}.");
     }
 
+    private async Task<BotnetNodeView?> TryGetNodeAsync(int nodeIndex)
+    {
+        var state = await core.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false);
+        return state.Nodes.FirstOrDefault(node => node.Index == nodeIndex);
+    }
+
     private static ScriptBotnetPurchaseResult Map(BotnetPurchaseResult result) =>
         new(result.Succeeded, result.FailureMessage, result.Cost, result.NodeIndex);
 
-    private static ScriptBotnetPurchaseResult Failed(string message) =>
-        new(false, message, 0m, -1);
+    private static ScriptBotnetPurchaseResult Failed(string message, string code) =>
+        new(false, message, 0m, -1, code);
 }
 
 internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptCloudApi
@@ -238,7 +244,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
 
     public async Task<ScriptCloudServerInfo?> GetServerAsync(string hostname)
     {
-        ArgumentNullException.ThrowIfNull(hostname);
+        hostname = ScriptNameMatching.RequireName(hostname, "hostname");
         var state = await core.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
         var server = state.Servers.FirstOrDefault(item => ScriptNameMatching.Matches(item.Hostname, hostname));
         return server is null ? null : Map(server);
@@ -255,7 +261,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
 
     public async Task<decimal?> GetUpgradeCostAsync(string hostname)
     {
-        ArgumentNullException.ThrowIfNull(hostname);
+        hostname = ScriptNameMatching.RequireName(hostname, "hostname");
         var state = await core.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
         var server = state.Servers.FirstOrDefault(item => ScriptNameMatching.Matches(item.Hostname, hostname));
         return server?.NextUpgradeCost;
@@ -263,23 +269,24 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
 
     public async Task<ScriptCloudActionResult> PurchaseAsync(string hostname, int ram = 8)
     {
-        ArgumentNullException.ThrowIfNull(hostname);
+        if (string.IsNullOrWhiteSpace(hostname))
+            return Failed("A hostname is required.", "invalid-argument");
         try
         {
             var state = await core.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
             if (!state.RamTiers.Contains(ram))
-                return Failed($"RAM tier {ram}GB is not supported. Supported tiers: {string.Join(", ", state.RamTiers)}GB.");
+                return Failed($"RAM tier {ram}GB is not supported. Supported tiers: {string.Join(", ", state.RamTiers)}GB.", "invalid-ram-tier");
 
             var result = await core.SubmitAsync(
                 new PurchaseCloudServerCommand(hostname.Trim(), ram),
                 "The cloud server purchase could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.RequireLauncherOrZeroUsedRam(result.Hostname)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
-            return Failed(exception.Message);
+            return Failed(exception.Message, exception.Code);
         }
     }
 
@@ -287,7 +294,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
     {
         var server = await FindAsync(hostname).ConfigureAwait(false);
         if (server is null)
-            return Failed($"Unknown cloud server: '{hostname}'.");
+            return Failed($"Unknown cloud server: '{hostname}'.", "server-not-found");
 
         try
         {
@@ -296,20 +303,21 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
                 "The cloud server upgrade could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.RequireLauncherOrZeroUsedRam(result.Hostname)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
-            return Failed(exception.Message);
+            return Failed(exception.Message, exception.Code);
         }
     }
 
     public async Task<ScriptCloudActionResult> RenameAsync(string hostname, string newHostname)
     {
-        ArgumentNullException.ThrowIfNull(newHostname);
+        if (string.IsNullOrWhiteSpace(newHostname))
+            return Failed("A new hostname is required.", "invalid-argument");
         var server = await FindAsync(hostname).ConfigureAwait(false);
         if (server is null)
-            return Failed($"Unknown cloud server: '{hostname}'.");
+            return Failed($"Unknown cloud server: '{hostname}'.", "server-not-found");
 
         try
         {
@@ -318,35 +326,37 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
                 "The cloud server rename could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.RequireLauncherOrZeroUsedRam(result.Hostname)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
-            return Failed(exception.Message);
+            return Failed(exception.Message, exception.Code);
         }
     }
 
     private async Task<CloudServerView?> FindAsync(string hostname)
     {
-        ArgumentNullException.ThrowIfNull(hostname);
+        if (string.IsNullOrWhiteSpace(hostname))
+            return null;
         var state = await core.QueryAsync(new GetCloudServersQuery()).ConfigureAwait(false);
         return state.Servers.FirstOrDefault(item => ScriptNameMatching.Matches(item.Hostname, hostname));
     }
 
     private ScriptCloudServerInfo Map(CloudServerView server) =>
-        new(server.Hostname, server.RamGb, core.RequireLauncherOrZeroUsedRam(server.Hostname));
+        new(server.Hostname, server.RamGb, core.UsedRamOrZero(server.Id));
 
-    private static ScriptCloudActionResult Failed(string message) =>
-        new(false, message, 0m, null);
+    private static ScriptCloudActionResult Failed(string message, string code = "") =>
+        new(false, message, 0m, null, code);
 }
 
 internal static class ScriptApiAdapterCloudExtensions
 {
-    public static double RequireLauncherOrZeroUsedRam(this ScriptApiAdapter core, string hostname)
+    /// <summary>Used RAM by server identity (rename-safe), or 0 when no launcher is composed.</summary>
+    public static double UsedRamOrZero(this ScriptApiAdapter core, Guid serverId)
     {
         try
         {
-            return core.RequireLauncher().GetUsedRam(hostname);
+            return core.RequireLauncher().GetUsedRam(serverId);
         }
         catch (ScriptApiException)
         {
@@ -359,21 +369,25 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
 {
     public async Task<ScriptActivityActionResult> WorkAsync(string company, string career = "")
     {
-        ArgumentNullException.ThrowIfNull(company);
+        if (string.IsNullOrWhiteSpace(company))
+            return new ScriptActivityActionResult(false, "A company name is required.", "invalid-argument");
+
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name);
         if (found is null)
-            return new ScriptActivityActionResult(false, $"Unknown company: '{company}'.");
+            return new ScriptActivityActionResult(false, $"Unknown company: '{company}'.", "activity-definition-not-found");
 
-        var selectedCareer = string.IsNullOrWhiteSpace(career)
-            ? null
-            : ScriptNameMatching.Find(found.Careers, career, item => item.Id, item => item.Name);
-        if (!string.IsNullOrWhiteSpace(career) && selectedCareer is null)
-            return new ScriptActivityActionResult(false, $"Unknown career '{career}' at '{found.Id}'.");
+        WorkCareerView? resolvedCareer = null;
+        if (!string.IsNullOrWhiteSpace(career))
+        {
+            resolvedCareer = ScriptNameMatching.Find(found.Careers, career, item => item.Id, item => item.Name);
+            if (resolvedCareer is null)
+                return new ScriptActivityActionResult(false, $"Unknown career '{career}' at '{found.Id}'.", "activity-career-not-found");
+        }
 
         return await StartAsync(new StartActivityCommand(
             ActivityArea.Work, found.Id,
-            CareerId: selectedCareer?.Id,
+            CareerId: resolvedCareer?.Id,
             Mode: ActivityAttentionMode.Background)).ConfigureAwait(false);
     }
 
@@ -387,14 +401,20 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
 
     public async Task<ScriptCrimeOutcome> CrimeAsync(string crime)
     {
-        ArgumentNullException.ThrowIfNull(crime);
+        if (string.IsNullOrWhiteSpace(crime))
+        {
+            return new ScriptCrimeOutcome(
+                false, false, false, 0, 0, EmptyExperience(),
+                "A crime name is required.", "invalid-argument");
+        }
+
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Crime, crime, item => item.Id, item => item.Name);
         if (found is null)
         {
             return new ScriptCrimeOutcome(
                 false, false, false, 0, 0, EmptyExperience(),
-                $"Unknown crime: '{crime}'.");
+                $"Unknown crime: '{crime}'.", "activity-definition-not-found");
         }
 
         var experienceBefore = core.Game.Current.SkillExperience;
@@ -408,7 +428,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         catch (ScriptApiException exception)
         {
             return new ScriptCrimeOutcome(
-                false, false, false, found.SuccessChance, 0, EmptyExperience(), exception.Message);
+                false, false, false, found.SuccessChance, 0, EmptyExperience(), exception.Message, exception.Code);
         }
 
         // Poll the activity state until this attempt resolves (or is stopped).
@@ -440,9 +460,9 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
             found.SuccessChance,
             completed ? state.MoneyEarned : 0,
             gained,
-            succeeded ? "Crime succeeded." :
-            completed ? "Crime failed." :
-            "Crime was stopped before it finished.");
+            succeeded ? "The attempt succeeded." :
+            completed ? "The attempt failed." :
+            "The attempt was stopped before it finished.");
     }
 
     public async Task<bool> StopAsync()
@@ -493,7 +513,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
 
     public async Task<double> GetCrimeChanceAsync(string crime)
     {
-        ArgumentNullException.ThrowIfNull(crime);
+        crime = ScriptNameMatching.RequireName(crime, "crime");
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Crime, crime, item => item.Id, item => item.Name)
             ?? throw new ScriptApiException("activity-definition-not-found", $"Unknown crime: '{crime}'.");
@@ -502,7 +522,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
 
     public async Task<double> GetReputationAsync(string company)
     {
-        ArgumentNullException.ThrowIfNull(company);
+        company = ScriptNameMatching.RequireName(company, "company");
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name)
             ?? throw new ScriptApiException("activity-definition-not-found", $"Unknown company: '{company}'.");
@@ -511,7 +531,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
 
     public async Task<ScriptJobInfo?> GetJobAsync(string company)
     {
-        ArgumentNullException.ThrowIfNull(company);
+        company = ScriptNameMatching.RequireName(company, "company");
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name);
         if (found is null)
@@ -542,12 +562,12 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
     private async Task<ScriptActivityActionResult> StartCourseAsync(
         bool isTraining, string courseName, string facilityName, string courseLabel, string facilityLabel)
     {
-        ArgumentNullException.ThrowIfNull(courseName);
+        courseName = ScriptNameMatching.RequireName(courseName, "courseName");
         var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
         var area = isTraining ? config.Training : config.Study;
         var course = ScriptNameMatching.Find(area.Courses, courseName, item => item.Id, item => item.Name);
         if (course is null)
-            return new ScriptActivityActionResult(false, $"Unknown {courseLabel}: '{courseName}'.");
+            return new ScriptActivityActionResult(false, $"Unknown {courseLabel}: '{courseName}'.", "activity-definition-not-found");
 
         CourseOfferView? offer;
         if (string.IsNullOrWhiteSpace(facilityName))
@@ -560,7 +580,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         {
             var facility = ScriptNameMatching.Find(area.Facilities, facilityName, item => item.Id, item => item.Name);
             if (facility is null)
-                return new ScriptActivityActionResult(false, $"Unknown {facilityLabel}: '{facilityName}'.");
+                return new ScriptActivityActionResult(false, $"Unknown {facilityLabel}: '{facilityName}'.", "activity-definition-not-found");
             offer = course.Offers.FirstOrDefault(item => string.Equals(item.FacilityId, facility.Id, StringComparison.OrdinalIgnoreCase));
             if (offer is null)
                 return new ScriptActivityActionResult(false, $"'{course.Id}' is not offered at '{facility.Id}'.");
@@ -582,7 +602,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         }
         catch (ScriptApiException exception)
         {
-            return new ScriptActivityActionResult(false, exception.Message);
+            return new ScriptActivityActionResult(false, exception.Message, exception.Code);
         }
     }
 
@@ -606,7 +626,7 @@ internal sealed class ScriptFactionsApiAdapter(ScriptApiAdapter core) : IScriptF
 
     public async Task<ScriptFactionInfo?> GetInfoAsync(string faction)
     {
-        ArgumentNullException.ThrowIfNull(faction);
+        faction = ScriptNameMatching.RequireName(faction, "faction");
         var state = await GetStateAsync().ConfigureAwait(false);
         var found = Find(state, faction);
         return found is null ? null : Map(found);
@@ -614,7 +634,7 @@ internal sealed class ScriptFactionsApiAdapter(ScriptApiAdapter core) : IScriptF
 
     public async Task<double> GetReputationAsync(string faction)
     {
-        ArgumentNullException.ThrowIfNull(faction);
+        faction = ScriptNameMatching.RequireName(faction, "faction");
         var found = Find(await GetStateAsync().ConfigureAwait(false), faction)
             ?? throw new ScriptApiException("unknown-faction", $"Unknown faction: '{faction}'.");
         return found.Reputation;
@@ -622,7 +642,7 @@ internal sealed class ScriptFactionsApiAdapter(ScriptApiAdapter core) : IScriptF
 
     public async Task<double> GetFavorAsync(string faction)
     {
-        ArgumentNullException.ThrowIfNull(faction);
+        faction = ScriptNameMatching.RequireName(faction, "faction");
         var found = Find(await GetStateAsync().ConfigureAwait(false), faction)
             ?? throw new ScriptApiException("unknown-faction", $"Unknown faction: '{faction}'.");
         return found.Favor;
@@ -658,7 +678,7 @@ internal sealed class ScriptAugmentationsApiAdapter(ScriptApiAdapter core) : ISc
 
     public async Task<IReadOnlyList<string>> GetOfferedAsync(string faction)
     {
-        ArgumentNullException.ThrowIfNull(faction);
+        faction = ScriptNameMatching.RequireName(faction, "faction");
         var state = await GetStateAsync().ConfigureAwait(false);
         var factionState = await core.QueryAsync(new GetFactionStateQuery()).ConfigureAwait(false);
         var found = ScriptNameMatching.Find(factionState.Factions, faction, item => item.Id, item => item.Name)
@@ -671,7 +691,7 @@ internal sealed class ScriptAugmentationsApiAdapter(ScriptApiAdapter core) : ISc
 
     public async Task<ScriptAugmentationInfo?> GetInfoAsync(string augmentation)
     {
-        ArgumentNullException.ThrowIfNull(augmentation);
+        augmentation = ScriptNameMatching.RequireName(augmentation, "augmentation");
         var state = await GetStateAsync().ConfigureAwait(false);
         var found = Find(state, augmentation);
         return found is null ? null : Map(found);
@@ -679,7 +699,7 @@ internal sealed class ScriptAugmentationsApiAdapter(ScriptApiAdapter core) : ISc
 
     public async Task<decimal> GetPriceAsync(string augmentation)
     {
-        ArgumentNullException.ThrowIfNull(augmentation);
+        augmentation = ScriptNameMatching.RequireName(augmentation, "augmentation");
         var found = Find(await GetStateAsync().ConfigureAwait(false), augmentation)
             ?? throw new ScriptApiException("unknown-augmentation", $"Unknown augmentation: '{augmentation}'.");
         return found.Price;
@@ -687,7 +707,7 @@ internal sealed class ScriptAugmentationsApiAdapter(ScriptApiAdapter core) : ISc
 
     public async Task<double> GetReputationRequirementAsync(string augmentation)
     {
-        ArgumentNullException.ThrowIfNull(augmentation);
+        augmentation = ScriptNameMatching.RequireName(augmentation, "augmentation");
         var found = Find(await GetStateAsync().ConfigureAwait(false), augmentation)
             ?? throw new ScriptApiException("unknown-augmentation", $"Unknown augmentation: '{augmentation}'.");
         return found.ReputationRequired;

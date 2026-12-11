@@ -25,6 +25,8 @@ public interface IScriptActivitiesApi
     /// <summary>
     /// Makes one attempt at a crime and waits for it to end. If the player is
     /// busy with something else, it does not start and the outcome says so.
+    /// While the game clock is paused the attempt cannot resolve, so this
+    /// waits until game time resumes or the script is cancelled.
     /// </summary>
     [RamCost(2.0)]
     Task<ScriptCrimeOutcome> CrimeAsync(string crime);
@@ -49,7 +51,7 @@ public interface IScriptActivitiesApi
     [RamCost(0.5)]
     Task<double> GetReputationAsync(string company);
 
-    /// <summary>Gets the job the player holds at a company, or null if none.</summary>
+    /// <summary>Gets the job the player holds at a company, or null if none. Rank/Title are the rank the player would work at now (which may exceed the last worked rank).</summary>
     [RamCost(0.5)]
     Task<ScriptJobInfo?> GetJobAsync(string company);
 
@@ -66,10 +68,10 @@ public interface IScriptActivitiesApi
     Task<IReadOnlyList<string>> GetCompaniesAsync();
 }
 
-/// <summary>Outcome of asking for an activity to start from a script.</summary>
-public sealed record ScriptActivityActionResult(bool Succeeded, string Message);
+/// <summary>Outcome of asking for an activity to start from a script. Code is the stable rejection code when Succeeded is false.</summary>
+public sealed record ScriptActivityActionResult(bool Succeeded, string Message, string Code = "");
 
-/// <summary>How one attempt at a crime went, as seen by a script.</summary>
+/// <summary>How one attempt at a crime went, as seen by a script. Code is the stable rejection code when Started is false.</summary>
 public sealed record ScriptCrimeOutcome(
     bool Started,
     bool Completed,
@@ -77,7 +79,8 @@ public sealed record ScriptCrimeOutcome(
     double Chance,
     double Money,
     IReadOnlyDictionary<string, double> Experience,
-    string Message);
+    string Message,
+    string Code = "");
 
 /// <summary>What the player is doing right now, as seen by a script.</summary>
 public sealed record ScriptActivityStatus(

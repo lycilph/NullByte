@@ -361,7 +361,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Scripts automate against chosen servers (the legacy `Version0_8` behaviour) while the manual terminal stays location-based. Requiring discovery keeps script targeting consistent with query visibility rules. Thread counts were already supported by Domain formulas; only the Core plumbing and validation were missing.
 
-**Consequences:** `ServerTargetResolver` centralizes resolution for all six handlers. An empty script hostname means the current server until the process model (Slice 2) introduces a host server as the default target. No capability gating is added: M8 remains planned, and script calls rely on existing program/root/level checks.
+**Consequences:** `ServerTargetResolver` centralizes resolution for all six handlers. An empty script hostname meant the current server in Slice 1; since Slice 2 it means the process host server (DEC43). No capability gating is added: M8 remains planned, and script calls rely on existing program/root/level checks.
 
 ## 42. Script compilation is analyzed for RAM cost and host access
 
@@ -385,7 +385,7 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Rationale:** Sub-APIs should be thin adapters over the one authoritative command/query surface. A targeted file command is the smallest Core addition that lets scripts address their host/another discovered server without weakening the connected-server working-directory rules for terminal/editor paths.
 
-**Consequences:** `WorkCareerView` gained `RankCount` and `FactionStandingView` gained `Enemies` for complete job/faction DTOs. Bool-style sub-API results (botnet/cloud purchases, activity starts, crime outcomes) report expected failures in their result instead of throwing; getters and inspectors throw `ScriptApiException` with stable codes for unknown names/servers.
+**Consequences:** `WorkCareerView` gained `RankCount` and `FactionStandingView` gained `Enemies` for complete job/faction DTOs. Bool-style sub-API results (botnet/cloud purchases, activity starts, crime outcomes) report expected failures in their result instead of throwing; getters and inspectors throw `ScriptApiException` with stable codes for unknown names/servers (cloud getters are the exception: they return null for unknown hostnames). Botnet/cloud/activity failure results carry the stable rejection `Code`.
 
 ## 45. Production games deny scripts a small command deny-list through central actor policy
 
@@ -394,3 +394,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** Decision 6 anticipated concrete restrictions landing in the central policy once gameplay existed. A deny-list for UI/debug-only commands closes the obvious script escapes (free money, purchases/installation flows reserved for the player) without forbidding the gameplay commands scripts legitimately automate.
 
 **Consequences:** A script submitting a forbidden command directly through Core (future API additions) receives a structured rejection rather than a handler execution; the current ScriptApi exposes no such calls. Tests that construct `Game` directly keep choosing their policy explicitly.
+
+## 46. Post-review corrections: diagnostics, RAM completeness, process lifecycle
+
+**Decision:** A full review of the four M9 slices (PR #216) produced corrections implemented on `fix/m9-review-fixes`: security diagnostics map to the player's file/line (including declarations via `#line` mapping); the RAM analyzer counts method-group references and dedupes overloads by method name; `Print(string)` is removed so `nb.Print(null)` prints an empty line through the single `Print(object?)`; process state transitions are gated in the process manager, RAM is held until a killed process actually unwinds, finished processes are removed immediately (no collectible-context pinning), and a start that races session replacement fails instead of launching on the disposed game; port names parse through an explicit whitelist (numeric/composite strings are `unknown-port`); `ServerFileCommand` Copy pre-validates all destination paths before writing any (overwrite semantics documented); thread counts are capped at 1024 in Core handlers and whitespace hostnames are rejected rather than treated as current; `WorkAsync` submits the resolved career id, botnet upgrade-cost getters return null for missing nodes as documented, `Player.GetSkillLevelAsync` is removed in favour of `Activities.GetSkillLevelAsync`, faction/augmentation DTO name fields are renamed to `Id`, and cloud used-RAM is keyed by server identity (rename-safe).
+
+**Rationale:** These were the review's majors (diagnostics quality, RAM-economy bypasses, process-state races, and contract mismatches); none required redesign, but several (method-group RAM bypass, wrong-port parsing, copy-after-mutation) were correctness issues in the new code.
+
+**Consequences:** Script authors lose the `Print(string)` overload (strings bind to `Print(object?)`) and duplicate skill-level API. `IScriptLauncher` implementations must additionally provide `GetUsedRam(Guid)`. The flaky kill-cancellation test now waits for operations to drain, matching the asynchronous Core cancellation path.

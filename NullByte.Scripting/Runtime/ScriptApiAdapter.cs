@@ -53,13 +53,6 @@ internal sealed class ScriptApiAdapter(
     internal CancellationToken CancellationToken => cancellationToken;
 
     internal IGameQueries? QueriesOrNull => queries;
-    public void Print(string message)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        ArgumentNullException.ThrowIfNull(message);
-        print(message);
-    }
-
     public void Print(object? value)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -201,7 +194,8 @@ internal sealed class ScriptApiAdapter(
     public async Task<int> RunAsync(string filename, params string[] args)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentNullException.ThrowIfNull(filename);
+        if (string.IsNullOrWhiteSpace(filename))
+            throw new ScriptApiException("invalid-argument", "A script filename is required.");
         ArgumentNullException.ThrowIfNull(args);
         var launcher = RequireLauncher();
 
@@ -215,7 +209,8 @@ internal sealed class ScriptApiAdapter(
     public async Task<int> ExecAsync(string filename, string hostname, params string[] args)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentNullException.ThrowIfNull(filename);
+        if (string.IsNullOrWhiteSpace(filename))
+            throw new ScriptApiException("invalid-argument", "A script filename is required.");
         ArgumentNullException.ThrowIfNull(args);
         if (string.IsNullOrWhiteSpace(hostname))
             throw new ScriptApiException("server-not-found", "Exec requires a target hostname.");
@@ -249,18 +244,18 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<bool> ScriptRunningAsync(string filename, string hostname = "")
     {
-        ArgumentNullException.ThrowIfNull(filename);
+        if (string.IsNullOrWhiteSpace(filename))
+            throw new ScriptApiException("invalid-argument", "A script filename is required.");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
         return RequireLauncher().ScriptRunning(filename, server.Hostname);
     }
 
     public async Task<double> GetScriptRamAsync(string filename, string hostname = "")
     {
-        ArgumentNullException.ThrowIfNull(filename);
+        if (string.IsNullOrWhiteSpace(filename))
+            throw new ScriptApiException("invalid-argument", "A script filename is required.");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
-        if (launcher is null)
-            return 0;
-        return await launcher.GetScriptRamAsync(filename, server.Hostname, cancellationToken).ConfigureAwait(false);
+        return await RequireLauncher().GetScriptRamAsync(filename, server.Hostname, cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task<ServerDetailsView> ResolveServerAsync(string hostname)
@@ -346,6 +341,7 @@ internal sealed class ScriptApiAdapter(
             NullByte.Core.Scripting.ScriptProcessState.Running => NullByte.ScriptApi.ScriptProcessState.Running,
             NullByte.Core.Scripting.ScriptProcessState.Completed => NullByte.ScriptApi.ScriptProcessState.Completed,
             NullByte.Core.Scripting.ScriptProcessState.Failed => NullByte.ScriptApi.ScriptProcessState.Failed,
+            NullByte.Core.Scripting.ScriptProcessState.Killed => NullByte.ScriptApi.ScriptProcessState.Killed,
             _ => NullByte.ScriptApi.ScriptProcessState.Killed,
         },
         process.RamCost);

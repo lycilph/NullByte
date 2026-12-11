@@ -373,15 +373,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 
 **Slice 4 (implemented):** `ScriptRestrictedActorPolicy` is composed by `GameFactory` for production games: script actors are rejected (`script-command-forbidden`) for `AddPlayerMoneyCommand`, `PurchaseProgramCommand`, `PurchaseAugmentationCommand`, `JoinFactionCommand`, `StartFactionWorkCommand`, `EvaluateFactionInvitationsCommand`, `FileOperationCommand` and `EditorFileCommand`; all other actors/commands pass through. Tests: `ScriptRestrictedActorPolicyTests` (unit + pipeline integration proving no handler runs and money is unchanged for scripts, while UI still works). Deferred/documented limitations: no rate limiting or capability rules (M8), no forced CPU interruption or execution-time budget (cooperative cancellation + compiler loop check only), processes/RAM reservations are session-local and not persisted.
 
-- Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
-- Add script runtime integration using Actor.Script(id).
-- Enforce capabilities, RAM costs, rate limits and execution budgets in the central policy/runtime boundaries.
-- Link each script's lifetime to its active game operations so stopping the script cancels all operations it owns.
-- Support individual operation cancellation without terminating a live script; the awaited call can raise OperationCanceledException for script code to catch.
-- Ensure script-lifetime cancellation remains terminal even if script code catches an operation cancellation.
-- Keep scripts away from mutable Domain state and internal services.
-- Add further gameplay commands and systems in coherent, tested slices.
-- Treat assembly separation as an API boundary, not a security sandbox.
+Implemented in Slices 1–4 above: ScriptApi extension, `Actor.Script(id)` runtime integration, script lifetime/operation cancellation semantics, Domain-free script boundary, coherent tested slices, and assembly-separation-as-boundary. Remaining (not in M9 as implemented): capability enforcement (M8), rate limits and execution-time budgets beyond cooperative cancellation and RAM reservation.
 
 **Acceptance criteria**
 - Scripts can query published state and submit commands through the same game pipeline.

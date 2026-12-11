@@ -69,6 +69,49 @@ public sealed class ServerActionTargetingTests
     }
 
     [Fact]
+    public async Task HackCommand_WhitespaceHostname_IsRejectedServerNotFound()
+    {
+        var state = CreateState(out _, out _, out _);
+        await using var game = CreateGame(state, new ManualTimeProvider());
+
+        var result = await game.SubmitAsync(
+            new HackCommand("   "), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("server-not-found", result.Code);
+        Assert.Empty(game.Current.Operations);
+    }
+
+    [Fact]
+    public async Task HackCommand_ThreadsAboveCap_IsRejectedWithoutOperation()
+    {
+        var state = CreateState(out _, out _, out _, targetRooted: true);
+        await using var game = CreateGame(state, new ManualTimeProvider());
+
+        var result = await game.SubmitAsync(
+            new HackCommand("target", Threads: 1025), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, result.Status);
+        Assert.Equal("invalid-threads", result.Code);
+        Assert.Empty(game.Current.Operations);
+    }
+
+    [Fact]
+    public async Task OpenServerPortCommand_NumericPortName_IsRejectedUnknownPort()
+    {
+        var state = CreateState(out _, out _, out _);
+        await using var game = CreateGame(state, new ManualTimeProvider());
+
+        var result = await game.SubmitAsync(
+            new OpenServerPortCommand("1", "target"), Terminal, TestContext.Current.CancellationToken);
+        var composite = await game.SubmitAsync(
+            new OpenServerPortCommand("ssh, ftp", "target"), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.Equal("unknown-port", result.Code);
+        Assert.Equal("unknown-port", composite.Code);
+    }
+
+    [Fact]
     public async Task HackCommand_ZeroThreads_IsRejectedWithoutOperation()
     {
         var state = CreateState(out _, out _, out _);
