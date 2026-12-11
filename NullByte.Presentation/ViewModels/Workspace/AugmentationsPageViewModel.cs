@@ -26,6 +26,8 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
     }
 
+    public event Action? InstallationCompleted;
+
     public ObservableCollection<AugmentationItemViewModel> Augmentations { get; } = [];
     public ObservableCollection<string> PurchaseQueue { get; } = [];
     public ObservableCollection<string> InstalledAugmentations { get; } = [];
@@ -105,7 +107,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
         {
             await saveCoordinator.PrestigeAsync();
             Status = "Augmentations installed. A new run has started.";
-            await RefreshAsync();
+            InstallationCompleted?.Invoke();
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or GameSaveRestoreException)
         {
