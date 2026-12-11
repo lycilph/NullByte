@@ -27,7 +27,7 @@ public sealed class ProgressionCatalogProviderTests
         Assert.True(repeatable.Repeatable);
         Assert.Equal(1.01, repeatable.Effects["hackingSkill"]);
         var testAugmentation = Assert.Single(catalog.Augmentations, augmentation => augmentation.Id == "test-augmentation");
-        Assert.Contains("test-lab", testAugmentation.Factions);
+        Assert.Contains("test-lab", testAugmentation.FactionIds);
         Assert.Equal(1000, testAugmentation.BasePrice);
         Assert.Equal(1, testAugmentation.BaseReputation);
         Assert.Equal(1.10, testAugmentation.Effects["hackingSkill"]);
