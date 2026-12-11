@@ -87,7 +87,7 @@ public sealed class HackCommandTests
     }
 
     [Fact]
-    public async Task HackCommand_UsesCurrentServer()
+    public async Task HackCommand_WithoutCurrentServer_IsRejected()
     {
         var registry = new CommandHandlerRegistry();
         registry.Register<HackCommand, HackResult>(
