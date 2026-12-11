@@ -73,7 +73,7 @@ internal sealed class JoinFaction : ICommand, ICommandCompleter
         return state.Factions
             .Where(faction => faction.IsInvited)
             .OrderBy(faction => faction.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(faction => new CommandSuggestion(faction.Id, faction.Name))
+            .Select(faction => new CommandSuggestion(faction.Name, faction.Id))
             .ToArray();
     }
 
@@ -130,13 +130,13 @@ internal sealed class FactionWork : ICommand, ICommandCompleter
             return state.Factions
                 .Where(faction => faction.IsJoined)
                 .OrderBy(faction => faction.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(faction => new CommandSuggestion(faction.Id, faction.Name))
+                .Select(faction => new CommandSuggestion(faction.Name, faction.Id))
                 .ToArray();
         }
 
         if (context.ArgumentIndex == 1)
             return Enum.GetValues<FactionWorkKind>()
-                .Select(kind => new CommandSuggestion(kind.ToString().ToLowerInvariant(), kind.ToString()))
+                .Select(kind => new CommandSuggestion(kind.ToString(), kind.ToString().ToLowerInvariant()))
                 .ToArray();
 
         return [];
