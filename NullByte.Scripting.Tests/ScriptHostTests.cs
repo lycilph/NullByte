@@ -118,7 +118,7 @@ public sealed class ScriptHostTests
 
         var execution = host.RunAsync("""
             nb.Print("starting");
-            var result = await nb.HackAsync("foodnstuff");
+            var result = await nb.HackAsync();
             nb.Print(result.Succeeded ? "hack complete" : "hack failed");
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -141,7 +141,7 @@ public sealed class ScriptHostTests
 
         var execution = host.RunAsync(
             """
-            await nb.HackAsync("foodnstuff");
+            await nb.HackAsync();
             nb.Print("should not be printed");
             """,
             _ => { },
@@ -165,7 +165,7 @@ public sealed class ScriptHostTests
 
         await host.RunAsync(
             """
-            _ = nb.HackAsync("foodnstuff");
+            _ = nb.HackAsync();
             await Task.Delay(50);
             nb.Print("done");
             """,
@@ -188,7 +188,7 @@ public sealed class ScriptHostTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => host.RunAsync(
                 """
-                _ = nb.HackAsync("foodnstuff");
+                _ = nb.HackAsync();
                 await Task.Delay(50);
                 throw new InvalidOperationException("boom");
                 """,
@@ -196,40 +196,6 @@ public sealed class ScriptHostTests
                 TestContext.Current.CancellationToken));
 
         Assert.Empty(game.Current.Operations);
-    }
-
-    [Fact]
-    public async Task RunAsync_HackOfUnknownServer_ThrowsScriptApiExceptionWithStableCode()
-    {
-        await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
-
-        var exception = await Assert.ThrowsAsync<ScriptApiException>(
-            () => host.RunAsync(
-                "await nb.HackAsync(\"missing\");",
-                _ => { },
-                TestContext.Current.CancellationToken));
-
-        Assert.Equal("server-not-found", exception.Code);
-    }
-
-    [Fact]
-    public async Task RunAsync_ScriptCanCatchScriptApiException_AndContinue()
-    {
-        await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
-        var output = new List<string>();
-
-        await host.RunAsync(
-            """
-            try { await nb.HackAsync("missing"); }
-            catch (ScriptApiException exception) { nb.Print(exception.Code); }
-            nb.Print("continued");
-            """,
-            output.Add,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(["server-not-found", "continued"], output);
     }
 
     [Fact]
@@ -341,7 +307,8 @@ public sealed class ScriptHostTests
             4,
             true));
 
-        var state = new GameState(new Player(0), network, DateTimeOffset.UtcNow);
+        var player = new Player(0, network.Servers.Last().Id);
+        var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var handlers = new CommandHandlerRegistry();
         var balance = new BalanceConfig
         {
