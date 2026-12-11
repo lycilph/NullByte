@@ -13,7 +13,7 @@ namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class FactionCommandTests
 {
-    private static readonly Actor Terminal = new(ActorKind.Terminal, "tests");
+    private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
     [Fact]
     public async Task EvaluateFactionInvitationsCommand_WhenRequirementsAreMet_InvitesPlayer()
