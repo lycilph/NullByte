@@ -174,7 +174,7 @@ public sealed class StartFactionWorkCommandHandler(FactionCatalog catalog)
         if (state.Activities.Current is { } current)
             return CommandResult<string>.Rejected("activity-already-running", $"Stop {current.Kind} before starting faction work.");
         if (!Enum.IsDefined(command.Mode) ||
-            !Enum.TryParse<FactionWorkKind>(workKind, ignoreCase: true, out var workKind) ||
+            !Enum.TryParse<FactionWorkKind>(command.WorkKind, ignoreCase: true, out var workKind) ||
             !Enum.IsDefined(workKind) ||
             !catalog.TryGet(command.FactionId, out var faction) || faction is null)
             return CommandResult<string>.Rejected("faction-work-invalid", "Choose a valid faction and work type.");
