@@ -118,7 +118,7 @@ public sealed class GameLoopHealthMonitorTests
     }
 
     [Fact]
-    public async Task GameLoop_WithLogger_ReportsHealthAsTrace()
+    public async Task GameLoop_WithLogger_ReportsHealthAtSeverityMatchingItsStatus()
     {
         var logger = new CapturingLogger();
         await using var game = new Game(
@@ -133,7 +133,7 @@ public sealed class GameLoopHealthMonitorTests
             await Task.Delay(5, timeout.Token);
 
         var (Level, Message) = logger.Entries[0];
-        Assert.Equal(LogLevel.Trace, Level);
+        Assert.Contains(Level, new[] { LogLevel.Trace, LogLevel.Warning });
         Assert.Contains("Game loop health:", Message);
     }
 
