@@ -65,7 +65,7 @@ public sealed class PrestigeCoordinatorTests
         Assert.Equal(2, store.SavedSnapshot.FactionFavor["ghostline"]);
         Assert.Equal(2, store.SavedSnapshot.InstalledAugmentations["neural-boost"]);
         Assert.Equal(3, store.SavedSnapshot.AugmentationInstallCount);
-        Assert.Equal(["brutessh"], store.SavedSnapshot.PurchasedProgramIds);
+        Assert.Equal("brutessh", Assert.Single(store.SavedSnapshot.PurchasedProgramIds));
         var preservedFile = Assert.Single(store.SavedSnapshot.Files);
         Assert.Equal(homeId, preservedFile.ServerId);
         Assert.Equal("/keep.txt", preservedFile.Path);
@@ -73,7 +73,7 @@ public sealed class PrestigeCoordinatorTests
         Assert.Equal(created, preservedFile.Created);
         Assert.Equal(modified, preservedFile.Modified);
         Assert.Equal("/keep", Assert.Single(store.SavedSnapshot.Directories).Path);
-        Assert.Equal(homeId, store.SavedSnapshot.CurrentServerId);
+        Assert.Equal<Guid?>(homeId, store.SavedSnapshot.CurrentServerId);
         await session.DisposeAsync();
     }
 
