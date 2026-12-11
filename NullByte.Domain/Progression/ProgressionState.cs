@@ -30,6 +30,45 @@ public sealed class FactionState
         return joined.Add(factionId);
     }
 
+    public void Restore(
+        IEnumerable<string> invitedFactions,
+        IEnumerable<string> joinedFactions,
+        IReadOnlyDictionary<string, double> reputationValues,
+        IReadOnlyDictionary<string, double> favorValues)
+    {
+        ArgumentNullException.ThrowIfNull(invitedFactions);
+        ArgumentNullException.ThrowIfNull(joinedFactions);
+        ArgumentNullException.ThrowIfNull(reputationValues);
+        ArgumentNullException.ThrowIfNull(favorValues);
+        if (invited.Count != 0 || joined.Count != 0 || reputation.Count != 0 || favor.Count != 0)
+            throw new InvalidOperationException("Faction state can only be restored once.");
+
+        foreach (var id in invitedFactions)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            if (!invited.Add(id))
+                throw new ArgumentException($"Faction invitation '{id}' is duplicated.", nameof(invitedFactions));
+        }
+        foreach (var id in joinedFactions)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            if (!joined.Add(id) || invited.Contains(id))
+                throw new ArgumentException($"Faction membership '{id}' is duplicated or also invited.", nameof(joinedFactions));
+        }
+        foreach (var (id, amount) in reputationValues)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            ValidateAmount(amount, nameof(reputationValues));
+            reputation.Add(id, amount);
+        }
+        foreach (var (id, amount) in favorValues)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            ValidateAmount(amount, nameof(favorValues));
+            favor.Add(id, amount);
+        }
+    }
+
     public void AddReputation(string factionId, double amount)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(factionId);

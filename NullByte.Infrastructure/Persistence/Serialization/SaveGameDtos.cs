@@ -37,6 +37,13 @@ internal sealed class SaveGamePayloadDto
     public Dictionary<string, double>? CompanyReputation { get; init; }
     public Dictionary<string, SaveGameEmploymentDto>? Employment { get; init; }
     public List<string>? PurchasedProgramIds { get; init; }
+    public List<string>? FactionInvited { get; init; }
+    public List<string>? FactionJoined { get; init; }
+    public Dictionary<string, double>? FactionReputation { get; init; }
+    public Dictionary<string, double>? FactionFavor { get; init; }
+    public Dictionary<string, int>? InstalledAugmentations { get; init; }
+    public List<string>? QueuedAugmentations { get; init; }
+    public int AugmentationInstallCount { get; init; }
 }
 
 internal sealed class SaveGameFileDto

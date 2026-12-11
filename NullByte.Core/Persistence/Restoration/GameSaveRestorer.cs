@@ -165,7 +165,12 @@ public sealed class GameSaveRestorer
                 activityState.Restore(active);
             }
             player.RestorePrograms(snapshot.PurchasedProgramIds);
-            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment);
+            var factions = new FactionState();
+            factions.Restore(snapshot.FactionInvited, snapshot.FactionJoined, snapshot.FactionReputation, snapshot.FactionFavor);
+            var augmentations = new AugmentationState();
+            augmentations.RestoreInstalled(snapshot.InstalledAugmentations, snapshot.AugmentationInstallCount);
+            augmentations.RestoreQueued(snapshot.QueuedAugmentations);
+            var state = new GameState(player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState, employment, factions, augmentations);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -270,6 +275,20 @@ public sealed class GameSaveRestorer
         if (snapshot.PlayerSkillExperience is null) throw new GameSaveRestoreException("The save does not contain valid player skill data.");
         if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
         if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
+        if (snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault ||
+            snapshot.FactionReputation is null || snapshot.FactionFavor is null || snapshot.InstalledAugmentations is null ||
+            snapshot.AugmentationInstallCount < 0)
+            throw new GameSaveRestoreException("The save contains invalid progression state.");
+        if (snapshot.FactionInvited.Any(string.IsNullOrWhiteSpace) || snapshot.FactionJoined.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.FactionInvited.Intersect(snapshot.FactionJoined, StringComparer.OrdinalIgnoreCase).Any() ||
+            snapshot.FactionInvited.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionInvited.Length ||
+            snapshot.FactionJoined.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionJoined.Length ||
+            snapshot.QueuedAugmentations.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.InstalledAugmentations.Any(x => string.IsNullOrWhiteSpace(x.Key) || x.Value < 1) ||
+            snapshot.FactionReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0) ||
+            snapshot.FactionFavor.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0))
+            throw new GameSaveRestoreException("The save contains invalid faction or augmentation data.");
+
         foreach (var (companyId, job) in snapshot.Employment)
         {
             var company = activityCatalog.Companies.FirstOrDefault(c => c.Id.Equals(companyId, StringComparison.OrdinalIgnoreCase));
