@@ -5,12 +5,24 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Persistence.Contracts;
+using NullByte.Presentation.Services;
 
 namespace NullByte.ViewModels.Workspace;
 
 public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBase
 {
-    public AugmentationsPageViewModel(IGameSession session) : base(session) { }
+    private readonly IGameSaveCoordinator saveCoordinator;
+    private readonly IUserDialogService dialogs;
+
+    public AugmentationsPageViewModel(
+        IGameSession session,
+        IGameSaveCoordinator saveCoordinator,
+        IUserDialogService dialogs) : base(session)
+    {
+        this.saveCoordinator = saveCoordinator ?? throw new ArgumentNullException(nameof(saveCoordinator));
+        this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+    }
 
     public ObservableCollection<AugmentationItemViewModel> Augmentations { get; } = [];
     public ObservableCollection<string> PurchaseQueue { get; } = [];
@@ -24,6 +36,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
 
     public string QueueText => PurchaseQueue.Count == 0 ? "No augmentations queued" : string.Join(Environment.NewLine, PurchaseQueue);
     public string InstalledText => InstalledAugmentations.Count == 0 ? "No augmentations installed" : string.Join(Environment.NewLine, InstalledAugmentations);
+    public bool CanInstallAugmentations => PurchaseQueue.Count > 0;
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
     {
@@ -50,7 +63,33 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
             InstallCount = view.InstallCount;
             OnPropertyChanged(nameof(QueueText));
             OnPropertyChanged(nameof(InstalledText));
+            OnPropertyChanged(nameof(CanInstallAugmentations));
         });
+    }
+
+    [RelayCommand]
+    private async Task InstallAugmentationsAsync()
+    {
+        if (!CanInstallAugmentations)
+            return;
+
+        var confirmed = await dialogs.ConfirmAsync(
+            "Install augmentations",
+            $"Install {PurchaseQueue.Count} queued augmentation(s)? This starts a new run. Installed augmentations, faction favor, purchased programs and home-server files are retained; other run progress is reset.");
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await saveCoordinator.PrestigeAsync();
+            Status = "Augmentations installed. A new run has started.";
+            await RefreshAsync();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or GameSaveRestoreException)
+        {
+            Status = exception.Message;
+            await dialogs.ShowErrorAsync("Augmentation installation failed", exception.Message);
+        }
     }
 
     [RelayCommand]
