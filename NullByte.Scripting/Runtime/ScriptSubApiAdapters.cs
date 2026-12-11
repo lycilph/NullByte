@@ -365,13 +365,15 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         if (found is null)
             return new ScriptActivityActionResult(false, $"Unknown company: '{company}'.");
 
-        if (!string.IsNullOrWhiteSpace(career) &&
-            ScriptNameMatching.Find(found.Careers, career, item => item.Id, item => item.Name) is null)
+        var selectedCareer = string.IsNullOrWhiteSpace(career)
+            ? null
+            : ScriptNameMatching.Find(found.Careers, career, item => item.Id, item => item.Name);
+        if (!string.IsNullOrWhiteSpace(career) && selectedCareer is null)
             return new ScriptActivityActionResult(false, $"Unknown career '{career}' at '{found.Id}'.");
 
         return await StartAsync(new StartActivityCommand(
             ActivityArea.Work, found.Id,
-            CareerId: string.IsNullOrWhiteSpace(career) ? null : career,
+            CareerId: selectedCareer?.Id,
             Mode: ActivityAttentionMode.Background)).ConfigureAwait(false);
     }
 
