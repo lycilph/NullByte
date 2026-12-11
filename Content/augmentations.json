@@ -178,7 +178,7 @@
         "hackingSkill": 1.01, "strengthSkill": 1.01, "defenseSkill": 1.01, "dexteritySkill": 1.01, "agilitySkill": 1.01, "charismaSkill": 1.01,
         "hackingExperience": 1.01, "factionReputation": 1.01
       }
-    }
+    },
     {
       "name": "test-augmentation",
       "description": "A basic neural enhancement used to verify augmentation purchasing and installation.",
