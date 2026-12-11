@@ -1,12 +1,12 @@
+using ControlzEx.Theming;
+using ICSharpCode.AvalonEdit.Highlighting;
+using ICSharpCode.AvalonEdit.Rendering;
+using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using ControlzEx.Theming;
-using ICSharpCode.AvalonEdit.Highlighting;
-using ICSharpCode.AvalonEdit.Rendering;
-using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Views.Workspace;
 

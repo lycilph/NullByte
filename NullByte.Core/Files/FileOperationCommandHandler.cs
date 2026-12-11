@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using NullByte.Domain;
 using NullByte.Domain.Files;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Files;
 

@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Terminal;
 

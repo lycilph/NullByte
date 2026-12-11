@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Persistence;
 

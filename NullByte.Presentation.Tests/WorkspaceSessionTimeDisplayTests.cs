@@ -1,8 +1,8 @@
+using NullByte.Core.GameRuntime;
+using NullByte.ViewModels.Workspace;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Windows.Threading;
-using NullByte.Core.GameRuntime;
-using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
 

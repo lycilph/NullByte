@@ -1,6 +1,6 @@
-using System.Windows.Threading;
 using NullByte.Core.Terminal;
 using NullByte.ViewModels.Workspace;
+using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 

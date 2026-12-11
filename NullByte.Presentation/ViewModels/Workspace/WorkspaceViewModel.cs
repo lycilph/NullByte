@@ -1,6 +1,6 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NullByte.ViewModels.Workspace;
 

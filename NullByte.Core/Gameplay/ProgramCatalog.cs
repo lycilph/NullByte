@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
-using NullByte.Domain.Progression;
 using NullByte.Domain.Networking;
+using NullByte.Domain.Progression;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay;
 

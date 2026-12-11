@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Media.Animation;
 using MahApps.Metro.Controls;
 using NullByte.ViewModels.Shell;
+using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace NullByte.Views.Shell;
 

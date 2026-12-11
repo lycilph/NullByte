@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Core.GameRuntime.Queries;
+using System.Collections.Immutable;
 
 namespace NullByte.Presentation.ViewModels.Workspace.Activities;
 

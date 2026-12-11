@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
@@ -7,6 +6,7 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Files;
 
