@@ -2,7 +2,6 @@ using System.Globalization;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
-using NullByte.Domain.Gameplay;
 using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
