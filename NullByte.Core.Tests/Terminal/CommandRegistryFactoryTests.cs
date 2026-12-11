@@ -42,6 +42,15 @@ public sealed class CommandRegistryFactoryTests
     }
 
     [Fact]
+    public void CreateDefault_RegistersAllTimedServerActionCommands()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        foreach (var name in new[] { "hack", "grow", "weaken", "backdoor" })
+            Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
+    }
+
+    [Fact]
     public void CreateDefault_SealsRegistry()
     {
         var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());

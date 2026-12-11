@@ -8,6 +8,7 @@ public sealed record AnalyzeCommand(string? Hostname = null) : ICommand<AnalyzeR
 public sealed record AnalyzeResult(
     string Hostname,
     bool HasRootAccess,
+    bool HasBackdoor,
     int RequiredPorts,
     IReadOnlyList<AnalyzePortStatus> Ports,
     decimal Money,

@@ -130,6 +130,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             var analysis = result.Value;
             context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.Narrative));
             context.PublishOutput(new TerminalOutputEntry($"Root access: {(analysis.HasRootAccess ? "Yes" : "No")}"));
+            context.PublishOutput(new TerminalOutputEntry($"Backdoor: {(analysis.HasBackdoor ? "Installed" : "Not installed")}"));
             context.PublishOutput(new TerminalOutputEntry($"Ports [required {analysis.RequiredPorts}]:"));
             foreach (var port in analysis.Ports)
                 context.PublishOutput(new TerminalOutputEntry(
@@ -193,7 +194,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 
         var adjacentIds = current.ConnectedDiscoveredServerIds.ToHashSet();
         return network.DiscoveredServers
-            .Where(server => server.Id != current.Id && adjacentIds.Contains(server.Id))
+            .Where(server => server.Id != current.Id && (adjacentIds.Contains(server.Id) || server.HasBackdoor))
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .Select(server => new CommandSuggestion(server.Hostname, server.Hostname))
             .ToArray();

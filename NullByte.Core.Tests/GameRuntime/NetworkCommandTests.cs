@@ -78,6 +78,28 @@ public sealed class NetworkCommandTests
         Assert.Equal(home.Id.Value, (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
     }
 
+
+    [Fact]
+    public async Task Connect_BackdooredDiscoveredServer_AllowsDirectConnectionFromAnywhere()
+    {
+        var (state, home, _, target) = CreateNetworkState();
+        state.Player.DiscoverServer(target.Id);
+        target.InstallBackdoor();
+        var registry = new CommandHandlerRegistry();
+        registry.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
+        await using var game = new Game(
+            state, registry, AllowAllActorPolicy.Instance,
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new ConnectCommand(target.Hostname), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(target.Hostname, result.Value!.Hostname);
+        Assert.Equal(target.Id.Value,
+            (await game.QueryAsync(new GetPlayerProfileQuery(), TestContext.Current.CancellationToken)).CurrentServerId);
+    }
+
     private static GameQueryHandlerRegistry CreateQueryHandlers()
     {
         var queries = new GameQueryHandlerRegistry();
@@ -108,13 +130,16 @@ public sealed class AnalyzeCommandTests
 {
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
-    [Fact]
-    public async Task AnalyzeCommand_CompletesAfterFixedDuration_AndReturnsServerDetails()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnalyzeCommand_CompletesAfterFixedDuration_AndReturnsServerDetails(bool hasBackdoor)
     {
         var timeProvider = new ManualTimeProvider();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
         var target = new Server(
             new ServerId(Guid.NewGuid()), "target", 250, 1_000, 1, 1.25, 16, false,
+            hasBackdoor: hasBackdoor,
             ports: [ServerPort.Ssh, ServerPort.Ftp, ServerPort.Smtp],
             requiredPorts: 2,
             openedPorts: [ServerPort.Ssh]);
@@ -147,6 +172,7 @@ public sealed class AnalyzeCommandTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal("target", result.Value!.Hostname);
+        Assert.Equal(hasBackdoor, result.Value.HasBackdoor);
         Assert.Equal(2, result.Value.RequiredPorts);
         Assert.Equal(
             [
