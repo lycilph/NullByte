@@ -15,6 +15,8 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     private readonly IGameSaveSlotStore saveStore;
     private readonly GameSaveRestorer restorer;
     private readonly IGameContentIdentityProvider contentIdentityProvider;
+    private readonly double favorReputationBase;
+    private readonly double favorReputationGrowth;
     private readonly SemaphoreSlim operationLock = new(1, 1);
 
     public GameSaveCoordinator(
@@ -22,7 +24,8 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         IGameFactory gameFactory,
         IGameSaveSlotStore saveStore,
         GameSaveRestorer restorer,
-        IGameContentIdentityProvider contentIdentityProvider)
+        IGameContentIdentityProvider contentIdentityProvider,
+        IBalanceConfigProvider? balanceConfigProvider = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(gameFactory);
@@ -35,6 +38,12 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         this.saveStore = saveStore;
         this.restorer = restorer;
         this.contentIdentityProvider = contentIdentityProvider;
+        var balanceValues = balanceConfigProvider?.Load().Values;
+        favorReputationBase = balanceValues?.GetValueOrDefault("favorReputationBase") ?? 500.0;
+        favorReputationGrowth = balanceValues?.GetValueOrDefault("favorReputationGrowth") ?? 1.02;
+        if (!double.IsFinite(favorReputationBase) || favorReputationBase <= 0 ||
+            !double.IsFinite(favorReputationGrowth) || favorReputationGrowth <= 0)
+            throw new InvalidDataException("Favor conversion balance values must be finite and positive.");
     }
 
     public Task SaveAsync(string slotName, CancellationToken cancellationToken = default)
@@ -125,7 +134,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
             foreach (var augmentationId in current.QueuedAugmentations)
                 installed[augmentationId] = checked(installed.GetValueOrDefault(augmentationId) + 1);
 
-            var favor = ConvertReputationToFavor(current.FactionFavor, current.FactionReputation);
+            var favor = ConvertReputationToFavor(current.FactionFavor, current.FactionReputation, favorReputationBase, favorReputationGrowth);
             var homeFiles = current.Files
                 .Where(file => file.ServerId == oldHomeId)
                 .Select(file => file with { ServerId = newHomeId });
@@ -177,10 +186,10 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
 
     private static ImmutableDictionary<string, double> ConvertReputationToFavor(
         IReadOnlyDictionary<string, double> existingFavor,
-        IReadOnlyDictionary<string, double> reputation)
+        IReadOnlyDictionary<string, double> reputation,
+        double favorReputationBase,
+        double favorReputationGrowth)
     {
-        const double favorReputationBase = 500.0;
-        const double favorReputationGrowth = 1.02;
         var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.OrdinalIgnoreCase);
         foreach (var (factionId, amount) in existingFavor)
             result[factionId] = amount;
