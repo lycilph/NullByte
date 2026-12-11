@@ -14,13 +14,13 @@ public sealed class GameSimulation : IGameSimulation
     private readonly SkillFormulas skillFormulas;
     private readonly ActivityCatalog activityCatalog;
 
-    public GameSimulation(BotnetFormulas botnetFormulas, BalanceConfig balance, Func<double> random, ActivityCatalog activityCatalog)
+    public GameSimulation(BotnetFormulas botnetFormulas, BalanceConfig balance, Func<double> random, ActivityCatalog activityCatalog, AugmentationModifiers? augmentationModifiers = null)
     {
         this.botnetFormulas = botnetFormulas ?? throw new ArgumentNullException(nameof(botnetFormulas));
         ArgumentNullException.ThrowIfNull(balance);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
-        skillFormulas = new SkillFormulas(balance);
-        activityFormulas = new ActivityFormulas(balance, skillFormulas);
+        skillFormulas = new SkillFormulas(balance, augmentationModifiers);
+        activityFormulas = new ActivityFormulas(balance, skillFormulas, augmentationModifiers);
         this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
     }
 
@@ -80,7 +80,7 @@ public sealed class GameSimulation : IGameSimulation
             if (!state.Player.TrySubtractMoney(cost)) { state.Activities.Stop(); return; }
             var gained = 0d;
             foreach (var (skill, rate) in course.ExperiencePerSecond)
-            { var facilityFactor = course.CostPerSecond > 0 ? facility.ExperienceMultiplier : 1; var amount = activityFormulas.ClassExperience(rate * facilityFactor, activity.Mode) * seconds; state.Player.Skills.AddExperience(skill, amount); gained += amount; }
+            { var facilityFactor = course.CostPerSecond > 0 ? facility.ExperienceMultiplier : 1; var amount = activityFormulas.ApplySkillExperience(skill, activityFormulas.ClassExperience(rate * facilityFactor, activity.Mode) * seconds); state.Player.Skills.AddExperience(skill, amount); gained += amount; }
             activity.Advance(elapsed, money: -(double)cost, xp: gained);
         }
         else if (activity.Kind == ActivityKind.Work)
@@ -88,7 +88,7 @@ public sealed class GameSimulation : IGameSimulation
             var (company, career, rank) = FindRank(catalog, activity);
             var reputation = activityFormulas.JobReputationPerSecond(rank, state.Player.Skills) * factor * seconds;
             var expTotal = 0d;
-            foreach (var (skill, rate) in rank.ExperiencePerSecond) { var amount = activityFormulas.JobExperience(rate, activity.Mode) * seconds; state.Player.Skills.AddExperience(skill, amount); expTotal += amount; }
+            foreach (var (skill, rate) in rank.ExperiencePerSecond) { var amount = activityFormulas.ApplySkillExperience(skill, activityFormulas.JobExperience(rate, activity.Mode) * seconds); state.Player.Skills.AddExperience(skill, amount); expTotal += amount; }
             var salary = activityFormulas.JobSalary(rank.SalaryPerSecond, activity.Mode) * seconds;
             state.Player.AddMoney((decimal)salary);
             state.Employment.AddReputation(company.Id, reputation);
@@ -121,7 +121,7 @@ public sealed class GameSimulation : IGameSimulation
                 cycle -= crime.DurationSeconds; attempts++;
                 var won = random() < activityFormulas.CrimeChance(crime, state.Player.Skills);
                 if (won) { successes++; var reward = activityFormulas.CrimeMoney(crime.Reward, activity.Mode); state.Player.AddMoney((decimal)reward); money += reward; }
-                foreach (var (skill, rate) in crime.Experience) { var amount = rate * activityFormulas.CrimeExperienceFactor(won, activity.Mode); state.Player.Skills.AddExperience(skill, amount); xp += amount; }
+                foreach (var (skill, rate) in crime.Experience) { var amount = activityFormulas.ApplySkillExperience(skill, rate * activityFormulas.CrimeExperienceFactor(won, activity.Mode)); state.Player.Skills.AddExperience(skill, amount); xp += amount; }
                 if (!activity.Repeat) { elapsedSpent = seconds - cycle; cycle = 0; state.Activities.Complete(); break; }
             }
             activity.Advance(TimeSpan.FromSeconds(elapsedSpent), cycle, money, xp, attempts, successes);

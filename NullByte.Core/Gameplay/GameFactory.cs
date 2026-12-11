@@ -8,6 +8,7 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
 
@@ -141,14 +142,15 @@ public sealed class GameFactory : IGameFactory
             ? new SeededRandomSource(saved)
             : SeededRandomSource.CreateUnseeded());
 
-        var botnetFormulas = new BotnetFormulas(balance);
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
-        var skills = new SkillFormulas(balance);
-        var activityFormulas = new ActivityFormulas(balance, skills);
+        var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
+        var botnetFormulas = new BotnetFormulas(balance, augmentationModifiers);
+        var skills = new SkillFormulas(balance, augmentationModifiers);
+        var activityFormulas = new ActivityFormulas(balance, skills, augmentationModifiers);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetFactionStateQueryHandler(factionCatalog));
@@ -165,7 +167,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
 
         var handlers = new CommandHandlerRegistry();
-        var formulas = new ServerOperationFormulas(balance, skills);
+        var formulas = new ServerOperationFormulas(balance, skills, augmentationModifiers);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
         handlers.Register(new GrowCommandHandler(formulas, mechanics));
@@ -198,7 +200,7 @@ public sealed class GameFactory : IGameFactory
             AllowAllActorPolicy.Instance,
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
-            simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog),
+            simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),
             skillFormulas: skills,
             persistentRandom: random as IPersistentRandomSource,
             botnetFormulas: botnetFormulas,

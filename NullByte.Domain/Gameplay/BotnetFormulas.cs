@@ -1,4 +1,5 @@
 using NullByte.Domain.Botnets;
+using NullByte.Domain.Progression;
 
 
 namespace NullByte.Domain.Gameplay;
@@ -7,10 +8,12 @@ namespace NullByte.Domain.Gameplay;
 public sealed class BotnetFormulas
 {
     private readonly BalanceConfig balance;
+    private readonly AugmentationModifiers modifiers;
 
-    public BotnetFormulas(BalanceConfig balance)
+    public BotnetFormulas(BalanceConfig balance, AugmentationModifiers? modifiers = null)
     {
         this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
+        this.modifiers = modifiers ?? AugmentationModifiers.Neutral;
     }
 
     public double CalculateNodeProduction(BotnetNode node)
@@ -29,7 +32,8 @@ public sealed class BotnetFormulas
             * balance.BotnetProductionPerLevel
             * Math.Pow(balance.BotnetRamProductionBase, ram - 1)
             * ((cores + 5) / 6.0)
-            * balance.BotnetProductionMultiplier;
+            * balance.BotnetProductionMultiplier
+            * modifiers.Get(AugmentationModifier.BotnetProduction);
     }
 
     public double CalculateTotalProduction(Botnet botnet)
@@ -42,28 +46,28 @@ public sealed class BotnetFormulas
     {
         if (existingNodeCount < 0) throw new ArgumentOutOfRangeException(nameof(existingNodeCount));
         return balance.BotnetNodeBaseCost * Math.Pow(balance.BotnetNodeCostGrowth, existingNodeCount)
-            * balance.BotnetPurchaseCostMultiplier;
+            * balance.BotnetPurchaseCostMultiplier / modifiers.Get(AugmentationModifier.BotnetCost);
     }
 
     public double CalculateLevelUpgradeCost(int currentLevel)
     {
         if (currentLevel < 1) throw new ArgumentOutOfRangeException(nameof(currentLevel));
         return balance.BotnetLevelBaseCost * Math.Pow(balance.BotnetLevelCostGrowth, currentLevel - 1)
-            * balance.BotnetPurchaseCostMultiplier;
+            * balance.BotnetPurchaseCostMultiplier / modifiers.Get(AugmentationModifier.BotnetCost);
     }
 
     public double CalculateRamUpgradeCost(int currentRam)
     {
         if (currentRam < 1 || !int.IsPow2(currentRam)) throw new ArgumentOutOfRangeException(nameof(currentRam));
         return currentRam * balance.BotnetRamBaseCost * Math.Pow(balance.BotnetRamCostGrowth, int.Log2(currentRam))
-            * balance.BotnetPurchaseCostMultiplier;
+            * balance.BotnetPurchaseCostMultiplier / modifiers.Get(AugmentationModifier.BotnetCost);
     }
 
     public double CalculateCoreUpgradeCost(int currentCores)
     {
         if (currentCores < 1) throw new ArgumentOutOfRangeException(nameof(currentCores));
         return balance.BotnetCoreBaseCost * Math.Pow(balance.BotnetCoreCostGrowth, currentCores - 1)
-            * balance.BotnetPurchaseCostMultiplier;
+            * balance.BotnetPurchaseCostMultiplier / modifiers.Get(AugmentationModifier.BotnetCost);
     }
 
     public double? CalculateUpgradeCost(BotnetNode node, BotnetUpgradeKind kind)
