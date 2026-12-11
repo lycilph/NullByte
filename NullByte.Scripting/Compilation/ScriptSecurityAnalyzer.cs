@@ -60,6 +60,7 @@ internal static class ScriptSecurityAnalyzer
     // Individual members of otherwise harmless types that hand out reflection or background execution.
     private static readonly (string Namespace, string TypeMetadataName, string[] MemberNames, string Message)[] BannedMembers =
     [
+        ("System", "Object", new[] { "GetType" }, ReflectionMessage),
         ("System", "Type", new[]
         {
             "GetType", "InvokeMember", "Assembly", "Module",
@@ -116,6 +117,10 @@ internal static class ScriptSecurityAnalyzer
 
             foreach (var node in root.DescendantNodes())
             {
+                // nameof only emits a compile-time string; it does not access the referenced type or member.
+                if (node.AncestorsAndSelf().Any(ancestor => ancestor is NameOfExpressionSyntax))
+                    continue;
+
                 var symbol = GetReferencedSymbol(model, node);
                 if (symbol is null || !TryGetDiagnostic(symbol, out var diagnosticId, out var message))
                     continue;
@@ -138,7 +143,7 @@ internal static class ScriptSecurityAnalyzer
             ScriptDiagnosticSeverity.Error,
             span.StartLinePosition.Line + 1,
             span.StartLinePosition.Character + 1,
-            tree.FilePath,
+            string.IsNullOrEmpty(span.Path) ? tree.FilePath : span.Path,
             span.EndLinePosition.Line + 1,
             span.EndLinePosition.Character + 1);
     }
