@@ -30,6 +30,11 @@ public sealed class CommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
         Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
+
+        var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
+        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Scan for adjacent servers"));
+        Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
+            scanLine.Text.IndexOf("Scan for adjacent servers", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -107,6 +112,30 @@ public sealed class CommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text == "Usage: hack");
         Assert.Null(game.LastCommand);
     }
+    [Fact]
+    public async Task Dispatch_PortOpeningAndNukeCommands_UseCurrentServerWithoutArguments()
+    {
+        foreach (var commandName in new[] { "brutessh", "ftpcrack", "relaysmtp", "httpworm", "sqlinject", "nuke" })
+        {
+            await using var game = new StubGame();
+            var result = CreateDispatcher(game).Dispatch(commandName);
+
+            Assert.NotEmpty(result.Output);
+            Assert.NotNull(game.LastCommand);
+            Assert.Equal(0, game.LastCommand switch
+            {
+                OpenServerPortCommand => 0,
+                NukeCommand => 0,
+                _ => 1
+            });
+
+            await using var invalidGame = new StubGame();
+            var invalid = CreateDispatcher(invalidGame).Dispatch(commandName + " foodnstuff");
+            Assert.Contains(invalid.Output, entry => entry.Text == $"Usage: {commandName}");
+            Assert.Null(invalidGame.LastCommand);
+        }
+    }
+
     [Fact]
     public async Task Dispatch_EditCommand_ReturnsEditorPathForQuotedVirtualPath()
     {
@@ -419,6 +448,12 @@ public sealed class CommandDispatcherTests
 
             if (command is CancelOwnedOperationsCommand)
                 return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)2));
+
+            if (command is OpenServerPortCommand)
+                return Task.FromResult(CommandResult<TResult>.Rejected("test", "test"));
+
+            if (command is NukeCommand)
+                return Task.FromResult(CommandResult<TResult>.Rejected("test", "test"));
 
             throw new InvalidOperationException($"Unexpected command: {command.GetType().Name}");
         }
