@@ -21,6 +21,20 @@ public sealed class CommandRegistryFactoryTests
     }
 
     [Fact]
+    public void CreateDefault_RegistersCopyCommandAndCpAlias()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        Assert.True(registry.TryGetCommand("copy", out var copyCommand));
+        Assert.NotNull(copyCommand);
+        Assert.Equal("copy", copyCommand.Descriptor.Name);
+        Assert.Equal(["cp"], copyCommand.Descriptor.Aliases);
+
+        Assert.True(registry.TryGetCommand("cp", out var cpCommand));
+        Assert.Same(copyCommand, cpCommand);
+    }
+
+    [Fact]
     public void CreateDefault_RegistersNetworkingCommandsAndOmitsNetworkListingCommand()
     {
         var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
@@ -37,7 +51,7 @@ public sealed class CommandRegistryFactoryTests
     {
         var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
-        foreach (var name in new[] { "ls", "cd", "pwd", "cat", "mkdir", "rmdir", "rm", "mv", "scp", "edit" })
+        foreach (var name in new[] { "ls", "cd", "pwd", "cat", "mkdir", "rmdir", "rm", "mv", "copy", "scp", "edit" })
             Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
     }
 

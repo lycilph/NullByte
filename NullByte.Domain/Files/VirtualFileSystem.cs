@@ -122,6 +122,17 @@ public sealed class VirtualFileSystem
         return true;
     }
 
+    public bool CopyFile(ServerId serverId, string source, string destination)
+    {
+        source = VirtualPath.NormalizeFile(source);
+        destination = VirtualPath.NormalizeFile(destination);
+        if (Find(serverId) is not { } server || !server.Files.TryGetValue(source, out var entry)) return false;
+        if (source == destination) return true;
+        if (server.Files.ContainsKey(destination) || server.Directories.Contains(destination) || HasFileAncestor(server, destination)) return false;
+        WriteFile(serverId, destination, entry.Content);
+        return true;
+    }
+
     public bool CopyFiles(ServerId sourceServerId, ServerId destinationServerId, IReadOnlyList<string> paths)
     {
         ArgumentNullException.ThrowIfNull(paths);

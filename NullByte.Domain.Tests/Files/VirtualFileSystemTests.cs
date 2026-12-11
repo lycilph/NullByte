@@ -69,6 +69,41 @@ public sealed class VirtualFileSystemTests
     }
 
     [Fact]
+    public void CopyFile_StateWithExistingSource_CopiesContentCreatesParentsAndLeavesSource()
+    {
+        var files = new VirtualFileSystem();
+        var changes = new List<FileChange>();
+        files.Changed += changes.Add;
+        files.WriteFile(Server, "tools/a.txt", "data");
+
+        Assert.True(files.CopyFile(Server, "tools/a.txt", "archive/2026/b.txt"));
+        Assert.True(files.TryReadFile(Server, "archive/2026/b.txt", out var copy));
+        Assert.Equal("data", copy);
+        Assert.True(files.TryReadFile(Server, "tools/a.txt", out var source));
+        Assert.Equal("data", source);
+        Assert.Equal(new[] { "archive", "archive/2026", "tools" }, files.ListDirectories(Server));
+        Assert.Contains(changes, change => change == new FileChange(Server, "archive/2026/b.txt", FileChangeKind.Created));
+    }
+
+    [Fact]
+    public void CopyFile_StateWithExistingDestinationOrMissingSource_ReturnsFalseWithoutOverwriting()
+    {
+        var files = new VirtualFileSystem();
+        files.WriteFile(Server, "a.txt", "original");
+        files.WriteFile(Server, "b.txt", "existing");
+        files.CreateDirectory(Server, "folder");
+        files.WriteFile(Server, "blocker", "file");
+
+        Assert.False(files.CopyFile(Server, "a.txt", "b.txt"));
+        Assert.True(files.TryReadFile(Server, "b.txt", out var destination));
+        Assert.Equal("existing", destination);
+        Assert.False(files.CopyFile(Server, "a.txt", "folder"));
+        Assert.False(files.CopyFile(Server, "a.txt", "blocker/nested.txt"));
+        Assert.False(files.CopyFile(Server, "missing.txt", "c.txt"));
+        Assert.False(files.TryReadFile(Server, "c.txt", out _));
+    }
+
+    [Fact]
     public void Paths_StateWithLegacyLimits_RejectsInvalidSegmentsLengthAndDepth()
     {
         Assert.False(VirtualPath.TryNormalizeDirectory("a//b", out _, out var segmentError));
