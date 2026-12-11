@@ -145,7 +145,8 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — required Core-owned activity-catalog port/DTOs and typed start/stop/mode commands for the four activity areas.
 - `GameRuntime/Queries/ActivityQueries.cs` — configuration and live-state query DTOs/handlers, including current crime success chance.
 - Activity catalog DTOs are mapped in `GameFactory`; the simulation receives that catalog and the seeded random source.
-- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay against the player's current server, Domain server-action integration, ordered completion event and actor-owned cancellation.
+- `Gameplay/NukeCommand.cs`, `NukeCommandHandler.cs`, `OpenServerPortCommand.cs` and `OpenServerPortCommandHandler.cs` — NUKE and the five port-opening commands, all targeting the player's current server without a hostname argument.
 - `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis with a fixed two-second duration.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
