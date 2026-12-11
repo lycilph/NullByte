@@ -118,7 +118,7 @@ internal static class ScriptSecurityAnalyzer
             foreach (var node in root.DescendantNodes())
             {
                 // nameof only emits a compile-time string; it does not access the referenced type or member.
-                if (node.AncestorsAndSelf().Any(ancestor => ancestor is NameOfExpressionSyntax))
+                if (node.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().Any(invocation => invocation.Expression is IdentifierNameSyntax identifier && identifier.Identifier.ValueText == "nameof"))
                     continue;
 
                 var symbol = GetReferencedSymbol(model, node);
