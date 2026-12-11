@@ -116,6 +116,7 @@ public sealed class ScriptServiceTests
         Assert.True(world.Service.Kill(started.Pid));
         await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 0);
         await WaitForConditionAsync(() => world.Game.Current.Operations.IsEmpty);
+        await WaitForConditionAsync(() => world.Service.GetUsedRam("foodnstuff") == 0);
 
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
         Assert.Equal(0m, world.Game.Current.PlayerMoney);
