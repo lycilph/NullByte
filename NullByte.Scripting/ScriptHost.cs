@@ -108,11 +108,11 @@ public sealed class ScriptHost : IScriptHost
         CancellationToken cancellationToken,
         Action<string> print) : IScriptApi
     {
-        public async Task<ScriptHackResult> HackAsync(string hostname)
+        public async Task<ScriptHackResult> HackAsync()
         {
             cancellationToken.ThrowIfCancellationRequested();
             var result = await game.SubmitAsync(
-                new HackCommand(hostname),
+                new HackCommand(),
                 actor,
                 cancellationToken).ConfigureAwait(false);
 
