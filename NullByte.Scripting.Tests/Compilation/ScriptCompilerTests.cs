@@ -40,6 +40,17 @@ public sealed class ScriptCompilerTests
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "NB1009");
     }
 
+    [Theory]
+    [InlineData("while (true) { await Task.Yield(); }")]
+    [InlineData("while (true) { await Task.Delay(1); }")]
+    public async Task CompileAsync_LoopAwaitingNonCancellableTask_IsRejected(string source)
+    {
+        var result = await CompileAsync(source);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "NB1009");
+    }
+
     [Fact]
     public async Task CompileAsync_WhileLoopAwaitingGameOperation_Succeeds()
     {
