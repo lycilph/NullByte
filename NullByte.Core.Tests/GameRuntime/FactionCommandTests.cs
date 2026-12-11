@@ -79,7 +79,7 @@ public sealed class FactionCommandTests
         await using var game = CreateGame(state, handlers, catalog, new SkillFormulas(new BalanceConfig()));
 
         var result = await game.SubmitAsync(
-            new StartFactionWorkCommand("ghostline", FactionWorkKind.Hacking),
+            new StartFactionWorkCommand("ghostline", "Hacking"),
             Terminal,
             TestContext.Current.CancellationToken);
 
@@ -98,7 +98,7 @@ public sealed class FactionCommandTests
         await using var game = CreateGame(CreateState(), handlers, catalog, new SkillFormulas(new BalanceConfig()));
 
         var result = await game.SubmitAsync(
-            new StartFactionWorkCommand("ghostline", FactionWorkKind.Hacking),
+            new StartFactionWorkCommand("ghostline", "Hacking"),
             Terminal,
             TestContext.Current.CancellationToken);
 
