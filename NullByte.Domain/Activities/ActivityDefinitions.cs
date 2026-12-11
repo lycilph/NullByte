@@ -8,7 +8,8 @@ public enum ActivityKind
     Study,
     Training,
     Work,
-    Crime
+    Crime,
+    FactionWork
 }
 
 public enum ActivityMode
@@ -199,7 +200,9 @@ public sealed class Activity
         string? facilityId = null,
         string? companyId = null,
         string? careerId = null,
-        int rankIndex = 0)
+        int rankIndex = 0,
+        NullByte.Domain.Progression.FactionWorkKind? factionWorkKind = null,
+        double factionFavorAtStart = 0)
     {
         if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
@@ -207,6 +210,9 @@ public sealed class Activity
         if (!double.IsFinite(durationSeconds) || durationSeconds < 0)
             throw new ArgumentOutOfRangeException(nameof(durationSeconds));
         ArgumentOutOfRangeException.ThrowIfNegative(rankIndex);
+        if (factionWorkKind is not null && !Enum.IsDefined(factionWorkKind.Value)) throw new ArgumentOutOfRangeException(nameof(factionWorkKind));
+        if (!double.IsFinite(factionFavorAtStart) || factionFavorAtStart < 0) throw new ArgumentOutOfRangeException(nameof(factionFavorAtStart));
+        if (kind == ActivityKind.FactionWork && factionWorkKind is null) throw new ArgumentException("Faction work requires a work kind.", nameof(factionWorkKind));
 
         Kind = kind;
         DefinitionId = definitionId;
@@ -217,6 +223,8 @@ public sealed class Activity
         CompanyId = companyId;
         CareerId = careerId;
         RankIndex = rankIndex;
+        FactionWorkKind = factionWorkKind;
+        FactionFavorAtStart = factionFavorAtStart;
     }
 
     public ActivityKind Kind { get; }
@@ -229,6 +237,8 @@ public sealed class Activity
     public string? CompanyId { get; }
     public string? CareerId { get; }
     public int RankIndex { get; private set; }
+    public NullByte.Domain.Progression.FactionWorkKind? FactionWorkKind { get; }
+    public double FactionFavorAtStart { get; }
     public TimeSpan Elapsed { get; private set; }
     public double CycleSeconds { get; private set; }
     public double MoneyEarned { get; private set; }
