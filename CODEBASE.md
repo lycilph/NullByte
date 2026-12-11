@@ -50,7 +50,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
 ├── NullByte.Infrastructure/    external adapters and persistence mechanics
-│   ├── Content/                 authored network/activity catalog adapters
+│   ├── Content/                 authored network/activity/progression catalog adapters
 │   └── Persistence/             Serialization/, Migration/ and Storage/
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests

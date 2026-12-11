@@ -12,6 +12,12 @@ namespace NullByte.Core.Tests.GameRuntime;
 public sealed class ProgramCommandTests
 {
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
+    private static readonly ProgramCatalog Catalog = new([
+        new("nuke", "NUKE", "Gain root access.", 100m, [], null),
+        new("brutessh", "BruteSSH", "Open SSH.", 1_000m, [], ServerPort.Ssh),
+        new("ftpcrack", "FTPCrack", "Open FTP.", 10_000m, [], ServerPort.Ftp),
+        new("relaysmtp", "relaySMTP", "Open SMTP.", 50_000m, [], ServerPort.Smtp)
+    ]);
 
     [Fact]
     public async Task PurchaseProgram_InsufficientFunds_IsRejectedWithoutOwnership()
@@ -19,7 +25,7 @@ public sealed class ProgramCommandTests
         var player = new Player(99);
         var state = CreateState(player, out _);
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler());
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(Catalog));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var result = await game.SubmitAsync(new PurchaseProgramCommand("nuke"), Terminal, TestContext.Current.CancellationToken);
@@ -36,8 +42,8 @@ public sealed class ProgramCommandTests
         var player = new Player(100_000);
         var state = CreateState(player, out var server);
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler());
-        handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler());
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(Catalog));
+        handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(Catalog));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var withoutProgram = await game.SubmitAsync(new OpenServerPortCommand(server.Hostname, ServerPort.Ssh), Terminal, TestContext.Current.CancellationToken);
@@ -64,7 +70,7 @@ public sealed class ProgramCommandTests
         var balance = new BalanceConfig();
         var skills = new SkillFormulas(balance);
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler());
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(Catalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler());
         handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);

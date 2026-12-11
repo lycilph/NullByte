@@ -19,6 +19,7 @@ public sealed class GameFactory : IGameFactory
     private readonly IRandomSource? randomSource;
     private readonly GameRuntimeOptions runtimeOptions;
     private readonly IActivityCatalogProvider activityCatalogProvider;
+    private readonly IProgramCatalogProvider? programCatalogProvider;
 
     /// <summary>
     /// Creates a factory that loads the required authored balance and activity content once
@@ -36,12 +37,14 @@ public sealed class GameFactory : IGameFactory
         IInitialNetworkProvider networkProvider,
         IBalanceConfigProvider balanceConfigProvider,
         IActivityCatalogProvider activityCatalogProvider,
-        GameRuntimeOptions? runtimeOptions)
+        GameRuntimeOptions? runtimeOptions,
+        IProgramCatalogProvider? programCatalogProvider = null)
         : this(
             networkProvider,
             MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
             activityCatalogProvider,
-            runtimeOptions: runtimeOptions)
+            runtimeOptions: runtimeOptions,
+            programCatalogProvider: programCatalogProvider)
     {
     }
 
@@ -59,7 +62,8 @@ public sealed class GameFactory : IGameFactory
         BalanceConfig balance,
         IActivityCatalogProvider activityCatalogProvider,
         IRandomSource? randomSource = null,
-        GameRuntimeOptions? runtimeOptions = null)
+        GameRuntimeOptions? runtimeOptions = null,
+        IProgramCatalogProvider? programCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
@@ -70,6 +74,7 @@ public sealed class GameFactory : IGameFactory
         this.randomSource = randomSource;
         this.runtimeOptions = runtimeOptions ?? new GameRuntimeOptions();
         this.activityCatalogProvider = activityCatalogProvider;
+        this.programCatalogProvider = programCatalogProvider;
     }
 
     public IGame CreateNewGame()
@@ -133,12 +138,13 @@ public sealed class GameFactory : IGameFactory
 
         var botnetFormulas = new BotnetFormulas(balance);
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
+        var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var skills = new SkillFormulas(balance);
         var activityFormulas = new ActivityFormulas(balance, skills);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
-        queryHandlers.Register(new GetProgramCatalogQueryHandler());
+        queryHandlers.Register(new GetProgramCatalogQueryHandler(programCatalog));
         queryHandlers.Register(new GetServerDetailsQueryHandler());
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
@@ -152,8 +158,8 @@ public sealed class GameFactory : IGameFactory
         var formulas = new ServerOperationFormulas(balance, skills);
         var mechanics = new ServerActionMechanics(formulas, random.NextDouble);
         handlers.Register(new HackCommandHandler(formulas, mechanics));
-        handlers.Register(new PurchaseProgramCommandHandler());
-        handlers.Register(new OpenServerPortCommandHandler());
+        handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
+        handlers.Register(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register(new NukeCommandHandler(skills));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler(formulas));

@@ -324,8 +324,8 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 ## Temporary M7.3 program unlocks
 
-**Decision:** Implement M7 programs as a small, explicit ownership set on Player, with stable program IDs and direct checks in the port-opening and NUKE command handlers. The catalog is owned by Core for this slice. Network Map Software gates the WPF Network Map page; Dark Web purchasing remains accessible independently.
+**Decision:** Implement M7 programs as a small, explicit ownership set on Player, with stable program IDs and direct checks in the port-opening and NUKE command handlers. Program definitions and placeholder capability IDs are authored in Content; Infrastructure validates and maps them into a Core-owned immutable catalog projection. Network Map Software gates the WPF Network Map page; Dark Web purchasing remains accessible independently.
 
 **Rationale:** Programs are required for the M7 gameplay port, but the complete progression/capability engine is intentionally deferred to M8. This boundary must be easy to replace rather than becoming a parallel progression framework.
 
-**Consequences:** Program ownership, supported/opened server ports and required port counts are durable Domain state. Save format v8 persists these values; older saves migrate with empty program ownership and no opened ports. The M7 direct program-ID checks must be replaced when the proper M8 capability evaluation is introduced.
+**Consequences:** Program ownership, supported/opened server ports and required port counts are durable Domain state. Save format v8 persists these values; older saves migrate with empty program ownership and no opened ports. The M7 direct program-ID checks must be replaced by evaluation of the authored capability IDs when the proper M8 capability engine is introduced.
