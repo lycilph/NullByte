@@ -34,7 +34,8 @@ public sealed class FactionCommandTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(["ghostline"], result.Value);
-        Assert.True(game.Current.Factions.Factions.Single().IsInvited);
+        var view = await game.QueryAsync(new GetFactionStateQuery(), TestContext.Current.CancellationToken);
+        Assert.True(view.Factions.Single().IsInvited);
     }
 
     [Fact]
@@ -58,8 +59,9 @@ public sealed class FactionCommandTests
         Assert.True(firstJoin.IsSuccess);
         Assert.Equal(CommandResultStatus.Rejected, secondJoin.Status);
         Assert.Equal("faction-enemy-membership", secondJoin.Code);
-        Assert.True(game.Current.Factions.Factions.Single(faction => faction.Id == "nightwatch").IsJoined);
-        Assert.False(game.Current.Factions.Factions.Single(faction => faction.Id == "redline").IsJoined);
+        var view = await game.QueryAsync(new GetFactionStateQuery(), TestContext.Current.CancellationToken);
+        Assert.True(view.Factions.Single(faction => faction.Id == "nightwatch").IsJoined);
+        Assert.False(view.Factions.Single(faction => faction.Id == "redline").IsJoined);
     }
 
     private static GameState CreateState()
