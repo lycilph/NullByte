@@ -24,6 +24,9 @@
     <DataTemplate DataType="{x:Type workspaceVm:BotnetViewModel}">
         <workspaceView:BotnetView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:CloudServersViewModel}">
+        <workspaceView:CloudServersView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:DarkWebViewModel}">
         <workspaceView:DarkWebView />
     </DataTemplate>

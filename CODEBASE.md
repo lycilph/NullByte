@@ -77,7 +77,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage (format v8) and validated authored network/activity providers |
+| `NullByte.Infrastructure` | Versioned save serializer/storage (format v9) and validated authored network/activity providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -253,6 +253,10 @@ The authored faction and augmentation catalogues are loaded through the content 
 
 The Augmentations workspace page exposes the full catalogue, including offers locked by faction membership, and shows eligibility, prerequisites, effects, prices and the ordered purchase queue. Core purchase handling applies the legacy queue and repeatable price growth, checks reputation without spending it, deducts money and queues purchases without applying effects. Save snapshots preserve invitations, membership, faction reputation/favor, installed levels, queue order and installation count; older saves default these optional fields to empty state. Installed augmentation effects are combined multiplicatively into an immutable Domain modifier snapshot, with repeatable levels exponentiated and queued/unknown definitions ignored. The same snapshot is supplied to skill, server-operation, activity, botnet and simulation formulas; skill experience, hacking chance/speed/money/growth, job salary/reputation, crime success/rewards, faction reputation and botnet production/costs use their corresponding effects. Default content includes the Test Lab faction and Test Augmentation for the purchase path. Prestige installation starts a fresh runtime rather than mutating the active GameState. It installs every queued purchase, increments the installation count, converts current-run reputation into discrete favor using the authored 500 base / 1.02 growth thresholds, and retains installed augmentation levels, purchased programs and home-server files/directories (including timestamps). Other run state is taken from a fresh authored game. The replacement autosave is written before the active session is swapped; failed persistence leaves the current runtime active. Narrative and general-purpose progression/capability systems remain in M8.
 
+
+## M7.7 — Cloud Servers (implemented)
+
+Cloud servers are ordinary `Server`s with `IsCloudServer` set. Domain owns `CloudServerFormulas` (tiers 8–256 GB, purchase and RAM-upgrade pricing from the authored balance values) and `Server.UpgradeRam`; `Network.RenameServer` provides rename-by-identity. Core owns `PurchaseCloudServerCommand`, `UpgradeCloudServerCommand` (next tier), `RenameCloudServerCommand` and `GetCloudServersQuery`, registered in `GameFactory`. Save format v9 persists `IsCloudServer` per server; the v8-to-v9 migration defaults existing servers to non-cloud. Presentation provides `CloudServersViewModel`/`CloudServersView` behind an always-visible "Cloud Servers" workspace menu entry. Out of scope: terminal commands, scripting APIs, network-map markers, capability gating and per-server used-RAM accounting.
 
 ### Autosave and application preferences
 

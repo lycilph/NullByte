@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M6 are complete; M7 gameplay porting is in progress. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M6 are complete; M7 gameplay porting is complete. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, minimal Roslyn scripting slice, versioned save/restore, and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -68,7 +68,7 @@ Capability/program visibility rules, hotkeys, specialized file/directory complet
 **Outcome:** existing terminal behavior is preserved on an extensible, metadata-driven command framework with consistent parsing, explicit completion selection and session-only command history.
 
 ## M7 — Gameplay feature port
-**Status: In progress**
+**Status: Complete**
 
 Port legacy gameplay into the new Domain/Core runtime in independently testable slices.
 
@@ -108,6 +108,13 @@ The Domain owns a host-independent, per-server virtual file system keyed by `Ser
 The WPF workspace integrates AvalonEdit as a general-purpose text editor with theme-aware C# syntax highlighting, document lifecycle, undo/redo and search/replace. The game publishes location and working-directory change events consumed directly by the terminal session, and `edit <filename>` returns an editor-open request in its terminal result so Presentation opens a virtual file through the existing unsaved-change confirmation flow. Typed Core editor-file commands read and write the existing Domain virtual file system on the game owner thread. The editor supports opening existing files, saving edits and creating files, reports missing-file and write errors, and guards unsaved changes when opening another file or creating a new document. Opened files retain their game-session and server identity so a session or server switch cannot silently redirect a save. Reads completing after session replacement are discarded. The editor also retains the file modification timestamp; Core rejects saves if the file was changed or deleted externally since it was opened, preventing terminal/editor lost updates. Changing the path is an explicit save-as to the active server.
 
 **Outcome:** the in-game editor operates on the same per-server virtual files as terminal commands without introducing a second storage mechanism or allowing Presentation to access Domain directly.
+
+### M7.7 — Cloud Servers
+**Status: Complete**
+
+Cloud servers are ordinary servers flagged `IsCloudServer`, purchased through an always-available workspace page: $100,000 base cost doubling per owned server (maximum five), RAM tiers of 8–256 GB where buying above 8 GB also pays the summed intermediate tier upgrades ($50,000 base, doubling per tier). A purchased server has no money, minimum security, root access, starts discovered and connected to the home server, and keeps its identity and home connection when upgraded or renamed. Domain owns the pricing formulas and authored balance values; Core handles purchase, next-tier upgrade and rename commands and the `GetCloudServersQuery` state read on the owner thread. Save format v9 persists the cloud flag; older saves migrate as non-cloud, and prestige installation loses cloud servers with the rest of the network. Legacy terminal commands, scripting API, network-map marker and first-botnet-node capability unlock are not ported in this slice.
+
+**Outcome:** legacy cloud-server ownership is available through the new Domain/Core/WPF architecture, closing the M7 gameplay port.
 
 ### M7.8 — Work, Study, Training and Crime
 **Status: Implemented**

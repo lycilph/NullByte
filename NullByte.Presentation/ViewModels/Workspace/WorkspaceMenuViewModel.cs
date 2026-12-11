@@ -13,6 +13,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     public event Action? EditorRequested;
     public event Action? BotnetRequested;
+    public event Action? CloudServersRequested;
     public event Action? DarkWebRequested;
     public event Action? NetworkMapRequested;
     public event Action? FactionsRequested;
@@ -28,6 +29,9 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();
+
+    [RelayCommand]
+    private void ShowCloudServers() => CloudServersRequested?.Invoke();
 
     [RelayCommand]
     private void ShowDarkWeb() => DarkWebRequested?.Invoke();

@@ -149,6 +149,7 @@ public sealed class GameFactory : IGameFactory
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
         var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
         var botnetFormulas = new BotnetFormulas(balance, augmentationModifiers);
+        var cloudServerFormulas = new CloudServerFormulas(balance);
         var skills = new SkillFormulas(balance, augmentationModifiers);
         var activityFormulas = new ActivityFormulas(balance, skills, augmentationModifiers);
         var queryHandlers = new GameQueryHandlerRegistry();
@@ -162,6 +163,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
         queryHandlers.Register(new GetBotnetStateQueryHandler(botnetFormulas));
+        queryHandlers.Register(new GetCloudServersQueryHandler(cloudServerFormulas));
         queryHandlers.Register(new GetActivityConfigurationQueryHandler(activityCatalog, activityFormulas, skills));
         queryHandlers.Register(new GetActivityStateQueryHandler(activityCatalog));
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
@@ -187,6 +189,9 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new AddPlayerMoneyCommandHandler());
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
+        handlers.Register(new PurchaseCloudServerCommandHandler(cloudServerFormulas));
+        handlers.Register(new UpgradeCloudServerCommandHandler(cloudServerFormulas));
+        handlers.Register(new RenameCloudServerCommandHandler());
         handlers.Register(new StartActivityCommandHandler(activityCatalog, skills, activityFormulas));
         handlers.Register(new StopActivityCommandHandler());
         handlers.Register(new SetActivityModeCommandHandler());
@@ -262,6 +267,11 @@ public sealed class GameFactory : IGameFactory
             BotnetMaxLevel = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxLevel)),
             BotnetMaxRam = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxRam)),
             BotnetMaxCores = GetInt(definition.Values, nameof(BalanceConfig.BotnetMaxCores)),
+            CloudServerMaxCount = GetNonNegativeInt(definition.Values, nameof(BalanceConfig.CloudServerMaxCount)),
+            CloudServerBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.CloudServerBaseCost)),
+            CloudServerCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.CloudServerCostGrowth)),
+            CloudServerRamUpgradeBaseCost = GetDouble(definition.Values, nameof(BalanceConfig.CloudServerRamUpgradeBaseCost)),
+            CloudServerRamUpgradeCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.CloudServerRamUpgradeCostGrowth)),
             UnfocusedRewardFactor = GetDouble(definition.Values, nameof(BalanceConfig.UnfocusedRewardFactor)),
             CrimeFailureExperienceFactor = GetDouble(definition.Values, nameof(BalanceConfig.CrimeFailureExperienceFactor)),
             CrimeSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.CrimeSkillDivisor)),
@@ -300,6 +310,8 @@ public sealed class GameFactory : IGameFactory
             balance.BotnetProductionPerLevel,
             balance.BotnetRamProductionBase,
             balance.BotnetNodeCostGrowth,
+            balance.CloudServerCostGrowth,
+            balance.CloudServerRamUpgradeCostGrowth,
             balance.BotnetLevelCostGrowth,
             balance.BotnetRamCostGrowth,
             balance.BotnetCoreCostGrowth,
@@ -321,6 +333,14 @@ public sealed class GameFactory : IGameFactory
         values.TryGetValue(name, out var value) && double.IsFinite(value) && value >= 0
             ? value
             : throw new InvalidDataException($"Balance value '{name}' is missing or invalid.");
+
+    private static int GetNonNegativeInt(ImmutableDictionary<string, double> values, string name)
+    {
+        var value = GetDouble(values, name);
+        if (value > int.MaxValue || value != Math.Truncate(value))
+            throw new InvalidDataException($"Balance value '{name}' must be a non-negative integer.");
+        return (int)value;
+    }
 
     private static int GetInt(ImmutableDictionary<string, double> values, string name)
     {

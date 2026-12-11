@@ -78,6 +78,7 @@ internal sealed class SaveGameServerDto
     public List<string>? SupportedPorts { get; init; }
     public List<string>? OpenedPorts { get; init; }
     public int RequiredPorts { get; init; }
+    public bool IsCloudServer { get; init; }
 }
 
 internal sealed class SaveGameConnectionDto

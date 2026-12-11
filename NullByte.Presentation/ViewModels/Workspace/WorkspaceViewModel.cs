@@ -9,6 +9,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly EditorViewModel editor;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
+    private readonly CloudServersViewModel cloudServers;
     private readonly DarkWebViewModel? darkWeb;
     private readonly NetworkMapViewModel? networkMap;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
@@ -20,6 +21,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         TerminalViewModel terminal,
         EditorViewModel editor,
         BotnetViewModel botnet,
+        CloudServersViewModel cloudServers,
         ActiveActivityViewModel activityBar,
         WorkPageViewModel workPage,
         StudyPageViewModel studyPage,
@@ -40,6 +42,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         this.terminal = terminal;
         this.editor = editor;
         this.botnet = botnet;
+        this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
         this.networkMap = networkMap;
         ActivityBar = activityBar;
@@ -58,6 +61,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.EditorRequested += ShowEditor;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
+        Menu.CloudServersRequested += ShowCloudServers;
         Menu.DarkWebRequested += ShowDarkWeb;
         Menu.NetworkMapRequested += ShowNetworkMap;
         if (darkWeb is not null) darkWeb.ProgramsChanged += OnProgramsChanged;
@@ -91,6 +95,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.EditorRequested -= ShowEditor;
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
+        Menu.CloudServersRequested -= ShowCloudServers;
         Menu.DarkWebRequested -= ShowDarkWeb;
         Menu.NetworkMapRequested -= ShowNetworkMap;
         if (darkWeb is not null) darkWeb.ProgramsChanged -= OnProgramsChanged;
@@ -131,6 +136,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     }
 
     private void ShowBotnet() => MainContent = botnet;
+    private void ShowCloudServers() => MainContent = cloudServers;
     private void ShowFactions() { if (activities.TryGetValue("Factions", out var page)) MainContent = page; }
     private void ShowAugmentations() { if (activities.TryGetValue("Augmentations", out var page)) MainContent = page; }
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }

@@ -39,7 +39,8 @@ public static class GameSaveSnapshotFactory
                 HasBackdoor = server.HasBackdoor,
                 SupportedPorts = server.SupportedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
                 OpenedPorts = server.OpenedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
-                RequiredPorts = server.RequiredPorts
+                RequiredPorts = server.RequiredPorts,
+                IsCloudServer = server.IsCloudServer
             })
             .ToImmutableArray();
 

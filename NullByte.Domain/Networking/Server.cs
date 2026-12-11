@@ -23,7 +23,8 @@ public sealed class Server
         bool hasBackdoor = false,
         IEnumerable<ServerPort>? ports = null,
         int requiredPorts = 0,
-        IEnumerable<ServerPort>? openedPorts = null)
+        IEnumerable<ServerPort>? openedPorts = null,
+        bool isCloudServer = false)
     {
         if (id.Value == Guid.Empty) throw new ArgumentException("A server ID cannot be empty.", nameof(id));
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
@@ -62,6 +63,7 @@ public sealed class Server
         GrowthParameter = growthParameter;
         HasBackdoor = hasBackdoor;
         RequiredPorts = requiredPorts;
+        IsCloudServer = isCloudServer;
     }
 
     public ServerId Id { get; }
@@ -70,7 +72,8 @@ public sealed class Server
     public decimal MaximumMoney { get; }
     public double MinimumSecurity { get; }
     public double Security { get; private set; }
-    public double RamGb { get; }
+    public double RamGb { get; private set; }
+    public bool IsCloudServer { get; }
     public bool HasRootAccess { get; private set; }
     public double BaseDifficulty { get; }
     public int RequiredHackingLevel { get; }
@@ -141,6 +144,13 @@ public sealed class Server
         var removed = Math.Min(amount, Security - MinimumSecurity);
         Security -= removed;
         return removed;
+    }
+
+    public void UpgradeRam(double newRamGb)
+    {
+        if (!double.IsFinite(newRamGb) || newRamGb <= RamGb)
+            throw new ArgumentOutOfRangeException(nameof(newRamGb), "New RAM must exceed the current RAM.");
+        RamGb = newRamGb;
     }
 
     public void GrantRootAccess() => HasRootAccess = true;

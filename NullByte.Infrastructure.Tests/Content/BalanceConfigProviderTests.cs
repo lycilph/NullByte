@@ -11,7 +11,7 @@ public sealed class BalanceConfigProviderTests
     {
         var balance = new BalanceConfigProvider().Load();
 
-        Assert.Equal(71, balance.Values.Count);
+        Assert.Equal(76, balance.Values.Count);
         Assert.Equal(10, balance.Values["FactionWorkReputationPerSecond"]);
         Assert.Equal(975, balance.Values["FactionReputationSkillDivisor"]);
         Assert.Equal(0.9, balance.Values["FactionFieldWorkFactor"]);
@@ -20,6 +20,8 @@ public sealed class BalanceConfigProviderTests
         Assert.Equal(1, balance.Values["FactionReputationMultiplier"]);
         Assert.Equal(0.01, balance.Values["FavorReputationBonusPerPoint"]);
         Assert.Equal(1.75, balance.Values["HackChanceSkillFactor"]);
+        Assert.Equal(5, balance.Values["CloudServerMaxCount"]);
+        Assert.Equal(100_000, balance.Values["CloudServerBaseCost"]);
         Assert.Equal(1.5, balance.Values["BotnetProductionPerLevel"]);
         Assert.Equal(200, balance.Values["BotnetMaxLevel"]);
         Assert.Equal(0.8, balance.Values["UnfocusedRewardFactor"]);
@@ -43,7 +45,7 @@ public sealed class BalanceConfigProviderTests
 
         var balance = new BalanceConfigProvider(manifestPath).Load();
 
-        Assert.Equal(71, balance.Values.Count);
+        Assert.Equal(76, balance.Values.Count);
     }
 
     [Fact]

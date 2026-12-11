@@ -52,6 +52,12 @@ public sealed record BalanceConfig
     public int BotnetMaxLevel { get; init; } = 200;
     public int BotnetMaxRam { get; init; } = 64;
     public int BotnetMaxCores { get; init; } = 16;
+    // Cloud server balance (legacy Version0_8 values).
+    public int CloudServerMaxCount { get; init; } = 5;
+    public double CloudServerBaseCost { get; init; } = 100_000;
+    public double CloudServerCostGrowth { get; init; } = 2.0;
+    public double CloudServerRamUpgradeBaseCost { get; init; } = 50_000;
+    public double CloudServerRamUpgradeCostGrowth { get; init; } = 2.0;
     public double UnfocusedRewardFactor { get; init; } = 0.8;
     public double CrimeFailureExperienceFactor { get; init; } = 0.25;
     public double CrimeSkillDivisor { get; init; } = 975.0;
