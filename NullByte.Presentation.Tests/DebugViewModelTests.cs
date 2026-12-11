@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Presentation.Navigation;
@@ -79,6 +80,35 @@ public sealed class DebugViewModelTests
         Assert.Equal(typeof(StartupViewModel), navigation.CurrentViewModel);
     }
 
+    [Fact]
+    public async Task AddMoney_ValidAmount_SubmitsAddPlayerMoneyCommandAndReportsNewBalance()
+    {
+        using var viewModel = CreateViewModel(new BlockingScriptHost(), out _, out var game);
+        viewModel.MoneyToAdd = "250000";
+
+        Assert.True(viewModel.AddMoneyCommand.CanExecute(null));
+        await viewModel.AddMoneyCommand.ExecuteAsync(null);
+
+        var command = Assert.Single(game.SubmittedCommands);
+        Assert.IsType<AddPlayerMoneyCommand>(command);
+        Assert.Equal(250_000m, ((AddPlayerMoneyCommand)command).Amount);
+        Assert.Contains("Added $", viewModel.MoneyStatus);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-100")]
+    [InlineData("0")]
+    public void AddMoney_InvalidAmount_IsDisabled(string amount)
+    {
+        using var viewModel = CreateViewModel(new BlockingScriptHost(), out _, out var game);
+        viewModel.MoneyToAdd = amount;
+
+        Assert.False(viewModel.AddMoneyCommand.CanExecute(null));
+        Assert.Empty(game.SubmittedCommands);
+    }
+
     private static DebugViewModel CreateViewModel(IScriptHost scriptHost, out ITerminalSession terminalSession, out FakeGame game)
     {
         terminalSession = new TerminalSession(new TestDispatcher());
@@ -136,8 +166,19 @@ public sealed class DebugViewModelTests
         public IObservable<GameDynamicView> Views => Observable.Empty<GameDynamicView>();
         public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
         public GameClock Clock { get; } = new();
-        public Task<CommandResult<TResult>> SubmitAsync<TResult>(ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default) =>
+        public List<object> SubmittedCommands { get; } = [];
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default)
+        {
+            if (command is AddPlayerMoneyCommand addMoney)
+            {
+                SubmittedCommands.Add(addMoney);
+                var result = CommandResult<AddPlayerMoneyResult>.Success(new AddPlayerMoneyResult(addMoney.Amount, addMoney.Amount));
+                return Task.FromResult((CommandResult<TResult>)(object)result);
+            }
+
             throw new NotSupportedException();
+        }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }
