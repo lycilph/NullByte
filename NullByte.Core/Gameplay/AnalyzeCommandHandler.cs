@@ -41,6 +41,11 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
                 return new AnalyzeResult(
                     server.Hostname,
                     server.HasRootAccess,
+                    server.RequiredPorts,
+                    server.SupportedPorts
+                        .OrderBy(port => port)
+                        .Select(port => new AnalyzePortStatus(port, server.HasPortOpen(port)))
+                        .ToArray(),
                     server.Money,
                     server.MaximumMoney,
                     server.Security,
