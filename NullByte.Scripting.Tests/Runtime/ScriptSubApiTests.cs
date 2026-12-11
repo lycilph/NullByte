@@ -116,7 +116,7 @@ public sealed class ScriptSubApiTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            var work = await nb.Activities.WorkAsync("pixelworks");
+            var work = await nb.Activities.WorkAsync("pixelworks", "Intern");
             nb.Print(work.Succeeded ? "work-ok" : $"work-fail:{work.Message}");
             var status = await nb.Activities.GetStatusAsync();
             nb.Print(status?.Kind ?? "none");
