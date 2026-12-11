@@ -1,6 +1,6 @@
+using NullByte.ViewModels.Workspace;
 using System.Windows;
 using System.Windows.Controls;
-using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Views.Workspace;
 

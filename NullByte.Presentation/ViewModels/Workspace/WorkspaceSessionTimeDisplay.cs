@@ -1,7 +1,7 @@
-using System.Reactive.Linq;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
+using System.Reactive.Linq;
+using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 

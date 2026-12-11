@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Threading;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,6 +16,9 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte;
 

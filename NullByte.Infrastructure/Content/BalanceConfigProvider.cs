@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
-using System.Text.Json;
 using NullByte.Content.Balance;
 using NullByte.Core.Gameplay;
+using System.Collections.Immutable;
+using System.Text.Json;
 
 namespace NullByte.Infrastructure.Content;
 

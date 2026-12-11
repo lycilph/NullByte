@@ -1,8 +1,8 @@
-using System.Windows;
-using System.Windows.Media;
 using MahApps.Metro.Controls.Dialogs;
 using NullByte.ViewModels.Shell;
 using NullByte.Views.Dialogs;
+using System.Windows;
+using System.Windows.Media;
 
 namespace NullByte.Presentation.Services;
 

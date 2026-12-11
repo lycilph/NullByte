@@ -1,4 +1,3 @@
-using System.Reflection;
 using ArchUnitNET.Loader;
 using NullByte.Content;
 using NullByte.Core;
@@ -6,6 +5,7 @@ using NullByte.Infrastructure;
 using NullByte.Presentation;
 using NullByte.ScriptApi;
 using NullByte.Scripting;
+using System.Reflection;
 
 namespace Architecture.Tests.Infrastructure;
 

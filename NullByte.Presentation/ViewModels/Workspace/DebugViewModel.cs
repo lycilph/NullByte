@@ -1,9 +1,3 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using System.Windows;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
@@ -13,6 +7,12 @@ using NullByte.Core.Terminal;
 using NullByte.Presentation.Navigation;
 using NullByte.Scripting;
 using NullByte.ViewModels.Startup;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 

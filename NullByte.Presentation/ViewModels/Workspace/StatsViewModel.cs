@@ -1,13 +1,13 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Terminal;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.Terminal;
 
 namespace NullByte.ViewModels.Workspace;
 

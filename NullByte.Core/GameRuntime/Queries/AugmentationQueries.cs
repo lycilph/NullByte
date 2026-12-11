@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Progression;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;
 

@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Core.Files;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Terminal.Commands;
 

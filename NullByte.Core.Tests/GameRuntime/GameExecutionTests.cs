@@ -1,8 +1,8 @@
-using System.Collections.Concurrent;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
+using System.Collections.Concurrent;
 
 namespace NullByte.Core.Tests.GameRuntime;
 

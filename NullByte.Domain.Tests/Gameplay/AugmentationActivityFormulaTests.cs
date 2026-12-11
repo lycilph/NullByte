@@ -1,8 +1,8 @@
-using System.Collections.Immutable;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
+using System.Collections.Immutable;
 
 namespace NullByte.Domain.Tests.Gameplay;
 

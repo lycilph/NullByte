@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Domain.Networking;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;
 

@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Domain.Gameplay;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;
 

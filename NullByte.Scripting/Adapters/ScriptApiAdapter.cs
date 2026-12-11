@@ -1,13 +1,12 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 using NullByte.ScriptApi;
 using ApiProcessInfo = NullByte.ScriptApi.ScriptProcessInfo;
 using CoreProcessInfo = NullByte.Core.Scripting.ScriptProcessInfo;
 
-namespace NullByte.Scripting.Runtime;
+namespace NullByte.Scripting.Adapters;
 
 /// <summary>
 /// Adapts <see cref="IScriptApi"/> calls to typed Core commands and queries on

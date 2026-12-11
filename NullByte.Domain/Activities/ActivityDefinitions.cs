@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 
 namespace NullByte.Domain.Activities;
 

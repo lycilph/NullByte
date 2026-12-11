@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
@@ -9,6 +8,7 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Threading.Channels;
 
 namespace NullByte.Core.Tests.Terminal;
 

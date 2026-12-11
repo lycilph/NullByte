@@ -1,5 +1,5 @@
-using System.Collections.ObjectModel;
 using NullByte.Domain.Players;
+using System.Collections.ObjectModel;
 
 namespace NullByte.Domain.Progression;
 

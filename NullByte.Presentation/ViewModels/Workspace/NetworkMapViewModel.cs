@@ -1,13 +1,12 @@
-using System.Collections.ObjectModel;
-using System.Reactive.Linq;
-using System.Windows;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.GameRuntime.Views;
+using System.Collections.ObjectModel;
+using System.Reactive.Linq;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 

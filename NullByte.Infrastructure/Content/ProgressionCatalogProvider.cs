@@ -1,6 +1,6 @@
-using System.Text.Json;
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
+using System.Text.Json;
 
 namespace NullByte.Infrastructure.Content;
 

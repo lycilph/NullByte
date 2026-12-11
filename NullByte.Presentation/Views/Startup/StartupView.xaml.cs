@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Controls;
 using NullByte.Presentation.Views.Startup;
 using NullByte.ViewModels.Startup;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace NullByte.Views.Startup;
 

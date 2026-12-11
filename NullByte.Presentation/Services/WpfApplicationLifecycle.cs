@@ -1,5 +1,5 @@
-﻿using System.Windows;
-using NullByte.Core.Lifecycle;
+﻿using NullByte.Core.Lifecycle;
+using System.Windows;
 
 namespace NullByte.Presentation.Services;
 

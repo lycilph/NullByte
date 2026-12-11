@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using NullByte.Domain.Botnets;
 using NullByte.Domain.Gameplay;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;
 

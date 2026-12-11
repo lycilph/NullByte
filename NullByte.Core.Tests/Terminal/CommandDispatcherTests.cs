@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
@@ -7,6 +6,7 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using System.Collections.Immutable;
 using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;

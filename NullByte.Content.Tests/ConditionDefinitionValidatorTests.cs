@@ -1,6 +1,6 @@
-using System.Text.Json;
 using NullByte.Content.Conditions;
 using NullByte.Content.Tests.Infrastructure;
+using System.Text.Json;
 
 namespace NullByte.Content.Tests;
 
