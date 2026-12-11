@@ -22,7 +22,12 @@ internal sealed class ScriptProcess(
     /// <summary>Total reserved RAM (static cost × threads), released when the process leaves Running.</summary>
     public double RamCost { get; } = ramCost;
 
-    public ScriptProcessState State { get; set; } = ScriptProcessState.Running;
+    private int state = (int)ScriptProcessState.Running;
+
+    public ScriptProcessState State => (ScriptProcessState)Volatile.Read(ref state);
+
+    public bool TrySetState(ScriptProcessState expected, ScriptProcessState next) =>
+        Interlocked.CompareExchange(ref state, (int)next, (int)expected) == (int)expected;
     public Exception? Failure { get; set; }
     public CancellationTokenSource Cancellation { get; } = new();
     public Task? Execution { get; set; }
