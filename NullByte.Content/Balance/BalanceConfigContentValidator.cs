@@ -63,6 +63,13 @@ public sealed class BalanceConfigContentValidator
         "jobReputationSkillDivisor",
         "crimeMoneyMultiplier",
         "crimeExperienceMultiplier",
+        "factionWorkReputationPerSecond",
+        "factionReputationSkillDivisor",
+        "factionFieldWorkFactor",
+        "factionSecurityWorkFactor",
+        "factionWorkExperiencePerSecond",
+        "factionReputationMultiplier",
+        "favorReputationBonusPerPoint",
     };
 
     public IReadOnlyList<BalanceContentValidationError> Validate(BalanceConfigContentDefinition definition)
