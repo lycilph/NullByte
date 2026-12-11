@@ -27,11 +27,11 @@ public sealed class ProgressionCatalogProviderTests
     public async Task Load_InvalidJson_ThrowsJsonException()
     {
         using var directory = new TemporaryDirectory();
-        await File.WriteAllTextAsync(directory.GetFilePath("factions.json"), "{ invalid");
+        await File.WriteAllTextAsync(directory.GetFilePath("factions.json"), "{ invalid", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("augmentations.json"), "{ }");
         await File.WriteAllTextAsync(directory.GetFilePath("manifest.json"), """
             { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "factions": "factions.json", "augmentations": "augmentations.json" }
-            """);
+            """, TestContext.Current.CancellationToken);
 
         Assert.Throws<JsonException>(() => new ProgressionCatalogProvider(directory.GetFilePath("manifest.json")).Load());
     }
@@ -42,13 +42,13 @@ public sealed class ProgressionCatalogProviderTests
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(directory.GetFilePath("factions.json"), """
             { "factions": [ { "name": "test", "description": "test faction", "work": ["hacking"] } ] }
-            """);
+            """, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("augmentations.json"), """
             { "augmentations": [ { "name": "test-augmentation", "description": "test", "factions": ["test"], "basePrice": 1, "baseReputation": 1, "prerequisites": ["missing"], "effects": { "hackingSkill": 1.1 } } ] }
-            """);
+            """, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(directory.GetFilePath("manifest.json"), """
             { "contentId": "nullbyte.test", "contentVersion": "1.0.0", "factions": "factions.json", "augmentations": "augmentations.json" }
-            """);
+            """, TestContext.Current.CancellationToken);
 
         var exception = Assert.Throws<InvalidDataException>(() =>
             new ProgressionCatalogProvider(directory.GetFilePath("manifest.json")).Load());
