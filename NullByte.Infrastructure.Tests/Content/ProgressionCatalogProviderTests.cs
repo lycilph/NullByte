@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NullByte.Domain.Progression;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 
