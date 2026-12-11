@@ -87,7 +87,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
 
         var confirmed = await dialogs.ConfirmAsync(
             "Install augmentations",
-            $"Install {PurchaseQueue.Count} queued augmentation(s)?\\n\\nResulting installed levels:\\n{InstallPreviewText}\\n\\nThis starts a new run. Installed augmentations, faction favor, purchased programs and home-server files are retained; other run progress is reset.");
+            $"Install {PurchaseQueue.Count} queued augmentation(s)?\n\nResulting installed levels:\n{InstallPreviewText}\n\nThis starts a new run. Installed augmentations, faction favor, purchased programs and home-server files are retained; other run progress is reset.");
         if (!confirmed)
             return;
 
