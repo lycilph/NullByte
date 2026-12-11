@@ -1,39 +1,120 @@
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
+using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.GameRuntime.Views;
 
 namespace NullByte.ViewModels.Workspace;
 
-public partial class DarkWebViewModel : ObservableObject
+/// <summary>
+/// Presentation model for the Dark Web page. Follows the published game view while
+/// visible (see <see cref="Activate"/>); no queries run until the page is shown.
+/// </summary>
+public partial class DarkWebViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
-    public DarkWebViewModel(IGameSession session) { this.session = session ?? throw new ArgumentNullException(nameof(session)); _ = RefreshAsync(); }
+    private readonly Dispatcher dispatcher;
+    private IDisposable? gameSubscription;
+    private IGame? subscribedGame;
+    private volatile bool isActive;
+    private int refreshRunning;
+    private int refreshRequested;
+    private int disposed;
+
+    public DarkWebViewModel(IGameSession session)
+    {
+        this.session = session ?? throw new ArgumentNullException(nameof(session));
+        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+        session.Changed += OnSessionChanged;
+    }
+
     public ObservableCollection<ProgramOfferViewModel> Programs { get; } = [];
     [ObservableProperty] public partial string Status { get; set; } = "Secure connection established.";
     [ObservableProperty] public partial decimal PlayerMoney { get; set; }
     public event Action? ProgramsChanged;
 
-    [RelayCommand]
-    private async Task RefreshAsync()
+    public void Activate()
     {
-        var game = session.Current;
-        if (game is not IGameQueries queries) return;
-        try
+        if (Volatile.Read(ref disposed) != 0 || isActive) return;
+        isActive = true;
+        SubscribeToGame(session.Current);
+    }
+
+    public void Deactivate()
+    {
+        if (!isActive) return;
+        isActive = false;
+        gameSubscription?.Dispose();
+        gameSubscription = null;
+        subscribedGame = null;
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+        session.Changed -= OnSessionChanged;
+        isActive = false;
+        gameSubscription?.Dispose();
+        gameSubscription = null;
+        subscribedGame = null;
+    }
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadCatalogAsync();
+
+    /// <summary>
+    /// Loads the program catalog. Requests made while a load is running are coalesced
+    /// into one more load afterwards, so a change published during a load is not missed.
+    /// </summary>
+    private async Task LoadCatalogAsync()
+    {
+        Volatile.Write(ref refreshRequested, 1);
+        while (Volatile.Read(ref refreshRequested) == 1)
         {
-            var offers = await queries.QueryAsync(new GetProgramCatalogQuery()).ConfigureAwait(false);
-            if (!ReferenceEquals(game, session.Current)) return;
-            await (System.Windows.Application.Current?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher).InvokeAsync(() =>
+            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
+
+            try
             {
-                Programs.Clear();
-                var programViewModels = offers.Select(offer => new ProgramOfferViewModel(offer.Id, offer.Name, offer.Description, offer.Price, offer.IsOwned, PurchaseAsync));
-                foreach (var offer in ProgramOfferViewModel.SortByPrice(programViewModels)) Programs.Add(offer);
-                PlayerMoney = game.Current.PlayerMoney;
-            });
+                while (Interlocked.Exchange(ref refreshRequested, 0) == 1)
+                {
+                    if (Volatile.Read(ref disposed) != 0 || !isActive) break;
+
+                    var game = session.Current;
+                    if (game is not IGameQueries queries) break;
+
+                    try
+                    {
+                        var offers = await queries.QueryAsync(new GetProgramCatalogQuery()).ConfigureAwait(false);
+                        await dispatcher.InvokeAsync(() =>
+                        {
+                            if (!CanApply(game)) return;
+                            Programs.Clear();
+                            var programViewModels = offers.Select(offer => new ProgramOfferViewModel(offer.Id, offer.Name, offer.Description, offer.Price, offer.IsOwned, PurchaseAsync));
+                            foreach (var offer in ProgramOfferViewModel.SortByPrice(programViewModels)) Programs.Add(offer);
+                            PlayerMoney = game.Current.PlayerMoney;
+                        });
+                    }
+                    catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+                    {
+                        await dispatcher.InvokeAsync(() =>
+                        {
+                            if (CanApply(game)) Status = exception.Message;
+                        });
+                    }
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref refreshRunning, 0);
+            }
         }
-        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException) { Status = exception.Message; }
     }
 
     private async Task PurchaseAsync(string id)
@@ -41,12 +122,49 @@ public partial class DarkWebViewModel : ObservableObject
         var game = session.Current;
         try
         {
-            var result = await game.SubmitAsync(new PurchaseProgramCommand(id), new NullByte.Core.GameRuntime.Commands.Actor(NullByte.Core.GameRuntime.Commands.ActorKind.Ui, string.Empty));
-            if (!ReferenceEquals(game, session.Current)) return;
+            var result = await game.SubmitAsync(new PurchaseProgramCommand(id), new Actor(ActorKind.Ui, string.Empty));
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current)) return;
             Status = result.IsSuccess ? $"{result.Value!.ProgramName} purchased for $" + result.Value.Price.ToString("N0") + "." : result.Message ?? "Purchase rejected.";
-            if (result.IsSuccess) { await RefreshAsync(); ProgramsChanged?.Invoke(); }
+            if (result.IsSuccess) { await LoadCatalogAsync(); ProgramsChanged?.Invoke(); }
         }
-        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException) { Status = exception.Message; }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            if (Volatile.Read(ref disposed) == 0 && ReferenceEquals(game, session.Current)) Status = exception.Message;
+        }
+    }
+
+    private bool CanApply(IGame game) =>
+        Volatile.Read(ref disposed) == 0 && isActive && ReferenceEquals(game, session.Current);
+
+    private void OnSessionChanged(IGame game)
+    {
+        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
+        if (dispatcher.CheckAccess()) SubscribeToGame(game);
+        else _ = dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(session.Current, game)) SubscribeToGame(game);
+        });
+    }
+
+    private void SubscribeToGame(IGame game)
+    {
+        if (Volatile.Read(ref disposed) != 0 || !isActive || !ReferenceEquals(game, session.Current)) return;
+        if (ReferenceEquals(subscribedGame, game) && gameSubscription is not null) return;
+
+        gameSubscription?.Dispose();
+        subscribedGame = game;
+        var context = new DispatcherSynchronizationContext(dispatcher);
+        gameSubscription = game.Views
+            .ObserveOn(context)
+            .Subscribe(OnViewChanged, error => System.Diagnostics.Trace.TraceError("Dark Web view stream failed: {0}", error));
+        PlayerMoney = game.Current.PlayerMoney;
+        _ = LoadCatalogAsync();
+    }
+
+    private void OnViewChanged(GameDynamicView view)
+    {
+        if (Volatile.Read(ref disposed) != 0 || !isActive) return;
+        PlayerMoney = view.PlayerMoney;
     }
 }
 

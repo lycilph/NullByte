@@ -15,7 +15,8 @@ public sealed record GameDynamicView
         ImmutableDictionary<string, int> skillLevels,
         ImmutableArray<GameOperationView> operations,
         double botnetTotalEarned = 0,
-        ActivityProgressView? activity = null)
+        ActivityProgressView? activity = null,
+        ImmutableDictionary<string, double>? factionReputation = null)
     {
         if (playerMoney < 0) throw new ArgumentOutOfRangeException(nameof(playerMoney));
         if (discoveredServerCount < 0) throw new ArgumentOutOfRangeException(nameof(discoveredServerCount));
@@ -30,8 +31,12 @@ public sealed record GameDynamicView
         SkillExperience = skillExperience;
         SkillLevels = skillLevels;
         Operations = operations;
+        if (factionReputation is not null && factionReputation.Values.Any(value => !double.IsFinite(value) || value < 0))
+            throw new ArgumentOutOfRangeException(nameof(factionReputation));
+
         BotnetTotalEarned = botnetTotalEarned;
         Activity = activity;
+        FactionReputation = factionReputation ?? ImmutableDictionary<string, double>.Empty;
     }
 
     public decimal PlayerMoney { get; }
@@ -41,6 +46,9 @@ public sealed record GameDynamicView
     public ImmutableArray<GameOperationView> Operations { get; }
     public double BotnetTotalEarned { get; }
     public ActivityProgressView? Activity { get; }
+
+    /// <summary>Run-local faction reputation, which accrues continuously during faction work.</summary>
+    public ImmutableDictionary<string, double> FactionReputation { get; }
 }
 
 public sealed record ActivityProgressView(string Kind, string DefinitionId, string Mode, TimeSpan Elapsed, double Progress, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, bool Repeat, string Lifecycle = "Active", double? CrimeChance = null, double? Reputation = null);

@@ -99,6 +99,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.AugmentationsRequested -= ShowAugmentations;
         if (activities["Augmentations"] is AugmentationsPageViewModel augmentationsPage)
             augmentationsPage.InstallationCompleted -= ShowTerminal;
+        darkWeb?.Dispose();
+        networkMap?.Dispose();
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
@@ -132,9 +134,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private void ShowFactions() { if (activities.TryGetValue("Factions", out var page)) MainContent = page; }
     private void ShowAugmentations() { if (activities.TryGetValue("Augmentations", out var page)) MainContent = page; }
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
-    private async void ShowNetworkMap() { if (networkMap is null) return; await networkMap.RefreshAsync(); if (networkMap.IsUnlocked) MainContent = networkMap; }
+    private void ShowNetworkMap() { if (networkMap is not null) MainContent = networkMap; }
     private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();
-    private async Task RefreshMapAvailabilityAsync() { if (networkMap is not null) await networkMap.RefreshAsync(); Menu.CanOpenNetworkMap = networkMap?.IsUnlocked == true; }
+    private async Task RefreshMapAvailabilityAsync() { if (networkMap is not null) await networkMap.RefreshAvailabilityAsync(); Menu.CanOpenNetworkMap = networkMap?.IsUnlocked == true; }
     private void ShowActivity(string kind)
     {
         if (activities.TryGetValue(kind, out var page)) MainContent = page;

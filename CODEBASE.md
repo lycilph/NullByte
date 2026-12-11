@@ -139,7 +139,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
 - `GameRuntime/Simulation/` — tick context, staged facts/events and fact processing.
-- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player, operation, botnet lifetime earnings and activity progress values. Botnet node state, network and filesystem data are exposed through typed query DTOs.
+- `GameRuntime/Views/` — `GameDynamicView`, its focused factory and latest-snapshot stream. It contains frequently changing player, operation, botnet lifetime earnings, activity progress and run-local faction reputation values. Botnet node state, network and filesystem data are exposed through typed query DTOs.
 - `GameRuntime/Events/` and `GameRuntime/Streaming/` — ordered event publication and shared asynchronous broadcast primitive.
 - `Gameplay/IGameFactory.cs`, `IInitialNetworkProvider.cs`, `InitialNetworkDefinition.cs` and `GameFactory.cs` — initial-world composition using a Core-owned provider contract.
 - `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — required Core-owned activity-catalog port/DTOs and typed start/stop/mode commands for the four activity areas.
