@@ -1,6 +1,5 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Lifecycle;
-using GameplayHackCommand = NullByte.Core.Gameplay.HackCommand;
 
 namespace NullByte.Core.Terminal.Commands;
 
@@ -14,16 +13,18 @@ internal sealed class Help(CommandRegistry registry) : ICommand
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: help", TerminalOutputKind.System));
 
+        var commands = registry.Commands;
+        var usageWidth = commands.Max(command => command.Descriptor.Usage.Length);
         var output = new List<TerminalOutputEntry>
         {
             new("Available commands:", TerminalOutputKind.Narrative)
         };
 
-        foreach (var command in registry.Commands)
+        foreach (var command in commands)
         {
             var aliases = command.Descriptor.Aliases?.Count > 0 ? " (Aliases: " + string.Join(", ", command.Descriptor.Aliases) + ")" : "";
             output.Add(new TerminalOutputEntry(
-                $"  {command.Descriptor.Usage,-18} {command.Descriptor.Description} {aliases}"));
+                $"  {command.Descriptor.Usage.PadRight(usageWidth)} {command.Descriptor.Description} {aliases}"));
         }
 
         return new TerminalResult(false, output);
@@ -97,66 +98,57 @@ internal sealed class Status : ICommand
     }
 }
 
-internal sealed class Hack : ICommand, ICommandCompleter
+internal sealed class Hack : ICommand
 {
-    private readonly ServerHostnameCompleter completer = new();
-
     public CommandDescriptor Descriptor { get; } =
-        new("hack", "Start a timed hack operation.", "hack <hostname>",
-            Arguments: [new("hostname", "Target server hostname.", true)]);
+        new("hack", "Start a timed hack operation on the current server.", "hack");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
-        if (arguments.Count != 1)
+        if (arguments.Count != 0)
             return TerminalResult.Continue(
-                new TerminalOutputEntry("Usage: hack <hostname>", TerminalOutputKind.System));
+                new TerminalOutputEntry("Usage: hack", TerminalOutputKind.System));
 
-        var hostname = arguments[0];
-        context.SetActiveOperation(new TerminalOperationProgress("hack", hostname, 0));
-        _ = ReportCompletionAsync(context, hostname,
-            context.Game.SubmitAsync(new GameplayHackCommand(hostname), CommandContext.TerminalActor));
+        context.SetActiveOperation(new TerminalOperationProgress("hack", "current server", 0));
+        _ = ReportCompletionAsync(context,
+            context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor));
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Initiating hack against {hostname}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.Narrative));
     }
-
-    public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context) =>
-        completer.GetCompletionsAsync(context);
 
     private static async Task ReportCompletionAsync(
         CommandContext context,
-        string hostname,
         Task<CommandResult<HackResult>> operation)
     {
         try
         {
             var result = await operation.ConfigureAwait(false);
+            context.SetActiveOperation(null);
             if (!result.IsSuccess || result.Value is null)
             {
-                context.SetActiveOperation(null);
                 context.PublishOutput(new TerminalOutputEntry(
                     result.Code == CommandResultCodes.OperationCanceled
-                        ? $"Hack against {hostname} canceled."
-                        : result.Message ?? $"Hack against {hostname} failed ({result.Code}).",
+                        ? "Hack against the current server canceled."
+                        : result.Message ?? $"Hack against the current server failed ({result.Code}).",
                     TerminalOutputKind.System));
                 return;
             }
 
-            context.SetActiveOperation(null);
             var outcome = result.Value;
             context.PublishOutput(outcome.Succeeded
                 ? new TerminalOutputEntry(
-                    $"Hack against {hostname} succeeded. ${outcome.MoneyTransferred:N0} transferred.",
+                    $"Hack against {outcome.TargetHostname} succeeded. ${outcome.MoneyTransferred:N0} transferred.",
                     TerminalOutputKind.Narrative)
                 : new TerminalOutputEntry(
-                    $"Hack against {hostname} completed unsuccessfully. No money transferred.",
+                    $"Hack against {outcome.TargetHostname} completed unsuccessfully. No money transferred.",
                     TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
             context.SetActiveOperation(null);
             context.PublishOutput(new TerminalOutputEntry(
-                $"Hack against {hostname} could not be completed: {exception.Message}",
+                $"Hack against the current server could not be completed: {exception.Message}",
                 TerminalOutputKind.System));
         }
     }
