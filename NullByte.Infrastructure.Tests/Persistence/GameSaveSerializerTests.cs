@@ -26,12 +26,16 @@ public sealed class GameSaveSerializerTests
                     BaseDifficulty = 20,
                     RequiredHackingLevel = 15,
                     GrowthParameter = 40,
-                    HasBackdoor = true
+                    HasBackdoor = true,
+                    SupportedPorts = ["Ssh", "Ftp"],
+                    OpenedPorts = ["Ssh"],
+                    RequiredPorts = 2
                 }),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default", "1.0.0")
         {
             PlayerSkillExperience = ImmutableDictionary<string, double>.Empty.Add("Hacking", 123.5).Add("Strength", 4),
+            PurchasedProgramIds = ["network-map", "brutessh"],
             Files = [new(homeId, "tools/a.txt", "data", createdAt, createdAt.AddMinutes(2))],
             Directories = [new(remoteId, "empty")],
             PlayerWorkingDirectory = "tools",
@@ -48,7 +52,7 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 7", json);
+        Assert.Contains("\"formatVersion\": 8", json);
         Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
@@ -58,7 +62,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
-        Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
+        Assert.Equal(snapshot.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)),
+            restored.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)));
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         Assert.Equal(snapshot.PlayerSkillExperience, restored.PlayerSkillExperience);
         Assert.Equal(snapshot.Files.ToArray(), restored.Files.ToArray());
@@ -72,6 +77,10 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Activity, restored.Activity);
         Assert.Equal(snapshot.CompanyReputation, restored.CompanyReputation);
         Assert.Equal(snapshot.Employment, restored.Employment);
+        Assert.Equal(snapshot.PurchasedProgramIds, restored.PurchasedProgramIds);
+        Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
+        Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
+        Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
     }
 
     [Fact]
@@ -90,6 +99,18 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(serializer.Serialize(CreateMinimalSnapshot()));
 
         Assert.Null(restored.RandomState);
+    }
+
+    [Fact]
+    public void Deserialize_V7Save_AddsEmptyProgramAndPortCollections()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        document["formatVersion"] = 7;
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("purchasedProgramIds");
+        var restored = serializer.Deserialize(document.ToJsonString());
+        Assert.Empty(restored.PurchasedProgramIds);
+        Assert.Empty(restored.Servers);
     }
 
     [Fact]
@@ -244,7 +265,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(8)]
+    [InlineData(9)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

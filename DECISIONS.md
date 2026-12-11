@@ -328,3 +328,12 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** The loop already bounds catch-up and drops excess game time, which makes falling behind silent. A small, periodic summary shows whether the game keeps up without per-tick logging.
 
 **Consequences:** Core references `Microsoft.Extensions.Logging.Abstractions`; the host decides which levels are visible. A sustained problem produces one warning per interval rather than one per tick. The monitor runs on the owner thread only, never throws into the loop and reads the clock once per interval. Thresholds are constants in the monitor rather than options until a need for tuning appears.
+
+
+## Temporary M7.3 program unlocks
+
+**Decision:** Implement M7 programs as a small, explicit ownership set on Player, with stable program IDs and direct checks in the port-opening and NUKE command handlers. Program definitions and placeholder capability IDs are authored in Content; Infrastructure validates and maps them into a Core-owned immutable catalog projection. Network Map Software gates the WPF Network Map page; Dark Web purchasing remains accessible independently.
+
+**Rationale:** Programs are required for the M7 gameplay port, but the complete progression/capability engine is intentionally deferred to M8. This boundary must be easy to replace rather than becoming a parallel progression framework.
+
+**Consequences:** Program ownership, supported/opened server ports and required port counts are durable Domain state. Save format v8 persists these values; older saves migrate with empty program ownership and no opened ports. The M7 direct program-ID checks must be replaced by evaluation of the authored capability IDs when the proper M8 capability engine is introduced.

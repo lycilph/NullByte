@@ -109,22 +109,24 @@ public sealed class AnalyzeCommandTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
 
     [Fact]
-    public async Task AnalyzeCommand_CompletesAfterCalculatedDuration_AndReturnsServerDetails()
+    public async Task AnalyzeCommand_CompletesAfterFixedDuration_AndReturnsServerDetails()
     {
         var timeProvider = new ManualTimeProvider();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
-        var target = new Server(new ServerId(Guid.NewGuid()), "target", 250, 1_000, 1, 1.25, 16, false);
+        var target = new Server(
+            new ServerId(Guid.NewGuid()), "target", 250, 1_000, 1, 1.25, 16, false,
+            ports: [ServerPort.Ssh, ServerPort.Ftp, ServerPort.Smtp],
+            requiredPorts: 2,
+            openedPorts: [ServerPort.Ssh]);
         var network = new Network();
         network.AddServer(home);
         network.AddServer(target);
         var player = new Player(0, home.Id);
         player.DiscoverServer(target.Id);
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
-        var balance = new BalanceConfig();
-        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
-        var analyzeDuration = formulas.CalculateHackDuration(player, target);
+        var analyzeDuration = TimeSpan.FromSeconds(2);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(formulas));
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
         registry.Register<PingCommand, int>(new PingHandler());
         await using var game = new Game(
             state,
@@ -145,6 +147,14 @@ public sealed class AnalyzeCommandTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal("target", result.Value!.Hostname);
+        Assert.Equal(2, result.Value.RequiredPorts);
+        Assert.Equal(
+            [
+                new AnalyzePortStatus(ServerPort.Ssh, true),
+                new AnalyzePortStatus(ServerPort.Ftp, false),
+                new AnalyzePortStatus(ServerPort.Smtp, false)
+            ],
+            result.Value.Ports);
         Assert.Equal(250m, result.Value.Money);
         Assert.Equal(1_000m, result.Value.MaximumMoney);
         Assert.Equal(1.25, result.Value.Security);
@@ -160,7 +170,7 @@ public sealed class AnalyzeCommandTests
         network.AddServer(home);
         network.AddServer(target);
         var registry = new CommandHandlerRegistry();
-        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler(new ServerOperationFormulas(new BalanceConfig(), new SkillFormulas(new BalanceConfig()))));
+        registry.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
         await using var game = new Game(
             new GameState(new Player(0, home.Id), network, DateTimeOffset.UtcNow),
             registry,

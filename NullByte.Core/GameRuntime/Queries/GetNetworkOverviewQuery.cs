@@ -19,7 +19,12 @@ internal sealed class GetNetworkOverviewQueryHandler : IGameQueryHandler<GetNetw
                     .Where(connected => discovered.Contains(connected.Id))
                     .Select(connected => connected.Id.Value)
                     .Order()
-                    .ToImmutableArray()))
+                    .ToImmutableArray(),
+                server.Id == state.Player.CurrentServerId,
+                server.HasRootAccess,
+                server.HasBackdoor,
+                server.OpenedPorts.Count,
+                server.RequiredPorts))
             .ToImmutableArray();
 
         return new NetworkOverviewView(servers.Length, servers);

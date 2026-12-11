@@ -9,6 +9,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly EditorViewModel editor;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
+    private readonly DarkWebViewModel? darkWeb;
+    private readonly NetworkMapViewModel? networkMap;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
@@ -25,7 +27,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         CrimePageViewModel crimePage,
         IGameSession session,
         StatsViewModel stats,
-        DebugViewModel debug)
+        DebugViewModel debug,
+        DarkWebViewModel? darkWeb = null,
+        NetworkMapViewModel? networkMap = null)
     {
         Menu = menu;
         sessionTimeDisplay = new WorkspaceSessionTimeDisplay(
@@ -34,6 +38,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         this.terminal = terminal;
         this.editor = editor;
         this.botnet = botnet;
+        this.darkWeb = darkWeb;
+        this.networkMap = networkMap;
         ActivityBar = activityBar;
         activities = new Dictionary<string, ActivityPageViewModelBase>(StringComparer.Ordinal)
         {
@@ -48,6 +54,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.EditorRequested += ShowEditor;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
+        Menu.DarkWebRequested += ShowDarkWeb;
+        Menu.NetworkMapRequested += ShowNetworkMap;
+        if (darkWeb is not null) darkWeb.ProgramsChanged += OnProgramsChanged;
+        _ = RefreshMapAvailabilityAsync();
         Menu.ActivityRequested += ShowActivity;
     }
 
@@ -74,6 +84,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.EditorRequested -= ShowEditor;
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
+        Menu.DarkWebRequested -= ShowDarkWeb;
+        Menu.NetworkMapRequested -= ShowNetworkMap;
+        if (darkWeb is not null) darkWeb.ProgramsChanged -= OnProgramsChanged;
         Menu.ActivityRequested -= ShowActivity;
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
@@ -103,6 +116,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     }
 
     private void ShowBotnet() => MainContent = botnet;
+    private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
+    private async void ShowNetworkMap() { if (networkMap is null) return; await networkMap.RefreshAsync(); if (networkMap.IsUnlocked) MainContent = networkMap; }
+    private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();
+    private async Task RefreshMapAvailabilityAsync() { if (networkMap is not null) await networkMap.RefreshAsync(); Menu.CanOpenNetworkMap = networkMap?.IsUnlocked == true; }
     private void ShowActivity(string kind)
     {
         if (activities.TryGetValue(kind, out var page)) MainContent = page;

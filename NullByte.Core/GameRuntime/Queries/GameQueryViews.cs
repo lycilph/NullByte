@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using NullByte.Domain.Networking;
 
 namespace NullByte.Core.GameRuntime.Queries;
 
@@ -11,7 +12,12 @@ public sealed record PlayerProfileView(
 public sealed record NetworkServerSummaryView(
     Guid Id,
     string Hostname,
-    ImmutableArray<Guid> ConnectedDiscoveredServerIds);
+    ImmutableArray<Guid> ConnectedDiscoveredServerIds,
+    bool IsCurrent = false,
+    bool HasRootAccess = false,
+    bool HasBackdoor = false,
+    int OpenedPortCount = 0,
+    int RequiredPortCount = 0);
 
 public sealed record NetworkOverviewView(
     int DiscoveredServerCount,

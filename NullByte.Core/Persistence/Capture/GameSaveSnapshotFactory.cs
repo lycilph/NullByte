@@ -36,7 +36,10 @@ public static class GameSaveSnapshotFactory
                 BaseDifficulty = server.BaseDifficulty,
                 RequiredHackingLevel = server.RequiredHackingLevel,
                 GrowthParameter = server.GrowthParameter,
-                HasBackdoor = server.HasBackdoor
+                HasBackdoor = server.HasBackdoor,
+                SupportedPorts = server.SupportedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
+                OpenedPorts = server.OpenedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
+                RequiredPorts = server.RequiredPorts
             })
             .ToImmutableArray();
 
@@ -97,6 +100,7 @@ public static class GameSaveSnapshotFactory
             randomState)
         {
             HomeServerId = state.Player.HomeServerId?.Value,
+            PurchasedProgramIds = state.Player.OwnedProgramIds.Order(StringComparer.OrdinalIgnoreCase).ToImmutableArray(),
             CurrentServerId = state.Player.CurrentServerId?.Value,
             DiscoveredServerIds = state.Player.DiscoveredServerIds
                 .Select(serverId => serverId.Value)

@@ -125,7 +125,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="HACK IN PROGRESS"
+                    <TextBlock Text="{Binding OperationHeading, Mode=OneWay}"
                                Foreground="{DynamicResource PrimaryTextBrush}"
                                FontFamily="Consolas"
                                FontSize="12"

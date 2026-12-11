@@ -130,6 +130,10 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             var analysis = result.Value;
             context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.Narrative));
             context.PublishOutput(new TerminalOutputEntry($"Root access: {(analysis.HasRootAccess ? "Yes" : "No")}"));
+            context.PublishOutput(new TerminalOutputEntry($"Ports [required {analysis.RequiredPorts}]:"));
+            foreach (var port in analysis.Ports)
+                context.PublishOutput(new TerminalOutputEntry(
+                    $"  {port.Port.ToString().ToUpperInvariant()}: {(port.IsOpen ? "Open" : "Closed")}"));
             context.PublishOutput(new TerminalOutputEntry($"Money: ${analysis.Money:N0} / ${analysis.MaximumMoney:N0}"));
             context.PublishOutput(new TerminalOutputEntry($"Security: {analysis.Security:F2} / {analysis.MinimumSecurity:F2}"));
             context.PublishOutput(new TerminalOutputEntry($"RAM: {analysis.RamGb:F2} GB"));

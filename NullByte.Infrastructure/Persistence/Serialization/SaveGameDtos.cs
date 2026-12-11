@@ -36,6 +36,7 @@ internal sealed class SaveGamePayloadDto
     public SaveGameActivityDto? Activity { get; init; }
     public Dictionary<string, double>? CompanyReputation { get; init; }
     public Dictionary<string, SaveGameEmploymentDto>? Employment { get; init; }
+    public List<string>? PurchasedProgramIds { get; init; }
 }
 
 internal sealed class SaveGameFileDto
@@ -67,6 +68,9 @@ internal sealed class SaveGameServerDto
     public int RequiredHackingLevel { get; init; } = 1;
     public double GrowthParameter { get; init; }
     public bool HasBackdoor { get; init; }
+    public List<string>? SupportedPorts { get; init; }
+    public List<string>? OpenedPorts { get; init; }
+    public int RequiredPorts { get; init; }
 }
 
 internal sealed class SaveGameConnectionDto

@@ -14,8 +14,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.slnx               solution
 ├── NullByte.Presentation/      WPF application and presentation
 │   ├── App.xaml(.cs)            resources and composition root
-│   ├── Views/                   feature-organized WPF views
-│   ├── ViewModels/              MVVM presentation projections
+│   ├── Views/                   feature-organized WPF views, including Dark Web and Network Map
+│   ├── ViewModels/              MVVM presentation projections, including program purchase and network map pages
 │   ├── Services/                application settings, theme and presentation services
 │   └── Resources/               themes, styles and templates
 ├── NullByte.Core/              application contracts and use cases
@@ -41,7 +41,8 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── GameState.cs             session aggregate root and virtual file-system owner
 │   ├── Activities/              activity definitions, lifecycle, progress and employment state
 │   ├── Players/                 Player money, home/current server and discovery state
-│   ├── Networking/              Network, Server and ServerId
+│   ├── Networking/              Network, Server, ServerId and supported/opened server ports
+│   ├── Progression/              temporary M7 program ID constants
 │   ├── Gameplay/                initial hack rules and outcome
 │   ├── Facts/                   typed domain facts, including hack completion
 │   └── Simulation/              synchronous simulation boundary returning step facts
@@ -49,7 +50,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.ScriptApi/          script-facing contract boundary
 ├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
 ├── NullByte.Infrastructure/    external adapters and persistence mechanics
-│   ├── Content/                 authored network/activity catalog adapters
+│   ├── Content/                 authored network/activity/progression catalog adapters
 │   └── Persistence/             Serialization/, Migration/ and Storage/
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
@@ -76,7 +77,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage and validated authored network/activity providers |
+| `NullByte.Infrastructure` | Versioned save serializer/storage (format v8) and validated authored network/activity providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -145,7 +146,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/Queries/ActivityQueries.cs` — configuration and live-state query DTOs/handlers, including current crime success chance.
 - Activity catalog DTOs are mapped in `GameFactory`; the simulation receives that catalog and the seeded random source.
 - `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay, Domain server-action integration, ordered completion event and actor-owned cancellation.
-- `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis using the shared hack-duration formula.
+- `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis with a fixed two-second duration.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
 - `Gameplay/Randomness/IRandomSource.cs` and `SystemRandomSource.cs` — injectable randomness used by gameplay mechanics; random-source policy belongs to gameplay, not the runtime scheduler.
 - `Files/FileOperationCommand.cs` and `FileOperationCommandHandler.cs` — typed owner-thread operations for listing, navigation, reading, creating, deleting, moving and copying virtual files/directories.
@@ -198,7 +199,7 @@ Content includes the authored M7.8 activity catalogue (`Content/activities.json`
 - `NullByte.Presentation/Resources/` — themes, shared styles and view templates.
 - `NullByte.Presentation.Tests/` — presentation behavior and integration tests, including pending completion selection and Escape dismissal.
 
-The debug view model passes `IScriptHost.RunAsync` an output callback that adapts script output into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input and completion requests. It implements caret-aware completion with Tab/Shift+Tab navigation. Opening or cycling a multi-match list changes only the highlighted suggestion; Enter or double-click applies it, while Escape dismisses the list without changing the command input. A single unambiguous suggestion is applied automatically. Accepted completions add a trailing separator when needed, and the selected suggestion remains visible during keyboard navigation. Up/Down browse session-only command history, with consecutive duplicate suppression and restoration of unfinished input. The terminal view displays contextual suggestions beneath the input and receives keyboard focus while the suggestion list is active. The view model adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges active-session dynamic `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. The debug panel and shell pause control also resolve the current session instead of retaining a clock or game instance across replacement. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous dynamic `IGame.Views` stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line. Script-owned operations do not block terminal interaction.
+The debug view model passes `IScriptHost.RunAsync` an output callback that adapts script output into `TerminalOutputEntry` values with `TerminalOutputKind.Script` and appends them to the existing terminal session. The workspace exposes temporary Run showcase script and Stop script actions. The Stop action cancels the script lifetime; the host waits until Core has processed cancellation of the script actor's owned operations before completing the canceled run. The terminal view model projects the Core terminal session and forwards input and completion requests. It implements caret-aware completion with Tab/Shift+Tab navigation. Opening or cycling a multi-match list changes only the highlighted suggestion; Enter or double-click applies it, while Escape dismisses the list without changing the command input. A single unambiguous suggestion is applied automatically. Accepted completions add a trailing separator when needed, and the selected suggestion remains visible during keyboard navigation. Up/Down browse session-only command history, with consecutive duplicate suppression and restoration of unfinished input. The terminal view displays contextual suggestions beneath the input and receives keyboard focus while the suggestion list is active. The view model adapts `OutputAdded`, `OutputCleared` and `OperationStateChanged` to Rx observables, merges them into one UI-update stream and observes that stream on the WPF dispatcher. Its `CompositeDisposable` owns the event subscriptions. The workspace statistics view model similarly merges active-session dynamic `IGame.Views` notifications with terminal output notifications and schedules refreshes on the WPF dispatcher. The debug panel and shell pause control also resolve the current session instead of retaining a clock or game instance across replacement. Both view models are registered as application singletons so the DI container disposes their subscriptions at shutdown. `OutputLines` remains an `ObservableCollection<TerminalLineViewModel>` for WPF collection binding, and CommunityToolkit.Mvvm remains responsible for property-change notification and commands. The Core dispatcher submits typed commands through `IGame`; asynchronous operation results are appended through the terminal session output contract. The terminal observes the asynchronous dynamic `IGame.Views` stream and tracks only operations owned by the terminal actor. While a manual timed operation is active, command input is read-only and command submission is blocked, while Ctrl+C remains available to cancel terminal-owned operations. A compact progress panel slides into view above the input line and labels the active operation type (for example, HACK or ANALYZE). Script-owned operations do not block terminal interaction.
 
 See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource conventions.
 

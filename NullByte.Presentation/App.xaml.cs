@@ -146,7 +146,7 @@ public partial class App : Application
         });
 
         services.AddSingleton<GameSaveSerializer>();
-        services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer([], provider.GetRequiredService<IActivityCatalogProvider>()));
+        services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer([], provider.GetRequiredService<IActivityCatalogProvider>(), provider.GetRequiredService<IInitialNetworkProvider>()));
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
@@ -161,6 +161,7 @@ public partial class App : Application
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
+        services.AddSingleton<IProgramCatalogProvider, ProgramCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton(provider => new GameRuntimeOptions(
             logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<Game>()));
@@ -168,7 +169,8 @@ public partial class App : Application
             provider.GetRequiredService<IInitialNetworkProvider>(),
             provider.GetRequiredService<IBalanceConfigProvider>(),
             provider.GetRequiredService<IActivityCatalogProvider>(),
-            provider.GetRequiredService<GameRuntimeOptions>()));
+            provider.GetRequiredService<GameRuntimeOptions>(),
+            provider.GetRequiredService<IProgramCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(provider.GetRequiredService<IApplicationLifetime>()));
@@ -189,6 +191,8 @@ public partial class App : Application
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddTransient<EditorViewModel>();
         services.AddSingleton<BotnetViewModel>();
+        services.AddTransient<DarkWebViewModel>();
+        services.AddTransient<NetworkMapViewModel>();
         services.AddTransient<ActiveActivityViewModel>();
         services.AddTransient<WorkPageViewModel>();
         services.AddTransient<StudyPageViewModel>();

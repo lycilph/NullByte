@@ -1,6 +1,92 @@
 {
-  "capabilities": [],
+  "capabilities": [
+    {
+      "id": "tool.network-map",
+      "name": "Network Map",
+      "description": "Allows access to the discovered network map."
+    },
+    {
+      "id": "port.ssh",
+      "name": "SSH port access",
+      "description": "Allows opening SSH ports."
+    },
+    {
+      "id": "port.ftp",
+      "name": "FTP port access",
+      "description": "Allows opening FTP ports."
+    },
+    {
+      "id": "port.smtp",
+      "name": "SMTP port access",
+      "description": "Allows opening SMTP ports."
+    },
+    {
+      "id": "port.http",
+      "name": "HTTP port access",
+      "description": "Allows opening HTTP ports."
+    },
+    {
+      "id": "port.sql",
+      "name": "SQL port access",
+      "description": "Allows opening SQL ports."
+    },
+    {
+      "id": "action.nuke",
+      "name": "NUKE operation",
+      "description": "Allows attempting to gain root access after opening enough ports."
+    }
+  ],
   "systems": [],
   "milestones": [],
-  "programs": []
+  "programs": [
+    {
+      "id": "network-map",
+      "name": "Network Map Software",
+      "description": "Unlocks the discovered network map.",
+      "price": 500,
+      "grantedCapabilityIds": ["tool.network-map"]
+    },
+    {
+      "id": "brutessh",
+      "name": "BruteSSH",
+      "description": "Opens SSH ports.",
+      "price": 1000,
+      "grantedCapabilityIds": ["port.ssh"]
+    },
+    {
+      "id": "ftpcrack",
+      "name": "FTPCrack",
+      "description": "Opens FTP ports.",
+      "price": 10000,
+      "grantedCapabilityIds": ["port.ftp"]
+    },
+    {
+      "id": "relaysmtp",
+      "name": "relaySMTP",
+      "description": "Opens SMTP ports.",
+      "price": 50000,
+      "grantedCapabilityIds": ["port.smtp"]
+    },
+    {
+      "id": "httpworm",
+      "name": "HTTPWorm",
+      "description": "Opens HTTP ports.",
+      "price": 250000,
+      "grantedCapabilityIds": ["port.http"]
+    },
+    {
+      "id": "sqlinject",
+      "name": "SQLInject",
+      "description": "Opens SQL ports.",
+      "price": 1500000,
+      "grantedCapabilityIds": ["port.sql"]
+    },
+    {
+      "id": "nuke",
+      "name": "NUKE",
+      "description": "Grants the ability to gain root access after opening enough ports.",
+      "price": 100,
+      "grantedCapabilityIds": ["action.nuke"]
+    }
+  ]
 }
