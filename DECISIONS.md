@@ -321,6 +321,14 @@ This document records active architectural decisions for the WPF rebuild. Histor
 
 **Consequences:** Production game composition must use the authored provider and must not silently fall back to embedded defaults. Tests may construct explicit `BalanceConfig` instances to isolate formulas and runtime behavior.
 
+## 38. Report game-loop health as a periodic log message
+
+**Decision:** When `GameRuntimeOptions.Logger` is set, the owner loop writes one message per reporting interval (default 5 seconds of real time) through `GameLoopHealthMonitor`. It reports steps simulated against steps due, step time (simulation plus publication) against the step duration, the share of real time the loop was busy, iterations that stopped at the step cap with a step still due, game time discarded at the backlog limit, and the mailbox peak, together with a status of Idle, Healthy, Behind (step cap reached or busy at least 80%) or Overloaded (game time was discarded). Idle and Healthy are written at trace level; Behind and Overloaded at warning level so they are visible without enabling trace.
+
+**Rationale:** The loop already bounds catch-up and drops excess game time, which makes falling behind silent. A small, periodic summary shows whether the game keeps up without per-tick logging.
+
+**Consequences:** Core references `Microsoft.Extensions.Logging.Abstractions`; the host decides which levels are visible. A sustained problem produces one warning per interval rather than one per tick. The monitor runs on the owner thread only, never throws into the loop and reads the clock once per interval. Thresholds are constants in the monitor rather than options until a need for tuning appears.
+
 
 ## Temporary M7.3 program unlocks
 

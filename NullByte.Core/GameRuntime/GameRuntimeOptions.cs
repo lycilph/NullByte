@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace NullByte.Core.GameRuntime;
 
 /// <summary>
@@ -12,7 +14,9 @@ public sealed class GameRuntimeOptions
         int maximumSimulationStepsPerIteration = 4,
         TimeProvider? timeProvider = null,
         Action<Exception>? commandExceptionObserver = null,
-        TimeSpan? maximumAccumulatedTime = null)
+        TimeSpan? maximumAccumulatedTime = null,
+        ILogger? logger = null,
+        TimeSpan? healthReportInterval = null)
     {
         if (mailboxCapacity <= 0)
             throw new ArgumentOutOfRangeException(nameof(mailboxCapacity));
@@ -42,10 +46,20 @@ public sealed class GameRuntimeOptions
         TimeProvider = timeProvider ?? TimeProvider.System;
         CommandExceptionObserver = commandExceptionObserver;
         MaximumAccumulatedTime = resolvedMaximumAccumulatedTime;
+
+        var resolvedHealthReportInterval = healthReportInterval ?? DefaultHealthReportInterval;
+        if (resolvedHealthReportInterval <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(healthReportInterval));
+
+        Logger = logger;
+        HealthReportInterval = resolvedHealthReportInterval;
     }
 
     /// <summary>The default limit on game time that may wait for simulation.</summary>
     public static TimeSpan DefaultMaximumAccumulatedTime { get; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>The default real time between game-loop health reports.</summary>
+    public static TimeSpan DefaultHealthReportInterval { get; } = TimeSpan.FromSeconds(5);
 
     public int MailboxCapacity { get; }
 
@@ -70,6 +84,16 @@ public sealed class GameRuntimeOptions
     /// so the cause is not lost. It runs on the game-state owner thread and must not block.
     /// </summary>
     public Action<Exception>? CommandExceptionObserver { get; }
+
+    /// <summary>
+    /// Gets the logger that receives the periodic game-loop health report, or null for none.
+    /// The report is written at trace level while the loop is idle or healthy and at warning level
+    /// when it is behind or overloaded, so it costs nothing beyond a level check when those levels are off.
+    /// </summary>
+    public ILogger? Logger { get; }
+
+    /// <summary>Gets the real time between game-loop health reports.</summary>
+    public TimeSpan HealthReportInterval { get; }
 
     internal TimeProvider TimeProvider { get; }
 }
