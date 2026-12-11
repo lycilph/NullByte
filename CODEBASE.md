@@ -125,7 +125,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Terminal/CommandLineParser.cs`, `CommandLineParseResult.cs` and `CommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
 - `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `ICommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
 - `Terminal/ServerHostnameCompleter.cs` — hostname suggestions loaded asynchronously through `GetNetworkOverviewQuery`, limited to discovered servers.
-- `Terminal/Commands/BuiltIn.cs` — built-in `help`, `clear`, `status`, `hack`, `cancel` and `exit` terminal commands.
+- `Terminal/Commands/BuiltIn.cs` — built-in `help`, `clear`, `status`, `hack`, `grow`, `weaken`, `backdoor`, `cancel` and `exit` terminal commands.
 - `Terminal/Commands/Networking.cs` — `scan`, `analyze`, `connect` and `home` terminal commands. `connect` completion is limited to discovered adjacent servers.
 - `Terminal/TerminalOutputEntry.cs` — presentation-neutral output text and semantic kind.
 
@@ -145,7 +145,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `Gameplay/IActivityCatalogProvider.cs` and `ActivityCommands.cs` — required Core-owned activity-catalog port/DTOs and typed start/stop/mode commands for the four activity areas.
 - `GameRuntime/Queries/ActivityQueries.cs` — configuration and live-state query DTOs/handlers, including current crime success chance.
 - Activity catalog DTOs are mapped in `GameFactory`; the simulation receives that catalog and the seeded random source.
-- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs` and cancellation commands/handlers — timed hack gameplay against the player's current server, Domain server-action integration, ordered completion event and actor-owned cancellation.
+- `Gameplay/HackCommand.cs`, `HackCommandHandler.cs`, `HackResult.cs`, `HackCompletedEvent.cs`, `GrowCommand.cs`, `GrowCommandHandler.cs`, `WeakenCommand.cs`, `WeakenCommandHandler.cs`, `BackdoorCommand.cs` and `BackdoorCommandHandler.cs` — timed server actions against the player's current server, Domain mechanics integration and actor-owned cancellation. `ConnectCommandHandler` permits direct connections to discovered servers with an installed backdoor.
 - `Gameplay/NukeCommand.cs`, `NukeCommandHandler.cs`, `OpenServerPortCommand.cs` and `OpenServerPortCommandHandler.cs` — NUKE and the five port-opening commands, all targeting the player's current server without a hostname argument.
 - `Gameplay/AnalyzeCommand.cs` and `AnalyzeCommandHandler.cs` — timed server analysis with a fixed two-second duration.
 - `Gameplay/ScanCommand.cs`, `ScanCommandHandler.cs`, `ConnectCommand.cs`, `ConnectCommandHandler.cs`, `HomeCommand.cs` and `HomeCommandHandler.cs` — player network discovery and navigation.
