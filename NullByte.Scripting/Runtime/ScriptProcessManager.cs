@@ -46,23 +46,46 @@ internal sealed class ScriptProcessManager
         }
     }
 
-    public IReadOnlyList<ScriptProcess> RunningForHost(Guid hostServerId)
+    /// <summary>Live processes: running, or killed but not yet unwound (execution still in flight).</summary>
+    public IReadOnlyList<ScriptProcess> LiveForHost(Guid hostServerId)
     {
         lock (gate)
             return processes.Values
-                .Where(process => process.HostServerId == hostServerId && process.State == ScriptProcessState.Running)
+                .Where(process => process.HostServerId == hostServerId && IsLive(process))
                 .OrderBy(process => process.Pid)
                 .ToArray();
     }
 
-    public IReadOnlyList<ScriptProcess> RunningForHostname(string hostname)
+    public IReadOnlyList<ScriptProcess> LiveForHostname(string hostname)
     {
         lock (gate)
             return processes.Values
-                .Where(process => process.State == ScriptProcessState.Running &&
+                .Where(process => IsLive(process) &&
                                   string.Equals(process.Hostname, hostname, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(process => process.Pid)
                 .ToArray();
+    }
+
+    private static bool IsLive(ScriptProcess process) =>
+        process.State == ScriptProcessState.Running ||
+        (process.State == ScriptProcessState.Killed && process.Execution is not { IsCompleted: true });
+
+    /// <summary>Atomically transitions a process from the expected state; false when it has already moved on (for example a kill racing completion).</summary>
+    public bool TryTransition(ScriptProcess process, ScriptProcessState expected, ScriptProcessState next)
+    {
+        lock (gate)
+        {
+            if (process.State != expected)
+                return false;
+            process.State = next;
+            return true;
+        }
+    }
+
+    public void Remove(ScriptProcess process)
+    {
+        lock (gate)
+            processes.Remove(process.Pid);
     }
 
     public bool Kill(int pid)

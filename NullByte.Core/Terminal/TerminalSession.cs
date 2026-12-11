@@ -117,6 +117,9 @@ public sealed class TerminalSession : ITerminalSession
     public void AppendOutput(TerminalOutputEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+
         lock (sync)
             output.Add(entry);
 

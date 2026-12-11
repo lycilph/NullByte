@@ -115,6 +115,9 @@ public sealed class ScriptServiceTests
 
         Assert.True(world.Service.Kill(started.Pid));
         await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 0);
+        // Core processes the owner-scoped cancellation asynchronously after
+        // the kill (the process leaves the live set when its execution ends).
+        await WaitForConditionAsync(() => world.Game.Current.Operations.Length == 0);
 
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
         Assert.Equal(0m, world.Game.Current.PlayerMoney);

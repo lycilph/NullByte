@@ -61,7 +61,15 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
             return ScriptStartResult.Failure("Thread count must be at least 1.");
 
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
-        await startLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await startLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            return ScriptStartResult.Failure("Scripting host is shutting down.");
+        }
+
         try
         {
             processManager.RemoveCompleted();
@@ -71,6 +79,8 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                 return loaded.Failure;
 
             var (game, queries, details, compilation) = loaded.Resolve();
+            if (!ReferenceEquals(session.Current, game))
+                return ScriptStartResult.Failure("The game session changed while the script was being loaded.");
             if (!details.HasRootAccess)
                 return ScriptStartResult.Failure($"You do not have root access on {details.Hostname}.");
 
@@ -79,7 +89,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
             if (!double.IsFinite(ramCost) || ramCost < 0)
                 return ScriptStartResult.Failure($"Invalid RAM cost calculated for '{normalized}'.");
 
-            var available = details.RamGb - GetUsedRam(details.Id);
+            var available = details.RamGb - GetUsedRamForHost(details.Id);
             if (ramCost > available)
             {
                 return ScriptStartResult.Failure(
@@ -99,13 +109,20 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                 processThreads: threads,
                 launcher: this);
 
-            NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
+            NotifyStarted(process);
             return ScriptStartResult.Success(process.Pid);
         }
         finally
         {
-            startLock.Release();
+            try
+            {
+                startLock.Release();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The host is shutting down; the start result stands.
+            }
         }
     }
 
@@ -129,7 +146,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
         string.IsNullOrWhiteSpace(hostname)
             ? []
-            : processManager.RunningForHostname(hostname.Trim()).Select(process => process.Info).ToArray();
+            : processManager.LiveForHostname(hostname.Trim()).Select(process => process.Info).ToArray();
 
     public bool Kill(int pid) => processManager.Kill(pid);
 
@@ -142,7 +159,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out _))
             return false;
 
-        return processManager.RunningForHostname(hostname.Trim())
+        return processManager.LiveForHostname(hostname.Trim())
             .Any(process => string.Equals(process.Filename, normalized, StringComparison.Ordinal));
     }
 
@@ -159,11 +176,13 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     {
         if (string.IsNullOrWhiteSpace(hostname))
             return 0;
-        return processManager.RunningForHostname(hostname.Trim()).Sum(process => process.RamCost);
+        return processManager.LiveForHostname(hostname.Trim()).Sum(process => process.RamCost);
     }
 
-    private double GetUsedRam(Guid hostServerId) =>
-        processManager.RunningForHost(hostServerId).Sum(process => process.RamCost);
+    public double GetUsedRam(Guid serverId) => GetUsedRamForHost(serverId);
+
+    private double GetUsedRamForHost(Guid hostServerId) =>
+        processManager.LiveForHost(hostServerId).Sum(process => process.RamCost);
 
     private void OnSessionChanged(IGame game) => processManager.KillAll();
 
@@ -227,22 +246,24 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         {
             await runner.RunAsync(compilation, api, token, process.Args).ConfigureAwait(false);
 
-            if (process.State == ScriptProcessState.Running)
-            {
-                process.State = ScriptProcessState.Completed;
+            if (processManager.TryTransition(process, ScriptProcessState.Running, ScriptProcessState.Completed))
                 NotifyCompleted(process);
-            }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
-            if (process.State == ScriptProcessState.Running)
-                process.State = ScriptProcessState.Killed;
+            // A manager kill already moved the process to Killed (no failure
+            // notification). A self-inflicted OCE (the script's own token)
+            // while still Running is a failure.
+            if (processManager.TryTransition(process, ScriptProcessState.Running, ScriptProcessState.Failed))
+            {
+                process.Failure = exception;
+                NotifyFailed(process, exception);
+            }
         }
         catch (Exception exception)
         {
-            if (process.State != ScriptProcessState.Killed)
+            if (processManager.TryTransition(process, ScriptProcessState.Running, ScriptProcessState.Failed))
             {
-                process.State = ScriptProcessState.Failed;
                 process.Failure = exception;
                 NotifyFailed(process, exception);
             }
@@ -261,6 +282,12 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                 System.Diagnostics.Trace.TraceWarning(
                     "Could not cancel operations for a finished script process: {0}", exception.Message);
             }
+
+            // Do not retain finished processes: their Execution task and
+            // failure exception can pin the collectible script assembly.
+            process.Execution = null;
+            process.Failure = null;
+            processManager.Remove(process);
         }
     }
 

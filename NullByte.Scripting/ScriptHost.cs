@@ -66,10 +66,18 @@ public sealed class ScriptHost : IScriptHost
         {
             // A script's lifetime bounds the lifetime of its operations: whatever it left running,
             // whether it was never awaited or the script failed, is canceled when the script ends.
-            if (cancellationToken.IsCancellationRequested)
-                await cancellationCompletion.Task.ConfigureAwait(false);
-            else
-                await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
+            try
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    await cancellationCompletion.Task.ConfigureAwait(false);
+                else
+                    await CancelOwnedOperationsAsync(game, actor).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceWarning(
+                    "Could not cancel operations for a finished script: {0}", exception.Message);
+            }
         }
     }
 

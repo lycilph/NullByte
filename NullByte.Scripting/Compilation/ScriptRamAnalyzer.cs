@@ -8,7 +8,10 @@ namespace NullByte.Scripting.Compilation;
 /// <summary>
 /// Computes a script's static RAM cost: a base cost plus the
 /// <see cref="RamCostAttribute"/> cost of every distinct ScriptApi method
-/// invoked anywhere in the analyzed trees.
+/// used anywhere in the analyzed trees. Both invocations and method-group
+/// references (for example aliasing <c>nb.HackAsync</c> into a delegate,
+/// then calling the delegate) count, and overloads of one API function
+/// count once (keyed by containing type + method name).
 /// </summary>
 internal static class ScriptRamAnalyzer
 {
@@ -17,24 +20,32 @@ internal static class ScriptRamAnalyzer
     public static double Calculate(CSharpCompilation compilation, IEnumerable<SyntaxTree> trees)
     {
         var ramCostAttribute = compilation.GetTypeByMetadataName(typeof(RamCostAttribute).FullName!);
-        var methods = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+        var counted = new HashSet<string>(StringComparer.Ordinal);
+        var total = BaseCost;
 
         foreach (var tree in trees)
         {
             var semanticModel = compilation.GetSemanticModel(tree);
 
-            foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
+            foreach (var node in tree.GetRoot().DescendantNodes())
             {
-                if (semanticModel.GetSymbolInfo(invocation).Symbol is not IMethodSymbol symbol)
+                if (node is not (InvocationExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax))
                     continue;
 
-                if (symbol.GetAttributes().Any(attribute =>
+                if (semanticModel.GetSymbolInfo(node).Symbol is not IMethodSymbol symbol)
+                    continue;
+
+                if (!symbol.GetAttributes().Any(attribute =>
                         SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, ramCostAttribute)))
-                    methods.Add(symbol);
+                    continue;
+
+                var key = $"{symbol.ContainingType?.ToDisplayString()}::{symbol.Name}";
+                if (counted.Add(key))
+                    total += GetRamCost(symbol);
             }
         }
 
-        return BaseCost + methods.Sum(GetRamCost);
+        return total;
     }
 
     private static double GetRamCost(IMethodSymbol method)

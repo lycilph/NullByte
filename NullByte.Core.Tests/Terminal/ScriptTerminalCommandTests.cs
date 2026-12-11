@@ -202,6 +202,8 @@ public sealed class ScriptTerminalCommandTests
             Task.FromResult(0d);
 
         public double GetUsedRam(string hostname) => 3.5;
+
+        public double GetUsedRam(Guid serverId) => 3.5;
     }
 
     private sealed class NoOpApplicationLifetime : IApplicationLifetime

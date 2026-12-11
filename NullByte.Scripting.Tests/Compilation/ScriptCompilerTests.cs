@@ -27,8 +27,69 @@ public sealed class ScriptCompilerTests
             """);
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
-        // Base 1.6 + Hack 1.7 + Grow 1.7 + Print(string) 0.1.
+        // Base 1.6 + Hack 1.7 + Grow 1.7 + Print 0.1.
         Assert.Equal(1.6 + 1.7 + 1.7 + 0.1, result.RamCost, precision: 6);
+    }
+
+    [Fact]
+    public async Task CompileAsync_MethodGroupAlias_CountsApiMethodRamCost()
+    {
+        var result = await CompileAsync("""
+            Func<string, int, Task<ScriptHackResult>> hack = nb.HackAsync;
+            _ = hack("target", 1);
+            """);
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
+        Assert.Equal(1.6 + 1.7, result.RamCost, precision: 6);
+    }
+
+    [Fact]
+    public async Task CompileAsync_PrintNull_Compiles()
+    {
+        var result = await CompileAsync("""nb.Print(null);""");
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
+    }
+
+    [Fact]
+    public async Task CompileAsync_ObjectGetType_IsRejectedWithPlayerFile()
+    {
+        var result = await CompileAsync("""var type = 42.GetType();""");
+
+        Assert.False(result.Succeeded);
+        var diagnostic = Assert.Single(result.Diagnostics, item => item.Id == "NB1007");
+        Assert.Equal("script.cs", diagnostic.File);
+    }
+
+    [Fact]
+    public async Task CompileAsync_BannedAccessInDeclaration_ReportsPlayerFileAndLine()
+    {
+        var result = await CompileAsync("""
+            nb.Print("ok");
+            public static class Helper { public static void Run() { var m = typeof(string).GetMethods(); } }
+            """);
+
+        Assert.False(result.Succeeded);
+        var diagnostic = Assert.Single(result.Diagnostics, item => item.Id == "NB1007");
+        Assert.Equal("script.cs", diagnostic.File);
+        Assert.True(diagnostic.Line >= 2, $"Expected declaration line, got {diagnostic.Line}.");
+    }
+
+    [Fact]
+    public async Task CompileAsync_NameofBannedType_Compiles()
+    {
+        var result = await CompileAsync("""nb.Print(nameof(System.Environment));""");
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
+    }
+
+    [Fact]
+    public async Task CompileAsync_TaskYieldLoop_IsRejectedAsNonCooperative()
+    {
+        var result = await CompileAsync("""while (true) { await Task.Yield(); }""");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "NB1009");
     }
 
     [Fact]

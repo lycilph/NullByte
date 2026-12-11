@@ -30,7 +30,14 @@ public sealed record ServerFileCommand(
     Guid? DestinationServerId = null,
     ImmutableArray<string> Paths = default) : ICommand<ServerFileResult>;
 
-/// <summary>Outcome of a targeted file operation; only the fields relevant to the operation are set.</summary>
+/// <summary>
+/// Outcome of a targeted file operation. <see cref="ServerId"/> is the
+/// operation's server (the <b>destination</b> server for Copy, the source
+/// server otherwise). <see cref="Entries"/> holds the recursive file list
+/// for List and the copied paths for Copy; <see cref="Content"/> is set for
+/// Read (and echoed for Write); <see cref="Path"/> is the normalized file
+/// path involved, or the destination path for Move.
+/// </summary>
 public sealed record ServerFileResult(
     Guid ServerId,
     string? Path,
@@ -44,6 +51,9 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
+
+        if (command.ServerId == Guid.Empty)
+            return CommandResult<ServerFileResult>.Rejected("server-not-found", "The server does not exist.");
 
         var serverId = new ServerId(command.ServerId);
         if (!state.Network.Contains(serverId))
@@ -135,8 +145,11 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
 
     private static CommandResult<ServerFileResult> Copy(ServerFileCommand command, GameState state, ServerId serverId)
     {
-        if (command.DestinationServerId is not { } destinationGuid)
+        if (command.DestinationServerId is null)
             return CommandResult<ServerFileResult>.Rejected("invalid-file-operation", "A destination server is required for copy.");
+        if (command.DestinationServerId.Value == Guid.Empty)
+            return CommandResult<ServerFileResult>.Rejected("server-not-found", "The destination server does not exist.");
+        var destinationGuid = command.DestinationServerId.Value;
 
         var destinationId = new ServerId(destinationGuid);
         if (!state.Network.Contains(destinationId))
@@ -147,6 +160,11 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
         if (command.Paths.IsDefaultOrEmpty)
             return CommandResult<ServerFileResult>.Rejected("invalid-file-operation", "At least one file to copy is required.");
 
+        // Pre-validate everything before writing any file: Domain CopyFiles
+        // writes in order and continues past failures, so a conflict on the
+        // second path would otherwise leave the first file copied while the
+        // operation reports failure. Copying overwrites existing destination
+        // files (scp-like semantics).
         var paths = new List<string>();
         foreach (var typed in command.Paths)
         {
@@ -154,6 +172,16 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
                 return CommandResult<ServerFileResult>.Rejected("invalid-file-path", error);
             if (!state.FileSystem.TryReadFile(serverId, path, out _))
                 return CommandResult<ServerFileResult>.Rejected("file-not-found", $"File not found: {path}");
+            if (state.FileSystem.DirectoryExists(destinationId, path))
+                return CommandResult<ServerFileResult>.Rejected("path-is-directory", $"'{path}' is a directory on the destination server.");
+
+            var blocker = VirtualPath.Ancestors(path)
+                .FirstOrDefault(ancestor => state.FileSystem.TryReadFile(destinationId, ancestor, out _));
+            if (blocker is not null)
+                return CommandResult<ServerFileResult>.Rejected(
+                    "file-operation-failed",
+                    $"Cannot copy '{path}': '{blocker}' is a file on the destination server.");
+
             paths.Add(path);
         }
 

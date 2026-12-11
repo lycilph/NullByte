@@ -6,13 +6,9 @@ public interface IScriptPlayerApi
     /// <summary>The player's current money.</summary>
     decimal Money { get; }
 
-    /// <summary>Gets every skill's level and experience.</summary>
+    /// <summary>Gets every skill's level and experience. (For a single skill level, use <c>nb.Activities.GetSkillLevelAsync</c>.)</summary>
     [RamCost(0.1)]
     Task<ScriptSkillsInfo> GetSkillsAsync();
-
-    /// <summary>Gets one skill's level by name (<c>hacking</c>, <c>strength</c>, <c>defense</c>, <c>dexterity</c>, <c>agility</c>, <c>charisma</c>).</summary>
-    [RamCost(0.1)]
-    Task<int> GetSkillLevelAsync(string skill);
 }
 
 /// <summary>One skill's level and accumulated experience.</summary>

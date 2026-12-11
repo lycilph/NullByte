@@ -2,15 +2,21 @@ namespace NullByte.ScriptApi;
 
 /// <summary>
 /// The API exposed to player-authored C# scripts through the global <c>nb</c> object.
-/// Implementations are supplied by the scripting host and route every call
-/// through the same Core command/query pipeline as the terminal and UI.
+/// Implementations are supplied by the scripting host and route gameplay calls
+/// through the same Core command/query pipeline as the terminal and UI
+/// (direct snapshot reads, print callbacks and the in-memory process table
+/// are the only exceptions).
 /// </summary>
 /// <remarks>
-/// A <c>hostname</c> argument of <c>""</c> (the default) targets the player's
-/// current server. An explicit hostname must name a discovered server.
-/// Gameplay rejections surface as <see cref="ScriptApiException"/> with a
-/// stable <see cref="ScriptApiException.Code"/>; canceling the script or one
-/// of its operations surfaces as <see cref="OperationCanceledException"/>.
+/// A <c>hostname</c> argument of <c>""</c> (the default) targets the server
+/// running the current script process; for showcase/source runs without a
+/// host server it targets the player's current server. An explicit hostname
+/// must name a discovered server. Gameplay rejections surface as
+/// <see cref="ScriptApiException"/> with a stable
+/// <see cref="ScriptApiException.Code"/> — except the bool-style sub-API
+/// results (botnet/cloud purchases, activity starts, crime outcomes), which
+/// report failures in their result instead. Canceling the script or one of
+/// its operations surfaces as <see cref="OperationCanceledException"/>.
 /// </remarks>
 public interface IScriptApi
 {
@@ -35,11 +41,10 @@ public interface IScriptApi
     /// <summary>Augmentation information (<c>nb.Augmentations</c>).</summary>
     IScriptAugmentationsApi Augmentations { get; }
 
-    /// <summary>Writes a line to the output of this script run.</summary>
-    [RamCost(0.1)]
-    void Print(string message);
-
-    /// <summary>Writes a value to the output of this script run (its <c>ToString()</c>, or empty for null).</summary>
+    /// <summary>
+    /// Writes a value to the output of this script run (its <c>ToString()</c>,
+    /// or an empty line for null).
+    /// </summary>
     [RamCost(0.1)]
     void Print(object? value);
 
@@ -47,15 +52,19 @@ public interface IScriptApi
     [RamCost(0.1)]
     Task SleepAsync(TimeSpan duration);
 
-    /// <summary>Starts a timed hack against the target server and completes when the game operation finishes.</summary>
+    /// <summary>
+    /// Starts a timed hack against the target server and completes when the game operation finishes.
+    /// <paramref name="threads"/> scales the attempt; for a launched process it is a
+    /// minimum — the process's launch thread count applies when higher.
+    /// </summary>
     [RamCost(1.7)]
     Task<ScriptHackResult> HackAsync(string hostname = "", int threads = 1);
 
-    /// <summary>Starts a timed grow against the target server and completes when the game operation finishes.</summary>
+    /// <summary>Starts a timed grow against the target server. Thread semantics as for <see cref="HackAsync"/>.</summary>
     [RamCost(1.7)]
     Task<ScriptGrowResult> GrowAsync(string hostname = "", int threads = 1);
 
-    /// <summary>Starts a timed weaken against the target server and completes when the game operation finishes.</summary>
+    /// <summary>Starts a timed weaken against the target server. Thread semantics as for <see cref="HackAsync"/>.</summary>
     [RamCost(1.7)]
     Task<ScriptWeakenResult> WeakenAsync(string hostname = "", int threads = 1);
 
@@ -111,7 +120,11 @@ public interface IScriptApi
     [RamCost(0.1)]
     Task<double> GetServerMaxRamAsync(string hostname = "");
 
-    /// <summary>Gets the RAM (GB) reserved by running script processes on the target server.</summary>
+    /// <summary>
+    /// Gets the RAM (GB) reserved by live script processes on the target server.
+    /// Returns 0 when no process launcher is available (for example showcase runs
+    /// composed without one).
+    /// </summary>
     [RamCost(0.1)]
     Task<double> GetServerUsedRamAsync(string hostname = "");
 
@@ -120,10 +133,10 @@ public interface IScriptApi
     Task<bool> HasRootAccessAsync(string hostname = "");
 
     /// <summary>
-    /// Starts a script file on the server running the current script (same host,
-    /// no root re-check beyond launch rules) and returns its process id, or 0
-    /// if the script could not be started. The child runs in the background;
-    /// its output goes to the same terminal output as this script.
+    /// Starts a script file on the server running the current script and returns
+    /// its process id, or 0 if the script could not be started. The child runs
+    /// in the background with this process's launch thread count, and its
+    /// output goes to the same terminal output as this script.
     /// </summary>
     [RamCost(1.0)]
     Task<int> RunAsync(string filename, params string[] args);

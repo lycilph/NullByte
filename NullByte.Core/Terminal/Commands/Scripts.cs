@@ -34,6 +34,8 @@ internal sealed class NullScriptLauncher : IScriptLauncher
         Task.FromResult(0d);
 
     public double GetUsedRam(string hostname) => 0;
+
+    public double GetUsedRam(Guid serverId) => 0;
 }
 
 internal sealed class RunScript(
@@ -252,7 +254,7 @@ internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
         if (arguments.Count != 1)
             return ScriptCommandArguments.UsageResult("kill <pid>");
 
-        if (!int.TryParse(arguments[0], out var pid))
+        if (!int.TryParse(arguments[0], out var pid) || pid < 0)
         {
             return TerminalResult.Continue(new TerminalOutputEntry(
                 $"Not a valid pid: [{arguments[0]}]", TerminalOutputKind.System));
@@ -297,6 +299,10 @@ internal static class ScriptCommandArguments
         scriptArgs = [];
 
         if (arguments.Count == 0)
+            return false;
+
+        // A leading flag where the filename belongs is a usage error, not a path.
+        if (arguments[0].StartsWith('-'))
             return false;
 
         filename = arguments[0];

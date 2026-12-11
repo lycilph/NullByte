@@ -27,9 +27,9 @@ public sealed class ScriptSubApiTests
 
         await host.RunAsync("""
             nb.Print(nb.Player.Money.ToString());
-            nb.Print((await nb.Player.GetSkillLevelAsync("hacking")) >= 1 ? "level-ok" : "level-bad");
+            nb.Print((await nb.Activities.GetSkillLevelAsync("hacking")) >= 1 ? "level-ok" : "level-bad");
             nb.Print((await nb.Player.GetSkillsAsync()).Hacking.Level >= 1 ? "skills-ok" : "skills-bad");
-            try { await nb.Player.GetSkillLevelAsync("luck"); }
+            try { await nb.Activities.GetSkillLevelAsync("luck"); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -75,11 +75,12 @@ public sealed class ScriptSubApiTests
             nb.Print((await nb.Botnet.GetNextNodeCostAsync()).HasValue ? "cost-ok" : "cost-null");
             nb.Print((await nb.Botnet.GetNodeStatsAsync(0)).Level.ToString());
             nb.Print((await nb.Botnet.UpgradeRamAsync(0)).Succeeded ? "upgraded" : "no-upgrade");
+            nb.Print((await nb.Botnet.GetLevelUpgradeCostAsync(99)) is null ? "null-cost" : "cost-present");
             try { await nb.Botnet.GetNodeStatsAsync(99); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
-        Assert.Equal(["1", "purchased", "2", "cost-ok", "1", "upgraded", "index-out-of-range"], output);
+        Assert.Equal(["1", "purchased", "2", "cost-ok", "1", "upgraded", "null-cost", "index-out-of-range"], output);
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public sealed class ScriptSubApiTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            var work = await nb.Activities.WorkAsync("pixelworks");
+            var work = await nb.Activities.WorkAsync("pixelworks", " Software ");
             nb.Print(work.Succeeded ? "work-ok" : $"work-fail:{work.Message}");
             var status = await nb.Activities.GetStatusAsync();
             nb.Print(status?.Kind ?? "none");

@@ -82,7 +82,7 @@ internal sealed class ScriptCompiler
         {
             diagnostics.AddRange(tree.GetDiagnostics()
                 .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-                .Select(ConvertDiagnostic));
+                .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
         }
 
         foreach (var tree in includeTrees)
@@ -113,13 +113,22 @@ internal sealed class ScriptCompiler
             return new ScriptCompilation([], diagnostics, 0);
 
         cancellationToken.ThrowIfCancellationRequested();
-        var ramCost = ScriptRamAnalyzer.Calculate(compilation, trees);
+        double ramCost;
+        try
+        {
+            ramCost = ScriptRamAnalyzer.Calculate(compilation, trees);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return new ScriptCompilation([], [new ScriptDiagnostic(
+                "NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 0, 0, filename)], 0);
+        }
 
         using var assemblyStream = new MemoryStream();
         var emitResult = compilation.Emit(assemblyStream);
         diagnostics.AddRange(emitResult.Diagnostics
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(ConvertDiagnostic));
+            .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
 
         return emitResult.Success
             ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost)
@@ -136,9 +145,16 @@ internal sealed class ScriptCompiler
         if (statements.Length > 0 && statements[^1] is not ('\n' or '\r'))
             statements += Environment.NewLine;
 
-        var declarations = string.Concat(root.Members
+        var declarationMembers = root.Members
             .Where(member => member is not GlobalStatementSyntax)
-            .Select(member => member.ToFullString()));
+            .ToArray();
+        var declarations = string.Concat(declarationMembers.Select(member => member.ToFullString()));
+        // Map declaration diagnostics back to the player's file/line range.
+        // (Statements are already mapped exactly by the #line directive below;
+        // declaration interleave with statements is approximate, as in legacy.)
+        var declarationsDirective = declarationMembers.Length == 0
+            ? string.Empty
+            : $"#line {originalText.Lines.GetLinePosition(declarationMembers[0].Span.Start).Line + 1} \"{filename}\"" + Environment.NewLine;
 
         return $$"""
             #nullable enable
@@ -160,7 +176,7 @@ internal sealed class ScriptCompiler
                 }
             }
 
-            {{declarations}}
+            {{declarationsDirective}}{{declarations}}
             """;
     }
 
@@ -184,9 +200,14 @@ internal sealed class ScriptCompiler
             span.EndLinePosition.Character + 1);
     }
 
-    private static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic)
+    private static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic, string filename)
     {
         var span = diagnostic.Location.GetMappedLineSpan();
+        // Diagnostics in the generated wrapper itself have no player position;
+        // attribute them to the player's file rather than the .g.cs name.
+        var file = string.IsNullOrEmpty(span.Path) || span.Path.EndsWith(".g.cs", StringComparison.Ordinal)
+            ? filename
+            : span.Path;
         return new ScriptDiagnostic(
             diagnostic.Id,
             diagnostic.GetMessage(),
@@ -195,7 +216,7 @@ internal sealed class ScriptCompiler
                 : ScriptDiagnosticSeverity.Warning,
             span.StartLinePosition.Line + 1,
             span.StartLinePosition.Character + 1,
-            string.IsNullOrEmpty(span.Path) ? null : span.Path,
+            file,
             span.EndLinePosition.Line + 1,
             span.EndLinePosition.Character + 1);
     }

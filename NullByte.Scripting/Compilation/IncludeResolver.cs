@@ -66,8 +66,8 @@ internal sealed class IncludeResolver(Func<string, Task<string?>> readSource)
                 continue;
             }
 
-            if (!visited.Add(target))
-                continue; // already included: once is enough
+            if (visited.Contains(target))
+                continue; // already included successfully: once is enough
 
             if (stack.Count > MaxDepth)
             {
@@ -82,6 +82,8 @@ internal sealed class IncludeResolver(Func<string, Task<string?>> readSource)
                 diagnostics.Add(Error("NB1001", $"Include not found: '{target}'"));
                 continue;
             }
+
+            visited.Add(target);
 
             stack.Add(target);
             var childDirectives = await VisitAsync(target, text, stack, visited, output, diagnostics, cancellationToken)

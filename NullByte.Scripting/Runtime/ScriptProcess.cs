@@ -28,5 +28,5 @@ internal sealed class ScriptProcess(
     public Task? Execution { get; set; }
 
     public ScriptProcessInfo Info => new(
-        Pid, Filename, Args, Threads, Hostname, State, RamCost);
+        Pid, Filename, Args.ToArray(), Threads, Hostname, State, RamCost);
 }

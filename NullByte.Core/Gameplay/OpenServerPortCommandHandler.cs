@@ -11,7 +11,7 @@ public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : IComm
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (!Enum.TryParse<ServerPort>(command.Port, ignoreCase: true, out var port) || !Enum.IsDefined(port))
+        if (!TryParsePort(command.Port, out var port))
             return CommandResult<PortOpeningResult>.Rejected("unknown-port", $"Unknown port '{command.Port}'. Expected one of: ssh, ftp, smtp, http, sql.");
 
         var offer = catalog.Offers.FirstOrDefault(x => ProgramCatalog.GetOpensPort(x.Id) == port);
@@ -30,5 +30,24 @@ public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : IComm
 
         server.OpenPort(port);
         return CommandResult<PortOpeningResult>.Success(new PortOpeningResult(server.Hostname, port.ToString(), server.OpenedPorts.Count, server.RequiredPorts));
+    }
+
+    // Explicit whitelist: Enum.TryParse would also accept numeric ("1") and
+    // composite ("ssh, ftp") strings and silently open a different port.
+    private static bool TryParsePort(string? name, out ServerPort port)
+    {
+        port = default;
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        switch (name.Trim().ToLowerInvariant())
+        {
+            case "ssh": port = ServerPort.Ssh; return true;
+            case "ftp": port = ServerPort.Ftp; return true;
+            case "smtp": port = ServerPort.Smtp; return true;
+            case "http": port = ServerPort.Http; return true;
+            case "sql": port = ServerPort.Sql; return true;
+            default: return false;
+        }
     }
 }

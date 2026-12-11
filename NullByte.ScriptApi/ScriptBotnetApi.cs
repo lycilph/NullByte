@@ -11,7 +11,7 @@ public interface IScriptBotnetApi
     [RamCost(0.5)]
     Task<ScriptBotnetPurchaseResult> PurchaseNodeAsync();
 
-    /// <summary>Gets the stats (level, RAM, cores and production) of a botnet node.</summary>
+    /// <summary>Gets the stats (level, RAM, cores and production) of a botnet node. Throws <see cref="ScriptApiException"/> (<c>index-out-of-range</c>) for a missing node.</summary>
     [RamCost(0.5)]
     Task<ScriptBotnetNodeInfo> GetNodeStatsAsync(int nodeIndex);
 
@@ -47,9 +47,10 @@ public interface IScriptBotnetApi
 /// <summary>Stats of one botnet node.</summary>
 public sealed record ScriptBotnetNodeInfo(int Level, int Ram, int Cores, double ProductionPerSecond);
 
-/// <summary>Outcome of a botnet purchase or upgrade.</summary>
+/// <summary>Outcome of a botnet purchase or upgrade. Code is the stable rejection code when Succeeded is false.</summary>
 public sealed record ScriptBotnetPurchaseResult(
     bool Succeeded,
     string? FailureMessage,
     decimal Cost,
-    int NodeIndex);
+    int NodeIndex,
+    string Code = "");

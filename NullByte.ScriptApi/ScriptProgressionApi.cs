@@ -33,9 +33,9 @@ public interface IScriptFactionsApi
     Task<double> GetFavorAsync(string faction);
 }
 
-/// <summary>A faction, as seen by a script. Name is the catalogue id.</summary>
+/// <summary>A faction, as seen by a script. Id is the catalogue id.</summary>
 public sealed record ScriptFactionInfo(
-    string Name,
+    string Id,
     string Description,
     bool Joined,
     bool Invited,
@@ -84,9 +84,9 @@ public interface IScriptAugmentationsApi
     Task<int> GetInstallCountAsync();
 }
 
-/// <summary>An augmentation, as seen by a script. Name is the catalogue id.</summary>
+/// <summary>An augmentation, as seen by a script. Id is the catalogue id.</summary>
 public sealed record ScriptAugmentationInfo(
-    string Name,
+    string Id,
     string Description,
     IReadOnlyList<string> Factions,
     decimal Price,

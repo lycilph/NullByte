@@ -52,6 +52,12 @@ public sealed record ScriptRamResult(
 /// Core, never the reverse); Core ships a null implementation that reports
 /// scripting as unavailable.
 /// </summary>
+/// <remarks>
+/// Implementations must be thread-safe: terminal commands call the
+/// synchronous members on the terminal thread while process events and
+/// output originate from script execution threads. <see cref="Kill"/>/
+/// <see cref="KillAll"/> must not block waiting for the game-owner thread.
+/// </remarks>
 public interface IScriptLauncher
 {
     /// <summary>Raised after a process is created, before its code runs.</summary>
@@ -84,7 +90,7 @@ public interface IScriptLauncher
         string filename,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Lists processes retained for the named server.</summary>
+    /// <summary>Lists live processes (running, or killed but not yet unwound) for the named server.</summary>
     IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname);
 
     /// <summary>Requests cancellation of one running process.</summary>
@@ -99,6 +105,9 @@ public interface IScriptLauncher
     /// <summary>Static RAM cost (per thread) of a script file, or 0 if it cannot be measured.</summary>
     Task<double> GetScriptRamAsync(string filename, string hostname, CancellationToken cancellationToken = default);
 
-    /// <summary>RAM (GB) reserved by currently running processes on the named server.</summary>
+    /// <summary>RAM (GB) reserved by live processes on the named server.</summary>
     double GetUsedRam(string hostname);
+
+    /// <summary>RAM (GB) reserved by live processes on the server with this identity (rename-safe).</summary>
+    double GetUsedRam(Guid serverId);
 }

@@ -65,8 +65,9 @@ internal static class ScriptSecurityAnalyzer
             "GetType", "InvokeMember", "Assembly", "Module",
             "GetMethod", "GetMethods", "GetField", "GetFields", "GetProperty", "GetProperties",
             "GetConstructor", "GetConstructors", "GetMember", "GetMembers", "GetEvent", "GetEvents",
-            "GetNestedType", "GetNestedTypes"
+            "GetNestedType", "GetNestedTypes", "GetInterfaces", "GetInterface"
         }, ReflectionMessage),
+        ("System", "Object", new[] { "GetType" }, ReflectionMessage),
         ("System", "Delegate", new[] { "CreateDelegate", "DynamicInvoke" }, ReflectionMessage),
         ("System.Threading.Tasks", "Task", new[] { "Run", "Factory", "Start", "RunSynchronously", "ContinueWith" }, BackgroundWorkMessage),
         ("System.Threading.Tasks", "Task`1", new[] { "Factory", "ContinueWith" }, BackgroundWorkMessage)
@@ -116,6 +117,10 @@ internal static class ScriptSecurityAnalyzer
 
             foreach (var node in root.DescendantNodes())
             {
+                // nameof(X) never evaluates X, so references inside it are not access.
+                if (IsInsideNameof(node))
+                    continue;
+
                 var symbol = GetReferencedSymbol(model, node);
                 if (symbol is null || !TryGetDiagnostic(symbol, out var diagnosticId, out var message))
                     continue;
@@ -138,10 +143,16 @@ internal static class ScriptSecurityAnalyzer
             ScriptDiagnosticSeverity.Error,
             span.StartLinePosition.Line + 1,
             span.StartLinePosition.Character + 1,
-            tree.FilePath,
+            // The mapped span carries the player's file for #line-mapped code;
+            // fall back to the tree's own path for unmapped (generated) code.
+            string.IsNullOrEmpty(span.Path) ? tree.FilePath : span.Path,
             span.EndLinePosition.Line + 1,
             span.EndLinePosition.Character + 1);
     }
+
+    private static bool IsInsideNameof(SyntaxNode node) =>
+        node.Ancestors().OfType<InvocationExpressionSyntax>().Any(invocation =>
+            invocation.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" });
 
     private static bool IsLoopStatement(StatementSyntax statement) => statement is
         WhileStatementSyntax or
@@ -172,12 +183,24 @@ internal static class ScriptSecurityAnalyzer
     private static bool IsYieldPoint(SyntaxNode node, SemanticModel model) => node switch
     {
         // Awaiting something that is already complete continues synchronously, so it does not yield.
-        AwaitExpressionSyntax awaitExpression => !IsCompletedTask(awaitExpression.Expression, model),
+        // Task.Yield also does not yield to the game (it busy-spins a pool thread).
+        AwaitExpressionSyntax awaitExpression =>
+            !IsCompletedTask(awaitExpression.Expression, model) && !IsTaskYield(awaitExpression.Expression, model),
         CommonForEachStatementSyntax forEach => forEach.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
         UsingStatementSyntax usingStatement => usingStatement.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
         LocalDeclarationStatementSyntax declaration => declaration.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword),
         _ => false
     };
+
+    private static bool IsTaskYield(ExpressionSyntax expression, SemanticModel model)
+    {
+        var target = expression is InvocationExpressionSyntax invocation ? invocation.Expression : expression;
+        var symbol = model.GetSymbolInfo(target).Symbol;
+
+        return symbol is { Name: "Yield" }
+            && symbol.ContainingType is { MetadataName: "Task" or "ValueTask" } type
+            && type.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
+    }
 
     private static bool IsCompletedTask(ExpressionSyntax expression, SemanticModel model)
     {
