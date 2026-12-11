@@ -32,7 +32,7 @@ public sealed class CommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
 
         var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
-        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Scan for adjacent servers"));
+        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Discover servers directly connected"));
         Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
             scanLine.Text.IndexOf("Scan for adjacent servers", StringComparison.Ordinal));
     }
@@ -122,12 +122,7 @@ public sealed class CommandDispatcherTests
 
             Assert.NotEmpty(result.Output);
             Assert.NotNull(game.LastCommand);
-            Assert.Equal(0, game.LastCommand switch
-            {
-                OpenServerPortCommand => 0,
-                NukeCommand => 0,
-                _ => 1
-            });
+            Assert.True(game.LastCommand is OpenServerPortCommand or NukeCommand);
 
             await using var invalidGame = new StubGame();
             var invalid = CreateDispatcher(invalidGame).Dispatch(commandName + " foodnstuff");
