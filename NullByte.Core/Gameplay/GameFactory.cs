@@ -144,14 +144,15 @@ public sealed class GameFactory : IGameFactory
         var botnetFormulas = new BotnetFormulas(balance);
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
-        var factionCatalog = progressionCatalogProvider is null
-            ? NullByte.Domain.Progression.FactionCatalog.Empty
-            : FactionCatalogMapper.Map(progressionCatalogProvider.Load());
+        var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
+        var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
+        var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
         var skills = new SkillFormulas(balance);
         var activityFormulas = new ActivityFormulas(balance, skills);
         var queryHandlers = new GameQueryHandlerRegistry();
         queryHandlers.Register(new GetPlayerProfileQueryHandler());
         queryHandlers.Register(new GetFactionStateQueryHandler(factionCatalog));
+        queryHandlers.Register(new GetAugmentationStateQueryHandler(augmentationCatalog, balance));
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
         queryHandlers.Register(new GetProgramCatalogQueryHandler(programCatalog));
         queryHandlers.Register(new GetServerDetailsQueryHandler());
@@ -189,6 +190,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new StartFactionWorkCommandHandler(factionCatalog));
         handlers.Register(new EvaluateFactionInvitationsCommandHandler(factionCatalog, skills));
         handlers.Register(new JoinFactionCommandHandler(factionCatalog));
+        handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
 
         return new Game(
             state,
@@ -298,7 +300,9 @@ public sealed class GameFactory : IGameFactory
             balance.BotnetCoreCostGrowth,
             balance.CrimeSkillDivisor,
             balance.JobReputationSkillDivisor,
-            balance.FactionReputationSkillDivisor
+            balance.FactionReputationSkillDivisor,
+            balance.AugmentationQueuePriceGrowth,
+            balance.RepeatableAugmentationCostGrowth
         };
         if (positiveValues.Any(value => value <= 0))
             throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");

@@ -70,10 +70,6 @@ public sealed class BalanceConfigContentValidator
         "factionWorkExperiencePerSecond",
         "factionReputationMultiplier",
         "favorReputationBonusPerPoint",
-        "augmentationPriceMultiplier",
-        "augmentationReputationMultiplier",
-        "augmentationQueuePriceGrowth",
-        "repeatableAugmentationCostGrowth",
     };
 
     public IReadOnlyList<BalanceContentValidationError> Validate(BalanceConfigContentDefinition definition)
