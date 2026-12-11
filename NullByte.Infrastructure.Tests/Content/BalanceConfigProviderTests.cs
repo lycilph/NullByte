@@ -11,7 +11,14 @@ public sealed class BalanceConfigProviderTests
     {
         var balance = new BalanceConfigProvider().Load();
 
-        Assert.Equal(58, balance.Values.Count);
+        Assert.Equal(65, balance.Values.Count);
+        Assert.Equal(10, balance.Values["FactionWorkReputationPerSecond"]);
+        Assert.Equal(975, balance.Values["FactionReputationSkillDivisor"]);
+        Assert.Equal(0.9, balance.Values["FactionFieldWorkFactor"]);
+        Assert.Equal(0.8, balance.Values["FactionSecurityWorkFactor"]);
+        Assert.Equal(1, balance.Values["FactionWorkExperiencePerSecond"]);
+        Assert.Equal(1, balance.Values["FactionReputationMultiplier"]);
+        Assert.Equal(0.01, balance.Values["FavorReputationBonusPerPoint"]);
         Assert.Equal(1.75, balance.Values["HackChanceSkillFactor"]);
         Assert.Equal(1.5, balance.Values["BotnetProductionPerLevel"]);
         Assert.Equal(200, balance.Values["BotnetMaxLevel"]);
