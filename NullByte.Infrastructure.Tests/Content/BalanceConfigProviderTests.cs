@@ -11,7 +11,7 @@ public sealed class BalanceConfigProviderTests
     {
         var balance = new BalanceConfigProvider().Load();
 
-        Assert.Equal(69, balance.Values.Count);
+        Assert.Equal(71, balance.Values.Count);
         Assert.Equal(10, balance.Values["FactionWorkReputationPerSecond"]);
         Assert.Equal(975, balance.Values["FactionReputationSkillDivisor"]);
         Assert.Equal(0.9, balance.Values["FactionFieldWorkFactor"]);
@@ -43,7 +43,7 @@ public sealed class BalanceConfigProviderTests
 
         var balance = new BalanceConfigProvider(manifestPath).Load();
 
-        Assert.Equal(69, balance.Values.Count);
+        Assert.Equal(71, balance.Values.Count);
     }
 
     [Fact]
