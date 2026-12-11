@@ -201,6 +201,7 @@ public partial class App : Application
         services.AddTransient<TrainingPageViewModel>();
         services.AddTransient<CrimePageViewModel>();
         services.AddTransient<FactionsPageViewModel>();
+        services.AddTransient<AugmentationsPageViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ShellWindow>();
 

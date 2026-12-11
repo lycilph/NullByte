@@ -17,6 +17,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? DarkWebRequested;
     public event Action? NetworkMapRequested;
     public event Action? FactionsRequested;
+    public event Action? AugmentationsRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
     public event Action<string>? ActivityRequested;
 
@@ -40,6 +41,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     [RelayCommand] private void ShowTraining() => ActivityRequested?.Invoke("Training");
     [RelayCommand] private void ShowCrime() => ActivityRequested?.Invoke("Crime");
     [RelayCommand] private void ShowFactions() => FactionsRequested?.Invoke();
+    [RelayCommand] private void ShowAugmentations() => AugmentationsRequested?.Invoke();
 
     [RelayCommand]
     private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();

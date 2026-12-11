@@ -26,6 +26,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         TrainingPageViewModel trainingPage,
         CrimePageViewModel crimePage,
         FactionsPageViewModel factionsPage,
+        AugmentationsPageViewModel augmentationsPage,
         IGameSession session,
         StatsViewModel stats,
         DebugViewModel debug,
@@ -48,7 +49,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             ["Study"] = studyPage,
             ["Training"] = trainingPage,
             ["Crime"] = crimePage,
-            ["Factions"] = factionsPage
+            ["Factions"] = factionsPage,
+            ["Augmentations"] = augmentationsPage
         };
         Stats = stats;
         Debug = debug;
@@ -62,6 +64,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         _ = RefreshMapAvailabilityAsync();
         Menu.ActivityRequested += ShowActivity;
         Menu.FactionsRequested += ShowFactions;
+        Menu.AugmentationsRequested += ShowAugmentations;
     }
 
     [ObservableProperty]
@@ -92,6 +95,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (darkWeb is not null) darkWeb.ProgramsChanged -= OnProgramsChanged;
         Menu.ActivityRequested -= ShowActivity;
         Menu.FactionsRequested -= ShowFactions;
+        Menu.AugmentationsRequested -= ShowAugmentations;
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
@@ -121,6 +125,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowBotnet() => MainContent = botnet;
     private void ShowFactions() { if (activities.TryGetValue("Factions", out var page)) MainContent = page; }
+    private void ShowAugmentations() { if (activities.TryGetValue("Augmentations", out var page)) MainContent = page; }
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
     private async void ShowNetworkMap() { if (networkMap is null) return; await networkMap.RefreshAsync(); if (networkMap.IsUnlocked) MainContent = networkMap; }
     private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();
