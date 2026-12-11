@@ -161,6 +161,7 @@ public partial class App : Application
         services.AddSingleton<IGameSaveSlotStore, FileGameSaveSlotStore>();
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
+        services.AddSingleton<IProgressionCatalogProvider, ProgressionCatalogProvider>();
         services.AddSingleton<IProgramCatalogProvider, ProgramCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton(provider => new GameRuntimeOptions(
