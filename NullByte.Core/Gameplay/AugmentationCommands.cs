@@ -74,8 +74,12 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
     {
         var ownedLevels = state.Augmentations.GetInstalledLevel(augmentation.Id) + state.Augmentations.GetQueuedCount(augmentation.Id);
         var repeatableFactor = augmentation.Repeatable ? Math.Pow(balance.RepeatableAugmentationCostGrowth, ownedLevels) : 1.0;
-        var priceFactor = balance.AugmentationPriceMultiplier * Math.Pow(balance.AugmentationQueuePriceGrowth, state.Augmentations.Queued.Count) * repeatableFactor;
-        var price = augmentation.BasePrice * Convert.ToDecimal(priceFactor);
+        var priceFactor = Convert.ToDecimal(balance.AugmentationPriceMultiplier)
+            * DecimalPower(Convert.ToDecimal(balance.AugmentationQueuePriceGrowth), state.Augmentations.Queued.Count)
+            * (augmentation.Repeatable
+                ? DecimalPower(Convert.ToDecimal(balance.RepeatableAugmentationCostGrowth), ownedLevels)
+                : 1m);
+        var price = augmentation.BasePrice * priceFactor;
         var reputation = augmentation.BaseReputation * balance.AugmentationReputationMultiplier * repeatableFactor;
         var availability = !augmentation.Repeatable && ownedLevels > 0
             ? AugmentationAvailability.AlreadyOwned
@@ -88,6 +92,14 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
             price, reputation, augmentation.Repeatable, availability, augmentation.Prerequisites.ToArray(),
             state.Augmentations.GetInstalledLevel(augmentation.Id), state.Augmentations.GetQueuedCount(augmentation.Id),
             augmentation.Effects.ToDictionary(x => x.Key.ToString(), x => x.Value));
+    }
+
+    private static decimal DecimalPower(decimal value, int exponent)
+    {
+        var result = 1m;
+        for (var index = 0; index < exponent; index++)
+            result *= value;
+        return result;
     }
 
     private static bool HasOrQueued(string id, GameState state) =>
