@@ -7,19 +7,29 @@ namespace NullByte.Infrastructure.Tests.Content;
 public sealed class ProgressionCatalogProviderTests
 {
     [Fact]
-    public void Load_AuthoredLegacyContent_MapsSevenFactionsAndTwentyFourAugmentations()
+    public void Load_AuthoredContent_MapsEightFactionsAndTwentyFiveAugmentations()
     {
         var catalog = new ProgressionCatalogProvider().Load();
 
-        Assert.Equal(7, catalog.Factions.Count);
-        Assert.Equal(24, catalog.Augmentations.Count);
+        Assert.Equal(8, catalog.Factions.Count);
+        Assert.Equal(25, catalog.Augmentations.Count);
         var ghostline = Assert.Single(catalog.Factions, faction => faction.Id == "ghostline");
         Assert.Contains("hacking", ghostline.WorkKinds);
+        var testLab = Assert.Single(catalog.Factions, faction => faction.Id == "test-lab");
+        Assert.Equal(3, testLab.WorkKinds.Count);
+        Assert.Contains("hacking", testLab.WorkKinds);
+        Assert.Contains("field", testLab.WorkKinds);
+        Assert.Contains("security", testLab.WorkKinds);
         var nightwatch = Assert.Single(catalog.Factions, faction => faction.Id == "nightwatch");
         Assert.Contains("redline", nightwatch.Enemies);
         var repeatable = Assert.Single(catalog.Augmentations, augmentation => augmentation.Id == "neuroflux-governor");
         Assert.True(repeatable.Repeatable);
         Assert.Equal(1.01, repeatable.Effects["hackingSkill"]);
+        var testAugmentation = Assert.Single(catalog.Augmentations, augmentation => augmentation.Id == "test-augmentation");
+        Assert.Contains("test-lab", testAugmentation.Factions);
+        Assert.Equal(1000, testAugmentation.BasePrice);
+        Assert.Equal(1, testAugmentation.BaseReputation);
+        Assert.Equal(1.10, testAugmentation.Effects["hackingSkill"]);
     }
 
     [Fact]
