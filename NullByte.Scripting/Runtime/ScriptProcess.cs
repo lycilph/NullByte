@@ -30,7 +30,13 @@ internal sealed class ScriptProcess(
         Interlocked.CompareExchange(ref state, (int)next, (int)expected) == (int)expected;
     public Exception? Failure { get; set; }
     public CancellationTokenSource Cancellation { get; } = new();
-    public Task? Execution { get; set; }
+
+    private Task? execution;
+    public Task? Execution
+    {
+        get => Volatile.Read(ref execution);
+        set => Volatile.Write(ref execution, value);
+    }
 
     public ScriptProcessInfo Info => new(
         Pid, Filename, Args, Threads, Hostname, State, RamCost);
