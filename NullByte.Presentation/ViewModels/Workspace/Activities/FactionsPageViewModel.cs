@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain.Progression;
 using NullByte.Presentation.ViewModels.Workspace.Activities;
@@ -85,6 +86,8 @@ public sealed partial class FactionItemViewModel : ObservableObject
 
     public string Id { get; }
 
+    public IReadOnlySet<FactionWorkKind> WorkKinds { get; private set; } = new HashSet<FactionWorkKind>();
+
     [ObservableProperty]
     public partial string Name { get; set; } = "";
 
@@ -138,10 +141,13 @@ public sealed partial class FactionItemViewModel : ObservableObject
         IsJoined = view.IsJoined;
         Reputation = view.Reputation;
         Favor = view.Favor;
-        WorkKindsText = string.Join(" · ", view.WorkKinds);
-        HasHackingWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Hacking));
-        HasFieldWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Field));
-        HasSecurityWork = view.WorkKinds.Contains(nameof(FactionWorkKind.Security));
+        WorkKinds = view.WorkKinds
+            .Select(kind => Enum.Parse<FactionWorkKind>(kind, ignoreCase: true))
+            .ToHashSet();
+        WorkKindsText = string.Join(" · ", WorkKinds);
+        HasHackingWork = WorkKinds.Contains(FactionWorkKind.Hacking);
+        HasFieldWork = WorkKinds.Contains(FactionWorkKind.Field);
+        HasSecurityWork = WorkKinds.Contains(FactionWorkKind.Security);
 
         OnPropertyChanged(nameof(MembershipStatus));
         OnPropertyChanged(nameof(CanJoin));
