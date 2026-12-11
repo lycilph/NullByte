@@ -25,7 +25,7 @@ namespace NullByte.Core.GameRuntime;
 internal sealed partial class GameLoopHealthMonitor
 {
     /// <summary>The share of real time spent working at or above which the loop is reported as behind.</summary>
-    internal const double BusyThreshold = 0.8;
+    internal const double busyThreshold = 0.8;
 
     private readonly ILogger logger;
     private readonly GameClock clock;
@@ -171,7 +171,7 @@ internal sealed partial class GameLoopHealthMonitor
         if (steps == 0 && stepsDue < 1)
             return GameLoopStatus.Idle;
 
-        if (saturatedIterations > 0 || busyRatio >= BusyThreshold)
+        if (saturatedIterations > 0 || busyRatio >= busyThreshold)
             return GameLoopStatus.Behind;
 
         return GameLoopStatus.Healthy;

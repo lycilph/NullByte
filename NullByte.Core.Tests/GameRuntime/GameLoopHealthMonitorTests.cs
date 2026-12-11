@@ -7,8 +7,8 @@ namespace NullByte.Core.Tests.GameRuntime;
 
 public sealed class GameLoopHealthMonitorTests
 {
-    private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(50);
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan step = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan interval = TimeSpan.FromSeconds(5);
 
     [Fact]
     public void Report_StepsKeepUpWithTheClock_IsHealthy()
@@ -16,7 +16,7 @@ public sealed class GameLoopHealthMonitorTests
         var harness = new Harness();
 
         // One 50 ms step per iteration: 45 ms waiting plus 5 ms of step work (the first iteration waits 50 ms).
-        harness.Time.Advance(Step);
+        harness.Time.Advance(step);
         for (var i = 0; i < 100; i++)
         {
             if (i > 0)
@@ -24,10 +24,10 @@ public sealed class GameLoopHealthMonitorTests
             harness.RunIteration(maximumSteps: 4, stepCost: TimeSpan.FromMilliseconds(5));
         }
 
-        var entry = Assert.Single(harness.Logger.Entries);
-        Assert.Equal(LogLevel.Trace, entry.Level);
-        Assert.Contains("Healthy", entry.Message);
-        Assert.Contains("Steps 100/100", entry.Message);
+        var (Level, Message) = Assert.Single(harness.Logger.Entries);
+        Assert.Equal(LogLevel.Trace, Level);
+        Assert.Contains("Healthy", Message);
+        Assert.Contains("Steps 100/100", Message);
     }
 
     [Fact]
@@ -37,13 +37,13 @@ public sealed class GameLoopHealthMonitorTests
 
         harness.Time.Advance(TimeSpan.FromMilliseconds(500));
         harness.RunIteration(maximumSteps: 4, stepCost: TimeSpan.Zero);
-        harness.Time.Advance(Interval);
+        harness.Time.Advance(interval);
         harness.RunIdleIteration();
 
-        var entry = Assert.Single(harness.Logger.Entries);
-        Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains("Behind", entry.Message);
-        Assert.Contains("saturated iterations 1", entry.Message);
+        var (Level, Message) = Assert.Single(harness.Logger.Entries);
+        Assert.Equal(LogLevel.Warning, Level);
+        Assert.Contains("Behind", Message);
+        Assert.Contains("saturated iterations 1", Message);
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public sealed class GameLoopHealthMonitorTests
         harness.Time.Advance(TimeSpan.FromMinutes(10));
         harness.RunIteration(maximumSteps: 4, stepCost: TimeSpan.Zero);
 
-        var entry = Assert.Single(harness.Logger.Entries);
-        Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains("Overloaded", entry.Message);
+        var (Level, Message) = Assert.Single(harness.Logger.Entries);
+        Assert.Equal(LogLevel.Warning, Level);
+        Assert.Contains("Overloaded", Message);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class GameLoopHealthMonitorTests
 
         var idle = new Harness(minimumLevel: LogLevel.Warning);
         idle.Clock.Pause();
-        idle.Time.Advance(Interval);
+        idle.Time.Advance(interval);
         idle.RunIdleIteration();
         Assert.Empty(idle.Logger.Entries);
     }
@@ -80,7 +80,7 @@ public sealed class GameLoopHealthMonitorTests
         var harness = new Harness();
         harness.Clock.Pause();
 
-        harness.Time.Advance(Interval);
+        harness.Time.Advance(interval);
         harness.RunIdleIteration();
 
         var message = Assert.Single(harness.Logger.Entries).Message;
@@ -93,7 +93,7 @@ public sealed class GameLoopHealthMonitorTests
         var harness = new Harness();
         harness.Clock.Pause();
 
-        harness.Time.Advance(Interval);
+        harness.Time.Advance(interval);
         harness.RunIdleIteration();
         harness.Time.Advance(TimeSpan.FromSeconds(1));
         harness.RunIdleIteration();
@@ -111,7 +111,7 @@ public sealed class GameLoopHealthMonitorTests
         var harness = new Harness(minimumLevel: LogLevel.Debug);
         harness.Clock.Pause();
 
-        harness.Time.Advance(Interval);
+        harness.Time.Advance(interval);
         harness.RunIdleIteration();
 
         Assert.Empty(harness.Logger.Entries);
@@ -132,9 +132,9 @@ public sealed class GameLoopHealthMonitorTests
         while (logger.Entries.Count == 0)
             await Task.Delay(5, timeout.Token);
 
-        var entry = logger.Entries[0];
-        Assert.Equal(LogLevel.Trace, entry.Level);
-        Assert.Contains("Game loop health:", entry.Message);
+        var (Level, Message) = logger.Entries[0];
+        Assert.Equal(LogLevel.Trace, Level);
+        Assert.Contains("Game loop health:", Message);
     }
 
     private sealed class Harness
@@ -143,7 +143,7 @@ public sealed class GameLoopHealthMonitorTests
         {
             Logger = new CapturingLogger(minimumLevel);
             Clock = new GameClock(Time, null, maximumAccumulatedTime ?? TimeSpan.MaxValue);
-            Monitor = new GameLoopHealthMonitor(Logger, Clock, Time, Step, Interval, mailboxCapacity: 256);
+            Monitor = new GameLoopHealthMonitor(Logger, Clock, Time, step, interval, mailboxCapacity: 256);
         }
 
         public ManualTimeProvider Time { get; } = new();
@@ -161,16 +161,16 @@ public sealed class GameLoopHealthMonitorTests
             Clock.AccumulateElapsedTime();
 
             var completed = 0;
-            while (completed < maximumSteps && Clock.HasAvailableStep(Step))
+            while (completed < maximumSteps && Clock.HasAvailableStep(step))
             {
                 var stepStart = Monitor.BeginStep();
                 Time.Advance(stepCost);
-                Clock.CompleteStep(Step);
+                Clock.CompleteStep(step);
                 Monitor.EndStep(stepStart);
                 completed++;
             }
 
-            Monitor.EndIteration(start, Clock.HasAvailableStep(Step));
+            Monitor.EndIteration(start, Clock.HasAvailableStep(step));
         }
 
         /// <summary>An iteration that finds nothing to do, such as one while the clock is paused.</summary>

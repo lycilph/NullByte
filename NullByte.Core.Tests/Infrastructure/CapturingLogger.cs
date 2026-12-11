@@ -13,7 +13,7 @@ internal sealed class CapturingLogger(LogLevel minimumLevel = LogLevel.Trace) : 
         get
         {
             lock (sync)
-                return entries.ToArray();
+                return [.. entries];
         }
     }
 
