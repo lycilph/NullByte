@@ -25,6 +25,7 @@ public sealed class GameDynamicViewTests
         state.FileSystem.WriteFile(homeId, "scripts/tool.cs", "Print(1);");
 
         state.Botnet.RecordEarnings(12.5);
+        state.Factions.AddReputation("ghostline", 125.5);
 
         var balance = new BalanceConfig();
         var skillFormulas = new SkillFormulas(balance);
@@ -43,6 +44,7 @@ public sealed class GameDynamicViewTests
             view.SkillLevels[nameof(SkillKind.Hacking)]);
         Assert.Empty(view.Operations);
         Assert.Equal(12.5, view.BotnetTotalEarned);
+        Assert.Equal(125.5, view.FactionReputation["ghostline"]);
 
 
         var propertyNames = typeof(GameDynamicView).GetProperties().Select(property => property.Name);

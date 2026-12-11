@@ -1,3 +1,11 @@
+using System.Collections.Immutable;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
+using System.Windows.Threading;
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -20,6 +28,91 @@ public sealed class DarkWebViewModelTests
         Assert.Equal(["cheap", "alpha", "beta", "expensive"], sorted.Select(program => program.Id));
     }
 
+    [Fact]
+    public async Task Constructor_WithoutActivation_DoesNotQueryProgramCatalog()
+    {
+        var game = new FakeGame();
+        await using var session = new GameSession(game);
+        using var viewModel = new DarkWebViewModel(session);
+
+        Assert.Equal(0, game.CatalogQueryCount);
+        Assert.Empty(viewModel.Programs);
+    }
+
+    [Fact]
+    public async Task Activate_LoadsCatalogAndFollowsPlayerMoneyUntilDeactivated()
+    {
+        var game = new FakeGame();
+        await using var session = new GameSession(game);
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        using var viewModel = new DarkWebViewModel(session);
+
+        viewModel.Activate();
+        PumpDispatcher(dispatcher);
+
+        Assert.Equal(1, game.CatalogQueryCount);
+        Assert.Single(viewModel.Programs);
+        Assert.Equal(100m, viewModel.PlayerMoney);
+
+        game.SetPlayerMoney(250m);
+        game.PublishView();
+        PumpDispatcher(dispatcher);
+        Assert.Equal(250m, viewModel.PlayerMoney);
+
+        viewModel.Deactivate();
+        game.SetPlayerMoney(999m);
+        game.PublishView();
+        PumpDispatcher(dispatcher);
+        Assert.Equal(250m, viewModel.PlayerMoney);
+    }
+
+    private static void PumpDispatcher(Dispatcher dispatcher)
+    {
+        var frame = new DispatcherFrame();
+        dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
     private static ProgramOfferViewModel CreateProgram(string id, string name, decimal price) =>
         new(id, name, string.Empty, price, false, _ => Task.CompletedTask);
+
+    private sealed class FakeGame : IGame, IGameQueries
+    {
+        private readonly Subject<GameDynamicView> views = new();
+
+        public int CatalogQueryCount { get; private set; }
+
+        public GameDynamicView Current { get; private set; } = CreateView(100m);
+        public IObservable<GameDynamicView> Views => views;
+        public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
+        public GameClock Clock { get; } = new();
+
+        public void SetPlayerMoney(decimal money) => Current = CreateView(money);
+
+        public void PublishView() => views.OnNext(Current);
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query, CancellationToken cancellationToken = default)
+        {
+            if (query is GetProgramCatalogQuery)
+            {
+                CatalogQueryCount++;
+                var offers = ImmutableArray.Create(new ProgramListingView("tool", "Tool", "A tool.", 50m, false));
+                return Task.FromResult((TResult)(object)offers);
+            }
+
+            throw new NotSupportedException(query.GetType().Name);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            views.Dispose();
+            return ValueTask.CompletedTask;
+        }
+
+        private static GameDynamicView CreateView(decimal money) =>
+            new(money, 0, ImmutableDictionary<string, double>.Empty, ImmutableDictionary<string, int>.Empty, []);
+    }
 }

@@ -5,6 +5,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.ViewModels.Workspace.Activities;
 
 namespace NullByte.ViewModels.Workspace;
@@ -17,6 +18,20 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
 
     [ObservableProperty]
     public partial FactionItemViewModel? SelectedFaction { get; set; }
+
+    protected override void OnViewChanged(GameDynamicView view)
+    {
+        base.OnViewChanged(view);
+
+        // Reputation accrues continuously during faction work and is not part of the
+        // configuration-change stamp, so live values come from the dynamic view
+        // rather than waiting for the next query reload.
+        foreach (var faction in Factions)
+        {
+            if (view.FactionReputation.TryGetValue(faction.Id, out var reputation))
+                faction.Reputation = reputation;
+        }
+    }
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
     {
