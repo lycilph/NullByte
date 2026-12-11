@@ -49,10 +49,23 @@ public sealed class TerminalViewModelTests
         FlushDispatcher();
 
         Assert.True(viewModel.IsBusy);
+        Assert.Equal("HACK IN PROGRESS", viewModel.OperationHeading);
         Assert.Equal("HACK  /  foodnstuff", viewModel.OperationDescription);
         Assert.Equal(40, viewModel.OperationProgressPercent);
         Assert.False(viewModel.SubmitCommandCommand.CanExecute(null));
         Assert.True(viewModel.CancelOperationCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void OperationStarted_UsesTheActiveOperationTypeInTheHeading()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+
+        dispatcher.SetOperation(new TerminalOperationProgress("analyze", "foodnstuff", 0.1));
+        FlushDispatcher();
+
+        Assert.Equal("ANALYZE IN PROGRESS", viewModel.OperationHeading);
     }
 
     [Fact]
