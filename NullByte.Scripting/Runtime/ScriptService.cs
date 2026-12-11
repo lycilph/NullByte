@@ -227,22 +227,17 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         {
             await runner.RunAsync(compilation, api, token, process.Args).ConfigureAwait(false);
 
-            if (process.State == ScriptProcessState.Running)
-            {
-                process.State = ScriptProcessState.Completed;
+            if (process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Completed))
                 NotifyCompleted(process);
-            }
         }
         catch (OperationCanceledException)
         {
-            if (process.State == ScriptProcessState.Running)
-                process.State = ScriptProcessState.Killed;
+            process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Killed);
         }
         catch (Exception exception)
         {
-            if (process.State != ScriptProcessState.Killed)
+            if (process.TrySetState(ScriptProcessState.Running, ScriptProcessState.Failed))
             {
-                process.State = ScriptProcessState.Failed;
                 process.Failure = exception;
                 NotifyFailed(process, exception);
             }
