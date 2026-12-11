@@ -52,6 +52,7 @@ public sealed class FactionCatalog
     }
 
     public IReadOnlyCollection<FactionDefinition> Factions => byId.Values.ToArray();
+    public static FactionCatalog Empty { get; } = new([]);
     public bool TryGet(string id, out FactionDefinition? definition) => byId.TryGetValue(id, out definition);
     public FactionDefinition Get(string id) => byId.TryGetValue(id, out var value)
         ? value
