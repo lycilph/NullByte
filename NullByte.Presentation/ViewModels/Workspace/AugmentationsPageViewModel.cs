@@ -40,6 +40,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
     public string InstalledText => InstalledAugmentations.Count == 0 ? "No augmentations installed" : string.Join(Environment.NewLine, InstalledAugmentations);
     public bool CanInstallAugmentations => PurchaseQueue.Count > 0;
     [ObservableProperty] public partial string InstallPreviewText { get; set; } = "No installation pending";
+    [ObservableProperty] public partial string FavorPreviewText { get; set; } = "No faction favor will be gained";
 
     protected override async Task LoadAsync(IGame game, IGameQueries queries)
     {
@@ -78,6 +79,13 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
                         var name = view.Offers.FirstOrDefault(offer => offer.Id.Equals(item.Key, StringComparison.OrdinalIgnoreCase))?.Name ?? item.Key;
                         return $"{name} ×{item.Value}";
                     }));
+            var favorGains = view.FavorAfterInstallation
+                .Where(item => item.Value > view.FavorBeforeInstallation.GetValueOrDefault(item.Key))
+                .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(item => $"{item.Key}: {view.FavorBeforeInstallation.GetValueOrDefault(item.Key):N0} → {item.Value:N0}");
+            FavorPreviewText = string.Join(Environment.NewLine, favorGains);
+            if (string.IsNullOrEmpty(FavorPreviewText))
+                FavorPreviewText = "No additional faction favor will be gained";
         });
     }
 
@@ -89,7 +97,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
 
         var confirmed = await dialogs.ConfirmAsync(
             "Install augmentations",
-            $"Install {PurchaseQueue.Count} queued augmentation(s)?\n\nResulting installed levels:\n{InstallPreviewText}\n\nThis starts a new run. Installed augmentations, faction favor, purchased programs and home-server files are retained; other run progress is reset.");
+            $"Install {PurchaseQueue.Count} queued augmentation(s)?\n\nResulting installed levels:\n{InstallPreviewText}\n\nFaction favor after conversion:\n{FavorPreviewText}\n\nThis starts a new run. Installed augmentations, faction favor, purchased programs and home-server files are retained; other run progress is reset.");
         if (!confirmed)
             return;
 
