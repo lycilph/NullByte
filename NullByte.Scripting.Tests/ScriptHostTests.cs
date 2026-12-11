@@ -199,6 +199,37 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_HackWithoutCurrentServer_ThrowsScriptApiExceptionWithStableCode()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), connectPlayer: false);
+        var host = new ScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(
+            () => host.RunAsync("await nb.HackAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("not-connected", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_ScriptCanCatchScriptApiException_AndContinue()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), connectPlayer: false);
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync(
+            """
+            try { await nb.HackAsync(); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            nb.Print("continued");
+            """,
+            output.Add,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["not-connected", "continued"], output);
+    }
+
+    [Fact]
     public async Task RunAsync_ConcurrentScripts_ReceiveOnlyTheirOwnOutput()
     {
         var timeProvider = new ManualTimeProvider();
@@ -285,7 +316,7 @@ public sealed class ScriptHostTests
             await Task.Delay(5, timeout.Token);
     }
 
-    private static IGame CreateGame(TimeProvider timeProvider)
+    private static IGame CreateGame(TimeProvider timeProvider, bool connectPlayer = true)
     {
         var network = new Network();
         network.AddServer(new Server(
@@ -307,7 +338,7 @@ public sealed class ScriptHostTests
             4,
             true));
 
-        var player = new Player(0, network.Servers.Last().Id);
+        var player = new Player(0, connectPlayer ? network.Servers.Last().Id : null);
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var handlers = new CommandHandlerRegistry();
         var balance = new BalanceConfig
