@@ -141,6 +141,7 @@ public partial class App : Application
         services.AddLogging(builder =>
         {
             builder.SetMinimumLevel(LogLevel.Debug);
+            builder.AddFilter(typeof(Game).FullName!, LogLevel.Trace);
             builder.AddDebug();
         });
 
@@ -161,7 +162,8 @@ public partial class App : Application
         services.AddSingleton<IInitialNetworkProvider, NetworkContentProvider>();
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
-        services.AddSingleton<GameRuntimeOptions>();
+        services.AddSingleton(provider => new GameRuntimeOptions(
+            logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<Game>()));
         services.AddSingleton<IGameFactory>(provider => new GameFactory(
             provider.GetRequiredService<IInitialNetworkProvider>(),
             provider.GetRequiredService<IBalanceConfigProvider>(),
