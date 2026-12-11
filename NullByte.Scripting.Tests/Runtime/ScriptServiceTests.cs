@@ -175,6 +175,8 @@ public sealed class ScriptServiceTests
         await world.Session.ReplaceAsync(replacement);
 
         await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 0);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.IsEmpty);
+        await WaitForConditionAsync(() => world.Service.GetUsedRam("foodnstuff") == 0);
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
     }
 
