@@ -1,3 +1,4 @@
+using System.Globalization;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
@@ -74,10 +75,10 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
     {
         var ownedLevels = state.Augmentations.GetInstalledLevel(augmentation.Id) + state.Augmentations.GetQueuedCount(augmentation.Id);
         var repeatableFactor = augmentation.Repeatable ? Math.Pow(balance.RepeatableAugmentationCostGrowth, ownedLevels) : 1.0;
-        var priceFactor = Convert.ToDecimal(balance.AugmentationPriceMultiplier)
-            * DecimalPower(Convert.ToDecimal(balance.AugmentationQueuePriceGrowth), state.Augmentations.Queued.Count)
+        var priceFactor = ToDecimal(balance.AugmentationPriceMultiplier)
+            * DecimalPower(ToDecimal(balance.AugmentationQueuePriceGrowth), state.Augmentations.Queued.Count)
             * (augmentation.Repeatable
-                ? DecimalPower(Convert.ToDecimal(balance.RepeatableAugmentationCostGrowth), ownedLevels)
+                ? DecimalPower(ToDecimal(balance.RepeatableAugmentationCostGrowth), ownedLevels)
                 : 1m);
         var price = augmentation.BasePrice * priceFactor;
         var reputation = augmentation.BaseReputation * balance.AugmentationReputationMultiplier * repeatableFactor;
@@ -93,6 +94,9 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
             state.Augmentations.GetInstalledLevel(augmentation.Id), state.Augmentations.GetQueuedCount(augmentation.Id),
             augmentation.Effects.ToDictionary(x => x.Key.ToString(), x => x.Value));
     }
+
+    private static decimal ToDecimal(double value) =>
+        decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
     private static decimal DecimalPower(decimal value, int exponent)
     {
