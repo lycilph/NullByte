@@ -37,7 +37,8 @@ public sealed record WorkCareerView(
     double SalaryPerSecond,
     double ReputationPerSecond,
     ImmutableArray<SkillValueView> ExperiencePerSecond,
-    double? NextRankReputation);
+    double? NextRankReputation,
+    int RankCount = 0);
 
 public sealed record CourseAreaView(ImmutableArray<FacilityView> Facilities, ImmutableArray<CourseView> Courses);
 
@@ -129,7 +130,8 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
             formulas.JobSalary(rank.SalaryPerSecond, ActivityMode.Focused),
             formulas.JobReputationPerSecond(rank, state.Player.Skills) * formulas.RewardFactor(ActivityMode.Focused),
             ToValues(rank.ExperiencePerSecond, rate => formulas.JobExperience(rate, ActivityMode.Focused)),
-            nextRankReputation);
+            nextRankReputation,
+            career.Ranks.Length);
     }
 
     private CourseAreaView GetCourses(ActivityKind kind)

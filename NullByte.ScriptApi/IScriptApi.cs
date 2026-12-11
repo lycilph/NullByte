@@ -14,6 +14,27 @@ namespace NullByte.ScriptApi;
 /// </remarks>
 public interface IScriptApi
 {
+    /// <summary>Player information (<c>nb.Player</c>).</summary>
+    IScriptPlayerApi Player { get; }
+
+    /// <summary>Virtual file system access (<c>nb.Files</c>).</summary>
+    IScriptFilesApi Files { get; }
+
+    /// <summary>Botnet management (<c>nb.Botnet</c>).</summary>
+    IScriptBotnetApi Botnet { get; }
+
+    /// <summary>Cloud-server management (<c>nb.Cloud</c>).</summary>
+    IScriptCloudApi Cloud { get; }
+
+    /// <summary>Work, study, training and crime (<c>nb.Activities</c>).</summary>
+    IScriptActivitiesApi Activities { get; }
+
+    /// <summary>Faction information (<c>nb.Factions</c>).</summary>
+    IScriptFactionsApi Factions { get; }
+
+    /// <summary>Augmentation information (<c>nb.Augmentations</c>).</summary>
+    IScriptAugmentationsApi Augmentations { get; }
+
     /// <summary>Writes a line to the output of this script run.</summary>
     [RamCost(0.1)]
     void Print(string message);

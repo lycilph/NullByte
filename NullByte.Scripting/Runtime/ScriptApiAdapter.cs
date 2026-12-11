@@ -26,6 +26,33 @@ internal sealed class ScriptApiAdapter(
     int processThreads = 1,
     IScriptLauncher? launcher = null) : IScriptApi
 {
+    private IScriptPlayerApi? player;
+    private IScriptFilesApi? files;
+    private IScriptBotnetApi? botnet;
+    private IScriptCloudApi? cloud;
+    private IScriptActivitiesApi? activities;
+    private IScriptFactionsApi? factions;
+    private IScriptAugmentationsApi? augmentations;
+
+    public IScriptPlayerApi Player => player ??= new ScriptPlayerApiAdapter(this);
+
+    public IScriptFilesApi Files => files ??= new ScriptFilesApiAdapter(this);
+
+    public IScriptBotnetApi Botnet => botnet ??= new ScriptBotnetApiAdapter(this);
+
+    public IScriptCloudApi Cloud => cloud ??= new ScriptCloudApiAdapter(this);
+
+    public IScriptActivitiesApi Activities => activities ??= new ScriptActivitiesApiAdapter(this);
+
+    public IScriptFactionsApi Factions => factions ??= new ScriptFactionsApiAdapter(this);
+
+    public IScriptAugmentationsApi Augmentations => augmentations ??= new ScriptAugmentationsApiAdapter(this);
+
+    internal IGame Game => game;
+
+    internal CancellationToken CancellationToken => cancellationToken;
+
+    internal IGameQueries? QueriesOrNull => queries;
     public void Print(string message)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -236,7 +263,7 @@ internal sealed class ScriptApiAdapter(
         return await launcher.GetScriptRamAsync(filename, server.Hostname, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<ServerDetailsView> ResolveServerAsync(string hostname)
+    internal async Task<ServerDetailsView> ResolveServerAsync(string hostname)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -259,7 +286,7 @@ internal sealed class ScriptApiAdapter(
                 $"Server '{effective}' does not exist or has not been discovered.");
     }
 
-    private async Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query)
+    internal async Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (queries is null)
@@ -270,7 +297,7 @@ internal sealed class ScriptApiAdapter(
         return result;
     }
 
-    private async Task<TResult> SubmitAsync<TResult>(ICommand<TResult> command, string failureMessage)
+    internal async Task<TResult> SubmitAsync<TResult>(ICommand<TResult> command, string failureMessage)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var result = await game.SubmitAsync(command, actor, cancellationToken).ConfigureAwait(false);
@@ -289,19 +316,19 @@ internal sealed class ScriptApiAdapter(
         };
     }
 
-    private IScriptLauncher RequireLauncher() =>
+    internal IScriptLauncher RequireLauncher() =>
         launcher ?? throw new ScriptApiException(
             "script-launch-not-available",
             "Launching other scripts is not available in this session.");
 
-    private string? TargetOrNull(string? hostname)
+    internal string? TargetOrNull(string? hostname)
     {
         if (!string.IsNullOrWhiteSpace(hostname))
             return hostname.Trim();
         return hostHostname;
     }
 
-    private int EffectiveThreads(int threads)
+    internal int EffectiveThreads(int threads)
     {
         if (threads < 1)
             throw new ScriptApiException("invalid-threads", "Thread count must be at least 1.");

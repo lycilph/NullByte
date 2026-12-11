@@ -17,7 +17,8 @@ public sealed record FactionStandingView(
     double Reputation,
     double Favor,
     string RequirementsText,
-    ImmutableArray<string> WorkKinds);
+    ImmutableArray<string> WorkKinds,
+    ImmutableArray<string> Enemies = default);
 
 internal sealed class GetFactionStateQueryHandler(FactionCatalog catalog)
     : IGameQueryHandler<GetFactionStateQuery, FactionStateView>
@@ -33,7 +34,8 @@ internal sealed class GetFactionStateQueryHandler(FactionCatalog catalog)
                 state.Factions.GetReputation(faction.Id),
                 state.Factions.GetFavor(faction.Id),
                 FormatRequirements(faction.Requirements),
-                faction.WorkKinds.Select(kind => kind.ToString()).ToImmutableArray()))
+                faction.WorkKinds.Select(kind => kind.ToString()).ToImmutableArray(),
+                faction.Enemies.ToImmutableArray()))
             .ToImmutableArray());
     private static string FormatRequirements(FactionRequirements requirements)
     {
