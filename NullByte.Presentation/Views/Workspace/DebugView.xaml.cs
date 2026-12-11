@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using NullByte.ViewModels.Workspace;
 
@@ -8,7 +10,12 @@ namespace NullByte.Views.Workspace;
 
 public partial class DebugView : UserControl
 {
+    private const double FallbackDrawerWidth = 340;
+    private const double DrawerMargin = 24;
+    private static readonly TimeSpan AnimationDuration = TimeSpan.FromMilliseconds(180);
+
     private DebugViewModel? viewModel;
+    private Window? attachedWindow;
 
     public DebugView()
     {
@@ -22,9 +29,14 @@ public partial class DebugView : UserControl
     {
         AttachViewModel(DataContext as DebugViewModel);
         SetInitialPanelState();
+        AttachWindowMouseHandler();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => AttachViewModel(null);
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        DetachWindowMouseHandler();
+        AttachViewModel(null);
+    }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
@@ -33,6 +45,48 @@ public partial class DebugView : UserControl
             AttachViewModel(e.NewValue as DebugViewModel);
             SetInitialPanelState();
         }
+    }
+
+    private void AttachWindowMouseHandler()
+    {
+        var window = Window.GetWindow(this);
+        if (ReferenceEquals(window, attachedWindow))
+            return;
+
+        DetachWindowMouseHandler();
+        attachedWindow = window;
+        if (attachedWindow is not null)
+            attachedWindow.PreviewMouseDown += OnWindowPreviewMouseDown;
+    }
+
+    private void DetachWindowMouseHandler()
+    {
+        if (attachedWindow is not null)
+            attachedWindow.PreviewMouseDown -= OnWindowPreviewMouseDown;
+        attachedWindow = null;
+    }
+
+    private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || viewModel?.IsPanelVisible != true)
+            return;
+
+        // Clicking outside the drawer hides it. While the panel is open the
+        // green-tinted scrim in WorkspaceView is the hit target there, so the
+        // click dismisses the panel instead of reaching the workspace beneath.
+        if (e.Source is DependencyObject source && IsOutsidePanelContent(source))
+            viewModel.IsPanelVisible = false;
+    }
+
+    private bool IsOutsidePanelContent(DependencyObject source)
+    {
+        for (DependencyObject? current = source; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, PanelContent))
+                return false;
+        }
+
+        return true;
     }
 
     private void AttachViewModel(DebugViewModel? next)
@@ -48,8 +102,10 @@ public partial class DebugView : UserControl
 
     private void SetInitialPanelState()
     {
-        Height = double.NaN;
-        Visibility = viewModel?.IsPanelVisible == true ? Visibility.Visible : Visibility.Collapsed;
+        var isVisible = viewModel?.IsPanelVisible == true;
+        Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+        PanelContent.Opacity = isVisible ? 1 : 0;
+        DrawerTransform.X = isVisible ? 0 : ClosedOffset;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -60,54 +116,48 @@ public partial class DebugView : UserControl
         Dispatcher.BeginInvoke(() =>
         {
             if (viewModel?.IsPanelVisible == true)
-                ExpandPanel();
+                ExpandDrawer();
             else
-                CollapsePanel();
+                CollapseDrawer();
         });
     }
 
-    private void ExpandPanel()
+    private double ClosedOffset => (ActualWidth > 0 ? ActualWidth : FallbackDrawerWidth) + DrawerMargin;
+
+    private void ExpandDrawer()
     {
         if (!IsLoaded)
             return;
 
         Visibility = Visibility.Visible;
-        BeginAnimation(HeightProperty, null);
-        Height = 0;
-        UpdateLayout();
+        DrawerTransform.X = ClosedOffset;
+        PanelContent.Opacity = 0;
 
-        PanelContent.Measure(new Size(Math.Max(0, ActualWidth), double.PositiveInfinity));
-        AnimateHeight("ExpandPanelAnimation", 0, PanelContent.DesiredSize.Height, () =>
-        {
-            BeginAnimation(HeightProperty, null);
-            Height = double.NaN;
-        });
+        var slide = CreateAnimation(ClosedOffset, 0, EasingMode.EaseOut);
+        DrawerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, slide);
+        PanelContent.BeginAnimation(OpacityProperty, CreateAnimation(0, 1, EasingMode.EaseOut));
     }
 
-    private void CollapsePanel()
+    private void CollapseDrawer()
     {
         if (!IsLoaded || Visibility != Visibility.Visible)
             return;
 
-        var currentHeight = ActualHeight;
-        BeginAnimation(HeightProperty, null);
-        Height = currentHeight;
-
-        AnimateHeight("CollapsePanelAnimation", currentHeight, 0, () =>
+        var slide = CreateAnimation(DrawerTransform.X, ClosedOffset, EasingMode.EaseIn);
+        slide.Completed += (_, _) =>
         {
-            BeginAnimation(HeightProperty, null);
-            Height = double.NaN;
-            Visibility = Visibility.Collapsed;
-        });
+            if (viewModel?.IsPanelVisible != true)
+                Visibility = Visibility.Collapsed;
+        };
+        DrawerTransform.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, slide);
+        PanelContent.BeginAnimation(OpacityProperty, CreateAnimation(PanelContent.Opacity, 0, EasingMode.EaseIn));
     }
 
-    private void AnimateHeight(string resourceKey, double from, double to, Action completed)
+    private static DoubleAnimation CreateAnimation(double from, double to, EasingMode easingMode)
     {
-        var animation = (DoubleAnimation)FindResource(resourceKey);
-        animation = animation.Clone();
-        animation.From = from;
-        animation.To = to;
-        animation.Completed += (_, _) => completed();
-        BeginAnimation(HeightProperty, animation);
+        return new DoubleAnimation(from, to, AnimationDuration)
+        {
+            EasingFunction = new QuadraticEase { EasingMode = easingMode }
+        };
     }
 }

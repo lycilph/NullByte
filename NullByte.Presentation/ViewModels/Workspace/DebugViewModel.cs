@@ -8,7 +8,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
+using NullByte.Presentation.Navigation;
 using NullByte.Scripting;
+using NullByte.ViewModels.Startup;
 
 namespace NullByte.ViewModels.Workspace;
 
@@ -18,25 +20,28 @@ public partial class DebugViewModel : ObservableObject, IDisposable
     private readonly IGameSession session;
     private readonly IScriptHost scriptHost;
     private readonly ITerminalSession terminalSession;
+    private readonly INavigationService navigation;
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private CancellationTokenSource? scriptCancellation;
     private int isDisposed;
 
-    public DebugViewModel(IGame game, IScriptHost scriptHost, ITerminalSession terminalSession)
-        : this(new GameSession(game), scriptHost, terminalSession)
+    public DebugViewModel(IGame game, IScriptHost scriptHost, ITerminalSession terminalSession, INavigationService navigation)
+        : this(new GameSession(game), scriptHost, terminalSession, navigation)
     {
     }
 
-    public DebugViewModel(IGameSession session, IScriptHost scriptHost, ITerminalSession terminalSession)
+    public DebugViewModel(IGameSession session, IScriptHost scriptHost, ITerminalSession terminalSession, INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(scriptHost);
         ArgumentNullException.ThrowIfNull(terminalSession);
+        ArgumentNullException.ThrowIfNull(navigation);
 
         this.session = session;
         this.scriptHost = scriptHost;
         this.terminalSession = terminalSession;
+        this.navigation = navigation;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 #if DEBUG
         IsPanelVisible = true;
@@ -86,6 +91,9 @@ public partial class DebugViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void TogglePanel() => IsPanelVisible = !IsPanelVisible;
+
+    [RelayCommand]
+    private void ReplayStartup() => navigation.NavigateTo<StartupViewModel>();
 
     [RelayCommand(CanExecute = nameof(CanRunShowcaseScript))]
     private async Task RunShowcaseScriptAsync()
