@@ -33,7 +33,7 @@ public sealed class ProgramCommandTests
     [Fact]
     public async Task OpenServerPort_RequiresOwnedProgramAndSupportedPort()
     {
-        var player = new Player(5_000);
+        var player = new Player(100_000);
         var state = CreateState(player, out var server);
         var handlers = new CommandHandlerRegistry();
         handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler());
@@ -45,6 +45,8 @@ public sealed class ProgramCommandTests
 
         var purchase = await game.SubmitAsync(new PurchaseProgramCommand("brutessh"), Terminal, TestContext.Current.CancellationToken);
         Assert.True(purchase.IsSuccess);
+        var smtpPurchase = await game.SubmitAsync(new PurchaseProgramCommand("relaysmtp"), Terminal, TestContext.Current.CancellationToken);
+        Assert.True(smtpPurchase.IsSuccess);
         var unsupported = await game.SubmitAsync(new OpenServerPortCommand(server.Hostname, ServerPort.Smtp), Terminal, TestContext.Current.CancellationToken);
         Assert.Equal("port-not-supported", unsupported.Code);
         var opened = await game.SubmitAsync(new OpenServerPortCommand(server.Hostname, ServerPort.Ssh), Terminal, TestContext.Current.CancellationToken);

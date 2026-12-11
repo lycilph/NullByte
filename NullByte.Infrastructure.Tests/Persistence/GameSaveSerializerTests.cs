@@ -62,7 +62,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
-        Assert.Equal(snapshot.Servers.ToArray(), restored.Servers.ToArray());
+        Assert.Equal(snapshot.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)),
+            restored.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)));
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         Assert.Equal(snapshot.PlayerSkillExperience, restored.PlayerSkillExperience);
         Assert.Equal(snapshot.Files.ToArray(), restored.Files.ToArray());
