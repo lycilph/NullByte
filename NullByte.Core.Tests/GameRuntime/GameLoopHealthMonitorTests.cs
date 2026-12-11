@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Time;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain.Activities;
 

@@ -7,7 +7,6 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Terminal;
 
 namespace NullByte.ViewModels.Workspace;

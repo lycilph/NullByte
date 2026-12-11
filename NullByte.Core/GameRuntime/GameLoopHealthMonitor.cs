@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using NullByte.Core.GameRuntime.Time;
 
 namespace NullByte.Core.GameRuntime;
 

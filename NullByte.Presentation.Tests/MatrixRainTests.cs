@@ -1,5 +1,4 @@
 using NullByte.Presentation.Views.Startup;
-using NullByte.Views.Startup;
 
 namespace NullByte.Presentation.Tests;
 
