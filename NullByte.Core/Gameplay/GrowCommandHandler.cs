@@ -38,9 +38,9 @@ public sealed class GrowCommandHandler : ICommandHandler<GrowCommand, GrowResult
             gameState =>
             {
                 var currentTarget = gameState.Network.GetServer(targetId);
-                mechanics.Grow(gameState.Player, currentTarget);
+                var outcome = mechanics.Grow(gameState.Player, currentTarget);
                 return new GrowResult(
-                    currentTarget.Money,
+                    outcome.MoneyGrown,
                     currentTarget.Security,
                     currentTarget.Hostname);
             }));
