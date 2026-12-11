@@ -346,3 +346,11 @@ This document records active architectural decisions for the WPF rebuild. Histor
 **Rationale:** These actions operate on the server the player is physically connected to in the network model; accepting a second hostname would allow the command target to diverge from the player's location. A dynamically sized usage column keeps help descriptions aligned as command syntax evolves.
 
 **Consequences:** Attempts made without a current server are rejected. Hostname arguments are rejected by the terminal adapters. The earlier `HackAsync(hostname)` scripting decision is superseded; terminal and script callers share the same current-server `HackCommand`.
+
+## 40. Cloud servers are ordinary flagged servers on an always-available page
+
+**Decision:** Implement M7.7 cloud servers as ordinary Domain `Server` instances with an `IsCloudServer` flag, purchased/upgraded/renamed through Core commands and managed from an always-available workspace page, following the Botnet (M7.6) slice pattern rather than the legacy terminal/scripting/capability surfaces. Save format v9 persists the flag; prestige installation loses cloud servers because it starts from a fresh authored network.
+
+**Rationale:** Reusing `Server` keeps discovery, connections, the virtual file system, save/restore and rename-by-identity semantics unchanged instead of introducing a parallel owned-server collection. Progression/capability gating is M8 work, and script RAM allocation does not exist yet, so the legacy first-botnet-node unlock, `nb.Cloud` API and used-RAM reporting are deferred without blocking the core ownership mechanics.
+
+**Consequences:** The authored balance adds the five legacy cloud-server values under the existing content version (additive keys, as with earlier balance additions); older saves migrate existing servers to non-cloud. Terminal `cloud` commands, scripting access and network-map cloud markers remain future slices over the same Core commands.

@@ -29,7 +29,8 @@ public sealed class GameSaveSerializerTests
                     HasBackdoor = true,
                     SupportedPorts = ["Ssh", "Ftp"],
                     OpenedPorts = ["Ssh"],
-                    RequiredPorts = 2
+                    RequiredPorts = 2,
+                    IsCloudServer = true
                 }),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default", "1.0.0")
@@ -59,7 +60,7 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 8", json);
+        Assert.Contains("\"formatVersion\": 9", json);
         Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
@@ -69,8 +70,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.SpeedMultiplier, restored.SpeedMultiplier);
         Assert.Equal(snapshot.ContentId, restored.ContentId);
         Assert.Equal(snapshot.ContentVersion, restored.ContentVersion);
-        Assert.Equal(snapshot.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)),
-            restored.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts)));
+        Assert.Equal(snapshot.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts, server.IsCloudServer)),
+            restored.Servers.Select(server => (server.Id, server.Hostname, server.Money, server.MaximumMoney, server.MinimumSecurity, server.Security, server.RamGb, server.HasRootAccess, server.BaseDifficulty, server.RequiredHackingLevel, server.GrowthParameter, server.HasBackdoor, server.RequiredPorts, server.IsCloudServer)));
         Assert.Equal(snapshot.Connections.ToArray(), restored.Connections.ToArray());
         Assert.Equal(snapshot.PlayerSkillExperience, restored.PlayerSkillExperience);
         Assert.Equal(snapshot.Files.ToArray(), restored.Files.ToArray());
@@ -163,6 +164,23 @@ public sealed class GameSaveSerializerTests
             [],
             "nullbyte.default",
             "1.0.0");
+
+    [Fact]
+    public void Deserialize_V8Save_AddsNonCloudServerMarker()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            Servers = [new(homeId, "home", 0m, 0m, 1, 1, 8, true) { IsCloudServer = true }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["formatVersion"] = 8;
+        document["payload"]!.AsObject()["servers"]!.AsArray()[0]!.AsObject().Remove("isCloudServer");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.False(restored.Servers[0].IsCloudServer);
+    }
 
     [Fact]
     public void Deserialize_V1Fixture_MigratesClockAndContentFields()
@@ -286,7 +304,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(9)]
+    [InlineData(10)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

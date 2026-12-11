@@ -296,7 +296,7 @@ The new command-object, parser and per-command-completer design remains authorit
 **Outcome:** terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help, contextual Tab completion, session-only command history and a clean application-shutdown request.
 
 ### M7 — Gameplay feature port
-**Status: In progress**
+**Status: Complete**
 
 Port the gameplay systems from the legacy `Version0_8` branch into the new WPF runtime. The legacy branch is a behavioural reference only: gameplay state and rules belong in Domain, orchestration in Core, and terminal commands are adapters over the typed `IGame` command pipeline. Each implementation slice must remain independently testable and mergeable.
 
@@ -307,9 +307,9 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - [x] Programs: `nuke`, port openers and the graphical network map.
 - [x] File and directory gameplay.
 - [x] Botnet gameplay.
-- [ ] Cloud-server gameplay.
+- [x] Cloud-server gameplay.
 - [x] Work, study, training and crime activities.
-- [ ] Factions and Faction Work
+- [x] Factions and Faction Work
 
 **Acceptance criteria**
 - Gameplay rules are implemented in Domain and reached through Core commands; terminal adapters do not mutate Domain state.
@@ -335,7 +335,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
    - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income. M7.8 advances the current save format to v7.
    - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
    - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
-7. **M7.7 — Cloud Servers:** planned. Add player-owned cloud-server mechanics as a separate gameplay slice.
+7. **M7.7 — Cloud Servers:** complete. Player-owned cloud servers are ordinary Domain `Server`s flagged `IsCloudServer`: purchased (max 5, $100,000 base doubling per owned server) at RAM tiers 8–256 GB with summed intermediate upgrade costs, rooted, discovered and connected to the home server; RAM upgrades step to the next tier and renames preserve identity and connections. Domain owns `CloudServerFormulas` and the authored balance values; Core purchase/upgrade/rename commands and `GetCloudServersQuery` run on the owner thread; the workspace menu has an always-available Cloud Servers page (no progression gating, matching the Botnet page). Save format v9 persists the cloud flag (v8 and older migrate to non-cloud); prestige installation resets cloud servers with the rest of the network state. Terminal commands, scripting APIs, network-map markers, capability gating and script RAM allocation remain deferred (M8/M9), as in the Botnet slice.
 8. **M7.8 — Work, Study, Training and Crime:** complete. Authored definitions are mapped into immutable Domain concepts; Core commands and queries use the bounded owner-thread mailbox; the existing fixed-step simulation advances courses, company work and individual crime attempts using the persisted random sequence. One global activity can run focused or in the background (80% rewards), companies retain reputation/employment, crimes repeat by default or stop after one attempt, and save format v7 restores active progress in background mode. The Work, Study, Training and Crime workspace entries share live activity status and expose costs, requirements, rewards and crime chance. Faction work and faction state are excluded.
 9. **M7.9 — Factions and Faction Work:** implemented. The faction and augmentation catalogues are authored and validated; faction invitations, membership and enemy restrictions are implemented; Hacking, Field and Security faction work awards reputation and skill experience; the Factions and Augmentations workspace pages expose membership, work and augmentation purchases. Augmentation purchasing checks faction reputation, prerequisites and money, supports ordered/repeatable purchases with legacy pricing growth, and persists the queue alongside faction and installed-augmentation state. Installed augmentation effects are combined multiplicatively into an immutable modifier snapshot and applied across skill, server-operation, activity and botnet formulas. Prestige installation starts a fresh runtime, installs the queue, converts run reputation into discrete permanent favor using authored thresholds, and preserves installed augmentations, purchased programs and home-server files/directories. Money, skills, employment, faction membership/invitations/reputation, botnet and network progress reset to the authored new-game state. The operation saves the replacement autosave before swapping sessions. Narrative integration and general-purpose progression/capability frameworks remain in M8.
 

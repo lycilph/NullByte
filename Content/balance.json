@@ -107,6 +107,18 @@
   // Maximum number of cores available to a botnet node.
   "botnetMaxCores": 16,
 
+  // Cloud servers
+  // Maximum number of cloud servers the player can own.
+  "cloudServerMaxCount": 5,
+  // Cost of the first cloud server (8 GB); each further server follows the cost growth factor.
+  "cloudServerBaseCost": 100000,
+  // Cost multiplier applied for each additional cloud server.
+  "cloudServerCostGrowth": 2,
+  // Cost of the first RAM tier upgrade (8 to 16 GB).
+  "cloudServerRamUpgradeBaseCost": 50000,
+  // Cost multiplier applied for each further RAM tier upgrade.
+  "cloudServerRamUpgradeCostGrowth": 2,
+
   // Activities
   // Share of rewards granted while the player is not focused on an activity; costs are unchanged.
   "unfocusedRewardFactor": 0.8,

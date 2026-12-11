@@ -81,6 +81,14 @@
                     <TextBlock Text="Botnet" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+            <Button Command="{Binding ShowCloudServersCommand}"
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Cloud" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Cloud Servers" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="BriefcaseBusiness"

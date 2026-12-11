@@ -93,7 +93,8 @@ public sealed class GameSaveSerializer
                 HasBackdoor = server.HasBackdoor,
                 SupportedPorts = server.SupportedPorts.ToList(),
                 OpenedPorts = server.OpenedPorts.ToList(),
-                RequiredPorts = server.RequiredPorts
+                RequiredPorts = server.RequiredPorts,
+                IsCloudServer = server.IsCloudServer
             }).ToList(),
             Connections = snapshot.Connections.Select(connection => new SaveGameConnectionDto
             {
@@ -154,7 +155,8 @@ public sealed class GameSaveSerializer
                 HasBackdoor = server.HasBackdoor,
                 SupportedPorts = (server.SupportedPorts ?? []).ToImmutableArray(),
                 OpenedPorts = (server.OpenedPorts ?? []).ToImmutableArray(),
-                RequiredPorts = server.RequiredPorts
+                RequiredPorts = server.RequiredPorts,
+                IsCloudServer = server.IsCloudServer
             };
         }).ToImmutableArray();
         var connections = payload.Connections.Select(connection =>

@@ -5,7 +5,7 @@ namespace NullByte.Infrastructure.Persistence.Migration;
 /// <summary>Advances versioned save documents to the current serialized format.</summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -20,6 +20,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (version == 5) { MigrateV5ToV6(document); version = 6; }
         if (version == 6) { MigrateV6ToV7(document); version = 7; }
         if (version == 7) { MigrateV7ToV8(document); version = 8; }
+        if (version == 8) { MigrateV8ToV9(document); version = 9; }
         if (version != CurrentVersion)
             throw new SaveFormatException($"Save format version {version} is not supported. The current version is {CurrentVersion}.");
         return document;
@@ -104,6 +105,20 @@ internal sealed class SaveFormatMigrationPipeline
             server["requiredPorts"] ??= 0;
         }
         document["formatVersion"] = 8;
+    }
+
+    private static void MigrateV8ToV9(JsonObject document)
+    {
+        var payload = GetPayload(document);
+        if (payload["servers"] is not JsonArray servers)
+            throw new SaveFormatException("The save document does not contain a valid server collection.");
+        foreach (var node in servers)
+        {
+            if (node is not JsonObject server)
+                throw new SaveFormatException("The save document contains an invalid server entry.");
+            server["isCloudServer"] ??= false;
+        }
+        document["formatVersion"] = 9;
     }
 
     private static JsonObject GetPayload(JsonObject document)

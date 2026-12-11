@@ -93,7 +93,8 @@ public sealed class GameSaveRestorer
                     serverSnapshot.HasBackdoor,
                     supportedPorts,
                     requiredPorts,
-                    serverSnapshot.OpenedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true))));
+                    serverSnapshot.OpenedPorts.Select(port => Enum.Parse<ServerPort>(port, ignoreCase: true)),
+                    serverSnapshot.IsCloudServer));
             }
 
             foreach (var connection in snapshot.Connections)

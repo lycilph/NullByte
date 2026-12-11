@@ -30,6 +30,18 @@ public sealed class WorkspaceMenuViewModelTests
     }
 
     [Fact]
+    public void ShowCloudServersCommand_RaisesCloudServersRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.CloudServersRequested += () => requestCount++;
+
+        viewModel.ShowCloudServersCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
+    [Fact]
     public void ShowFactionsCommand_RaisesFactionsRequested()
     {
         var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());

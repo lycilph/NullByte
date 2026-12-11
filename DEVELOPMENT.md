@@ -15,7 +15,7 @@ The .NET solution contains:
 - `NullByte.Infrastructure` — persistence and content-loading adapters.
 - `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime foundation milestones M1–M6 are complete. M7 ports legacy gameplay into the new Domain/Core runtime; M7.8 Work, Study, Training and Crime is implemented, while M7.2 terminal adapters and M7.7 Cloud Servers remain unfinished. M7.9 Factions and Faction Work is in progress: faction membership/work and augmentation purchasing are available through workspace pages, with progression persistence. Modifier application and prestige installation/reset remain to be implemented. Narrative and general-purpose progression runtime is M8. See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The new game runtime foundation milestones M1–M6 are complete. M7 ports legacy gameplay into the new Domain/Core runtime and is complete, including M7.7 Cloud Servers and M7.9 Factions and Faction Work ahead of the M8 narrative/progression runtime. See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 

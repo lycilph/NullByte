@@ -68,6 +68,7 @@ public sealed record GameSaveServerSnapshot(
     public ImmutableArray<string> SupportedPorts { get; init; } = [];
     public ImmutableArray<string> OpenedPorts { get; init; } = [];
     public int RequiredPorts { get; init; }
+    public bool IsCloudServer { get; init; }
 }
 
 public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);

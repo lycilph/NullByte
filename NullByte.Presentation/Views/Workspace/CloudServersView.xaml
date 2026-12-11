@@ -1,0 +1,82 @@
+<UserControl x:Class="NullByte.Views.Workspace.CloudServersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Workspace"
+             d:DataContext="{d:DesignInstance Type=viewmodels:CloudServersViewModel}"
+             mc:Ignorable="d">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Text="CLOUD SERVERS" Style="{StaticResource HeadingTextStyle}" />
+            <TextBlock Text="Player-owned servers connected to your home server."
+                       Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,20" />
+
+            <UniformGrid Columns="3" Margin="0,0,0,20">
+                <Border Style="{StaticResource PanelBorderStyle}" Margin="0,0,8,0" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="SERVERS" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock Text="{Binding ServerCountDisplay}" FontSize="24" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelBorderStyle}" Margin="0,0,8,0" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="PLAYER MONEY" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock Text="{Binding PlayerMoney, StringFormat=${0:N2}}" FontSize="24" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelBorderStyle}" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="SELECTED TIER COST" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock Text="{Binding SelectedPurchaseCost, StringFormat=${0:N2}}" FontSize="24" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="16" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="PURCHASE CLOUD SERVER" FontWeight="SemiBold" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <TextBox Text="{Binding NewHostname, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="200" Padding="6,4" Margin="0,0,8,0"
+                                 VerticalContentAlignment="Center" />
+                        <ComboBox ItemsSource="{Binding RamTiers}"
+                                  SelectedItem="{Binding SelectedRamTier}"
+                                  Width="90" Margin="0,0,8,0" />
+                        <Button Content="Purchase server" Command="{Binding PurchaseServerCommand}"
+                                IsEnabled="{Binding CanPurchaseServer}" Padding="14,7" />
+                    </WrapPanel>
+                    <TextBlock Text="RAM tier" Style="{StaticResource SecondaryTextStyle}" Margin="208,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="YOUR SERVERS" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Servers}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource PanelBorderStyle}" Padding="14" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock Text="{Binding Hostname}" FontWeight="SemiBold" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding RamDisplay}" />
+                                </DockPanel>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="{Binding UpgradeLabel}" IsEnabled="{Binding CanUpgrade}"
+                                            Command="{Binding DataContext.UpgradeServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Id}" Margin="0,0,8,0" Padding="8,5" />
+                                    <TextBox Text="{Binding NewHostname, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="180" Padding="6,4" Margin="0,0,8,0"
+                                             VerticalContentAlignment="Center" />
+                                    <Button Content="Rename" IsEnabled="{Binding CanRename}"
+                                            Command="{Binding DataContext.RenameServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" Padding="8,5" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" Margin="0,8,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
