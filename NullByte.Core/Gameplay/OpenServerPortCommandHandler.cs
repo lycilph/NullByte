@@ -2,14 +2,14 @@ using NullByte.Domain;
 
 namespace NullByte.Core.Gameplay;
 
-public sealed class OpenServerPortCommandHandler : ICommandHandler<OpenServerPortCommand, PortOpeningResult>
+public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : ICommandHandler<OpenServerPortCommand, PortOpeningResult>
 {
     public CommandResult<PortOpeningResult> Handle(OpenServerPortCommand command, GameState state, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
-        var offer = ProgramCatalog.Offers.FirstOrDefault(x => x.OpensPort == command.Port);
+        var offer = catalog.Offers.FirstOrDefault(x => x.OpensPort == command.Port);
         if (offer is null) return CommandResult<PortOpeningResult>.Rejected("unsupported-port", "No available program can open that port.");
         if (!state.Player.OwnsProgram(offer.Id)) return CommandResult<PortOpeningResult>.Rejected("program-required", $"You need {offer.Name} to open this port.");
         var server = state.Network.FindByHostname(command.Hostname);
