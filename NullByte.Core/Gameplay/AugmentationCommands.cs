@@ -75,7 +75,7 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
         var ownedLevels = state.Augmentations.GetInstalledLevel(augmentation.Id) + state.Augmentations.GetQueuedCount(augmentation.Id);
         var repeatableFactor = augmentation.Repeatable ? Math.Pow(balance.RepeatableAugmentationCostGrowth, ownedLevels) : 1.0;
         var priceFactor = balance.AugmentationPriceMultiplier * Math.Pow(balance.AugmentationQueuePriceGrowth, state.Augmentations.Queued.Count) * repeatableFactor;
-        var price = augmentation.BasePrice * (decimal)priceFactor;
+        var price = augmentation.BasePrice * Convert.ToDecimal(priceFactor);
         var reputation = augmentation.BaseReputation * balance.AugmentationReputationMultiplier * repeatableFactor;
         var availability = !augmentation.Repeatable && ownedLevels > 0
             ? AugmentationAvailability.AlreadyOwned
