@@ -268,6 +268,13 @@ public sealed class GameFactory : IGameFactory
             JobReputationSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.JobReputationSkillDivisor)),
             CrimeMoneyMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeMoneyMultiplier)),
             CrimeExperienceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.CrimeExperienceMultiplier)),
+            FactionWorkReputationPerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkReputationPerSecond)),
+            FactionReputationSkillDivisor = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationSkillDivisor)),
+            FactionFieldWorkFactor = GetDouble(definition.Values, nameof(BalanceConfig.FactionFieldWorkFactor)),
+            FactionSecurityWorkFactor = GetDouble(definition.Values, nameof(BalanceConfig.FactionSecurityWorkFactor)),
+            FactionWorkExperiencePerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkExperiencePerSecond)),
+            FactionReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationMultiplier)),
+            FavorReputationBonusPerPoint = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBonusPerPoint)),
         };
 
         var positiveValues = new[]
@@ -286,7 +293,8 @@ public sealed class GameFactory : IGameFactory
             balance.BotnetRamCostGrowth,
             balance.BotnetCoreCostGrowth,
             balance.CrimeSkillDivisor,
-            balance.JobReputationSkillDivisor
+            balance.JobReputationSkillDivisor,
+            balance.FactionReputationSkillDivisor
         };
         if (positiveValues.Any(value => value <= 0))
             throw new InvalidDataException("Balance divisors, growth bases and formula denominators must be positive.");
