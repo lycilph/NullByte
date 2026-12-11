@@ -5,7 +5,6 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
-using NullByte.Domain.Progression;
 using NullByte.Presentation.ViewModels.Workspace.Activities;
 
 namespace NullByte.ViewModels.Workspace;
@@ -56,7 +55,7 @@ public sealed partial class FactionsPageViewModel : ActivityPageViewModelBase
     }
 
     [RelayCommand]
-    private async Task StartFactionWorkAsync(FactionWorkKind workKind)
+    private async Task StartFactionWorkAsync(string workKind)
     {
         if (SelectedFaction is not { IsJoined: true } faction)
         {
@@ -86,7 +85,7 @@ public sealed partial class FactionItemViewModel : ObservableObject
 
     public string Id { get; }
 
-    public IReadOnlySet<FactionWorkKind> WorkKinds { get; private set; } = new HashSet<FactionWorkKind>();
+    public IReadOnlySet<string> WorkKinds { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     public partial string Name { get; set; } = "";
@@ -121,7 +120,7 @@ public sealed partial class FactionItemViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasSecurityWork { get; set; }
 
-    public bool CanJoin => IsInvited;
+    public bool CanJoin => IsInvited && !IsJoined;
 
     public bool CanStartHackingWork => IsJoined && HasHackingWork;
 
@@ -141,13 +140,11 @@ public sealed partial class FactionItemViewModel : ObservableObject
         IsJoined = view.IsJoined;
         Reputation = view.Reputation;
         Favor = view.Favor;
-        WorkKinds = view.WorkKinds
-            .Select(kind => Enum.Parse<FactionWorkKind>(kind, ignoreCase: true))
-            .ToHashSet();
+        WorkKinds = view.WorkKinds.ToHashSet(StringComparer.OrdinalIgnoreCase);
         WorkKindsText = string.Join(" · ", WorkKinds);
-        HasHackingWork = WorkKinds.Contains(FactionWorkKind.Hacking);
-        HasFieldWork = WorkKinds.Contains(FactionWorkKind.Field);
-        HasSecurityWork = WorkKinds.Contains(FactionWorkKind.Security);
+        HasHackingWork = WorkKinds.Contains("Hacking");
+        HasFieldWork = WorkKinds.Contains("Field");
+        HasSecurityWork = WorkKinds.Contains("Security");
 
         OnPropertyChanged(nameof(MembershipStatus));
         OnPropertyChanged(nameof(CanJoin));
