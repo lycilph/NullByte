@@ -70,6 +70,8 @@ public sealed class BalanceConfigContentValidator
         "factionWorkExperiencePerSecond",
         "factionReputationMultiplier",
         "favorReputationBonusPerPoint",
+        "favorReputationBase",
+        "favorReputationGrowth",
         "augmentationPriceMultiplier",
         "augmentationReputationMultiplier",
         "augmentationQueuePriceGrowth",
