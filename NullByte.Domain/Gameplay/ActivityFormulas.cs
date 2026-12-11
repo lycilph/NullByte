@@ -93,13 +93,21 @@ public sealed class ActivityFormulas
             [FactionWorkKind.Hacking] = new Dictionary<SkillKind, double> { [SkillKind.Hacking] = 1.0 },
             [FactionWorkKind.Field] = new Dictionary<SkillKind, double>
             {
-                [SkillKind.Hacking] = 0.1, [SkillKind.Strength] = 0.1, [SkillKind.Defense] = 0.1,
-                [SkillKind.Dexterity] = 0.1, [SkillKind.Agility] = 0.1, [SkillKind.Charisma] = 0.5
+                [SkillKind.Hacking] = 0.1,
+                [SkillKind.Strength] = 0.1,
+                [SkillKind.Defense] = 0.1,
+                [SkillKind.Dexterity] = 0.1,
+                [SkillKind.Agility] = 0.1,
+                [SkillKind.Charisma] = 0.5
             },
             [FactionWorkKind.Security] = new Dictionary<SkillKind, double>
             {
-                [SkillKind.Hacking] = 0.1, [SkillKind.Strength] = 0.2, [SkillKind.Defense] = 0.2,
-                [SkillKind.Dexterity] = 0.2, [SkillKind.Agility] = 0.2, [SkillKind.Charisma] = 0.1
+                [SkillKind.Hacking] = 0.1,
+                [SkillKind.Strength] = 0.2,
+                [SkillKind.Defense] = 0.2,
+                [SkillKind.Dexterity] = 0.2,
+                [SkillKind.Agility] = 0.2,
+                [SkillKind.Charisma] = 0.1
             }
         };
 
