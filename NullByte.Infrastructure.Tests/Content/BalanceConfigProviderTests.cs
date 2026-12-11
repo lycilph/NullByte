@@ -43,7 +43,7 @@ public sealed class BalanceConfigProviderTests
 
         var balance = new BalanceConfigProvider(manifestPath).Load();
 
-        Assert.Equal(58, balance.Values.Count);
+        Assert.Equal(65, balance.Values.Count);
     }
 
     [Fact]
