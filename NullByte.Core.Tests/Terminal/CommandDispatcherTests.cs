@@ -38,6 +38,23 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_HelpCommand_ShowsAliasesAfterDescriptions()
+    {
+        await using var game = CreateGame();
+        using var dispatcher = CreateDispatcher(game);
+
+        var result = dispatcher.Dispatch("help");
+
+        var exitLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("exit", StringComparison.Ordinal));
+        var clearLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("clear", StringComparison.Ordinal));
+        var hackLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
+
+        Assert.EndsWith("Exits the game. [quit, bye]", exitLine.Text.Trim(), StringComparison.Ordinal);
+        Assert.EndsWith("Clear the terminal output. [cls]", clearLine.Text.Trim(), StringComparison.Ordinal);
+        Assert.EndsWith("Start a timed hack operation on the current server.", hackLine.Text.Trim(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Dispatch_StatusCommand_ReportsCurrentGameSnapshotAndClock()
     {
         await using var game = CreateGame(playerMoney: 125);
