@@ -42,7 +42,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         favorReputationBase = balanceValues?.GetValueOrDefault("favorReputationBase") ?? 500.0;
         favorReputationGrowth = balanceValues?.GetValueOrDefault("favorReputationGrowth") ?? 1.02;
         if (!double.IsFinite(favorReputationBase) || favorReputationBase <= 0 ||
-            !double.IsFinite(favorReputationGrowth) || favorReputationGrowth <= 0)
+            !double.IsFinite(favorReputationGrowth) || favorReputationGrowth <= 1)
             throw new InvalidDataException("Favor conversion balance values must be finite and positive.");
     }
 
