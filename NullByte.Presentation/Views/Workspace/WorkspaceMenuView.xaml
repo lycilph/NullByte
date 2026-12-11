@@ -39,8 +39,36 @@
                     <TextBlock Text="Editor" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowDarkWebCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0"><TextBlock Text="Dark Web" /></Button>
-            <Button Command="{Binding ShowNetworkMapCommand}" Margin="0,4,0,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding CanOpenNetworkMap}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style><TextBlock Text="Network Map" /></Button>
+            <Button Command="{Binding ShowDarkWebCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="GlobeLock"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Dark Web" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowNetworkMapCommand}" Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenNetworkMap}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Share2"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Network Map" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <Button Command="{Binding ShowBotnetCommand}"
                     Style="{StaticResource NavigationButtonStyle}"
                     Margin="0,4,0,0">
@@ -53,10 +81,46 @@
                     <TextBlock Text="Botnet" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0"><TextBlock Text="Work" /></Button>
-            <Button Command="{Binding ShowStudyCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0"><TextBlock Text="Study" /></Button>
-            <Button Command="{Binding ShowTrainingCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0"><TextBlock Text="Training" /></Button>
-            <Button Command="{Binding ShowCrimeCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0"><TextBlock Text="Crime" /></Button>
+            <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="BriefcaseBusiness"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Work" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowStudyCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="GraduationCap"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Study" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowTrainingCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Dumbbell"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Training" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Command="{Binding ShowCrimeCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconLucide Kind="Fingerprint"
+                                              Width="16"
+                                              Height="16"
+                                              Margin="0,0,8,0"
+                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock Text="Crime" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <Button Command="{Binding ReplayStartupCommand}"
                     Style="{StaticResource NavigationButtonStyle}"
                     Margin="0,4,0,0">
