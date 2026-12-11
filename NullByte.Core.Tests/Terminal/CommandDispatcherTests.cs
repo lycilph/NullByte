@@ -209,7 +209,7 @@ public sealed class CommandDispatcherTests
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
-        dispatcher.Dispatch("hack foodnstuff");
+        dispatcher.Dispatch("hack");
         game.PublishView(new GameDynamicView(
             0,
             0,
@@ -234,7 +234,7 @@ public sealed class CommandDispatcherTests
         await using var game = new StubGame();
         var dispatcher = CreateDispatcher(game);
 
-        dispatcher.Dispatch("hack foodnstuff");
+        dispatcher.Dispatch("hack");
         game.PublishView(new GameDynamicView(
             0,
             0,
