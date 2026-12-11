@@ -275,6 +275,10 @@ public sealed class GameFactory : IGameFactory
             FactionWorkExperiencePerSecond = GetDouble(definition.Values, nameof(BalanceConfig.FactionWorkExperiencePerSecond)),
             FactionReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.FactionReputationMultiplier)),
             FavorReputationBonusPerPoint = GetDouble(definition.Values, nameof(BalanceConfig.FavorReputationBonusPerPoint)),
+            AugmentationPriceMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationPriceMultiplier)),
+            AugmentationReputationMultiplier = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationReputationMultiplier)),
+            AugmentationQueuePriceGrowth = GetDouble(definition.Values, nameof(BalanceConfig.AugmentationQueuePriceGrowth)),
+            RepeatableAugmentationCostGrowth = GetDouble(definition.Values, nameof(BalanceConfig.RepeatableAugmentationCostGrowth)),
         };
 
         var positiveValues = new[]

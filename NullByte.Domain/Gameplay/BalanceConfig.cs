@@ -70,4 +70,8 @@ public sealed record BalanceConfig
     public double FactionWorkExperiencePerSecond { get; init; } = 1.0;
     public double FactionReputationMultiplier { get; init; } = 1.0;
     public double FavorReputationBonusPerPoint { get; init; } = 0.01;
+    public double AugmentationPriceMultiplier { get; init; } = 1.0;
+    public double AugmentationReputationMultiplier { get; init; } = 1.0;
+    public double AugmentationQueuePriceGrowth { get; init; } = 1.9;
+    public double RepeatableAugmentationCostGrowth { get; init; } = 1.14;
 }
