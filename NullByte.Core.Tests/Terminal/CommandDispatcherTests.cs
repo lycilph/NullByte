@@ -23,7 +23,7 @@ public sealed class CommandDispatcherTests
 
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
-        Assert.Contains(result.Output, entry => entry.Text.Contains("hack <hostname>"));
+        Assert.Contains(result.Output, entry => entry.Text.Contains("hack"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("connect <hostname>"));
@@ -89,29 +89,24 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_HackCommandWithoutHostname_ReturnsUsage()
+    public async Task Dispatch_HackCommandWithNoArguments_SubmitsCurrentServerCommand()
     {
-        await using var game = CreateGame();
-
+        await using var game = new StubGame();
         var result = CreateDispatcher(game).Dispatch("hack");
 
-        Assert.Contains(result.Output, entry => entry.Text == "Usage: hack <hostname>");
+        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
+        Assert.IsType<HackCommand>(game.LastCommand);
     }
 
     [Fact]
-    public async Task Dispatch_HackCommand_QuotedHostname_PreservesEmbeddedWhitespace()
+    public async Task Dispatch_HackCommandWithArguments_ReturnsUsage()
     {
         await using var game = new StubGame();
-        var dispatcher = CreateDispatcher(game);
+        var result = CreateDispatcher(game).Dispatch("hack foodnstuff");
 
-        var result = dispatcher.Dispatch("hack \"backup server\"");
-
-        Assert.Contains(result.Output, entry =>
-            entry.Text == "Initiating hack against backup server...");
-        var command = Assert.IsType<HackCommand>(game.LastCommand);
-        Assert.Equal("backup server", command.Hostname);
+        Assert.Contains(result.Output, entry => entry.Text == "Usage: hack");
+        Assert.Null(game.LastCommand);
     }
-
     [Fact]
     public async Task Dispatch_EditCommand_ReturnsEditorPathForQuotedVirtualPath()
     {
@@ -170,11 +165,11 @@ public sealed class CommandDispatcherTests
                 completion.TrySetResult(entry);
         };
 
-        var result = dispatcher.Dispatch("hack foodnstuff");
+        var result = dispatcher.Dispatch("hack");
 
-        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against foodnstuff...");
+        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
         Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
-        game.CompleteHack(new HackResult(true, 250m, 1.2));
+        game.CompleteHack(new HackResult(true, 250m, 1.2, "foodnstuff"));
 
         var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
@@ -199,13 +194,13 @@ public sealed class CommandDispatcherTests
             ImmutableArray.Create(new GameOperationView(
                 "operation-1",
                 "hack",
-                "foodnstuff",
+                "current server",
                 new Actor(ActorKind.Terminal, ""),
                 TimeSpan.FromSeconds(1),
                 TimeSpan.FromSeconds(4)))));
 
         Assert.Equal("hack", dispatcher.ActiveOperation?.Type);
-        Assert.Equal("foodnstuff", dispatcher.ActiveOperation?.Target);
+        Assert.Equal("current server", dispatcher.ActiveOperation?.Target);
         Assert.Equal(0.25, dispatcher.ActiveOperation?.Progress);
     }
 
