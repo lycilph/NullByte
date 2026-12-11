@@ -63,4 +63,11 @@ public sealed record BalanceConfig
     public double JobReputationSkillDivisor { get; init; } = 975.0;
     public double CrimeMoneyMultiplier { get; init; } = 1.0;
     public double CrimeExperienceMultiplier { get; init; } = 1.0;
+    public double FactionWorkReputationPerSecond { get; init; } = 10.0;
+    public double FactionReputationSkillDivisor { get; init; } = 975.0;
+    public double FactionFieldWorkFactor { get; init; } = 0.9;
+    public double FactionSecurityWorkFactor { get; init; } = 0.8;
+    public double FactionWorkExperiencePerSecond { get; init; } = 1.0;
+    public double FactionReputationMultiplier { get; init; } = 1.0;
+    public double FavorReputationBonusPerPoint { get; init; } = 0.01;
 }
