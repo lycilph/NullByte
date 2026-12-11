@@ -163,7 +163,7 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
 
 public sealed record StartFactionWorkCommand(
     string FactionId,
-    FactionWorkKind WorkKind,
+    string WorkKind,
     ActivityAttentionMode Mode = ActivityAttentionMode.Focused) : ICommand<string>;
 
 public sealed class StartFactionWorkCommandHandler(FactionCatalog catalog)
@@ -173,21 +173,23 @@ public sealed class StartFactionWorkCommandHandler(FactionCatalog catalog)
     {
         if (state.Activities.Current is { } current)
             return CommandResult<string>.Rejected("activity-already-running", $"Stop {current.Kind} before starting faction work.");
-        if (!Enum.IsDefined(command.Mode) || !Enum.IsDefined(command.WorkKind) ||
+        if (!Enum.IsDefined(command.Mode) ||
+            !Enum.TryParse<FactionWorkKind>(workKind, ignoreCase: true, out var workKind) ||
+            !Enum.IsDefined(workKind) ||
             !catalog.TryGet(command.FactionId, out var faction) || faction is null)
             return CommandResult<string>.Rejected("faction-work-invalid", "Choose a valid faction and work type.");
         if (!state.Factions.IsJoined(faction.Id))
             return CommandResult<string>.Rejected("faction-membership-required", $"You are not a member of {faction.Name}.");
-        if (!faction.WorkKinds.Contains(command.WorkKind))
-            return CommandResult<string>.Rejected("faction-work-unavailable", $"{faction.Name} does not offer {command.WorkKind.ToString().ToLowerInvariant()} work.");
+        if (!faction.WorkKinds.Contains(workKind))
+            return CommandResult<string>.Rejected("faction-work-unavailable", $"{faction.Name} does not offer {workKind.ToString().ToLowerInvariant()} work.");
 
         var mode = command.Mode == ActivityAttentionMode.Focused ? ActivityMode.Focused : ActivityMode.Background;
         var activity = new Activity(
             ActivityKind.FactionWork, faction.Id, mode,
-            factionWorkKind: command.WorkKind,
+            factionWorkKind: workKind,
             factionFavorAtStart: state.Factions.GetFavor(faction.Id));
         return state.Activities.TryStart(activity)
-            ? CommandResult<string>.Success($"Started {command.WorkKind.ToString().ToLowerInvariant()} work for {faction.Name}.")
+            ? CommandResult<string>.Success($"Started {workKind.ToString().ToLowerInvariant()} work for {faction.Name}.")
             : CommandResult<string>.Rejected("activity-already-running", "Stop the current activity first.");
     }
 }
