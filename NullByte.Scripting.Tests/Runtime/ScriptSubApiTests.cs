@@ -29,7 +29,7 @@ public sealed class ScriptSubApiTests
             nb.Print(nb.Player.Money.ToString());
             nb.Print((await nb.Activities.GetSkillLevelAsync("hacking")) >= 1 ? "level-ok" : "level-bad");
             nb.Print((await nb.Player.GetSkillsAsync()).Hacking.Level >= 1 ? "skills-ok" : "skills-bad");
-            try { await nb.Player.GetSkillLevelAsync("luck"); }
+            try { await nb.Activities.GetSkillLevelAsync("luck"); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
