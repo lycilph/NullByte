@@ -3,7 +3,7 @@ using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Schedules and resolves a weaken operation against the player's current server.</summary>
+/// <summary>Schedules and resolves a weaken operation against the resolved target server.</summary>
 public sealed class WeakenCommandHandler : ICommandHandler<WeakenCommand, WeakenResult>
 {
     private readonly ServerOperationFormulas formulas;
@@ -21,24 +21,26 @@ public sealed class WeakenCommandHandler : ICommandHandler<WeakenCommand, Weaken
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (state.Player.CurrentServerId is not { } currentServerId)
-            return CommandResult<WeakenResult>.Rejected("not-connected", "You are not connected to a server.");
+        if (command.Threads < 1)
+            return CommandResult<WeakenResult>.Rejected("invalid-threads", "Thread count must be at least 1.");
 
-        var target = state.Network.GetServer(currentServerId);
+        if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var target, out var code, out var message))
+            return CommandResult<WeakenResult>.Rejected(code, message);
+
         if (!target.HasRootAccess)
             return CommandResult<WeakenResult>.Rejected("root-access-required", "Root access is required.");
 
         var targetId = target.Id;
-        var hostname = target.Hostname;
+        var threads = command.Threads;
         var duration = formulas.CalculateWeakenDuration(state.Player, target);
         return CommandResult<WeakenResult>.Pending(context.StartOperation(
             "weaken",
-            hostname,
+            target.Hostname,
             duration,
             gameState =>
             {
                 var currentTarget = gameState.Network.GetServer(targetId);
-                var outcome = mechanics.Weaken(gameState.Player, currentTarget);
+                var outcome = mechanics.Weaken(gameState.Player, currentTarget, threads);
                 return new WeakenResult(
                     outcome.SecurityReduced,
                     currentTarget.Security,

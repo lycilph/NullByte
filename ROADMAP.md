@@ -136,9 +136,11 @@ Connect completed gameplay facts to authored milestones, capabilities, discoveri
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
 ## M9 — Scripting and extended gameplay
-**Status: Planned**
+**Status: In progress on `feature/m9-scripting-extended-gameplay` (Slice 1 implemented)**
 
-Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script.
+Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script. M8 remains planned and is not a prerequisite: scripting uses the existing program-ownership and root-access checks until the capability system lands.
+
+Slice 1 (implemented): server actions accept an optional explicit hostname (discovered servers only) and a thread count; the terminal keeps its current-server behaviour. `SleepCommand` provides game-time waiting as a timed operation. The ScriptApi gains Grow/Weaken/Backdoor/Nuke/OpenPort, server inspectors, `ScanAsync`, `SleepAsync` and `Print(object?)`, routed through the same Core commands/queries as `Actor.Script(id)`. The compiler now runs a semantic security analyzer (banned namespaces/types/members, blocking calls, non-cooperative loops) and a RAM analyzer (1.6 GB base plus `[RamCost]` per distinct API method); diagnostics are structured. Remaining slices: the VFS-file process model with launch RAM enforcement (#include, `run`/`ps`/`kill`/`mem`/`free`, `nb.Run/Ps/Kill`), sub-APIs (Player/Files/Botnet/Cloud/Activities/Factions/Augmentations), and script actor-policy hardening. Script RAM allocation and process persistence are deliberately not part of Slice 1.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 

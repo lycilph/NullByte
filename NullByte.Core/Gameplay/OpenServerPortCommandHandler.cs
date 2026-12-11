@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Gameplay;
 
@@ -9,23 +10,25 @@ public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : IComm
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
-        var offer = catalog.Offers.FirstOrDefault(x => ProgramCatalog.GetOpensPort(x.Id) == command.Port);
+
+        if (!Enum.TryParse<ServerPort>(command.Port, ignoreCase: true, out var port) || !Enum.IsDefined(port))
+            return CommandResult<PortOpeningResult>.Rejected("unknown-port", $"Unknown port '{command.Port}'. Expected one of: ssh, ftp, smtp, http, sql.");
+
+        var offer = catalog.Offers.FirstOrDefault(x => ProgramCatalog.GetOpensPort(x.Id) == port);
         if (offer is null)
             return CommandResult<PortOpeningResult>.Rejected("unsupported-port", "No available program can open that port.");
         if (!state.Player.OwnsProgram(offer.Id))
             return CommandResult<PortOpeningResult>.Rejected("program-required", $"You need {offer.Name} to open this port.");
-        if (state.Player.CurrentServerId is not { } currentServerId)
-            return CommandResult<PortOpeningResult>.Rejected("not-connected", "You are not connected to a server.");
 
-        var server = state.Network.GetServer(currentServerId);
-        if (!state.Player.HasDiscoveredServer(server.Id))
-            return CommandResult<PortOpeningResult>.Rejected("server-not-discovered", "You must discover the server before opening its ports.");
-        if (!server.SupportedPorts.Contains(command.Port))
-            return CommandResult<PortOpeningResult>.Rejected("port-not-supported", $"{server.Hostname} does not expose a {command.Port} port.");
-        if (server.HasPortOpen(command.Port))
-            return CommandResult<PortOpeningResult>.Rejected("port-already-open", $"The {command.Port} port is already open.");
+        if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var server, out var code, out var message))
+            return CommandResult<PortOpeningResult>.Rejected(code, message);
 
-        server.OpenPort(command.Port);
-        return CommandResult<PortOpeningResult>.Success(new PortOpeningResult(server.Hostname, command.Port, server.OpenedPorts.Count, server.RequiredPorts));
+        if (!server.SupportedPorts.Contains(port))
+            return CommandResult<PortOpeningResult>.Rejected("port-not-supported", $"{server.Hostname} does not expose a {port} port.");
+        if (server.HasPortOpen(port))
+            return CommandResult<PortOpeningResult>.Rejected("port-already-open", $"The {port} port is already open.");
+
+        server.OpenPort(port);
+        return CommandResult<PortOpeningResult>.Success(new PortOpeningResult(server.Hostname, port.ToString(), server.OpenedPorts.Count, server.RequiredPorts));
     }
 }

@@ -7,6 +7,9 @@ namespace NullByte.Scripting.Compilation;
 
 /// <summary>
 /// Compiles top-level C# script statements into an in-memory assembly.
+/// Syntax errors are reported against the player's own text; the generated
+/// wrapper is then checked by the security analyzer and measured by the
+/// RAM analyzer before anything is emitted.
 /// </summary>
 internal sealed class ScriptCompiler
 {
@@ -49,6 +52,14 @@ internal sealed class ScriptCompiler
             new CSharpParseOptions(LanguageVersion.Latest),
             path: "script.cs");
         var sourceRoot = sourceTree.GetCompilationUnitRoot();
+
+        // Syntax errors are reported against the player's own text.
+        var syntaxDiagnostics = sourceTree.GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Select(ConvertDiagnostic)
+            .ToList();
+        if (syntaxDiagnostics.Count > 0)
+            return new ScriptCompilation([], syntaxDiagnostics, 0);
 
         var usings = string.Concat(sourceRoot.Usings.Select(usingDirective => usingDirective.ToFullString()));
         var statements = string.Concat(sourceRoot.Members
@@ -99,22 +110,47 @@ internal sealed class ScriptCompiler
                 allowUnsafe: false,
                 nullableContextOptions: NullableContextOptions.Enable));
 
+        var securityDiagnostics = ScriptSecurityAnalyzer.Analyze(compilation, [syntaxTree]).ToList();
+        if (securityDiagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
+            return new ScriptCompilation([], securityDiagnostics, 0);
+
+        var ramCost = ScriptRamAnalyzer.Calculate(compilation, [syntaxTree]);
+
         using var assemblyStream = new MemoryStream();
         var emitResult = compilation.Emit(assemblyStream);
         var diagnostics = emitResult.Diagnostics
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(diagnostic => diagnostic.ToString())
-            .ToArray();
+            .Select(ConvertDiagnostic)
+            .ToList();
 
         return emitResult.Success
-            ? new ScriptCompilation(assemblyStream.ToArray(), [])
-            : new ScriptCompilation([], diagnostics);
+            ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost)
+            : new ScriptCompilation([], diagnostics, 0);
+    }
+
+    private static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic)
+    {
+        var span = diagnostic.Location.GetMappedLineSpan();
+        return new ScriptDiagnostic(
+            diagnostic.Id,
+            diagnostic.GetMessage(),
+            diagnostic.Severity == DiagnosticSeverity.Error
+                ? ScriptDiagnosticSeverity.Error
+                : ScriptDiagnosticSeverity.Warning,
+            span.StartLinePosition.Line + 1,
+            span.StartLinePosition.Character + 1,
+            string.IsNullOrEmpty(span.Path) ? null : span.Path,
+            span.EndLinePosition.Line + 1,
+            span.EndLinePosition.Character + 1);
     }
 
     internal const string ScriptTypeName = GeneratedTypeName;
 }
 
-internal sealed record ScriptCompilation(byte[] Assembly, IReadOnlyList<string> Diagnostics)
+internal sealed record ScriptCompilation(
+    byte[] Assembly,
+    IReadOnlyList<ScriptDiagnostic> Diagnostics,
+    double RamCost)
 {
-    public bool Succeeded => Diagnostics.Count == 0;
+    public bool Succeeded => Diagnostics.All(diagnostic => diagnostic.Severity != ScriptDiagnosticSeverity.Error);
 }

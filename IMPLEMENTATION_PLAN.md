@@ -363,7 +363,9 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 **Outcome:** authored progression and narrative react consistently to gameplay.
 
 ### M9 — Scripting and extended gameplay
-**Status: Planned**
+**Status: In progress on `feature/m9-scripting-extended-gameplay`. Slice 1 (core API verbs, hostname targeting, threads, compiler analysis) is implemented; the process model, sub-APIs and actor-policy hardening remain. M8 is not a prerequisite (see DECISIONS ## 41–42).**
+
+**Slice 1 (implemented):** `Hack/Grow/Weaken/Backdoor/Nuke/OpenServerPortCommand` accept an optional hostname resolved by `ServerTargetResolver` (explicit hostnames must be discovered; missing targets the current server, so terminal behaviour is unchanged) and hack/grow/weaken accept thread counts validated in-handler and passed to the already thread-aware Domain mechanics. `SleepCommand` is a no-op timed operation. `GetServerDetailsByHostnameQuery` mirrors the by-id query and `ServerDetailsView` carries port names/required ports. Port names cross Core as strings (command, result, view), matching the save representation. ScriptApi gains the server-action verbs, inspectors, `ScanAsync`, `SleepAsync`, `Print(object?)` and `[RamCost]`; the Scripting adapter routes them through `Actor.Script(id)` commands/queries and maps results to `ScriptApiException` codes. The compiler runs the ported security analyzer (NB1007 banned access, NB1008 blocking waits, NB1009 non-cooperative loops) and RAM analyzer (1.6 base + distinct-method costs, calculated but not enforced/allocated in this slice) with structured diagnostics. Tests: `ServerActionTargetingTests` (Core), extended `ScriptHostTests` and new `ScriptCompilerTests` (Scripting).
 
 - Extend ScriptApi with explicit operations, DTOs and typed results based on the implemented game API.
 - Add script runtime integration using Actor.Script(id).

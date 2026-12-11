@@ -159,6 +159,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetNetworkOverviewQueryHandler());
         queryHandlers.Register(new GetProgramCatalogQueryHandler(programCatalog));
         queryHandlers.Register(new GetServerDetailsQueryHandler());
+        queryHandlers.Register(new GetServerDetailsByHostnameQueryHandler());
         queryHandlers.Register(new GetDirectoryListingQueryHandler());
         queryHandlers.Register(new GetFileContentQueryHandler());
         queryHandlers.Register(new GetBotnetConfigurationQueryHandler(balance));
@@ -175,6 +176,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new GrowCommandHandler(formulas, mechanics));
         handlers.Register(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register(new BackdoorCommandHandler(formulas, mechanics));
+        handlers.Register(new SleepCommandHandler());
         handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
         handlers.Register(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register(new NukeCommandHandler(skills));

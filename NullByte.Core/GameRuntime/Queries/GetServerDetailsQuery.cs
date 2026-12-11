@@ -34,6 +34,9 @@ internal sealed class GetServerDetailsQueryHandler : IGameQueryHandler<GetServer
                 .Where(connected => discovered.Contains(connected.Id))
                 .Select(connected => connected.Id.Value)
                 .Order()
-                .ToImmutableArray());
+                .ToImmutableArray(),
+            server.SupportedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
+            server.OpenedPorts.Select(port => port.ToString()).Order().ToImmutableArray(),
+            server.RequiredPorts);
     }
 }

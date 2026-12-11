@@ -3,7 +3,7 @@ using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Schedules and resolves a backdoor installation on the player's current server.</summary>
+/// <summary>Schedules and resolves a backdoor installation on the resolved target server.</summary>
 public sealed class BackdoorCommandHandler : ICommandHandler<BackdoorCommand, BackdoorResult>
 {
     private readonly ServerOperationFormulas formulas;
@@ -21,10 +21,9 @@ public sealed class BackdoorCommandHandler : ICommandHandler<BackdoorCommand, Ba
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (state.Player.CurrentServerId is not { } currentServerId)
-            return CommandResult<BackdoorResult>.Rejected("not-connected", "You are not connected to a server.");
+        if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var target, out var code, out var message))
+            return CommandResult<BackdoorResult>.Rejected(code, message);
 
-        var target = state.Network.GetServer(currentServerId);
         if (target.HasBackdoor)
             return CommandResult<BackdoorResult>.Rejected("backdoor-already-installed", $"{target.Hostname} already has a backdoor.");
         if (!target.HasRootAccess)
@@ -33,11 +32,10 @@ public sealed class BackdoorCommandHandler : ICommandHandler<BackdoorCommand, Ba
             return CommandResult<BackdoorResult>.Rejected("hacking-level-too-low", "The player's hacking level is too low.");
 
         var targetId = target.Id;
-        var hostname = target.Hostname;
         var duration = formulas.CalculateBackdoorDuration(state.Player, target);
         return CommandResult<BackdoorResult>.Pending(context.StartOperation(
             "backdoor",
-            hostname,
+            target.Hostname,
             duration,
             gameState =>
             {

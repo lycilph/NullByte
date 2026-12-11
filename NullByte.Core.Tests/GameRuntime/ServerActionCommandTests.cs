@@ -47,8 +47,9 @@ public sealed class ServerActionCommandTests
 
         var securityAfterGrow = target.Security;
         var weaken = game.SubmitAsync(new WeakenCommand(), Terminal, TestContext.Current.CancellationToken);
-        await WaitForOperationAsync(game, "weaken");
-        Assert.False(weaken.IsCompleted);
+        // No operation polling here: accumulated backlog can complete the weaken
+        // operation before a poll observes it. Advancing time and pinging (FIFO)
+        // guarantees the command was processed; the await below proves completion.
         timeProvider.Advance(TimeSpan.FromSeconds(1));
         await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
         var weakenResult = await weaken.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);

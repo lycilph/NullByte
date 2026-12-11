@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NullByte.Scripting.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../NullByte.Core/NullByte.Core.csproj" />
     <ProjectReference Include="../NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
   </ItemGroup>

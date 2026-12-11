@@ -4,7 +4,7 @@ using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
 
-/// <summary>Schedules and resolves a skill-based hack against the player's current server.</summary>
+/// <summary>Schedules and resolves a skill-based hack against the resolved target server.</summary>
 public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult>
 {
     private readonly ServerOperationFormulas formulas;
@@ -25,10 +25,12 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (state.Player.CurrentServerId is not { } currentServerId)
-            return CommandResult<HackResult>.Rejected("not-connected", "You are not connected to a server.");
+        if (command.Threads < 1)
+            return CommandResult<HackResult>.Rejected("invalid-threads", "Thread count must be at least 1.");
 
-        var target = state.Network.GetServer(currentServerId);
+        if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var target, out var code, out var message))
+            return CommandResult<HackResult>.Rejected(code, message);
+
         if (!target.HasRootAccess)
             return CommandResult<HackResult>.Rejected("root-access-required", "Root access is required.");
 
@@ -36,6 +38,7 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
             return CommandResult<HackResult>.Rejected("hacking-level-too-low", "The player's hacking level is too low.");
 
         var targetId = target.Id;
+        var threads = command.Threads;
         var duration = formulas.CalculateHackDuration(state.Player, target);
         return CommandResult<HackResult>.Pending(context.StartOperation(
             "hack",
@@ -44,7 +47,7 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
             gameState =>
             {
                 var currentTarget = gameState.Network.GetServer(targetId);
-                var outcome = mechanics.Hack(gameState.Player, currentTarget);
+                var outcome = mechanics.Hack(gameState.Player, currentTarget, threads);
                 return new HackResult(
                     outcome.Succeeded,
                     outcome.MoneyStolen,
@@ -54,7 +57,7 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
             (result, operation) =>
             {
                 var fact = new HackCompletedFact(
-                    target.Hostname,
+                    result.TargetHostname,
                     result.Succeeded,
                     result.MoneyTransferred,
                     result.SecurityAfter);

@@ -14,7 +14,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {name}", TerminalOutputKind.System));
 
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new OpenServerPortCommand(port), CommandContext.TerminalActor));
+            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor));
         return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.Narrative));
     }
 
