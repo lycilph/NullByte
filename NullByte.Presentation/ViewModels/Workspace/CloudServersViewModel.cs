@@ -292,13 +292,38 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
     {
         if (cloudState is null) return;
 
-        while (Servers.Count < cloudState.Servers.Length)
-            Servers.Add(new CloudServerItemViewModel());
+        // The query is hostname-sorted, so a rename can change item order. Reconcile
+        // by server identity rather than collection index to keep each item's edit
+        // state attached to the server it belongs to.
+        for (var index = 0; index < cloudState.Servers.Length; index++)
+        {
+            var server = cloudState.Servers[index];
+            var existingIndex = -1;
+
+            for (var candidateIndex = index; candidateIndex < Servers.Count; candidateIndex++)
+            {
+                if (Servers[candidateIndex].Id == server.Id)
+                {
+                    existingIndex = candidateIndex;
+                    break;
+                }
+            }
+
+            if (existingIndex >= 0)
+            {
+                if (existingIndex != index)
+                    Servers.Move(existingIndex, index);
+            }
+            else
+            {
+                Servers.Insert(index, new CloudServerItemViewModel());
+            }
+
+            Servers[index].Update(server, PlayerMoney);
+        }
+
         while (Servers.Count > cloudState.Servers.Length)
             Servers.RemoveAt(Servers.Count - 1);
-
-        for (var index = 0; index < cloudState.Servers.Length; index++)
-            Servers[index].Update(cloudState.Servers[index], PlayerMoney);
     }
 
     private static int IndexOfTier(System.Collections.Immutable.ImmutableArray<int> tiers, int tier)
