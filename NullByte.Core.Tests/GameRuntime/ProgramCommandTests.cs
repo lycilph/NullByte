@@ -71,7 +71,7 @@ public sealed class ProgramCommandTests
         var skills = new SkillFormulas(balance);
         var handlers = new CommandHandlerRegistry();
         handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(Catalog));
-        handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler());
+        handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(Catalog));
         handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
