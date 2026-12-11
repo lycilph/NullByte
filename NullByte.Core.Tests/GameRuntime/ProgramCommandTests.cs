@@ -13,10 +13,10 @@ public sealed class ProgramCommandTests
 {
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
     private static readonly ProgramCatalog Catalog = new([
-        new("nuke", "NUKE", "Gain root access.", 100m, [], null),
-        new("brutessh", "BruteSSH", "Open SSH.", 1_000m, [], ServerPort.Ssh),
-        new("ftpcrack", "FTPCrack", "Open FTP.", 10_000m, [], ServerPort.Ftp),
-        new("relaysmtp", "relaySMTP", "Open SMTP.", 50_000m, [], ServerPort.Smtp)
+        new("nuke", "NUKE", "Gain root access.", 100m, []),
+        new("brutessh", "BruteSSH", "Open SSH.", 1_000m, []),
+        new("ftpcrack", "FTPCrack", "Open FTP.", 10_000m, []),
+        new("relaysmtp", "relaySMTP", "Open SMTP.", 50_000m, [])
     ]);
 
     [Fact]

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using NullByte.Domain.Networking;
 using NullByte.Domain.Progression;
+using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Gameplay;
 
@@ -42,8 +42,7 @@ public sealed record ProgramOffer(
     string Name,
     string Description,
     decimal Price,
-    ImmutableArray<string> GrantedCapabilityIds,
-    ServerPort? OpensPort);
+    ImmutableArray<string> GrantedCapabilityIds);
 
 public sealed record ProgramListingView(string Id, string Name, string Description, decimal Price, bool IsOwned);
 public sealed record ProgramPurchaseResult(string ProgramName, decimal Price);

@@ -48,8 +48,7 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
                 program.Name,
                 program.Description,
                 program.Price,
-                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray(),
-                ProgramCatalog.GetOpensPort(program.Id)))
+                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray()))
             .ToImmutableArray();
 
         return new ProgramCatalog(offers);
