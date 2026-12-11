@@ -181,11 +181,13 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     {
         const double favorReputationBase = 500.0;
         const double favorReputationGrowth = 1.02;
-        var result = existingFavor.ToBuilder();
+        var result = ImmutableDictionary.CreateBuilder<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (factionId, amount) in existingFavor)
+            result[factionId] = amount;
 
         foreach (var factionId in existingFavor.Keys.Concat(reputation.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var favor = result.GetValueOrDefault(factionId);
+            var favor = existingFavor.GetValueOrDefault(factionId);
             var remainingReputation = reputation.GetValueOrDefault(factionId);
             while (remainingReputation >= favorReputationBase * Math.Pow(favorReputationGrowth, favor))
             {
