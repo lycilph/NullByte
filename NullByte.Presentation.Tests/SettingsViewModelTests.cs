@@ -319,6 +319,7 @@ public sealed class SettingsViewModelTests
             return Task.CompletedTask;
         }
 
+        public Task PrestigeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task AutosaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task LoadAsync(string slotName, CancellationToken cancellationToken = default)
         {
