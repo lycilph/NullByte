@@ -40,10 +40,10 @@ public sealed class ConnectCommandHandler : ICommandHandler<ConnectCommand, Conn
                 "server-not-discovered",
                 $"Server '{target.Hostname}' has not been discovered.");
 
-        if (!state.Network.AreConnected(currentServerId, target.Id))
+        if (!target.HasBackdoor && !state.Network.AreConnected(currentServerId, target.Id))
             return CommandResult<ConnectResult>.Rejected(
                 "server-not-adjacent",
-                $"Server '{target.Hostname}' is not directly connected to the current server.");
+                $"Server '{target.Hostname}' is not directly connected to the current server and has no backdoor.");
 
         state.Player.ConnectToServer(target.Id);
         return CommandResult<ConnectResult>.Success(new ConnectResult(target.Hostname));
