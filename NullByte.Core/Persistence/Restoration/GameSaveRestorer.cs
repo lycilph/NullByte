@@ -5,6 +5,7 @@ using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -159,7 +160,7 @@ public sealed class GameSaveRestorer
             if (snapshot.Activity is { } savedActivity)
             {
                 var kind = Enum.Parse<ActivityKind>(savedActivity.Kind, ignoreCase: false);
-                var active = new Activity(kind, savedActivity.DefinitionId, ActivityMode.Background, savedActivity.DurationSeconds, savedActivity.Repeat, savedActivity.FacilityId, savedActivity.CompanyId, savedActivity.CareerId, savedActivity.RankIndex);
+                var active = new Activity(kind, savedActivity.DefinitionId, ActivityMode.Background, savedActivity.DurationSeconds, savedActivity.Repeat, savedActivity.FacilityId, savedActivity.CompanyId, savedActivity.CareerId, savedActivity.RankIndex, savedActivity.FactionWorkKind is null ? null : Enum.Parse<FactionWorkKind>(savedActivity.FactionWorkKind, ignoreCase: false), savedActivity.FactionFavorAtStart);
                 active.Restore(TimeSpan.FromTicks(savedActivity.ElapsedTicks), savedActivity.CycleSeconds, savedActivity.MoneyEarned, savedActivity.ExperienceEarned, savedActivity.Attempts, savedActivity.Successes);
                 activityState.Restore(active);
             }
@@ -296,6 +297,11 @@ public sealed class GameSaveRestorer
                     active.CompanyId.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) && active.CareerId is not null &&
                     activityCatalog.Companies.Any(company => company.Id.Equals(active.CompanyId, StringComparison.OrdinalIgnoreCase) &&
                         company.Careers.Any(career => career.Id.Equals(active.CareerId, StringComparison.OrdinalIgnoreCase) && active.RankIndex < career.Ranks.Length)),
+                ActivityKind.FactionWork => active.RankIndex == 0 && active.DurationSeconds == 0 &&
+                    active.FacilityId is null && active.CompanyId is null && active.CareerId is null &&
+                    active.FactionWorkKind is not null &&
+                    Enum.TryParse<FactionWorkKind>(active.FactionWorkKind, ignoreCase: false, out var factionWorkKind) &&
+                    Enum.IsDefined(factionWorkKind) && double.IsFinite(active.FactionFavorAtStart) && active.FactionFavorAtStart >= 0,
                 ActivityKind.Crime => active.RankIndex == 0 && active.FacilityId is null && active.CompanyId is null && active.CareerId is null &&
                     activityCatalog.Crimes.Any(crime => crime.Id.Equals(active.DefinitionId, StringComparison.OrdinalIgnoreCase) &&
                         crime.DurationSeconds == active.DurationSeconds && active.CycleSeconds < crime.DurationSeconds),
@@ -303,7 +309,7 @@ public sealed class GameSaveRestorer
             };
             if (!validDefinition) throw new GameSaveRestoreException("The saved activity references an unavailable or invalid definition.");
         }
-        if (snapshot.Activity is { } activityProgress && (activityProgress.ElapsedTicks < 0 || activityProgress.RankIndex < 0 || activityProgress.Attempts < 0 || activityProgress.Successes < 0 || activityProgress.Successes > activityProgress.Attempts || !double.IsFinite(activityProgress.DurationSeconds) || activityProgress.DurationSeconds < 0 || !double.IsFinite(activityProgress.CycleSeconds) || activityProgress.CycleSeconds < 0 || !double.IsFinite(activityProgress.MoneyEarned) || !double.IsFinite(activityProgress.ExperienceEarned) || activityProgress.ExperienceEarned < 0)) throw new GameSaveRestoreException("The save contains invalid activity progress.");
+        if (snapshot.Activity is { } activityProgress && (!double.IsFinite(activityProgress.FactionFavorAtStart) || activityProgress.FactionFavorAtStart < 0 || activityProgress.ElapsedTicks < 0 || activityProgress.RankIndex < 0 || activityProgress.Attempts < 0 || activityProgress.Successes < 0 || activityProgress.Successes > activityProgress.Attempts || !double.IsFinite(activityProgress.DurationSeconds) || activityProgress.DurationSeconds < 0 || !double.IsFinite(activityProgress.CycleSeconds) || activityProgress.CycleSeconds < 0 || !double.IsFinite(activityProgress.MoneyEarned) || !double.IsFinite(activityProgress.ExperienceEarned) || activityProgress.ExperienceEarned < 0)) throw new GameSaveRestoreException("The save contains invalid activity progress.");
         if (snapshot.Files.Any(file => file is null)) throw new GameSaveRestoreException("The save contains a missing file entry.");
         if (snapshot.Directories.Any(directory => directory is null)) throw new GameSaveRestoreException("The save contains a missing directory entry.");
         var paths = new HashSet<(Guid ServerId, string Path)>();
