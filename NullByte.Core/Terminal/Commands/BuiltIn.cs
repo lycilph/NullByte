@@ -157,6 +157,136 @@ internal sealed class Hack : ICommand
     }
 }
 
+
+internal sealed class Grow : ICommand
+{
+    public CommandDescriptor Descriptor { get; } =
+        new("grow", "Start a timed grow operation on the current server.", "grow");
+
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 0)
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: grow", TerminalOutputKind.System));
+
+        context.SetActiveOperation(new TerminalOperationProgress("grow", "current server", 0));
+        _ = ReportCompletionAsync(context,
+            context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor));
+        return TerminalResult.Continue(new TerminalOutputEntry(
+            "Initiating grow against the current server...", TerminalOutputKind.Narrative));
+    }
+
+    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<GrowResult>> operation)
+    {
+        try
+        {
+            var result = await operation.ConfigureAwait(false);
+            context.SetActiveOperation(null);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                context.PublishOutput(new TerminalOutputEntry(
+                    result.Code == CommandResultCodes.OperationCanceled ? "Grow operation canceled." :
+                    result.Message ?? $"Grow operation failed ({result.Code}).", TerminalOutputKind.System));
+                return;
+            }
+
+            context.PublishOutput(new TerminalOutputEntry(
+                $"Grow against {result.Value.TargetHostname} completed. ${result.Value.MoneyGrown:N0} added.",
+                TerminalOutputKind.Narrative));
+        }
+        catch (Exception exception)
+        {
+            context.SetActiveOperation(null);
+            context.PublishOutput(new TerminalOutputEntry($"Grow operation failed: {exception.Message}", TerminalOutputKind.System));
+        }
+    }
+}
+
+internal sealed class Weaken : ICommand
+{
+    public CommandDescriptor Descriptor { get; } =
+        new("weaken", "Start a timed weaken operation on the current server.", "weaken");
+
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 0)
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: weaken", TerminalOutputKind.System));
+
+        context.SetActiveOperation(new TerminalOperationProgress("weaken", "current server", 0));
+        _ = ReportCompletionAsync(context,
+            context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor));
+        return TerminalResult.Continue(new TerminalOutputEntry(
+            "Initiating weaken against the current server...", TerminalOutputKind.Narrative));
+    }
+
+    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<WeakenResult>> operation)
+    {
+        try
+        {
+            var result = await operation.ConfigureAwait(false);
+            context.SetActiveOperation(null);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                context.PublishOutput(new TerminalOutputEntry(
+                    result.Code == CommandResultCodes.OperationCanceled ? "Weaken operation canceled." :
+                    result.Message ?? $"Weaken operation failed ({result.Code}).", TerminalOutputKind.System));
+                return;
+            }
+
+            context.PublishOutput(new TerminalOutputEntry(
+                $"Weaken against {result.Value.TargetHostname} completed. Security reduced by {result.Value.SecurityReduced:F3}.",
+                TerminalOutputKind.Narrative));
+        }
+        catch (Exception exception)
+        {
+            context.SetActiveOperation(null);
+            context.PublishOutput(new TerminalOutputEntry($"Weaken operation failed: {exception.Message}", TerminalOutputKind.System));
+        }
+    }
+}
+
+internal sealed class Backdoor : ICommand
+{
+    public CommandDescriptor Descriptor { get; } =
+        new("backdoor", "Install a backdoor on the current server for direct access.", "backdoor");
+
+    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count != 0)
+            return TerminalResult.Continue(new TerminalOutputEntry("Usage: backdoor", TerminalOutputKind.System));
+
+        context.SetActiveOperation(new TerminalOperationProgress("backdoor", "current server", 0));
+        _ = ReportCompletionAsync(context,
+            context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor));
+        return TerminalResult.Continue(new TerminalOutputEntry(
+            "Initiating backdoor installation on the current server...", TerminalOutputKind.Narrative));
+    }
+
+    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<BackdoorResult>> operation)
+    {
+        try
+        {
+            var result = await operation.ConfigureAwait(false);
+            context.SetActiveOperation(null);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                context.PublishOutput(new TerminalOutputEntry(
+                    result.Code == CommandResultCodes.OperationCanceled ? "Backdoor installation canceled." :
+                    result.Message ?? $"Backdoor installation failed ({result.Code}).", TerminalOutputKind.System));
+                return;
+            }
+
+            context.PublishOutput(new TerminalOutputEntry(
+                $"Backdoor installed on {result.Value.TargetHostname}. You can now connect to it directly from anywhere.",
+                TerminalOutputKind.Narrative));
+        }
+        catch (Exception exception)
+        {
+            context.SetActiveOperation(null);
+            context.PublishOutput(new TerminalOutputEntry($"Backdoor installation failed: {exception.Message}", TerminalOutputKind.System));
+        }
+    }
+}
+
 internal sealed class Cancel : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
