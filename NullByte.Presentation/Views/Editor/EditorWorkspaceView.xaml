@@ -33,7 +33,12 @@
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="12,8">
-            <DockPanel LastChildFill="False">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Command="{Binding BackToWorkspaceCommand}"
                             ToolTip="Back to Workspace"
@@ -51,12 +56,12 @@
                     <TextBlock Text="Editor" FontWeight="SemiBold"
                                Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Command="{Binding ShowHelpCommand}"
                             ToolTip="Editor shortcuts"
                             Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
                             Margin="0,0,10,0">
-                        <iconPacks:PackIconLucide Kind="CircleHelp" Width="17" Height="17"
+                        <iconPacks:PackIconLucide Kind="CircleQuestionMark" Width="17" Height="17"
                                                   Foreground="{DynamicResource PrimaryTextBrush}" />
                     </Button>
                     <Button Command="{Binding OpenSettingsCommand}"
@@ -66,7 +71,7 @@
                                                   Foreground="{DynamicResource PrimaryTextBrush}" />
                     </Button>
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
 
         <!-- Left column: Explorer over File Info -->
@@ -77,7 +82,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0">
-                    <DockPanel Margin="0,0,0,8">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Button DockPanel.Dock="Right"
                                 Command="{Binding RefreshExplorerCommand}"
                                 ToolTip="Refresh"
