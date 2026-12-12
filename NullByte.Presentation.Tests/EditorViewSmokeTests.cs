@@ -1,8 +1,11 @@
+using ICSharpCode.AvalonEdit;
 using NullByte.Core.Scripting;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Workspace;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
@@ -74,11 +77,30 @@ public sealed class EditorViewSmokeTests
         window.Show();
         PumpFor(TimeSpan.FromMilliseconds(700));
 
-        viewModel.SelectedDocument.Text = "await nb.HackAsync();";
-        PumpFor(TimeSpan.FromMilliseconds(700));
+        var editor = FindVisualChild<TextEditor>(view)
+            ?? throw new InvalidOperationException("AvalonEdit TextEditor was not found in the visual tree.");
+        var firstDocument = viewModel.SelectedDocument;
+        firstDocument.Text = string.Join(
+            Environment.NewLine,
+            Enumerable.Range(1, 80).Select(line => $"Line {line}: {new string('x', 120)}"));
+        PumpFor(TimeSpan.FromMilliseconds(300));
 
-        // Realize the tab strip with several documents, switch tabs, and populate the
-        // problems/RAM templates so their bindings are exercised at runtime.
+        // Exercise the state that must remain attached to the first tab, including
+        // the document's own undo stack.
+        editor.Document.Insert(editor.Document.TextLength, Environment.NewLine + "// undo marker");
+        editor.CaretOffset = 100;
+        editor.Select(50, 10);
+        editor.ScrollToLine(40);
+        ((IScrollInfo)editor.TextArea.TextView).SetHorizontalOffset(80);
+        PumpFor(TimeSpan.FromMilliseconds(300));
+
+        var expectedCaret = editor.CaretOffset;
+        var expectedSelectionStart = editor.SelectionStart;
+        var expectedSelectionLength = editor.SelectionLength;
+        var expectedScroll = editor.TextArea.TextView.ScrollOffset;
+
+        // Create another tab and switch back. The shared TextEditor should restore
+        // the original document's text, caret, selection, scroll and undo history.
         viewModel.NewDocumentCommand.Execute(null);
         viewModel.SelectedDocument.SetDocument("scripts/tool.cs", "await nb.ScanAsync();");
         viewModel.SelectedDocument.Diagnostics.Add(new ScriptRamDiagnostic(
@@ -92,9 +114,39 @@ public sealed class EditorViewSmokeTests
         viewModel.ActivatePreviousDocument();
         PumpFor(TimeSpan.FromMilliseconds(300));
 
+        Assert.Same(firstDocument, viewModel.SelectedDocument);
+        Assert.Contains("// undo marker", editor.Document.Text);
+        Assert.Equal(expectedCaret, editor.CaretOffset);
+        Assert.Equal(expectedSelectionStart, editor.SelectionStart);
+        Assert.Equal(expectedSelectionLength, editor.SelectionLength);
+        Assert.InRange(Math.Abs(expectedScroll.X - editor.TextArea.TextView.ScrollOffset.X), 0, 1);
+        Assert.InRange(Math.Abs(expectedScroll.Y - editor.TextArea.TextView.ScrollOffset.Y), 0, 1);
+        Assert.True(editor.Document.UndoStack.CanUndo);
+
+        viewModel.UndoCommand.Execute(null);
+        PumpFor(TimeSpan.FromMilliseconds(100));
+        Assert.DoesNotContain("// undo marker", editor.Document.Text);
+
         window.Close();
         application.Shutdown();
         Dispatcher.CurrentDispatcher.InvokeShutdown();
+    }
+
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                return match;
+
+            var descendant = FindVisualChild<T>(child);
+            if (descendant is not null)
+                return descendant;
+        }
+
+        return null;
     }
 
     private static void PumpFor(TimeSpan duration)
