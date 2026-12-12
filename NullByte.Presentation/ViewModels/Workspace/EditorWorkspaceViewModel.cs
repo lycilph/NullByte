@@ -70,7 +70,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         IsBusy = true;
         try
         {
-            var result = await scriptLauncher.StartAsync(ServerName, Editor.FilePath, [], 1);
+            var result = await scriptLauncher.StartAsync(Editor.DocumentServerName, Editor.FilePath, [], 1);
             RamStatus = result.Succeeded
                 ? $"Started {Editor.DocumentName} as process {result.Pid}."
                 : result.FailureMessage ?? "The script could not be started.";
