@@ -70,6 +70,7 @@ public partial class EditorView : UserControl
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        IsVisibleChanged += OnIsVisibleChanged;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -79,7 +80,14 @@ public partial class EditorView : UserControl
         AttachViewModel();
         SynchronizeFromViewModel();
         UpdateUndoState();
-        Editor.Focus();
+        if (IsVisible)
+            Editor.Focus();
+    }
+
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible && IsLoaded)
+            Editor.Focus();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
