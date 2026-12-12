@@ -17,6 +17,9 @@ public sealed class WpfActiveActivityDialogService(
     IDialogCoordinator dialogCoordinator,
     Func<ShellViewModel> shellViewModelFactory) : IActiveActivityDialogService
 {
+    /// <summary>Distance from the window top to the MahApps dialog presenter's top edge.</summary>
+    private const double OverlayTopInset = 10;
+
     private readonly SemaphoreSlim gate = new(1, 1);
     private CustomDialog? dialog;
     private ShellViewModel? shellViewModel;
@@ -58,8 +61,11 @@ public sealed class WpfActiveActivityDialogService(
                         // The dialog presenter spans the title bar too; push the
                         // view down by the content area's offset in the window
                         // so its top aligns with the workspace, not the title bar.
+                        // The presenter itself starts 10 DIP below the window
+                        // top (MahApps overlay inset), which must not be counted
+                        // twice or a strip of the content area stays uncovered.
                         var titleBarOffset = contentArea.TranslatePoint(new Point(0, 0), mainWindow).Y;
-                        view.Margin = new Thickness(0, titleBarOffset, 0, 0);
+                        view.Margin = new Thickness(0, Math.Max(0, titleBarOffset - OverlayTopInset), 0, 0);
                     }
                 }
                 settings = new MetroDialogSettings
