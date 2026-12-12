@@ -415,7 +415,9 @@ Every document has a kind derived from its path extension
     measurement annotated "(saved version)"; measurement failures show `—` with the
     failure reason in the tooltip and Output.
   - Refresh triggers: page activation, script-document activation, after save, and on
-    `ProcessStarted/Completed/Failed` launcher events. Plain documents never trigger
+    `ProcessStarted/Completed/Failed/Terminated` launcher events. Subscribe to
+    `ProcessTerminated` for final process/RAM state; `ProcessCompleted` and
+    `ProcessFailed` retain their existing semantic notifications. Plain documents never trigger
     a measurement. No polling timer (per `WPF_CONVENTIONS.md`); `ProcessOutput` alone
     does not refresh numbers.
 - **Quick Actions**:
@@ -541,10 +543,13 @@ Full-width row under everything:
    refreshes, Run becomes Stop for that PID. Failure → `FailureMessage` to Output,
    `Diagnostics` stored on the document's Problems (§8.4) and panel switches to
    Problems, RAM panel refreshes (no reservation was made).
-4. Completion/failure of any launched process (`ProcessCompleted`/`ProcessFailed`)
-   refreshes the RAM panel and, if it was launched from the active tab, restores the
-   Run button. Process output itself is *not* duplicated into Output — it belongs to
-   the shared terminal transcript (single source of truth, as today).
+4. Final termination of any launched process (`ProcessTerminated`) refreshes the RAM
+   panel and, if it was launched from the active tab, restores the Run button. The
+   event is raised only after execution and cancellation cleanup have finished and
+   the process no longer reserves RAM. `ProcessCompleted` and `ProcessFailed` remain
+   available for their existing consumers. Process output itself is *not* duplicated
+   into Output — it belongs to the shared terminal transcript (single source of truth,
+   as today).
 5. RAM numbers always mean the same thing as terminal `free`/`mem`:
    total = server `RamGb`; used = sum of live reservations; script cost = static
    analysis of the saved file (1.6 GB base + distinct API costs, `#include`s counted).
@@ -552,17 +557,23 @@ Full-width row under everything:
 
 ## 11. Core/Domain impact
 
-**MVP: none.** Everything above is achievable with existing contracts:
+**MVP: two narrow contract additions, both approved in Phase 0.** No save-format,
+content-schema or project-reference changes are required.
 
 - Queries: `GetPlayerProfileQuery`, `GetDirectoryListingQuery`,
   `GetFileContentQuery`, `GetServerDetailsQuery` via `IGameSession.Queries`.
 - Command: `EditorFileCommand` (Read is unused today — open goes through the query;
-  keep it that way) via `IGame.SubmitAsync` as `Actor.Ui`.
+  keep it that way) via `IGame.SubmitAsync` as `Actor.Ui`. Its `MustNotExist` expectation
+  provides an atomic create-only write; `ExpectedModifiedAt` continues to guard
+  confirmed overwrites of existing files. The two expectations are mutually exclusive.
 - Events: `PlayerLocationChangedEvent`, `WorkingDirectoryChangedEvent` (working
   directory only matters for relative save-as/open resolution and the terminal prompt).
-- Ports: `IScriptLauncher` (all members already exist), `IUserDialogService`,
-  `INavigationService`, and the terminal's `EditorOpenRequested` presentation event
-  (raised by the Workspace-hosted `TerminalViewModel`; the editor hosts no terminal).
+- Port: `IScriptLauncher` adds `ProcessTerminated`, raised after execution and
+  cancellation cleanup complete for every terminal state, including killed processes.
+  Existing `ProcessCompleted` and `ProcessFailed` notifications remain unchanged.
+- Other ports: `IUserDialogService`, `INavigationService`, and the terminal's
+  `EditorOpenRequested` presentation event (raised by the Workspace-hosted
+  `TerminalViewModel`; the editor hosts no terminal).
 
 Documented follow-ons (not MVP; each needs its own design note):
 
@@ -626,15 +637,17 @@ VM (§5.2). `TerminalViewModel` remains the singleton it already is.
 ## 14. Implementation phases
 
 Each phase ends with the full checks from `DEVELOPMENT.md` (restore/build/test/format)
-and a diff review. No phase changes Core/Domain contracts.
+and a diff review. Phase 0 adds only the two approved contract changes described in
+§11; subsequent editor phases must not expand Core/Domain scope.
 
-**Phase 0 — specification and technical spike.** Iterate until agreed. Resolve §16
-before Phase 1 and run a time-boxed, throwaway spike proving AvalonEdit multi-document
-swapping, per-tab undo/redo, caret/scroll restoration, active-document find/replace,
-and disposal of closed document hosts. Verify `EditorFileCommand` create/overwrite
-semantics for Save-as collision protection. The spike is not production code. If a
-required behaviour cannot be achieved with current contracts, stop and propose the
-smallest contract change for approval before proceeding.
+**Phase 0 — specification and technical spike.** Resolve §16 and verify the two
+approved contract additions: `EditorFileCommand.MustNotExist` for atomic create-only
+writes and `IScriptLauncher.ProcessTerminated` for post-cleanup process lifecycle.
+Run a time-boxed, throwaway WPF spike proving AvalonEdit multi-document swapping,
+per-tab undo/redo, caret/scroll restoration, active-document find/replace, and
+closed-document host disposal. The spike is not production code. If any remaining
+required behaviour cannot be achieved, stop and propose the smallest additional
+change for approval before proceeding.
 
 **Phase 1 — shell page, Explorer, tabs, save.**
 Header (back/help/settings; RAM pill can land in Phase 2), Explorer (§8.2), tabs +
@@ -664,8 +677,8 @@ Key behaviours to cover:
 
 - AvalonEdit host: switching tabs preserves each document's undo/redo history, text, caret and scroll; closing a tab disposes only its host entry; navigation away/back retains open entries.
 - Async stale-result protection: a RAM result for an inactive document cannot overwrite the active panel; older measurements cannot overwrite newer ones; directory results from an old session/server cannot repopulate Explorer.
-- Save-as collision: existing destination requires confirmation; declining preserves buffer and destination; confirming writes only if the destination timestamp still matches; a destination created after the existence check is not overwritten.
-- Script process lifecycle: one editor-launched process per document; Stop targets its PID; closing its tab does not kill it; killed-but-not-yet-unwound processes remain accounted for; switching servers does not mix RAM totals.
+- Save-as collision: existing destination requires confirmation; declining preserves buffer and destination; confirming writes only if the destination timestamp still matches; a destination created after the existence check is rejected by Core's `MustNotExist` guard.
+- Script process lifecycle: one editor-launched process per document; Stop targets its PID; closing its tab does not kill it; killed-but-not-yet-unwound processes remain accounted for; `ProcessTerminated` arrives after cleanup and RAM release; switching servers does not mix RAM totals.
 - Guarded close: concurrent close/exit requests while confirmation is pending produce one prompt and one shutdown; NO returns to idle; YES performs final autosave/disposal once.
 - Diagnostics: preserve unknown strings; only verified location syntax is navigable; do not show severity counts unless severity is reliable; each new attempt replaces previous diagnostics.
 - Explorer refresh: deleted directories disappear; deleted files clear Explorer selection but do not discard open buffers; stale listings from a previous server/session are ignored.
@@ -753,17 +766,21 @@ implementation.
   exists, require explicit confirmation and use its observed modified timestamp as
   `ExpectedModifiedAt` on write.
 - If it changes before writing, reject and preserve the buffer. If it did not exist at
-  query time but exists at write time, reject rather than overwrite it.
-- Phase 0 must verify that `EditorFileCommand` can safely express create-only writes.
-  If not, document the limitation and propose the smallest Core change. Do not weaken
-  conflict guards or rely on an unsafe Presentation-side check-then-write.
+  query time but exists at write time, issue a create-only write with
+  `MustNotExist: true`; Core rejects the collision on the game-owner thread rather
+  than overwriting it.
+- `MustNotExist` and `ExpectedModifiedAt` are mutually exclusive. Core rejects an
+  invalid combination and rejects an existing destination with `file-already-exists`.
+  Do not weaken conflict guards or rely on an unsafe Presentation-side check-then-write.
 
 ### 16.3 Script process ownership
 
 - MVP permits at most one editor-launched live process per document identity. Track
   successful launches by PID, originating document identity and server identity.
 - Stop calls `Kill` for that exact PID. A Kill request does not imply immediate process
-  completion or RAM release; wait for launcher lifecycle events.
+  completion or RAM release; wait for `ProcessTerminated`, which is raised after the
+  execution task and cancellation cleanup finish and the RAM reservation is released.
+  `ProcessCompleted` and `ProcessFailed` remain available for their existing uses.
 - Closing a tab does not kill its process. Retain process tracking until completion/
   failure so RAM and lifecycle updates remain correct.
 - Server changes do not terminate processes. The RAM panel reports only the connected
