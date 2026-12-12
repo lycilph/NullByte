@@ -111,6 +111,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         editor.ExitRequested -= OnEditorExitRequested;
         Menu.EditorWorkspaceRequested -= ShowEditorWorkspace;
         editorWorkspace.Dispose();
+        editor.Dispose();
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
