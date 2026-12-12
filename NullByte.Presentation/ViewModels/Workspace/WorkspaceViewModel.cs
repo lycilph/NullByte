@@ -98,6 +98,12 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
+    /// <summary>The editor surface shown over the workspace while editing.</summary>
+    public EditorViewModel Editor => editor;
+
+    [ObservableProperty]
+    public partial bool IsEditorOpen { get; set; }
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
@@ -135,11 +141,12 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private void ShowEditor()
     {
         contentBeforeEditor = MainContent;
-        MainContent = editor;
+        IsEditorOpen = true;
     }
 
     private void OnEditorExitRequested()
     {
+        IsEditorOpen = false;
         MainContent = contentBeforeEditor ?? terminal;
         contentBeforeEditor = null;
     }
@@ -157,7 +164,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             if (await editor.OpenFileAsync(path, createIfMissing: true))
             {
                 contentBeforeEditor = MainContent;
-                MainContent = editor;
+                IsEditorOpen = true;
             }
         }
         catch (Exception exception)
