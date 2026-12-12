@@ -36,6 +36,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     public event Action<ScriptProcessInfo>? ProcessStarted;
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+    public event Action<ScriptProcessInfo>? ProcessTerminated;
     public event Action<int, string>? ProcessOutput;
 
     public void Dispose()
@@ -117,6 +118,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
+            _ = NotifyTerminatedWhenExecutionCompletesAsync(process);
             return ScriptStartResult.Success(process.Pid);
         }
         finally
@@ -292,6 +294,16 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                 NotifyCompleted(process);
             }
         }
+    }
+
+    private async Task NotifyTerminatedWhenExecutionCompletesAsync(ScriptProcess process)
+    {
+        // Observe outside the process task so the termination event is not raised
+        // until Task.IsCompleted is true and the RAM reservation is no longer live.
+        if (process.Execution is { } execution)
+            await execution.ConfigureAwait(false);
+
+        Notify(nameof(ProcessTerminated), ProcessTerminated, process);
     }
 
     private async Task CancelOwnedOperationsAndCompleteAsync(
