@@ -69,7 +69,7 @@
                         <TextBlock Text="RAM USAGE" Style="{StaticResource HeadingTextStyle}" FontSize="12" />
                         <TextBlock Text="{Binding RamCapacityDisplay}" FontFamily="Consolas" FontSize="17" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,12,0,4" />
                         <TextBlock Text="{Binding RamPercentageDisplay}" Foreground="{DynamicResource AccentBrush}" FontSize="20" FontWeight="SemiBold" />
-                        <ProgressBar Value="{Binding RamPercentage}" Maximum="100" Height="7" Margin="0,8,0,0" />
+                        <ProgressBar Value="{Binding RamPercentage, Mode=OneWay}" Maximum="100" Height="7" Margin="0,8,0,0" />
                         <TextBlock Text="Reserved by running scripts" Style="{StaticResource SecondaryTextStyle}" FontSize="10" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
