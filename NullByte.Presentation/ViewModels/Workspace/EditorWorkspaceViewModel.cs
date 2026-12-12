@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 
@@ -48,6 +49,38 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         ? Math.Clamp(UsedRamGb / TotalRamGb * 100, 0, 100)
         : 0;
     public string ScriptRamDisplay => ScriptRamGb is { } cost ? $"{cost:0.0#} GB / thread" : "Not measured";
+
+    [RelayCommand]
+    private async Task RunScriptAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Editor.FilePath))
+        {
+            RamStatus = "Open a script file before running it.";
+            return;
+        }
+
+        if (Editor.IsDirty)
+            await Editor.SaveFileCommand.ExecuteAsync(null);
+        if (Editor.IsDirty)
+        {
+            RamStatus = "Save the script successfully before running it.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await scriptLauncher.StartAsync(ServerName, Editor.FilePath, [], 1);
+            RamStatus = result.Succeeded
+                ? $"Started {Editor.DocumentName} as process {result.Pid}."
+                : result.FailureMessage ?? "The script could not be started.";
+            await RefreshAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     [RelayCommand]
     public async Task RefreshAsync()
