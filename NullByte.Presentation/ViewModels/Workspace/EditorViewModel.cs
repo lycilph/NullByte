@@ -501,7 +501,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         {
             if (Documents.Count == 1)
             {
-                var replacement = CreateDocument();
+                var replacement = CreateDocument(useDefaultName: true);
                 Documents.Add(replacement);
                 SelectedDocument = replacement;
                 Documents.Remove(target);
@@ -906,10 +906,13 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     // --- document/selection plumbing ------------------------------------------
 
-    private EditorDocumentViewModel CreateDocument()
+    private EditorDocumentViewModel CreateDocument(bool useDefaultName = false)
     {
         var document = new EditorDocumentViewModel();
         document.RamRefreshRequested += OnDocumentRamRefreshRequested;
+        if (useDefaultName)
+            return document;
+
         var untitledNumber = 1;
         foreach (var existing in Documents)
         {
