@@ -19,7 +19,7 @@ internal sealed class ScriptProcess(
     public IReadOnlyList<string> Args { get; } = args;
     public int Threads { get; } = threads;
 
-    /// <summary>Total reserved RAM (static cost × threads), released when the process leaves Running.</summary>
+    /// <summary>Total reserved RAM (static cost × threads), retained until execution and cancellation cleanup finish.</summary>
     public double RamCost { get; } = ramCost;
 
     private int state = (int)ScriptProcessState.Running;
