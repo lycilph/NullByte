@@ -123,6 +123,30 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task Kill_RunningProcess_RaisesTerminatedAfterCleanupAndRamRelease()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var world = CreateWorld(timeProvider);
+        var terminated = new TaskCompletionSource<NullByte.Core.Scripting.ScriptProcessInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessTerminated += process => terminated.TrySetResult(process);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.Length == 1);
+
+        Assert.True(world.Service.Kill(started.Pid));
+        var process = await terminated.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(started.Pid, process.Pid);
+        Assert.Equal(NullByte.Core.Scripting.ScriptProcessState.Killed, process.State);
+        Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
+        Assert.Empty(world.Service.ProcessesRunning("foodnstuff"));
+        await WaitForConditionAsync(() => world.Game.Current.Operations.IsEmpty);
+    }
+
+    [Fact]
     public async Task StartAsync_UnawaitedChildTask_CannotStartGameplayAfterParentCompletes()
     {
         await using var world = CreateWorld();
