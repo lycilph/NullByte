@@ -74,7 +74,7 @@
                 <Style TargetType="{x:Type workspaceViews:EditorView}">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsEditorActive}" Value="True">
+                        <DataTrigger Binding="{Binding Path=DataContext.IsEditorActive, RelativeSource={RelativeSource AncestorType={x:Type mah:MetroWindow}}}" Value="True">
                             <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
