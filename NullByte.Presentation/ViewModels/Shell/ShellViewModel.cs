@@ -13,7 +13,7 @@ public partial class ShellViewModel : ObservableObject
 {
     private readonly INavigationService navigation;
     private readonly IGameSession session;
-    private readonly EditorViewModel editor;
+    private readonly EditorViewModel? editor;
     private double resumeSpeedMultiplier;
     private StartupViewModel? startupViewModel;
     private object? currentViewModel;
@@ -23,12 +23,13 @@ public partial class ShellViewModel : ObservableObject
 
     public event EventHandler? StartupCompleted;
 
-    public ShellViewModel(INavigationService navigation, ISettingsStore settingsStore, IGameSession session, EditorViewModel editor)
+    public ShellViewModel(INavigationService navigation, ISettingsStore settingsStore, IGameSession session, EditorViewModel? editor = null)
     {
         this.navigation = navigation;
         this.session = session;
         this.editor = editor;
-        this.editor.ExitRequested += ShowWorkspace;
+        if (this.editor is not null)
+            this.editor.ExitRequested += ShowWorkspace;
         var settings = settingsStore.Load();
         resumeSpeedMultiplier = session.Current.Clock.SpeedMultiplier > 0
             ? session.Current.Clock.SpeedMultiplier
@@ -108,7 +109,7 @@ public partial class ShellViewModel : ObservableObject
     {
         try
         {
-            if (await editor.OpenFileAsync(path, createIfMissing: true))
+            if (editor is not null && await editor.OpenFileAsync(path, createIfMissing: true))
                 navigation.NavigateTo<EditorViewModel>();
         }
         catch (Exception exception)
