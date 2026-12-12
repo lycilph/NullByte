@@ -6,72 +6,44 @@ using System.Windows.Media;
 namespace NullByte.Presentation.Views.Startup;
 
 /// <summary>
-/// Draws the legacy Matrix rain as a lightweight WPF visual behind the startup content.
+/// Matrix rain as retained per-stream visuals: each stream's glyphs are drawn
+/// once into a <see cref="DrawingVisual"/> whose texture WPF can cache, and
+/// per display frame only the visuals' transforms move. Glyphs are redrawn
+/// only when a stream respawns. This keeps the per-frame work on the
+/// compositor side instead of replaying thousands of draw calls on the UI
+/// thread at every refresh.
 /// </summary>
 internal sealed class MatrixRainSurface : FrameworkElement
 {
-    private static readonly TimeSpan refreshInterval = TimeSpan.FromMilliseconds(60);
+    private static readonly TimeSpan maxElapsed = TimeSpan.FromMilliseconds(250);
     private static readonly Typeface typeface = new("Consolas");
     private const double fontSize = 15;
     private const double cellWidth = 12;
     private const double cellHeight = 19;
 
-    private readonly MatrixRain rain = new();
+    private readonly MatrixRainField field = new();
+    private readonly List<DrawingVisual> streamVisuals = [];
     private readonly Dictionary<(char Character, byte Intensity), FormattedText> glyphCache = [];
     private readonly Dictionary<byte, Brush> brushCache = [];
-    private readonly Stopwatch refreshTimer = Stopwatch.StartNew();
+    private readonly Stopwatch refreshTimer = new();
     private bool isRendering;
+    private bool rebuildPending = true;
+    private double cachedPixelsPerDip;
 
     public MatrixRainSurface()
     {
         IsHitTestVisible = false;
+        ClipToBounds = true;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
 
-    protected override void OnRender(DrawingContext drawingContext)
-    {
-        base.OnRender(drawingContext);
+    protected override int VisualChildrenCount => streamVisuals.Count;
 
-        var columns = Math.Max(1, (int)Math.Ceiling(ActualWidth / cellWidth));
-        var rows = Math.Max(1, (int)Math.Ceiling(ActualHeight / cellHeight));
-        var frame = rain.RenderFrame(columns, rows);
-        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+    protected override Visual GetVisualChild(int index) => streamVisuals[index];
 
-        for (var y = 0; y < frame.Count; y++)
-        {
-            var cells = frame[y];
-            for (var x = 0; x < cells.Length; x++)
-            {
-                var cell = cells[x];
-                if (cell.Intensity == 0 || cell.Character == ' ')
-                    continue;
-
-                var key = (cell.Character, cell.Intensity);
-                if (!glyphCache.TryGetValue(key, out var glyph))
-                {
-                    if (!brushCache.TryGetValue(cell.Intensity, out var brush))
-                    {
-                        brush = new SolidColorBrush(Color.FromRgb(0, cell.Intensity, 0));
-                        brush.Freeze();
-                        brushCache.Add(cell.Intensity, brush);
-                    }
-
-                    glyph = new FormattedText(
-                        cell.Character.ToString(),
-                        CultureInfo.InvariantCulture,
-                        FlowDirection.LeftToRight,
-                        typeface,
-                        fontSize,
-                        brush,
-                        pixelsPerDip);
-                    glyphCache.Add(key, glyph);
-                }
-
-                drawingContext.DrawText(glyph, new Point(x * cellWidth, y * cellHeight));
-            }
-        }
-    }
+    private int ColumnCount => Math.Max(1, (int)Math.Ceiling(ActualWidth / cellWidth));
+    private int RowCount => Math.Max(1, (int)Math.Ceiling(ActualHeight / cellHeight));
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -79,6 +51,8 @@ internal sealed class MatrixRainSurface : FrameworkElement
             return;
 
         isRendering = true;
+        rebuildPending = true;
+        refreshTimer.Restart();
         CompositionTarget.Rendering += OnRendering;
     }
 
@@ -87,16 +61,133 @@ internal sealed class MatrixRainSurface : FrameworkElement
         if (!isRendering)
             return;
 
-        CompositionTarget.Rendering -= OnRendering;
         isRendering = false;
+        CompositionTarget.Rendering -= OnRendering;
     }
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        if (refreshTimer.Elapsed < refreshInterval)
+        var elapsed = refreshTimer.Elapsed;
+        refreshTimer.Restart();
+
+        EnsureLayout();
+        if (streamVisuals.Count == 0 || elapsed <= TimeSpan.Zero)
             return;
 
-        refreshTimer.Restart();
-        InvalidateVisual();
+        if (elapsed > maxElapsed)
+            elapsed = maxElapsed;
+
+        var respawned = field.Advance(elapsed.TotalSeconds, RowCount);
+        HashSet<MatrixRainStream>? respawnedSet = respawned.Count > 0 ? [.. respawned] : null;
+
+        foreach (var stream in field.Streams)
+        {
+            if (respawnedSet?.Contains(stream) == true)
+                ReplaceVisual(stream);
+            else
+                SetStreamY(stream);
+        }
+    }
+
+    private void EnsureLayout()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0)
+            return;
+
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if (cachedPixelsPerDip != 0 && pixelsPerDip != cachedPixelsPerDip)
+        {
+            glyphCache.Clear();
+            rebuildPending = true;
+        }
+        cachedPixelsPerDip = pixelsPerDip;
+
+        var recreated = ColumnCount != field.Columns;
+        if (recreated)
+            field.Resize(ColumnCount, RowCount);
+
+        if (rebuildPending || recreated || streamVisuals.Count != field.Streams.Count)
+        {
+            RebuildVisuals();
+            rebuildPending = false;
+        }
+    }
+
+    private void RebuildVisuals()
+    {
+        foreach (var visual in streamVisuals)
+            RemoveVisualChild(visual);
+        streamVisuals.Clear();
+
+        foreach (var stream in field.Streams)
+        {
+            var visual = CreateVisual(stream);
+            streamVisuals.Add(visual);
+            AddVisualChild(visual);
+        }
+    }
+
+    private void ReplaceVisual(MatrixRainStream stream)
+    {
+        var index = stream.Index;
+        if ((uint)index >= (uint)streamVisuals.Count)
+            return;
+
+        RemoveVisualChild(streamVisuals[index]);
+        var visual = CreateVisual(stream);
+        streamVisuals[index] = visual;
+        AddVisualChild(visual);
+    }
+
+    private void SetStreamY(MatrixRainStream stream)
+    {
+        if ((uint)stream.Index >= (uint)streamVisuals.Count)
+            return;
+
+        if (streamVisuals[stream.Index].Transform is TranslateTransform transform)
+            transform.Y = stream.HeadYCells * cellHeight;
+    }
+
+    private DrawingVisual CreateVisual(MatrixRainStream stream)
+    {
+        var visual = new DrawingVisual
+        {
+            // DrawingVisual has no RenderTransform; Visual.Transform is its placement transform.
+            Transform = new TranslateTransform(stream.Column * cellWidth, stream.HeadYCells * cellHeight)
+        };
+        using (var drawingContext = visual.RenderOpen())
+        {
+            var glyphs = stream.Glyphs;
+            for (var trail = 0; trail < glyphs.Length; trail++)
+                drawingContext.DrawText(GetGlyph(glyphs[trail]), new Point(0, -trail * cellHeight));
+        }
+
+        return visual;
+    }
+
+    private FormattedText GetGlyph(MatrixRainCell cell)
+    {
+        var key = (cell.Character, cell.Intensity);
+        if (!glyphCache.TryGetValue(key, out var glyph))
+        {
+            if (!brushCache.TryGetValue(cell.Intensity, out var brush))
+            {
+                brush = new SolidColorBrush(Color.FromRgb(0, cell.Intensity, 0));
+                brush.Freeze();
+                brushCache.Add(cell.Intensity, brush);
+            }
+
+            glyph = new FormattedText(
+                cell.Character.ToString(),
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                typeface,
+                fontSize,
+                brush,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            glyphCache.Add(key, glyph);
+        }
+
+        return glyph;
     }
 }

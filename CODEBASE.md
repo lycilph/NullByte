@@ -193,7 +193,7 @@ Content includes the authored M7.8 activity catalogue (`Content/activities.json`
 - `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations and autosave status.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
 - `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware, rounded system-message content with information, error and confirmation variants, hosted by a MahApps `CustomDialog`.
-- `Views/Dialogs/ActiveActivityDialogView.xaml` — focused-activity dialog content bound live to `ActiveActivityViewModel`: matrix rain (reused `MatrixRainSurface` from the startup page) over a dimmed background with the Stop/Background panel on top; Escape acts as Background.
+- `Views/Dialogs/ActiveActivityDialogView.xaml` — focused-activity dialog content bound live to `ActiveActivityViewModel`: matrix rain (reused `MatrixRainSurface` from the startup page; retained per-stream visuals moved by transform at display refresh, glyphs redrawn only on respawn) over a dimmed background with the Stop/Background panel on top; Escape acts as Background.
 - `NullByte.Presentation/Views/` — feature-organized WPF views.
 - `NullByte.Presentation/ViewModels/` — presentation projections and interaction commands.
 - `ViewModels/Workspace/EditorViewModel.cs` and `Views/Workspace/EditorView.xaml` — AvalonEdit document workspace with C# highlighting, theme-aware syntax colors, search/replace, dirty-state tracking and Core-backed virtual file open/save.

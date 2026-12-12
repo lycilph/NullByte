@@ -5,88 +5,33 @@ namespace NullByte.Presentation.Tests;
 public sealed class MatrixRainTests
 {
     [Fact]
-    public void RenderFrame_ReturnsRequestedDimensions()
+    public void Resize_CreatesStreamsAcrossColumns()
     {
-        var rain = new MatrixRain(new Random(42));
+        var field = new MatrixRainField(new Random(42));
 
-        var frame = rain.RenderFrame(60, 20);
+        field.Resize(50, 20);
 
-        Assert.Equal(20, frame.Count);
-        Assert.All(frame, row => Assert.Equal(60, row.Length));
-    }
-
-    [Fact]
-    public void RenderFrame_UsesDenseStreamColumns()
-    {
-        var rain = new MatrixRain(new Random(42));
-
-        var frame = rain.RenderFrame(80, 24);
-
-        var occupiedColumns = Enumerable.Range(0, 80)
-            .Count(column => frame.Any(row => row[column].Intensity > 0));
-
-        Assert.InRange(occupiedColumns, 45, 75);
-    }
-
-    [Fact]
-    public void RenderFrame_FadesTrailsWithProgressivelyDarkerCharacters()
-    {
-        var rain = new MatrixRain(new Random(42));
-        var frame = rain.RenderFrame(200, 50);
-
-        var columnsWithGradient = Enumerable.Range(0, 200).Count(column =>
+        Assert.Equal(50, field.Columns);
+        Assert.InRange(field.Streams.Count, 300, 350);
+        Assert.All(field.Streams, stream =>
         {
-            var visible = Enumerable.Range(0, 50)
-                .Where(row => frame[row][column].Intensity > 0)
-                .Select(row => (Row: row, Intensity: frame[row][column].Intensity))
-                .ToArray();
-
-            return Enumerable.Range(0, Math.Max(0, visible.Length - 2)).Any(index =>
-                visible[index].Row == visible[index + 1].Row - 1
-                && visible[index + 1].Row == visible[index + 2].Row - 1
-                && visible[index].Intensity < visible[index + 1].Intensity
-                && visible[index + 1].Intensity < visible[index + 2].Intensity);
+            Assert.InRange(stream.Column, 0, 49);
+            Assert.InRange(stream.Length, 5, 11);
+            Assert.Equal(stream.Length, stream.Glyphs.Length);
         });
-
-        Assert.True(columnsWithGradient > 0);
     }
 
     [Fact]
-    public void RenderFrame_IsRepeatableWithTheSameRandomSeed()
+    public void Resize_SameColumnCount_KeepsExistingStreams()
     {
-        var first = new MatrixRain(new Random(42));
-        var second = new MatrixRain(new Random(42));
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(10, 20);
+        var before = field.Streams.ToArray();
 
-        for (var index = 0; index < 30; index++)
-        {
-            var firstFrame = first.RenderFrame(80, 24).SelectMany(row => row).ToArray();
-            var secondFrame = second.RenderFrame(80, 24).SelectMany(row => row).ToArray();
+        field.Resize(10, 40);
 
-            Assert.True(firstFrame.SequenceEqual(secondFrame));
-        }
-    }
-
-    [Fact]
-    public void RenderFrame_AdvancesStreamsOnEachFrame()
-    {
-        var rain = new MatrixRain(new Random(42));
-
-        var first = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
-        var second = rain.RenderFrame(80, 24).SelectMany(row => row).ToArray();
-
-        Assert.False(first.SequenceEqual(second));
-    }
-
-    [Fact]
-    public void RenderFrame_HandlesResizing()
-    {
-        var rain = new MatrixRain(new Random(42));
-        _ = rain.RenderFrame(80, 24);
-
-        var resized = rain.RenderFrame(42, 12);
-
-        Assert.Equal(12, resized.Count);
-        Assert.All(resized, row => Assert.Equal(42, row.Length));
+        Assert.Same(before[0], field.Streams[0]);
+        Assert.Equal(before.Length, field.Streams.Count);
     }
 
     [Theory]
@@ -94,10 +39,82 @@ public sealed class MatrixRainTests
     [InlineData(10, 0)]
     [InlineData(-1, 10)]
     [InlineData(10, -1)]
-    public void RenderFrame_ReturnsNoRowsForInvalidDimensions(int width, int height)
+    public void Resize_InvalidDimensions_HasNoStreams(int columns, int rows)
     {
-        var rain = new MatrixRain(new Random(42));
+        var field = new MatrixRainField(new Random(42));
 
-        Assert.Empty(rain.RenderFrame(width, height));
+        field.Resize(columns, rows);
+
+        Assert.Equal(0, field.Columns);
+        Assert.Empty(field.Streams);
+    }
+
+    [Fact]
+    public void Advance_ElapsedTime_MovesHeadsDownContinuously()
+    {
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(10, 20);
+        var stream = field.Streams.First(candidate => candidate.HeadYCells is >= 0 and <= 5);
+        var before = stream.HeadYCells;
+
+        field.Advance(0.06, viewportRows: 20);
+
+        Assert.Equal(before + 1, stream.HeadYCells, precision: 6);
+    }
+
+    [Fact]
+    public void Advance_ZeroElapsed_DoesNotMoveStreams()
+    {
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(10, 20);
+        var before = field.Streams.Select(stream => stream.HeadYCells).ToArray();
+
+        var respawned = field.Advance(0, viewportRows: 20);
+
+        Assert.Empty(respawned);
+        Assert.Equal(before, field.Streams.Select(stream => stream.HeadYCells));
+    }
+
+    [Fact]
+    public void Advance_StreamLeavesViewport_RespawnsAboveViewport()
+    {
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(5, 10);
+
+        var respawned = field.Advance(10, viewportRows: 10);
+
+        Assert.NotEmpty(respawned);
+        Assert.All(respawned, stream => Assert.True(stream.HeadYCells < 0));
+    }
+
+    [Fact]
+    public void Glyphs_HeadIsBrighterThanTail()
+    {
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(5, 20);
+
+        var stream = field.Streams[0];
+
+        Assert.True(stream.Glyphs[0].Intensity > stream.Glyphs[^1].Intensity);
+        Assert.True(stream.Glyphs[0].Intensity <= 160);
+    }
+
+    [Fact]
+    public void Advance_SameSeed_ProducesSameStreams()
+    {
+        var first = new MatrixRainField(new Random(42));
+        var second = new MatrixRainField(new Random(42));
+        first.Resize(12, 24);
+        second.Resize(12, 24);
+
+        first.Advance(0.5, viewportRows: 24);
+        second.Advance(0.5, viewportRows: 24);
+
+        Assert.Equal(first.Streams.Count, second.Streams.Count);
+        for (var index = 0; index < first.Streams.Count; index++)
+        {
+            Assert.Equal(first.Streams[index].HeadYCells, second.Streams[index].HeadYCells);
+            Assert.Equal(first.Streams[index].Glyphs, second.Streams[index].Glyphs);
+        }
     }
 }
