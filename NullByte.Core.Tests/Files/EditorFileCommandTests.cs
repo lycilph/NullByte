@@ -115,6 +115,79 @@ public sealed class EditorFileCommandTests
     }
 
     [Fact]
+    public async Task Write_WhenMustNotExistAndFileExists_ReturnsConflictAndPreservesContent()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "notes.txt",
+                    "must not overwrite",
+                    home.Id.ToString(),
+                    MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("file-already-exists", result.Code);
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "notes.txt"),
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(file);
+            Assert.Equal("initial content", file.Content);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WhenMustNotExistAndFileIsAbsent_CreatesFile()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "new.txt",
+                    "new content",
+                    home.Id.ToString(),
+                    MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess, result.Message);
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "new.txt"),
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(file);
+            Assert.Equal("new content", file.Content);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WhenMustNotExistAndExpectedModifiedAtAreBothSet_ReturnsRejectedResult()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "notes.txt",
+                    "invalid expectation",
+                    home.Id.ToString(),
+                    DateTimeOffset.UnixEpoch,
+                    MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("invalid-file-expectation", result.Code);
+        }
+    }
+
+    [Fact]
     public async Task Write_WhenPathIsDirectory_ReturnsRejectedResult()
     {
         var (game, _) = CreateGame(createFolder: true);
