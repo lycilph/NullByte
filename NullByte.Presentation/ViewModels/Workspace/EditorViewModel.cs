@@ -110,6 +110,25 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial EditorDocumentViewModel SelectedDocument { get; set; } = null!;
 
+    // Compatibility projections for EditorWorkspaceViewModel. Document state remains
+    // owned by the selected tab; these members keep the workspace RAM/run panel decoupled
+    // from the tab collection implementation.
+    public string FilePath
+    {
+        get => SelectedDocument?.FilePath ?? string.Empty;
+        set
+        {
+            if (SelectedDocument is not null)
+                SelectedDocument.FilePath = value;
+        }
+    }
+
+    public string DocumentName => SelectedDocument?.DocumentName ?? "Untitled";
+
+    public string DocumentServerName => SelectedDocument?.DocumentServerName ?? string.Empty;
+
+    public bool IsDirty => SelectedDocument?.IsDirty ?? false;
+
     [ObservableProperty]
     public partial bool IsExplorerVisible { get; set; } = true;
 
@@ -915,6 +934,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(BreadcrumbDisplay));
+        OnPropertyChanged(nameof(FilePath));
+        OnPropertyChanged(nameof(DocumentName));
+        OnPropertyChanged(nameof(DocumentServerName));
+        OnPropertyChanged(nameof(IsDirty));
         OnDiagnosticsChanged();
         _ = RefreshHostRamAsync();
     }
@@ -932,7 +955,15 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         if (args.PropertyName is nameof(EditorDocumentViewModel.DocumentName)
             or nameof(EditorDocumentViewModel.DocumentServerName)
             or nameof(EditorDocumentViewModel.FilePath))
+        {
             OnPropertyChanged(nameof(BreadcrumbDisplay));
+            OnPropertyChanged(nameof(FilePath));
+            OnPropertyChanged(nameof(DocumentName));
+            OnPropertyChanged(nameof(DocumentServerName));
+        }
+
+        if (args.PropertyName == nameof(EditorDocumentViewModel.IsDirty))
+            OnPropertyChanged(nameof(IsDirty));
 
         if (args.PropertyName == nameof(EditorDocumentViewModel.RamCost))
             RefreshHostRamState();
