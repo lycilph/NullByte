@@ -496,19 +496,27 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         var index = Documents.IndexOf(target);
         CancelRamMeasurement(target);
         target.RamRefreshRequested -= OnDocumentRamRefreshRequested;
-        Documents.Remove(target);
-
-        if (Documents.Count == 0)
-        {
-            var replacement = CreateDocument();
-            Documents.Add(replacement);
-            SelectedDocument = replacement;
-            FileStatus = "New document.";
-            return;
-        }
 
         if (ReferenceEquals(SelectedDocument, target))
-            SelectedDocument = Documents[Math.Clamp(index, 0, Documents.Count - 1)];
+        {
+            if (Documents.Count == 1)
+            {
+                var replacement = CreateDocument();
+                Documents.Add(replacement);
+                SelectedDocument = replacement;
+                Documents.Remove(target);
+                FileStatus = "New document.";
+                return;
+            }
+
+            // Activate the neighbour before removing the old tab. The view captures
+            // the outgoing document's caret, selection and scroll state during the
+            // selection change; collection removal then prunes its cached TextDocument.
+            var neighbourIndex = index < Documents.Count - 1 ? index + 1 : index - 1;
+            SelectedDocument = Documents[neighbourIndex];
+        }
+
+        Documents.Remove(target);
     }
 
     /// <summary>Activates the next open document (wrapping around); used for Ctrl+Tab/Ctrl+PageDown.</summary>
