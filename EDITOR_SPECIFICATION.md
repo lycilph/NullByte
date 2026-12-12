@@ -1,8 +1,12 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Draft v0.3 for iteration — not yet implemented.
+**Status:** Approved v0.4 — Phase 0 spike passed; **Phase 1 implemented**
+(shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status bar,
+guarded close). Phase 2 (RAM panel, Run, Problems/Output bottom panel) pending.
 
-**Revision note (v0.3, 2026-12-12):** All former open questions resolved (§16):
+**Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing
+decision recorded in §5.2 (eager singleton resolution). Prior note (v0.3): all former
+open questions resolved (§16):
 guarded application close when tabs are dirty (§5.4 — new behaviour vs. today),
 string-parsing diagnostics for MVP, empty new scripts, tooltip-only RAM pill, and
 the status bar trimmed to values we actually know (§8.8).
@@ -174,9 +178,13 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
    the editor page if not already there. Issued from the Workspace terminal (the
    editor hosts no terminal of its own).
    Implementation note: `TerminalViewModel.EditorOpenRequested` currently has exactly
-   one subscriber (`WorkspaceViewModel`). The subscriber moves to the editor page view
-   model (or the Workspace handler delegates to it); `INavigationService` keeps its
-   parameterless `NavigateTo<T>()` — no navigation-parameter framework is introduced.
+   one subscriber (`WorkspaceViewModel`). **Decision (v0.4, approved):** the
+   composition root eagerly resolves the editor workspace singleton after building
+   the provider (mirroring the existing eager `IScriptLauncher`/`ITerminalSession`
+   resolution in `App.ConfigureServices`), so its subscription is attached before any
+   terminal `edit` can be issued; `WorkspaceViewModel` does not subscribe.
+   `INavigationService` keeps its parameterless `NavigateTo<T>()` — no
+   navigation-parameter framework is introduced.
 3. **Explorer click**: opens/activates the tab (§7).
 
 ### 5.3 Lifetime and state persistence
@@ -613,6 +621,11 @@ and a diff review. No phase changes Core/Domain contracts.
 (time-boxed, throwaway): AvalonEdit multi-document swapping per §7.3 proving per-tab
 undo + caret restore + find on the active document. If the spike fails, §7.3 is
 redesigned before Phase 1.
+**Spike outcome (2026-12-12, throwaway WPF harness, AvalonEdit 6.3.1.120): PASS.**
+One `TextEditor` swapping `TextDocument`s preserves each document's undo/redo stack
+across swaps (undo in B does not touch A and vice versa), manual caret restore works,
+`GetLocation(offset)` gives correct line/column, and assigning `SyntaxHighlighting`
+per document (including `null` for plain) works. §7.3 stands as written.
 
 **Phase 1 — shell page, Explorer, tabs, save.**
 Header (back/help/settings; RAM pill can land in Phase 2), Explorer (§8.2), tabs +

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Presentation.Navigation;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 
 namespace NullByte.ViewModels.Workspace;
@@ -11,7 +12,6 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     public WorkspaceMenuViewModel(INavigationService navigation) => this.navigation = navigation;
 
-    public event Action? EditorRequested;
     public event Action? BotnetRequested;
     public event Action? CloudServersRequested;
     public event Action? DarkWebRequested;
@@ -25,7 +25,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     [RelayCommand]
-    private void ShowEditor() => EditorRequested?.Invoke();
+    private void ShowEditor() => navigation.NavigateTo<EditorWorkspaceViewModel>();
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();

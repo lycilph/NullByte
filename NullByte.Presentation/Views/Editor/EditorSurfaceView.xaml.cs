@@ -1,20 +1,22 @@
 using ControlzEx.Theming;
+using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
-using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Editor;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace NullByte.Views.Workspace;
+namespace NullByte.Views.Editor;
 
 /// <summary>
-/// AvalonEdit-based text editor surface. The view adapts editor-specific operations to the
-/// storage-independent document state owned by <see cref="EditorViewModel"/>.
+/// Single AvalonEdit host for all open documents (spec §7.3): activating a tab swaps
+/// <see cref="TextEditor.Document"/> to that document's own <see cref="TextDocument"/>,
+/// preserving its undo stack and caret. Verified by the Phase 0 spike.
 /// </summary>
-public partial class EditorView : UserControl
+public partial class EditorSurfaceView : UserControl
 {
     private static readonly IReadOnlyDictionary<string, string> SyntaxBrushKeys =
         new Dictionary<string, string>(StringComparer.Ordinal)
@@ -38,20 +40,22 @@ public partial class EditorView : UserControl
             ["LINQ"] = "EditorKeywordBrush"
         };
 
-    private EditorViewModel? observedViewModel;
+    private readonly Dictionary<EditorDocumentViewModel, TextDocument> documents = [];
+    private readonly Dictionary<EditorDocumentViewModel, int> carets = [];
+    private EditorWorkspaceViewModel? observedViewModel;
+    private EditorDocumentViewModel? currentDocument;
+    private bool isSwitchingDocument;
 
-    public EditorView()
+    public EditorSurfaceView()
     {
         InitializeComponent();
 
-        var csharpHighlighting = HighlightingManager.Instance.GetDefinition("C#");
-        Editor.SyntaxHighlighting = csharpHighlighting;
-        if (csharpHighlighting is not null)
-            Editor.TextArea.TextView.LineTransformers.Add(new ThemeHighlightingColorizer(csharpHighlighting));
-
         Editor.Options.HighlightCurrentLine = true;
         Editor.TextChanged += OnEditorTextChanged;
+        Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
+        FindTextBox.PreviewKeyDown += OnFindPanelKeyDown;
+        ReplaceTextBox.PreviewKeyDown += OnFindPanelKeyDown;
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -62,9 +66,9 @@ public partial class EditorView : UserControl
         ThemeManager.Current.ThemeChanged += OnThemeChanged;
         ApplyEditorTheme();
         AttachViewModel();
-        SynchronizeFromViewModel();
-        UpdateUndoState();
-        Editor.Focus();
+        SwitchToActiveDocument();
+        if (currentDocument is not null)
+            Editor.Focus();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -79,17 +83,17 @@ public partial class EditorView : UserControl
         if (IsLoaded)
         {
             AttachViewModel();
-            SynchronizeFromViewModel();
-            UpdateUndoState();
+            SwitchToActiveDocument();
         }
     }
 
     private void AttachViewModel()
     {
-        if (observedViewModel is not null || DataContext is not EditorViewModel viewModel)
+        if (observedViewModel is not null || DataContext is not EditorWorkspaceViewModel viewModel)
             return;
 
         observedViewModel = viewModel;
+        observedViewModel.Documents.CollectionChanged += OnDocumentsChanged;
         observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
         observedViewModel.UndoRequested += OnUndoRequested;
         observedViewModel.RedoRequested += OnRedoRequested;
@@ -101,6 +105,7 @@ public partial class EditorView : UserControl
         if (observedViewModel is null)
             return;
 
+        observedViewModel.Documents.CollectionChanged -= OnDocumentsChanged;
         observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         observedViewModel.UndoRequested -= OnUndoRequested;
         observedViewModel.RedoRequested -= OnRedoRequested;
@@ -108,32 +113,123 @@ public partial class EditorView : UserControl
         observedViewModel = null;
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnDocumentsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(EditorViewModel.Text))
-            SynchronizeFromViewModel();
+        if (e.OldItems is null)
+            return;
+        foreach (var item in e.OldItems)
+        {
+            if (item is EditorDocumentViewModel document)
+            {
+                documents.Remove(document);
+                carets.Remove(document);
+            }
+        }
     }
 
-    private void SynchronizeFromViewModel()
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (observedViewModel is null || string.Equals(Editor.Text, observedViewModel.Text, StringComparison.Ordinal))
+        if (e.PropertyName == nameof(EditorWorkspaceViewModel.ActiveDocument))
+            SwitchToActiveDocument();
+    }
+
+    private void SwitchToActiveDocument()
+    {
+        var next = observedViewModel?.ActiveDocument;
+        if (ReferenceEquals(next, currentDocument))
             return;
 
-        Editor.Text = observedViewModel.Text;
-        Editor.CaretOffset = 0;
-        UpdateUndoState();
+        isSwitchingDocument = true;
+        try
+        {
+            // Push outgoing text/caret into its view model/document.
+            if (currentDocument is not null)
+            {
+                if (!string.Equals(Editor.Text, currentDocument.Text, StringComparison.Ordinal))
+                    currentDocument.Text = Editor.Text;
+                carets[currentDocument] = Editor.CaretOffset;
+            }
+
+            currentDocument = next;
+            if (next is null)
+            {
+                Editor.Document = new TextDocument();
+                Editor.IsEnabled = false;
+                return;
+            }
+
+            Editor.IsEnabled = true;
+            if (!documents.TryGetValue(next, out var document))
+            {
+                document = new TextDocument(next.Text);
+                document.UndoStack.ClearAll();
+                documents[next] = document;
+            }
+            else if (!string.Equals(document.Text, next.Text, StringComparison.Ordinal))
+            {
+                // Buffer changed externally (e.g. reopen after conflict).
+                document.Text = next.Text;
+                document.UndoStack.ClearAll();
+            }
+
+            Editor.Document = document;
+            ApplySyntax(next);
+            Editor.CaretOffset = carets.TryGetValue(next, out var caret)
+                ? Math.Clamp(caret, 0, document.TextLength)
+                : 0;
+            next.Text = Editor.Text;
+            UpdateUndoState();
+            UpdateCaret(next);
+        }
+        finally
+        {
+            isSwitchingDocument = false;
+        }
+    }
+
+    private void ApplySyntax(EditorDocumentViewModel document)
+    {
+        var definitionName = document.IsScript ? "C#" : document.LanguageName switch
+        {
+            "JSON" => "JSON",
+            "Markdown" => "Markdown",
+            "XML" => "XML",
+            _ => null,
+        };
+        var definition = definitionName is null
+            ? null
+            : HighlightingManager.Instance.GetDefinition(definitionName);
+        Editor.SyntaxHighlighting = definition;
+        Editor.TextArea.TextView.LineTransformers.Clear();
+        if (definition is not null)
+            Editor.TextArea.TextView.LineTransformers.Add(new ThemeHighlightingColorizer(definition));
     }
 
     private void OnEditorTextChanged(object? sender, EventArgs e)
     {
-        if (observedViewModel is null)
+        if (isSwitchingDocument || currentDocument is null)
             return;
 
         var text = Editor.Text;
-        if (!string.Equals(observedViewModel.Text, text, StringComparison.Ordinal))
-            observedViewModel.Text = text;
+        if (!string.Equals(currentDocument.Text, text, StringComparison.Ordinal))
+            currentDocument.Text = text;
 
         UpdateUndoState();
+        UpdateCaret(currentDocument);
+    }
+
+    private void OnCaretPositionChanged(object? sender, EventArgs e)
+    {
+        if (!isSwitchingDocument && currentDocument is not null)
+            UpdateCaret(currentDocument);
+    }
+
+    private void UpdateCaret(EditorDocumentViewModel document)
+    {
+        if (!ReferenceEquals(document, currentDocument))
+            return;
+        var location = Editor.Document.GetLocation(Math.Clamp(Editor.CaretOffset, 0, Editor.Document.TextLength));
+        document.SetCaret(location.Line, location.Column);
     }
 
     private void OnUndoRequested()
@@ -151,7 +247,7 @@ public partial class EditorView : UserControl
     }
 
     private void UpdateUndoState() =>
-        observedViewModel?.UpdateUndoState(
+        currentDocument?.UpdateUndoState(
             Editor.Document.UndoStack.CanUndo,
             Editor.Document.UndoStack.CanRedo);
 
@@ -285,8 +381,39 @@ public partial class EditorView : UserControl
         var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         return string.Equals(
             Editor.Text.Substring(Editor.SelectionStart, Editor.SelectionLength),
-            query,
-            comparison);
+            query, comparison);
+    }
+
+    private void ShowFindPanel(bool replace)
+    {
+        FindPanel.Visibility = Visibility.Visible;
+        if (replace)
+        {
+            ReplaceTextBox.Focus();
+            ReplaceTextBox.SelectAll();
+        }
+        else
+        {
+            FindTextBox.Focus();
+            FindTextBox.SelectAll();
+        }
+    }
+
+    private void HideFindPanel()
+    {
+        FindPanel.Visibility = Visibility.Collapsed;
+        Editor.Focus();
+    }
+
+    private void OnCloseFindPanel(object sender, RoutedEventArgs e) => HideFindPanel();
+
+    private void OnFindPanelKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            HideFindPanel();
+        }
     }
 
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
@@ -297,14 +424,12 @@ public partial class EditorView : UserControl
         if (e.Key == Key.F)
         {
             e.Handled = true;
-            FindTextBox.Focus();
-            FindTextBox.SelectAll();
+            ShowFindPanel(replace: false);
         }
         else if (e.Key == Key.H)
         {
             e.Handled = true;
-            ReplaceTextBox.Focus();
-            ReplaceTextBox.SelectAll();
+            ShowFindPanel(replace: true);
         }
         else if (e.Key == Key.Z)
         {

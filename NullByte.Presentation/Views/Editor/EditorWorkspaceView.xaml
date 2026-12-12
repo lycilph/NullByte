@@ -1,0 +1,310 @@
+<UserControl x:Class="NullByte.Views.Editor.EditorWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:editorVm="clr-namespace:NullByte.ViewModels.Editor"
+             xmlns:editorViews="clr-namespace:NullByte.Views.Editor"
+             xmlns:workspaceViews="clr-namespace:NullByte.Views.Workspace"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             d:DataContext="{d:DesignInstance Type=editorVm:EditorWorkspaceViewModel}"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveActiveCommand}" />
+        <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseActiveDocumentCommand}" />
+    </UserControl.InputBindings>
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="260" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="12,8">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding BackToWorkspaceCommand}"
+                            ToolTip="Back to Workspace"
+                            Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="House" Width="15" Height="15"
+                                                      Foreground="{DynamicResource PrimaryTextBrush}"
+                                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Workspace" Margin="6,0,0,0"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="›" Margin="8,0" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="Editor" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Command="{Binding ShowHelpCommand}"
+                            ToolTip="Editor shortcuts"
+                            Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+                            Margin="0,0,10,0">
+                        <iconPacks:PackIconLucide Kind="CircleHelp" Width="17" Height="17"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Button>
+                    <Button Command="{Binding OpenSettingsCommand}"
+                            ToolTip="Settings"
+                            Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                        <iconPacks:PackIconLucide Kind="Settings" Width="17" Height="17"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Left column: Explorer over File Info -->
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right"
+                                Command="{Binding RefreshExplorerCommand}"
+                                ToolTip="Refresh"
+                                Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                            <iconPacks:PackIconLucide Kind="RefreshCw" Width="15" Height="15"
+                                                      Foreground="{DynamicResource AccentBrush}" />
+                        </Button>
+                        <TextBlock Text="Explorer" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ContentControl Content="{Binding Explorer}" />
+                </DockPanel>
+                <Border Grid.Row="1"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="0,10,0,0"
+                        Margin="0,8,0,0">
+                    <StackPanel>
+                        <TextBlock Text="File Info" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Name:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,3" />
+                            <TextBlock Grid.Column="1" Text="{Binding ActiveFileName}" TextTrimming="CharacterEllipsis" Margin="0,0,0,3" />
+                            <TextBlock Grid.Row="1" Text="Size:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,3" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ActiveSizeDisplay}" Margin="0,0,0,3" />
+                            <TextBlock Grid.Row="2" Text="Modified:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,3" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ActiveModifiedDisplay}" TextTrimming="CharacterEllipsis" Margin="0,0,0,3" />
+                            <TextBlock Grid.Row="3" Text="Path:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,3" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ActivePathDisplay}" TextTrimming="CharacterEllipsis" Margin="0,0,0,3" />
+                            <TextBlock Grid.Row="4" Text="Server:" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,0" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ActiveServerDisplay}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Centre: tabs, breadcrumbs, save-as bar, editor surface -->
+        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right"
+                            Command="{Binding NewDocumentCommand}"
+                            ToolTip="New file"
+                            Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                        <iconPacks:PackIconLucide Kind="Plus" Width="16" Height="16"
+                                                  Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </Button>
+                    <ListBox ItemsSource="{Binding Documents}"
+                             SelectedItem="{Binding ActiveDocument, Mode=TwoWay}"
+                             Background="Transparent" BorderThickness="0">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type editorVm:EditorDocumentViewModel}">
+                                <DockPanel Margin="2,0">
+                                    <Button DockPanel.Dock="Right"
+                                            Command="{Binding DataContext.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Close"
+                                            Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+                                            Padding="2,0">
+                                        <iconPacks:PackIconLucide Kind="X" Width="12" Height="12"
+                                                                  Foreground="{DynamicResource SecondaryTextBrush}" />
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border CornerRadius="3" Padding="3,0" Margin="0,0,6,0"
+                                                Background="{DynamicResource NavigationHoverBrush}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding BadgeText}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding BadgeText}" FontSize="9" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" />
+                                        <Ellipse Width="8" Height="8" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                 Fill="{DynamicResource AccentBrush}">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="8,4" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
+
+                <ItemsControl Grid.Row="1"
+                              ItemsSource="{Binding Breadcrumbs}"
+                              Margin="0,0,0,8">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type editorVm:EditorBreadcrumbItem}">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{Binding Label}"
+                                        Command="{Binding DataContext.ExpandBreadcrumbCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                        CommandParameter="{Binding}"
+                                        Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
+                                        Padding="2,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Grid.Row="2"
+                        Padding="10"
+                        Margin="0,0,0,8"
+                        CornerRadius="6"
+                        Background="{DynamicResource PanelBackgroundBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        Visibility="{Binding IsSaveAsVisible, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Save as:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding SaveAsPath, UpdateSourceTrigger=PropertyChanged}"
+                                 MinWidth="280" Padding="6,4" VerticalContentAlignment="Center"
+                                 ToolTip="Virtual file path on the connected server" />
+                        <Button Content="Save" Command="{Binding ConfirmSaveAsCommand}" Margin="8,0,0,0" Padding="12,4" />
+                        <Button Content="Cancel" Command="{Binding CancelSaveAsCommand}" Margin="4,0,0,0" Padding="12,4" />
+                    </WrapPanel>
+                </Border>
+
+                <editorViews:EditorSurfaceView Grid.Row="3" />
+            </Grid>
+        </Border>
+
+        <!-- Right column: Quick Actions (RAM panel lands in Phase 2) -->
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
+            <StackPanel>
+                <TextBlock Text="Quick Actions" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,10" />
+                <Button Command="{Binding SaveActiveCommand}" Style="{StaticResource NavigationButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Save" Width="15" Height="15" Margin="0,0,8,0"
+                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="Save File" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding NewDocumentCommand}" Style="{StaticResource NavigationButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="FilePlus" Width="15" Height="15" Margin="0,0,8,0"
+                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="New File" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Status bar -->
+        <Border Grid.Row="2" Grid.ColumnSpan="3"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="12,6">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <iconPacks:PackIconLucide Kind="Server" Width="14" Height="14"
+                                              Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CurrentServerName}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="|" Margin="12,0" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding SaveStateText}" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CaretText}" Margin="14,0,0,0" />
+                    <TextBlock Text="{Binding LanguageText}" Margin="14,0,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Debug drawer overlay (Ctrl+B), same pattern as the Workspace -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="3"
+                Panel.ZIndex="9"
+                Background="{DynamicResource OverlayScrimBrush}"
+                Visibility="{Binding Debug.IsPanelVisible, Converter={StaticResource BoolToVisibility}}" />
+        <workspaceViews:DebugView Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="3"
+                                  Width="340"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Stretch"
+                                  Panel.ZIndex="10"
+                                  DataContext="{Binding Debug}" />
+    </Grid>
+</UserControl>

@@ -68,7 +68,11 @@ public partial class ShellViewModel : ObservableObject
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
 
-        if (currentViewModel is IDisposable disposable && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel))
+        // The editor workspace is an application-lifetime singleton owned by the DI
+        // container; navigating away from it must not dispose its open documents.
+        if (currentViewModel is IDisposable disposable
+            && currentViewModel is not NullByte.ViewModels.Editor.EditorWorkspaceViewModel
+            && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel))
             disposable.Dispose();
 
         currentViewModel = navigation.CurrentViewModel;

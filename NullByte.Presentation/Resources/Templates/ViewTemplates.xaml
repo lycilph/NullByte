@@ -3,8 +3,10 @@
                     xmlns:startupVm="clr-namespace:NullByte.ViewModels.Startup"
                     xmlns:workspaceVm="clr-namespace:NullByte.ViewModels.Workspace"
                     xmlns:settingsVm="clr-namespace:NullByte.ViewModels.Settings"
+                    xmlns:editorVm="clr-namespace:NullByte.ViewModels.Editor"
                     xmlns:startupView="clr-namespace:NullByte.Views.Startup"
                     xmlns:workspaceView="clr-namespace:NullByte.Views.Workspace"
+                    xmlns:editorView="clr-namespace:NullByte.Views.Editor"
                     xmlns:settingsView="clr-namespace:NullByte.Views.Settings">
     <DataTemplate DataType="{x:Type startupVm:StartupViewModel}">
         <startupView:StartupView />
@@ -18,8 +20,11 @@
     <DataTemplate DataType="{x:Type workspaceVm:TerminalViewModel}">
         <workspaceView:TerminalView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:EditorViewModel}">
-        <workspaceView:EditorView />
+    <DataTemplate DataType="{x:Type editorVm:EditorWorkspaceViewModel}">
+        <editorView:EditorWorkspaceView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type editorVm:ExplorerViewModel}">
+        <editorView:ExplorerView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:BotnetViewModel}">
         <workspaceView:BotnetView />

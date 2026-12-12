@@ -11,6 +11,7 @@ using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Scripting;
 using NullByte.Scripting.Runtime;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
@@ -103,6 +104,31 @@ public partial class App : Application
             return;
 
         shutdownInProgress = true;
+
+        // Guarded close (editor spec §5.4): dirty editor documents ask first.
+        // Declining aborts the close entirely; the window stays open and a later
+        // close attempt retries the prompt.
+        var editor = services?.GetService<EditorWorkspaceViewModel>();
+        if (editor is not null)
+        {
+            bool mayClose;
+            try
+            {
+                mayClose = await editor.ConfirmCloseAsync();
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError("Editor close confirmation failed: {0}", exception);
+                mayClose = true;
+            }
+
+            if (!mayClose)
+            {
+                shutdownInProgress = false;
+                return;
+            }
+        }
+
         var autosaveService = services?.GetService<AutosaveService>();
         var dialogs = services?.GetService<IUserDialogService>();
         try
@@ -214,11 +240,11 @@ public partial class App : Application
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
         services.AddSingleton<DebugViewModel>();
+        services.AddSingleton<EditorWorkspaceViewModel>();
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddTransient<EditorViewModel>();
         services.AddSingleton<BotnetViewModel>();
         services.AddSingleton<CloudServersViewModel>();
         services.AddTransient<DarkWebViewModel>();
@@ -247,6 +273,11 @@ public partial class App : Application
                 $"Script {info.Pid} ({info.Filename}) failed: {exception.Message}", TerminalOutputKind.System));
         scriptLauncher.ProcessOutput += scriptOutputHandler;
         scriptLauncher.ProcessFailed += scriptFailedHandler;
+
+        // Eagerly construct the editor workspace singleton so its terminal
+        // `edit`-open subscription is attached before any terminal command can
+        // be issued, even if the editor page has never been visited (spec §5.2).
+        _ = provider.GetRequiredService<EditorWorkspaceViewModel>();
 
         return provider;
     }
