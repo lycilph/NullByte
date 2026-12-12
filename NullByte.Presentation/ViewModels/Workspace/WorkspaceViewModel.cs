@@ -7,6 +7,7 @@ namespace NullByte.ViewModels.Workspace;
 public partial class WorkspaceViewModel : ObservableObject, IDisposable
 {
     private readonly EditorViewModel editor;
+    private readonly EditorWorkspaceViewModel editorWorkspace;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
@@ -20,6 +21,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
         EditorViewModel editor,
+        EditorWorkspaceViewModel editorWorkspace,
         BotnetViewModel botnet,
         CloudServersViewModel cloudServers,
         ActiveActivityViewModel activeActivity,
@@ -41,6 +43,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
         this.terminal = terminal;
         this.editor = editor;
+        this.editorWorkspace = editorWorkspace;
         this.botnet = botnet;
         this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
@@ -59,7 +62,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Debug = debug;
         MainContent = terminal;
         Menu.EditorRequested += ShowEditor;
-        editor.ExitRequested += OnEditorExitRequested;
+        Menu.EditorWorkspaceRequested += ShowEditorWorkspace;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
@@ -93,18 +96,12 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
-    /// <summary>The editor, shown full-window over the workspace while <see cref="IsEditorOpen"/> is set.</summary>
-    public EditorViewModel Editor => editor;
-
-    /// <summary>True while the editor overlays the whole workspace (menu and stats hidden underneath).</summary>
-    [ObservableProperty]
-    public partial bool IsEditorOpen { get; set; }
-
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         Menu.EditorRequested -= ShowEditor;
-        editor.ExitRequested -= OnEditorExitRequested;
+        Menu.EditorWorkspaceRequested -= ShowEditorWorkspace;
+        editorWorkspace.Dispose();
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
@@ -116,7 +113,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Menu.AugmentationsRequested -= ShowAugmentations;
         if (activities["Augmentations"] is AugmentationsPageViewModel augmentationsPage)
             augmentationsPage.InstallationCompleted -= ShowTerminal;
-        editor.Dispose();
         darkWeb?.Dispose();
         networkMap?.Dispose();
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
@@ -133,16 +129,20 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowTerminal() => MainContent = terminal;
 
-    private void ShowEditor() => IsEditorOpen = true;
+    private void ShowEditor() => MainContent = editor;
 
-    private void OnEditorExitRequested() => IsEditorOpen = false;
+    private async void ShowEditorWorkspace()
+    {
+        MainContent = editorWorkspace;
+        await editorWorkspace.RefreshAsync();
+    }
 
     private async void OnEditorOpenRequested(string path)
     {
         try
         {
             if (await editor.OpenFileAsync(path, createIfMissing: true))
-                IsEditorOpen = true;
+                MainContent = editor;
         }
         catch (Exception exception)
         {
