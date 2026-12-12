@@ -135,12 +135,110 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
         if (string.IsNullOrWhiteSpace(filename))
             return ScriptRamResult.Failure("A script filename is required.");
 
-        var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
-        if (loaded.Failure is not null)
-            return ScriptRamResult.Failure(loaded.Failure.FailureMessage ?? "Could not measure the script.", loaded.Failure.Diagnostics);
-
-        return ScriptRamResult.Success(loaded.Resolve().Compilation.RamCost);
+        var loaded = await LoadForMeasurementAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
+        return loaded;
     }
+
+    public async Task<ScriptRamResult> MeasureRamForSourceAsync(
+        string? hostname,
+        string filename,
+        string source,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (string.IsNullOrWhiteSpace(filename))
+            return ScriptRamResult.Failure("A script filename is required.");
+        if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
+            return ScriptRamResult.Failure($"Invalid file name '{filename}': {pathError}");
+
+        var game = session.Current;
+        if (game is not IGameQueries queries)
+            return ScriptRamResult.Failure("The active game runtime does not provide typed queries.");
+
+        ServerDetailsView? details = null;
+        if (!string.IsNullOrWhiteSpace(hostname))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            details = await queries.QueryAsync(new GetServerDetailsByHostnameQuery(hostname.Trim()), cancellationToken)
+                .ConfigureAwait(false);
+            if (details is null)
+                return ScriptRamResult.Failure($"Unknown server: {hostname}");
+        }
+
+        var compilation = await CompileForMeasurementAsync(queries, details, normalized, source, cancellationToken)
+            .ConfigureAwait(false);
+        return ToRamResult(normalized, compilation);
+    }
+
+    private async Task<ScriptRamResult> LoadForMeasurementAsync(
+        string hostname,
+        string filename,
+        CancellationToken cancellationToken)
+    {
+        if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
+            return ScriptRamResult.Failure($"Invalid file name '{filename}': {pathError}");
+
+        var game = session.Current;
+        if (game is not IGameQueries queries)
+            return ScriptRamResult.Failure("The active game runtime does not provide typed queries.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var details = await queries.QueryAsync(new GetServerDetailsByHostnameQuery(hostname), cancellationToken)
+            .ConfigureAwait(false);
+        if (details is null)
+            return ScriptRamResult.Failure($"Unknown server: {hostname}");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var file = await queries.QueryAsync(new GetFileContentQuery(details.Id, normalized), cancellationToken)
+            .ConfigureAwait(false);
+        if (file is null)
+            return ScriptRamResult.Failure($"File not found: {normalized}");
+
+        var compilation = await CompileForMeasurementAsync(queries, details, normalized, file.Content, cancellationToken)
+            .ConfigureAwait(false);
+        return ToRamResult(normalized, compilation);
+    }
+
+    private async Task<ScriptCompilation> CompileForMeasurementAsync(
+        IGameQueries queries,
+        ServerDetailsView? details,
+        string normalized,
+        string source,
+        CancellationToken cancellationToken)
+    {
+        async Task<string?> ReadIncludeAsync(string path)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (details is null)
+                return null;
+            var included = await queries.QueryAsync(new GetFileContentQuery(details.Id, path), cancellationToken)
+                .ConfigureAwait(false);
+            return included?.Content;
+        }
+
+        return await Task.Run(
+            () => compiler.CompileAsync(source, normalized, ReadIncludeAsync, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static ScriptRamResult ToRamResult(string normalized, ScriptCompilation compilation) =>
+        compilation.Succeeded
+            ? ScriptRamResult.Success(compilation.RamCost, compilation.Breakdown)
+            : ScriptRamResult.Failure(
+                $"Compilation failed for '{normalized}'.",
+                compilation.Diagnostics.Select(diagnostic => diagnostic.ToString()).ToArray(),
+                ToSourceDiagnostics(compilation.Diagnostics));
+
+    private static IReadOnlyList<ScriptRamDiagnostic> ToSourceDiagnostics(IEnumerable<ScriptDiagnostic> diagnostics) =>
+        diagnostics.Select(diagnostic => new ScriptRamDiagnostic(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == ScriptDiagnosticSeverity.Error
+                ? ScriptRamDiagnosticSeverity.Error
+                : ScriptRamDiagnosticSeverity.Warning,
+            diagnostic.File,
+            diagnostic.Line,
+            diagnostic.Column)).ToArray();
 
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
         string.IsNullOrWhiteSpace(hostname)

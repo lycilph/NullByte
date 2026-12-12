@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using NullByte.Core.Scripting;
 using NullByte.ScriptApi;
 using System.Text;
 
@@ -113,15 +114,15 @@ internal sealed class ScriptCompiler
             return new ScriptCompilation([], diagnostics, 0);
 
         cancellationToken.ThrowIfCancellationRequested();
-        double ramCost;
+        ScriptRamAnalysis ramAnalysis;
         try
         {
-            ramCost = ScriptRamAnalyzer.Calculate(compilation, trees);
+            ramAnalysis = ScriptRamAnalyzer.Analyze(compilation, trees);
         }
         catch (InvalidOperationException exception)
         {
             return new ScriptCompilation([], [new ScriptDiagnostic(
-                "NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 0, 0, filename)], 0);
+                "NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 0, 0, filename)], 0, []);
         }
 
         using var assemblyStream = new MemoryStream();
@@ -131,8 +132,8 @@ internal sealed class ScriptCompiler
             .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
 
         return emitResult.Success
-            ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost)
-            : new ScriptCompilation([], diagnostics, 0);
+            ? new ScriptCompilation(assemblyStream.ToArray(), [], ramAnalysis.Total, ramAnalysis.Breakdown)
+            : new ScriptCompilation([], diagnostics, 0, ramAnalysis.Breakdown);
     }
 
     private static string GenerateWrapper(SourceText originalText, CompilationUnitSyntax root, string filename)
@@ -227,7 +228,10 @@ internal sealed class ScriptCompiler
 internal sealed record ScriptCompilation(
     byte[] Assembly,
     IReadOnlyList<ScriptDiagnostic> Diagnostics,
-    double RamCost)
+    double RamCost,
+    IReadOnlyList<ScriptRamCostEntry>? Breakdown = null)
 {
+    public IReadOnlyList<ScriptRamCostEntry> Breakdown { get; } = Breakdown ?? [];
+
     public bool Succeeded => Diagnostics.All(diagnostic => diagnostic.Severity != ScriptDiagnosticSeverity.Error);
 }

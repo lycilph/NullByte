@@ -19,6 +19,28 @@ public sealed record ScriptProcessInfo(
     ScriptProcessState State,
     double RamCost);
 
+/// <summary>Severity of a diagnostic reported against player-written script source.</summary>
+public enum ScriptRamDiagnosticSeverity
+{
+    Warning,
+    Error,
+}
+
+/// <summary>
+/// One structured diagnostic from measuring/compiling player script source.
+/// Line and column are 1-based; zero means no source position is available.
+/// </summary>
+public sealed record ScriptRamDiagnostic(
+    string Id,
+    string Message,
+    ScriptRamDiagnosticSeverity Severity,
+    string? File,
+    int Line,
+    int Column);
+
+/// <summary>One component of a script's static RAM cost (for example the base cost or one distinct API call).</summary>
+public sealed record ScriptRamCostEntry(string Label, double RamCost);
+
 /// <summary>Outcome of attempting to start a script process.</summary>
 public sealed record ScriptStartResult(
     bool Succeeded,
@@ -38,12 +60,21 @@ public sealed record ScriptRamResult(
     bool Succeeded,
     double RamCost,
     string? FailureMessage,
-    IReadOnlyList<string> Diagnostics)
+    IReadOnlyList<string> Diagnostics,
+    IReadOnlyList<ScriptRamCostEntry>? Breakdown = null,
+    IReadOnlyList<ScriptRamDiagnostic>? SourceDiagnostics = null)
 {
-    public static ScriptRamResult Success(double ramCost) => new(true, ramCost, null, []);
+    public static ScriptRamResult Success(
+        double ramCost,
+        IReadOnlyList<ScriptRamCostEntry>? breakdown = null,
+        IReadOnlyList<ScriptRamDiagnostic>? sourceDiagnostics = null) =>
+        new(true, ramCost, null, [], breakdown ?? [], sourceDiagnostics ?? []);
 
-    public static ScriptRamResult Failure(string message, IReadOnlyList<string>? diagnostics = null) =>
-        new(false, 0, message, diagnostics ?? []);
+    public static ScriptRamResult Failure(
+        string message,
+        IReadOnlyList<string>? diagnostics = null,
+        IReadOnlyList<ScriptRamDiagnostic>? sourceDiagnostics = null) =>
+        new(false, 0, message, diagnostics ?? [], [], sourceDiagnostics ?? []);
 }
 
 /// <summary>
@@ -88,6 +119,19 @@ public interface IScriptLauncher
     Task<ScriptRamResult> MeasureRamAsync(
         string hostname,
         string filename,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Measures the static RAM cost (per thread) of script source supplied by the caller
+    /// (for example an editor buffer that has not been saved yet), without running it.
+    /// <paramref name="hostname"/> selects the server whose saved files resolve
+    /// <c>#include</c> libraries; pass null or empty when no server context is available,
+    /// in which case includes cannot be resolved.
+    /// </summary>
+    Task<ScriptRamResult> MeasureRamForSourceAsync(
+        string? hostname,
+        string filename,
+        string source,
         CancellationToken cancellationToken = default);
 
     /// <summary>Lists live processes (running, or killed but not yet unwound) for the named server.</summary>
