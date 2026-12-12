@@ -20,6 +20,8 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="5" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -57,6 +59,23 @@
                                Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border CornerRadius="10"
+                            Padding="10,4"
+                            Margin="0,0,12,0"
+                            Background="{DynamicResource NavigationHoverBrush}"
+                            ToolTip="{Binding RamPillTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <iconPacks:PackIconLucide Kind="Cpu" Width="14" Height="14"
+                                                      Foreground="{DynamicResource AccentBrush}"
+                                                      VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RamPillText}" Margin="6,0,8,0"
+                                       VerticalAlignment="Center" FontSize="12" />
+                            <ProgressBar Width="64" Height="6" VerticalAlignment="Center"
+                                         Minimum="0" Maximum="100"
+                                         Value="{Binding ServerRamPercent, Mode=OneWay}"
+                                         Foreground="{DynamicResource AccentBrush}" />
+                        </StackPanel>
+                    </Border>
                     <Button Command="{Binding ShowHelpCommand}"
                             ToolTip="Editor shortcuts"
                             Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
@@ -258,11 +277,38 @@
             </Grid>
         </Border>
 
-        <!-- Right column: Quick Actions (RAM panel lands in Phase 2) -->
+        <!-- Right column: RAM Usage + Quick Actions -->
         <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <StackPanel>
+                <TextBlock Text="RAM Usage" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding RamUsageText}" Margin="0,0,0,2" />
+                <TextBlock Text="{Binding RamPercentText}"
+                           FontSize="28" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,6" />
+                <ProgressBar Height="8" Margin="0,0,0,12"
+                             Minimum="0" Maximum="100"
+                             Value="{Binding ServerRamPercent, Mode=OneWay}"
+                             Foreground="{DynamicResource AccentBrush}" />
+                <TextBlock Text="Script Memory" Margin="0,0,0,2" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock Text="{Binding ScriptMemoryDisplay}" VerticalAlignment="Center" />
+                    <iconPacks:PackIconLucide Kind="Info" Width="13" Height="13" Margin="6,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Foreground="{DynamicResource SecondaryTextBrush}"
+                                              ToolTip="{Binding ScriptMemoryTooltip}" />
+                </StackPanel>
                 <TextBlock Text="Quick Actions" FontWeight="SemiBold"
                            Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,10" />
+                <Button Command="{Binding RunOrStopCommand}"
+                        ToolTip="{Binding RunToolTipText}"
+                        Style="{StaticResource NavigationButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Play" Width="15" Height="15" Margin="0,0,8,0"
+                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="{Binding RunStopText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding SaveActiveCommand}" Style="{StaticResource NavigationButtonStyle}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="Save" Width="15" Height="15" Margin="0,0,8,0"
@@ -280,8 +326,170 @@
             </StackPanel>
         </Border>
 
+        <!-- Bottom panel splitter + Problems/Output panel (centre+right columns) -->
+        <GridSplitter Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      ResizeDirection="Rows"
+                      Background="Transparent"
+                      DragDelta="OnPanelSplitterDragDelta" />
+        <Border Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2"
+                Style="{StaticResource PanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Command="{Binding ClearOutputCommand}"
+                                ToolTip="Clear output"
+                                Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+                                Margin="0,0,8,0">
+                            <iconPacks:PackIconLucide Kind="Trash2" Width="15" Height="15"
+                                                      Foreground="{DynamicResource SecondaryTextBrush}" />
+                        </Button>
+                        <Button Command="{Binding ToggleBottomPanelCommand}"
+                                ToolTip="Collapse panel"
+                                Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                            <iconPacks:PackIconLucide Kind="ChevronDown" Width="15" Height="15"
+                                                      Foreground="{DynamicResource SecondaryTextBrush}">
+                                <iconPacks:PackIconLucide.Style>
+                                    <Style TargetType="iconPacks:PackIconLucide">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsBottomPanelCollapsed}" Value="True">
+                                                <Setter Property="Kind" Value="ChevronUp" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </iconPacks:PackIconLucide.Style>
+                            </iconPacks:PackIconLucide>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Command="{Binding ShowProblemsTabCommand}"
+                                Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Problems" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedBottomTab}" Value="Problems">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Border CornerRadius="8" Padding="6,0" Margin="6,0,0,0"
+                                        Background="{DynamicResource NavigationHoverBrush}"
+                                        VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProblemsCount}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding ProblemsCount}" FontSize="10" />
+                                </Border>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ShowOutputTabCommand}"
+                                Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}"
+                                Margin="14,0,0,0">
+                            <TextBlock Text="Output">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedBottomTab}" Value="Output">
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+
+                <Grid Grid.Row="1" Height="{Binding BottomPanelHeight}">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBottomPanelCollapsed}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <ListBox x:Name="ProblemsList"
+                             ItemsSource="{Binding ActiveDocument.Diagnostics}"
+                             Background="Transparent" BorderThickness="0"
+                             MouseDoubleClick="OnProblemsMouseDoubleClick">
+                        <ListBox.Style>
+                            <Style TargetType="ListBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedBottomTab}" Value="Output">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.Style>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Text}" TextWrapping="NoWrap" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="No problems"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               Margin="4,2,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding SelectedBottomTab}" Value="Problems" />
+                                            <Condition Binding="{Binding ProblemsCount}" Value="0" />
+                                        </MultiDataTrigger.Conditions>
+                                        <MultiDataTrigger.Setters>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger.Setters>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ListBox x:Name="OutputList"
+                             ItemsSource="{Binding OutputLines}"
+                             Background="Transparent" BorderThickness="0">
+                        <ListBox.Style>
+                            <Style TargetType="ListBox">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedBottomTab}" Value="Output">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.Style>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Grid>
+        </Border>
+
         <!-- Status bar -->
-        <Border Grid.Row="2" Grid.ColumnSpan="3"
+        <Border Grid.Row="4" Grid.ColumnSpan="3"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="12,6">
@@ -301,11 +509,11 @@
         </Border>
 
         <!-- Debug drawer overlay (Ctrl+B), same pattern as the Workspace -->
-        <Border Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="3"
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="5"
                 Panel.ZIndex="9"
                 Background="{DynamicResource OverlayScrimBrush}"
                 Visibility="{Binding Debug.IsPanelVisible, Converter={StaticResource BoolToVisibility}}" />
-        <workspaceViews:DebugView Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="3"
+        <workspaceViews:DebugView Grid.Row="0" Grid.ColumnSpan="3" Grid.RowSpan="5"
                                   Width="340"
                                   HorizontalAlignment="Right"
                                   VerticalAlignment="Stretch"

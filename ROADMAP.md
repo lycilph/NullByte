@@ -109,7 +109,7 @@ The WPF workspace integrates AvalonEdit as a general-purpose text editor with th
 
 **Outcome:** the in-game editor operates on the same per-server virtual files as terminal commands without introducing a second storage mechanism or allowing Presentation to access Domain directly.
 
-**Superseded presentation (builtin editor, Phase 1 implemented):** the single-document workspace page above was replaced by the full-window, shell-level builtin editor specified in `EDITOR_SPECIFICATION.md` — Explorer tree, multi-tab documents (scripts and plain files such as `.txt`), breadcrumbs/File Info/status bar, inline save-as and a guarded application close. The Core/VFS behaviour and guards described above are unchanged and now apply per document; RAM/Run/bottom-panel features follow in Phase 2 of that spec.
+**Superseded presentation (builtin editor, Phases 1–2 implemented):** the single-document workspace page above was replaced by the full-window, shell-level builtin editor specified in `EDITOR_SPECIFICATION.md` — Explorer tree, multi-tab documents (scripts and plain files such as `.txt`), breadcrumbs/File Info/status bar, inline save-as, a guarded application close, server/script RAM display, save-then-run via the script launcher, and a per-document Problems/Output bottom panel. The Core/VFS behaviour and guards described above are unchanged and now apply per document.
 
 ### M7.7 — Cloud Servers
 **Status: Complete**

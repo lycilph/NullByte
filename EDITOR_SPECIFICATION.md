@@ -1,8 +1,9 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Approved v0.4 — Phase 0 spike passed; **Phase 1 implemented**
-(shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status bar,
-guarded close). Phase 2 (RAM panel, Run, Problems/Output bottom panel) pending.
+**Status:** Approved v0.4 — Phase 0 spike passed; **Phases 1–2 implemented**
+(Phase 1: shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status
+bar, guarded close. Phase 2: RAM pill/panel, save-then-run/stop, per-document
+Problems + Output bottom panel with splitter/collapse). Phase 3 (polish) pending.
 
 **Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing
 decision recorded in §5.2 (eager singleton resolution). Prior note (v0.3): all former

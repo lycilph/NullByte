@@ -98,6 +98,7 @@ public partial class EditorSurfaceView : UserControl
         observedViewModel.UndoRequested += OnUndoRequested;
         observedViewModel.RedoRequested += OnRedoRequested;
         observedViewModel.SearchRequested += OnSearchRequested;
+        observedViewModel.GotoLineRequested += OnGotoLineRequested;
     }
 
     private void DetachViewModel()
@@ -110,6 +111,7 @@ public partial class EditorSurfaceView : UserControl
         observedViewModel.UndoRequested -= OnUndoRequested;
         observedViewModel.RedoRequested -= OnRedoRequested;
         observedViewModel.SearchRequested -= OnSearchRequested;
+        observedViewModel.GotoLineRequested -= OnGotoLineRequested;
         observedViewModel = null;
     }
 
@@ -230,6 +232,17 @@ public partial class EditorSurfaceView : UserControl
             return;
         var location = Editor.Document.GetLocation(Math.Clamp(Editor.CaretOffset, 0, Editor.Document.TextLength));
         document.SetCaret(location.Line, location.Column);
+    }
+
+    private void OnGotoLineRequested(int line, int column)
+    {
+        var document = Editor.Document;
+        var clampedLine = Math.Clamp(line, 1, Math.Max(1, document.LineCount));
+        var lineInfo = document.GetLineByNumber(clampedLine);
+        var clampedColumn = Math.Clamp(column, 1, Math.Max(1, lineInfo.Length + 1));
+        Editor.CaretOffset = lineInfo.Offset + clampedColumn - 1;
+        Editor.ScrollToLine(clampedLine);
+        Editor.Focus();
     }
 
     private void OnUndoRequested()

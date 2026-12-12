@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Presentation.Services;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 
@@ -16,6 +17,30 @@ public enum EditorSaveOutcome
     /// <summary>The document has no in-place identity here; the caller must collect a save-as path.</summary>
     NeedsSaveAs,
     Failed,
+}
+
+/// <summary>One compiler/RAM diagnostic belonging to a single document (spec §8.4).</summary>
+public sealed record EditorDiagnosticViewModel(string Text, string? File, int Line, int Column)
+{
+    /// <summary>Parses the `file(line,col): severity ID: message` string form; unparseable entries keep the raw text.</summary>
+    public static EditorDiagnosticViewModel Parse(string text)
+    {
+        var open = text.IndexOf('(');
+        var close = open >= 0 ? text.IndexOf(')', open) : -1;
+        if (open > 0 && close > open)
+        {
+            var inside = text[(open + 1)..close];
+            var comma = inside.IndexOf(',');
+            if (comma > 0
+                && int.TryParse(inside.AsSpan(0, comma), out var line)
+                && int.TryParse(inside.AsSpan(comma + 1), out var column))
+            {
+                return new EditorDiagnosticViewModel(text, text[..open], line, column);
+            }
+        }
+
+        return new EditorDiagnosticViewModel(text, null, 0, 0);
+    }
 }
 
 /// <summary>
@@ -94,6 +119,16 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     [ObservableProperty]
     public partial DateTimeOffset? OpenedModifiedAt { get; private set; }
+
+    /// <summary>Diagnostics from this document's last RAM measurement / run attempt. Always empty for plain documents.</summary>
+    public ObservableCollection<EditorDiagnosticViewModel> Diagnostics { get; } = [];
+
+    public void SetDiagnostics(IEnumerable<string> diagnostics)
+    {
+        Diagnostics.Clear();
+        foreach (var diagnostic in diagnostics)
+            Diagnostics.Add(EditorDiagnosticViewModel.Parse(diagnostic));
+    }
 
     public string FileName => Path.Length == 0
         ? DocumentName

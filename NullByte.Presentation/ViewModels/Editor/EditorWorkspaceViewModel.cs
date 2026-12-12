@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Settings;
@@ -26,6 +27,12 @@ public enum EditorSearchAction
 
 public sealed record EditorBreadcrumbItem(string Label, string? DirectoryPath);
 
+public enum EditorBottomTab
+{
+    Problems,
+    Output,
+}
+
 /// <summary>
 /// Root view model of the full-window editor page (spec: EDITOR_SPECIFICATION.md).
 /// Owns the open documents, the Explorer, save/save-as flow and navigation.
@@ -38,7 +45,11 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     private readonly IGameSession session;
     private readonly INavigationService navigation;
     private readonly TerminalViewModel terminal;
+    private readonly IScriptLauncher launcher;
     private readonly CompositeDisposable subscriptions = [];
+    private readonly Dictionary<string, int> runningByKey = [];
+    private double? measuredScriptRamGb;
+    private int ramRefreshVersion;
     private readonly Dispatcher dispatcher;
     private IDisposable? gameEventSubscription;
     private EditorDocumentViewModel? saveAsDocument;
@@ -50,19 +61,24 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         IGameSession session,
         INavigationService navigation,
         TerminalViewModel terminal,
-        DebugViewModel debug)
+        DebugViewModel debug,
+        IScriptLauncher launcher)
     {
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         this.navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         this.terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
         Debug = debug ?? throw new ArgumentNullException(nameof(debug));
+        this.launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         Explorer = new ExplorerViewModel(session);
         Explorer.FileSelected += OnExplorerFileSelected;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         session.Changed += OnSessionChanged;
+        launcher.ProcessStarted += OnProcessStarted;
+        launcher.ProcessCompleted += OnProcessCompleted;
+        launcher.ProcessFailed += OnProcessFailed;
         SubscribeToGame(session.Current);
     }
 
@@ -73,6 +89,9 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     public ObservableCollection<EditorDocumentViewModel> Documents { get; } = [];
 
     public ObservableCollection<EditorBreadcrumbItem> Breadcrumbs { get; } = [];
+
+    /// <summary>Editor-scoped run/save log (spec §8.4). Script Print output lives in the Workspace terminal instead.</summary>
+    public ObservableCollection<string> OutputLines { get; } = [];
 
     [ObservableProperty]
     public partial EditorDocumentViewModel? ActiveDocument { get; set; }
@@ -122,6 +141,48 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string SearchStatus { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial string RamUsageText { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string RamPercentText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial double ServerRamPercent { get; private set; }
+
+    [ObservableProperty]
+    public partial string RamPillText { get; private set; } = "RAM: —";
+
+    [ObservableProperty]
+    public partial string RamPillTooltip { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ScriptMemoryDisplay { get; private set; } = "—";
+
+    [ObservableProperty]
+    public partial string ScriptMemoryTooltip { get; private set; } = "Not a script";
+
+    [ObservableProperty]
+    public partial bool IsActiveScriptRunning { get; private set; }
+
+    [ObservableProperty]
+    public partial string RunStopText { get; private set; } = "Run Script";
+
+    [ObservableProperty]
+    public partial string RunToolTipText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial int ProblemsCount { get; private set; }
+
+    [ObservableProperty]
+    public partial EditorBottomTab SelectedBottomTab { get; set; } = EditorBottomTab.Problems;
+
+    [ObservableProperty]
+    public partial bool IsBottomPanelCollapsed { get; set; }
+
+    [ObservableProperty]
+    public partial double BottomPanelHeight { get; set; } = 180;
+
     public bool HasActiveDocument => ActiveDocument is not null;
 
     public bool CanSearch => !string.IsNullOrEmpty(FindText);
@@ -134,6 +195,9 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
 
     public event Action<EditorSearchAction>? SearchRequested;
 
+    /// <summary>Raised when a Problems entry asks the editor surface to move the caret (line, column; 1-based).</summary>
+    public event Action<int, int>? GotoLineRequested;
+
     /// <summary>Called when the page becomes visible: refresh server identity and Explorer.</summary>
     public async Task ActivateAsync()
     {
@@ -145,6 +209,80 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
             await Explorer.LoadRootAsync();
         else
             await Explorer.RefreshAsync();
+        await RefreshRamAsync();
+    }
+
+    /// <summary>Appends one line to the editor Output log (spec §8.4).</summary>
+    public void AppendOutput(string line) => OutputLines.Add(line);
+
+    /// <summary>Adjusts the bottom-panel height from a splitter drag (delta in pixels, clamped).</summary>
+    public void AdjustBottomPanelHeight(double delta)
+    {
+        BottomPanelHeight = Math.Clamp(BottomPanelHeight - delta, 80, 450);
+    }
+
+    /// <summary>
+    /// Refreshes server RAM usage and, for a script document, its measured script RAM
+    /// and per-document Problems. Plain documents never touch the launcher (spec §7.7).
+    /// </summary>
+    public async Task RefreshRamAsync(bool measureScript = true)
+    {
+        var version = ++ramRefreshVersion;
+        var document = ActiveDocument;
+        try
+        {
+            var profile = await session.Queries.QueryAsync(new GetPlayerProfileQuery());
+            ServerDetailsView? server = profile.CurrentServerId is { } serverId
+                ? await session.Queries.QueryAsync(new GetServerDetailsQuery(serverId))
+                : null;
+            if (Volatile.Read(ref isDisposed) != 0 || version != ramRefreshVersion)
+                return;
+
+            var total = server?.RamGb ?? 0;
+            var used = profile.CurrentServerId is { } currentId ? launcher.GetUsedRam(currentId) : 0;
+            UpdateServerRamDisplay(used, total);
+
+            if (!measureScript)
+                return;
+
+            if (document is null || !document.IsScript)
+            {
+                measuredScriptRamGb = null;
+                ScriptMemoryDisplay = "—";
+                ScriptMemoryTooltip = "Not a script";
+                return;
+            }
+
+            if (version != ramRefreshVersion || !ReferenceEquals(ActiveDocument, document))
+                return;
+
+            var measured = await launcher.MeasureRamAsync(document.Hostname, document.Path);
+            if (Volatile.Read(ref isDisposed) != 0 || version != ramRefreshVersion
+                || !ReferenceEquals(ActiveDocument, document))
+                return;
+
+            if (measured.Succeeded)
+            {
+                measuredScriptRamGb = measured.RamCost;
+                document.SetDiagnostics(measured.Diagnostics);
+                ScriptMemoryTooltip =
+                    "Static cost incl. 1.6 GB base and #included files; measured from the saved file.";
+            }
+            else
+            {
+                measuredScriptRamGb = null;
+                if (measured.Diagnostics.Count > 0)
+                    document.SetDiagnostics(measured.Diagnostics);
+                ScriptMemoryTooltip = measured.FailureMessage ?? "Could not measure this script.";
+            }
+
+            UpdateScriptMemoryDisplay(document);
+            ProblemsCount = document.Diagnostics.Count;
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Editor RAM refresh failed: {0}", exception);
+        }
     }
 
     /// <summary>
@@ -206,8 +344,14 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
 
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         session.Changed -= OnSessionChanged;
+        launcher.ProcessStarted -= OnProcessStarted;
+        launcher.ProcessCompleted -= OnProcessCompleted;
+        launcher.ProcessFailed -= OnProcessFailed;
         if (subscribedDocument is not null)
+        {
             subscribedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
+            subscribedDocument.Diagnostics.CollectionChanged -= OnActiveDiagnosticsChanged;
+        }
         Explorer.FileSelected -= OnExplorerFileSelected;
         gameEventSubscription?.Dispose();
         subscriptions.Dispose();
@@ -237,7 +381,10 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         }
 
         if (outcome == EditorSaveOutcome.Saved)
+        {
             await Explorer.RefreshAsync();
+            await RefreshRamAsync();
+        }
     }
 
     [RelayCommand]
@@ -253,6 +400,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
             saveAsDocument = null;
             await Explorer.RefreshAsync();
             RefreshActiveProjections();
+            await RefreshRamAsync();
         }
     }
 
@@ -261,6 +409,103 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     {
         IsSaveAsVisible = false;
         saveAsDocument = null;
+    }
+
+    /// <summary>Save-then-run for script documents (spec §10); stops the process this tab launched when running.</summary>
+    [RelayCommand(CanExecute = nameof(CanRunOrStop))]
+    private async Task RunOrStopAsync()
+    {
+        if (ActiveDocument is not { } document || !document.IsScript)
+            return;
+
+        var key = RunningKey(document.Hostname, document.Path);
+        if (runningByKey.TryGetValue(key, out var pid))
+        {
+            launcher.Kill(pid);
+            AppendOutput($"Killing process {pid} ({document.Path})...");
+            return;
+        }
+
+        if (document.IsDirty)
+        {
+            var outcome = await document.SaveAsync();
+            if (outcome == EditorSaveOutcome.NeedsSaveAs)
+            {
+                await ShowSaveAsBarAsync(document);
+                return;
+            }
+            if (outcome == EditorSaveOutcome.Failed)
+                return;
+            await Explorer.RefreshAsync();
+        }
+
+        ScriptStartResult result;
+        try
+        {
+            result = await launcher.StartAsync(document.Hostname, document.Path, [], 1);
+        }
+        catch (Exception exception)
+        {
+            AppendOutput($"Run failed: {exception.Message}");
+            return;
+        }
+
+        document.SetDiagnostics(result.Diagnostics);
+        ProblemsCount = document.Diagnostics.Count;
+        if (result.Succeeded)
+        {
+            runningByKey[key] = result.Pid;
+            AppendOutput($"Running {document.Path} (PID {result.Pid}).");
+        }
+        else
+        {
+            AppendOutput(result.FailureMessage ?? $"Could not run '{document.Path}'.");
+            SelectedBottomTab = EditorBottomTab.Problems;
+            IsBottomPanelCollapsed = false;
+        }
+
+        RefreshActiveProjections();
+        await RefreshRamAsync(measureScript: false);
+    }
+
+    private bool CanRunOrStop() =>
+        ActiveDocument is { IsScript: true, Path.Length: > 0 };
+
+    [RelayCommand]
+    private void ShowProblemsTab()
+    {
+        SelectedBottomTab = EditorBottomTab.Problems;
+        IsBottomPanelCollapsed = false;
+    }
+
+    [RelayCommand]
+    private void ShowOutputTab()
+    {
+        SelectedBottomTab = EditorBottomTab.Output;
+        IsBottomPanelCollapsed = false;
+    }
+
+    [RelayCommand]
+    private void ToggleBottomPanel() => IsBottomPanelCollapsed = !IsBottomPanelCollapsed;
+
+    [RelayCommand]
+    private void ClearOutput() => OutputLines.Clear();
+
+    [RelayCommand]
+    private void OpenDiagnostic(EditorDiagnosticViewModel? diagnostic)
+    {
+        if (diagnostic?.File is null || diagnostic.Line <= 0)
+            return;
+
+        var target = Documents.FirstOrDefault(d =>
+            string.Equals(d.Path, diagnostic.File, StringComparison.Ordinal));
+        if (target is not null)
+            ActiveDocument = target;
+        if (ActiveDocument is not null
+            && string.Equals(ActiveDocument.Path, diagnostic.File, StringComparison.Ordinal))
+        {
+            GotoLineRequested?.Invoke(diagnostic.Line, diagnostic.Column);
+        }
     }
 
     [RelayCommand]
@@ -342,9 +587,11 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasActiveDocument));
         SaveActiveCommand.NotifyCanExecuteChanged();
         CloseActiveDocumentCommand.NotifyCanExecuteChanged();
+        RunOrStopCommand.NotifyCanExecuteChanged();
         IsSaveAsVisible = false;
         saveAsDocument = null;
         RefreshActiveProjections();
+        _ = RefreshRamAsync();
     }
 
     partial void OnFindTextChanged(string value)
@@ -354,6 +601,73 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         FindPreviousCommand.NotifyCanExecuteChanged();
         ReplaceCurrentCommand.NotifyCanExecuteChanged();
         ReplaceAllCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateServerRamDisplay(double usedGb, double totalGb)
+    {
+        var percent = totalGb > 0 ? Math.Clamp(usedGb / totalGb * 100, 0, 100) : 0;
+        ServerRamPercent = percent;
+        RamUsageText = FormattableString.Invariant($"{usedGb:0.0} GB / {totalGb:0.0} GB");
+        RamPercentText = FormattableString.Invariant($"{percent:0}%");
+        RamPillText = FormattableString.Invariant($"RAM: {usedGb:0.0} / {totalGb:0.0} GB ({percent:0}%)");
+        RamPillTooltip = FormattableString.Invariant($"{usedGb:N2} GB used of {totalGb:N2} GB on the connected server.");
+    }
+
+    private void UpdateScriptMemoryDisplay(EditorDocumentViewModel? document)
+    {
+        if (document is null || !document.IsScript || measuredScriptRamGb is not { } cost)
+        {
+            ScriptMemoryDisplay = "—";
+            return;
+        }
+
+        ScriptMemoryDisplay = FormattableString.Invariant($"{cost:N2} GB") + (document.IsDirty ? " (saved version)" : string.Empty);
+    }
+
+    private static string RunningKey(string hostname, string path) => hostname + "|" + path;
+
+    private bool IsRunning(EditorDocumentViewModel document) =>
+        runningByKey.ContainsKey(RunningKey(document.Hostname, document.Path));
+
+    private void OnProcessStarted(ScriptProcessInfo info)
+    {
+        RunOnDispatcher(() =>
+        {
+            runningByKey[RunningKey(info.Hostname, info.Filename)] = info.Pid;
+            RefreshActiveProjections();
+            _ = RefreshRamAsync(measureScript: false);
+        });
+    }
+
+    private void OnProcessCompleted(ScriptProcessInfo info)
+    {
+        RunOnDispatcher(() =>
+        {
+            runningByKey.Remove(RunningKey(info.Hostname, info.Filename));
+            RefreshActiveProjections();
+            _ = RefreshRamAsync(measureScript: false);
+        });
+    }
+
+    private void OnProcessFailed(ScriptProcessInfo info, Exception exception)
+    {
+        RunOnDispatcher(() =>
+        {
+            runningByKey.Remove(RunningKey(info.Hostname, info.Filename));
+            AppendOutput($"Script {info.Pid} ({info.Filename}) failed: {exception.Message}");
+            RefreshActiveProjections();
+            _ = RefreshRamAsync(measureScript: false);
+        });
+    }
+
+    private void RunOnDispatcher(Action action)
+    {
+        if (Volatile.Read(ref isDisposed) != 0)
+            return;
+        if (dispatcher.CheckAccess())
+            action();
+        else
+            dispatcher.BeginInvoke(action);
     }
 
     private EditorDocumentViewModel? FindOpenDocument(string canonicalPath) =>
@@ -425,10 +739,16 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         if (!ReferenceEquals(subscribedDocument, ActiveDocument))
         {
             if (subscribedDocument is not null)
+            {
                 subscribedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
+                subscribedDocument.Diagnostics.CollectionChanged -= OnActiveDiagnosticsChanged;
+            }
             subscribedDocument = ActiveDocument;
             if (subscribedDocument is not null)
+            {
                 subscribedDocument.PropertyChanged += OnActiveDocumentPropertyChanged;
+                subscribedDocument.Diagnostics.CollectionChanged += OnActiveDiagnosticsChanged;
+            }
         }
 
         if (ActiveDocument is not { } document)
@@ -441,6 +761,11 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
             SaveStateText = "No file open";
             CaretText = string.Empty;
             LanguageText = string.Empty;
+            ProblemsCount = 0;
+            IsActiveScriptRunning = false;
+            RunStopText = "Run Script";
+            RunToolTipText = string.Empty;
+            RunOrStopCommand.NotifyCanExecuteChanged();
             RebuildBreadcrumbs();
             return;
         }
@@ -455,8 +780,22 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
             : document.Path.Length > 0 ? $"✓ Saved: {document.FileName}" : "New document";
         CaretText = $"Ln {document.CaretLine}, Col {document.CaretColumn}";
         LanguageText = document.LanguageName;
+        ProblemsCount = document.Diagnostics.Count;
+        IsActiveScriptRunning = document.IsScript && IsRunning(document);
+        RunStopText = IsActiveScriptRunning ? "Stop Script" : "Run Script";
+        RunToolTipText = document.IsScript && document.Path.Length > 0
+            ? string.Empty
+            : "Only .cs scripts can be run";
+        UpdateScriptMemoryDisplay(document);
+        RunOrStopCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasUnsavedDocuments));
         RebuildBreadcrumbs();
+    }
+
+    private void OnActiveDiagnosticsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (sender is EditorDocumentViewModel { } document && ReferenceEquals(document, ActiveDocument))
+            ProblemsCount = document.Diagnostics.Count;
     }
 
     private void OnActiveDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -523,6 +862,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     {
         await RefreshServerInfoAsync();
         await Explorer.LoadRootAsync();
+        await RefreshRamAsync();
     }
 
     private void SubscribeToGame(IGame game)
@@ -550,5 +890,6 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
     {
         await RefreshServerInfoAsync();
         await Explorer.LoadRootAsync();
+        await RefreshRamAsync();
     }
 }
