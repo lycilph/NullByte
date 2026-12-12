@@ -23,6 +23,12 @@ public partial class ShellViewModel : ObservableObject
 
     public event EventHandler? StartupCompleted;
 
+    /// <summary>The persistent editor instance hosted by the shell.</summary>
+    public EditorViewModel? Editor => editor;
+
+    /// <summary>Whether the shell is currently displaying the full-window editor.</summary>
+    public bool IsEditorActive => editor is not null && ReferenceEquals(currentViewModel, editor);
+
     public ShellViewModel(INavigationService navigation, ISettingsStore settingsStore, IGameSession session, EditorViewModel? editor = null)
     {
         this.navigation = navigation;
@@ -81,7 +87,8 @@ public partial class ShellViewModel : ObservableObject
             disposable.Dispose();
 
         currentViewModel = navigation.CurrentViewModel;
-        Current = currentViewModel;
+        Current = IsEditorActive ? null : currentViewModel;
+        OnPropertyChanged(nameof(IsEditorActive));
         startupViewModel = Current as StartupViewModel;
 
         if (currentViewModel is WorkspaceViewModel workspace)
