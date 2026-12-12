@@ -43,7 +43,7 @@
                     Style="{StaticResource NavigationButtonStyle}"
                     Margin="0,4,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="PanelsTopLeft"
+                    <iconPacks:PackIconLucide Kind="Code"
                                               Width="16"
                                               Height="16"
                                               Margin="0,0,8,0"
