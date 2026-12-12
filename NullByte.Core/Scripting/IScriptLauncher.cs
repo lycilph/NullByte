@@ -69,6 +69,12 @@ public interface IScriptLauncher
     /// <summary>Raised when a process terminates with an exception.</summary>
     event Action<ScriptProcessInfo, Exception>? ProcessFailed;
 
+    /// <summary>
+    /// Raised after process execution and cancellation cleanup have finished, for every
+    /// terminal state including killed processes. At this point its RAM reservation is released.
+    /// </summary>
+    event Action<ScriptProcessInfo>? ProcessTerminated;
+
     /// <summary>Raised for each line a process prints (process id, line).</summary>
     event Action<int, string>? ProcessOutput;
 
