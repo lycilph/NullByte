@@ -75,16 +75,6 @@
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <ContentControl Content="{Binding Stats}" />
         </Border>
-        <!-- The editor takes the full window while open, over the menu/main/stats columns
-             (but below the debug drawer scrim and drawer). Returning via its Workspace
-             button reveals whichever page was showing underneath. -->
-        <Border Grid.Column="0"
-                Grid.ColumnSpan="3"
-                Panel.ZIndex="8"
-                Background="{DynamicResource WindowBackgroundBrush}"
-                Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
-            <ContentControl Content="{Binding Editor}" />
-        </Border>
         <Border Grid.Column="0"
                 Grid.ColumnSpan="3"
                 Panel.ZIndex="9"
