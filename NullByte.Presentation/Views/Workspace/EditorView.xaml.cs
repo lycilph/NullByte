@@ -223,7 +223,7 @@ public partial class EditorView : UserControl
 
         UpdateUndoState();
         UpdateCursorPosition();
-        if (Editor.IsLoaded)
+        if (Editor.IsLoaded && IsVisible)
             Editor.Focus();
     }
 
