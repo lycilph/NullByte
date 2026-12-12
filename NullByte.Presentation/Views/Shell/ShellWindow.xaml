@@ -5,7 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Shell"
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
-             xmlns:workspaceViews="clr-namespace:NullByte.Views.Workspace"
+                 xmlns:workspaceViews="clr-namespace:NullByte.Views.Workspace"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
                  mah:DialogParticipation.Register="{Binding}"
