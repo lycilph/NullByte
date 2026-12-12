@@ -5,6 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Shell"
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+             xmlns:workspaceViews="clr-namespace:NullByte.Views.Workspace"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
                  mah:DialogParticipation.Register="{Binding}"
@@ -53,5 +54,32 @@
             </StackPanel>
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
-    <ContentControl x:Name="ContentHost" Content="{Binding Current}" />
+    <Grid>
+        <ContentControl x:Name="ContentHost" Content="{Binding Current}">
+            <ContentControl.Style>
+                <Style TargetType="{x:Type ContentControl}">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEditorActive}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
+        <!-- Keep the AvalonEdit control alive while another shell destination is active.
+             Its per-document undo/caret/selection/scroll caches are view-owned. -->
+        <workspaceViews:EditorView DataContext="{Binding Editor}">
+            <workspaceViews:EditorView.Style>
+                <Style TargetType="{x:Type workspaceViews:EditorView}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEditorActive}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </workspaceViews:EditorView.Style>
+        </workspaceViews:EditorView>
+    </Grid>
 </mah:MetroWindow>
