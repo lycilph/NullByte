@@ -75,6 +75,14 @@
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <ContentControl Content="{Binding Stats}" />
         </Border>
+        <!-- The editor covers the workspace while open; the debug drawer remains above it. -->
+        <Border Grid.Column="0"
+                Grid.ColumnSpan="3"
+                Panel.ZIndex="8"
+                Background="{DynamicResource WindowBackgroundBrush}"
+                Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
+            <ContentControl Content="{Binding Editor}" />
+        </Border>
         <Border Grid.Column="0"
                 Grid.ColumnSpan="3"
                 Panel.ZIndex="9"
