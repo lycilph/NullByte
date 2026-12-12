@@ -9,7 +9,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly EditorViewModel editor;
     private readonly EditorWorkspaceViewModel editorWorkspace;
     private readonly TerminalViewModel terminal;
-    private object? contentBeforeEditor;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
     private readonly DarkWebViewModel? darkWeb;
@@ -62,8 +61,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
-        Menu.EditorRequested += ShowEditor;
-        editor.ExitRequested += OnEditorExitRequested;
+        Menu.EditorRequested += OnEditorRequested;
         Menu.EditorWorkspaceRequested += ShowEditorWorkspace;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
@@ -98,20 +96,16 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
-    /// <summary>The editor surface shown over the workspace while editing.</summary>
-    public EditorViewModel Editor => editor;
+    public event Action? EditorRequested;
 
-    [ObservableProperty]
-    public partial bool IsEditorOpen { get; set; }
+    public event Action<string>? EditorOpenRequested;
 
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        Menu.EditorRequested -= ShowEditor;
-        editor.ExitRequested -= OnEditorExitRequested;
+        Menu.EditorRequested -= OnEditorRequested;
         Menu.EditorWorkspaceRequested -= ShowEditorWorkspace;
         editorWorkspace.Dispose();
-        editor.Dispose();
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
@@ -139,18 +133,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowTerminal() => MainContent = terminal;
 
-    private void ShowEditor()
-    {
-        contentBeforeEditor = MainContent;
-        IsEditorOpen = true;
-    }
-
-    private void OnEditorExitRequested()
-    {
-        IsEditorOpen = false;
-        MainContent = contentBeforeEditor ?? terminal;
-        contentBeforeEditor = null;
-    }
+    private void OnEditorRequested() => EditorRequested?.Invoke();
 
     private async void ShowEditorWorkspace()
     {
@@ -158,21 +141,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         await editorWorkspace.RefreshAsync();
     }
 
-    private async void OnEditorOpenRequested(string path)
-    {
-        try
-        {
-            if (await editor.OpenFileAsync(path, createIfMissing: true))
-            {
-                contentBeforeEditor = MainContent;
-                IsEditorOpen = true;
-            }
-        }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Trace.TraceError("Could not open editor file '{0}': {1}", path, exception);
-        }
-    }
+    private void OnEditorOpenRequested(string path) => EditorOpenRequested?.Invoke(path);
 
     private void ShowBotnet() => MainContent = botnet;
     private void ShowCloudServers() => MainContent = cloudServers;
