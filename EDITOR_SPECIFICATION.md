@@ -1,6 +1,8 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Draft v0.3 for iteration — not yet implemented.
+**Status:** Draft v0.4 for iteration — not yet implemented.
+
+**Revision note (v0.4, 2026-12-12):** Clarifies document-host ownership, asynchronous stale-result protection, guarded shutdown sequencing, safe Save-as collision handling, script-process ownership, diagnostic presentation, Explorer refresh edge cases, keyboard focus, and subscription lifetimes. Adds corresponding acceptance tests and a Phase 0 spike checklist.
 
 **Revision note (v0.3, 2026-12-12):** All former open questions resolved (§16):
 guarded application close when tabs are dirty (§5.4 — new behaviour vs. today),
@@ -207,13 +209,15 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
   title-bar button or by the terminal `exit` command, which funnels through the same
   path — while any tab is dirty first asks for confirmation ("Unsaved changes in
   N document(s) will be lost. Close anyway?", YES/NO via `IUserDialogService`).
-  **NO** cancels the close: the app keeps running, tabs/buffers intact, and a later
-  close retries the prompt. **YES** proceeds with today's shutdown sequence
-  (final autosave, service disposal). Clean/no tabs → no prompt, closes as today.
-  Implementation shape: the editor VM exposes the dirty check + confirmation (so it
-  is unit-testable with fake dialogs); `App.OnMainWindowClosing` consults it before
-  disposal while the first close is still cancelled. This is new behaviour vs. the
-  current editor, which closes silently.
+  **NO** returns to idle, leaves the app fully operational and preserves all tabs/buffers;
+  a later close retries the prompt. **YES** transitions to an approved state and
+  continues the close exactly once. Use explicit `Idle`, `Confirming`, and `Approved`
+  states: the initial WPF close request is cancelled while confirmation is awaited;
+  concurrent window-close/terminal-exit requests are coalesced; final autosave and
+  service disposal execute exactly once. Clean/no tabs proceed without a prompt.
+  Keep the decision logic behind a testable close coordinator or equivalent service;
+  `App.OnMainWindowClosing` remains the WPF integration point. This is new behaviour
+  vs. the current editor, which closes silently.
 
 ## 6. Layout overview
 
@@ -276,12 +280,17 @@ panel). Column widths follow the mockup proportions (Explorer ≈ 220, right pan
 
 ### 7.3 AvalonEdit hosting (the one control, many documents)
 
-There is **one** `TextEditor` control in the view. Each tab owns an AvalonEdit
-`TextDocument` (preserving its undo/redo stack and caret) held by the view layer keyed
-by document view model; activating a tab swaps `Editor.Document`, syncs the view
-model's `Text` mirror (the existing two-way sync pattern from `EditorView.xaml.cs`,
-with the same re-entrancy guard), and restores caret/scroll. Switching away first
-pushes the control's current text back into the outgoing view model.
+There is **one** `TextEditor` control in the view. A view-layer document host owns one
+AvalonEdit `TextDocument` per open `EditorDocumentViewModel`, keyed by stable document
+identity (not tab index). The host is the sole owner of these AvalonEdit objects;
+ViewModels never reference AvalonEdit types. The ViewModel remains authoritative for
+logical state (`Text`, saved-text snapshot, dirty state, path, caret line/column, scroll
+position and find state). The host synchronizes edits to the active ViewModel using the
+existing guarded string-mirror pattern from `EditorView.xaml.cs`. Activating a tab swaps
+`Editor.Document`, then restores caret and scroll; switching away first flushes text
+and view position to the outgoing ViewModel. Closing a document disposes its host entry
+and undo history; navigating away does not. The host is disposed with the editor/
+application. The mapping must not use tab indices.
 
 > Implementation risk to spike first (§14): AvalonEdit document swapping, per-document
 > undo survival, and find/replace operating on the *active* document only. The view
@@ -298,10 +307,15 @@ pushes the control's current text back into the outgoing view model.
   longer matches the current one, cannot save in place (today's behaviour). Saving them
   requires a path. MVP provides an **inline save-as bar** in the editor view (path text
   box pre-filled with the current working directory + suggested name, Confirm/Cancel),
-  not a new modal dialog service. The handler resolves the path against the working
-  directory on the current server — exactly today's behaviour when `FilePath` is
-  changed to a new path — and the document adopts the new identity on success.
-  Parent directories are auto-created by the VFS on write.
+  not a new modal dialog service. Resolve the path against the working directory on
+  the current server. Query the destination before writing; if it exists, require an
+  explicit overwrite confirmation and retain its observed modified timestamp for the
+  `ExpectedModifiedAt` guard. If it changes before writing, reject and preserve the
+  buffer. If it did not exist at query time but exists at write time, reject rather
+  than overwrite. The document adopts the new identity only after a successful write.
+  Parent directories are auto-created by the VFS on write. Phase 0 must verify that
+  `EditorFileCommand` can express safe create-only writes; if not, propose a narrow
+  Core contract adjustment rather than bypassing conflict protection.
 - Saving a `.cs` document re-triggers RAM measurement (§10) and clears stale Problems
   from compile checks (§8.4) — measurement is on activation/save/run, never per keystroke.
   Saving a plain document (e.g. `.txt`) never triggers measurement or diagnostics (§7.7).
@@ -418,17 +432,19 @@ toolbar has: collapse toggle (real), and **clear** for the Output log. The mocku
 MVP: no terminal is hosted in the editor (it stays in the Workspace) and there is no
 debugger. MVP default tab = Problems; a failed compile/run switches to Problems (§10).
 
-- **Problems** (badge = active document's error+warning count): diagnostics are stored
+- **Problems** (badge = active document's diagnostic count): diagnostics are stored
   **per document** (§7.2) — each script document keeps the diagnostics from its own
   last RAM measurement / run attempt, and the tab projects the *active* document's
   list. Switching from a broken `.cs` to a `.txt` therefore shows `No problems`
   (badge 0); switching back restores the `.cs` errors. Plain documents never acquire
   diagnostics (§7.7). MVP entries come from `ScriptStartResult.Diagnostics` /
-  `ScriptRamResult.Diagnostics` (strings today — **string-parsing is the MVP
-  approach**, decided v0.3); entries that parse as `file(line,col): …` navigate to
-  that line when the file is the active document, entries that don't parse render
-  as plain rows without navigation
-  (diagnostics from `#include`d files are stored under the including script).
+  `ScriptRamResult.Diagnostics` (strings today — **string-parsing is the MVP approach**). Preserve messages verbatim;
+  parse only the verified `file(line,col): …` location shape for navigation. Unrecognised
+  strings remain plain, non-navigable rows. Do not infer severity unless the emitted
+  format has a stable, verified severity marker; otherwise show a total count and
+  neutral icons, not separate error/warning counts. Each new measurement/run attempt
+  replaces the document's previous diagnostics set. Diagnostics from `#include`d
+  files remain associated with the including script.
   Structured diagnostics (typed line/col/severity records over the `IScriptLauncher`
   port) are a follow-on (§11).
 - **Output**: editor-scoped log lines (opened/saved path+server, save-as, RAM measured,
@@ -500,8 +516,8 @@ Full-width row under everything:
 | Ctrl+F / Ctrl+H | Open find / find+replace panel on active document |
 | Esc | Close find panel (focus back to editor) |
 | Ctrl+Z / Ctrl+Y | Undo / redo in active document (AvalonEdit native) |
-| Ctrl+W | Close active tab (dirty → confirm) |
-| Ctrl+B | Debug drawer toggle — only if the editor page exposes `Debug` like Workspace does (shell binding targets `Current.Debug…`); otherwise the binding must be made safe. Decide during implementation; do not leave a broken binding path. |
+| Ctrl+W | Close active tab (dirty → confirm); never invoke window/application close. |
+| Ctrl+B | Debug drawer toggle only on pages exposing the shell debug command; unbound/no-op on the editor page, with no missing `Current.Debug` binding. |
 | Ctrl+P | Shell pause (existing shell-level binding, unchanged; **not** a quick-open palette — that is out of scope) |
 
 ## 10. Run Script and RAM semantics (normative)
@@ -609,10 +625,13 @@ VM (§5.2). `TerminalViewModel` remains the singleton it already is.
 Each phase ends with the full checks from `DEVELOPMENT.md` (restore/build/test/format)
 and a diff review. No phase changes Core/Domain contracts.
 
-**Phase 0 — this spec.** Iterate until agreed. Recommended pre-coding spike
-(time-boxed, throwaway): AvalonEdit multi-document swapping per §7.3 proving per-tab
-undo + caret restore + find on the active document. If the spike fails, §7.3 is
-redesigned before Phase 1.
+**Phase 0 — specification and technical spike.** Iterate until agreed. Resolve §16
+before Phase 1 and run a time-boxed, throwaway spike proving AvalonEdit multi-document
+swapping, per-tab undo/redo, caret/scroll restoration, active-document find/replace,
+and disposal of closed document hosts. Verify `EditorFileCommand` create/overwrite
+semantics for Save-as collision protection. The spike is not production code. If a
+required behaviour cannot be achieved with current contracts, stop and propose the
+smallest contract change for approval before proceeding.
 
 **Phase 1 — shell page, Explorer, tabs, save.**
 Header (back/help/settings; RAM pill can land in Phase 2), Explorer (§8.2), tabs +
@@ -639,6 +658,16 @@ pattern from the existing `EditorViewModelTests` (generalised to serve directory
 listings and multiple files), plus a fake `IScriptLauncher`.
 
 Key behaviours to cover:
+
+- AvalonEdit host: switching tabs preserves each document's undo/redo history, text, caret and scroll; closing a tab disposes only its host entry; navigation away/back retains open entries.
+- Async stale-result protection: a RAM result for an inactive document cannot overwrite the active panel; older measurements cannot overwrite newer ones; directory results from an old session/server cannot repopulate Explorer.
+- Save-as collision: existing destination requires confirmation; declining preserves buffer and destination; confirming writes only if the destination timestamp still matches; a destination created after the existence check is not overwritten.
+- Script process lifecycle: one editor-launched process per document; Stop targets its PID; closing its tab does not kill it; killed-but-not-yet-unwound processes remain accounted for; switching servers does not mix RAM totals.
+- Guarded close: concurrent close/exit requests while confirmation is pending produce one prompt and one shutdown; NO returns to idle; YES performs final autosave/disposal once.
+- Diagnostics: preserve unknown strings; only verified location syntax is navigable; do not show severity counts unless severity is reliable; each new attempt replaces previous diagnostics.
+- Explorer refresh: deleted directories disappear; deleted files clear Explorer selection but do not discard open buffers; stale listings from a previous server/session are ignored.
+- Keyboard routing: Ctrl+S works from find/save-as focus; Ctrl+W closes a tab only; Escape closes find first; Ctrl+Z/Y target the active document; Ctrl+B is harmless/unbound on editor.
+- Subscription lifetime: session replacement detaches old game-event subscriptions; shutdown disposes remaining subscriptions; obsolete-session callbacks cannot mutate current editor state.
 
 - Document: dirty on edit, clean on restore-to-saved/saved; save-as adopts identity;
   saving an opened file sends canonical `/path` + expected server/timestamp.
@@ -692,9 +721,97 @@ Key behaviours to cover:
 Manual verification: run the game (`dotnet run --project NullByte.Presentation`),
 walk criteria 1–9, compare against the mockup side by side.
 
-## 16. Resolved questions
+## 16. Implementation clarifications (v0.4)
 
-All questions raised in earlier drafts are resolved (v0.2–v0.3):
+These rules close the implementation gaps identified during specification review.
+They are normative for the MVP. If Phase 0 demonstrates that an existing contract
+makes a required behaviour impossible, stop and propose a narrow revision before
+implementation.
+
+### 16.1 Asynchronous operation identity and stale results
+
+- Every asynchronous operation captures the originating session identity, server ID
+  (where applicable), document identity (where applicable), and a monotonically
+  increasing operation version for its target.
+- Apply a result only if its captured identities still match and its version is still
+  the latest request for that target. A late RAM measurement must not replace the
+  active document's display, nor may an older measurement replace a newer one for the
+  same document.
+- Explorer requests are keyed by session, server ID and canonical directory path.
+  Results from a previous session/server or superseded refresh are discarded.
+- Cancel superseded work when the API supports cancellation. Cancellation is an
+  efficiency measure, not the correctness mechanism; identity/version checks remain
+  mandatory. Marshal UI-bound updates to the WPF dispatcher. Stale failures must not
+  show dialogs against a different active document.
+
+### 16.2 Save-as destination collisions
+
+- Save-as never silently overwrites an existing file. Query the destination; if it
+  exists, require explicit confirmation and use its observed modified timestamp as
+  `ExpectedModifiedAt` on write.
+- If it changes before writing, reject and preserve the buffer. If it did not exist at
+  query time but exists at write time, reject rather than overwrite it.
+- Phase 0 must verify that `EditorFileCommand` can safely express create-only writes.
+  If not, document the limitation and propose the smallest Core change. Do not weaken
+  conflict guards or rely on an unsafe Presentation-side check-then-write.
+
+### 16.3 Script process ownership
+
+- MVP permits at most one editor-launched live process per document identity. Track
+  successful launches by PID, originating document identity and server identity.
+- Stop calls `Kill` for that exact PID. A Kill request does not imply immediate process
+  completion or RAM release; wait for launcher lifecycle events.
+- Closing a tab does not kill its process. Retain process tracking until completion/
+  failure so RAM and lifecycle updates remain correct.
+- Server changes do not terminate processes. The RAM panel reports only the connected
+  server, while the process map may contain processes on other servers.
+
+### 16.4 Diagnostic presentation
+
+- Preserve diagnostic strings verbatim. Only parse a location when it matches the
+  verified compiler output format `file(line,col): ...`; all other messages remain
+  plain rows.
+- Do not infer severity unless the emitted format has a stable, verified marker.
+  Otherwise show a total count and neutral icons, not separate severity counts.
+- Each measurement/run attempt replaces the previous diagnostic set for that document.
+  Plain documents always have no diagnostics.
+
+### 16.5 Explorer refresh and keyboard focus
+
+- Refresh removes deleted directory nodes and descendants. If a selected file has
+  disappeared, clear its Explorer selection but preserve any open buffer and surface
+  that its backing file is unavailable/stale. Discard superseded and old-session/server
+  listing results (§16.1).
+- Ctrl+S works while focus is in the find panel or Save-as bar. Ctrl+W closes the active
+  tab only. Escape closes the find panel first and returns focus to the editor. Ctrl+Z/Y
+  target the active AvalonEdit document. Ctrl+B is unbound/no-op on the editor page and
+  must not resolve a missing shell `Current.Debug` binding.
+
+### 16.6 Lifetime boundaries
+
+- Application-lifetime: terminal editor-open request subscription and subscriptions to
+  application-scoped launcher events.
+- Session-lifetime: game-event subscriptions and session-specific observers; detach and
+  replace them on session replacement.
+- Document-lifetime: AvalonEdit host entry and undo history; dispose when its tab closes.
+- Editor/application-lifetime: document collection and host manager; dispose remaining
+  resources at application shutdown.
+- No callback from an obsolete session may mutate current Explorer, document or RAM
+  state. Event handlers must tolerate navigation away from the editor.
+
+### 16.7 Guarded shutdown sequencing
+
+- Close requests share one coordinator/state machine. Only one confirmation may be
+  pending; additional close/exit requests are coalesced.
+- A declined confirmation restores idle state without disposing services or changing
+  document state.
+- An accepted confirmation authorizes exactly one continuation of the close path.
+  Final autosave and disposal execute once regardless of whether the request originated
+  from the window or terminal `exit`.
+
+## 17. Resolved questions
+
+All questions raised in earlier drafts are resolved (v0.2–v0.4):
 
 - **Q1 — Debug Console tab:** omitted from the MVP bottom panel entirely — no
   debugging support. Revisit only with a real debug surface.
@@ -712,6 +829,6 @@ All questions raised in earlier drafts are resolved (v0.2–v0.3):
 
 ---
 
-*End of draft v0.3. Iterate by editing this file; promote agreed decisions into
+*End of draft v0.4. Iterate by editing this file; promote agreed decisions into
 `DECISIONS.md` and implementation notes into `ARCHITECTURE.md`/`CODEBASE.md` when
 implementation lands.*
