@@ -45,12 +45,6 @@ public partial class DebugViewModel : ObservableObject, IDisposable
         this.terminalSession = terminalSession;
         this.navigation = navigation;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-#if DEBUG
-        IsPanelVisible = true;
-#else
-        IsPanelVisible = false;
-#endif
-
         var refreshTimer = Observable.Interval(TimeSpan.FromMilliseconds(250))
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(_ => Refresh());
