@@ -100,7 +100,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Raised when a problem is activated; the view scrolls to the position and places the caret.</summary>
     public event Action<int, int>? GoToLineRequested;
 
-    /// <summary>Raised by the header's Workspace button; the workspace hides the full-window editor (documents stay open).</summary>
+    /// <summary>Raised by the editor's Workspace button; shell navigation returns to the workspace without closing documents.</summary>
     public event Action? ExitRequested;
 
     public FileExplorerViewModel Explorer { get; }
