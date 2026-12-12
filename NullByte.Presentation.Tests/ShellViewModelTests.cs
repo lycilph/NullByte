@@ -94,7 +94,7 @@ public sealed class ShellViewModelTests
         editor.ExitEditorCommand.Execute(null);
 
         Assert.Equal(typeof(WorkspaceViewModel), navigation.NavigatedViewModels[^1]);
-        Assert.Same(editor, editor);
+        Assert.NotNull(shell.Current);
     }
 
     [Fact]
