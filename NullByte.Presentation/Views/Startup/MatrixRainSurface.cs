@@ -7,11 +7,11 @@ namespace NullByte.Presentation.Views.Startup;
 
 /// <summary>
 /// Matrix rain as retained per-stream visuals: each stream's glyphs are drawn
-/// once into a <see cref="DrawingVisual"/> whose texture WPF can cache, and
-/// per display frame only the visuals' transforms move. Glyphs are redrawn
-/// only when a stream respawns. This keeps the per-frame work on the
-/// compositor side instead of replaying thousands of draw calls on the UI
-/// thread at every refresh.
+/// into a <see cref="DrawingVisual"/> whose texture WPF can cache, and per
+/// display frame only the visuals' transforms move. A stream's visual is
+/// redrawn only when it respawns or its glyphs are re-rolled (staggered per
+/// stream, keeping the original shimmering movement without replaying every
+/// stream's draw calls on every frame).
 /// </summary>
 internal sealed class MatrixRainSurface : FrameworkElement
 {
@@ -77,12 +77,19 @@ internal sealed class MatrixRainSurface : FrameworkElement
         if (elapsed > maxElapsed)
             elapsed = maxElapsed;
 
-        var respawned = field.Advance(elapsed.TotalSeconds, RowCount);
-        HashSet<MatrixRainStream>? respawnedSet = respawned.Count > 0 ? [.. respawned] : null;
+        var advance = field.Advance(elapsed.TotalSeconds, RowCount);
+        HashSet<MatrixRainStream>? redrawSet = null;
+        if (advance.Respawned.Count > 0)
+            redrawSet = [.. advance.Respawned];
+        if (advance.GlyphsChanged.Count > 0)
+        {
+            redrawSet ??= [];
+            redrawSet.UnionWith(advance.GlyphsChanged);
+        }
 
         foreach (var stream in field.Streams)
         {
-            if (respawnedSet?.Contains(stream) == true)
+            if (redrawSet?.Contains(stream) == true)
                 ReplaceVisual(stream);
             else
                 SetStreamY(stream);

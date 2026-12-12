@@ -4,9 +4,10 @@ namespace NullByte.Presentation.Views.Startup;
 /// Pure simulation model for the Matrix rain: independent falling streams with
 /// generated glyphs. The WPF surface turns streams into retained visuals and
 /// moves them continuously; this model only advances stream positions over
-/// elapsed time and reports which streams respawned (and therefore need their
-/// glyphs redrawn). Time is elapsed seconds supplied by the caller, never a
-/// wall clock, so tests stay deterministic.
+/// elapsed time and reports which streams respawned or had their glyphs
+/// re-rolled (and therefore need their visuals redrawn). Time is elapsed
+/// seconds supplied by the caller, never a wall clock, so tests stay
+/// deterministic.
 /// </summary>
 internal sealed class MatrixRainField(Random? random = null, int streamsPerColumn = 7, double streamDensity = 0.95)
 {
@@ -55,15 +56,19 @@ internal sealed class MatrixRainField(Random? random = null, int streamsPerColum
 
     /// <summary>
     /// Moves every stream down by <paramref name="elapsedSeconds"/>. Streams
-    /// whose tail has left the viewport respawn above it and are returned so
-    /// the caller can redraw exactly those.
+    /// whose tail has left the viewport respawn above it; other streams whose
+    /// glyph timer elapsed get their characters re-rolled (the shimmer of the
+    /// original per-frame redraw, staggered per stream so only a few streams
+    /// redraw at any moment). Both sets are returned so the caller can redraw
+    /// exactly those; the sets are disjoint.
     /// </summary>
-    public IReadOnlyList<MatrixRainStream> Advance(double elapsedSeconds, int viewportRows)
+    public MatrixRainAdvanceResult Advance(double elapsedSeconds, int viewportRows)
     {
         if (elapsedSeconds <= 0 || viewportRows <= 0 || streams.Count == 0)
-            return [];
+            return new MatrixRainAdvanceResult([], []);
 
         List<MatrixRainStream>? respawned = null;
+        List<MatrixRainStream>? glyphsChanged = null;
         var movement = elapsedSeconds * CellsPerSecond;
         foreach (var stream in streams)
         {
@@ -72,12 +77,25 @@ internal sealed class MatrixRainField(Random? random = null, int streamsPerColum
             {
                 stream.Respawn(random, viewportRows, initial: false);
                 (respawned ??= []).Add(stream);
+                continue;
+            }
+
+            stream.SecondsUntilGlyphChange -= elapsedSeconds;
+            if (stream.SecondsUntilGlyphChange <= 0)
+            {
+                stream.RerollGlyphs(random);
+                (glyphsChanged ??= []).Add(stream);
             }
         }
 
-        return respawned ?? [];
+        return new MatrixRainAdvanceResult(respawned ?? [], glyphsChanged ?? []);
     }
 }
+
+/// <summary>Streams needing a redraw after an advance: respawned ones and glyph-re-rolled ones.</summary>
+internal readonly record struct MatrixRainAdvanceResult(
+    IReadOnlyList<MatrixRainStream> Respawned,
+    IReadOnlyList<MatrixRainStream> GlyphsChanged);
 
 /// <summary>One falling glyph trail in one column. Glyphs are ordered head-first.</summary>
 internal sealed class MatrixRainStream(int index, int column)
@@ -89,6 +107,9 @@ internal sealed class MatrixRainStream(int index, int column)
 
     /// <summary>Continuous head position in cell units; may be negative (above the viewport) or fractional.</summary>
     public double HeadYCells { get; internal set; }
+
+    /// <summary>Seconds until this stream's glyphs are re-rolled; staggered per stream at spawn.</summary>
+    internal double SecondsUntilGlyphChange { get; set; }
 
     internal void Respawn(Random random, int rows, bool initial)
     {
@@ -104,7 +125,19 @@ internal sealed class MatrixRainStream(int index, int column)
         HeadYCells = initial
             ? random.Next(-rows, rows)
             : -random.Next(1, Math.Max(2, rows));
+        SecondsUntilGlyphChange = NextGlyphChangeInterval(random);
     }
+
+    /// <summary>Re-rolls every glyph character (intensities stay with their trail position) and restarts the timer.</summary>
+    internal void RerollGlyphs(Random random)
+    {
+        for (var trail = 0; trail < Glyphs.Length; trail++)
+            Glyphs[trail] = new MatrixRainCell(Characters[random.Next(Characters.Length)], Glyphs[trail].Intensity);
+
+        SecondsUntilGlyphChange = NextGlyphChangeInterval(random);
+    }
+
+    private static double NextGlyphChangeInterval(Random random) => 0.04 + random.NextDouble() * 0.08;
 
     private const int HeadIntensity = 160;
     private const int TailIntensity = 40;

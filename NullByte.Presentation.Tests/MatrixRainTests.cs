@@ -69,9 +69,10 @@ public sealed class MatrixRainTests
         field.Resize(10, 20);
         var before = field.Streams.Select(stream => stream.HeadYCells).ToArray();
 
-        var respawned = field.Advance(0, viewportRows: 20);
+        var advance = field.Advance(0, viewportRows: 20);
 
-        Assert.Empty(respawned);
+        Assert.Empty(advance.Respawned);
+        Assert.Empty(advance.GlyphsChanged);
         Assert.Equal(before, field.Streams.Select(stream => stream.HeadYCells));
     }
 
@@ -81,10 +82,27 @@ public sealed class MatrixRainTests
         var field = new MatrixRainField(new Random(42));
         field.Resize(5, 10);
 
-        var respawned = field.Advance(10, viewportRows: 10);
+        var advance = field.Advance(10, viewportRows: 10);
 
-        Assert.NotEmpty(respawned);
-        Assert.All(respawned, stream => Assert.True(stream.HeadYCells < 0));
+        Assert.NotEmpty(advance.Respawned);
+        Assert.All(advance.Respawned, stream => Assert.True(stream.HeadYCells < 0));
+        Assert.DoesNotContain(advance.Respawned[0], advance.GlyphsChanged);
+    }
+
+    [Fact]
+    public void Advance_GlyphTimerElapses_RerollsGlyphCharacters()
+    {
+        var field = new MatrixRainField(new Random(42));
+        field.Resize(5, 20);
+        var before = field.Streams.Select(stream => stream.Glyphs.Select(cell => cell.Character).ToArray()).ToArray();
+
+        var advance = field.Advance(0.5, viewportRows: 100);
+
+        Assert.NotEmpty(advance.GlyphsChanged);
+        Assert.Empty(advance.Respawned);
+        var changed = field.Streams.Zip(before).Count(pair =>
+            !pair.First.Glyphs.Select(cell => cell.Character).SequenceEqual(pair.Second));
+        Assert.True(changed > 0);
     }
 
     [Fact]
