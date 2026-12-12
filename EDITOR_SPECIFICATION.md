@@ -186,9 +186,12 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
 - The editor view model is an **application-lifetime singleton** (like
   `TerminalViewModel`/`StatsViewModel`), so open tabs, dirty buffers and Explorer
   expansion survive navigating Workspace → Editor → Settings → Editor within one
-  application run. It is constructed once by DI; its event subscriptions (game session
-  change, game events, script-launcher events, terminal editor-open requests) are owned
-  for the app lifetime and disposed with the provider at shutdown.
+  application run. It is constructed once by DI. Subscription lifetimes are split by
+  source: terminal editor-open requests are application-lifetime; game-session and
+  game-event subscriptions are rebound when the active session changes; script-launcher
+  subscriptions are application-lifetime only when the launcher itself is application-
+  scoped. Every subscription is disposed at its owning boundary (session replacement or
+  application shutdown), and callbacks must not retain an obsolete game/session.
 - `ShellViewModel` currently disposes any `IDisposable` previous page on navigation.
   The editor page must be exempt from being disposed on navigate-away (singletons such
   as `TerminalViewModel` already rely on not being page-disposed). Whether this is
@@ -204,7 +207,7 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
   `WorkspaceViewModel`. Session/clock keep running; nothing is saved implicitly.
 - **Settings gear**: navigates to `SettingsViewModel` (today Settings' back button
   always returns to Workspace; returning to the editor afterwards is one menu click —
-  acceptable for MVP, see §16, Q4).
+  acceptable for MVP, see §17, Q4).
 - **Application close with dirty tabs (guarded close)**: closing the window — by the
   title-bar button or by the terminal `exit` command, which funnels through the same
   path — while any tab is dirty first asks for confirmation ("Unsaved changes in
