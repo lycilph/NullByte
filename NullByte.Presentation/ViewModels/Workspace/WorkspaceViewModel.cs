@@ -9,6 +9,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly EditorViewModel editor;
     private readonly EditorWorkspaceViewModel editorWorkspace;
     private readonly TerminalViewModel terminal;
+    private object? contentBeforeEditor;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
     private readonly DarkWebViewModel? darkWeb;
@@ -62,6 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Debug = debug;
         MainContent = terminal;
         Menu.EditorRequested += ShowEditor;
+        editor.ExitRequested += OnEditorExitRequested;
         Menu.EditorWorkspaceRequested += ShowEditorWorkspace;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
@@ -100,6 +102,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         Menu.EditorRequested -= ShowEditor;
+        editor.ExitRequested -= OnEditorExitRequested;
         Menu.EditorWorkspaceRequested -= ShowEditorWorkspace;
         editorWorkspace.Dispose();
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
@@ -129,7 +132,17 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowTerminal() => MainContent = terminal;
 
-    private void ShowEditor() => MainContent = editor;
+    private void ShowEditor()
+    {
+        contentBeforeEditor = MainContent;
+        MainContent = editor;
+    }
+
+    private void OnEditorExitRequested()
+    {
+        MainContent = contentBeforeEditor ?? terminal;
+        contentBeforeEditor = null;
+    }
 
     private async void ShowEditorWorkspace()
     {
@@ -142,7 +155,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         try
         {
             if (await editor.OpenFileAsync(path, createIfMissing: true))
+            {
+                contentBeforeEditor = MainContent;
                 MainContent = editor;
+            }
         }
         catch (Exception exception)
         {
