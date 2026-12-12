@@ -40,14 +40,27 @@ public sealed class WpfActiveActivityDialogService(
                 shellViewModel = shellViewModelFactory();
                 var view = new ActiveActivityDialogView { DataContext = viewModel };
                 // MahApps offers no dialog-content height, so size the view to
-                // the main window itself: the rain backdrop then covers the
-                // whole window (and follows resizes) instead of a centered block.
+                // the shell content area (ShellWindow's ContentHost, below the
+                // title bar) instead of the whole window: the rain backdrop
+                // then covers the workspace area - but not the title bar - and
+                // follows resizes.
                 if (Application.Current?.MainWindow is { } mainWindow)
                 {
+                    var contentArea = mainWindow.FindName("ContentHost") as FrameworkElement;
+                    var boundsSource = contentArea ?? (FrameworkElement)mainWindow;
                     view.SetBinding(FrameworkElement.WidthProperty,
-                        new Binding(nameof(Window.ActualWidth)) { Source = mainWindow });
+                        new Binding(nameof(FrameworkElement.ActualWidth)) { Source = boundsSource });
                     view.SetBinding(FrameworkElement.HeightProperty,
-                        new Binding(nameof(Window.ActualHeight)) { Source = mainWindow });
+                        new Binding(nameof(FrameworkElement.ActualHeight)) { Source = boundsSource });
+
+                    if (contentArea is not null)
+                    {
+                        // The dialog presenter spans the title bar too; push the
+                        // view down by the content area's offset in the window
+                        // so its top aligns with the workspace, not the title bar.
+                        var titleBarOffset = contentArea.TranslatePoint(new Point(0, 0), mainWindow).Y;
+                        view.Margin = new Thickness(0, titleBarOffset, 0, 0);
+                    }
                 }
                 settings = new MetroDialogSettings
                 {
@@ -64,6 +77,8 @@ public sealed class WpfActiveActivityDialogService(
                 {
                     Content = view,
                     Background = Brushes.Transparent,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Top,
                     DialogContentWidth = new GridLength(1, GridUnitType.Star),
                     DialogContentMargin = new GridLength(0)
                 };
