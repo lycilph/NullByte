@@ -218,7 +218,7 @@ public partial class App : Application
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddTransient<EditorViewModel>();
+        services.AddSingleton<EditorViewModel>();
         services.AddTransient<EditorWorkspaceViewModel>();
         services.AddSingleton<BotnetViewModel>();
         services.AddSingleton<CloudServersViewModel>();
