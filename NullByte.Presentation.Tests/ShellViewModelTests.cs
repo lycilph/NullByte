@@ -90,10 +90,17 @@ public sealed class ShellViewModelTests
             CreateSession(),
             editor);
 
+        navigation.NextViewModel = editor;
         navigation.NavigateTo<EditorViewModel>();
+
+        Assert.True(shell.IsEditorActive);
+        Assert.Null(shell.Current);
+
+        navigation.NextViewModel = new object();
         editor.ExitEditorCommand.Execute(null);
 
         Assert.Equal(typeof(WorkspaceViewModel), navigation.NavigatedViewModels[^1]);
+        Assert.False(shell.IsEditorActive);
         Assert.NotNull(shell.Current);
     }
 
