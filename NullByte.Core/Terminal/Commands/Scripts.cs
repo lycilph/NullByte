@@ -13,6 +13,7 @@ internal sealed class NullScriptLauncher : IScriptLauncher
     public event Action<ScriptProcessInfo>? ProcessStarted { add { } remove { } }
     public event Action<ScriptProcessInfo>? ProcessCompleted { add { } remove { } }
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed { add { } remove { } }
+    public event Action<ScriptProcessInfo>? ProcessTerminated { add { } remove { } }
     public event Action<int, string>? ProcessOutput { add { } remove { } }
 
     public Task<ScriptStartResult> StartAsync(string hostname, string filename, IReadOnlyList<string> args, int threads, CancellationToken cancellationToken = default) =>
