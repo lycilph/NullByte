@@ -17,10 +17,6 @@
                     Padding="8,6"
                     Margin="0,1">
                 <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="Folder" Width="15" Height="15" Margin="0,0,8,0"
-                                              Visibility="{Binding IsDirectory, Converter={StaticResource BoolToVisibility}}" />
-                    <iconPacks:PackIconLucide Kind="FileCode" Width="15" Height="15" Margin="0,0,8,0"
-                                              Visibility="{Binding IsDirectory, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -35,7 +31,8 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="CODE WORKSPACE" Style="{StaticResource HeadingTextStyle}" />
-                <TextBlock Text="{Binding ServerName, StringFormat=HOST // {0}}" Style="{StaticResource SecondaryTextStyle}" Margin="0,3,0,0" />
+                <TextBlock Text="HOST" Style="{StaticResource SecondaryTextStyle}" Margin="0,3,0,0" />
+                <TextBlock Text="{Binding ServerName}" Foreground="{DynamicResource PrimaryTextBrush}" />
             </StackPanel>
             <Button DockPanel.Dock="Right" Command="{Binding RefreshCommand}" Style="{StaticResource NavigationButtonStyle}" Padding="10,6">
                 <StackPanel Orientation="Horizontal">
@@ -89,7 +86,7 @@
             <TextBlock Text="{Binding Editor.FileStatus}" Style="{StaticResource SecondaryTextStyle}" />
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                 <Button Content="Save" Command="{Binding Editor.SaveFileCommand}" Style="{StaticResource NavigationButtonStyle}" Padding="12,5" />
-                <Button Content="Run" Command="{Binding Editor.SaveFileCommand}" Style="{StaticResource NavigationButtonStyle}" Padding="12,5" Margin="6,0,0,0" IsEnabled="False" ToolTip="Run will be enabled when script launch is connected to this workspace." />
+                <Button Content="Run Script" Command="{Binding RunScriptCommand}" Style="{StaticResource NavigationButtonStyle}" Padding="12,5" Margin="6,0,0,0" />
             </StackPanel>
         </DockPanel>
     </Grid>
