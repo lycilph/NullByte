@@ -4,7 +4,7 @@
 
 **Revision note (v0.4, 2026-12-12):** Clarifies document-host ownership, asynchronous stale-result protection, guarded shutdown sequencing, safe Save-as collision handling, script-process ownership, diagnostic presentation, Explorer refresh edge cases, keyboard focus, and subscription lifetimes. Adds corresponding acceptance tests and a Phase 0 spike checklist.
 
-**Revision note (v0.3, 2026-12-12):** All former open questions resolved (§16):
+**Revision note (v0.3, 2026-12-12):** All former open questions resolved (§17):
 guarded application close when tabs are dirty (§5.4 — new behaviour vs. today),
 string-parsing diagnostics for MVP, empty new scripts, tooltip-only RAM pill, and
 the status bar trimmed to values we actually know (§8.8).
