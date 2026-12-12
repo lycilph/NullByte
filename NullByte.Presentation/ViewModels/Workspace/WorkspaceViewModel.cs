@@ -6,7 +6,6 @@ namespace NullByte.ViewModels.Workspace;
 
 public partial class WorkspaceViewModel : ObservableObject, IDisposable
 {
-    private readonly EditorViewModel editor;
     private readonly EditorWorkspaceViewModel editorWorkspace;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
@@ -20,7 +19,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
-        EditorViewModel editor,
         EditorWorkspaceViewModel editorWorkspace,
         BotnetViewModel botnet,
         CloudServersViewModel cloudServers,
@@ -42,7 +40,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
         this.terminal = terminal;
-        this.editor = editor;
         this.editorWorkspace = editorWorkspace;
         this.botnet = botnet;
         this.cloudServers = cloudServers;
