@@ -33,9 +33,6 @@
     <DataTemplate DataType="{x:Type workspaceVm:NetworkMapViewModel}">
         <workspaceView:NetworkMapView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:ActiveActivityViewModel}">
-        <workspaceView:ActiveActivityBarView />
-    </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:WorkPageViewModel}">
         <workspaceView:WorkPageView />
     </DataTemplate>

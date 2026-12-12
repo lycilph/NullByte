@@ -5,30 +5,41 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
+using NullByte.Presentation.Services;
 using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
-/// <summary>The workspace-wide activity bar: the running (or last finished) activity with mode and stop controls.</summary>
+/// <summary>
+/// The focused-activity dialog projection: the running activity while it is in
+/// focused mode, with stop and background controls. The dialog is shown exactly
+/// while the published view reports an active activity in focused mode, so mode
+/// changes from any actor (pages, stats, terminal, scripts) open or close it.
+/// </summary>
 public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
+    private readonly IActiveActivityDialogService dialogService;
     private readonly Dispatcher dispatcher;
+    private readonly SemaphoreSlim dialogGate = new(1, 1);
     private IDisposable? subscription;
     private (string Kind, string DefinitionId, string Lifecycle)? signature;
+    private bool shouldShowDialog;
+    private bool isDialogShown;
+    private int dialogGeneration;
     private int disposed;
 
-    public ActiveActivityViewModel(IGameSession session)
+    public ActiveActivityViewModel(IGameSession session, IActiveActivityDialogService dialogService)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
+        this.dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         session.Changed += OnSessionChanged;
         Bind(session.Current);
     }
 
-    [ObservableProperty] public partial bool IsVisible { get; set; }
     [ObservableProperty] public partial bool IsRunning { get; set; }
     [ObservableProperty] public partial bool IsFocused { get; set; }
     [ObservableProperty] public partial bool IsBackground { get; set; }
@@ -39,51 +50,126 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
     [ObservableProperty] public partial string Details { get; set; } = "";
     [ObservableProperty] public partial string Status { get; set; } = "";
 
+    internal bool IsDialogShown => isDialogShown;
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         session.Changed -= OnSessionChanged;
         subscription?.Dispose();
         subscription = null;
+        shouldShowDialog = false;
+        if (isDialogShown)
+        {
+            isDialogShown = false;
+            Interlocked.Increment(ref dialogGeneration);
+            _ = dialogService.HideAsync();
+        }
     }
 
     [RelayCommand]
     private Task StopAsync() => SubmitAsync(new StopActivityCommand());
 
     [RelayCommand]
-    private Task SetModeAsync(string? mode)
-    {
-        var parsed = string.Equals(mode, "Background", StringComparison.OrdinalIgnoreCase)
-            ? ActivityAttentionMode.Background
-            : ActivityAttentionMode.Focused;
-        return SubmitAsync(new SetActivityModeCommand(parsed));
-    }
+    private Task BackgroundAsync() =>
+        SubmitAsync(new SetActivityModeCommand(ActivityAttentionMode.Background));
 
     internal void Apply(GameDynamicView view)
     {
         if (view.Activity is not { } activity)
         {
-            IsVisible = false;
+            IsRunning = false;
+            IsFocused = false;
+            IsBackground = false;
+            Heading = "";
+            Name = "";
+            Details = "";
+            ProgressValue = 0;
+            ShowProgressBar = false;
             signature = null;
+            SetShouldShowDialog(false);
             return;
         }
 
-        IsVisible = true;
         IsRunning = activity.Lifecycle == "Active";
         IsFocused = activity.Mode == "Focused";
         IsBackground = activity.Mode == "Background";
-        Heading = $"{activity.Lifecycle.ToUpperInvariant()} · {activity.Kind.ToUpperInvariant()}";
+        Heading = ActivityDisplayFormatter.Heading(activity);
         ShowProgressBar = activity.Kind == "Crime";
         ProgressValue = activity.Progress;
-        Details = activity.Kind == "Crime"
-            ? $"{activity.Progress:P0} of this attempt · chance {(activity.CrimeChance ?? 0):P0} · {activity.Successes}/{activity.Attempts} succeeded · ${activity.MoneyEarned:N2} earned"
-            : $"{activity.Elapsed:hh\\:mm\\:ss} elapsed · ${activity.MoneyEarned:N2} net · {activity.ExperienceEarned:N2} XP";
+        Details = ActivityDisplayFormatter.Details(activity);
 
         var current = (activity.Kind, activity.DefinitionId, activity.Lifecycle);
-        if (signature == current) return;
-        signature = current;
-        Name = activity.DefinitionId;
-        _ = LoadNameAsync(session.Current);
+        if (signature != current)
+        {
+            signature = current;
+            Name = activity.DefinitionId;
+            _ = LoadNameAsync(session.Current);
+        }
+
+        SetShouldShowDialog(IsRunning && IsFocused);
+    }
+
+    private void SetShouldShowDialog(bool shouldShow)
+    {
+        if (shouldShowDialog == shouldShow) return;
+        shouldShowDialog = shouldShow;
+        _ = SyncDialogAsync();
+    }
+
+    private async Task SyncDialogAsync()
+    {
+        await dialogGate.WaitAsync();
+        try
+        {
+            if (Volatile.Read(ref disposed) != 0) return;
+
+            if (shouldShowDialog && !isDialogShown)
+            {
+                isDialogShown = true;
+                var generation = Interlocked.Increment(ref dialogGeneration);
+                _ = ShowDialogTrackedAsync(generation);
+            }
+            else if (!shouldShowDialog && isDialogShown)
+            {
+                isDialogShown = false;
+                await dialogService.HideAsync();
+            }
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not update the focused activity dialog: {0}", exception);
+        }
+        finally
+        {
+            dialogGate.Release();
+        }
+    }
+
+    private async Task ShowDialogTrackedAsync(int generation)
+    {
+        var completedNormally = false;
+        try
+        {
+            await dialogService.ShowAsync(this);
+            completedNormally = true;
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not show the focused activity dialog: {0}", exception);
+        }
+        finally
+        {
+            if (generation == Volatile.Read(ref dialogGeneration))
+            {
+                isDialogShown = false;
+                // A normally completed show means the dialog was hidden; re-sync in
+                // case the activity became focused again meanwhile. A faulted show
+                // is not retried here so a broken dialog host cannot spin.
+                if (completedNormally && shouldShowDialog && Volatile.Read(ref disposed) == 0)
+                    _ = SyncDialogAsync();
+            }
+        }
     }
 
     private async Task LoadNameAsync(IGame game)
@@ -133,7 +219,7 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
         signature = null;
         subscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
-            .Subscribe(Apply, error => System.Diagnostics.Trace.TraceError("Activity bar view stream failed: {0}", error));
+            .Subscribe(Apply, error => System.Diagnostics.Trace.TraceError("Focused activity dialog view stream failed: {0}", error));
         Apply(game.Current);
     }
 }

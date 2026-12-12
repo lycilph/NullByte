@@ -1,6 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Terminal;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -23,6 +27,7 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     private IReadOnlyDictionary<string, SkillThresholdView> skillThresholds =
         new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
     private string? requestedThresholdLevels;
+    private (string Kind, string DefinitionId, string Lifecycle)? backgroundActivitySignature;
     private int isDisposed;
 
     private static readonly string[] SkillNames =
@@ -65,6 +70,18 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int ServerCount { get; set; }
 
+    /// <summary>True while an activity runs in background mode; the focused dialog is closed then.</summary>
+    [ObservableProperty]
+    public partial bool IsBackgroundActivityVisible { get; set; }
+
+    /// <summary>Display name of the background activity shown as the stats heading.</summary>
+    [ObservableProperty]
+    public partial string BackgroundActivityName { get; set; } = "";
+
+    /// <summary>Live activity details shown only as a tooltip on the stats heading.</summary>
+    [ObservableProperty]
+    public partial string BackgroundActivityTooltip { get; set; } = "";
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref isDisposed, 1) != 0)
@@ -98,6 +115,10 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         gameSubscription?.Dispose();
         skillThresholds = new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
         requestedThresholdLevels = null;
+        backgroundActivitySignature = null;
+        IsBackgroundActivityVisible = false;
+        BackgroundActivityName = "";
+        BackgroundActivityTooltip = "";
         gameSubscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(
@@ -130,6 +151,63 @@ public sealed partial class StatsViewModel : ObservableObject, IDisposable
         {
             requestedThresholdLevels = levelsKey;
             _ = LoadSkillThresholdsAsync(game);
+        }
+
+        RefreshBackgroundActivity(game, view);
+    }
+
+    private void RefreshBackgroundActivity(IGame game, GameDynamicView view)
+    {
+        var activity = view.Activity;
+        IsBackgroundActivityVisible = activity is { Lifecycle: "Active", Mode: "Background" };
+        if (activity is null || !IsBackgroundActivityVisible)
+            return;
+
+        BackgroundActivityTooltip = ActivityDisplayFormatter.Details(activity);
+        var current = (activity.Kind, activity.DefinitionId, activity.Lifecycle);
+        if (backgroundActivitySignature == current)
+            return;
+
+        backgroundActivitySignature = current;
+        BackgroundActivityName = activity.DefinitionId;
+        _ = LoadBackgroundActivityNameAsync(game);
+    }
+
+    /// <summary>
+    /// Puts the background activity back into focused mode. The focused dialog
+    /// opens from the resulting published view, keeping a single owner of the
+    /// dialog lifecycle.
+    /// </summary>
+    [RelayCommand]
+    private async Task FocusActivityAsync()
+    {
+        var game = session.Current;
+        try
+        {
+            await game.SubmitAsync(
+                new SetActivityModeCommand(ActivityAttentionMode.Focused),
+                new Actor(ActorKind.Ui, string.Empty));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not focus the background activity: {0}", exception);
+        }
+    }
+
+    private async Task LoadBackgroundActivityNameAsync(IGame game)
+    {
+        try
+        {
+            var state = await session.Queries.QueryAsync(new GetActivityStateQuery()).ConfigureAwait(false);
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (Volatile.Read(ref isDisposed) == 0 && ReferenceEquals(session.Current, game))
+                    BackgroundActivityName = state.DisplayName;
+            });
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not load the background activity name: {0}", exception);
         }
     }
 
