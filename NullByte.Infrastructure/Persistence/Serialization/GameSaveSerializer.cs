@@ -296,8 +296,8 @@ public sealed class GameSaveSerializer
     private static PersistedScriptValue FromValueNode(JsonNode? node) => node switch
     {
         null => PersistedScriptValue.Null,
-        JsonObject obj when obj.TryGetPropertyValue("kind", out var kindNode) =>
-            FromTaggedValue(obj, kindNode?.GetValue<string>()),
+        JsonObject obj when IsTaggedStorageObject(obj) =>
+            FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),
         JsonObject obj => new PersistedScriptValue.MapValue(
             obj.ToImmutableDictionary(pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)),
         JsonArray array => new PersistedScriptValue.ListValue(
@@ -306,29 +306,56 @@ public sealed class GameSaveSerializer
         _ => throw new FormatException("A script storage value has an unsupported JSON shape.")
     };
 
+    private static bool IsTaggedStorageObject(JsonObject obj)
+    {
+        if (!obj.TryGetPropertyValue("kind", out var kindNode))
+            return false;
+
+        var kind = kindNode is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var text)
+            ? text
+            : null;
+        if (kind is StorageKindNull or StorageKindBool or StorageKindInt32 or StorageKindInt64
+            or StorageKindReal or StorageKindText or StorageKindList or StorageKindMap)
+            return true;
+
+        // Interim raw JSON maps could legitimately contain a user key named "kind".
+        // A tagged value always has a kind-specific payload field (except null).
+        return obj.ContainsKey("boolValue") || obj.ContainsKey("int32Value") ||
+               obj.ContainsKey("int64Value") || obj.ContainsKey("realValue") ||
+               obj.ContainsKey("textValue") || obj.ContainsKey("items") ||
+               obj.ContainsKey("entries");
+    }
+
     private static PersistedScriptValue FromTaggedValue(JsonObject obj, string? kind) => kind switch
     {
         StorageKindNull => PersistedScriptValue.Null,
-        StorageKindBool => new PersistedScriptValue.BoolValue(
-            obj["boolValue"]?.GetValue<bool>() ?? false),
-        StorageKindInt32 => new PersistedScriptValue.Int32Value(
-            obj["int32Value"]?.GetValue<int>() ?? 0),
-        StorageKindInt64 => new PersistedScriptValue.Int64Value(
-            obj["int64Value"]?.GetValue<long>() ?? 0),
-        StorageKindReal => FiniteReal(obj["realValue"]?.GetValue<double>() ?? 0),
-        StorageKindText => new PersistedScriptValue.TextValue(
-            obj["textValue"]?.GetValue<string>() ?? string.Empty),
+        StorageKindBool => new PersistedScriptValue.BoolValue(RequiredValue<bool>(obj, "boolValue")),
+        StorageKindInt32 => new PersistedScriptValue.Int32Value(RequiredValue<int>(obj, "int32Value")),
+        StorageKindInt64 => new PersistedScriptValue.Int64Value(RequiredValue<long>(obj, "int64Value")),
+        StorageKindReal => FiniteReal(RequiredValue<double>(obj, "realValue")),
+        StorageKindText => new PersistedScriptValue.TextValue(RequiredValue<string>(obj, "textValue")),
         StorageKindList => new PersistedScriptValue.ListValue(
-            obj["items"] is JsonArray items
-                ? items.Select(FromValueNode).ToImmutableArray()
-                : ImmutableArray<PersistedScriptValue>.Empty),
+            RequiredArray(obj, "items").Select(FromValueNode).ToImmutableArray()),
         StorageKindMap => new PersistedScriptValue.MapValue(
-            obj["entries"] is JsonObject entries
-                ? entries.ToImmutableDictionary(
-                    pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)
-                : ImmutableDictionary<string, PersistedScriptValue>.Empty),
+            RequiredObject(obj, "entries").ToImmutableDictionary(
+                pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)),
         _ => throw new FormatException($"A script storage value has the unknown kind '{kind}'.")
     };
+
+    private static T RequiredValue<T>(JsonObject obj, string propertyName)
+    {
+        var node = obj[propertyName]
+            ?? throw new FormatException($"A tagged script storage value is missing '{propertyName}'.");
+        return node.GetValue<T>();
+    }
+
+    private static JsonArray RequiredArray(JsonObject obj, string propertyName) =>
+        obj[propertyName] as JsonArray
+        ?? throw new FormatException($"A tagged script storage value is missing array '{propertyName}'.");
+
+    private static JsonObject RequiredObject(JsonObject obj, string propertyName) =>
+        obj[propertyName] as JsonObject
+        ?? throw new FormatException($"A tagged script storage value is missing object '{propertyName}'.");
 
     private static PersistedScriptValue FiniteReal(double value) => double.IsFinite(value)
         ? new PersistedScriptValue.RealValue(value)
