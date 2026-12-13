@@ -42,6 +42,8 @@ public partial class EditorSurfaceView : UserControl
 
     private readonly Dictionary<EditorDocumentViewModel, TextDocument> documents = [];
     private readonly Dictionary<EditorDocumentViewModel, int> carets = [];
+    private readonly Dictionary<EditorDocumentViewModel, (int Start, int Length)> selections = [];
+    private readonly Dictionary<EditorDocumentViewModel, Vector> scrollOffsets = [];
     private EditorWorkspaceViewModel? observedViewModel;
     private EditorDocumentViewModel? currentDocument;
     private bool isSwitchingDocument;
@@ -125,6 +127,8 @@ public partial class EditorSurfaceView : UserControl
             {
                 documents.Remove(document);
                 carets.Remove(document);
+                selections.Remove(document);
+                scrollOffsets.Remove(document);
             }
         }
     }
@@ -149,7 +153,7 @@ public partial class EditorSurfaceView : UserControl
             {
                 if (!string.Equals(Editor.Text, currentDocument.Text, StringComparison.Ordinal))
                     currentDocument.Text = Editor.Text;
-                carets[currentDocument] = Editor.CaretOffset;
+                CaptureEditorState(currentDocument);
             }
 
             currentDocument = next;
@@ -179,6 +183,33 @@ public partial class EditorSurfaceView : UserControl
             Editor.CaretOffset = carets.TryGetValue(next, out var caret)
                 ? Math.Clamp(caret, 0, document.TextLength)
                 : 0;
+
+            if (selections.TryGetValue(next, out var selection) && selection.Length > 0)
+            {
+                var start = Math.Clamp(selection.Start, 0, document.TextLength);
+                var length = Math.Clamp(selection.Length, 0, document.TextLength - start);
+                if (length > 0)
+                    Editor.Select(start, length);
+                else
+                    Editor.TextArea.ClearSelection();
+            }
+            else
+            {
+                Editor.TextArea.ClearSelection();
+            }
+
+            var scrollInfo = (IScrollInfo)Editor.TextArea.TextView;
+            if (scrollOffsets.TryGetValue(next, out var scrollOffset))
+            {
+                scrollInfo.SetHorizontalOffset(scrollOffset.X);
+                scrollInfo.SetVerticalOffset(scrollOffset.Y);
+            }
+            else
+            {
+                scrollInfo.SetHorizontalOffset(0);
+                scrollInfo.SetVerticalOffset(0);
+            }
+
             next.Text = Editor.Text;
             UpdateUndoState();
             UpdateCaret(next);
@@ -187,6 +218,22 @@ public partial class EditorSurfaceView : UserControl
         {
             isSwitchingDocument = false;
         }
+    }
+
+    private void CaptureEditorState(EditorDocumentViewModel document)
+    {
+        if (Editor.Document is null)
+            return;
+
+        carets[document] = Editor.CaretOffset;
+
+        // AvalonEdit may return a null surrounding segment when no text is selected.
+        var segment = Editor.TextArea.Selection?.SurroundingSegment;
+        selections[document] = segment is null
+            ? (Editor.CaretOffset, 0)
+            : (segment.Offset, segment.Length);
+
+        scrollOffsets[document] = Editor.TextArea.TextView.ScrollOffset;
     }
 
     private void ApplySyntax(EditorDocumentViewModel document)
