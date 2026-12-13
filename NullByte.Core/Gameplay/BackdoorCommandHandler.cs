@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
 
 namespace NullByte.Core.Gameplay;
@@ -42,6 +43,8 @@ public sealed class BackdoorCommandHandler : ICommandHandler<BackdoorCommand, Ba
                 var currentTarget = gameState.Network.GetServer(targetId);
                 mechanics.Backdoor(gameState.Player, currentTarget);
                 return new BackdoorResult(currentTarget.Hostname);
-            }));
+            },
+            (result, operation) => operation.PublishFact(
+                new BackdoorInstalledFact(targetId.Value, result.Hostname))));
     }
 }
