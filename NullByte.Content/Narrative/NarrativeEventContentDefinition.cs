@@ -1,3 +1,4 @@
+using NullByte.Content.Conditions;
 using System.Text.Json;
 
 namespace NullByte.Content.Narrative;
@@ -17,6 +18,7 @@ public sealed record NarrativeEventDefinition
     public string FactId { get; init; } = string.Empty;
     public string? MilestoneId { get; init; }
     public string Message { get; init; } = string.Empty;
+    public ConditionDefinition? Requirements { get; init; }
     public string DeliveryScope { get; init; } = "run";
     public IReadOnlyList<FactPayloadFilterDefinition?>? Filters { get; init; } = [];
 }
