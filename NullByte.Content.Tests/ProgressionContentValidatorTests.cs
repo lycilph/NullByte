@@ -254,6 +254,62 @@ public sealed class ProgressionContentValidatorTests
     }
 
     [Fact]
+    public void Validate_ProgramOwnedConditionWithKnownProgram_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Programs = [ProgressionContentFactory.CreateProgram()],
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new ProgramOwnedConditionDefinition { ProgramId = "program.scan" })
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_ProgramOwnedConditionWithUnknownProgram_ReturnsUnknownProgramError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new ProgramOwnedConditionDefinition { ProgramId = "program.missing" })
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.program.unknown" &&
+            error.Path == "capabilities[0].unlockCondition.programId");
+    }
+
+    [Fact]
+    public void Validate_DiscoveryConditionInProgression_ReturnsNotAllowedError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Capabilities =
+            [
+                ProgressionContentFactory.CreateCapability(
+                    unlockCondition: new DiscoveryReadConditionDefinition { DiscoveryId = "archive.profile" })
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.condition.type.notAllowed" &&
+            error.Path == "capabilities[0].unlockCondition");
+    }
+
+    [Fact]
     public void Validate_ProgramWithNegativePrice_ReturnsInvalidPriceError()
     {
         var progression = ProgressionContentFactory.CreateProgression() with
