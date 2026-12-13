@@ -68,6 +68,24 @@ public sealed class ScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_StorageScript_EachRunStartsWithEmptyStorage()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new ScriptHost(game);
+        var output = new List<string>();
+        const string source = """
+            var runs = nb.Storage.TryGetValue("runs", out var stored) ? (long)stored + 1 : 1L;
+            nb.Storage["runs"] = runs;
+            nb.Print($"runs {runs}");
+            """;
+
+        await host.RunAsync(source, output.Add, TestContext.Current.CancellationToken);
+        await host.RunAsync(source, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["runs 1", "runs 1"], output);
+    }
+
+    [Fact]
     public async Task RunAsync_InvalidScript_ReportsCompilerDiagnostics()
     {
         await using var game = CreateGame(new ManualTimeProvider());

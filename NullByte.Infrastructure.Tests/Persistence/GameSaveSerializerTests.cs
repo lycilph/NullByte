@@ -1,3 +1,4 @@
+using NullByte.Core.Scripting;
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 
@@ -55,7 +56,23 @@ public sealed class GameSaveSerializerTests
             InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 2),
             QueuedAugmentations = ["test-augmentation"],
             AugmentationInstallCount = 4,
-            ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)]
+            ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)
+            {
+                StorageId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("target", new PersistedScriptValue.TextValue("n00dles"))
+                    .Add("count", new PersistedScriptValue.Int32Value(3))
+                    .Add("big", new PersistedScriptValue.Int64Value(5000000000L))
+                    .Add("whole", new PersistedScriptValue.RealValue(2.0))
+                    .Add("ratio", new PersistedScriptValue.RealValue(1.5))
+                    .Add("flag", new PersistedScriptValue.BoolValue(true))
+                    .Add("nothing", PersistedScriptValue.Null)
+                    .Add("items", new PersistedScriptValue.ListValue(
+                        [new PersistedScriptValue.TextValue("a"), new PersistedScriptValue.Int32Value(2)]))
+                    .Add("nested", new PersistedScriptValue.MapValue(
+                        ImmutableDictionary<string, PersistedScriptValue>.Empty
+                            .Add("deep", new PersistedScriptValue.RealValue(0.25))))
+            }]
         };
 
         var json = serializer.Serialize(snapshot);
@@ -99,6 +116,23 @@ public sealed class GameSaveSerializerTests
         Assert.Equal("tools/farm.cx", restoredProcess.Filename);
         Assert.Equal(["n00dles", "--fast"], restoredProcess.Args.ToArray());
         Assert.Equal(3, restoredProcess.Threads);
+        Assert.Equal(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), restoredProcess.StorageId);
+        AssertStorageValueEqual(new PersistedScriptValue.TextValue("n00dles"), restoredProcess.Storage["target"]);
+        AssertStorageValueEqual(new PersistedScriptValue.Int32Value(3), restoredProcess.Storage["count"]);
+        AssertStorageValueEqual(new PersistedScriptValue.Int64Value(5000000000L), restoredProcess.Storage["big"]);
+        AssertStorageValueEqual(new PersistedScriptValue.RealValue(2.0), restoredProcess.Storage["whole"]);
+        AssertStorageValueEqual(new PersistedScriptValue.RealValue(1.5), restoredProcess.Storage["ratio"]);
+        AssertStorageValueEqual(new PersistedScriptValue.BoolValue(true), restoredProcess.Storage["flag"]);
+        AssertStorageValueEqual(PersistedScriptValue.Null, restoredProcess.Storage["nothing"]);
+        AssertStorageValueEqual(
+            new PersistedScriptValue.ListValue(
+                [new PersistedScriptValue.TextValue("a"), new PersistedScriptValue.Int32Value(2)]),
+            restoredProcess.Storage["items"]);
+        AssertStorageValueEqual(
+            new PersistedScriptValue.MapValue(
+                ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("deep", new PersistedScriptValue.RealValue(0.25))),
+            restoredProcess.Storage["nested"]);
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
@@ -152,6 +186,114 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(document.ToJsonString());
 
         Assert.Empty(restored.ScriptProcesses);
+    }
+
+    [Fact]
+    public void Deserialize_SaveWithoutScriptStorageFields_RestoresEmptyStorage()
+    {
+        var storageId = Guid.NewGuid();
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)
+            {
+                StorageId = storageId,
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("target", new PersistedScriptValue.TextValue("n00dles"))
+            }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        var process = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject();
+        process.Remove("storageId");
+        process.Remove("storage");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        var restoredProcess = Assert.Single(restored.ScriptProcesses);
+        Assert.Equal(Guid.Empty, restoredProcess.StorageId);
+        Assert.Empty(restoredProcess.Storage);
+    }
+
+    [Fact]
+    public void Deserialize_WhenScriptStorageIdIsInvalid_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1) { StorageId = Guid.NewGuid() }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storageId"] = "not-a-guid";
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+    [Fact]
+    public void Deserialize_SaveWithRawScriptStorageValues_RestoresThemByFit()
+    {
+        // Saves written by the interim raw-number representation (before tagged values) still load:
+        // bare JSON numbers become int32/int64/real by fit instead of failing the load.
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)
+            {
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("count", new PersistedScriptValue.Int32Value(3))
+                    .Add("big", new PersistedScriptValue.Int64Value(5000000000L))
+                    .Add("ratio", new PersistedScriptValue.RealValue(1.5))
+                    .Add("target", new PersistedScriptValue.TextValue("n00dles"))
+            }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        var storage = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storage"]!.AsObject();
+        storage["count"] = JsonValue.Create(3);
+        storage["big"] = JsonValue.Create(5000000000L);
+        storage["ratio"] = JsonValue.Create(1.5);
+        storage["target"] = JsonValue.Create("n00dles");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        var restoredStorage = Assert.Single(restored.ScriptProcesses).Storage;
+        AssertStorageValueEqual(new PersistedScriptValue.Int32Value(3), restoredStorage["count"]);
+        AssertStorageValueEqual(new PersistedScriptValue.Int64Value(5000000000L), restoredStorage["big"]);
+        AssertStorageValueEqual(new PersistedScriptValue.RealValue(1.5), restoredStorage["ratio"]);
+        AssertStorageValueEqual(new PersistedScriptValue.TextValue("n00dles"), restoredStorage["target"]);
+    }
+
+    [Fact]
+    public void Deserialize_WhenScriptStorageKindIsUnknown_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)
+            {
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("target", new PersistedScriptValue.TextValue("n00dles"))
+            }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storage"]!.AsObject()["target"]!.AsObject()["kind"] = "bogus";
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+    private static void AssertStorageValueEqual(PersistedScriptValue expected, PersistedScriptValue actual)
+    {
+        Assert.Equal(expected.GetType(), actual.GetType());
+        switch ((expected, actual))
+        {
+            case (PersistedScriptValue.ListValue expectedList, PersistedScriptValue.ListValue actualList):
+                Assert.Equal(expectedList.Items.Length, actualList.Items.Length);
+                for (var index = 0; index < expectedList.Items.Length; index++)
+                    AssertStorageValueEqual(expectedList.Items[index], actualList.Items[index]);
+                break;
+            case (PersistedScriptValue.MapValue expectedMap, PersistedScriptValue.MapValue actualMap):
+                Assert.Equal(expectedMap.Entries.Count, actualMap.Entries.Count);
+                foreach (var (key, expectedValue) in expectedMap.Entries)
+                    AssertStorageValueEqual(expectedValue, actualMap.Entries[key]);
+                break;
+            default:
+                Assert.Equal(expected, actual);
+                break;
+        }
     }
 
     [Fact]

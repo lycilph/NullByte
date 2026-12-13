@@ -171,6 +171,34 @@ public sealed class GameSaveCoordinatorTests
     }
 
     [Fact]
+    public async Task AutosaveAsync_RunningScriptWithStorage_SavesStorageAndId()
+    {
+        var hostId = Guid.NewGuid();
+        var storageId = Guid.NewGuid();
+        var storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+            .Add("target", new PersistedScriptValue.TextValue("n00dles"))
+            .Add("count", new PersistedScriptValue.Int32Value(3));
+        var session = new GameSession(new CapturingGame(CreateSnapshot()));
+        var store = new CapturingSaveSlotStore();
+        var scripts = new FakeScriptProcessPersistence
+        {
+            Running =
+            [
+                new PersistedScriptProcess(hostId, "farm.cx", [], 1) { StorageId = storageId, Storage = storage }
+            ]
+        };
+        var coordinator = CreateCoordinator(session, new StubGameFactory(), CreateSnapshot(), store, scripts);
+
+        await coordinator.AutosaveAsync(TestContext.Current.CancellationToken);
+
+        var record = Assert.Single(Assert.Single(store.Saved).Snapshot.ScriptProcesses);
+        Assert.Equal(storageId, record.StorageId);
+        Assert.Equal("n00dles", Assert.IsType<PersistedScriptValue.TextValue>(record.Storage["target"]).Value);
+        Assert.Equal(3, Assert.IsType<PersistedScriptValue.Int32Value>(record.Storage["count"]).Value);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
     public async Task AutosaveAsync_NoScriptPersistenceComposed_SavesNoLaunchRecords()
     {
         var session = new GameSession(new CapturingGame(CreateSnapshot()));
@@ -210,6 +238,37 @@ public sealed class GameSaveCoordinatorTests
         Assert.Equal(["n00dles"], restarted[0].Args.ToArray());
         Assert.Equal(2, restarted[0].Threads);
         Assert.Same(replacement, scripts.SessionAtRestart);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_SnapshotWithScriptStorage_RestartsProcessesWithStorageAndId()
+    {
+        var hostId = Guid.NewGuid();
+        var storageId = Guid.NewGuid();
+        var storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+            .Add("target", new PersistedScriptValue.TextValue("n00dles"));
+        var session = new GameSession(new StubGame());
+        var scripts = new FakeScriptProcessPersistence();
+        var snapshot = CreateSnapshot() with
+        {
+            ScriptProcesses =
+            [
+                new GameSaveScriptProcessSnapshot(hostId, "farm.cx", [], 1)
+                {
+                    StorageId = storageId,
+                    Storage = storage
+                }
+            ]
+        };
+        var coordinator = CreateCoordinator(
+            session, new StubGameFactory(), snapshot, scripts: scripts);
+
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
+
+        var restarted = Assert.Single(Assert.Single(scripts.RestartRequests));
+        Assert.Equal(storageId, restarted.StorageId);
+        Assert.Equal("n00dles", Assert.IsType<PersistedScriptValue.TextValue>(restarted.Storage["target"]).Value);
         await session.DisposeAsync();
     }
 

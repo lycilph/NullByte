@@ -44,6 +44,18 @@ public sealed class ScriptCompilerTests
     }
 
     [Fact]
+    public async Task CompileAsync_StorageOnlyScript_RamCostIsBasePlusStorage()
+    {
+        var result = await CompileAsync("""
+            nb.Storage["target"] = "n00dles";
+            nb.Storage["count"] = 1;
+            """);
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
+        Assert.Equal(1.6 + 0.1, result.RamCost, precision: 6);
+    }
+
+    [Fact]
     public async Task CompileAsync_PrintNull_Compiles()
     {
         var result = await CompileAsync("""nb.Print(null);""");

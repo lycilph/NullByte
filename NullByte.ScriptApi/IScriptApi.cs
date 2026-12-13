@@ -42,6 +42,24 @@ public interface IScriptApi
     IScriptAugmentationsApi Augmentations { get; }
 
     /// <summary>
+    /// Key/value storage local to this script process (<c>nb.Storage["target"] = "n00dles"</c>).
+    /// Keys are case-sensitive. Values may be <c>null</c>, <see cref="string"/>, <see cref="bool"/>,
+    /// integral numbers, finite floating-point numbers (<see cref="float"/>, <see cref="double"/> or
+    /// <see cref="decimal"/>), and nested lists/dictionaries of those. A value reads back as the type
+    /// it was stored as — <see cref="int"/> stays <see cref="int"/>, <see cref="long"/> stays
+    /// <see cref="long"/>, <see cref="float"/>/<see cref="decimal"/> become <see cref="double"/> — so
+    /// casts like <c>(int)nb.Storage["iteration"]</c> keep working after a reload. Smaller integral
+    /// types (<see cref="byte"/>, <see cref="short"/>, …) read back as <see cref="int"/>. Other values, null or
+    /// empty keys, and excessively deep or cyclic structures are rejected with
+    /// <see cref="ScriptApiException"/>. The storage lives and dies with this process: it is saved
+    /// with the process's launch record and restored when the process is restarted after a load, and
+    /// it is discarded when the process finishes or is killed. Showcase runs get a throwaway
+    /// in-memory dictionary that is never persisted.
+    /// </summary>
+    [RamCost(0.1)]
+    IDictionary<string, object?> Storage { get; }
+
+    /// <summary>
     /// Writes a value to the output of this script run (its <c>ToString()</c>,
     /// or an empty line for null).
     /// </summary>

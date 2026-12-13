@@ -11,7 +11,9 @@ internal sealed class ScriptProcess(
     IReadOnlyList<string> args,
     int threads,
     double ramCost,
-    IReadOnlyList<int>? ancestorPids = null)
+    IReadOnlyList<int>? ancestorPids = null,
+    Guid storageId = default,
+    ScriptStorageDictionary? storage = null)
 {
     public int Pid { get; } = pid;
     public string Filename { get; } = filename;
@@ -19,6 +21,15 @@ internal sealed class ScriptProcess(
     public string Hostname { get; } = hostname;
     public IReadOnlyList<string> Args { get; } = args;
     public int Threads { get; } = threads;
+
+    /// <summary>
+    /// Stable identity of this process's storage bucket. Assigned at launch and carried in the
+    /// launch record across restarts, so a restarted process reattaches to its previous storage.
+    /// </summary>
+    public Guid StorageId { get; } = storageId == Guid.Empty ? Guid.NewGuid() : storageId;
+
+    /// <summary>The process-local storage exposed to the script as <c>nb.Storage</c>.</summary>
+    public ScriptStorageDictionary Storage { get; } = storage ?? new ScriptStorageDictionary();
 
     /// <summary>
     /// PIDs of the scripts that (transitively) launched this process, nearest last; empty when the

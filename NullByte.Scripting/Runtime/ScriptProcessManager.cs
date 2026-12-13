@@ -20,7 +20,9 @@ internal sealed class ScriptProcessManager
         IReadOnlyList<string> args,
         int threads,
         double ramCost,
-        IReadOnlyList<int>? ancestorPids = null)
+        IReadOnlyList<int>? ancestorPids = null,
+        Guid storageId = default,
+        ScriptStorageDictionary? storage = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filename);
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
@@ -33,7 +35,7 @@ internal sealed class ScriptProcessManager
         {
             var pid = AllocatePidLocked();
             var process = new ScriptProcess(
-                pid, filename, hostServerId, hostname, args.ToArray(), threads, ramCost, ancestorPids?.ToArray());
+                pid, filename, hostServerId, hostname, args.ToArray(), threads, ramCost, ancestorPids?.ToArray(), storageId, storage);
             processes.Add(pid, process);
             return process;
         }

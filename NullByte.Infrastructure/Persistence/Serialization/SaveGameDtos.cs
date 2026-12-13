@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace NullByte.Infrastructure.Persistence.Serialization;
 
 internal sealed class SaveGameEnvelopeDto
@@ -53,6 +55,23 @@ internal sealed class SaveGameScriptProcessDto
     public required string Filename { get; init; }
     public List<string>? Args { get; init; }
     public int Threads { get; init; } = 1;
+
+    /// <summary>
+    /// Stable identity of the process's storage bucket. Optional so saves written before
+    /// script storage existed still load (they restart with a fresh identity); adding it
+    /// did not require a format version.
+    /// </summary>
+    public string? StorageId { get; init; }
+
+    /// <summary>
+    /// Process-local storage contents; null in older saves. Values are tagged objects
+    /// (<c>{"kind":"int32","int32Value":5}</c>, …) so the exact numeric type a script stored
+    /// survives: raw JSON numbers cannot distinguish <c>5</c> the int from <c>5</c> the long or
+    /// <c>5.0</c> the double, and scripts read values back with unboxing casts such as
+    /// <c>(int)value</c> that require the original type. Bare JSON values (written by the interim
+    /// raw-number representation before tagging) are still accepted on load as a fallback.
+    /// </summary>
+    public Dictionary<string, JsonNode?>? Storage { get; init; }
 }
 
 internal sealed class SaveGameFileDto
