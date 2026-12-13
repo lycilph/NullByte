@@ -46,6 +46,21 @@ public sealed class ConditionDefinitionValidatorTests
     }
 
     [Fact]
+    public void Validate_ValidNarrativeConditionTypes_ReturnsNoErrors()
+    {
+        var conditions = new ConditionDefinition[]
+        {
+            new ProgramOwnedConditionDefinition { ProgramId = "program.nuke" },
+            new DiscoveryReadConditionDefinition { DiscoveryId = "archive.profile" },
+            new DialogueEntryCompletedConditionDefinition { EntryId = "system.identity" },
+            new DialogueChoiceRecordedConditionDefinition { EntryId = "system.identity", ReplyId = "accept" }
+        };
+
+        foreach (var condition in conditions)
+            Assert.Empty(_validator.Validate(condition));
+    }
+
+    [Fact]
     public void Validate_EmptyAllOf_ReturnsChildrenRequiredError()
     {
         var condition = new AllOfConditionDefinition();
@@ -154,7 +169,11 @@ public sealed class ConditionDefinitionValidatorTests
     {
         ConditionDefinition condition = ConditionDefinitionFactory.CreateAllOf(
             ConditionDefinitionFactory.CreateCapabilityAvailable(),
-            ConditionDefinitionFactory.CreateMilestoneCompleted());
+            ConditionDefinitionFactory.CreateMilestoneCompleted(),
+            new ProgramOwnedConditionDefinition { ProgramId = "program.nuke" },
+            new DiscoveryReadConditionDefinition { DiscoveryId = "archive.profile" },
+            new DialogueEntryCompletedConditionDefinition { EntryId = "system.identity" },
+            new DialogueChoiceRecordedConditionDefinition { EntryId = "system.identity", ReplyId = "accept" });
 
         var json = JsonSerializer.Serialize(condition);
 
