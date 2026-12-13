@@ -15,7 +15,6 @@
     <File Path="CODEBASE.md" />
     <File Path="DECISIONS.md" />
     <File Path="DEVELOPMENT.md" />
-    <File Path="EDITOR_SPECIFICATION.md" />
     <File Path="IMPLEMENTATION_PLAN.md" />
     <File Path="LEGACY_GAP_ANALYSIS.md" />
     <File Path="MiscInfo.md" />
@@ -27,6 +26,7 @@
   </Folder>
   <Folder Name="/Specs/">
     <File Path="EDITOR_SPECIFICATION.md" />
+    <File Path="M8_SPECIFICATION.md" />
     <File Path="SCRIPT_OUTPUT_SPECIFICATION.md" />
   </Folder>
   <Folder Name="/src/">
