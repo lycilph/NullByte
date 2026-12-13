@@ -6,7 +6,7 @@ namespace NullByte.ViewModels.Workspace;
 
 public partial class WorkspaceViewModel : ObservableObject, IDisposable
 {
-    private readonly EditorViewModel editor;
+    private readonly EditorWorkspaceViewModel editorWorkspace;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
@@ -19,7 +19,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
-        EditorViewModel editor,
+        EditorWorkspaceViewModel editorWorkspace,
         BotnetViewModel botnet,
         CloudServersViewModel cloudServers,
         ActiveActivityViewModel activeActivity,
@@ -40,7 +40,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
         this.terminal = terminal;
-        this.editor = editor;
+        this.editorWorkspace = editorWorkspace;
         this.botnet = botnet;
         this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
@@ -58,7 +58,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         Stats = stats;
         Debug = debug;
         MainContent = terminal;
-        Menu.EditorRequested += ShowEditor;
+        Menu.EditorRequested += OnEditorRequested;
+        Menu.EditorWorkspaceRequested += ShowEditorWorkspace;
         terminal.EditorOpenRequested += OnEditorOpenRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
@@ -92,10 +93,16 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
+    public event Action? EditorRequested;
+
+    public event Action<string>? EditorOpenRequested;
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        Menu.EditorRequested -= ShowEditor;
+        Menu.EditorRequested -= OnEditorRequested;
+        Menu.EditorWorkspaceRequested -= ShowEditorWorkspace;
+        editorWorkspace.Dispose();
         terminal.EditorOpenRequested -= OnEditorOpenRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
@@ -123,20 +130,15 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void ShowTerminal() => MainContent = terminal;
 
-    private void ShowEditor() => MainContent = editor;
+    private void OnEditorRequested() => EditorRequested?.Invoke();
 
-    private async void OnEditorOpenRequested(string path)
+    private async void ShowEditorWorkspace()
     {
-        try
-        {
-            if (await editor.OpenFileAsync(path, createIfMissing: true))
-                MainContent = editor;
-        }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Trace.TraceError("Could not open editor file '{0}': {1}", path, exception);
-        }
+        MainContent = editorWorkspace;
+        await editorWorkspace.RefreshAsync();
     }
+
+    private void OnEditorOpenRequested(string path) => EditorOpenRequested?.Invoke(path);
 
     private void ShowBotnet() => MainContent = botnet;
     private void ShowCloudServers() => MainContent = cloudServers;

@@ -12,6 +12,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public WorkspaceMenuViewModel(INavigationService navigation) => this.navigation = navigation;
 
     public event Action? EditorRequested;
+    public event Action? EditorWorkspaceRequested;
     public event Action? BotnetRequested;
     public event Action? CloudServersRequested;
     public event Action? DarkWebRequested;
@@ -26,6 +27,9 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowEditor() => EditorRequested?.Invoke();
+
+    [RelayCommand]
+    private void ShowEditorWorkspace() => EditorWorkspaceRequested?.Invoke();
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();

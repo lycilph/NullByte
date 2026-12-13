@@ -101,6 +101,81 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task MeasureRamForSourceAsync_UnsavedSource_ReturnsTotalAndBreakdown()
+    {
+        await using var world = CreateWorld();
+        var measured = await world.Service.MeasureRamForSourceAsync(
+            "foodnstuff",
+            "unsaved.cx",
+            """
+            await nb.HackAsync();
+            await nb.ScanAsync();
+            nb.Print("x");
+            """,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(measured.Succeeded, measured.FailureMessage);
+        Assert.Equal(1.6 + 1.7 + 0.2 + 0.1, measured.RamCost, precision: 6);
+        Assert.Equal(
+            ["Base cost", "nb.HackAsync", "nb.ScanAsync", "nb.Print"],
+            measured.Breakdown!.Select(entry => entry.Label));
+        Assert.Equal(
+            [1.6, 1.7, 0.2, 0.1],
+            measured.Breakdown!.Select(entry => entry.RamCost));
+    }
+
+    [Fact]
+    public async Task MeasureRamForSourceAsync_SourceIncludingSavedLibrary_CountsIncludedApiCalls()
+    {
+        await using var world = CreateWorld();
+        var measured = await world.Service.MeasureRamForSourceAsync(
+            "foodnstuff",
+            "uses-lib.cx",
+            """
+            #include "api-lib.cx"
+            await ApiLib.GoAsync(nb);
+            """,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(measured.Succeeded, string.Join("\n", measured.Diagnostics));
+        Assert.Equal(1.6 + 1.7, measured.RamCost, precision: 6);
+        Assert.Contains(measured.Breakdown!, entry => entry.Label == "nb.GrowAsync");
+    }
+
+    [Fact]
+    public async Task MeasureRamForSourceAsync_SemanticError_ReturnsStructuredDiagnostics()
+    {
+        await using var world = CreateWorld();
+        var measured = await world.Service.MeasureRamForSourceAsync(
+            "foodnstuff",
+            "broken.cx",
+            "nb.NoSuchMethod();",
+            TestContext.Current.CancellationToken);
+
+        Assert.False(measured.Succeeded);
+        var diagnostic = Assert.Single(measured.SourceDiagnostics!);
+        Assert.Equal("broken.cx", diagnostic.File);
+        Assert.Equal(1, diagnostic.Line);
+        Assert.True(diagnostic.Column > 0);
+        Assert.Equal(NullByte.Core.Scripting.ScriptRamDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.False(string.IsNullOrWhiteSpace(diagnostic.Message));
+    }
+
+    [Fact]
+    public async Task MeasureRamForSourceAsync_UnknownServer_Fails()
+    {
+        await using var world = CreateWorld();
+        var measured = await world.Service.MeasureRamForSourceAsync(
+            "no-such-server",
+            "unsaved.cx",
+            "nb.Print(1);",
+            TestContext.Current.CancellationToken);
+
+        Assert.False(measured.Succeeded);
+        Assert.Contains("Unknown server", measured.FailureMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Kill_RunningHackProcess_CancelsOperationAndReleasesRam()
     {
         var timeProvider = new ManualTimeProvider();
@@ -449,6 +524,15 @@ public sealed class ScriptServiceTests
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "lib.cx", """
             public static class Lib { public static string Value() => "from-lib"; }
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "api-lib.cx", """
+            using System.Threading.Tasks;
+            using NullByte.ScriptApi;
+
+            public static class ApiLib
+            {
+                public static async Task GoAsync(IScriptApi api) => await api.GrowAsync();
+            }
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "libmain.cx", """
             #include "lib.cx"

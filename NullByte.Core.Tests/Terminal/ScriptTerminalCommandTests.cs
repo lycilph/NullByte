@@ -179,6 +179,9 @@ public sealed class ScriptTerminalCommandTests
             return Task.FromResult(ScriptRamResult.Success(2.5));
         }
 
+        public Task<ScriptRamResult> MeasureRamForSourceAsync(string? hostname, string filename, string source, CancellationToken cancellationToken = default) =>
+            Task.FromResult(ScriptRamResult.Failure("Not used in terminal tests."));
+
         public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
         [
             new ScriptProcessInfo(7, "tools/a.cx", ["x"], 2, hostname, ScriptProcessState.Running, 5.0),

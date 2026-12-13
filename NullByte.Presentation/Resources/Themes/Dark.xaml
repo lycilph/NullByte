@@ -27,6 +27,10 @@
     <SolidColorBrush x:Key="EditorNumberBrush" Color="#B9A0F0" />
     <SolidColorBrush x:Key="EditorPreprocessorBrush" Color="#C792EA" />
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#DCDCAA" />
+    <SolidColorBrush x:Key="EditorStatusBarBackgroundBrush" Color="#17452A" />
+    <SolidColorBrush x:Key="EditorStatusBarForegroundBrush" Color="#EAF5EE" />
+    <SolidColorBrush x:Key="EditorRamItemBackgroundBrush" Color="#2A1E47" />
+    <SolidColorBrush x:Key="EditorRamItemForegroundBrush" Color="#D6C9FF" />
     <SolidColorBrush x:Key="WarningBrush" Color="#E3B341" />
     <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
 </ResourceDictionary>

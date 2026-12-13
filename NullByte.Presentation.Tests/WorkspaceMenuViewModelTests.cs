@@ -18,6 +18,18 @@ public sealed class WorkspaceMenuViewModelTests
     }
 
     [Fact]
+    public void ShowEditorWorkspaceCommand_RaisesEditorWorkspaceRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.EditorWorkspaceRequested += () => requestCount++;
+
+        viewModel.ShowEditorWorkspaceCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
+    [Fact]
     public void ShowBotnetCommand_RaisesBotnetRequested()
     {
         var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());

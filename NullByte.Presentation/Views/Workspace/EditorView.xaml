@@ -7,150 +7,660 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              d:DataContext="{d:DesignInstance Type=workspaceVm:EditorViewModel}"
              mc:Ignorable="d"
-             d:DesignHeight="450"
-             d:DesignWidth="800">
-    <Grid Background="{DynamicResource PanelBackgroundBrush}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+             d:DesignHeight="700"
+             d:DesignWidth="1200">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <DockPanel Background="{DynamicResource PanelBackgroundBrush}">
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="EDITOR"
-                       Foreground="{DynamicResource PrimaryTextBrush}"
-                       FontFamily="Consolas"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center" />
-            <TextBlock Text="{Binding DocumentDisplayName}"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       Margin="16,0,0,0"
-                       VerticalAlignment="Center" />
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button Content="New"
-                        Command="{Binding NewDocumentCommand}"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="10,4" />
-                <Button Content="Undo"
-                        Command="{Binding UndoCommand}"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="10,4"
-                        Margin="4,0,0,0" />
-                <Button Content="Redo"
-                        Command="{Binding RedoCommand}"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="10,4"
-                        Margin="4,0,0,0" />
-            </StackPanel>
-        </DockPanel>
-
-        <DockPanel Grid.Row="1" Margin="0,0,0,8">
-            <TextBox Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
-                     MinWidth="260"
-                     MaxWidth="520"
-                     Padding="6,4"
-                     VerticalContentAlignment="Center"
-                     ToolTip="Virtual file path, relative to the current working directory" />
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button Content="Open"
-                        Command="{Binding OpenFileCommand}"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="10,4"
-                        Margin="6,0,0,0" />
-                <Button Content="Save"
-                        Command="{Binding SaveFileCommand}"
-                        Style="{StaticResource NavigationButtonStyle}"
-                        Padding="10,4"
-                        Margin="4,0,0,0" />
-            </StackPanel>
-            <TextBlock Text="{Binding DocumentServerName}"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0" />
-        </DockPanel>
-
-        <Border Grid.Row="2"
-                BorderBrush="{DynamicResource PanelBorderBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="0,0,0,8"
-                Margin="0,0,0,8">
-            <WrapPanel VerticalAlignment="Center">
-                <TextBlock Text="Find"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
+        <!-- Status bar (docked first so it stays full-width at the bottom) -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource EditorStatusBarBackgroundBrush}"
+                Padding="10,4">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding CursorPositionDisplay}"
+                           Foreground="{DynamicResource EditorStatusBarForegroundBrush}"
                            VerticalAlignment="Center"
-                           Margin="0,0,6,0" />
-                <TextBox x:Name="FindTextBox"
-                         Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
-                         MinWidth="150"
-                         MaxWidth="220"
-                         Padding="6,3"
-                         VerticalContentAlignment="Center" />
-                <Button Content="↑"
-                        ToolTip="Find previous"
-                        Command="{Binding FindPreviousCommand}"
-                        Margin="4,0,0,0"
-                        Padding="8,3" />
-                <Button Content="↓"
-                        ToolTip="Find next"
-                        Command="{Binding FindNextCommand}"
-                        Margin="2,0,0,0"
-                        Padding="8,3" />
-                <TextBlock Text="Replace"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,6,0" />
-                <TextBox x:Name="ReplaceTextBox"
-                         Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
-                         MinWidth="120"
-                         MaxWidth="180"
-                         Padding="6,3"
-                         VerticalContentAlignment="Center" />
-                <Button Content="Replace"
-                        Command="{Binding ReplaceCurrentCommand}"
-                        Margin="4,0,0,0"
-                        Padding="8,3" />
-                <Button Content="All"
-                        Command="{Binding ReplaceAllCommand}"
-                        Margin="2,0,0,0"
-                        Padding="8,3" />
-                <CheckBox Content="Match case"
-                          IsChecked="{Binding MatchCase}"
-                          Foreground="{DynamicResource SecondaryTextBrush}"
-                          VerticalAlignment="Center"
-                          Margin="12,0,0,0" />
-            </WrapPanel>
+                           Margin="10,0,0,0" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource EditorStatusBarForegroundBrush}">
+                        <Run Text="⊘ " /><Run Text="{Binding ErrorCount, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Foreground="{DynamicResource EditorStatusBarForegroundBrush}" Margin="10,0,0,0">
+                        <Run Text="⚠ " /><Run Text="{Binding WarningCount, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding FileStatus}"
+                               Foreground="{DynamicResource EditorStatusBarForegroundBrush}"
+                               Margin="14,0,0,0" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <Border Grid.Row="3"
-                BorderBrush="{DynamicResource EditorBorderBrush}"
+        <!-- Explorer (left, collapsible) -->
+        <Border DockPanel.Dock="Left"
+                Width="220"
                 Background="{DynamicResource EditorBackgroundBrush}"
-                BorderThickness="1"
-                CornerRadius="4"
-                Padding="8"
-                ClipToBounds="True">
-            <avalonEdit:TextEditor x:Name="Editor"
-                                   Background="{DynamicResource EditorBackgroundBrush}"
-                                   Foreground="{DynamicResource EditorForegroundBrush}"
-                                   LineNumbersForeground="{DynamicResource EditorLineNumberBrush}"
-                                   FontFamily="Consolas"
-                                   FontSize="13"
-                                   ShowLineNumbers="True"
-                                   WordWrap="False"
-                                   HorizontalScrollBarVisibility="Auto"
-                                   VerticalScrollBarVisibility="Auto"
-                                   IsReadOnly="False" />
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,1,0"
+                Visibility="{Binding IsExplorerVisible, Converter={StaticResource BoolToVisibility}}">
+            <Grid Margin="0,10,0,6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="12,0,8,6">
+                    <Button DockPanel.Dock="Right"
+                            Content="↻"
+                            ToolTip="Refresh file list"
+                            Command="{Binding Explorer.RefreshCommand}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
+                            Padding="6,1" />
+                    <TextBlock Text="EXPLORER"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="11"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Grid.Row="1"
+                           Text="{Binding Explorer.ServerName}"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontWeight="SemiBold"
+                           Margin="12,0,0,4" />
+                <TreeView Grid.Row="2"
+                          x:Name="ExplorerTree"
+                          ItemsSource="{Binding Explorer.Roots}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          SelectedItemChanged="OnExplorerSelectedItemChanged">
+                    <TreeView.Resources>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
+                            <Setter Property="Padding" Value="2,1" />
+                        </Style>
+                    </TreeView.Resources>
+                    <TreeView.ItemTemplate>
+                        <HierarchicalDataTemplate DataType="{x:Type workspaceVm:FileTreeNodeViewModel}"
+                                                  ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding IconLabel}"
+                                           Foreground="{DynamicResource EditorPreprocessorBrush}"
+                                           FontSize="9"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding Name}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <TextBlock Text="●"
+                                           Foreground="{DynamicResource EditorStringBrush}"
+                                           FontSize="9"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0"
+                                           Visibility="{Binding IsOpenDirty, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </HierarchicalDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </Grid>
         </Border>
 
-        <StackPanel Grid.Row="4" Margin="2,6,0,0">
-            <TextBlock Text="{Binding FileStatus}"
+        <!-- RAM overview (right, collapsible) -->
+        <Border DockPanel.Dock="Right"
+                Width="262"
+                Background="{DynamicResource EditorBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1,0,0,0"
+                Visibility="{Binding IsRamPanelVisible, Converter={StaticResource BoolToVisibility}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="14,10,14,12">
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right"
+                                Content="›"
+                                ToolTip="Collapse RAM overview"
+                                Command="{Binding ToggleRamPanelCommand}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Padding="6,1" />
+                        <TextBlock Text="RAM OVERVIEW"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <TextBlock Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,0,2">
+                        <Run Text="SCRIPT — " /><Run Text="{Binding SelectedDocument.DocumentName, Mode=OneWay}" /><Run Text=" (per thread)" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding SelectedDocument.RamTotalDisplay}"
+                               Foreground="{DynamicResource EditorNumberBrush}"
+                               FontSize="26" />
+                    <TextBlock Text="stale — compilation has errors"
+                               Foreground="{DynamicResource EditorStringBrush}"
+                               FontSize="11"
+                               Margin="0,0,0,4"
+                               Visibility="{Binding SelectedDocument.IsRamStale, Converter={StaticResource BoolToVisibility}}" />
+
+                    <Grid Height="10" Margin="0,2,0,6">
+                        <Border Background="{DynamicResource PanelBorderBrush}" CornerRadius="5" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="{Binding RamBarUsedWidth}" Background="{DynamicResource EditorPreprocessorBrush}" />
+                            <Border Width="{Binding RamBarScriptWidth}" Background="{DynamicResource EditorNumberBrush}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding HostSummaryDisplay}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,14" />
+
+                    <TextBlock Text="BREAKDOWN"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="11"
+                               Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding SelectedDocument.RamBreakdown}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,1">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               Text="{Binding RamCost, StringFormat={}{0:F2}}"
+                                               Foreground="{DynamicResource EditorNumberBrush}" />
+                                    <TextBlock Text="{Binding Label}"
+                                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,1,0,0" Margin="0,5,0,0" Padding="0,6,0,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding SelectedDocument.RamTotalDisplay}"
+                                       Foreground="{DynamicResource EditorNumberBrush}"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="Total"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       FontWeight="SemiBold" />
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="0,12,0,0"
+                               Text="Recomputed 0.5 s after typing stops via full compile of the buffer. Each distinct API call counts once; included libraries count in full." />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Centre column (fills the remaining space) -->
+        <DockPanel Margin="12,10,12,8">
+
+            <!-- Bottom problems/output panel (collapsible) -->
+            <Border DockPanel.Dock="Bottom"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Background="{DynamicResource EditorBackgroundBrush}"
+                    Margin="0,8,0,0"
+                    Visibility="{Binding IsBottomPanelVisible, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="4,4,8,0">
+                        <Button DockPanel.Dock="Right"
+                                Content="Clear"
+                                ToolTip="Clear the output log"
+                                Command="{Binding ClearOutputCommand}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Padding="6,2">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProblemsTabSelected}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button DockPanel.Dock="Right"
+                                Content="▾"
+                                ToolTip="Collapse panel"
+                                Command="{Binding ToggleBottomPanelCommand}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Padding="6,2" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="PROBLEMS"
+                                    Command="{Binding ShowProblemsCommand}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="8,4"
+                                    Foreground="{DynamicResource SecondaryTextBrush}">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsProblemsTabSelected}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="OUTPUT"
+                                    Command="{Binding ShowOutputCommand}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="8,4"
+                                    Foreground="{DynamicResource SecondaryTextBrush}">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsProblemsTabSelected}" Value="False">
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid Grid.Row="1" Height="130">
+                        <ScrollViewer x:Name="ProblemsPanel" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer.Style>
+                                <Style TargetType="ScrollViewer">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProblemsTabSelected}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ScrollViewer.Style>
+                            <StackPanel Margin="10,6">
+                                <TextBlock Text="No problems detected."
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Visibility="{Binding HasNoDiagnostics, Converter={StaticResource BoolToVisibility}}" />
+                                <ItemsControl ItemsSource="{Binding SelectedDocument.Diagnostics}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button HorizontalAlignment="Left"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Padding="2,1"
+                                                    Command="{Binding DataContext.GoToDiagnosticCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="✖"
+                                                               Foreground="{DynamicResource DangerBrush}"
+                                                               Margin="0,0,6,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Severity}" Value="Error">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="⚠"
+                                                               Foreground="{DynamicResource WarningBrush}"
+                                                               Margin="0,0,6,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Foreground="{DynamicResource PrimaryTextBrush}">
+                                                        <Run Text="{Binding File, Mode=OneWay}" /><Run Text="(" /><Run Text="{Binding Line, Mode=OneWay}" /><Run Text="," /><Run Text="{Binding Column, Mode=OneWay}" /><Run Text=") " /><Run Text="{Binding Id, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Message, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <ScrollViewer x:Name="OutputPanel" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer.Style>
+                                <Style TargetType="ScrollViewer">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsProblemsTabSelected}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ScrollViewer.Style>
+                            <ItemsControl ItemsSource="{Binding OutputLines}" Margin="10,6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Header -->
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <TextBlock Text="EDITOR"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontFamily="Consolas"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedDocument.DocumentDisplayName}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           Margin="16,0,8,0"
+                           VerticalAlignment="Center" />
+                <Border Background="{DynamicResource EditorRamItemBackgroundBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="8,3"
+                        Margin="4,0,8,0"
+                        ToolTip="{Binding HostSummaryDisplay}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding HostRamPillDisplay}"
+                                   Foreground="{DynamicResource EditorRamItemForegroundBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center" />
+                        <ProgressBar Width="48"
+                                     Height="5"
+                                     Margin="8,0,0,0"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding HostRamUsagePercent, Mode=OneWay}"
+                                     Background="{DynamicResource PanelBorderBrush}"
+                                     Foreground="{DynamicResource AccentBrush}" />
+                    </StackPanel>
+                </Border>
+                <Button Content="← Workspace"
+                        Command="{Binding ExitEditorCommand}"
+                        ToolTip="Back to the workspace (open documents stay open)"
+                        Style="{StaticResource NavigationButtonStyle}"
+                        Padding="10,4"
+                        Margin="0,0,4,0" />
+                    <Button Content="Explorer"
+                            Command="{Binding ToggleExplorerCommand}"
+                            ToolTip="Toggle the explorer panel"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4" />
+                    <Button Content="RAM"
+                            Command="{Binding ToggleRamPanelCommand}"
+                            ToolTip="Toggle the RAM overview panel"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                    <Button Content="Panel"
+                            Command="{Binding ToggleBottomPanelCommand}"
+                            ToolTip="Toggle the problems/output panel"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                    <Button Content="New"
+                            Command="{Binding NewDocumentCommand}"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="10,0,0,0" />
+                    <Button Content="Undo"
+                            Command="{Binding UndoCommand}"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                    <Button Content="Redo"
+                            Command="{Binding RedoCommand}"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                    <Button Content="▶ Run"
+                            Command="{Binding RunFileCommand}"
+                            ToolTip="Save and run the active file (1 thread)"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                    <Button Content="?"
+                            Command="{Binding ShowHelpCommand}"
+                            ToolTip="Editor shortcuts and behaviour"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="10,0,0,0" />
+                    <Button Content="⚙ Settings"
+                            Command="{Binding OpenSettingsCommand}"
+                            ToolTip="Open application settings"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+            </WrapPanel>
+
+            <!-- Tabs -->
+            <Border DockPanel.Dock="Top"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Margin="0,0,0,8">
+                <ListBox ItemsSource="{Binding Documents}"
+                         SelectedItem="{Binding SelectedDocument}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="TabBorder"
+                                                Background="{DynamicResource PanelBackgroundBrush}"
+                                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                                BorderThickness="0,0,1,0"
+                                                Padding="12,7,6,7">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource EditorBackgroundBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding IconLabel}"
+                                           Foreground="{DynamicResource EditorPreprocessorBrush}"
+                                           FontSize="9"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding DocumentName}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="●"
+                                           Foreground="{DynamicResource EditorStringBrush}"
+                                           FontSize="9"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0"
+                                           Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="✕"
+                                        ToolTip="Close"
+                                        Command="{Binding DataContext.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
+                                        Padding="5,0"
+                                        Margin="4,0,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <!-- Path row -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Content="Open"
+                            Command="{Binding OpenFileCommand}"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="6,0,0,0" />
+                    <Button Content="Save"
+                            Command="{Binding SaveFileCommand}"
+                            Style="{StaticResource NavigationButtonStyle}"
+                            Padding="10,4"
+                            Margin="4,0,0,0" />
+                </StackPanel>
+                <TextBox Text="{Binding SelectedDocument.FilePath, UpdateSourceTrigger=PropertyChanged}"
+                         MinWidth="260"
+                         MaxWidth="520"
+                         Padding="6,4"
+                         VerticalContentAlignment="Center"
+                         ToolTip="Virtual file path, relative to the current working directory" />
+                <TextBlock Text="{Binding SelectedDocument.DocumentServerName}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0" />
+            </DockPanel>
+
+            <!-- Breadcrumbs -->
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding BreadcrumbDisplay}"
                        Foreground="{DynamicResource SecondaryTextBrush}"
-                       FontSize="11" />
-            <TextBlock Text="{Binding SearchStatus}"
-                   Foreground="{DynamicResource SecondaryTextBrush}"
-                   FontSize="11" />
-        </StackPanel>
-    </Grid>
+                       FontSize="12"
+                       Margin="2,0,0,6" />
+
+            <!-- Editor surface with find / go-to-line overlays -->
+            <Grid>
+                <Border BorderBrush="{DynamicResource EditorBorderBrush}"
+                        Background="{DynamicResource EditorBackgroundBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="8"
+                        ClipToBounds="True">
+                    <avalonEdit:TextEditor x:Name="Editor"
+                                           Background="{DynamicResource EditorBackgroundBrush}"
+                                           Foreground="{DynamicResource EditorForegroundBrush}"
+                                           LineNumbersForeground="{DynamicResource EditorLineNumberBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="13"
+                                           ShowLineNumbers="True"
+                                           WordWrap="False"
+                                           HorizontalScrollBarVisibility="Auto"
+                                           VerticalScrollBarVisibility="Auto"
+                                           IsReadOnly="False" />
+                </Border>
+
+                <Border HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,10,14,0"
+                        Width="340"
+                        Background="{DynamicResource PanelBackgroundBrush}"
+                        BorderBrush="{DynamicResource EditorBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="8"
+                        Visibility="{Binding IsFindVisible, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="✕"
+                                    ToolTip="Close find (Esc)"
+                                    Command="{Binding HideFindWidgetCommand}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
+                                    Padding="4,0" />
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="Find" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBox x:Name="FindTextBox"
+                                         Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
+                                         MinWidth="150"
+                                         Padding="6,3"
+                                         VerticalContentAlignment="Center" />
+                                <Button Content="↑" ToolTip="Find previous" Command="{Binding FindPreviousCommand}" Margin="4,0,0,0" Padding="8,3" />
+                                <Button Content="↓" ToolTip="Find next" Command="{Binding FindNextCommand}" Margin="2,0,0,0" Padding="8,3" />
+                            </WrapPanel>
+                        </DockPanel>
+                        <WrapPanel VerticalAlignment="Center" Margin="0,6,0,0">
+                            <TextBlock Text="Replace" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBox x:Name="ReplaceTextBox"
+                                     Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}"
+                                     MinWidth="120"
+                                     Padding="6,3"
+                                     VerticalContentAlignment="Center" />
+                            <Button Content="Replace" Command="{Binding ReplaceCurrentCommand}" Margin="4,0,0,0" Padding="8,3" />
+                            <Button Content="All" Command="{Binding ReplaceAllCommand}" Margin="2,0,0,0" Padding="8,3" />
+                            <CheckBox Content="Match case"
+                                      IsChecked="{Binding MatchCase}"
+                                      Foreground="{DynamicResource SecondaryTextBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="10,0,0,0" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding SearchStatus}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="11"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,10,0,0"
+                        Background="{DynamicResource PanelBackgroundBrush}"
+                        BorderBrush="{DynamicResource EditorBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="8"
+                        Visibility="{Binding IsGoToLineVisible, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Go to Line/Column"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <TextBox x:Name="GoToLineTextBox"
+                                 Width="110"
+                                 Padding="6,3"
+                                 VerticalContentAlignment="Center"
+                                 PreviewKeyDown="OnGoToLinePreviewKeyDown" />
+                        <TextBlock Text="Enter ↵ jump · Esc close"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </DockPanel>
 </UserControl>

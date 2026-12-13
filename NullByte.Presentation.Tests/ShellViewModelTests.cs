@@ -80,6 +80,31 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public void EditorExitRequested_NavigatesBackToWorkspace()
+    {
+        var navigation = new FakeNavigationService(new StartupViewModel());
+        var editor = new EditorViewModel(new FakeUserDialogService());
+        var shell = new ShellViewModel(
+            navigation,
+            new FakeSettingsStore(showStartupAnimation: false),
+            CreateSession(),
+            editor);
+
+        navigation.NextViewModel = editor;
+        navigation.NavigateTo<EditorViewModel>();
+
+        Assert.True(shell.IsEditorActive);
+        Assert.Null(shell.Current);
+
+        navigation.NextViewModel = new object();
+        editor.ExitEditorCommand.Execute(null);
+
+        Assert.Equal(typeof(WorkspaceViewModel), navigation.NavigatedViewModels[^1]);
+        Assert.False(shell.IsEditorActive);
+        Assert.NotNull(shell.Current);
+    }
+
+    [Fact]
     public void TogglePauseCommand_TogglesBetweenZeroAndPreviousSpeed()
     {
         var clock = new GameClock();
@@ -148,6 +173,13 @@ public sealed class ShellViewModelTests
             Actor actor,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class FakeUserDialogService : IUserDialogService
+    {
+        public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(true);
+        public Task ShowInformationAsync(string title, string message) => Task.CompletedTask;
+        public Task ShowErrorAsync(string title, string message) => Task.CompletedTask;
     }
 
     private sealed class TrackingDisposable : IDisposable

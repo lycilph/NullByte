@@ -21,6 +21,9 @@ internal sealed class NullScriptLauncher : IScriptLauncher
     public Task<ScriptRamResult> MeasureRamAsync(string hostname, string filename, CancellationToken cancellationToken = default) =>
         Task.FromResult(ScriptRamResult.Failure(UnavailableMessage));
 
+    public Task<ScriptRamResult> MeasureRamForSourceAsync(string? hostname, string filename, string source, CancellationToken cancellationToken = default) =>
+        Task.FromResult(ScriptRamResult.Failure(UnavailableMessage));
+
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => [];
 
     public bool Kill(int pid) => false;
