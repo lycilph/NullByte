@@ -60,7 +60,7 @@ public sealed class ProgramCatalogProviderTests
               "capabilities": [],
               "systems": [],
               "milestones": [
-                { "id": "test.milestone", "name": "Test", "description": "Test milestone", "factId": "hack.completed" }
+                { "id": "test.milestone", "name": "Test", "description": "Test milestone", "factId": "server.hack-completed" }
               ],
               "programs": []
             }
