@@ -18,6 +18,7 @@ public static class GameFactIds
     public const string BotnetNodePurchased = "botnet.node-purchased";
     public const string ActivityStarted = "activity.started";
     public const string CrimeAttemptResolved = "activity.crime-resolved";
+    public const string ScriptStarted = "script.started";
 
     private static readonly HashSet<string> known = new(StringComparer.Ordinal)
     {
@@ -32,7 +33,8 @@ public static class GameFactIds
         FileCreated,
         BotnetNodePurchased,
         ActivityStarted,
-        CrimeAttemptResolved
+        CrimeAttemptResolved,
+        ScriptStarted
     };
 
     public static bool IsKnown(string? id) => !string.IsNullOrWhiteSpace(id) && known.Contains(id);
