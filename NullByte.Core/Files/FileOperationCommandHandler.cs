@@ -1,5 +1,6 @@
 using NullByte.Domain;
 using NullByte.Domain.Files;
+using NullByte.Domain.Facts;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Files;
@@ -14,7 +15,7 @@ public sealed class FileOperationCommandHandler : ICommandHandler<FileOperationC
         ArgumentNullException.ThrowIfNull(context);
         try
         {
-            var output = Execute(command, state);
+            var output = Execute(command, state, context);
             return CommandResult<FileOperationResult>.Success(new FileOperationResult(output.ToImmutableArray()));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -23,7 +24,7 @@ public sealed class FileOperationCommandHandler : ICommandHandler<FileOperationC
         }
     }
 
-    private static List<string> Execute(FileOperationCommand command, GameState state)
+    private static List<string> Execute(FileOperationCommand command, GameState state, CommandContext context)
     {
         var args = command.Arguments;
         if (command.Operation == FileOperationKind.PrintWorkingDirectory)
@@ -53,7 +54,11 @@ public sealed class FileOperationCommandHandler : ICommandHandler<FileOperationC
         {
             var typed = args[0];
             if (!workingDirectory.TryResolveFile(typed, out var path, out var error)) return [error];
-            if (files.TryReadFile(serverId, path, out var content)) return [content!];
+            if (files.TryReadFile(serverId, path, out var content))
+            {
+                context.PublishFact(new FileReadFact(serverId.Value, path));
+                return [content!];
+            }
             return files.DirectoryExists(serverId, path) ? [$"{typed} is a directory."] : [$"File not found: {typed}"];
         }
         if (command.Operation == FileOperationKind.MakeDirectory)
