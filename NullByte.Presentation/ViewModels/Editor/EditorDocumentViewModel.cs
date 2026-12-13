@@ -330,6 +330,9 @@ public partial class EditorDocumentViewModel : ObservableObject
     /// </summary>
     public async Task<EditorSaveOutcome> SaveAsync(string? saveAsPath = null)
     {
+        // Capture the exact buffer submitted for this save. The user may continue editing
+        // while the game command is being processed; those later edits must remain dirty.
+        var contentSnapshot = Text;
         var effectivePath = saveAsPath ?? Path;
         if (string.IsNullOrWhiteSpace(effectivePath))
             return EditorSaveOutcome.NeedsSaveAs;
@@ -383,7 +386,7 @@ public partial class EditorDocumentViewModel : ObservableObject
                 new EditorFileCommand(
                     EditorFileOperation.Write,
                     writePath,
-                    Text,
+                    contentSnapshot,
                     expectedServerId,
                     isSavingOpenedFile ? OpenedModifiedAt : null,
                     isSavingOpenedFile ? OriginServerGuid : null),
@@ -412,7 +415,7 @@ public partial class EditorDocumentViewModel : ObservableObject
         Hostname = file.Hostname;
         ModifiedText = FormatModified(file.ModifiedAt);
         IsChangedExternally = false;
-        MarkSaved();
+        MarkSaved(contentSnapshot);
         RaiseKindChanged();
         FileStatus = $"Saved {file.Path} on {file.Hostname}.";
         return EditorSaveOutcome.Saved;
@@ -433,9 +436,13 @@ public partial class EditorDocumentViewModel : ObservableObject
         RefreshDirtyState();
     }
 
-    public void MarkSaved()
+    public void MarkSaved() => MarkSaved(Text);
+
+    /// <summary>Marks the exact content snapshot that was persisted as saved.</summary>
+    public void MarkSaved(string savedContent)
     {
-        savedText = Text;
+        ArgumentNullException.ThrowIfNull(savedContent);
+        savedText = savedContent;
         RefreshDirtyState();
     }
 

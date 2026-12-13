@@ -44,6 +44,20 @@ public sealed class EditorDocumentViewModelTests
         Assert.False(viewModel.IsDirty);
     }
 
+
+    [Fact]
+    public void MarkSaved_WhenDocumentChangesAfterSavedSnapshot_RemainsDirty()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SetDocument("notes.txt", "original");
+        viewModel.Text = "saved snapshot";
+
+        viewModel.MarkSaved("saved snapshot");
+        viewModel.Text = "newer edit";
+
+        Assert.True(viewModel.IsDirty);
+    }
+
     [Fact]
     public void SizeBytes_WhenTextContainsNonAscii_CountsUtf8Bytes()
     {
