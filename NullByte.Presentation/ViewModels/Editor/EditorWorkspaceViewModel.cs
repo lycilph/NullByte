@@ -288,6 +288,17 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 return;
             }
 
+            if (!ReferenceEquals(document.OriginGame, session.Current))
+            {
+                measuredScriptRamGb = null;
+                measuredBreakdown = [];
+                measuredFailureMessage = "This document belongs to a previous game session. Save it into the current game before measuring RAM.";
+                document.SetRamDiagnostics([]);
+                UpdateScriptMemoryDisplay(document);
+                RefreshActiveProjections();
+                return;
+            }
+
             if (version != ramRefreshVersion || !ReferenceEquals(ActiveDocument, document))
                 return;
 
@@ -476,6 +487,12 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             return;
         }
 
+        if (!ReferenceEquals(document.OriginGame, session.Current))
+        {
+            await ShowSaveAsBarAsync(document);
+            return;
+        }
+
         if (document.IsDirty)
         {
             var outcome = await document.SaveAsync();
@@ -530,7 +547,8 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             return false;
         // Stopping a running script is always allowed; starting is blocked
         // when the required reservation exceeds the server's available RAM.
-        return IsActiveScriptRunning || !IsRunRamExceeded;
+        return IsActiveScriptRunning
+            || (ReferenceEquals(ActiveDocument.OriginGame, session.Current) && !IsRunRamExceeded);
     }
 
     [RelayCommand]
@@ -990,7 +1008,9 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         var availableRam = AvailableRamGb(document) ?? 0;
         RunToolTipText = !(document.IsScript && document.Path.Length > 0)
             ? "Only .cs/.cx scripts can be run"
-            : IsRunRamExceeded
+            : !ReferenceEquals(document.OriginGame, session.Current)
+                ? "Save this document into the current game before running"
+                : IsRunRamExceeded
                 ? FormattableString.Invariant(
                     $"Not enough RAM on {document.Hostname}: needs {requiredRam:N2} GB, {availableRam:N2} GB available.")
                 : string.Empty;
