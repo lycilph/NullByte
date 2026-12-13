@@ -14,6 +14,10 @@ public static class GameFactIds
     public const string BackdoorInstalled = "server.backdoor-installed";
     public const string CloudServerPurchased = "cloud-server.purchased";
     public const string FileRead = "file.read";
+    public const string FileCreated = "file.created";
+    public const string BotnetNodePurchased = "botnet-node.purchased";
+    public const string ActivityStarted = "activity.started";
+    public const string CrimeAttemptResolved = "crime.attempt-resolved";
 
     private static readonly HashSet<string> known = new(StringComparer.Ordinal)
     {
@@ -24,7 +28,11 @@ public static class GameFactIds
         RootAccessGained,
         BackdoorInstalled,
         CloudServerPurchased,
-        FileRead
+        FileRead,
+        FileCreated,
+        BotnetNodePurchased,
+        ActivityStarted,
+        CrimeAttemptResolved
     };
 
     public static bool IsKnown(string? id) => !string.IsNullOrWhiteSpace(id) && known.Contains(id);
