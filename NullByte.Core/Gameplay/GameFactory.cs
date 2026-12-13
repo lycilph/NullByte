@@ -186,6 +186,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new HomeCommandHandler());
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
+        handlers.Register(new ScriptStartedCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new ServerFileCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
