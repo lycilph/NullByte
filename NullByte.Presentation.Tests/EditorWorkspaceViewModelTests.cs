@@ -448,7 +448,7 @@ public sealed class EditorWorkspaceViewModelTests
         await using var harness = await CreateHarnessAsync();
         Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
         await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 1);
-        Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "1.60 GB");
 
         var staleMeasurement = new TaskCompletionSource<NullByte.Core.Scripting.ScriptRamResult>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -464,7 +464,7 @@ public sealed class EditorWorkspaceViewModelTests
 
         Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
         await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Any(call => call.SourceText == "new buffer"));
-        Assert.Equal("2.40 GB", harness.ViewModel.ScriptMemoryDisplay);
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "2.40 GB");
     }
 
     private static async Task WaitForConditionAsync(Func<bool> condition)
