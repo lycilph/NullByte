@@ -355,6 +355,15 @@ public sealed class NarrativeContentValidator
 
         void ValidateDialogueConditionReferences()
         {
+            if (events.Events is not null)
+            {
+                for (var eventIndex = 0; eventIndex < events.Events.Count; eventIndex++)
+                {
+                    if (events.Events[eventIndex]?.Requirements is { } eventRequirements)
+                        ValidateConditionReferences(eventRequirements, $"events[{eventIndex}].requirements");
+                }
+            }
+
             if (dialogue.Entries is null)
                 return;
 
