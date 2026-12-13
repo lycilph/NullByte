@@ -49,9 +49,6 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private readonly IScriptLauncher launcher;
     private readonly CompositeDisposable subscriptions = [];
     private readonly Dictionary<string, HashSet<int>> runningByKey = [];
-    private double? measuredScriptRamGb;
-    private IReadOnlyList<ScriptRamComponentInfo> measuredBreakdown = [];
-    private string? measuredFailureMessage;
     private double? runServerTotalGb;
     private double runServerUsedGb;
     private int ramRefreshVersion;
@@ -280,9 +277,6 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
             if (document is null || !document.IsScript)
             {
-                measuredScriptRamGb = null;
-                measuredBreakdown = [];
-                measuredFailureMessage = null;
                 UpdateScriptMemoryDisplay(document);
                 RefreshActiveProjections();
                 return;
@@ -293,9 +287,10 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
             if (!ReferenceEquals(document.OriginGame, session.Current))
             {
-                measuredScriptRamGb = null;
-                measuredBreakdown = [];
-                measuredFailureMessage = "This document belongs to a previous game session. Save it into the current game before measuring RAM.";
+                document.SetRamMeasurement(new EditorRamMeasurement(
+                    null,
+                    [],
+                    "This document belongs to a previous game session. Save it into the current game before measuring RAM."));
                 document.SetDiagnostics([]);
                 document.SetRamDiagnostics([]);
                 UpdateScriptMemoryDisplay(document);
@@ -311,19 +306,18 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
             if (measured.Succeeded)
             {
-                measuredScriptRamGb = measured.RamCost;
-                measuredBreakdown = measured.Breakdown;
-                measuredFailureMessage = null;
+                document.SetRamMeasurement(new EditorRamMeasurement(
+                    measured.RamCost,
+                    measured.Breakdown,
+                    null));
                 document.SetRamDiagnostics(measured.Diagnostics);
             }
             else
             {
-                measuredScriptRamGb = null;
-                measuredBreakdown = [];
                 var failureMessage = measured.FailureMessage ?? "Could not measure this script.";
-                if (!string.Equals(measuredFailureMessage, failureMessage, StringComparison.Ordinal))
+                if (!string.Equals(document.RamMeasurement?.FailureMessage, failureMessage, StringComparison.Ordinal))
                     AppendOutput($"RAM measurement failed for {document.Path}: {failureMessage}");
-                measuredFailureMessage = failureMessage;
+                document.SetRamMeasurement(new EditorRamMeasurement(null, [], failureMessage));
                 document.SetRamDiagnostics(measured.Diagnostics);
             }
 
@@ -732,10 +726,11 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             return;
         }
 
-        if (measuredScriptRamGb is not { } perThread)
+        var measurement = document.RamMeasurement;
+        if (measurement?.RamCostGb is not { } perThread)
         {
             ScriptMemoryDisplay = "—";
-            ScriptMemoryTooltip = measuredFailureMessage ?? "Could not measure this script.";
+            ScriptMemoryTooltip = measurement?.FailureMessage ?? "Measuring current editor buffer…";
             return;
         }
 
@@ -743,7 +738,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         ScriptMemoryDisplay = FormattableString.Invariant($"{total:N2} GB");
 
         var lines = new List<string> { "Script RAM breakdown (current editor buffer):" };
-        foreach (var component in measuredBreakdown)
+        foreach (var component in measurement.Breakdown)
         {
             lines.Add(FormattableString.Invariant($"• {component.Label} — {component.CostGb:N2} GB"));
         }
@@ -753,7 +748,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     }
 
     private double? RequiredRamGb(EditorDocumentViewModel document) =>
-        document.IsScript && measuredScriptRamGb is { } perThread
+        document.IsScript && document.RamMeasurement?.RamCostGb is { } perThread
             ? perThread * document.RunThreads
             : null;
 
