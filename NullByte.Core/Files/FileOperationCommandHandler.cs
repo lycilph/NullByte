@@ -56,7 +56,11 @@ public sealed class FileOperationCommandHandler : ICommandHandler<FileOperationC
             if (!workingDirectory.TryResolveFile(typed, out var path, out var error)) return [error];
             if (files.TryReadFile(serverId, path, out var content))
             {
-                context.PublishFact(new FileReadFact(serverId.Value, path));
+                context.PublishFact(new FileReadFact(
+                    serverId.Value,
+                    state.Network.GetServer(serverId).Hostname,
+                    path,
+                    Path.GetFileName(path)));
                 return [content!];
             }
             return files.DirectoryExists(serverId, path) ? [$"{typed} is a directory."] : [$"File not found: {typed}"];
