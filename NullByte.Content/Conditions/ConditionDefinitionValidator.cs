@@ -48,6 +48,23 @@ public sealed class ConditionDefinitionValidator
                     ValidateRequiredId(milestone.MilestoneId, $"{path}.milestoneId");
                     break;
 
+                case ProgramOwnedConditionDefinition program:
+                    ValidateRequiredId(program.ProgramId, $"{path}.programId");
+                    break;
+
+                case DiscoveryReadConditionDefinition discovery:
+                    ValidateRequiredId(discovery.DiscoveryId, $"{path}.discoveryId");
+                    break;
+
+                case DialogueEntryCompletedConditionDefinition entry:
+                    ValidateRequiredId(entry.EntryId, $"{path}.entryId");
+                    break;
+
+                case DialogueChoiceRecordedConditionDefinition choice:
+                    ValidateRequiredId(choice.EntryId, $"{path}.entryId");
+                    ValidateRequiredId(choice.ReplyId, $"{path}.replyId");
+                    break;
+
                 default:
                     Add("condition.type.unsupported", path, $"Condition type '{current.GetType().Name}' is not supported.");
                     break;
