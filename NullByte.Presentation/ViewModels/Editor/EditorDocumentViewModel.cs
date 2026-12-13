@@ -153,14 +153,29 @@ public partial class EditorDocumentViewModel : ObservableObject
     [ObservableProperty]
     public partial DateTimeOffset? OpenedModifiedAt { get; private set; }
 
-    /// <summary>Diagnostics from this document's last RAM measurement / run attempt. Always empty for plain documents.</summary>
+    /// <summary>Combined diagnostics from the document's latest run and RAM measurement.</summary>
     public ObservableCollection<EditorDiagnosticViewModel> Diagnostics { get; } = [];
+
+    private IReadOnlyList<EditorDiagnosticViewModel> runDiagnostics = [];
+    private IReadOnlyList<EditorDiagnosticViewModel> ramDiagnostics = [];
 
     public void SetDiagnostics(IEnumerable<NullByte.Core.Scripting.ScriptDiagnosticInfo> diagnostics)
     {
+        runDiagnostics = diagnostics.Select(EditorDiagnosticViewModel.FromInfo).ToArray();
+        RefreshDiagnostics();
+    }
+
+    public void SetRamDiagnostics(IEnumerable<NullByte.Core.Scripting.ScriptDiagnosticInfo> diagnostics)
+    {
+        ramDiagnostics = diagnostics.Select(EditorDiagnosticViewModel.FromInfo).ToArray();
+        RefreshDiagnostics();
+    }
+
+    private void RefreshDiagnostics()
+    {
         Diagnostics.Clear();
-        foreach (var diagnostic in diagnostics)
-            Diagnostics.Add(EditorDiagnosticViewModel.FromInfo(diagnostic));
+        foreach (var diagnostic in runDiagnostics.Concat(ramDiagnostics).Distinct())
+            Diagnostics.Add(diagnostic);
     }
 
     public string FileName => Path.Length == 0
