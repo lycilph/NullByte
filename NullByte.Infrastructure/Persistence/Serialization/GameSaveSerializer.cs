@@ -346,7 +346,7 @@ public sealed class GameSaveSerializer
     }
 
     private static PersistedScriptValue FromValueNode(JsonNode? node) => node switch
-{
+    {
         null => PersistedScriptValue.Null,
         JsonObject obj when IsTaggedStorageObject(obj) =>
             FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),
