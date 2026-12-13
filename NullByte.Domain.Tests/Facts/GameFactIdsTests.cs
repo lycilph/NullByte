@@ -16,7 +16,11 @@ public sealed class GameFactIdsTests
             GameFactIds.RootAccessGained,
             GameFactIds.BackdoorInstalled,
             GameFactIds.CloudServerPurchased,
-            GameFactIds.FileRead
+            GameFactIds.FileRead,
+            GameFactIds.FileCreated,
+            GameFactIds.BotnetNodePurchased,
+            GameFactIds.ActivityStarted,
+            GameFactIds.CrimeAttemptResolved
         };
 
         Assert.All(ids, id => Assert.True(GameFactIds.IsKnown(id), id));
