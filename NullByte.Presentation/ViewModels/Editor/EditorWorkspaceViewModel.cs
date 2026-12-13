@@ -56,6 +56,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private double runServerUsedGb;
     private int ramRefreshVersion;
     private readonly Dispatcher dispatcher;
+    private CancellationTokenSource? ramMeasurementDebounce;
     private IDisposable? gameEventSubscription;
     private IDisposable? fileEventSubscription;
     private Guid? currentServerId;
@@ -290,7 +291,8 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             if (version != ramRefreshVersion || !ReferenceEquals(ActiveDocument, document))
                 return;
 
-            var measured = await launcher.MeasureRamAsync(document.Hostname, document.Path);
+            var sourceText = document.Text;
+            var measured = await launcher.MeasureRamAsync(document.Hostname, document.Path, sourceText);
             if (Volatile.Read(ref isDisposed) != 0 || version != ramRefreshVersion
                 || !ReferenceEquals(ActiveDocument, document))
                 return;
@@ -387,6 +389,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         launcher.ProcessFailed -= OnProcessFailed;
         launcher.ProcessKilled -= OnProcessKilled;
         launcher.ProcessTerminated -= OnProcessTerminated;
+        CancelPendingBufferMeasurement();
         if (subscribedDocument is not null)
         {
             subscribedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
@@ -661,6 +664,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         RunOrStopCommand.NotifyCanExecuteChanged();
         IsSaveAsVisible = false;
         saveAsDocument = null;
+        CancelPendingBufferMeasurement();
         RefreshActiveProjections();
         _ = RefreshRamAsync();
     }
@@ -1008,6 +1012,10 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         switch (e.PropertyName)
         {
             case nameof(EditorDocumentViewModel.Text):
+                RefreshActiveProjections();
+                if (sender is EditorDocumentViewModel editedDocument)
+                    ScheduleBufferRamMeasurement(editedDocument);
+                break;
             case nameof(EditorDocumentViewModel.IsDirty):
             case nameof(EditorDocumentViewModel.Path):
             case nameof(EditorDocumentViewModel.DocumentName):
@@ -1018,6 +1026,53 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 RefreshActiveProjections();
                 break;
         }
+    }
+
+    private void ScheduleBufferRamMeasurement(EditorDocumentViewModel document)
+    {
+        if (!document.IsScript || !ReferenceEquals(document, ActiveDocument))
+            return;
+
+        // Invalidate an in-flight result as soon as the buffer changes, not only
+        // when the debounced replacement measurement eventually starts.
+        Interlocked.Increment(ref ramRefreshVersion);
+        var replacement = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref ramMeasurementDebounce, replacement);
+        previous?.Cancel();
+        previous?.Dispose();
+        _ = MeasureBufferAfterDebounceAsync(document, replacement);
+    }
+
+    private async Task MeasureBufferAfterDebounceAsync(
+        EditorDocumentViewModel document,
+        CancellationTokenSource debounce)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(300), debounce.Token);
+            if (Volatile.Read(ref isDisposed) == 0
+                && ReferenceEquals(ActiveDocument, document)
+                && ReferenceEquals(Volatile.Read(ref ramMeasurementDebounce), debounce))
+            {
+                await RefreshRamAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer edit or active-document change superseded this measurement.
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref ramMeasurementDebounce, null, debounce);
+            debounce.Dispose();
+        }
+    }
+
+    private void CancelPendingBufferMeasurement()
+    {
+        var pending = Interlocked.Exchange(ref ramMeasurementDebounce, null);
+        pending?.Cancel();
+        pending?.Dispose();
     }
 
     private void OnExplorerFileSelected(string canonicalPath) =>
