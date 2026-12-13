@@ -1,5 +1,6 @@
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
+using NullByte.Domain.Facts;
 using System.Collections.Immutable;
 using System.Text.Json;
 
@@ -33,7 +34,22 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
         var definition = JsonSerializer.Deserialize<ProgressionContentDefinition>(json, JsonOptions)
             ?? throw new InvalidDataException("The progression content is empty.");
 
-        var errors = new ProgressionContentValidator().Validate(definition);
+        var errors = new ProgressionContentValidator().Validate(definition).ToList();
+        if (definition.Milestones is not null)
+        {
+            for (var index = 0; index < definition.Milestones.Count; index++)
+            {
+                var milestone = definition.Milestones[index];
+                if (milestone is not null && !GameFactIds.IsKnown(milestone.FactId))
+                {
+                    errors.Add(new ProgressionContentValidationError(
+                        "progression.fact.unknown",
+                        $"milestones[{index}].factId",
+                        $"Gameplay fact '{milestone.FactId}' is not registered in the code-owned fact vocabulary."));
+                }
+            }
+        }
+
         if (errors.Count > 0)
         {
             var details = string.Join(
