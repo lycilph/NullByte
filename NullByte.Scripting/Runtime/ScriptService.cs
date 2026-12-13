@@ -154,17 +154,31 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    public Task<ScriptRamResult> MeasureRamAsync(
+        string hostname,
+        string filename,
+        CancellationToken cancellationToken = default) =>
+        MeasureRamAsync(hostname, filename, sourceText: null, cancellationToken);
+
     public async Task<ScriptRamResult> MeasureRamAsync(
         string hostname,
         string filename,
-        CancellationToken cancellationToken = default)
+        string sourceText,
+        CancellationToken cancellationToken = default) =>
+        await MeasureRamAsync(hostname, filename, (string?)sourceText, cancellationToken).ConfigureAwait(false);
+
+    private async Task<ScriptRamResult> MeasureRamAsync(
+        string hostname,
+        string filename,
+        string? sourceText,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(hostname))
             return ScriptRamResult.Failure("A target server hostname is required.");
         if (string.IsNullOrWhiteSpace(filename))
             return ScriptRamResult.Failure("A script filename is required.");
 
-        var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
+        var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken, sourceText).ConfigureAwait(false);
         if (loaded.Failure is not null)
             return ScriptRamResult.Failure(loaded.Failure.FailureMessage ?? "Could not measure the script.", loaded.Failure.Diagnostics);
 
@@ -343,7 +357,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     private async Task<LoadedScript> LoadAndCompileAsync(
         string hostname,
         string filename,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sourceOverride = null)
     {
         if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
             return LoadedScript.Fail(ScriptStartResult.Failure($"Invalid file name '{filename}': {pathError}"));
@@ -375,7 +390,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         // Include resolution may complete synchronously for a script without includes;
         // run the Roslyn parse/analyze/emit path on the pool rather than the caller's UI thread.
         var compilation = await Task.Run(
-            () => compiler.CompileAsync(file.Content, normalized, ReadIncludeAsync, cancellationToken),
+            () => compiler.CompileAsync(sourceOverride ?? file.Content, normalized, ReadIncludeAsync, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         if (!compilation.Succeeded)
         {
@@ -622,6 +637,10 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         public Task<ScriptRamResult> MeasureRamAsync(
             string hostname, string filename, CancellationToken cancellationToken = default) =>
             service.MeasureRamAsync(hostname, filename, cancellationToken);
+
+        public Task<ScriptRamResult> MeasureRamAsync(
+            string hostname, string filename, string sourceText, CancellationToken cancellationToken = default) =>
+            service.MeasureRamAsync(hostname, filename, sourceText, cancellationToken);
 
         public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => service.ProcessesRunning(hostname);
 
