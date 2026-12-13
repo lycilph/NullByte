@@ -70,7 +70,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             scriptLauncher.ProcessStarted += OnProcessStarted;
             scriptLauncher.ProcessCompleted += OnProcessCompleted;
             scriptLauncher.ProcessFailed += OnProcessFailed;
-            scriptLauncher.ProcessOutput += OnProcessOutput;
+            scriptLauncher.ProcessTerminated += OnProcessTerminated;
         }
 
         if (session is not null)
@@ -232,7 +232,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
             scriptLauncher.ProcessStarted -= OnProcessStarted;
             scriptLauncher.ProcessCompleted -= OnProcessCompleted;
             scriptLauncher.ProcessFailed -= OnProcessFailed;
-            scriptLauncher.ProcessOutput -= OnProcessOutput;
+            scriptLauncher.ProcessTerminated -= OnProcessTerminated;
         }
 
         foreach (var document in Documents.ToArray())
@@ -627,44 +627,46 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     private void OnProcessStarted(ScriptProcessInfo info)
     {
-        var key = RunKey(info.Hostname, info.Filename);
-        if (!editorRunScripts.Contains(key))
-            return;
-        editorRunPids[info.Pid] = key;
         InvokeOnUiThread(() =>
         {
+            var key = RunKey(info.Hostname, info.Filename);
+            if (!editorRunScripts.Contains(key))
+                return;
+            editorRunPids[info.Pid] = key;
             AppendOutput($"▶ pid {info.Pid} started ({info.Filename}, {info.RamCost:F2} GB)");
             _ = RefreshHostRamAsync();
         });
     }
 
-    private void OnProcessOutput(int pid, string line)
-    {
-        if (!editorRunPids.ContainsKey(pid))
-            return;
-        InvokeOnUiThread(() => AppendOutput(line));
-    }
-
     private void OnProcessCompleted(ScriptProcessInfo info)
     {
-        if (!editorRunPids.Remove(info.Pid, out var key))
-            return;
-        editorRunScripts.Remove(key);
         InvokeOnUiThread(() =>
         {
+            if (!editorRunPids.ContainsKey(info.Pid))
+                return;
             AppendOutput($"✔ pid {info.Pid} completed");
-            _ = RefreshHostRamAsync();
         });
     }
 
     private void OnProcessFailed(ScriptProcessInfo info, Exception exception)
     {
-        if (!editorRunPids.Remove(info.Pid, out var key))
-            return;
-        editorRunScripts.Remove(key);
         InvokeOnUiThread(() =>
         {
+            if (!editorRunPids.ContainsKey(info.Pid))
+                return;
             AppendOutput($"✖ pid {info.Pid} failed: {exception.Message}");
+        });
+    }
+
+    private void OnProcessTerminated(ScriptProcessInfo info)
+    {
+        InvokeOnUiThread(() =>
+        {
+            if (!editorRunPids.Remove(info.Pid, out var key))
+                return;
+            editorRunScripts.Remove(key);
+            if (info.State == ScriptProcessState.Killed)
+                AppendOutput($"■ pid {info.Pid} stopped");
             _ = RefreshHostRamAsync();
         });
     }
