@@ -82,9 +82,12 @@ public partial class EditorDocumentViewModel : ObservableObject
         RefreshDirtyState();
     }
 
-    public void MarkSaved()
+    public void MarkSaved() => MarkSaved(Text);
+
+    /// <summary>Marks the exact content snapshot accepted by the file system as saved.</summary>
+    public void MarkSaved(string savedContent)
     {
-        savedText = Text;
+        savedText = savedContent ?? throw new ArgumentNullException(nameof(savedContent));
         RefreshDirtyState();
     }
 
