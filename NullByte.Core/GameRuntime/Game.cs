@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Simulation;
 using System.Collections.Immutable;
 using System.Threading.Channels;
@@ -416,7 +417,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     /// </summary>
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
-        PublishFileChanges(tick.Events);
+        PublishFileChanges(tick.Events, tick.AddFact);
         ProcessFacts(tick);
         PublishFileChanges(tick.Events);
         PublishLocationChanges(tick.Events);
@@ -489,7 +490,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         }
     }
 
-    private void PublishFileChanges(ICollection<GameEvent> events)
+    private void PublishFileChanges(ICollection<GameEvent> events, Action<IGameFact>? publishFact = null)
     {
         List<(Guid ServerId, string Path, string Kind, bool IsDirectory)> changes;
         lock (fileChangesGate)
@@ -498,6 +499,17 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
                 return;
             changes = [.. pendingFileChanges];
             pendingFileChanges.Clear();
+        }
+
+        // File creation is a gameplay fact; unlike the presentation event stream it is not
+        // coalesced, so a create followed by a write in the same tick still counts once.
+        if (publishFact is not null)
+        {
+            foreach (var change in changes.Where(change =>
+                         !change.IsDirectory && change.Kind.Equals("created", StringComparison.Ordinal)))
+            {
+                publishFact(new FileCreatedFact(change.ServerId, change.Path));
+            }
         }
 
         // Coalesce repeated changes to one path within this publication: last kind wins,
