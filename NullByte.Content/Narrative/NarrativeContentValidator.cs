@@ -521,7 +521,8 @@ public sealed class NarrativeContentValidator
         (value.Equals("equals", StringComparison.OrdinalIgnoreCase) ||
          value.Equals("notEquals", StringComparison.OrdinalIgnoreCase) ||
          value.Equals("greaterThan", StringComparison.OrdinalIgnoreCase) ||
-         value.Equals("lessThan", StringComparison.OrdinalIgnoreCase));
+         value.Equals("lessThan", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("contains", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsValidVirtualPath(string? path)
     {
