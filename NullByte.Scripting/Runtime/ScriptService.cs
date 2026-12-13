@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 using NullByte.Scripting.Adapters;
 using NullByte.Scripting.Compilation;
+using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Runtime;
 
@@ -13,10 +14,11 @@ namespace NullByte.Scripting.Runtime;
 /// required there), reserves its static RAM cost × threads against that
 /// server for its lifetime, and executes against the game pinned at launch
 /// as <c>Actor.Script("process-&lt;pid&gt;")</c>. Processes live in memory:
-/// replacing the game session cancels them all. Saves keep only a launch
-/// record per running process (see <see cref="IScriptProcessPersistence"/>);
-/// loading a save starts those scripts anew, so no state of a script is ever
-/// persisted.
+/// replacing the game session cancels them all. Saves keep a launch
+/// record per running process (see <see cref="IScriptProcessPersistence"/>),
+/// including the contents of the process-local <c>nb.Storage</c> dictionary;
+/// loading a save starts those scripts anew with their storage restored, so no
+/// other state of a script is ever persisted.
 /// </summary>
 public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, IDisposable
 {
@@ -73,13 +75,19 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         StartCoreAsync(hostname, filename, args, threads, [], cancellationToken);
 
     // ancestorPids: PIDs of the scripts that launched the new process (empty for player launches).
+    // storageId/persistedStorage: non-default only when restarting a saved process, so the new
+    // process reattaches to its previous storage bucket. Fresh launches (including children a
+    // restarted script launches again) start with empty storage.
     private async Task<ScriptStartResult> StartCoreAsync(
         string hostname,
         string filename,
         IReadOnlyList<string> args,
         int threads,
         IReadOnlyList<int> ancestorPids,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid storageId = default,
+        ImmutableDictionary<string, PersistedScriptValue>? persistedStorage = null,
+        IGame? expectedGame = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         if (string.IsNullOrWhiteSpace(hostname))
@@ -96,7 +104,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
             processManager.RemoveCompleted();
 
-            var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
+            var loaded = await LoadAndCompileAsync(
+                hostname, filename, cancellationToken, expectedGame: expectedGame).ConfigureAwait(false);
             if (loaded.Failure is not null)
                 return loaded.Failure;
 
@@ -128,7 +137,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
                     return ScriptStartResult.Failure("The active game changed while the script was being prepared.");
 
                 process = processManager.Create(
-                    normalized, details.Id, details.Hostname, args, threads, ramCost, ancestorPids);
+                    normalized, details.Id, details.Hostname, args, threads, ramCost, ancestorPids,
+                    storageId, ScriptStorageDictionary.FromPersisted(persistedStorage));
                 actor = new Actor(ActorKind.Script, $"process-{process.Pid}");
                 api = new ScriptApiAdapter(
                     game,
@@ -138,7 +148,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
                     line => PublishOutput(process.Pid, line),
                     hostHostname: details.Hostname,
                     processThreads: threads,
-                    launcher: new ChildLauncher(this, ancestorPids.Append(process.Pid).ToArray()));
+                    launcher: new ChildLauncher(this, ancestorPids.Append(process.Pid).ToArray()),
+                    storage: process.Storage);
             }
 
             NotifyStarted(process);
@@ -233,7 +244,11 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     public IReadOnlyList<PersistedScriptProcess> CaptureProcesses() =>
         processManager.PersistableProcesses()
             .Select(process => new PersistedScriptProcess(
-                process.HostServerId, process.Filename, process.Args.ToArray(), process.Threads))
+                process.HostServerId, process.Filename, process.Args.ToArray(), process.Threads)
+            {
+                StorageId = process.StorageId,
+                Storage = process.Storage.SnapshotPersisted()
+            })
             .ToArray();
 
     public void BeginRestart(IReadOnlyList<PersistedScriptProcess> processes)
@@ -303,7 +318,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
 
             hostname = details.Hostname;
             var result = await StartCoreAsync(
-                details.Hostname, record.Filename, record.Args, record.Threads, [], cancellationToken)
+                details.Hostname, record.Filename, record.Args, record.Threads, [], cancellationToken,
+                storageId: record.StorageId, persistedStorage: record.Storage, expectedGame: game)
                 .ConfigureAwait(false);
             return new ScriptRestartOutcome(record, hostname, result);
         }
@@ -358,12 +374,15 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         string hostname,
         string filename,
         CancellationToken cancellationToken,
-        string? sourceOverride = null)
+        string? sourceOverride = null,
+        IGame? expectedGame = null)
     {
         if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
             return LoadedScript.Fail(ScriptStartResult.Failure($"Invalid file name '{filename}': {pathError}"));
 
-        var game = session.Current;
+        var game = expectedGame ?? session.Current;
+        if (expectedGame is not null && !ReferenceEquals(game, session.Current))
+            return LoadedScript.Fail(ScriptStartResult.Failure("The active game changed while the script was being prepared."));
         if (game is not IGameQueries queries)
             return LoadedScript.Fail(ScriptStartResult.Failure("The active game runtime does not provide typed queries."));
 

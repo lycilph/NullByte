@@ -1,3 +1,4 @@
+using NullByte.Core.Scripting;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -135,7 +136,12 @@ public sealed class GameSaveSerializer
                 HostServerId = process.HostServerId.ToString("D"),
                 Filename = process.Filename,
                 Args = process.Args.IsDefaultOrEmpty ? new List<string>() : process.Args.ToList(),
-                Threads = process.Threads
+                Threads = process.Threads,
+                StorageId = process.StorageId == Guid.Empty ? null : process.StorageId.ToString("D"),
+                StorageEncoding = TaggedStorageEncoding,
+                Storage = process.Storage is { Count: > 0 } storageValues
+                    ? storageValues.ToDictionary(pair => pair.Key, pair => (JsonNode?)ToValueNode(pair.Value), StringComparer.Ordinal)
+                    : new Dictionary<string, JsonNode?>()
             }).ToList()
         };
     }
@@ -207,10 +213,225 @@ public sealed class GameSaveSerializer
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
+                if (process.StorageEncoding is not null &&
+                    !string.Equals(process.StorageEncoding, TaggedStorageEncoding, StringComparison.Ordinal))
+                    throw new FormatException($"Unknown script storage encoding '{process.StorageEncoding}'.");
+
+                var storage = process.Storage ?? new Dictionary<string, JsonNode?>();
+                var restoredStorage = process.StorageEncoding == TaggedStorageEncoding
+                    ? storage.ToImmutableDictionary(
+                        pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)
+                    : storage.ToImmutableDictionary(
+                        pair => pair.Key, pair => FromLegacyValueNode(pair.Value), StringComparer.Ordinal);
+
                 return new GameSaveScriptProcessSnapshot(
-                    ParseServerId(process.HostServerId), process.Filename, (process.Args ?? []).ToImmutableArray(), process.Threads);
+                    ParseServerId(process.HostServerId), process.Filename, (process.Args ?? []).ToImmutableArray(), process.Threads)
+                {
+                    StorageId = ParseStorageId(process.StorageId),
+                    Storage = restoredStorage
+                };
             }).ToImmutableArray()
         };
+    }
+
+    // Script storage values serialize as tagged JSON objects, not raw JSON values: the tag preserves
+    // the exact numeric type a script stored (int32 vs int64 vs real), which raw JSON numbers cannot
+    // distinguish and unboxing casts such as (int)value depend on after a reload. On load, bare JSON
+    // values (written by the interim raw-number representation before tagging) are still accepted:
+    // numbers become int/long/real by fit, strings/booleans/null/arrays/objects map naturally.
+    // Encoding is declared per process so legacy raw maps can contain any key, including
+    // names that happen to resemble the tagged-value envelope.
+    private const string TaggedStorageEncoding = "tagged-v1";
+    private const string StorageKindNull = "null";
+    private const string StorageKindBool = "bool";
+    private const string StorageKindInt32 = "int32";
+    private const string StorageKindInt64 = "int64";
+    private const string StorageKindReal = "real";
+    private const string StorageKindText = "text";
+    private const string StorageKindList = "list";
+    private const string StorageKindMap = "map";
+
+    private static JsonObject ToValueNode(PersistedScriptValue? value)
+    {
+        var result = new JsonObject();
+        switch (value)
+        {
+            case null:
+            case PersistedScriptValue.NullValue:
+                result["kind"] = StorageKindNull;
+                break;
+            case PersistedScriptValue.BoolValue boolean:
+                result["kind"] = StorageKindBool;
+                result["boolValue"] = boolean.Value;
+                break;
+            case PersistedScriptValue.Int32Value integer:
+                result["kind"] = StorageKindInt32;
+                result["int32Value"] = integer.Value;
+                break;
+            case PersistedScriptValue.Int64Value longInteger:
+                result["kind"] = StorageKindInt64;
+                result["int64Value"] = longInteger.Value;
+                break;
+            case PersistedScriptValue.RealValue real:
+                if (!double.IsFinite(real.Value))
+                    throw new ArgumentException("A stored real number must be finite.");
+                result["kind"] = StorageKindReal;
+                result["realValue"] = real.Value;
+                break;
+            case PersistedScriptValue.TextValue text:
+                result["kind"] = StorageKindText;
+                result["textValue"] = text.Value ?? string.Empty;
+                break;
+            case PersistedScriptValue.ListValue list:
+                result["kind"] = StorageKindList;
+                result["items"] = new JsonArray(
+                    list.Items.IsDefaultOrEmpty ? [] : list.Items.Select(ToValueNode).ToArray<JsonNode?>());
+                break;
+            case PersistedScriptValue.MapValue map:
+                result["kind"] = StorageKindMap;
+                var entries = new JsonObject();
+                if (map.Entries is { Count: > 0 })
+                {
+                    foreach (var (key, entryValue) in map.Entries)
+                        entries[key] = ToValueNode(entryValue);
+                }
+
+                result["entries"] = entries;
+                break;
+            default:
+                throw new ArgumentException($"Unknown script storage value type '{value.GetType().Name}'.");
+        }
+
+        result["$storageValue"] = true;
+        return result;
+    }
+
+    private static PersistedScriptValue FromLegacyValueNode(JsonNode? node) => node switch
+    {
+        null => PersistedScriptValue.Null,
+        JsonObject obj when IsLegacyTaggedStorageObject(obj) =>
+            FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),
+        JsonObject obj => new PersistedScriptValue.MapValue(
+            obj.ToImmutableDictionary(
+                pair => pair.Key, pair => FromLegacyValueNode(pair.Value), StringComparer.Ordinal)),
+        JsonArray array => new PersistedScriptValue.ListValue(
+            array.Select(FromLegacyValueNode).ToImmutableArray()),
+        JsonValue value => FromRawValue(value),
+        _ => throw new FormatException("A script storage value has an unsupported JSON shape.")
+    };
+
+    // The short-lived tagged writer did not emit StorageEncoding. Recognize its complete
+    // envelope shape for compatibility, but treat marker-like user objects as ordinary maps.
+    private static bool IsLegacyTaggedStorageObject(JsonObject obj)
+    {
+        if (obj["$storageValue"] is not JsonValue marker ||
+            !marker.TryGetValue<bool>(out var isTagged) ||
+            !isTagged ||
+            obj["kind"] is not JsonValue kindNode ||
+            !kindNode.TryGetValue<string>(out var kind))
+            return false;
+
+        return kind switch
+        {
+            StorageKindNull => true,
+            StorageKindBool => obj["boolValue"] is not null,
+            StorageKindInt32 => obj["int32Value"] is not null,
+            StorageKindInt64 => obj["int64Value"] is not null,
+            StorageKindReal => obj["realValue"] is not null,
+            StorageKindText => obj["textValue"] is not null,
+            StorageKindList => obj["items"] is JsonArray,
+            StorageKindMap => obj["entries"] is JsonObject,
+            _ => false
+        };
+    }
+
+    private static PersistedScriptValue FromValueNode(JsonNode? node) => node switch
+    {
+        null => PersistedScriptValue.Null,
+        JsonObject obj when IsTaggedStorageObject(obj) =>
+            FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),
+        JsonObject obj => new PersistedScriptValue.MapValue(
+            obj.ToImmutableDictionary(pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)),
+        JsonArray array => new PersistedScriptValue.ListValue(
+            array.Select(FromValueNode).ToImmutableArray()),
+        JsonValue value => FromRawValue(value),
+        _ => throw new FormatException("A script storage value has an unsupported JSON shape.")
+    };
+
+    private static bool IsTaggedStorageObject(JsonObject obj)
+    {
+        if (!obj.TryGetPropertyValue("$storageValue", out var marker))
+            return false;
+
+        if (marker is JsonValue jsonValue && jsonValue.TryGetValue<bool>(out var isTagged) && isTagged)
+            return true;
+
+        throw new FormatException("A script storage value has an invalid tag marker.");
+    }
+
+    private static PersistedScriptValue FromTaggedValue(JsonObject obj, string? kind) => kind switch
+    {
+        StorageKindNull => PersistedScriptValue.Null,
+        StorageKindBool => new PersistedScriptValue.BoolValue(RequiredValue<bool>(obj, "boolValue")),
+        StorageKindInt32 => new PersistedScriptValue.Int32Value(RequiredValue<int>(obj, "int32Value")),
+        StorageKindInt64 => new PersistedScriptValue.Int64Value(RequiredValue<long>(obj, "int64Value")),
+        StorageKindReal => FiniteReal(RequiredValue<double>(obj, "realValue")),
+        StorageKindText => new PersistedScriptValue.TextValue(RequiredValue<string>(obj, "textValue")),
+        StorageKindList => new PersistedScriptValue.ListValue(
+            RequiredArray(obj, "items").Select(FromValueNode).ToImmutableArray()),
+        StorageKindMap => new PersistedScriptValue.MapValue(
+            RequiredObject(obj, "entries").ToImmutableDictionary(
+                pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)),
+        _ => throw new FormatException($"A script storage value has the unknown kind '{kind}'.")
+    };
+
+    private static T RequiredValue<T>(JsonObject obj, string propertyName)
+    {
+        var node = obj[propertyName]
+            ?? throw new FormatException($"A tagged script storage value is missing '{propertyName}'.");
+        return node.GetValue<T>();
+    }
+
+    private static JsonArray RequiredArray(JsonObject obj, string propertyName) =>
+        obj[propertyName] as JsonArray
+        ?? throw new FormatException($"A tagged script storage value is missing array '{propertyName}'.");
+
+    private static JsonObject RequiredObject(JsonObject obj, string propertyName) =>
+        obj[propertyName] as JsonObject
+        ?? throw new FormatException($"A tagged script storage value is missing object '{propertyName}'.");
+
+    private static PersistedScriptValue FiniteReal(double value) => double.IsFinite(value)
+        ? new PersistedScriptValue.RealValue(value)
+        : throw new FormatException("A script storage real number must be finite.");
+
+    private static PersistedScriptValue FromRawValue(JsonValue value) => value.GetValueKind() switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => PersistedScriptValue.Null,
+        JsonValueKind.True or JsonValueKind.False =>
+            new PersistedScriptValue.BoolValue(value.GetValue<bool>()),
+        JsonValueKind.String => new PersistedScriptValue.TextValue(value.GetValue<string>() ?? string.Empty),
+        JsonValueKind.Number => FromRawNumber(value.GetValue<JsonElement>()),
+        _ => throw new FormatException("A script storage value has an unsupported JSON shape.")
+    };
+
+    private static PersistedScriptValue FromRawNumber(JsonElement element)
+    {
+        if (element.TryGetInt32(out var int32))
+            return new PersistedScriptValue.Int32Value(int32);
+        if (element.TryGetInt64(out var int64))
+            return new PersistedScriptValue.Int64Value(int64);
+        if (element.TryGetDouble(out var real) && double.IsFinite(real))
+            return new PersistedScriptValue.RealValue(real);
+        throw new FormatException("A script storage number is out of range.");
+    }
+
+    private static Guid ParseStorageId(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return Guid.Empty;
+        if (!Guid.TryParse(value, out var id))
+            throw new FormatException($"Script storage ID '{value}' is not a valid identifier.");
+        return id;
     }
 
     private static Guid? ParseOptionalServerId(string? value) => value is null ? null : ParseServerId(value);

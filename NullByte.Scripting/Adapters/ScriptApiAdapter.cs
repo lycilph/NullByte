@@ -3,6 +3,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 using NullByte.ScriptApi;
+using NullByte.Scripting.Runtime;
 using ApiProcessInfo = NullByte.ScriptApi.ScriptProcessInfo;
 using CoreProcessInfo = NullByte.Core.Scripting.ScriptProcessInfo;
 
@@ -23,8 +24,12 @@ internal sealed class ScriptApiAdapter(
     Action<string> print,
     string? hostHostname = null,
     int processThreads = 1,
-    IScriptLauncher? launcher = null) : IScriptApi
+    IScriptLauncher? launcher = null,
+    IDictionary<string, object?>? storage = null) : IScriptApi
 {
+    private readonly IDictionary<string, object?> storageDictionary =
+        storage ?? new ScriptStorageDictionary();
+
     private IScriptPlayerApi? player;
     private IScriptFilesApi? files;
     private IScriptBotnetApi? botnet;
@@ -46,6 +51,8 @@ internal sealed class ScriptApiAdapter(
     public IScriptFactionsApi Factions => factions ??= new ScriptFactionsApiAdapter(this);
 
     public IScriptAugmentationsApi Augmentations => augmentations ??= new ScriptAugmentationsApiAdapter(this);
+
+    public IDictionary<string, object?> Storage => storageDictionary;
 
     internal IGame Game => game;
 

@@ -17,6 +17,24 @@ public sealed class SourceScriptHostTests
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
 
     [Fact]
+    public async Task RunAsync_StorageScript_EachRunStartsWithEmptyStorage()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+        const string source = """
+            var runs = nb.Storage.TryGetValue("runs", out var stored) ? (long)stored + 1 : 1L;
+            nb.Storage["runs"] = runs;
+            nb.Print($"runs {runs}");
+            """;
+
+        await host.RunAsync(source, output.Add, TestContext.Current.CancellationToken);
+        await host.RunAsync(source, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["runs 1", "runs 1"], output);
+    }
+
+    [Fact]
     public async Task RunAsync_ValidScript_ExecutesAndPublishesOutput()
     {
         await using var game = CreateGame(new ManualTimeProvider());
