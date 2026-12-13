@@ -45,6 +45,6 @@ public sealed class BackdoorCommandHandler : ICommandHandler<BackdoorCommand, Ba
                 return new BackdoorResult(currentTarget.Hostname);
             },
             (result, operation) => operation.PublishFact(
-                new BackdoorInstalledFact(targetId.Value, result.Hostname))));
+                new BackdoorInstalledFact(targetId.Value, result.TargetHostname))));
     }
 }
