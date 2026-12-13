@@ -529,9 +529,11 @@ Full-width row under everything:
 1. Preconditions, checked in order, each failure written to Output (+Problems for
    compile diagnostics) and shown via the existing error dialog only for save failures:
    active document exists and **is a script document** (`.cs`, §7.7 — plain documents
-   cannot reach this command; their Run button is disabled); save succeeds (dirty →
-   save first; untitled → save-as flow must complete first, otherwise abort); server is
-   the document's server (= current server by §7.4 rules for identified documents).
+   cannot reach this command; their Run button is disabled); the document belongs to
+   the current game session (a document retained across session replacement must be
+   saved into the current game before it can be measured or run); save succeeds (dirty →
+   save first; untitled → save-as flow must complete first, otherwise abort); the
+   document's origin server is the script host.
 2. Launch: `IScriptLauncher.StartAsync(document.Hostname, document.Path, args, threads)` using the document's picker values (default 1 thread, no args).
    The launcher enforces the existing game rules (host discovered + rooted, static RAM
    cost × threads fits free RAM, compile + security/RAM analysis, `#include`
