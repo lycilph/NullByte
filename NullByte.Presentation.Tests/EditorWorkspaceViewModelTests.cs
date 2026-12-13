@@ -424,6 +424,56 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.Equal("Run Script", harness.ViewModel.RunStopText);
     }
 
+    [Fact]
+    public async Task TextChanged_WhenActiveScriptEdits_DebouncesBufferMeasurement()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 1);
+        harness.Launcher.MeasureBufferCalls.Clear();
+        harness.Launcher.MeasureCalls.Clear();
+
+        var document = harness.ViewModel.ActiveDocument!;
+        document.Text = "first edit";
+        await Task.Delay(100);
+        document.Text = "second edit";
+
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 1);
+        Assert.Equal("second edit", Assert.Single(harness.Launcher.MeasureBufferCalls).SourceText);
+    }
+
+    [Fact]
+    public async Task RefreshRamAsync_WhenBufferChangesDuringMeasurement_IgnoresStaleResult()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 1);
+        Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
+
+        var staleMeasurement = new TaskCompletionSource<NullByte.Core.Scripting.ScriptRamResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.Launcher.MeasureBufferAsyncHandler = source => source == "await nb.HackAsync();"
+            ? staleMeasurement.Task
+            : Task.FromResult(NullByte.Core.Scripting.ScriptRamResult.Success(2.4));
+
+        var refreshTask = harness.ViewModel.RefreshRamAsync();
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 2);
+        harness.ViewModel.ActiveDocument!.Text = "new buffer";
+        staleMeasurement.SetResult(NullByte.Core.Scripting.ScriptRamResult.Success(9.9));
+        await refreshTask;
+
+        Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Any(call => call.SourceText == "new buffer"));
+        Assert.Equal("2.40 GB", harness.ViewModel.ScriptMemoryDisplay);
+    }
+
+    private static async Task WaitForConditionAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+            await Task.Delay(10, timeout.Token);
+    }
+
     private static NullByte.Core.Scripting.ScriptProcessInfo RunningInfo(int pid, string filename) =>
         new(pid, filename, [], 1, "home", NullByte.Core.Scripting.ScriptProcessState.Running, 1.6);
 
