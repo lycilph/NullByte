@@ -19,6 +19,10 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
 
     public List<(string Hostname, string Filename)> MeasureCalls { get; } = [];
 
+    public List<(string Hostname, string Filename, string SourceText)> MeasureBufferCalls { get; } = [];
+
+    public Func<string, Task<ScriptRamResult>>? MeasureBufferAsyncHandler { get; set; }
+
     public List<int> KillCalls { get; } = [];
 
     /// <summary>Processes the fake reports as running (the editor reconciles its Run/Stop state from this list).</summary>
@@ -63,6 +67,17 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
     {
         MeasureCalls.Add((hostname, filename));
         return Task.FromResult(MeasureResult);
+    }
+
+    public Task<ScriptRamResult> MeasureRamAsync(
+        string hostname,
+        string filename,
+        string sourceText,
+        CancellationToken cancellationToken = default)
+    {
+        MeasureCalls.Add((hostname, filename));
+        MeasureBufferCalls.Add((hostname, filename, sourceText));
+        return MeasureBufferAsyncHandler?.Invoke(sourceText) ?? Task.FromResult(MeasureResult);
     }
 
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
