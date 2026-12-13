@@ -29,6 +29,47 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_CompletedProcess_RaisesTerminatedAfterRamRelease()
+    {
+        await using var world = CreateWorld();
+        var terminated = new TaskCompletionSource<NullByte.Core.Scripting.ScriptProcessInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessTerminated += process => terminated.TrySetResult(process);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hello.cx", ["world"], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await world.WaitForOutputAsync("hello world");
+        var process = await terminated.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(started.Pid, process.Pid);
+        Assert.Equal(NullByte.Core.Scripting.ScriptProcessState.Completed, process.State);
+        Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
+    }
+
+    [Fact]
+    public async Task Kill_RunningProcess_RaisesTerminatedAfterCleanupAndRamRelease()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var world = CreateWorld(timeProvider);
+        var terminated = new TaskCompletionSource<NullByte.Core.Scripting.ScriptProcessInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessTerminated += process => terminated.TrySetResult(process);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.Length == 1);
+        Assert.True(world.Service.Kill(started.Pid));
+
+        var process = await terminated.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+        Assert.Equal(started.Pid, process.Pid);
+        Assert.Equal(NullByte.Core.Scripting.ScriptProcessState.Killed, process.State);
+        Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
+        Assert.Empty(world.Game.Current.Operations);
+    }
+
+    [Fact]
     public async Task StartAsync_ScriptWithoutHostnameArgument_TargetsHostServer()
     {
         var timeProvider = new ManualTimeProvider();
