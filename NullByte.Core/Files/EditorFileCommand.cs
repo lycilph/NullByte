@@ -12,7 +12,8 @@ public sealed record EditorFileCommand(
     string? Content = null,
     string? ExpectedServerId = null,
     DateTimeOffset? ExpectedModifiedAt = null,
-    Guid? TargetServerId = null) : ICommand<EditorFileResult>;
+    Guid? TargetServerId = null,
+    bool MustNotExist = false) : ICommand<EditorFileResult>;
 
 public enum EditorFileOperation
 {

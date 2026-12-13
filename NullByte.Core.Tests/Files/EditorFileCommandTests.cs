@@ -283,6 +283,67 @@ public sealed class EditorFileCommandTests
         }
     }
 
+
+    [Fact]
+    public async Task Write_WhenMustNotExistAndFileAlreadyExists_ReturnsRejectedResult()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Write, "notes.txt", "must not overwrite", MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("file-already-exists", result.Code);
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "notes.txt"),
+                TestContext.Current.CancellationToken);
+            Assert.Equal("initial content", file?.Content);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WhenMustNotExistAndFileIsMissing_CreatesFile()
+    {
+        var (game, home) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(EditorFileOperation.Write, "new.txt", "created", MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess, result.Message);
+            var file = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "new.txt"),
+                TestContext.Current.CancellationToken);
+            Assert.Equal("created", file?.Content);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WhenMustNotExistAndExpectedModifiedAtIsSpecified_ReturnsRejectedResult()
+    {
+        var (game, _) = CreateGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "new.txt",
+                    "content",
+                    ExpectedModifiedAt: DateTimeOffset.UnixEpoch,
+                    MustNotExist: true),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("invalid-file-expectation", result.Code);
+        }
+    }
+
     private static (Game Game, Server Home, Server Other, Server Hidden) CreateCrossServerGame()
     {
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);

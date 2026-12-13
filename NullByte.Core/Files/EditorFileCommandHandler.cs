@@ -89,6 +89,18 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
         if (state.FileSystem.DirectoryExists(serverId, path))
             return CommandResult<EditorFileResult>.Rejected("path-is-directory", $"'{command.Path}' is a directory.");
 
+        if (command.MustNotExist && command.ExpectedModifiedAt is not null)
+            return CommandResult<EditorFileResult>.Rejected(
+                "invalid-file-expectation",
+                "A create-only write cannot also specify an expected modification timestamp.");
+
+        // This check runs on the game-state owner thread immediately before the write,
+        // so a file created after the caller's initial lookup cannot be overwritten.
+        if (command.MustNotExist && state.FileSystem.TryGetFileTimes(serverId, path, out _))
+            return CommandResult<EditorFileResult>.Rejected(
+                "file-already-exists",
+                $"'{command.Path}' already exists. Choose a different path or confirm an overwrite.");
+
         if (command.ExpectedModifiedAt is { } expectedModifiedAt)
         {
             if (!state.FileSystem.TryGetFileTimes(serverId, path, out var currentFileTimes)
