@@ -314,6 +314,7 @@ public sealed class GameSaveSerializerTests
         var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
         var data = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!
             .AsObject()["storage"]!.AsObject()["data"]!.AsObject();
+        data.Remove("$storageValue");
         data.Remove("kind");
         data.Remove("entries");
         data["kind"] = "user-setting";
