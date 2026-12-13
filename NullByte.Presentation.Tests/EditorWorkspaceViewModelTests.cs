@@ -146,6 +146,22 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task OpenFileAsync_WhenCxScriptOpened_MeasuresRamOnActivation()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Game.AddFile("tool.cx", "await nb.HackAsync();");
+
+        Assert.True(await harness.ViewModel.OpenFileAsync("/tool.cx"));
+        for (var i = 0; i < 200 && harness.Launcher.MeasureCalls.Count == 0; i++)
+            await Task.Yield();
+
+        Assert.Contains(("home", "tool.cx"), harness.Launcher.MeasureCalls);
+        for (var i = 0; i < 200 && harness.ViewModel.ScriptMemoryDisplay == "—"; i++)
+            await Task.Yield();
+        Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
+    }
+
+    [Fact]
     public async Task RefreshRamAsync_WhenPlainTextActive_NeverMeasuresScript()
     {
         await using var harness = await CreateHarnessAsync();
@@ -219,7 +235,7 @@ public sealed class EditorWorkspaceViewModelTests
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
 
         Assert.Empty(harness.Launcher.StartCalls);
-        Assert.Equal("Only .cs scripts can be run", harness.ViewModel.RunToolTipText);
+        Assert.Equal("Only .cs/.cx scripts can be run", harness.ViewModel.RunToolTipText);
     }
 
     [Fact]

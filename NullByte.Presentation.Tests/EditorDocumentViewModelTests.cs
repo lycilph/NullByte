@@ -67,6 +67,18 @@ public sealed class EditorDocumentViewModelTests
     }
 
     [Fact]
+    public void IsScript_WhenPathIsCx_IsScriptWithCxBadgeAndCSharpLanguage()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SetDocument("tool.cx", "await nb.HackAsync();");
+
+        Assert.True(viewModel.IsScript);
+        Assert.Equal("C#", viewModel.LanguageName);
+        Assert.Equal("CX", viewModel.BadgeText);
+    }
+
+    [Fact]
     public void IsScript_WhenPathIsCsUppercase_IsScriptWithCSharpLanguage()
     {
         var viewModel = CreateViewModel();

@@ -136,13 +136,20 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     public string DocumentDisplayName => IsDirty ? $"{FileName} *" : FileName;
 
-    /// <summary>Script documents are `.cs` files (case-insensitive extension check).</summary>
-    public bool IsScript => Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Script extensions recognised by the editor: `.cs` and the legacy `.cx`.</summary>
+    public static bool IsScriptPath(string path) =>
+        path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith(".cx", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Script documents are `.cs`/`.cx` files (case-insensitive extension check).</summary>
+    public bool IsScript => IsScriptPath(Path);
 
     public string LanguageName => GetLanguageName(Path);
 
-    public string BadgeText => IsScript ? "CS" : Path.ToLowerInvariant() switch
+    public string BadgeText => Path.ToLowerInvariant() switch
     {
+        var p when p.EndsWith(".cx") => "CX",
+        var p when p.EndsWith(".cs") => "CS",
         var p when p.EndsWith(".txt") => "TXT",
         var p when p.EndsWith(".md") => "MD",
         var p when p.EndsWith(".json") => "{}",
@@ -164,7 +171,7 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     public static string GetLanguageName(string path) => path.ToLowerInvariant() switch
     {
-        var p when p.EndsWith(".cs") => "C#",
+        var p when p.EndsWith(".cs") || p.EndsWith(".cx") => "C#",
         var p when p.EndsWith(".json") => "JSON",
         var p when p.EndsWith(".md") => "Markdown",
         var p when p.EndsWith(".xml") => "XML",

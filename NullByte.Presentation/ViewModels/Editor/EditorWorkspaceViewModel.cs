@@ -561,7 +561,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         "Ctrl+Z / Ctrl+Y — Undo / redo\n" +
         "Ctrl+B — Toggle the debug panel\n" +
         "Esc — Close the find panel\n\n" +
-        "Only .cs files are scripts: they can be measured for RAM and run.\n" +
+        "Only .cs and .cx files are scripts: they can be measured for RAM and run.\n" +
         "Plain files such as .txt are edited the same way but never compiled,\n" +
         "measured or run, and never show problems.\n\n" +
         "Run Script saves the file first, then launches it (1 thread).\n" +
@@ -795,7 +795,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         RunStopText = IsActiveScriptRunning ? "Stop Script" : "Run Script";
         RunToolTipText = document.IsScript && document.Path.Length > 0
             ? string.Empty
-            : "Only .cs scripts can be run";
+            : "Only .cs/.cx scripts can be run";
         UpdateScriptMemoryDisplay(document);
         RunOrStopCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasUnsavedDocuments));

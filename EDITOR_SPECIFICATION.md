@@ -67,7 +67,7 @@ host file system.
 3. Multi-tab editing of virtual text files — `.cs` scripts and plain files such as
    `.txt` alike — with per-tab dirty state, close prompts, save (Ctrl+S) and save-as
    for untitled/foreign documents. Script-only tooling (Run, RAM measurement,
-   diagnostics) applies to `.cs` documents only (§7.7).
+   diagnostics) applies to `.cs`/`.cx` documents only (§7.7).
 4. Syntax highlighting appropriate to the file type (C# for `.cs`, plain for `.txt`),
    breadcrumbs, caret line/column, current-line highlighting — all theme-aware
    (Dark and Light).
@@ -109,7 +109,7 @@ The following were agreed when this spec was commissioned:
 
 | # | Decision | Consequence |
 |---|---|---|
-| D1 | **Adapt the mockup to C#.** The mockup's JavaScript (`init.js`, `console.log`) is illustrative only. | Scripts are `.cs`; highlighting, diagnostics, RAM measurement and Run use the existing Roslyn compiler, `#include` support, security/RAM analyzers and `ScriptApi` (`nb.HackAsync()`, `nb.Print(...)`, …). No new language runtime. Other text files (`.txt`, `.json`, `.md`, …) are editable as plain documents (§7.7). |
+| D1 | **Adapt the mockup to C#.** The mockup's JavaScript (`init.js`, `console.log`) is illustrative only. | Scripts are `.cs` and the legacy `.cx` extension; highlighting, diagnostics, RAM measurement and Run use the existing Roslyn compiler, `#include` support, security/RAM analyzers and `ScriptApi` (`nb.HackAsync()`, `nb.Print(...)`, …). No new language runtime. Other text files (`.txt`, `.json`, `.md`, …) are editable as plain documents (§7.7). |
 | D2 | **Shell-level full-window page.** The editor replaces the shell's `Current` view model (its own navigated page), instead of living inside the Workspace's `MainContent` column. | New top-level view model + view, registered in DI and `ViewTemplates.xaml`; entered from Workspace menu and terminal `edit`; breadcrumb `Workspace > Editor` goes back. |
 | D3 | **Explorer scope: currently connected server only.** | Root is `/` on the player's current server; re-roots on `connect`/`home`/session change. Reuses `EditorFileCommand` (current-server only) unchanged. Cross-server editing is a future Core feature, not this one. |
 | D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, [], threads: 1)`. Output goes to the shared terminal transcript; diagnostics go to Problems. |
@@ -339,9 +339,9 @@ Explorer stays fully usable.
 ### 7.7 Document kind: script vs plain
 
 Every document has a kind derived from its path extension
-(case-insensitive `.cs` check; path identity itself stays case-sensitive):
+(case-insensitive `.cs`/`.cx` check; path identity itself stays case-sensitive):
 
-| | Script document (`.cs`) | Plain document (everything else, incl. `.txt`) |
+| | Script document (`.cs`/`.cx`) | Plain document (everything else, incl. `.txt`) |
 |---|---|---|
 | Editing, dirty, save/save-as, find/replace, undo | ✔ | ✔ identical |
 | Syntax highlighting | C# | Plain (no definition) for `.txt`/unknown; AvalonEdit built-ins may be used for `.json`/`.md` (§8.7) |
@@ -414,7 +414,7 @@ Every document has a kind derived from its path extension
 - **Quick Actions**:
   - **Run Script** (script documents only): save-then-run (§10). For plain documents
     (incl. `.txt`) and untitled tabs the button is **disabled with the tooltip
-    "Only .cs scripts can be run"** — visible but inert, so layout does not jump
+    "Only .cs/.cx scripts can be run"** — visible but inert, so layout does not jump
     between tabs. While a process launched from this tab is running, the button
     becomes **Stop Script** (`IScriptLauncher.Kill(pid)`).
   - **Save File**: §7.4 (save-as bar if needed). Disabled when clean and identified.

@@ -47,13 +47,17 @@ public partial class ExplorerNodeViewModel : ObservableObject
 
     public ExplorerNodeKind Kind { get; }
 
-    public string BadgeText => Kind switch
+    public string BadgeText => Path.ToLowerInvariant() switch
     {
-        ExplorerNodeKind.Script => "CS",
-        ExplorerNodeKind.Text => "TXT",
-        ExplorerNodeKind.Markdown => "MD",
-        ExplorerNodeKind.Json => "{}",
-        _ => string.Empty,
+        var p when p.EndsWith(".cx") => "CX",
+        var p when p.EndsWith(".cs") => "CS",
+        _ => Kind switch
+        {
+            ExplorerNodeKind.Text => "TXT",
+            ExplorerNodeKind.Markdown => "MD",
+            ExplorerNodeKind.Json => "{}",
+            _ => string.Empty,
+        },
     };
 
     public ObservableCollection<ExplorerNodeViewModel> Children { get; } = [];
@@ -69,7 +73,7 @@ public partial class ExplorerNodeViewModel : ObservableObject
 
     public static ExplorerNodeKind Classify(string name) => name.ToLowerInvariant() switch
     {
-        var n when n.EndsWith(".cs") => ExplorerNodeKind.Script,
+        var n when n.EndsWith(".cs") || n.EndsWith(".cx") => ExplorerNodeKind.Script,
         var n when n.EndsWith(".txt") => ExplorerNodeKind.Text,
         var n when n.EndsWith(".md") => ExplorerNodeKind.Markdown,
         var n when n.EndsWith(".json") => ExplorerNodeKind.Json,
