@@ -288,19 +288,20 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 return;
             }
 
+            if (version != ramRefreshVersion || !ReferenceEquals(ActiveDocument, document))
+                return;
+
             if (!ReferenceEquals(document.OriginGame, session.Current))
             {
                 measuredScriptRamGb = null;
                 measuredBreakdown = [];
                 measuredFailureMessage = "This document belongs to a previous game session. Save it into the current game before measuring RAM.";
+                document.SetDiagnostics([]);
                 document.SetRamDiagnostics([]);
                 UpdateScriptMemoryDisplay(document);
                 RefreshActiveProjections();
                 return;
             }
-
-            if (version != ramRefreshVersion || !ReferenceEquals(ActiveDocument, document))
-                return;
 
             var sourceText = document.Text;
             var measured = await launcher.MeasureRamAsync(document.Hostname, document.Path, sourceText);
