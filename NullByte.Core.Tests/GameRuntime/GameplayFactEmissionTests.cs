@@ -39,7 +39,7 @@ public sealed class GameplayFactEmissionTests
         var discovered = Assert.Single(fact.Servers);
         Assert.Equal("target", discovered.Hostname);
         Assert.NotEqual(Guid.Empty, discovered.ServerId);
-        Assert.Equal(GameFactIds.ServerDiscovered, fact.Id);
+        Assert.Equal(GameFactIds.ServersDiscovered, fact.Id);
     }
 
     [Fact]
@@ -162,6 +162,34 @@ public sealed class GameplayFactEmissionTests
         var fact = Assert.IsType<BotnetNodePurchasedFact>(Assert.Single(processor.Facts));
         Assert.Equal(0, fact.NodeIndex);
         Assert.Equal(result.Value!.Cost, fact.Cost);
+    }
+
+    [Fact]
+    public async Task ScriptStartedCommand_EmitsFactForSuccessfullyCreatedProcess()
+    {
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<ScriptStartedCommand, bool>(new ScriptStartedCommandHandler());
+
+        await using var game = new Game(
+            CreateConnectedState(),
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new ScriptStartedCommand(42, "home", "worker.cs", 2, 3.2),
+            new Actor(ActorKind.System, "script-service"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var fact = Assert.IsType<ScriptStartedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(42, fact.ProcessId);
+        Assert.Equal("home", fact.Hostname);
+        Assert.Equal("worker.cs", fact.Filename);
+        Assert.Equal(2, fact.Threads);
+        Assert.Equal(3.2, fact.RamCost);
     }
 
     private static GameState CreateConnectedState()
