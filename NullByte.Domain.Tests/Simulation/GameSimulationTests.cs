@@ -107,6 +107,29 @@ public sealed class GameSimulationTests
 
 
     [Fact]
+    public void Advance_UnsuccessfulCrimeAttempt_EmitsOutcomeFactWithoutReward()
+    {
+        var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch);
+        state.Activities.TryStart(new Activity(ActivityKind.Crime, "shoplift", ActivityMode.Background, 2, repeat: false));
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Dexterity, 1);
+        var catalog = new ActivityCatalog(
+            [],
+            [],
+            [],
+            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 1, catalog);
+
+        var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
+
+        var fact = Assert.IsType<CrimeAttemptResolvedFact>(Assert.Single(facts));
+        Assert.False(fact.Succeeded);
+        Assert.Equal(0m, fact.Reward);
+        Assert.Equal(0m, state.Player.Money);
+        Assert.Equal(1, state.Activities.LastActivity!.Attempts);
+        Assert.Equal(0, state.Activities.LastActivity.Successes);
+    }
+
+    [Fact]
     public void Advance_FactionFieldWork_AwardsWeightedExperienceAndReputationWithoutMoney()
     {
         var balance = new BalanceConfig();
