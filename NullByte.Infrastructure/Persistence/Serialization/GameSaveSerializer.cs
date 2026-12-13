@@ -138,6 +138,7 @@ public sealed class GameSaveSerializer
                 Args = process.Args.IsDefaultOrEmpty ? new List<string>() : process.Args.ToList(),
                 Threads = process.Threads,
                 StorageId = process.StorageId == Guid.Empty ? null : process.StorageId.ToString("D"),
+                StorageEncoding = TaggedStorageEncoding,
                 Storage = process.Storage is { Count: > 0 } storageValues
                     ? storageValues.ToDictionary(pair => pair.Key, pair => (JsonNode?)ToValueNode(pair.Value), StringComparer.Ordinal)
                     : new Dictionary<string, JsonNode?>()
@@ -212,14 +213,22 @@ public sealed class GameSaveSerializer
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
+                if (process.StorageEncoding is not null &&
+                    !string.Equals(process.StorageEncoding, TaggedStorageEncoding, StringComparison.Ordinal))
+                    throw new FormatException($"Unknown script storage encoding '{process.StorageEncoding}'.");
+
+                var storage = process.Storage ?? new Dictionary<string, JsonNode?>();
+                var restoredStorage = process.StorageEncoding == TaggedStorageEncoding
+                    ? storage.ToImmutableDictionary(
+                        pair => pair.Key, pair => FromValueNode(pair.Value), StringComparer.Ordinal)
+                    : storage.ToImmutableDictionary(
+                        pair => pair.Key, pair => FromLegacyValueNode(pair.Value), StringComparer.Ordinal);
+
                 return new GameSaveScriptProcessSnapshot(
                     ParseServerId(process.HostServerId), process.Filename, (process.Args ?? []).ToImmutableArray(), process.Threads)
                 {
                     StorageId = ParseStorageId(process.StorageId),
-                    Storage = (process.Storage ?? []).ToImmutableDictionary(
-                        pair => pair.Key,
-                        pair => FromValueNode(pair.Value),
-                        StringComparer.Ordinal)
+                    Storage = restoredStorage
                 };
             }).ToImmutableArray()
         };
@@ -230,6 +239,9 @@ public sealed class GameSaveSerializer
     // distinguish and unboxing casts such as (int)value depend on after a reload. On load, bare JSON
     // values (written by the interim raw-number representation before tagging) are still accepted:
     // numbers become int/long/real by fit, strings/booleans/null/arrays/objects map naturally.
+    // Encoding is declared per process so legacy raw maps can contain any key, including
+    // names that happen to resemble the tagged-value envelope.
+    private const string TaggedStorageEncoding = "tagged-v1";
     private const string StorageKindNull = "null";
     private const string StorageKindBool = "bool";
     private const string StorageKindInt32 = "int32";
@@ -294,8 +306,47 @@ public sealed class GameSaveSerializer
         return result;
     }
 
-    private static PersistedScriptValue FromValueNode(JsonNode? node) => node switch
+    private static PersistedScriptValue FromLegacyValueNode(JsonNode? node) => node switch
     {
+        null => PersistedScriptValue.Null,
+        JsonObject obj when IsLegacyTaggedStorageObject(obj) =>
+            FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),
+        JsonObject obj => new PersistedScriptValue.MapValue(
+            obj.ToImmutableDictionary(
+                pair => pair.Key, pair => FromLegacyValueNode(pair.Value), StringComparer.Ordinal)),
+        JsonArray array => new PersistedScriptValue.ListValue(
+            array.Select(FromLegacyValueNode).ToImmutableArray()),
+        JsonValue value => FromRawValue(value),
+        _ => throw new FormatException("A script storage value has an unsupported JSON shape.")
+    };
+
+    // The short-lived tagged writer did not emit StorageEncoding. Recognize its complete
+    // envelope shape for compatibility, but treat marker-like user objects as ordinary maps.
+    private static bool IsLegacyTaggedStorageObject(JsonObject obj)
+    {
+        if (obj["$storageValue"] is not JsonValue marker ||
+            !marker.TryGetValue<bool>(out var isTagged) ||
+            !isTagged ||
+            obj["kind"] is not JsonValue kindNode ||
+            !kindNode.TryGetValue<string>(out var kind))
+            return false;
+
+        return kind switch
+        {
+            StorageKindNull => true,
+            StorageKindBool => obj["boolValue"] is not null,
+            StorageKindInt32 => obj["int32Value"] is not null,
+            StorageKindInt64 => obj["int64Value"] is not null,
+            StorageKindReal => obj["realValue"] is not null,
+            StorageKindText => obj["textValue"] is not null,
+            StorageKindList => obj["items"] is JsonArray,
+            StorageKindMap => obj["entries"] is JsonObject,
+            _ => false
+        };
+    }
+
+    private static PersistedScriptValue FromValueNode(JsonNode? node) => node switch
+{
         null => PersistedScriptValue.Null,
         JsonObject obj when IsTaggedStorageObject(obj) =>
             FromTaggedValue(obj, obj["kind"]?.GetValue<string>()),

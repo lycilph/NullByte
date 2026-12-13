@@ -64,12 +64,19 @@ internal sealed class SaveGameScriptProcessDto
     public string? StorageId { get; init; }
 
     /// <summary>
-    /// Process-local storage contents; null in older saves. Values are tagged objects
-    /// (<c>{"kind":"int32","int32Value":5}</c>, …) so the exact numeric type a script stored
-    /// survives: raw JSON numbers cannot distinguish <c>5</c> the int from <c>5</c> the long or
-    /// <c>5.0</c> the double, and scripts read values back with unboxing casts such as
-    /// <c>(int)value</c> that require the original type. Bare JSON values (written by the interim
-    /// raw-number representation before tagging) are still accepted on load as a fallback.
+    /// Identifies the representation used by <see cref="Storage"/>. Missing means the
+    /// legacy representation, which recognizes complete tagged envelopes and otherwise
+    /// treats JSON objects as user maps.
+    /// </summary>
+    public string? StorageEncoding { get; init; }
+
+    /// <summary>
+    /// Process-local storage contents; null in older saves. Current values use tagged envelopes
+    /// so the exact numeric type a script stored survives: raw JSON numbers cannot distinguish
+    /// <c>5</c> the int from <c>5</c> the long or <c>5.0</c> the double, and scripts read values
+    /// back with unboxing casts such as <c>(int)value</c>. When <see cref="StorageEncoding"/> is
+    /// absent, complete envelopes from the interim writer are recognized and other JSON objects
+    /// are treated as user maps.
     /// </summary>
     public Dictionary<string, JsonNode?>? Storage { get; init; }
 }

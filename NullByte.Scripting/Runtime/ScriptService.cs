@@ -86,7 +86,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         IReadOnlyList<int> ancestorPids,
         CancellationToken cancellationToken,
         Guid storageId = default,
-        ImmutableDictionary<string, PersistedScriptValue>? persistedStorage = null)
+        ImmutableDictionary<string, PersistedScriptValue>? persistedStorage = null,
+        IGame? expectedGame = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         if (string.IsNullOrWhiteSpace(hostname))
@@ -103,7 +104,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
             ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
             processManager.RemoveCompleted();
 
-            var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
+            var loaded = await LoadAndCompileAsync(
+                hostname, filename, cancellationToken, expectedGame: expectedGame).ConfigureAwait(false);
             if (loaded.Failure is not null)
                 return loaded.Failure;
 
@@ -317,7 +319,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
             hostname = details.Hostname;
             var result = await StartCoreAsync(
                 details.Hostname, record.Filename, record.Args, record.Threads, [], cancellationToken,
-                storageId: record.StorageId, persistedStorage: record.Storage)
+                storageId: record.StorageId, persistedStorage: record.Storage, expectedGame: game)
                 .ConfigureAwait(false);
             return new ScriptRestartOutcome(record, hostname, result);
         }
@@ -372,12 +374,15 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         string hostname,
         string filename,
         CancellationToken cancellationToken,
-        string? sourceOverride = null)
+        string? sourceOverride = null,
+        IGame? expectedGame = null)
     {
         if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
             return LoadedScript.Fail(ScriptStartResult.Failure($"Invalid file name '{filename}': {pathError}"));
 
-        var game = session.Current;
+        var game = expectedGame ?? session.Current;
+        if (expectedGame is not null && !ReferenceEquals(game, session.Current))
+            return LoadedScript.Fail(ScriptStartResult.Failure("The active game changed while the script was being prepared."));
         if (game is not IGameQueries queries)
             return LoadedScript.Fail(ScriptStartResult.Failure("The active game runtime does not provide typed queries."));
 

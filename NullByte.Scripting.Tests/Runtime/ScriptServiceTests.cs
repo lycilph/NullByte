@@ -461,6 +461,42 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task BeginRestart_WhenSessionIsReplacedDuringPreparation_DoesNotLaunchIntoReplacement()
+    {
+        var originalGame = (Game)CreateGame(new ManualTimeProvider());
+        var blockingGame = new BlockingQueryGame(originalGame);
+        var session = new GameSession(blockingGame);
+        var service = new ScriptService(session);
+        var replacement = CreateGame(new ManualTimeProvider());
+        var attempted = new TaskCompletionSource<ScriptRestartOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.ProcessRestartAttempted += outcome => attempted.TrySetResult(outcome);
+
+        try
+        {
+            var host = await originalGame.QueryAsync(
+                new GetServerDetailsByHostnameQuery("foodnstuff"), TestContext.Current.CancellationToken);
+            service.BeginRestart([new PersistedScriptProcess(host!.Id, "hello.cx", ["stale"], 1)]);
+
+            await blockingGame.QueryStarted.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+            await session.ReplaceAsync(replacement);
+            blockingGame.ReleaseQuery();
+
+            var outcome = await attempted.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+            Assert.False(outcome.Result.Succeeded);
+            Assert.Contains("active game changed", outcome.Result.FailureMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.Empty(service.ProcessesRunning("foodnstuff"));
+        }
+        finally
+        {
+            blockingGame.ReleaseQuery();
+            service.Dispose();
+            await session.DisposeAsync();
+            await originalGame.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task BeginRestart_RecordWhoseFileIsGone_ReportsFailureAndRestartsTheRest()
     {
         await using var world = CreateWorld();
@@ -532,6 +568,47 @@ public sealed class ScriptServiceTests
             timeProvider.Advance(TimeSpan.FromMilliseconds(250));
             await Task.Delay(10, timeout.Token);
         }
+    }
+
+    private sealed class BlockingQueryGame(IGame inner) : IGame, IGameQueries
+    {
+        private readonly IGameQueries queries = (IGameQueries)inner;
+        private int blockNextServerDetailsQuery = 1;
+
+        public TaskCompletionSource QueryStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private TaskCompletionSource ContinueQuery { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public GameDynamicView Current => inner.Current;
+        public IObservable<GameDynamicView> Views => inner.Views;
+        public IObservable<GameEvent> Events => inner.Events;
+        public GameClock Clock => inner.Clock;
+
+        public Task<CommandResult<TResult>> SubmitAsync<TResult>(
+            ICommand<TResult> command,
+            Actor actor,
+            CancellationToken cancellationToken = default) =>
+            inner.SubmitAsync(command, actor, cancellationToken);
+
+        public async Task<TResult> QueryAsync<TResult>(
+            IGameQuery<TResult> query,
+            CancellationToken cancellationToken = default)
+        {
+            if (query is GetServerDetailsQuery && Interlocked.Exchange(ref blockNextServerDetailsQuery, 0) == 1)
+            {
+                QueryStarted.TrySetResult();
+                await ContinueQuery.Task.WaitAsync(cancellationToken);
+            }
+
+            return await queries.QueryAsync(query, cancellationToken);
+        }
+
+        public void ReleaseQuery() => ContinueQuery.TrySetResult();
+
+        // The wrapped runtime is disposed explicitly by the test after the session is finished.
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class World : IAsyncDisposable

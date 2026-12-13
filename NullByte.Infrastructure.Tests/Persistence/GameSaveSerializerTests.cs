@@ -243,7 +243,9 @@ public sealed class GameSaveSerializerTests
             }]
         };
         var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
-        var storage = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storage"]!.AsObject();
+        var process = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject();
+        process.Remove("storageEncoding");
+        var storage = process["storage"]!.AsObject();
         storage["count"] = JsonValue.Create(3);
         storage["big"] = JsonValue.Create(5000000000L);
         storage["ratio"] = JsonValue.Create(1.5);
@@ -298,7 +300,7 @@ public sealed class GameSaveSerializerTests
     }
 
     [Fact]
-    public void Deserialize_RawScriptStorageMapWithKindKey_RestoresItAsMap()
+    public void Deserialize_LegacyRawStorageMapWithTagLikeKeys_RestoresItAsMap()
     {
         var snapshot = CreateMinimalSnapshot() with
         {
@@ -307,22 +309,26 @@ public sealed class GameSaveSerializerTests
                 Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
                     .Add("data", new PersistedScriptValue.MapValue(
                         ImmutableDictionary<string, PersistedScriptValue>.Empty
+                            .Add("$storageValue", new PersistedScriptValue.BoolValue(true))
                             .Add("kind", new PersistedScriptValue.TextValue("map"))
                             .Add("value", new PersistedScriptValue.Int32Value(12))))
             }]
         };
         var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
-        var data = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!
-            .AsObject()["storage"]!.AsObject()["data"]!.AsObject();
+        var process = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject();
+        process.Remove("storageEncoding");
+        var data = process["storage"]!.AsObject()["data"]!.AsObject();
         data.Remove("$storageValue");
         data.Remove("kind");
         data.Remove("entries");
-        data["kind"] = "map";
+        data["$storageValue"] = JsonValue.Create(true);
+        data["kind"] = JsonValue.Create("map");
         data["value"] = JsonValue.Create(12);
 
         var restored = serializer.Deserialize(document.ToJsonString());
         var map = Assert.IsType<PersistedScriptValue.MapValue>(Assert.Single(restored.ScriptProcesses).Storage["data"]);
 
+        Assert.Equal(new PersistedScriptValue.BoolValue(true), map.Entries["$storageValue"]);
         Assert.Equal(new PersistedScriptValue.TextValue("map"), map.Entries["kind"]);
         Assert.Equal(new PersistedScriptValue.Int32Value(12), map.Entries["value"]);
     }
