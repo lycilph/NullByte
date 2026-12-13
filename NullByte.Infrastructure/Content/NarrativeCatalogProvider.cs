@@ -3,6 +3,7 @@ using NullByte.Content.Narrative;
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -121,7 +122,7 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
             for (var filterIndex = 0; filterIndex < item.Filters.Count; filterIndex++)
             {
                 var filter = item.Filters[filterIndex];
-                if (filter is null || !fields.TryGetValue(filter.Field, out var fieldType))
+                if (filter is null || string.IsNullOrWhiteSpace(filter.Field) || !fields.TryGetValue(filter.Field, out var fieldType))
                     continue;
 
                 if (!IsCompatibleFilter(filter, fieldType))
@@ -143,14 +144,14 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
             return false;
 
         if (fieldType == "stringArray")
-            return operation.Equals("contains", StringComparison.OrdinalIgnoreCase) &&
+            return string.Equals(operation, "contains", StringComparison.OrdinalIgnoreCase) &&
                    value.ValueKind == JsonValueKind.String;
 
-        if (operation.Equals("contains", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(operation, "contains", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (operation.Equals("greaterThan", StringComparison.OrdinalIgnoreCase) ||
-            operation.Equals("lessThan", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(operation, "greaterThan", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(operation, "lessThan", StringComparison.OrdinalIgnoreCase))
         {
             return fieldType is "integer" or "decimal" or "number" &&
                    value.ValueKind == JsonValueKind.Number &&
