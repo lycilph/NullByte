@@ -13,6 +13,8 @@ internal sealed class NullScriptLauncher : IScriptLauncher
     public event Action<ScriptProcessInfo>? ProcessStarted { add { } remove { } }
     public event Action<ScriptProcessInfo>? ProcessCompleted { add { } remove { } }
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed { add { } remove { } }
+    public event Action<ScriptProcessInfo>? ProcessKilled { add { } remove { } }
+    public event Action<ScriptProcessInfo>? ProcessTerminated { add { } remove { } }
     public event Action<int, string>? ProcessOutput { add { } remove { } }
 
     public Task<ScriptStartResult> StartAsync(string hostname, string filename, IReadOnlyList<string> args, int threads, CancellationToken cancellationToken = default) =>
@@ -85,7 +87,7 @@ internal sealed class RunScript(
                 context.PublishOutput(new TerminalOutputEntry(
                     result.FailureMessage ?? $"Could not run '{path}'.", TerminalOutputKind.System));
                 foreach (var diagnostic in result.Diagnostics)
-                    context.PublishOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+                    context.PublishOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
             }
         }
         catch (Exception exception)
@@ -136,7 +138,7 @@ internal sealed class ScriptMemory(
                 context.PublishOutput(new TerminalOutputEntry(
                     measured.FailureMessage ?? $"Could not measure '{path}'.", TerminalOutputKind.System));
                 foreach (var diagnostic in measured.Diagnostics)
-                    context.PublishOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+                    context.PublishOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
                 return;
             }
 

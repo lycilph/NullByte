@@ -105,14 +105,6 @@
                             <Button Content="Replay startup" Command="{Binding ReplayStartupCommand}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="SHOWCASE SCRIPT" Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,4" />
-                            <TextBlock Text="{Binding ScriptStatusDisplay}" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,8" />
-                            <Button Content="Run showcase script" Command="{Binding RunShowcaseScriptCommand}" Margin="0,0,0,6" />
-                            <Button Content="Cancel showcase script" Command="{Binding StopScriptCommand}" />
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

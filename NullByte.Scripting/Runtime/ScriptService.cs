@@ -45,6 +45,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     public event Action<ScriptProcessInfo>? ProcessStarted;
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+    public event Action<ScriptProcessInfo>? ProcessKilled;
+    public event Action<ScriptProcessInfo>? ProcessTerminated;
     public event Action<int, string>? ProcessOutput;
     public event Action<ScriptRestartOutcome>? ProcessRestartAttempted;
 
@@ -141,7 +143,10 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
-            return ScriptStartResult.Success(process.Pid);
+            _ = NotifyTerminatedWhenExecutionCompletesAsync(process);
+            return ScriptStartResult.Success(
+                process.Pid,
+                compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray());
         }
         finally
         {
@@ -149,21 +154,41 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    public Task<ScriptRamResult> MeasureRamAsync(
+        string hostname,
+        string filename,
+        CancellationToken cancellationToken = default) =>
+        MeasureRamCoreAsync(hostname, filename, sourceText: null, cancellationToken);
+
     public async Task<ScriptRamResult> MeasureRamAsync(
         string hostname,
         string filename,
-        CancellationToken cancellationToken = default)
+        string sourceText,
+        CancellationToken cancellationToken = default) =>
+        await MeasureRamCoreAsync(hostname, filename, sourceText, cancellationToken).ConfigureAwait(false);
+
+    private async Task<ScriptRamResult> MeasureRamCoreAsync(
+        string hostname,
+        string filename,
+        string? sourceText,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(hostname))
             return ScriptRamResult.Failure("A target server hostname is required.");
         if (string.IsNullOrWhiteSpace(filename))
             return ScriptRamResult.Failure("A script filename is required.");
 
-        var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken).ConfigureAwait(false);
+        var loaded = await LoadAndCompileAsync(hostname, filename, cancellationToken, sourceText).ConfigureAwait(false);
         if (loaded.Failure is not null)
             return ScriptRamResult.Failure(loaded.Failure.FailureMessage ?? "Could not measure the script.", loaded.Failure.Diagnostics);
 
-        return ScriptRamResult.Success(loaded.Resolve().Compilation.RamCost);
+        var resolved = loaded.Resolve();
+        return ScriptRamResult.Success(
+            resolved.Compilation.RamCost,
+            resolved.Compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray(),
+            resolved.Compilation.RamBreakdown
+                .Select(component => new ScriptRamComponentInfo(component.Label, component.CostGb))
+                .ToArray());
     }
 
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
@@ -310,6 +335,19 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private static ScriptDiagnosticInfo ToCoreDiagnostic(ScriptDiagnostic diagnostic) =>
+        new(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == Compilation.ScriptDiagnosticSeverity.Error
+                ? NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error
+                : NullByte.Core.Scripting.ScriptDiagnosticSeverity.Warning,
+            diagnostic.Line,
+            diagnostic.Column,
+            diagnostic.File,
+            diagnostic.EndLine,
+            diagnostic.EndColumn);
+
     private void OnSessionChanged(IGame game)
     {
         lock (sessionGate)
@@ -319,7 +357,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     private async Task<LoadedScript> LoadAndCompileAsync(
         string hostname,
         string filename,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sourceOverride = null)
     {
         if (!ScriptPath.TryNormalizeFile(filename, out var normalized, out var pathError))
             return LoadedScript.Fail(ScriptStartResult.Failure($"Invalid file name '{filename}': {pathError}"));
@@ -334,11 +373,23 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         if (details is null)
             return LoadedScript.Fail(ScriptStartResult.Failure($"Unknown server: {hostname}"));
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var file = await queries.QueryAsync(new GetFileContentQuery(details.Id, normalized), cancellationToken)
-            .ConfigureAwait(false);
-        if (file is null)
-            return LoadedScript.Fail(ScriptStartResult.Failure($"File not found: {normalized}"));
+        string source;
+        if (sourceOverride is null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var file = await queries.QueryAsync(new GetFileContentQuery(details.Id, normalized), cancellationToken)
+                .ConfigureAwait(false);
+            if (file is null)
+                return LoadedScript.Fail(ScriptStartResult.Failure($"File not found: {normalized}"));
+
+            source = file.Content;
+        }
+        else
+        {
+            // Editor-buffer analysis must not depend on the primary file still existing
+            // in the VFS; only #include dependencies are read from the host file system.
+            source = sourceOverride;
+        }
 
         async Task<string?> ReadIncludeAsync(string path)
         {
@@ -351,13 +402,13 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         // Include resolution may complete synchronously for a script without includes;
         // run the Roslyn parse/analyze/emit path on the pool rather than the caller's UI thread.
         var compilation = await Task.Run(
-            () => compiler.CompileAsync(file.Content, normalized, ReadIncludeAsync, cancellationToken),
+            () => compiler.CompileAsync(source, normalized, ReadIncludeAsync, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         if (!compilation.Succeeded)
         {
             return LoadedScript.Fail(ScriptStartResult.Failure(
                 $"Compilation failed for '{normalized}'.",
-                compilation.Diagnostics.Select(diagnostic => diagnostic.ToString()).ToArray()));
+                compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray()));
         }
 
         return LoadedScript.Ok(game, queries, details, compilation, normalized);
@@ -408,8 +459,14 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
 
         // Publish the terminal state only after cleanup. Kill/session replacement may
-        // already have transitioned the process to Killed while execution was unwinding.
-        if (process.TrySetState(ScriptProcessState.Running, terminalState))
+        // already have transitioned the process to Killed while execution was unwinding;
+        // killed processes notify unconditionally (exactly once: this runner task is the
+        // single publisher), completed/failed only on the winning transition.
+        if (terminalState == ScriptProcessState.Killed)
+        {
+            NotifyKilled(process);
+        }
+        else if (process.TrySetState(ScriptProcessState.Running, terminalState))
         {
             if (terminalState == ScriptProcessState.Failed && failure is not null)
             {
@@ -476,6 +533,28 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private async Task NotifyTerminatedWhenExecutionCompletesAsync(ScriptProcess process)
+    {
+        // The terminal-state event is raised during cleanup, but the process task has not
+        // returned yet. Wait for it so observers can safely refresh RAM and process state.
+        if (process.Execution is { } execution)
+        {
+            try
+            {
+                await execution.ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceWarning(
+                    "A script process task failed while awaiting termination: {0}", exception);
+            }
+        }
+
+        Notify(nameof(ProcessTerminated), ProcessTerminated, process);
+    }
+
+    private void NotifyKilled(ScriptProcess process) => Notify(nameof(ProcessKilled), ProcessKilled, process);
+
     private void NotifyStarted(ScriptProcess process) => Notify(nameof(ProcessStarted), ProcessStarted, process);
 
     private void NotifyCompleted(ScriptProcess process) => Notify(nameof(ProcessCompleted), ProcessCompleted, process);
@@ -541,6 +620,18 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
             remove => service.ProcessFailed -= value;
         }
 
+        public event Action<ScriptProcessInfo>? ProcessKilled
+        {
+            add => service.ProcessKilled += value;
+            remove => service.ProcessKilled -= value;
+        }
+
+        public event Action<ScriptProcessInfo>? ProcessTerminated
+        {
+            add => service.ProcessTerminated += value;
+            remove => service.ProcessTerminated -= value;
+        }
+
         public event Action<int, string>? ProcessOutput
         {
             add => service.ProcessOutput += value;
@@ -558,6 +649,10 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         public Task<ScriptRamResult> MeasureRamAsync(
             string hostname, string filename, CancellationToken cancellationToken = default) =>
             service.MeasureRamAsync(hostname, filename, cancellationToken);
+
+        public Task<ScriptRamResult> MeasureRamAsync(
+            string hostname, string filename, string sourceText, CancellationToken cancellationToken = default) =>
+            service.MeasureRamAsync(hostname, filename, sourceText, cancellationToken);
 
         public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => service.ProcessesRunning(hostname);
 

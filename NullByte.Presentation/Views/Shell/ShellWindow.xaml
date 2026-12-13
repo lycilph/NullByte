@@ -4,6 +4,7 @@
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Shell"
+                 xmlns:workspaceViews="clr-namespace:NullByte.Views.Workspace"
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  d:DataContext="{d:DesignInstance Type=viewmodels:ShellViewModel}"
@@ -32,7 +33,7 @@
     <mah:MetroWindow.InputBindings>
         <KeyBinding Key="B"
                     Modifiers="Control"
-                    Command="{Binding Current.Debug.TogglePanelCommand}" />
+                    Command="{Binding ToggleDebugPanelCommand}" />
         <KeyBinding Key="P"
                     Modifiers="Control"
                     Command="{Binding TogglePauseCommand}" />
@@ -53,5 +54,18 @@
             </StackPanel>
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
-    <ContentControl x:Name="ContentHost" Content="{Binding Current}" />
+    <mah:MetroWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </mah:MetroWindow.Resources>
+    <Grid>
+        <ContentControl x:Name="ContentHost" Content="{Binding Current}" />
+        <Border Panel.ZIndex="9"
+                Background="{DynamicResource OverlayScrimBrush}"
+                Visibility="{Binding Debug.IsPanelVisible, Converter={StaticResource BoolToVisibility}}" />
+        <workspaceViews:DebugView Width="340"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Stretch"
+                                  Panel.ZIndex="10"
+                                  DataContext="{Binding Debug}" />
+    </Grid>
 </mah:MetroWindow>

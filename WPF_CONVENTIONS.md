@@ -108,6 +108,7 @@ Use `DynamicResource` for theme-dependent brushes so changing the active theme u
 - `Services/GameSpeedOptions.cs` is the authoritative list of supported game-speed multipliers. Keep the settings UI and startup validation/normalization on this shared definition rather than duplicating the values. The selected multiplier is persisted through `AppSettings.GameSpeedMultiplier`.
 - Settings that affect the running game should be applied immediately through the relevant Core runtime contract, while persistence remains an application concern.
 - Shell-wide keyboard shortcuts belong to the shell window so they remain available regardless of which workspace page currently has focus.
+- Shell-hosted overlays (such as the debug drawer) are hosted once by `ShellWindow`/`ShellViewModel`, not duplicated per page. Page availability is expressed with a capability marker interface (debug panel: `IDebugPanelHost`, implemented by the Workspace and Editor pages); the shell gates its toggle command on the current page and hides the panel when navigating to a page without the capability.
 
 ## Adding a feature
 

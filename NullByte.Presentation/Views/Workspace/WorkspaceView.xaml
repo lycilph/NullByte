@@ -4,12 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Workspace"
-             xmlns:views="clr-namespace:NullByte.Views.Workspace"
              d:DataContext="{d:DesignInstance Type=viewmodels:WorkspaceViewModel}"
              mc:Ignorable="d">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </UserControl.Resources>
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
@@ -75,17 +71,5 @@
         <Border Grid.Column="2" Style="{StaticResource PanelBorderStyle}">
             <ContentControl Content="{Binding Stats}" />
         </Border>
-        <Border Grid.Column="0"
-                Grid.ColumnSpan="3"
-                Panel.ZIndex="9"
-                Background="{DynamicResource OverlayScrimBrush}"
-                Visibility="{Binding Debug.IsPanelVisible, Converter={StaticResource BoolToVisibility}}" />
-        <views:DebugView Grid.Column="0"
-                         Grid.ColumnSpan="3"
-                         Width="340"
-                         HorizontalAlignment="Right"
-                         VerticalAlignment="Stretch"
-                         Panel.ZIndex="10"
-                         DataContext="{Binding Debug}" />
     </Grid>
 </UserControl>

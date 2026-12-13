@@ -1,4 +1,6 @@
 using NullByte.Presentation.Navigation;
+using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -6,15 +8,14 @@ namespace NullByte.Presentation.Tests;
 public sealed class WorkspaceMenuViewModelTests
 {
     [Fact]
-    public void ShowEditorCommand_RaisesEditorRequested()
+    public void ShowEditorCommand_NavigatesToEditorWorkspace()
     {
-        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
-        var requestCount = 0;
-        viewModel.EditorRequested += () => requestCount++;
+        var navigation = new FakeNavigationService();
+        var viewModel = new WorkspaceMenuViewModel(navigation);
 
         viewModel.ShowEditorCommand.Execute(null);
 
-        Assert.Equal(1, requestCount);
+        Assert.Contains(typeof(EditorWorkspaceViewModel), navigation.NavigatedTo);
     }
 
     [Fact]
@@ -66,16 +67,4 @@ public sealed class WorkspaceMenuViewModelTests
         Assert.Equal(["Work", "Study", "Training", "Crime"], requested);
     }
 
-    private sealed class FakeNavigationService : INavigationService
-    {
-        public object? CurrentViewModel { get; private set; }
-
-        public event EventHandler? CurrentViewModelChanged;
-
-        public void NavigateTo<TViewModel>() where TViewModel : class
-        {
-            CurrentViewModel = typeof(TViewModel);
-            CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 }

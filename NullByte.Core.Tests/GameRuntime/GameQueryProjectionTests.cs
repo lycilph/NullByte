@@ -72,6 +72,60 @@ public sealed class GameQueryProjectionTests
     }
 
     [Fact]
+    public async Task Game_PublishesFileChangedEventsForVirtualFileWritesAndDeletes()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var homeId = new ServerId(Guid.NewGuid());
+        var network = new Network();
+        network.AddServer(new Server(homeId, "home", 0, 0, 1, 1, 8, hasRootAccess: true));
+
+        var player = new Player(0, homeId);
+        var fileSystem = new VirtualFileSystem();
+        fileSystem.WriteFile(homeId, "notes.txt", "before");
+
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register(new FileOperationCommandHandler());
+        handlers.Register(new EditorFileCommandHandler());
+
+        await using var game = new Game(
+            new GameState(player, network, DateTimeOffset.UtcNow, fileSystem, new Botnet()),
+            handlers,
+            AllowAllActorPolicy.Instance,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var changed = new TaskCompletionSource<FileChangedEvent>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = game.Events.Subscribe(new CallbackObserver<GameEvent>(gameEvent =>
+        {
+            if (gameEvent is FileChangedEvent fileChanged
+                && fileChanged.Path == "notes.txt"
+                && fileChanged.Kind == "deleted")
+            {
+                changed.TrySetResult(fileChanged);
+            }
+        }));
+
+        var actor = new Actor(ActorKind.Terminal, string.Empty);
+        var remove = await game.SubmitAsync(
+            new FileOperationCommand(FileOperationKind.Remove, ImmutableArray.Create("notes.txt")),
+            actor,
+            cancellationToken);
+        Assert.True(remove.IsSuccess);
+
+        var deleted = await changed.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        Assert.Equal(homeId.Value, deleted.ServerId);
+        Assert.Equal("home", deleted.Hostname);
+        Assert.Equal("notes.txt", deleted.Path);
+        Assert.False(deleted.IsDirectory);
+
+        var write = await game.SubmitAsync(
+            new EditorFileCommand(EditorFileOperation.Write, "scripts/tool.cs", "code"),
+            new Actor(ActorKind.Ui, string.Empty),
+            cancellationToken);
+        Assert.True(write.IsSuccess);
+    }
+
+    [Fact]
     public async Task Queries_ReturnPurposeSpecificData_AndDoNotExposeUndiscoveredServers()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

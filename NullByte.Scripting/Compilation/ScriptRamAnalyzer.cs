@@ -13,15 +13,19 @@ namespace NullByte.Scripting.Compilation;
 /// then calling the delegate) count, and overloads of one API function
 /// count once (keyed by containing type + method name).
 /// </summary>
+/// <summary>One component of a script's static RAM cost (base cost or one distinct API method).</summary>
+internal sealed record RamCostComponent(string Label, double CostGb);
+
 internal static class ScriptRamAnalyzer
 {
     public const double BaseCost = 1.6;
 
-    public static double Calculate(CSharpCompilation compilation, IEnumerable<SyntaxTree> trees)
+    public static (double Total, IReadOnlyList<RamCostComponent> Breakdown) CalculateWithBreakdown(
+        CSharpCompilation compilation, IEnumerable<SyntaxTree> trees)
     {
         var ramCostAttribute = compilation.GetTypeByMetadataName(typeof(RamCostAttribute).FullName!);
         var counted = new HashSet<string>(StringComparer.Ordinal);
-        var total = BaseCost;
+        var components = new List<RamCostComponent> { new("Base script cost", BaseCost) };
 
         foreach (var tree in trees)
         {
@@ -41,11 +45,19 @@ internal static class ScriptRamAnalyzer
 
                 var key = $"{symbol.ContainingType?.ToDisplayString()}::{symbol.Name}";
                 if (counted.Add(key))
-                    total += GetRamCost(symbol);
+                    components.Add(new RamCostComponent(LabelFor(symbol), GetRamCost(symbol)));
             }
         }
 
-        return total;
+        return (components.Sum(component => component.CostGb), components);
+    }
+
+    private static string LabelFor(IMethodSymbol symbol)
+    {
+        var containing = symbol.ContainingType?.Name;
+        return containing is null or "IScriptApi"
+            ? $"{symbol.Name}()"
+            : $"{containing}.{symbol.Name}()";
     }
 
     private static double GetRamCost(IMethodSymbol method)

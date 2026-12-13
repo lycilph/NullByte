@@ -1,8 +1,16 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Draft v0.3 for iteration — not yet implemented.
+**Status:** Approved v0.5 — **Phases 0–3 implemented; unsaved-buffer RAM measurement approved for consolidation**
+(Phase 1: shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status
+bar, guarded close. Phase 2: RAM pill/panel, save-then-run/stop, per-document
+Problems + Output bottom panel with splitter/collapse. Phase 3: final help text,
+shortcut audit, Dark+Light theme verification, layout/icon polish.)
 
-**Revision note (v0.3, 2026-12-12):** All former open questions resolved (§16):
+**Revision note (v0.5, 2026-12-13):** Unsaved-buffer RAM measurement approved. Script Memory now analyses the active document's in-memory source, including unsaved edits; debounced edits, immediate activation/save/run refreshes, per-document diagnostics, and stale-result protection are normative (§8.3, §10, §15). The scripting boundary must accept source text while resolving `#include` files from the document's origin-server VFS. This supersedes the saved-file-only rule in v0.4.
+
+**Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing
+decision recorded in §5.2 (eager singleton resolution). Prior note (v0.3): all former
+open questions resolved (§16):
 guarded application close when tabs are dirty (§5.4 — new behaviour vs. today),
 string-parsing diagnostics for MVP, empty new scripts, tooltip-only RAM pill, and
 the status bar trimmed to values we actually know (§8.8).
@@ -61,7 +69,7 @@ host file system.
 3. Multi-tab editing of virtual text files — `.cs` scripts and plain files such as
    `.txt` alike — with per-tab dirty state, close prompts, save (Ctrl+S) and save-as
    for untitled/foreign documents. Script-only tooling (Run, RAM measurement,
-   diagnostics) applies to `.cs` documents only (§7.7).
+   diagnostics) applies to `.cs`/`.cx` documents only (§7.7).
 4. Syntax highlighting appropriate to the file type (C# for `.cs`, plain for `.txt`),
    breadcrumbs, caret line/column, current-line highlighting — all theme-aware
    (Dark and Light).
@@ -103,11 +111,11 @@ The following were agreed when this spec was commissioned:
 
 | # | Decision | Consequence |
 |---|---|---|
-| D1 | **Adapt the mockup to C#.** The mockup's JavaScript (`init.js`, `console.log`) is illustrative only. | Scripts are `.cs`; highlighting, diagnostics, RAM measurement and Run use the existing Roslyn compiler, `#include` support, security/RAM analyzers and `ScriptApi` (`nb.HackAsync()`, `nb.Print(...)`, …). No new language runtime. Other text files (`.txt`, `.json`, `.md`, …) are editable as plain documents (§7.7). |
+| D1 | **Adapt the mockup to C#.** The mockup's JavaScript (`init.js`, `console.log`) is illustrative only. | Scripts are `.cs` and the legacy `.cx` extension; highlighting, diagnostics, RAM measurement and Run use the existing Roslyn compiler, `#include` support, security/RAM analyzers and `ScriptApi` (`nb.HackAsync()`, `nb.Print(...)`, …). No new language runtime. Other text files (`.txt`, `.json`, `.md`, …) are editable as plain documents (§7.7). |
 | D2 | **Shell-level full-window page.** The editor replaces the shell's `Current` view model (its own navigated page), instead of living inside the Workspace's `MainContent` column. | New top-level view model + view, registered in DI and `ViewTemplates.xaml`; entered from Workspace menu and terminal `edit`; breadcrumb `Workspace > Editor` goes back. |
 | D3 | **Explorer scope: currently connected server only.** | Root is `/` on the player's current server; re-roots on `connect`/`home`/session change. Reuses `EditorFileCommand` (current-server only) unchanged. Cross-server editing is a future Core feature, not this one. |
-| D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, [], threads: 1)`. Output goes to the shared terminal transcript; diagnostics go to Problems. |
-| D5 | **Multi-tab MVP.** | Multiple documents open simultaneously, each with its own AvalonEdit document (undo stack, caret). Not a single-document restyle. |
+| D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, args, threads)` with the per-document picker values ( §11.4). Output goes to the shared terminal transcript; diagnostics go to Problems. |
+| D5 | **Multi-tab MVP.** | Multiple documents open simultaneously, each with its own AvalonEdit document (undo stack, caret, selection and scroll position). Not a single-document restyle. |
 
 Deliberate mockup changes that follow from D1–D5:
 
@@ -174,9 +182,13 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
    the editor page if not already there. Issued from the Workspace terminal (the
    editor hosts no terminal of its own).
    Implementation note: `TerminalViewModel.EditorOpenRequested` currently has exactly
-   one subscriber (`WorkspaceViewModel`). The subscriber moves to the editor page view
-   model (or the Workspace handler delegates to it); `INavigationService` keeps its
-   parameterless `NavigateTo<T>()` — no navigation-parameter framework is introduced.
+   one subscriber (`WorkspaceViewModel`). **Decision (v0.4, approved):** the
+   composition root eagerly resolves the editor workspace singleton after building
+   the provider (mirroring the existing eager `IScriptLauncher`/`ITerminalSession`
+   resolution in `App.ConfigureServices`), so its subscription is attached before any
+   terminal `edit` can be issued; `WorkspaceViewModel` does not subscribe.
+   `INavigationService` keeps its parameterless `NavigateTo<T>()` — no
+   navigation-parameter framework is introduced.
 3. **Explorer click**: opens/activates the tab (§7).
 
 ### 5.3 Lifetime and state persistence
@@ -250,7 +262,8 @@ panel). Column widths follow the mockup proportions (Explorer ≈ 220, right pan
 
 ### 7.1 Tabs
 
-- Each open file is a tab: extension icon/badge, file name, dirty indicator (dot
+- Each open file is a tab: extension badge, header `<server>:<filename>` (its origin
+  server — see §11.3; untitled tabs show just their label), dirty indicator (dot
   replacing the close `×` on hover, VS Code-style), click to activate, `×` to close.
 - `+` creates a new **untitled** tab (`Untitled`, then `Untitled-1`, …). Untitled tabs
   have no path/server identity until first save (§7.4).
@@ -280,7 +293,7 @@ There is **one** `TextEditor` control in the view. Each tab owns an AvalonEdit
 `TextDocument` (preserving its undo/redo stack and caret) held by the view layer keyed
 by document view model; activating a tab swaps `Editor.Document`, syncs the view
 model's `Text` mirror (the existing two-way sync pattern from `EditorView.xaml.cs`,
-with the same re-entrancy guard), and restores caret/scroll. Switching away first
+with the same re-entrancy guard), and restores caret, selection and scroll. Switching away first
 pushes the control's current text back into the outgoing view model.
 
 > Implementation risk to spike first (§14): AvalonEdit document swapping, per-document
@@ -292,7 +305,7 @@ pushes the control's current text back into the outgoing view model.
 - **Save** (Ctrl+S, Quick Action, status-bar click is *not* required): if the document
   has an identity on the current session+server, write with
   `EditorFileCommand(Write, "/" + Path, Text, ExpectedServerId, ExpectedModifiedAt)`.
-  On success: update saved-text, `OpenedModifiedAt`, dirty=false, status shows
+  On success: mark only `contentSnapshot` as saved. If the buffer changed while the write was pending, the newer content remains dirty. Update `OpenedModifiedAt`, status shows
   `Saved: <name>`, Explorer refreshes the containing directory.
 - **Save-as paths**: untitled documents, and documents whose origin session/server no
   longer matches the current one, cannot save in place (today's behaviour). Saving them
@@ -329,9 +342,9 @@ Explorer stays fully usable.
 ### 7.7 Document kind: script vs plain
 
 Every document has a kind derived from its path extension
-(case-insensitive `.cs` check; path identity itself stays case-sensitive):
+(case-insensitive `.cs`/`.cx` check; path identity itself stays case-sensitive):
 
-| | Script document (`.cs`) | Plain document (everything else, incl. `.txt`) |
+| | Script document (`.cs`/`.cx`) | Plain document (everything else, incl. `.txt`) |
 |---|---|---|
 | Editing, dirty, save/save-as, find/replace, undo | ✔ | ✔ identical |
 | Syntax highlighting | C# | Plain (no definition) for `.txt`/unknown; AvalonEdit built-ins may be used for `.json`/`.md` (§8.7) |
@@ -389,22 +402,32 @@ Every document has a kind derived from its path extension
   - `used / total GB` (one decimal like the mockup, but values from
     `ServerDetailsView.RamGb` and `IScriptLauncher.GetUsedRam(serverId)`),
   - big percentage, progress bar (accent = used portion),
-  - *Script Memory*: measured RAM cost of the active `.cs` document
-    (`IScriptLauncher.MeasureRamAsync(hostname, path)` → `RamCost` GB per thread;
-    MVP runs with 1 thread so the displayed number is the reservation for one run).
-    Info tooltip: "Static cost incl. 1.6 GB base and `#include`d files; measured from
-    the saved file." For plain documents (incl. `.txt`) and untitled tabs show `—`
-    with tooltip "Not a script"; for dirty `.cs` documents show the last-saved
-    measurement annotated "(saved version)"; measurement failures show `—` with the
-    failure reason in the tooltip and Output.
-  - Refresh triggers: page activation, script-document activation, after save, and on
-    `ProcessStarted/Completed/Failed` launcher events. Plain documents never trigger
-    a measurement. No polling timer (per `WPF_CONVENTIONS.md`); `ProcessOutput` alone
-    does not refresh numbers.
+  - *Script Memory*: measured RAM cost of the active `.cs`/ `.cx` document's
+    **current in-memory buffer**, including unsaved edits
+    (`IScriptLauncher.MeasureRamAsync(hostname, path, sourceText)` → `RamCost` GB
+    per thread; MVP runs with 1 thread so the displayed number is the reservation for
+    one run). Info tooltip: "Static cost incl. 1.6 GB base and `#include`d files;
+    measured from the current editor buffer." For plain documents (incl. `.txt`) and
+    untitled tabs show `—` with tooltip "Not a script"; measurement failures show
+    `—` with the failure reason in the tooltip and Output. The buffer text is the
+    primary source for the active file; `#include` dependencies continue to resolve
+    from that document's origin-server VFS.
+  - Refresh triggers: page activation, script-document activation, after save, after
+    Run/Stop transitions, and on `ProcessStarted/Completed/Failed/Terminated`
+    launcher events. Text edits schedule a debounced measurement (approximately
+    300 ms after the most recent edit); do not analyse on every keystroke. A new edit,
+    document activation, or newer measurement invalidates any in-flight result so
+    stale analysis cannot replace the result for newer buffer content. Editing the
+    buffer immediately invalidates diagnostics from the previous source snapshot;
+    results and diagnostics belong to the document and are only projected while it is active.
+    `ProcessTerminated` is raised only after execution and cancellation cleanup have
+    finished, so RAM refreshes observe released reservations. Plain documents never
+    trigger a measurement. No polling timer (per `WPF_CONVENTIONS.md`);
+    `ProcessOutput` alone does not refresh numbers.
 - **Quick Actions**:
   - **Run Script** (script documents only): save-then-run (§10). For plain documents
     (incl. `.txt`) and untitled tabs the button is **disabled with the tooltip
-    "Only .cs scripts can be run"** — visible but inert, so layout does not jump
+    "Only .cs/.cx scripts can be run"** — visible but inert, so layout does not jump
     between tabs. While a process launched from this tab is running, the button
     becomes **Stop Script** (`IScriptLauncher.Kill(pid)`).
   - **Save File**: §7.4 (save-as bar if needed). Disabled when clean and identified.
@@ -423,14 +446,11 @@ debugger. MVP default tab = Problems; a failed compile/run switches to Problems 
   last RAM measurement / run attempt, and the tab projects the *active* document's
   list. Switching from a broken `.cs` to a `.txt` therefore shows `No problems`
   (badge 0); switching back restores the `.cs` errors. Plain documents never acquire
-  diagnostics (§7.7). MVP entries come from `ScriptStartResult.Diagnostics` /
-  `ScriptRamResult.Diagnostics` (strings today — **string-parsing is the MVP
-  approach**, decided v0.3); entries that parse as `file(line,col): …` navigate to
-  that line when the file is the active document, entries that don't parse render
-  as plain rows without navigation
-  (diagnostics from `#include`d files are stored under the including script).
-  Structured diagnostics (typed line/col/severity records over the `IScriptLauncher`
-  port) are a follow-on (§11).
+  diagnostics (§7.7). Entries are the structured `ScriptDiagnosticInfo` records from
+  `ScriptStartResult.Diagnostics` / `ScriptRamResult.Diagnostics` (§11.1); entries
+  whose file is the active (or another open) document navigate to that line when
+  double-clicked (diagnostics from `#include`d files are stored under the including
+  script).
 - **Output**: editor-scoped log lines (opened/saved path+server, save-as, RAM measured,
   `Running <path> (PID n)`, run failures, stale-file conflicts). Separate from the
   terminal transcript; newest last, auto-scrolls when pinned to bottom. A script's own
@@ -509,10 +529,12 @@ Full-width row under everything:
 1. Preconditions, checked in order, each failure written to Output (+Problems for
    compile diagnostics) and shown via the existing error dialog only for save failures:
    active document exists and **is a script document** (`.cs`, §7.7 — plain documents
-   cannot reach this command; their Run button is disabled); save succeeds (dirty →
-   save first; untitled → save-as flow must complete first, otherwise abort); server is
-   the document's server (= current server by §7.4 rules for identified documents).
-2. Launch: `IScriptLauncher.StartAsync(document.Hostname, document.Path, [], 1)`.
+   cannot reach this command; their Run button is disabled); the document belongs to
+   the current game session (a document retained across session replacement must be
+   saved into the current game before it can be measured or run); save succeeds (dirty →
+   save first; untitled → save-as flow must complete first, otherwise abort); the
+   document's origin server is the script host.
+2. Launch: `IScriptLauncher.StartAsync(document.Hostname, document.Path, args, threads)` using the document's picker values (default 1 thread, no args).
    The launcher enforces the existing game rules (host discovered + rooted, static RAM
    cost × threads fits free RAM, compile + security/RAM analysis, `#include`
    resolution). The editor adds no parallel validation.
@@ -528,8 +550,11 @@ Full-width row under everything:
    the shared terminal transcript (single source of truth, as today).
 5. RAM numbers always mean the same thing as terminal `free`/`mem`:
    total = server `RamGb`; used = sum of live reservations; script cost = static
-   analysis of the saved file (1.6 GB base + distinct API costs, `#include`s counted).
-   The editor must never invent its own accounting.
+   analysis of the active buffer for the document's primary file (1.6 GB base +
+   distinct API costs, `#include`s counted from the origin-server VFS). The editor
+   must never invent its own accounting. Measurement is advisory per-thread cost;
+   Run still saves first and the launcher independently validates/compiles the saved
+   VFS file before creating a process.
 
 ## 11. Core/Domain impact
 
@@ -540,21 +565,34 @@ Full-width row under everything:
 - Command: `EditorFileCommand` (Read is unused today — open goes through the query;
   keep it that way) via `IGame.SubmitAsync` as `Actor.Ui`.
 - Events: `PlayerLocationChangedEvent`, `WorkingDirectoryChangedEvent` (working
-  directory only matters for relative save-as/open resolution and the terminal prompt).
+  directory only matters for relative save-as/open resolution and the terminal prompt),
+  and `FileChangedEvent` (added with follow-on 2).
 - Ports: `IScriptLauncher` (all members already exist), `IUserDialogService`,
   `INavigationService`, and the terminal's `EditorOpenRequested` presentation event
   (raised by the Workspace-hosted `TerminalViewModel`; the editor hosts no terminal).
 
-Documented follow-ons (not MVP; each needs its own design note):
+Follow-ons — **all implemented after Phases 1–3** (this section records scope; the
+MVP statement above remains historical):
 
-1. **Structured diagnostics** on `IScriptLauncher` results (typed records instead of
-   strings) so Problems can navigate precisely and filter by file/severity.
-2. **VFS change events** published as `GameEvent`s so Explorer/tabs can reflect
-   terminal/script file changes without manual refresh, and tabs can badge
-   "changed on disk".
-3. **Cross-server editor files** (targeted editor command like scripts'
-   `ServerFileCommand`) if editing non-connected servers is ever wanted.
-4. Threads/args picker for Run (terminal `run -t n [args…]` parity).
+1. **Structured diagnostics — implemented.** `ScriptDiagnosticInfo` (id, message,
+   severity, file, line/column, end position) on `ScriptStartResult`/`ScriptRamResult`;
+   `ScriptService` maps compiler diagnostics at the boundary (warnings included on
+   success). Problems entries are built from the typed records; `ToString()` preserves
+   the terminal text format.
+2. **VFS change events — implemented.** `FileChangedEvent` is published from the Domain
+   VFS `Changed` notifications, coalesced per path per tick. The editor auto-refreshes
+   the Explorer for the browsed server and badges affected tabs "changed on disk"
+   (`IsChangedExternally`, cleared on reopen/save).
+3. **Origin-server document references — implemented (revised model).** The Explorer
+   only ever shows the connected server — there is no server picker. Every open
+   document instead keeps a reference to the server it belongs to (its origin):
+   tab headers read `<server>:<filename>`, saves go back to the origin server via
+   `EditorFileCommand.TargetServerId` (discovered servers only, root-relative paths)
+   even after the player connects elsewhere, and save-as still targets the connected
+   server. A document opened on server A therefore survives `connect B` as an
+   A-document, visibly labelled as such.
+4. **Threads/args picker — implemented.** Per-document `RunThreads` (clamped ≥ 1) and
+   `RunArgsText` (whitespace-split) in Quick Actions, passed to `StartAsync`.
 
 No save-format, content-schema or project-reference changes. No new project.
 
@@ -597,9 +635,12 @@ VM (§5.2). `TerminalViewModel` remains the singleton it already is.
   the Dark theme's job — Light theme must remain legible; verify both.
 - Reuse existing panel/border styles (`PanelBorderStyle` etc.) rather than inventing
   editor-only chrome; rounded corners from the mockup come from those styles.
-- Icons: MahApps Lucide (`PackIconLucide`, already referenced) — Home, Play, Save,
+- Icons: MahApps Lucide (`PackIconLucide`, already referenced) — House, Play, Save,
   FolderOpen, RefreshCw, Plus, X, ChevronDown/Up, Trash2, Settings,
-  CircleHelp, FileCode2/Folder etc. Verify exact `Kind` names at implementation time.
+  CircleQuestionMark, Cpu, Info, Server, File/Folder etc. **Verify exact `Kind`
+  names against the shipped enum/glyph data**: this MahApps version has no
+  `CircleHelp` (it silently renders blank for unknown kinds — caught in Phase 1
+  review; the correct name is `CircleQuestionMark`).
   Extension badges (`CS`, `{}`) are text chips, not icons.
 - Typography: existing theme text styles; editor surface keeps Consolas 13 (today's
   AvalonEdit setting) unless implementation finds a theme font token to reuse.
@@ -613,6 +654,11 @@ and a diff review. No phase changes Core/Domain contracts.
 (time-boxed, throwaway): AvalonEdit multi-document swapping per §7.3 proving per-tab
 undo + caret restore + find on the active document. If the spike fails, §7.3 is
 redesigned before Phase 1.
+**Spike outcome (2026-12-12, throwaway WPF harness, AvalonEdit 6.3.1.120): PASS.**
+One `TextEditor` swapping `TextDocument`s preserves each document's undo/redo stack
+across swaps (undo in B does not touch A and vice versa), manual caret restore works,
+`GetLocation(offset)` gives correct line/column, and assigning `SyntaxHighlighting`
+per document (including `null` for plain) works. §7.3 stands as written.
 
 **Phase 1 — shell page, Explorer, tabs, save.**
 Header (back/help/settings; RAM pill can land in Phase 2), Explorer (§8.2), tabs +
@@ -629,6 +675,14 @@ panel splitter/collapse/clear (§8.4).
 **Phase 3 — polish.**
 Help dialog content finalised, shortcut audit (§9), both themes verified, minor
 layout tuning against the mockup.
+**Outcome (2026-12-13):** help text finalised (shortcuts + run/RAM/plain-file rules);
+shortcut audit — Ctrl+S/Ctrl+W now also handled in the editor surface itself so they
+work when AvalonEdit has focus, Ctrl+B verified against the editor page's `Debug`
+property, Ctrl+P unchanged at shell level; Dark and Light themes both verified
+legible (Light in the real app, Dark in the real app workspace + editor view spike);
+layout fixes — breadcrumb buttons use the navigation style (no all-caps rendering),
+generic files get a file icon in the Explorer, and §13 records the verified Lucide
+kind names for this MahApps version.
 
 ## 15. Testing and acceptance
 
@@ -648,10 +702,17 @@ Key behaviours to cover:
   rejected in place and succeeds as save-as; stale timestamp save rejected, buffer kept.
 - Explorer: lazy expansion queries one directory; refresh preserves expansion and
   selection; re-roots on location change.
-- Run/RAM: dirty `.cs` → save command precedes `StartAsync` with the saved path;
-  save failure → no launch; launch failure diagnostics land in the document's
-  Problems; RAM panel numbers equal fake launcher/server values; Stop kills the
-  launched PID.
+- Run/RAM: current-buffer analysis uses unsaved source without writing it to the
+  VFS; edit bursts debounce to one measurement; activating a script measures its
+  current buffer immediately; saving and Run/Stop transitions refresh the estimate;
+  stale asynchronous measurements cannot overwrite newer text/document results;
+  editing invalidates diagnostics from the previous source snapshot; diagnostics
+  belong to the measured document; measurement failure clears the
+  numeric estimate and exposes diagnostics/reason; `#include` files resolve from
+  the origin-server VFS. Dirty `.cs` → save command precedes `StartAsync` with
+  the saved path; save failure → no launch; launch failure diagnostics land on the
+  document's Problems; RAM panel numbers equal fake launcher/server values; Stop
+  kills the launched PID.
 - Plain documents: opening/activating/saving a `.txt` makes **zero** launcher calls
   (no measure, no start — assert on the fake); Run command is disabled for `.txt`
   and untitled tabs; Problems is empty for a `.txt` active document even after a
@@ -712,6 +773,4 @@ All questions raised in earlier drafts are resolved (v0.2–v0.3):
 
 ---
 
-*End of draft v0.3. Iterate by editing this file; promote agreed decisions into
-`DECISIONS.md` and implementation notes into `ARCHITECTURE.md`/`CODEBASE.md` when
-implementation lands.*
+*Approved specification v0.5. Promote implementation notes into `ARCHITECTURE.md`/`CODEBASE.md` when implementation lands.*

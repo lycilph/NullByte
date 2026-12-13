@@ -21,7 +21,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_PlayerAndActivitiesSubApis_ReportsMoneyAndSkills()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -39,7 +39,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_FilesSubApi_ListsReadsWritesMovesDeletesAndCopies()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -63,7 +63,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_BotnetSubApi_PurchasesUpgradesAndInspects()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -85,7 +85,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_CloudSubApi_PurchasesUpgradesAndRenames()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -111,7 +111,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_ActivitiesSubApi_StartsStopsAndReports()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -147,7 +147,7 @@ public sealed class ScriptSubApiTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         var execution = host.RunAsync("""
@@ -170,7 +170,7 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_FactionsAndAugmentationsSubApis_AreReadOnlyReports()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""

@@ -9,8 +9,8 @@ using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
-using NullByte.Scripting;
 using NullByte.Scripting.Runtime;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
@@ -105,6 +105,31 @@ public partial class App : Application
             return;
 
         shutdownInProgress = true;
+
+        // Guarded close (editor spec §5.4): dirty editor documents ask first.
+        // Declining aborts the close entirely; the window stays open and a later
+        // close attempt retries the prompt.
+        var editor = services?.GetService<EditorWorkspaceViewModel>();
+        if (editor is not null)
+        {
+            bool mayClose;
+            try
+            {
+                mayClose = await editor.ConfirmCloseAsync();
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError("Editor close confirmation failed: {0}", exception);
+                mayClose = true;
+            }
+
+            if (!mayClose)
+            {
+                shutdownInProgress = false;
+                return;
+            }
+        }
+
         var autosaveService = services?.GetService<AutosaveService>();
         var dialogs = services?.GetService<IUserDialogService>();
         try
@@ -214,9 +239,6 @@ public partial class App : Application
                 provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
-        services.AddSingleton<IScriptHost>(provider => new ScriptHost(
-            provider.GetRequiredService<IGameSession>(),
-            provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -225,11 +247,11 @@ public partial class App : Application
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
         services.AddSingleton<DebugViewModel>();
+        services.AddSingleton<EditorWorkspaceViewModel>();
 
         services.AddTransient<StartupViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddTransient<EditorViewModel>();
         services.AddSingleton<BotnetViewModel>();
         services.AddSingleton<CloudServersViewModel>();
         services.AddTransient<DarkWebViewModel>();
@@ -246,9 +268,9 @@ public partial class App : Application
 
         var provider = services.BuildServiceProvider();
 
-        // Launched script processes print into the same terminal transcript as
-        // the showcase host; failures are reported there too. Handlers are
-        // removed in DisposeServicesAsync before the provider is disposed.
+        // Launched script processes print into the terminal transcript;
+        // failures are reported there too. Handlers are removed in
+        // DisposeServicesAsync before the provider is disposed.
         scriptLauncher = provider.GetRequiredService<IScriptLauncher>();
         var terminalSession = provider.GetRequiredService<ITerminalSession>();
         scriptOutputHandler = (_, line) =>
@@ -259,6 +281,11 @@ public partial class App : Application
         scriptLauncher.ProcessOutput += scriptOutputHandler;
         scriptLauncher.ProcessFailed += scriptFailedHandler;
 
+        // Eagerly construct the editor workspace singleton so its terminal
+        // `edit`-open subscription is attached before any terminal command can
+        // be issued, even if the editor page has never been visited (spec §5.2).
+        _ = provider.GetRequiredService<EditorWorkspaceViewModel>();
+
         // Scripts that were running when a save was written are started anew after it is loaded;
         // each attempt is reported in the transcript (restarts can fail, e.g. the file was deleted).
         scriptPersistence = provider.GetRequiredService<IScriptProcessPersistence>();
@@ -268,7 +295,7 @@ public partial class App : Application
                 outcome.Describe(),
                 outcome.Result.Succeeded ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
             foreach (var diagnostic in outcome.Result.Diagnostics)
-                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
         };
         scriptPersistence.ProcessRestartAttempted += scriptRestartHandler;
 

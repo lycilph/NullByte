@@ -15,7 +15,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true), CreateSession());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: true), CreateSession(), CreateDebugViewModel());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -39,7 +39,7 @@ public sealed class ShellViewModelTests
     {
         var startupViewModel = new StartupViewModel();
         var navigation = new FakeNavigationService(startupViewModel);
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession(), CreateDebugViewModel());
         var startupCompletedCount = 0;
         shell.StartupCompleted += (_, _) => startupCompletedCount++;
 
@@ -55,7 +55,7 @@ public sealed class ShellViewModelTests
     {
         var navigation = new FakeNavigationService(new StartupViewModel());
 
-        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession());
+        var shell = new ShellViewModel(navigation, new FakeSettingsStore(showStartupAnimation: false), CreateSession(), CreateDebugViewModel());
 
         Assert.IsNotType<StartupViewModel>(shell.Current);
         Assert.Equal(new[] { typeof(WorkspaceViewModel) }, navigation.NavigatedViewModels);
@@ -68,7 +68,7 @@ public sealed class ShellViewModelTests
         var shell = new ShellViewModel(
             navigation,
             new FakeSettingsStore(showStartupAnimation: false),
-            CreateSession());
+            CreateSession(), CreateDebugViewModel());
         var disposable = new TrackingDisposable();
         navigation.NextViewModel = disposable;
 
@@ -88,7 +88,7 @@ public sealed class ShellViewModelTests
         var shell = new ShellViewModel(
             new FakeNavigationService(new StartupViewModel()),
             new FakeSettingsStore(showStartupAnimation: false),
-            session);
+            session, CreateDebugViewModel());
 
         shell.TogglePauseCommand.Execute(null);
         Assert.Equal(0, clock.SpeedMultiplier);
@@ -106,7 +106,7 @@ public sealed class ShellViewModelTests
         var shell = new ShellViewModel(
             new FakeNavigationService(new StartupViewModel()),
             new FakeSettingsStore(showStartupAnimation: false, gameSpeedMultiplier: 8),
-            session);
+            session, CreateDebugViewModel());
 
         shell.TogglePauseCommand.Execute(null);
 
@@ -121,7 +121,7 @@ public sealed class ShellViewModelTests
         var shell = new ShellViewModel(
             new FakeNavigationService(new StartupViewModel()),
             new FakeSettingsStore(showStartupAnimation: false),
-            session);
+            session, CreateDebugViewModel());
         var replacementClock = new GameClock();
         replacementClock.SetSpeedMultiplier(2);
 
@@ -132,6 +132,75 @@ public sealed class ShellViewModelTests
 
         shell.TogglePauseCommand.Execute(null);
         Assert.Equal(2, replacementClock.SpeedMultiplier);
+    }
+
+    [Fact]
+    public void ToggleDebugPanel_WhenOnStartupPage_CannotToggle()
+    {
+        var navigation = new FakeNavigationService(new StartupViewModel());
+        var shell = new ShellViewModel(
+            navigation,
+            new FakeSettingsStore(showStartupAnimation: true),
+            CreateSession(),
+            CreateDebugViewModel());
+
+        Assert.False(shell.ToggleDebugPanelCommand.CanExecute(null));
+        shell.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(shell.Debug.IsPanelVisible);
+    }
+
+    [Fact]
+    public void ToggleDebugPanel_WhenOnDebugHostPage_TogglesPanel()
+    {
+        var navigation = new FakeNavigationService(new StartupViewModel())
+        {
+            NextViewModel = new FakeDebugHostPage(),
+        };
+        var shell = new ShellViewModel(
+            navigation,
+            new FakeSettingsStore(showStartupAnimation: false),
+            CreateSession(),
+            CreateDebugViewModel());
+        navigation.NavigateTo<WorkspaceViewModel>();
+
+        Assert.True(shell.ToggleDebugPanelCommand.CanExecute(null));
+        shell.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(shell.Debug.IsPanelVisible);
+
+        shell.ToggleDebugPanelCommand.Execute(null);
+        Assert.False(shell.Debug.IsPanelVisible);
+    }
+
+    [Fact]
+    public void NavigatingToNonHostPage_HidesOpenDebugPanel()
+    {
+        var navigation = new FakeNavigationService(new StartupViewModel())
+        {
+            NextViewModel = new FakeDebugHostPage(),
+        };
+        var shell = new ShellViewModel(
+            navigation,
+            new FakeSettingsStore(showStartupAnimation: false),
+            CreateSession(),
+            CreateDebugViewModel());
+        navigation.NavigateTo<WorkspaceViewModel>();
+        shell.ToggleDebugPanelCommand.Execute(null);
+        Assert.True(shell.Debug.IsPanelVisible);
+
+        navigation.NextViewModel = new object();
+        navigation.NavigateTo<WorkspaceViewModel>();
+
+        Assert.False(shell.Debug.IsPanelVisible);
+        Assert.False(shell.ToggleDebugPanelCommand.CanExecute(null));
+    }
+
+    private static DebugViewModel CreateDebugViewModel() =>
+        new(
+            CreateSession(),
+            new FakeNavigationService(new StartupViewModel()));
+
+    private sealed class FakeDebugHostPage : IDebugPanelHost
+    {
     }
 
     private static IGameSession CreateSession(GameClock? clock = null) =>
