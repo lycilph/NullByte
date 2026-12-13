@@ -473,6 +473,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         // paths so the command handler does not prepend the current working directory again.
         var savePath = isSavingOpenedFile ? "/" + document.OpenedPath : document.FilePath;
 
+        // Persist an immutable snapshot. The user may continue editing while the
+        // owner-thread command is pending; only this snapshot may be marked clean.
+        var contentSnapshot = document.Text;
         CommandResult<EditorFileResult> result;
         try
         {
@@ -480,7 +483,7 @@ public partial class EditorViewModel : ObservableObject, IDisposable
                 new EditorFileCommand(
                     EditorFileOperation.Write,
                     savePath,
-                    document.Text,
+                    contentSnapshot,
                     currentServerId,
                     isSavingOpenedFile ? document.OpenedFileModifiedAt : null),
                 new Actor(ActorKind.Ui, string.Empty));
@@ -505,10 +508,10 @@ public partial class EditorViewModel : ObservableObject, IDisposable
         document.OpenedFileModifiedAt = file.ModifiedAt;
         document.SetDisplayName(file.Path);
         document.SetOpenedServerName(file.Hostname);
-        document.MarkSaved();
+        document.MarkSaved(contentSnapshot);
         if (ReferenceEquals(document, SelectedDocument))
-            FileStatus = $"[ Wrote {CountLines(document.Text)} lines to {file.Path} ]";
-        AppendOutput($"[ Wrote {CountLines(document.Text)} lines to {file.Path} ]");
+            FileStatus = $"[ Wrote {CountLines(contentSnapshot)} lines to {file.Path} ]";
+        AppendOutput($"[ Wrote {CountLines(contentSnapshot)} lines to {file.Path} ]");
         await Explorer.RefreshAsync();
         return true;
     }
