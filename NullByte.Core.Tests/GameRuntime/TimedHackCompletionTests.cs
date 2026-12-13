@@ -59,7 +59,7 @@ public sealed class TimedHackCompletionTests
         var targetDetails = await GetTargetDetailsAsync(game);
         Assert.Equal(500m, targetDetails.Money);
         Assert.Equal(1d, targetDetails.Security, 10);
-        Assert.Equal(new[] { "hack.completed" }, factsProcessor.FactIds);
+        Assert.Equal(new[] { "server.hack-completed" }, factsProcessor.FactIds);
         var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
         Assert.Equal(1, hackEvent.Sequence);
         Assert.Equal("target", hackEvent.TargetHostname);
