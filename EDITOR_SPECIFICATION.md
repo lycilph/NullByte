@@ -417,8 +417,9 @@ Every document has a kind derived from its path extension
     launcher events. Text edits schedule a debounced measurement (approximately
     300 ms after the most recent edit); do not analyse on every keystroke. A new edit,
     document activation, or newer measurement invalidates any in-flight result so
-    stale analysis cannot replace the result for newer buffer content. Results and
-    diagnostics belong to the document and are only projected while it is active.
+    stale analysis cannot replace the result for newer buffer content. Editing the
+    buffer immediately invalidates diagnostics from the previous source snapshot;
+    results and diagnostics belong to the document and are only projected while it is active.
     `ProcessTerminated` is raised only after execution and cancellation cleanup have
     finished, so RAM refreshes observe released reservations. Plain documents never
     trigger a measurement. No polling timer (per `WPF_CONVENTIONS.md`);
@@ -703,7 +704,8 @@ Key behaviours to cover:
   VFS; edit bursts debounce to one measurement; activating a script measures its
   current buffer immediately; saving and Run/Stop transitions refresh the estimate;
   stale asynchronous measurements cannot overwrite newer text/document results;
-  diagnostics belong to the measured document; measurement failure clears the
+  editing invalidates diagnostics from the previous source snapshot; diagnostics
+  belong to the measured document; measurement failure clears the
   numeric estimate and exposes diagnostics/reason; `#include` files resolve from
   the origin-server VFS. Dirty `.cs` → save command precedes `StartAsync` with
   the saved path; save failure → no launch; launch failure diagnostics land on the
