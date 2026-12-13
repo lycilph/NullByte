@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -22,6 +23,7 @@ public sealed class GameFactory : IGameFactory
     private readonly IActivityCatalogProvider activityCatalogProvider;
     private readonly IProgramCatalogProvider? programCatalogProvider;
     private readonly IProgressionCatalogProvider? progressionCatalogProvider;
+    private readonly INarrativeCatalogProvider? narrativeCatalogProvider;
 
     /// <summary>
     /// Creates a factory that loads the required authored balance and activity content once
@@ -41,14 +43,16 @@ public sealed class GameFactory : IGameFactory
         IActivityCatalogProvider activityCatalogProvider,
         GameRuntimeOptions? runtimeOptions,
         IProgramCatalogProvider? programCatalogProvider = null,
-        IProgressionCatalogProvider? progressionCatalogProvider = null)
+        IProgressionCatalogProvider? progressionCatalogProvider = null,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null)
         : this(
             networkProvider,
             MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
             activityCatalogProvider,
             runtimeOptions: runtimeOptions,
             programCatalogProvider: programCatalogProvider,
-            progressionCatalogProvider: progressionCatalogProvider)
+            progressionCatalogProvider: progressionCatalogProvider,
+            narrativeCatalogProvider: narrativeCatalogProvider)
     {
     }
 
@@ -68,7 +72,8 @@ public sealed class GameFactory : IGameFactory
         IRandomSource? randomSource = null,
         GameRuntimeOptions? runtimeOptions = null,
         IProgramCatalogProvider? programCatalogProvider = null,
-        IProgressionCatalogProvider? progressionCatalogProvider = null)
+        IProgressionCatalogProvider? progressionCatalogProvider = null,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
@@ -81,6 +86,7 @@ public sealed class GameFactory : IGameFactory
         this.activityCatalogProvider = activityCatalogProvider;
         this.programCatalogProvider = programCatalogProvider;
         this.progressionCatalogProvider = progressionCatalogProvider;
+        this.narrativeCatalogProvider = narrativeCatalogProvider;
     }
 
     public IGame CreateNewGame()
@@ -145,6 +151,7 @@ public sealed class GameFactory : IGameFactory
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
+        var narrativeCatalog = narrativeCatalogProvider?.Load() ?? NarrativeCatalog.Empty;
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
         var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
@@ -216,7 +223,8 @@ public sealed class GameFactory : IGameFactory
             botnetFormulas: botnetFormulas,
             activityFormulas: activityFormulas,
             queryHandlers: queryHandlers,
-            activityCatalog: activityCatalog);
+            activityCatalog: activityCatalog,
+            narrativeCatalog: narrativeCatalog);
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
