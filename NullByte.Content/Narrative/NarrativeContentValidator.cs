@@ -163,8 +163,8 @@ public sealed class NarrativeContentValidator
                     Add("narrative.discovery.path.invalid", $"{path}.path",
                         "Discovery path must be a normalized, root-relative virtual file path.");
 
-                if (!item.Requirement.Equals("optional", StringComparison.OrdinalIgnoreCase) &&
-                    !item.Requirement.Equals("required", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(item.Requirement, "optional", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(item.Requirement, "required", StringComparison.OrdinalIgnoreCase))
                 {
                     Add("narrative.discovery.requirement.invalid", $"{path}.requirement",
                         "Discovery requirement must be 'optional' or 'required'.");
@@ -205,8 +205,8 @@ public sealed class NarrativeContentValidator
                 ValidateRequired(entry.Title, $"{path}.title", "Dialogue title is required.");
                 ValidateRequired(entry.RootNodeId, $"{path}.rootNodeId", "Dialogue root node ID is required.");
 
-                var isTopic = entry.Kind.Equals("topic", StringComparison.OrdinalIgnoreCase);
-                var isScene = entry.Kind.Equals("scene", StringComparison.OrdinalIgnoreCase);
+                var isTopic = string.Equals(entry.Kind, "topic", StringComparison.OrdinalIgnoreCase);
+                var isScene = string.Equals(entry.Kind, "scene", StringComparison.OrdinalIgnoreCase);
                 if (!isTopic && !isScene)
                     Add("narrative.dialogue.kind.invalid", $"{path}.kind", "Dialogue kind must be 'topic' or 'scene'.");
                 if (isScene && string.IsNullOrWhiteSpace(entry.PendingNotice))
@@ -305,7 +305,7 @@ public sealed class NarrativeContentValidator
                 }
             }
 
-            if (!nodesById.ContainsKey(entry.RootNodeId))
+            if (string.IsNullOrWhiteSpace(entry.RootNodeId) || !nodesById.ContainsKey(entry.RootNodeId))
                 Add("narrative.dialogue.root.unknown", $"{entryPath}.rootNodeId",
                     $"Root node '{entry.RootNodeId}' does not exist.");
 
@@ -326,7 +326,7 @@ public sealed class NarrativeContentValidator
                 }
             }
 
-            if (nodesById.ContainsKey(entry.RootNodeId))
+            if (!string.IsNullOrWhiteSpace(entry.RootNodeId) && nodesById.ContainsKey(entry.RootNodeId))
             {
                 HashSet<string> reachable = new(StringComparer.Ordinal);
                 Queue<string> pending = new();
@@ -349,7 +349,8 @@ public sealed class NarrativeContentValidator
                         $"Dialogue node '{nodeId}' cannot be reached from the root.");
             }
 
-            replyIdsByEntry[entry.Id] = replyIds;
+            if (!string.IsNullOrWhiteSpace(entry.Id))
+                replyIdsByEntry[entry.Id] = replyIds;
         }
 
         void ValidateDialogueConditionReferences()
@@ -526,5 +527,5 @@ public sealed class NarrativeContentValidator
     }
 
     private static string CombinePath(string root, string child) =>
-        child == "$" ? root : child.StartsWith("$.") ? root + child[1..] : root + child[1..];
+        child == "$" ? root : root + child[1..];
 }
