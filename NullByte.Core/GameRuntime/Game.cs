@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -34,6 +35,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly ActivityCatalog activityCatalog;
     private readonly ActivityFormulas activityFormulas;
     private readonly ActivityConfigurationWatcher activityWatcher;
+    private readonly NarrativeCatalog narrativeCatalog;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -61,7 +63,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         BotnetFormulas? botnetFormulas = null,
         GameQueryHandlerRegistry? queryHandlers = null,
         ActivityCatalog? activityCatalog = null,
-        ActivityFormulas? activityFormulas = null)
+        ActivityFormulas? activityFormulas = null,
+        NarrativeCatalog? narrativeCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -77,6 +80,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.botnetFormulas = botnetFormulas ?? new BotnetFormulas(new BalanceConfig());
         this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
         this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
+        this.narrativeCatalog = narrativeCatalog ?? NarrativeCatalog.Empty;
         activityWatcher = new ActivityConfigurationWatcher(this.activityCatalog, this.skillFormulas);
         activityWatcher.Observe(initialState);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
@@ -119,6 +123,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     }
 
     public GameDynamicView Current => publisher.Current;
+
+    /// <summary>Validated immutable narrative content for this game session.</summary>
+    public NarrativeCatalog NarrativeCatalog => narrativeCatalog;
 
     public IObservable<GameDynamicView> Views => publisher.DynamicViews;
 
