@@ -425,6 +425,26 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task RefreshRamAsync_WhenServerOnlyRefreshOccurs_DoesNotInvalidateScriptMeasurement()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "1.60 GB");
+
+        var pendingMeasurement = new TaskCompletionSource<NullByte.Core.Scripting.ScriptRamResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.Launcher.MeasureBufferAsyncHandler = _ => pendingMeasurement.Task;
+        var measurementTask = harness.ViewModel.RefreshRamAsync();
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 2);
+
+        await harness.ViewModel.RefreshRamAsync(measureScript: false);
+        pendingMeasurement.SetResult(NullByte.Core.Scripting.ScriptRamResult.Success(2.4));
+        await measurementTask;
+
+        Assert.Equal("2.40 GB", harness.ViewModel.ScriptMemoryDisplay);
+    }
+
+    [Fact]
     public async Task SessionReplacement_WhenScriptDocumentRemainsOpen_DisablesRunAndBufferMeasurement()
     {
         await using var harness = await CreateHarnessAsync();
