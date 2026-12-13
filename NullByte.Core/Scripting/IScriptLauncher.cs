@@ -134,6 +134,18 @@ public interface IScriptLauncher
         string filename,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Measures the static RAM cost using an in-memory source buffer for the primary file.
+    /// Included files are still resolved from the host server's virtual file system.
+    /// Implementations that do not support buffer measurement fall back to file measurement.
+    /// </summary>
+    Task<ScriptRamResult> MeasureRamAsync(
+        string hostname,
+        string filename,
+        string sourceText,
+        CancellationToken cancellationToken = default) =>
+        MeasureRamAsync(hostname, filename, cancellationToken);
+
     /// <summary>Lists live processes (running, or killed but not yet unwound) for the named server.</summary>
     IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname);
 
