@@ -699,10 +699,16 @@ Key behaviours to cover:
   rejected in place and succeeds as save-as; stale timestamp save rejected, buffer kept.
 - Explorer: lazy expansion queries one directory; refresh preserves expansion and
   selection; re-roots on location change.
-- Run/RAM: dirty `.cs` → save command precedes `StartAsync` with the saved path;
-  save failure → no launch; launch failure diagnostics land in the document's
-  Problems; RAM panel numbers equal fake launcher/server values; Stop kills the
-  launched PID.
+- Run/RAM: current-buffer analysis uses unsaved source without writing it to the
+  VFS; edit bursts debounce to one measurement; activating a script measures its
+  current buffer immediately; saving and Run/Stop transitions refresh the estimate;
+  stale asynchronous measurements cannot overwrite newer text/document results;
+  diagnostics belong to the measured document; measurement failure clears the
+  numeric estimate and exposes diagnostics/reason; `#include` files resolve from
+  the origin-server VFS. Dirty `.cs` → save command precedes `StartAsync` with
+  the saved path; save failure → no launch; launch failure diagnostics land on the
+  document's Problems; RAM panel numbers equal fake launcher/server values; Stop
+  kills the launched PID.
 - Plain documents: opening/activating/saving a `.txt` makes **zero** launcher calls
   (no measure, no start — assert on the fake); Run command is disabled for `.txt`
   and untitled tabs; Problems is empty for a `.txt` active document even after a
