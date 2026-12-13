@@ -1,5 +1,6 @@
 using NullByte.Domain;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Gameplay;
 
@@ -23,6 +24,7 @@ public sealed class PurchaseBotnetNodeCommandHandler(BotnetFormulas formulas)
 
         var nodeIndex = state.Botnet.NodeCount;
         state.Botnet.AddNode();
+        context.PublishFact(new BotnetNodePurchasedFact(nodeIndex, cost));
         return CommandResult<BotnetPurchaseResult>.Success(new BotnetPurchaseResult(true, null, cost, nodeIndex));
     }
 
