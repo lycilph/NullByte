@@ -657,6 +657,13 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
             string hostname, string filename, CancellationToken cancellationToken = default) =>
             service.MeasureRamAsync(hostname, filename, cancellationToken);
 
+        public Task<ScriptRamResult> MeasureRamForSourceAsync(
+            string? hostname,
+            string filename,
+            string source,
+            CancellationToken cancellationToken = default) =>
+            service.MeasureRamForSourceAsync(hostname, filename, source, cancellationToken);
+
         public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => service.ProcessesRunning(hostname);
 
         public bool Kill(int pid) => service.Kill(pid);
