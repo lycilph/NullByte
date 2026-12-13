@@ -12,18 +12,27 @@ namespace NullByte.Scripting.Runtime;
 /// virtual file system. Each process runs on a host server (root access is
 /// required there), reserves its static RAM cost × threads against that
 /// server for its lifetime, and executes against the game pinned at launch
-/// as <c>Actor.Script("process-&lt;pid&gt;")</c>. Processes are in-memory
-/// only: replacing the game session cancels them all, and they are not
-/// persisted in saves (a restored game starts with no running scripts).
+/// as <c>Actor.Script("process-&lt;pid&gt;")</c>. Processes live in memory:
+/// replacing the game session cancels them all. Saves keep only a launch
+/// record per running process (see <see cref="IScriptProcessPersistence"/>);
+/// loading a save starts those scripts anew, so no state of a script is ever
+/// persisted.
 /// </summary>
-public sealed class ScriptService : IScriptLauncher, IDisposable
+public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, IDisposable
 {
+    /// <summary>
+    /// How long a restart waits for the previous session's processes to finish unwinding. They
+    /// can still hold RAM reservations on servers that share an identity with the restored game.
+    /// </summary>
+    private static readonly TimeSpan UnwindTimeout = TimeSpan.FromSeconds(5);
+
     private readonly IGameSession session;
     private readonly ScriptCompiler compiler = new();
     private readonly ScriptRunner runner = new();
     private readonly ScriptProcessManager processManager = new();
     private readonly SemaphoreSlim startLock = new(1, 1);
     private readonly object sessionGate = new();
+    private readonly CancellationTokenSource lifetime = new();
     private int disposed;
 
     public ScriptService(IGameSession session)
@@ -37,24 +46,38 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
     public event Action<int, string>? ProcessOutput;
+    public event Action<ScriptRestartOutcome>? ProcessRestartAttempted;
 
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
         session.Changed -= OnSessionChanged;
+        // Stops a restart that is still working through its records. Like the semaphore below,
+        // the source is managed-only and is reclaimed with the service.
+        lifetime.Cancel();
         lock (sessionGate)
             processManager.KillAll();
         // An in-flight StartAsync may still need to release this semaphore.
         // It is managed-only and will be reclaimed with the service.
     }
 
-    public async Task<ScriptStartResult> StartAsync(
+    public Task<ScriptStartResult> StartAsync(
         string hostname,
         string filename,
         IReadOnlyList<string> args,
         int threads,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        StartCoreAsync(hostname, filename, args, threads, [], cancellationToken);
+
+    // ancestorPids: PIDs of the scripts that launched the new process (empty for player launches).
+    private async Task<ScriptStartResult> StartCoreAsync(
+        string hostname,
+        string filename,
+        IReadOnlyList<string> args,
+        int threads,
+        IReadOnlyList<int> ancestorPids,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(args);
         if (string.IsNullOrWhiteSpace(hostname))
@@ -102,7 +125,8 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                 if (!ReferenceEquals(game, session.Current))
                     return ScriptStartResult.Failure("The active game changed while the script was being prepared.");
 
-                process = processManager.Create(normalized, details.Id, details.Hostname, args, threads, ramCost);
+                process = processManager.Create(
+                    normalized, details.Id, details.Hostname, args, threads, ramCost, ancestorPids);
                 actor = new Actor(ActorKind.Script, $"process-{process.Pid}");
                 api = new ScriptApiAdapter(
                     game,
@@ -112,7 +136,7 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                     line => PublishOutput(process.Pid, line),
                     hostHostname: details.Hostname,
                     processThreads: threads,
-                    launcher: this);
+                    launcher: new ChildLauncher(this, ancestorPids.Append(process.Pid).ToArray()));
             }
 
             NotifyStarted(process);
@@ -180,6 +204,111 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
 
     public double GetUsedRam(Guid hostServerId) =>
         processManager.RunningForHost(hostServerId).Sum(process => process.RamCost);
+
+    public IReadOnlyList<PersistedScriptProcess> CaptureProcesses() =>
+        processManager.PersistableProcesses()
+            .Select(process => new PersistedScriptProcess(
+                process.HostServerId, process.Filename, process.Args.ToArray(), process.Threads))
+            .ToArray();
+
+    public void BeginRestart(IReadOnlyList<PersistedScriptProcess> processes)
+    {
+        ArgumentNullException.ThrowIfNull(processes);
+        if (processes.Count == 0 || Volatile.Read(ref disposed) != 0)
+            return;
+
+        // Taken before returning: the caller has just committed the session these records belong to,
+        // and any process of the replaced session has already been told to stop.
+        var game = session.Current;
+        var unwinding = processManager.PendingExecutions();
+        var records = processes.ToArray();
+        _ = Task.Run(() => RestartAsync(game, records, unwinding));
+    }
+
+    private async Task RestartAsync(IGame game, PersistedScriptProcess[] records, Task[] unwinding)
+    {
+        var token = lifetime.Token;
+        try
+        {
+            // The restored game can contain the same servers as the replaced one, so wait until
+            // the previous processes have released their RAM instead of counting it against the restart.
+            if (unwinding.Length > 0)
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                await Task.WhenAny(Task.WhenAll(unwinding), Task.Delay(UnwindTimeout, timeout.Token))
+                    .ConfigureAwait(false);
+                timeout.Cancel();
+            }
+
+            foreach (var record in records)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(session.Current, game))
+                    return; // Replaced again: the remaining records belong to a session that is gone.
+
+                var outcome = await RestartOneAsync(game, record, token).ConfigureAwait(false);
+                NotifyRestartAttempted(outcome);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The service was disposed while restarting.
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("Restarting the saved script processes failed: {0}", exception);
+        }
+    }
+
+    private async Task<ScriptRestartOutcome> RestartOneAsync(
+        IGame game,
+        PersistedScriptProcess record,
+        CancellationToken cancellationToken)
+    {
+        string? hostname = null;
+        try
+        {
+            if (game is not IGameQueries queries)
+                return Restart(record, hostname, "The active game runtime does not provide typed queries.");
+
+            var details = await queries.QueryAsync(new GetServerDetailsQuery(record.HostServerId), cancellationToken)
+                .ConfigureAwait(false);
+            if (details is null)
+                return Restart(record, hostname, "The host server no longer exists or has not been discovered.");
+
+            hostname = details.Hostname;
+            var result = await StartCoreAsync(
+                details.Hostname, record.Filename, record.Args, record.Threads, [], cancellationToken)
+                .ConfigureAwait(false);
+            return new ScriptRestartOutcome(record, hostname, result);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Restart(record, hostname, exception.Message);
+        }
+
+        static ScriptRestartOutcome Restart(PersistedScriptProcess process, string? host, string failure) =>
+            new(process, host, ScriptStartResult.Failure(failure));
+    }
+
+    private void NotifyRestartAttempted(ScriptRestartOutcome outcome)
+    {
+        var handlers = ProcessRestartAttempted;
+        if (handlers is null)
+            return;
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action<ScriptRestartOutcome>)handler)(outcome);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError(
+                    "A ProcessRestartAttempted observer threw for '{0}': {1}", outcome.Process.Filename, exception);
+            }
+        }
+    }
 
     private void OnSessionChanged(IGame game)
     {
@@ -386,6 +515,65 @@ public sealed class ScriptService : IScriptLauncher, IDisposable
                     "A ProcessFailed observer threw for process {0}: {1}", process.Pid, exception);
             }
         }
+    }
+
+    /// <summary>
+    /// The launcher a running script sees. It behaves like the service, but remembers which processes
+    /// launched what, so saves can leave out processes that restarting their launcher recreates.
+    /// </summary>
+    private sealed class ChildLauncher(ScriptService service, IReadOnlyList<int> lineage) : IScriptLauncher
+    {
+        public event Action<ScriptProcessInfo>? ProcessStarted
+        {
+            add => service.ProcessStarted += value;
+            remove => service.ProcessStarted -= value;
+        }
+
+        public event Action<ScriptProcessInfo>? ProcessCompleted
+        {
+            add => service.ProcessCompleted += value;
+            remove => service.ProcessCompleted -= value;
+        }
+
+        public event Action<ScriptProcessInfo, Exception>? ProcessFailed
+        {
+            add => service.ProcessFailed += value;
+            remove => service.ProcessFailed -= value;
+        }
+
+        public event Action<int, string>? ProcessOutput
+        {
+            add => service.ProcessOutput += value;
+            remove => service.ProcessOutput -= value;
+        }
+
+        public Task<ScriptStartResult> StartAsync(
+            string hostname,
+            string filename,
+            IReadOnlyList<string> args,
+            int threads,
+            CancellationToken cancellationToken = default) =>
+            service.StartCoreAsync(hostname, filename, args, threads, lineage, cancellationToken);
+
+        public Task<ScriptRamResult> MeasureRamAsync(
+            string hostname, string filename, CancellationToken cancellationToken = default) =>
+            service.MeasureRamAsync(hostname, filename, cancellationToken);
+
+        public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => service.ProcessesRunning(hostname);
+
+        public bool Kill(int pid) => service.Kill(pid);
+
+        public int KillAll() => service.KillAll();
+
+        public bool ScriptRunning(string filename, string hostname) => service.ScriptRunning(filename, hostname);
+
+        public Task<double> GetScriptRamAsync(
+            string filename, string hostname, CancellationToken cancellationToken = default) =>
+            service.GetScriptRamAsync(filename, hostname, cancellationToken);
+
+        public double GetUsedRam(string hostname) => service.GetUsedRam(hostname);
+
+        public double GetUsedRam(Guid serverId) => service.GetUsedRam(serverId);
     }
 
     private sealed record LoadedScript(

@@ -51,10 +51,11 @@ the security analyzer (NB1007–NB1009), the RAM analyzer, and terminal
 
 Missing or partial:
 
-- **Script-process persistence:** legacy saved running scripts (`ProcessSave{Filename,ServerId,
-  Args,Threads}` in `SaveGame.Processes`, restarted from the top on load with RAM recomputed);
-  master deliberately kills all processes on session replacement and saves none
-  (`NullByte.Scripting/Runtime/ScriptService.cs` class doc; DECISIONS ##43).
+- **Script-process persistence (closed, DECISIONS ##48):** legacy saved running scripts
+  (`ProcessSave{Filename,ServerId,Args,Threads}` in `SaveGame.Processes`, restarted from the top
+  on load with RAM recomputed). Master now saves the same launch record per running process
+  (`GameSaveSnapshot.ScriptProcesses`) and starts those scripts anew on load, except processes
+  that a still-running script launched (restarting that script launches them again).
 - **Language service:** legacy `NullByte.Scripting/LanguageService/ScriptLanguageService.cs`
   (Roslyn MEF: completion, hover, signature help, definition, `WarmUpAsync`, docs+RamCost in
   completions) — **absent entirely**. The WPF AvalonEdit editor has highlighting/find/replace
@@ -157,8 +158,8 @@ WPF TextBox with history/completion). New on master: `cancel` (Ctrl+C operation 
   master uses its own v9 envelope. There is **no legacy importer**; unknown content identity is
   rejected (`legacy.unknown`), and exact content-version match is required unless an
   `IGameSaveMigration` is registered (interface exists, zero production implementations).
-- **Running script processes** are not persisted (see §2) — the only durable-state concept legacy
-  saved that master drops. In-flight *timed operations* are not persisted on either branch (parity).
+- **Running script processes** were the one durable-state concept legacy saved that master
+  dropped (see §2); they are persisted again as launch records (DECISIONS ##48). In-flight *timed operations* are not persisted on either branch (parity).
 - **Narrative save section** absent (see §1).
 - Everything else is at parity or expanded (per-skill XP, working directory, botnet, employment,
   programs/ports, cloud flag, clock split into simulation/accumulated/tick/speed, and persisted
@@ -203,7 +204,7 @@ WPF TextBox with history/completion). New on master: `cancel` (Ctrl+C operation 
 1. **M8 — progression/facts/narrative runtime** (milestone/capability evaluation over typed
    facts, narrative events/discoveries content, dialogue, journal, capability gating of
    commands/scripts, narrative persistence). This unblocks most other items' *gating* semantics.
-2. **Scripting completion:** persist/restore running processes (or explicitly re-decide),
+2. **Scripting completion:** ~~persist/restore running processes~~ (done, DECISIONS ##48),
    language service + editor Run/diagnostics/RAM display, external-editor protocol if wanted.
 3. **Gameplay deltas:** faction donations, periodic invitation evaluation, `openport all`,
    analyze-duration/balance restoration, activity events.

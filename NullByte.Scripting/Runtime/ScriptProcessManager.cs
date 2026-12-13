@@ -19,7 +19,8 @@ internal sealed class ScriptProcessManager
         string hostname,
         IReadOnlyList<string> args,
         int threads,
-        double ramCost)
+        double ramCost,
+        IReadOnlyList<int>? ancestorPids = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filename);
         ArgumentException.ThrowIfNullOrWhiteSpace(hostname);
@@ -31,7 +32,8 @@ internal sealed class ScriptProcessManager
         lock (gate)
         {
             var pid = AllocatePidLocked();
-            var process = new ScriptProcess(pid, filename, hostServerId, hostname, args.ToArray(), threads, ramCost);
+            var process = new ScriptProcess(
+                pid, filename, hostServerId, hostname, args.ToArray(), threads, ramCost, ancestorPids?.ToArray());
             processes.Add(pid, process);
             return process;
         }
@@ -44,6 +46,37 @@ internal sealed class ScriptProcessManager
             lock (gate)
                 return processes.Values.OrderBy(process => process.Pid).ToArray();
         }
+    }
+
+    /// <summary>
+    /// Running processes that must be saved: those that no running script will launch again.
+    /// A process is left out when any of its ancestors (even through finished ones) is still
+    /// running, because restarting that ancestor re-launches it.
+    /// </summary>
+    public IReadOnlyList<ScriptProcess> PersistableProcesses()
+    {
+        lock (gate)
+        {
+            var running = processes.Values
+                .Where(process => process.State == ScriptProcessState.Running)
+                .ToArray();
+            var runningPids = running.Select(process => process.Pid).ToHashSet();
+            return running
+                .Where(process => !process.AncestorPids.Any(runningPids.Contains))
+                .OrderBy(process => process.Pid)
+                .ToArray();
+        }
+    }
+
+    /// <summary>Executions that have not finished unwinding yet (including killed processes).</summary>
+    public Task[] PendingExecutions()
+    {
+        lock (gate)
+            return processes.Values
+                .Select(process => process.Execution)
+                .OfType<Task>()
+                .Where(execution => !execution.IsCompleted)
+                .ToArray();
     }
 
     public IReadOnlyList<ScriptProcess> RunningForHost(Guid hostServerId)
