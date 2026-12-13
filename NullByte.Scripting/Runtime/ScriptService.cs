@@ -373,11 +373,23 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         if (details is null)
             return LoadedScript.Fail(ScriptStartResult.Failure($"Unknown server: {hostname}"));
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var file = await queries.QueryAsync(new GetFileContentQuery(details.Id, normalized), cancellationToken)
-            .ConfigureAwait(false);
-        if (file is null)
-            return LoadedScript.Fail(ScriptStartResult.Failure($"File not found: {normalized}"));
+        string source;
+        if (sourceOverride is null)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var file = await queries.QueryAsync(new GetFileContentQuery(details.Id, normalized), cancellationToken)
+                .ConfigureAwait(false);
+            if (file is null)
+                return LoadedScript.Fail(ScriptStartResult.Failure($"File not found: {normalized}"));
+
+            source = file.Content;
+        }
+        else
+        {
+            // Editor-buffer analysis must not depend on the primary file still existing
+            // in the VFS; only #include dependencies are read from the host file system.
+            source = sourceOverride;
+        }
 
         async Task<string?> ReadIncludeAsync(string path)
         {
@@ -390,7 +402,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         // Include resolution may complete synchronously for a script without includes;
         // run the Roslyn parse/analyze/emit path on the pool rather than the caller's UI thread.
         var compilation = await Task.Run(
-            () => compiler.CompileAsync(sourceOverride ?? file.Content, normalized, ReadIncludeAsync, cancellationToken),
+            () => compiler.CompileAsync(source, normalized, ReadIncludeAsync, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         if (!compilation.Succeeded)
         {
