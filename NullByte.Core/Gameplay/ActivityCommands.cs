@@ -130,12 +130,15 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
             state.Employment.SetJob(employment.CompanyId, employment.CareerId, employment.RankIndex);
         }
 
-        context.PublishFact(new ActivityStartedFact(
-            activity.Kind,
-            activity.DefinitionId,
-            activity.FacilityId,
-            activity.CompanyId,
-            activity.CareerId));
+        if (activity.Kind is ActivityKind.Study or ActivityKind.Training or ActivityKind.Work)
+        {
+            context.PublishFact(new ActivityStartedFact(
+                activity.Kind,
+                activity.DefinitionId,
+                activity.FacilityId,
+                activity.CompanyId,
+                activity.CareerId));
+        }
 
         return CommandResult<string>.Success($"Started {activity.Kind}: {activity.DefinitionId}.");
     }
