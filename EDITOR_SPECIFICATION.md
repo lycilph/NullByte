@@ -291,7 +291,7 @@ There is **one** `TextEditor` control in the view. Each tab owns an AvalonEdit
 `TextDocument` (preserving its undo/redo stack and caret) held by the view layer keyed
 by document view model; activating a tab swaps `Editor.Document`, syncs the view
 model's `Text` mirror (the existing two-way sync pattern from `EditorView.xaml.cs`,
-with the same re-entrancy guard), and restores caret/scroll. Switching away first
+with the same re-entrancy guard), and restores caret, selection and scroll. Switching away first
 pushes the control's current text back into the outgoing view model.
 
 > Implementation risk to spike first (§14): AvalonEdit document swapping, per-document
@@ -303,7 +303,7 @@ pushes the control's current text back into the outgoing view model.
 - **Save** (Ctrl+S, Quick Action, status-bar click is *not* required): if the document
   has an identity on the current session+server, write with
   `EditorFileCommand(Write, "/" + Path, Text, ExpectedServerId, ExpectedModifiedAt)`.
-  On success: update saved-text, `OpenedModifiedAt`, dirty=false, status shows
+  On success: mark only `contentSnapshot` as saved. If the buffer changed while the write was pending, the newer content remains dirty. Update `OpenedModifiedAt`, status shows
   `Saved: <name>`, Explorer refreshes the containing directory.
 - **Save-as paths**: untitled documents, and documents whose origin session/server no
   longer matches the current one, cannot save in place (today's behaviour). Saving them
