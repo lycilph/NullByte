@@ -425,6 +425,31 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task ScriptMemory_WhenSwitchingDocuments_DoesNotShowPreviousDocumentMeasurement()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "1.60 GB");
+        var firstDocument = harness.ViewModel.ActiveDocument!;
+        harness.Game.AddFile("scripts/other.cs", "var other = 1;");
+
+        var pendingMeasurement = new TaskCompletionSource<NullByte.Core.Scripting.ScriptRamResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.Launcher.MeasureBufferAsyncHandler = _ => pendingMeasurement.Task;
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/other.cs"));
+        await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 2);
+
+        var secondDocument = harness.ViewModel.ActiveDocument!;
+        Assert.Equal("—", harness.ViewModel.ScriptMemoryDisplay);
+
+        pendingMeasurement.SetResult(NullByte.Core.Scripting.ScriptRamResult.Success(2.4));
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "2.40 GB");
+
+        Assert.Equal(1.6, firstDocument.RamMeasurement?.RamCostGb);
+        Assert.Equal(2.4, secondDocument.RamMeasurement?.RamCostGb);
+    }
+
+    [Fact]
     public async Task RefreshRamAsync_WhenServerOnlyRefreshOccurs_DoesNotInvalidateScriptMeasurement()
     {
         await using var harness = await CreateHarnessAsync();
