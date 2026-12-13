@@ -160,7 +160,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
                     process.Info.Threads,
                     process.Info.RamCost),
                 new Actor(ActorKind.System, "script-service"),
-                cancellationToken).ConfigureAwait(false);
+                CancellationToken.None).ConfigureAwait(false);
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
