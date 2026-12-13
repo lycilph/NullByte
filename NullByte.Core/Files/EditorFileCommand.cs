@@ -6,7 +6,8 @@ public sealed record EditorFileCommand(
     string Path,
     string? Content = null,
     string? ExpectedServerId = null,
-    DateTimeOffset? ExpectedModifiedAt = null) : ICommand<EditorFileResult>;
+    DateTimeOffset? ExpectedModifiedAt = null,
+    bool MustNotExist = false) : ICommand<EditorFileResult>;
 
 public enum EditorFileOperation
 {
