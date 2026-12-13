@@ -43,6 +43,9 @@ public sealed record GameSaveSnapshot(
     public ImmutableDictionary<string, int> InstalledAugmentations { get; init; } = ImmutableDictionary<string, int>.Empty;
     public ImmutableArray<string> QueuedAugmentations { get; init; } = [];
     public int AugmentationInstallCount { get; init; }
+
+    /// <summary>Launch records of the scripts that were running; they are started anew when the save is loaded.</summary>
+    public ImmutableArray<GameSaveScriptProcessSnapshot> ScriptProcesses { get; init; } = [];
 }
 
 public sealed record GameSaveActivitySnapshot(string Kind, string DefinitionId, string? FacilityId, string? CompanyId, string? CareerId, int RankIndex, bool Repeat, string Mode, double DurationSeconds, long ElapsedTicks, double CycleSeconds, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, string? FactionWorkKind = null, double FactionFavorAtStart = 0);
@@ -74,3 +77,6 @@ public sealed record GameSaveServerSnapshot(
 public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);
 
 public sealed record GameSaveBotnetNodeSnapshot(int Level, int Ram, int Cores);
+
+/// <summary>How to start a script process again. Contains no execution state.</summary>
+public sealed record GameSaveScriptProcessSnapshot(Guid HostServerId, string Filename, ImmutableArray<string> Args, int Threads);

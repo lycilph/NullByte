@@ -1,5 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence.Capture;
+using NullByte.Core.Scripting;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
 
@@ -145,6 +147,123 @@ public sealed class GameSaveCoordinatorTests
         await session.DisposeAsync();
     }
 
+    [Fact]
+    public async Task AutosaveAsync_RunningScripts_SavesTheirLaunchRecords()
+    {
+        var hostId = Guid.NewGuid();
+        var session = new GameSession(new CapturingGame(CreateSnapshot()));
+        var store = new CapturingSaveSlotStore();
+        var scripts = new FakeScriptProcessPersistence
+        {
+            Running = [new PersistedScriptProcess(hostId, "farm.cx", ["n00dles", "--fast"], 3)]
+        };
+        var coordinator = CreateCoordinator(session, new StubGameFactory(), CreateSnapshot(), store, scripts);
+
+        await coordinator.AutosaveAsync(TestContext.Current.CancellationToken);
+
+        var saved = Assert.Single(store.Saved).Snapshot;
+        var record = Assert.Single(saved.ScriptProcesses);
+        Assert.Equal(hostId, record.HostServerId);
+        Assert.Equal("farm.cx", record.Filename);
+        Assert.Equal(["n00dles", "--fast"], record.Args.ToArray());
+        Assert.Equal(3, record.Threads);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task AutosaveAsync_NoScriptPersistenceComposed_SavesNoLaunchRecords()
+    {
+        var session = new GameSession(new CapturingGame(CreateSnapshot()));
+        var store = new CapturingSaveSlotStore();
+        var coordinator = CreateCoordinator(session, new StubGameFactory(), CreateSnapshot(), store);
+
+        await coordinator.AutosaveAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(Assert.Single(store.Saved).Snapshot.ScriptProcesses);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_SnapshotWithScriptProcesses_RestartsThemOnTheReplacementSession()
+    {
+        var hostId = Guid.NewGuid();
+        var replacement = new StubGame();
+        var session = new GameSession(new StubGame());
+        var scripts = new FakeScriptProcessPersistence();
+        var snapshot = CreateSnapshot() with
+        {
+            ScriptProcesses =
+            [
+                new(hostId, "farm.cx", ["n00dles"], 2),
+                new(hostId, "watch.cx", [], 1)
+            ]
+        };
+        var coordinator = CreateCoordinator(
+            session, new StubGameFactory { Replacement = replacement }, snapshot, scripts: scripts);
+        scripts.OnBeginRestart = () => scripts.SessionAtRestart = session.Current;
+
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
+
+        var restarted = Assert.Single(scripts.RestartRequests);
+        Assert.Equal(["farm.cx", "watch.cx"], restarted.Select(process => process.Filename).ToArray());
+        Assert.Equal(hostId, restarted[0].HostServerId);
+        Assert.Equal(["n00dles"], restarted[0].Args.ToArray());
+        Assert.Equal(2, restarted[0].Threads);
+        Assert.Same(replacement, scripts.SessionAtRestart);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_SnapshotWithoutScriptProcesses_StartsNothing()
+    {
+        var session = new GameSession(new StubGame());
+        var scripts = new FakeScriptProcessPersistence();
+        var coordinator = CreateCoordinator(session, new StubGameFactory(), CreateSnapshot(), scripts: scripts);
+
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
+
+        Assert.Empty(scripts.RestartRequests);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_RestorationFails_DoesNotRestartScripts()
+    {
+        var session = new GameSession(new StubGame());
+        var scripts = new FakeScriptProcessPersistence();
+        var snapshot = CreateSnapshot() with
+        {
+            PlayerMoney = -1m,
+            ScriptProcesses = [new(Guid.NewGuid(), "farm.cx", [], 1)]
+        };
+        var coordinator = CreateCoordinator(session, new StubGameFactory(), snapshot, scripts: scripts);
+
+        await Assert.ThrowsAsync<GameSaveRestoreException>(
+            () => coordinator.LoadAsync("slot", TestContext.Current.CancellationToken));
+
+        Assert.Empty(scripts.RestartRequests);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task LoadAsync_ScriptRestartThrows_StillReplacesTheSession()
+    {
+        var replacement = new StubGame();
+        var session = new GameSession(new StubGame());
+        var scripts = new FakeScriptProcessPersistence { BeginRestartException = new InvalidOperationException("boom") };
+        var snapshot = CreateSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "farm.cx", [], 1)]
+        };
+        var coordinator = CreateCoordinator(
+            session, new StubGameFactory { Replacement = replacement }, snapshot, scripts: scripts);
+
+        await coordinator.LoadAsync("slot", TestContext.Current.CancellationToken);
+
+        Assert.Same(replacement, session.Current);
+        await session.DisposeAsync();
+    }
+
     private sealed class FixedIdentityProvider(GameContentIdentity identity) : IGameContentIdentityProvider
     {
         public GameContentIdentity Load() => identity;
@@ -161,8 +280,16 @@ public sealed class GameSaveCoordinatorTests
     private static GameSaveCoordinator CreateCoordinator(
         IGameSession session,
         IGameFactory factory,
-        GameSaveSnapshot snapshot) =>
-        new(session, factory, new StubSaveSlotStore(snapshot), new GameSaveRestorer(TestActivityCatalogProvider.Instance), TestContentIdentity.Provider);
+        GameSaveSnapshot snapshot,
+        IGameSaveSlotStore? store = null,
+        IScriptProcessPersistence? scripts = null) =>
+        new(
+            session,
+            factory,
+            store ?? new StubSaveSlotStore(snapshot),
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance),
+            TestContentIdentity.Provider,
+            scriptProcesses: scripts);
 
     private static GameSaveSnapshot CreateSnapshot() =>
         new(
@@ -221,7 +348,65 @@ public sealed class GameSaveCoordinatorTests
             Task.CompletedTask;
     }
 
-    private sealed class StubGame : IGame
+    private sealed class CapturingSaveSlotStore : IGameSaveSlotStore
+    {
+        public List<(string Slot, GameSaveSnapshot Snapshot)> Saved { get; } = [];
+
+        public Task SaveAsync(
+            string slotName,
+            GameSaveSnapshot snapshot,
+            CancellationToken cancellationToken = default)
+        {
+            Saved.Add((slotName, snapshot));
+            return Task.CompletedTask;
+        }
+
+        public Task<GameSaveSnapshot> LoadAsync(
+            string slotName,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<GameSaveSlotInfo>> ListAsync(
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<GameSaveSlotInfo>>([]);
+
+        public Task DeleteAsync(
+            string slotName,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
+    private sealed class FakeScriptProcessPersistence : IScriptProcessPersistence
+    {
+        public IReadOnlyList<PersistedScriptProcess> Running { get; init; } = [];
+        public Exception? BeginRestartException { get; init; }
+        public Action? OnBeginRestart { get; set; }
+        public IGame? SessionAtRestart { get; set; }
+        public List<IReadOnlyList<PersistedScriptProcess>> RestartRequests { get; } = [];
+
+        public event Action<ScriptRestartOutcome>? ProcessRestartAttempted { add { } remove { } }
+
+        public IReadOnlyList<PersistedScriptProcess> CaptureProcesses() => Running;
+
+        public void BeginRestart(IReadOnlyList<PersistedScriptProcess> processes)
+        {
+            RestartRequests.Add(processes);
+            OnBeginRestart?.Invoke();
+            if (BeginRestartException is not null)
+                throw BeginRestartException;
+        }
+    }
+
+    private sealed class CapturingGame(GameSaveSnapshot snapshot) : StubGame, IGameSaveSnapshotSource
+    {
+        public Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
+            string contentId,
+            string contentVersion,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(snapshot);
+    }
+
+    private class StubGame : IGame
     {
         public bool IsDisposed { get; private set; }
         public GameDynamicView Current { get; } = new(

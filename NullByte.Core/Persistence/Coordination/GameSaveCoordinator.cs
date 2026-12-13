@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Scripting;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Coordination;
@@ -7,6 +8,7 @@ namespace NullByte.Core.Persistence.Coordination;
 /// <summary>
 /// Coordinates save capture, slot storage, restoration and active-session replacement.
 /// The current session is not touched until a complete replacement runtime has been built.
+/// Running script processes are saved as launch records and started anew after a load.
 /// </summary>
 public sealed class GameSaveCoordinator : IGameSaveCoordinator
 {
@@ -15,6 +17,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     private readonly IGameSaveSlotStore saveStore;
     private readonly GameSaveRestorer restorer;
     private readonly IGameContentIdentityProvider contentIdentityProvider;
+    private readonly IScriptProcessPersistence? scriptProcesses;
     private readonly double favorReputationBase;
     private readonly double favorReputationGrowth;
     private readonly SemaphoreSlim operationLock = new(1, 1);
@@ -25,7 +28,8 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         IGameSaveSlotStore saveStore,
         GameSaveRestorer restorer,
         IGameContentIdentityProvider contentIdentityProvider,
-        IBalanceConfigProvider? balanceConfigProvider = null)
+        IBalanceConfigProvider? balanceConfigProvider = null,
+        IScriptProcessPersistence? scriptProcesses = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(gameFactory);
@@ -38,6 +42,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         this.saveStore = saveStore;
         this.restorer = restorer;
         this.contentIdentityProvider = contentIdentityProvider;
+        this.scriptProcesses = scriptProcesses;
         var balanceValues = balanceConfigProvider?.Load().Values;
         favorReputationBase = balanceValues?.GetValueOrDefault("favorReputationBase") ?? 500.0;
         favorReputationGrowth = balanceValues?.GetValueOrDefault("favorReputationGrowth") ?? 1.02;
@@ -231,6 +236,10 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
             cancellationToken.ThrowIfCancellationRequested();
             await session.ReplaceAsync(replacement).ConfigureAwait(false);
             replacement = null;
+
+            // The replacement is committed. Scripts that were running are started anew; a
+            // problem with them must never turn a successful load into a failed one.
+            RestartScriptProcesses(snapshot);
         }
         finally
         {
@@ -268,6 +277,42 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         }
     }
 
+    private GameSaveSnapshot WithScriptProcesses(GameSaveSnapshot snapshot)
+    {
+        if (scriptProcesses is null)
+            return snapshot;
+
+        var records = scriptProcesses.CaptureProcesses()
+            .Select(process => new GameSaveScriptProcessSnapshot(
+                process.HostServerId,
+                process.Filename,
+                process.Args.ToImmutableArray(),
+                process.Threads))
+            .ToImmutableArray();
+        return snapshot with { ScriptProcesses = records };
+    }
+
+    private void RestartScriptProcesses(GameSaveSnapshot snapshot)
+    {
+        if (scriptProcesses is null || snapshot.ScriptProcesses.IsDefaultOrEmpty)
+            return;
+
+        try
+        {
+            scriptProcesses.BeginRestart(snapshot.ScriptProcesses
+                .Select(process => new PersistedScriptProcess(
+                    process.HostServerId,
+                    process.Filename,
+                    process.Args.IsDefault ? Array.Empty<string>() : process.Args.ToArray(),
+                    process.Threads))
+                .ToArray());
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("Could not restart the saved script processes: {0}", exception);
+        }
+    }
+
     private async Task SaveToSlotAsync(string slotName, CancellationToken cancellationToken)
     {
         await operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -285,6 +330,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
                 contentIdentity.Id,
                 contentIdentity.Version,
                 cancellationToken).ConfigureAwait(false);
+            snapshot = WithScriptProcesses(snapshot);
 
             await saveStore.SaveAsync(slotName, snapshot, cancellationToken).ConfigureAwait(false);
         }
