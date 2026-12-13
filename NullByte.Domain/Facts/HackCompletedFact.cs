@@ -9,5 +9,5 @@ public sealed record HackCompletedFact(
     decimal MoneyTransferred,
     double SecurityAfter) : IGameFact
 {
-    public string Id => "hack.completed";
+    public string Id => GameFactIds.HackCompleted;
 }
