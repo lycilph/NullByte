@@ -1,10 +1,12 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Approved v0.4 — **Phases 0–3 implemented**
+**Status:** Approved v0.5 — **Phases 0–3 implemented; unsaved-buffer RAM measurement approved for consolidation**
 (Phase 1: shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status
 bar, guarded close. Phase 2: RAM pill/panel, save-then-run/stop, per-document
 Problems + Output bottom panel with splitter/collapse. Phase 3: final help text,
 shortcut audit, Dark+Light theme verification, layout/icon polish.)
+
+**Revision note (v0.5, 2026-12-13):** Unsaved-buffer RAM measurement approved. Script Memory now analyses the active document's in-memory source, including unsaved edits; debounced edits, immediate activation/save/run refreshes, per-document diagnostics, and stale-result protection are normative (§8.3, §10, §15). The scripting boundary must accept source text while resolving `#include` files from the document's origin-server VFS. This supersedes the saved-file-only rule in v0.4.
 
 **Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing
 decision recorded in §5.2 (eager singleton resolution). Prior note (v0.3): all former
@@ -400,18 +402,27 @@ Every document has a kind derived from its path extension
   - `used / total GB` (one decimal like the mockup, but values from
     `ServerDetailsView.RamGb` and `IScriptLauncher.GetUsedRam(serverId)`),
   - big percentage, progress bar (accent = used portion),
-  - *Script Memory*: measured RAM cost of the active `.cs` document
-    (`IScriptLauncher.MeasureRamAsync(hostname, path)` → `RamCost` GB per thread;
-    MVP runs with 1 thread so the displayed number is the reservation for one run).
-    Info tooltip: "Static cost incl. 1.6 GB base and `#include`d files; measured from
-    the saved file." For plain documents (incl. `.txt`) and untitled tabs show `—`
-    with tooltip "Not a script"; for dirty `.cs` documents show the last-saved
-    measurement annotated "(saved version)"; measurement failures show `—` with the
-    failure reason in the tooltip and Output.
-  - Refresh triggers: page activation, script-document activation, after save, and on
-    `ProcessStarted/Completed/Failed` launcher events. `ProcessTerminated` is raised only after execution and cancellation cleanup have finished, so RAM refreshes observe released reservations. Plain documents never trigger
-    a measurement. No polling timer (per `WPF_CONVENTIONS.md`); `ProcessOutput` alone
-    does not refresh numbers.
+  - *Script Memory*: measured RAM cost of the active `.cs`/ `.cx` document's
+    **current in-memory buffer**, including unsaved edits
+    (`IScriptLauncher.MeasureRamAsync(hostname, path, sourceText)` → `RamCost` GB
+    per thread; MVP runs with 1 thread so the displayed number is the reservation for
+    one run). Info tooltip: "Static cost incl. 1.6 GB base and `#include`d files;
+    measured from the current editor buffer." For plain documents (incl. `.txt`) and
+    untitled tabs show `—` with tooltip "Not a script"; measurement failures show
+    `—` with the failure reason in the tooltip and Output. The buffer text is the
+    primary source for the active file; `#include` dependencies continue to resolve
+    from that document's origin-server VFS.
+  - Refresh triggers: page activation, script-document activation, after save, after
+    Run/Stop transitions, and on `ProcessStarted/Completed/Failed/Terminated`
+    launcher events. Text edits schedule a debounced measurement (approximately
+    300 ms after the most recent edit); do not analyse on every keystroke. A new edit,
+    document activation, or newer measurement invalidates any in-flight result so
+    stale analysis cannot replace the result for newer buffer content. Results and
+    diagnostics belong to the document and are only projected while it is active.
+    `ProcessTerminated` is raised only after execution and cancellation cleanup have
+    finished, so RAM refreshes observe released reservations. Plain documents never
+    trigger a measurement. No polling timer (per `WPF_CONVENTIONS.md`);
+    `ProcessOutput` alone does not refresh numbers.
 - **Quick Actions**:
   - **Run Script** (script documents only): save-then-run (§10). For plain documents
     (incl. `.txt`) and untitled tabs the button is **disabled with the tooltip
@@ -536,8 +547,11 @@ Full-width row under everything:
    the shared terminal transcript (single source of truth, as today).
 5. RAM numbers always mean the same thing as terminal `free`/`mem`:
    total = server `RamGb`; used = sum of live reservations; script cost = static
-   analysis of the saved file (1.6 GB base + distinct API costs, `#include`s counted).
-   The editor must never invent its own accounting.
+   analysis of the active buffer for the document's primary file (1.6 GB base +
+   distinct API costs, `#include`s counted from the origin-server VFS). The editor
+   must never invent its own accounting. Measurement is advisory per-thread cost;
+   Run still saves first and the launcher independently validates/compiles the saved
+   VFS file before creating a process.
 
 ## 11. Core/Domain impact
 
@@ -749,6 +763,4 @@ All questions raised in earlier drafts are resolved (v0.2–v0.3):
 
 ---
 
-*End of draft v0.3. Iterate by editing this file; promote agreed decisions into
-`DECISIONS.md` and implementation notes into `ARCHITECTURE.md`/`CODEBASE.md` when
-implementation lands.*
+*Approved specification v0.5. Promote implementation notes into `ARCHITECTURE.md`/`CODEBASE.md` when implementation lands.*
