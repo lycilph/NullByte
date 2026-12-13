@@ -158,16 +158,16 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         string hostname,
         string filename,
         CancellationToken cancellationToken = default) =>
-        MeasureRamAsync(hostname, filename, sourceText: null, cancellationToken);
+        MeasureRamCoreAsync(hostname, filename, sourceText: null, cancellationToken);
 
     public async Task<ScriptRamResult> MeasureRamAsync(
         string hostname,
         string filename,
         string sourceText,
         CancellationToken cancellationToken = default) =>
-        await MeasureRamAsync(hostname, filename, (string?)sourceText, cancellationToken).ConfigureAwait(false);
+        await MeasureRamCoreAsync(hostname, filename, sourceText, cancellationToken).ConfigureAwait(false);
 
-    private async Task<ScriptRamResult> MeasureRamAsync(
+    private async Task<ScriptRamResult> MeasureRamCoreAsync(
         string hostname,
         string filename,
         string? sourceText,
