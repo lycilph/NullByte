@@ -492,6 +492,15 @@ public partial class EditorDocumentViewModel : ObservableObject
         RefreshDirtyState();
         OnPropertyChanged(nameof(SizeBytes));
         OnPropertyChanged(nameof(SizeDisplay));
+
+        // Diagnostics describe a specific source snapshot. Once that snapshot changes,
+        // neither the previous Run result nor the previous RAM analysis is current.
+        if (runDiagnostics.Count > 0 || ramDiagnostics.Count > 0)
+        {
+            runDiagnostics = [];
+            ramDiagnostics = [];
+            RefreshDiagnostics();
+        }
     }
 
     partial void OnDocumentNameChanged(string value)
