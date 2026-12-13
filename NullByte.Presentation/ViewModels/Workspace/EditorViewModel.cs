@@ -103,6 +103,9 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Raised by the editor's Workspace button; shell navigation returns to the workspace without closing documents.</summary>
     public event Action? ExitRequested;
 
+    /// <summary>Raised when the editor requests shell navigation to Settings.</summary>
+    public event Action? SettingsRequested;
+
     public FileExplorerViewModel Explorer { get; }
 
     public ObservableCollection<EditorDocumentViewModel> Documents { get; } = [];
@@ -199,6 +202,14 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     public string HostSummaryDisplay { get; private set; } = "Host RAM unavailable — open a file on a server.";
 
+    public string HostRamPillDisplay => HostRamGb is { } total
+        ? $"RAM: {(HostUsedRamGb ?? 0):F1} / {total:F1} GB ({HostRamUsagePercent:F0}%)"
+        : "RAM: unavailable";
+
+    public double HostRamUsagePercent => HostRamGb is { } total && total > 0
+        ? Math.Clamp((HostUsedRamGb ?? 0) / total * 100, 0, 100)
+        : 0;
+
     public double RamBarUsedWidth { get; private set; }
 
     public double RamBarScriptWidth { get; private set; }
@@ -232,6 +243,27 @@ public partial class EditorViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ExitEditor() => ExitRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenSettings() => SettingsRequested?.Invoke();
+
+    [RelayCommand]
+    private Task ShowHelpAsync() => dialogs.ShowInformationAsync(
+        "EDITOR HELP",
+        "KEYBOARD SHORTCUTS\n" +
+        "Ctrl+S  Save the active document\n" +
+        "Ctrl+W  Close the active tab\n" +
+        "Ctrl+Tab / Ctrl+PageDown  Next tab\n" +
+        "Ctrl+PageUp  Previous tab\n" +
+        "Ctrl+F  Find    Ctrl+H  Find and replace\n" +
+        "Ctrl+G  Go to line\n" +
+        "Ctrl+Z / Ctrl+Y  Undo / redo\n" +
+        "Alt+Z  Toggle word wrap\n\n" +
+        "RUN AND MEMORY\n" +
+        "Run Script saves the active .cs file before starting it. A failed save prevents launch.\n" +
+        "Script Memory is a static estimate (1.6 GB base plus distinct API costs and included files). " +
+        "The host RAM display counts live process reservations.\n" +
+        "Plain-text documents cannot be run or measured. Script Print output appears in the Workspace terminal.");
 
     [RelayCommand]
     private void ToggleExplorer() => IsExplorerVisible = !IsExplorerVisible;
@@ -832,6 +864,8 @@ public partial class EditorViewModel : ObservableObject, IDisposable
     private void NotifyHostRamStateChanged()
     {
         OnPropertyChanged(nameof(HostSummaryDisplay));
+        OnPropertyChanged(nameof(HostRamPillDisplay));
+        OnPropertyChanged(nameof(HostRamUsagePercent));
         OnPropertyChanged(nameof(RamBarUsedWidth));
         OnPropertyChanged(nameof(RamBarScriptWidth));
     }

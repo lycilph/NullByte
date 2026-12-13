@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 
@@ -35,7 +36,10 @@ public partial class ShellViewModel : ObservableObject
         this.session = session;
         this.editor = editor;
         if (this.editor is not null)
+        {
             this.editor.ExitRequested += ShowWorkspace;
+            this.editor.SettingsRequested += ShowSettings;
+        }
         var settings = settingsStore.Load();
         resumeSpeedMultiplier = session.Current.Clock.SpeedMultiplier > 0
             ? session.Current.Clock.SpeedMultiplier
@@ -52,6 +56,8 @@ public partial class ShellViewModel : ObservableObject
     }
 
     public void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+
+    private void ShowSettings() => navigation.NavigateTo<SettingsViewModel>();
 
     [RelayCommand]
     private void TogglePause()

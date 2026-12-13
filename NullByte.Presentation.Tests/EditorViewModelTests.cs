@@ -73,6 +73,33 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public void OpenSettingsCommand_RaisesSettingsRequested()
+    {
+        var viewModel = CreateViewModel();
+        var requestCount = 0;
+        viewModel.SettingsRequested += () => requestCount++;
+
+        viewModel.OpenSettingsCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
+    [Fact]
+    public async Task ShowHelpCommand_WhenInvoked_ShowsShortcutsAndRunSemantics()
+    {
+        var dialogs = new FakeUserDialogService(true);
+        var viewModel = new EditorViewModel(dialogs);
+
+        await viewModel.ShowHelpCommand.ExecuteAsync(null);
+
+        Assert.Equal("EDITOR HELP", dialogs.InformationTitle);
+        Assert.Contains("Ctrl+S", dialogs.InformationMessage);
+        Assert.Contains("Ctrl+PageUp", dialogs.InformationMessage);
+        Assert.Contains("saves the active .cs file", dialogs.InformationMessage);
+        Assert.Contains("Plain-text documents cannot be run", dialogs.InformationMessage);
+    }
+
+    [Fact]
     public void UndoCommand_WhenUndoIsAvailable_RaisesUndoRequest()
     {
         var viewModel = CreateViewModel();
@@ -519,13 +546,22 @@ public sealed class EditorViewModelTests
 
         public int ConfirmCount { get; private set; }
 
+        public string? InformationTitle { get; private set; }
+
+        public string? InformationMessage { get; private set; }
+
         public Task<bool> ConfirmAsync(string title, string message)
         {
             ConfirmCount++;
             return Task.FromResult(confirmResult);
         }
 
-        public Task ShowInformationAsync(string title, string message) => Task.CompletedTask;
+        public Task ShowInformationAsync(string title, string message)
+        {
+            InformationTitle = title;
+            InformationMessage = message;
+            return Task.CompletedTask;
+        }
         public Task ShowErrorAsync(string title, string message)
         {
             Errors.Add(message);
