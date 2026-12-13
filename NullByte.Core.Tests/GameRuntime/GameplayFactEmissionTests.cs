@@ -35,9 +35,10 @@ public sealed class GameplayFactEmissionTests
 
         Assert.True(firstScan.IsSuccess);
         Assert.True(secondScan.IsSuccess);
-        var fact = Assert.IsType<ServerDiscoveredFact>(Assert.Single(processor.Facts));
-        Assert.Equal("target", fact.Hostname);
-        Assert.Equal("scan", fact.Source);
+        var fact = Assert.IsType<ServersDiscoveredFact>(Assert.Single(processor.Facts));
+        var discovered = Assert.Single(fact.Servers);
+        Assert.Equal("target", discovered.Hostname);
+        Assert.NotEqual(Guid.Empty, discovered.ServerId);
         Assert.Equal(GameFactIds.ServerDiscovered, fact.Id);
     }
 
@@ -71,14 +72,14 @@ public sealed class GameplayFactEmissionTests
     }
 
     [Fact]
-    public async Task ServerFileRead_EmitsFactOnlyAfterSuccessfulRead()
+    public async Task PlayerFacingFileRead_EmitsFactOnlyAfterSuccessfulRead()
     {
         var state = CreateConnectedState();
         var home = state.Network.FindByHostname("home")!;
         state.FileSystem.WriteFile(home.Id, "readme.txt", "hello");
         var processor = new RecordingFactsProcessor();
         var handlers = new CommandHandlerRegistry();
-        handlers.Register<ServerFileCommand, ServerFileResult>(new ServerFileCommandHandler());
+        handlers.Register<FileOperationCommand, FileOperationResult>(new FileOperationCommandHandler());
 
         await using var game = new Game(
             state,
@@ -88,15 +89,16 @@ public sealed class GameplayFactEmissionTests
             activityCatalog: ActivityCatalog.Empty);
 
         var missing = await game.SubmitAsync(
-            new ServerFileCommand(ServerFileOperationKind.Read, home.Id.Value, "missing.txt"),
+            new FileOperationCommand(FileOperationKind.Read, ["missing.txt"]),
             Terminal,
             TestContext.Current.CancellationToken);
         var read = await game.SubmitAsync(
-            new ServerFileCommand(ServerFileOperationKind.Read, home.Id.Value, "readme.txt"),
+            new FileOperationCommand(FileOperationKind.Read, ["readme.txt"]),
             Terminal,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(CommandResultStatus.Rejected, missing.Status);
+        Assert.True(missing.IsSuccess);
+        Assert.Contains("File not found", missing.Value!.Output.Single(), StringComparison.Ordinal);
         Assert.True(read.IsSuccess);
         var fact = Assert.IsType<FileReadFact>(Assert.Single(processor.Facts));
         Assert.Equal(home.Id.Value, fact.ServerId);
