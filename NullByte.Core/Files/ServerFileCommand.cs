@@ -1,5 +1,4 @@
 using NullByte.Domain;
-using NullByte.Domain.Facts;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using System.Collections.Immutable;
@@ -67,7 +66,7 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
             return command.Operation switch
             {
                 ServerFileOperationKind.List => List(command, state, serverId),
-                ServerFileOperationKind.Read => Read(command, state, serverId, context),
+                ServerFileOperationKind.Read => Read(command, state, serverId),
                 ServerFileOperationKind.Write => Write(command, state, serverId),
                 ServerFileOperationKind.Delete => Delete(command, state, serverId),
                 ServerFileOperationKind.Move => Move(command, state, serverId),
@@ -94,16 +93,12 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
     private static CommandResult<ServerFileResult> Read(
         ServerFileCommand command,
         GameState state,
-        ServerId serverId,
-        CommandContext context)
+        ServerId serverId)
     {
         if (!TryNormalizeFile(command.Path, out var path, out var error))
             return CommandResult<ServerFileResult>.Rejected("invalid-file-path", error);
         if (state.FileSystem.TryReadFile(serverId, path, out var content) && content is not null)
-        {
-            context.PublishFact(new FileReadFact(serverId.Value, path));
             return CommandResult<ServerFileResult>.Success(new ServerFileResult(serverId.Value, path, [], content));
-        }
 
         return state.FileSystem.DirectoryExists(serverId, path)
             ? CommandResult<ServerFileResult>.Rejected("path-is-directory", $"'{path}' is a directory.")
