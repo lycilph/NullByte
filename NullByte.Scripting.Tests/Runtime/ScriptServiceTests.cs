@@ -126,6 +126,28 @@ public sealed class ScriptServiceTests
         Assert.Empty(world.Game.Current.Operations);
     }
 
+
+    [Fact]
+    public async Task ProcessTerminated_WhenScriptIsKilled_IsRaisedAfterRamIsReleased()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var world = CreateWorld(timeProvider);
+        var terminated = new TaskCompletionSource<ScriptProcessInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessTerminated += info => terminated.TrySetResult(info);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.Length == 1);
+
+        Assert.True(world.Service.Kill(started.Pid));
+        var info = await terminated.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(started.Pid, info.Pid);
+        Assert.Equal(ScriptProcessState.Killed, info.State);
+        Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
+    }
+
     [Fact]
     public async Task Kill_RunningProcess_RaisesProcessKilled()
     {

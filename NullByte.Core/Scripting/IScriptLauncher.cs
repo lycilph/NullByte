@@ -110,6 +110,9 @@ public interface IScriptLauncher
     /// </summary>
     event Action<ScriptProcessInfo>? ProcessKilled;
 
+    /// <summary>Raised after execution and cancellation cleanup finish and the process releases RAM.</summary>
+    event Action<ScriptProcessInfo>? ProcessTerminated;
+
     /// <summary>Raised for each line a process prints (process id, line).</summary>
     event Action<int, string>? ProcessOutput;
 

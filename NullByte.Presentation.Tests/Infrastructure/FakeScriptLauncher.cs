@@ -35,6 +35,8 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
 
     public event Action<ScriptProcessInfo>? ProcessKilled;
 
+    public event Action<ScriptProcessInfo>? ProcessTerminated;
+
     public event Action<int, string>? ProcessOutput;
 
     public Task<ScriptStartResult> StartAsync(
@@ -90,6 +92,8 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
     public void RaiseFailed(ScriptProcessInfo info, Exception exception) => ProcessFailed?.Invoke(info, exception);
 
     public void RaiseKilled(ScriptProcessInfo info) => ProcessKilled?.Invoke(info);
+
+    public void RaiseTerminated(ScriptProcessInfo info) => ProcessTerminated?.Invoke(info);
 
     public void RaiseOutput(int pid, string line) => ProcessOutput?.Invoke(pid, line);
 }

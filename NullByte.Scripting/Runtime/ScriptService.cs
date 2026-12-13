@@ -46,6 +46,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
     public event Action<ScriptProcessInfo>? ProcessKilled;
+    public event Action<ScriptProcessInfo>? ProcessTerminated;
     public event Action<int, string>? ProcessOutput;
     public event Action<ScriptRestartOutcome>? ProcessRestartAttempted;
 
@@ -142,6 +143,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
+            _ = NotifyTerminatedWhenExecutionCompletesAsync(process);
             return ScriptStartResult.Success(
                 process.Pid,
                 compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray());
@@ -504,6 +506,26 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private async Task NotifyTerminatedWhenExecutionCompletesAsync(ScriptProcess process)
+    {
+        // The terminal-state event is raised during cleanup, but the process task has not
+        // returned yet. Wait for it so observers can safely refresh RAM and process state.
+        if (process.Execution is { } execution)
+        {
+            try
+            {
+                await execution.ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceWarning(
+                    "A script process task failed while awaiting termination: {0}", exception);
+            }
+        }
+
+        Notify(nameof(ProcessTerminated), ProcessTerminated, process);
+    }
+
     private void NotifyKilled(ScriptProcess process) => Notify(nameof(ProcessKilled), ProcessKilled, process);
 
     private void NotifyStarted(ScriptProcess process) => Notify(nameof(ProcessStarted), ProcessStarted, process);
@@ -575,6 +597,12 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         {
             add => service.ProcessKilled += value;
             remove => service.ProcessKilled -= value;
+        }
+
+        public event Action<ScriptProcessInfo>? ProcessTerminated
+        {
+            add => service.ProcessTerminated += value;
+            remove => service.ProcessTerminated -= value;
         }
 
         public event Action<int, string>? ProcessOutput

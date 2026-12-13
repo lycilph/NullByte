@@ -85,6 +85,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         launcher.ProcessCompleted += OnProcessCompleted;
         launcher.ProcessFailed += OnProcessFailed;
         launcher.ProcessKilled += OnProcessKilled;
+        launcher.ProcessTerminated += OnProcessTerminated;
         SubscribeToGame(session.Current);
     }
 
@@ -385,6 +386,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         launcher.ProcessCompleted -= OnProcessCompleted;
         launcher.ProcessFailed -= OnProcessFailed;
         launcher.ProcessKilled -= OnProcessKilled;
+        launcher.ProcessTerminated -= OnProcessTerminated;
         if (subscribedDocument is not null)
         {
             subscribedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
@@ -805,6 +807,15 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     }
 
     private void OnProcessKilled(ScriptProcessInfo info)
+    {
+        RunOnDispatcher(() =>
+        {
+            SyncRunningState();
+            _ = RefreshRamAsync(measureScript: false);
+        });
+    }
+
+    private void OnProcessTerminated(ScriptProcessInfo info)
     {
         RunOnDispatcher(() =>
         {
