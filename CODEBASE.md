@@ -104,8 +104,8 @@ Important current files:
 - `NullByte.Domain/Networking/Network.cs` — server ownership, ID/hostname lookup and undirected connections.
 - `NullByte.Domain/Networking/Server.cs` — server runtime properties and invariants.
 - `NullByte.Domain/Networking/ServerId.cs` — stable server identity.
-- `NullByte.Domain/Facts/IGameFact.cs` — typed fact contract with a stable code-owned identifier.
-- `NullByte.Domain/Facts/HackCompletedFact.cs` — fact emitted for completed hack attempts, successful or not.
+- `NullByte.Domain/Facts/IGameFact.cs` and `GameFactIds.cs` — typed fact contract and stable, code-owned fact vocabulary.
+- `NullByte.Domain/Facts/*Fact.cs` — immutable facts for hacking, network, server access, files, scripts, botnet/cloud purchases and activities; command/simulation boundaries emit them for resolved outcomes.
 - `NullByte.Domain/Simulation/IGameSimulation.cs` and `GameSimulation.cs` — synchronous simulation boundary/coordinator returning facts produced by each step.
 
 Tests are in `NullByte.Domain.Tests/`: GameState, Player, Network, Server and Simulation test classes. Reusable domain test setup is under `NullByte.Domain.Tests/Infrastructure/`.
