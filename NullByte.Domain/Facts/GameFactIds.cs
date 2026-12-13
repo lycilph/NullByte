@@ -15,7 +15,7 @@ public static class GameFactIds
     public const string CloudServerPurchased = "cloud-server.purchased";
     public const string FileRead = "file.read";
 
-    private static readonly IReadOnlySet<string> known = new HashSet<string>(StringComparer.Ordinal)
+    private static readonly HashSet<string> known = new(StringComparer.Ordinal)
     {
         HackCompleted,
         ServerDiscovered,
@@ -26,8 +26,6 @@ public static class GameFactIds
         CloudServerPurchased,
         FileRead
     };
-
-    public static IReadOnlySet<string> Known => known;
 
     public static bool IsKnown(string? id) => !string.IsNullOrWhiteSpace(id) && known.Contains(id);
 }
