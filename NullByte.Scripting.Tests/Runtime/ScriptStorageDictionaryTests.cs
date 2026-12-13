@@ -185,6 +185,58 @@ public sealed class ScriptStorageDictionaryTests
         Assert.Equal(2.0, (double)restored["ratio"]!);
     }
 
+
+    [Fact]
+    public void Indexer_SetGenericOnlyReadOnlyDictionary_NormalizesItsEntries()
+    {
+        var storage = new ScriptStorageDictionary();
+        IReadOnlyDictionary<string, int> value = new GenericOnlyIntDictionary(
+            ImmutableDictionary<string, int>.Empty.Add("answer", 42));
+
+        storage["map"] = value;
+
+        var restored = Assert.IsType<Dictionary<string, object?>>(storage["map"]);
+        Assert.Equal(42, restored["answer"]);
+    }
+
+    [Fact]
+    public void FromPersisted_ValueNestedBeyondMaxDepth_ThrowsInvalidStorageValue()
+    {
+        PersistedScriptValue value = new PersistedScriptValue.TextValue("leaf");
+        for (var depth = 0; depth <= ScriptStorageDictionary.MaxDepth + 2; depth++)
+            value = new PersistedScriptValue.ListValue([value]);
+
+        var persisted = ImmutableDictionary<string, PersistedScriptValue>.Empty.Add("deep", value);
+
+        var exception = Assert.Throws<ScriptApiException>(() => ScriptStorageDictionary.FromPersisted(persisted));
+
+        Assert.Equal("invalid-storage-value", exception.Code);
+    }
+
+    [Fact]
+    public void FromPersisted_NonFiniteReal_ThrowsInvalidStorageValue()
+    {
+        var persisted = ImmutableDictionary<string, PersistedScriptValue>.Empty
+            .Add("invalid", new PersistedScriptValue.RealValue(double.NaN));
+
+        var exception = Assert.Throws<ScriptApiException>(() => ScriptStorageDictionary.FromPersisted(persisted));
+
+        Assert.Equal("invalid-storage-value", exception.Code);
+    }
+
+    private sealed class GenericOnlyIntDictionary(IReadOnlyDictionary<string, int> values)
+        : IReadOnlyDictionary<string, int>
+    {
+        public int this[string key] => values[key];
+        public IEnumerable<string> Keys => values.Keys;
+        public IEnumerable<int> Values => values.Values;
+        public int Count => values.Count;
+        public bool ContainsKey(string key) => values.ContainsKey(key);
+        public bool TryGetValue(string key, out int value) => values.TryGetValue(key, out value);
+        public IEnumerator<KeyValuePair<string, int>> GetEnumerator() => values.GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     [Fact]
     public void FromPersisted_NullOrEmpty_ReturnsEmptyStorage()
     {
