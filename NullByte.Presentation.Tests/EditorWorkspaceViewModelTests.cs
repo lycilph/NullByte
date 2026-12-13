@@ -498,7 +498,7 @@ public sealed class EditorWorkspaceViewModelTests
 
         var document = harness.ViewModel.ActiveDocument!;
         document.Text = "first edit";
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         document.Text = "second edit";
 
         await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Count == 1);
