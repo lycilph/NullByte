@@ -270,9 +270,60 @@ public sealed class GameSaveSerializerTests
             }]
         };
         var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
-        document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storage"]!.AsObject()["target"]!.AsObject()["kind"] = "bogus";
+        var tagged = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["storage"]!.AsObject()["target"]!.AsObject();
+        tagged["kind"] = "bogus";
+        tagged["textValue"] = "n00dles";
 
         Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+
+    [Fact]
+    public void Deserialize_WhenTaggedScriptStorageValueIsMissingItsPayload_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)
+            {
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("count", new PersistedScriptValue.Int32Value(7))
+            }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        var count = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!
+            .AsObject()["storage"]!.AsObject()["count"]!.AsObject();
+        count.Remove("int32Value");
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+    [Fact]
+    public void Deserialize_RawScriptStorageMapWithKindKey_RestoresItAsMap()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)
+            {
+                Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                    .Add("data", new PersistedScriptValue.MapValue(
+                        ImmutableDictionary<string, PersistedScriptValue>.Empty
+                            .Add("kind", new PersistedScriptValue.TextValue("user-setting"))
+                            .Add("value", new PersistedScriptValue.Int32Value(12))))
+            }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        var data = document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!
+            .AsObject()["storage"]!.AsObject()["data"]!.AsObject();
+        data.Remove("kind");
+        data.Remove("entries");
+        data["kind"] = "user-setting";
+        data["value"] = JsonValue.Create(12);
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+        var map = Assert.IsType<PersistedScriptValue.MapValue>(Assert.Single(restored.ScriptProcesses).Storage["data"]);
+
+        Assert.Equal(new PersistedScriptValue.TextValue("user-setting"), map.Entries["kind"]);
+        Assert.Equal(new PersistedScriptValue.Int32Value(12), map.Entries["value"]);
     }
 
     private static void AssertStorageValueEqual(PersistedScriptValue expected, PersistedScriptValue actual)
