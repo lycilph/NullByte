@@ -116,6 +116,17 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task MeasureRamAsync_EditorBuffer_DoesNotRequirePrimaryFileInVfs()
+    {
+        await using var world = CreateWorld();
+        var measured = await world.Service.MeasureRamAsync(
+            "foodnstuff", "deleted.cx", "var value = 42;", TestContext.Current.CancellationToken);
+
+        Assert.True(measured.Succeeded, measured.FailureMessage);
+        Assert.Equal(1.6, measured.RamCost, precision: 6);
+    }
+
+    [Fact]
     public async Task Kill_RunningHackProcess_CancelsOperationAndReleasesRam()
     {
         var timeProvider = new ManualTimeProvider();
