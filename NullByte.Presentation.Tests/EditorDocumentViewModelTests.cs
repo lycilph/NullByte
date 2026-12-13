@@ -218,6 +218,37 @@ public sealed class EditorDocumentViewModelTests
         Assert.Equal("updated content", game.ReadFile("notes.txt"));
     }
 
+
+    [Fact]
+    public async Task SaveAsync_WhenDocumentChangesWhileWriteIsPending_RemainsDirty()
+    {
+        var game = new FakeEditorGame();
+        await using var session = new GameSession(game);
+        var viewModel = new EditorDocumentViewModel(new FakeUserDialogService(true), session);
+        Assert.True(await viewModel.OpenAsync("notes.txt"));
+
+        viewModel.Text = "saved snapshot";
+        var queryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseQuery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        game.OnQuery = async () =>
+        {
+            queryStarted.TrySetResult();
+            await releaseQuery.Task;
+        };
+
+        var saveTask = viewModel.SaveAsync();
+        await queryStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
+        viewModel.Text = "newer edits";
+        releaseQuery.SetResult();
+
+        var outcome = await saveTask;
+
+        Assert.Equal(EditorSaveOutcome.Saved, outcome);
+        Assert.Equal("saved snapshot", game.ReadFile("notes.txt"));
+        Assert.Equal("newer edits", viewModel.Text);
+        Assert.True(viewModel.IsDirty);
+    }
+
     [Fact]
     public async Task SaveAsync_WhenUntitledAndNoPathGiven_NeedsSaveAs()
     {
