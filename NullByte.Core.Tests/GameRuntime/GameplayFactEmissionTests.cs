@@ -165,6 +165,76 @@ public sealed class GameplayFactEmissionTests
     }
 
     [Fact]
+    public async Task NukeCommand_EmitsRootAccessFactAfterSuccessfulRootGrant()
+    {
+        var server = new Server(
+            ServerId.New(), "home", 0, 0, 1, 1, 8,
+            hasRootAccess: false,
+            baseDifficulty: 1,
+            requiredHackingLevel: 1);
+        var network = new Network();
+        network.AddServer(server);
+        var player = new Player(1000m, server.Id);
+        player.AddProgram(NullByte.Domain.Progression.ProgramIds.Nuke);
+        var state = new GameState(player, network, DateTimeOffset.UtcNow);
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<NukeCommand, NukeResult>(
+            new NukeCommandHandler(new SkillFormulas(new BalanceConfig())));
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(new NukeCommand(), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var fact = Assert.IsType<RootAccessGainedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(server.Id.Value, fact.ServerId);
+        Assert.Equal("home", fact.Hostname);
+    }
+
+    [Fact]
+    public async Task StartStudyActivity_EmitsActivityStartedFactOnlyAfterSuccessfulStart()
+    {
+        var balance = new BalanceConfig();
+        var skills = new SkillFormulas(balance);
+        var formulas = new ActivityFormulas(balance, skills);
+        var course = new CourseDefinition(
+            "algorithms",
+            ActivityKind.Study,
+            0m,
+            System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty);
+        var facility = new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1);
+        var catalog = new ActivityCatalog([course], [facility], [], []);
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<StartActivityCommand, string>(
+            new StartActivityCommandHandler(catalog, skills, formulas));
+
+        await using var game = new Game(
+            CreateConnectedState(),
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: catalog);
+
+        var result = await game.SubmitAsync(
+            new StartActivityCommand(ActivityArea.Study, "algorithms", "rothman-university"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var fact = Assert.IsType<ActivityStartedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(ActivityKind.Study, fact.Kind);
+        Assert.Equal("algorithms", fact.DefinitionId);
+        Assert.Equal("rothman-university", fact.FacilityId);
+    }
+
+    [Fact]
     public async Task ScriptStartedCommand_EmitsFactForSuccessfullyCreatedProcess()
     {
         var processor = new RecordingFactsProcessor();
