@@ -18,6 +18,7 @@ public sealed class ProgressionContentValidator
         Dictionary<string, string> definitionKinds = new(StringComparer.Ordinal);
         HashSet<string> capabilityIds = new(StringComparer.Ordinal);
         HashSet<string> milestoneIds = new(StringComparer.Ordinal);
+        HashSet<string> programIds = new(StringComparer.Ordinal);
 
         var capabilities = progression.Capabilities ?? [];
         var systems = progression.Systems ?? [];
@@ -30,7 +31,7 @@ public sealed class ProgressionContentValidator
             system => system.Id, system => system.Name);
         Register(progression.Milestones, "milestone", "milestones", milestoneIds,
             milestone => milestone.Id, milestone => milestone.Name);
-        Register(progression.Programs, "program", "programs", null,
+        Register(progression.Programs, "program", "programs", programIds,
             program => program.Id, program => program.Name);
 
         for (var index = 0; index < capabilities.Count; index++)
@@ -206,6 +207,21 @@ public sealed class ProgressionContentValidator
                         Add("progression.capability.unknown", $"{path}.capabilityId",
                             $"Capability '{capability.CapabilityId}' does not exist.");
                     }
+                    break;
+
+                case ProgramOwnedConditionDefinition program:
+                    if (!string.IsNullOrWhiteSpace(program.ProgramId) && !programIds.Contains(program.ProgramId))
+                    {
+                        Add("progression.program.unknown", $"{path}.programId",
+                            $"Program '{program.ProgramId}' does not exist.");
+                    }
+                    break;
+
+                case DiscoveryReadConditionDefinition or
+                     DialogueEntryCompletedConditionDefinition or
+                     DialogueChoiceRecordedConditionDefinition:
+                    Add("progression.condition.type.notAllowed", path,
+                        "Discovery and dialogue conditions cannot be used in progression unlock or purchase conditions.");
                     break;
 
                 case AllOfConditionDefinition { Conditions: { } allOfConditions }:
