@@ -28,9 +28,10 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
 
         foreach (var (key, value) in persisted)
         {
-            if (key is null)
-                continue;
-            storage.entries[key] = FromPersistedValue(value);
+            if (string.IsNullOrEmpty(key))
+                throw InvalidKey("A persisted storage key must not be null or empty.");
+
+            storage.entries[key] = NormalizeValue(FromPersistedValue(value));
         }
 
         return storage;
@@ -255,11 +256,65 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
                 return NormalizeMap(readOnlyMap, depth, ancestors);
             case IDictionary map:
                 return NormalizeMap(map, depth, ancestors);
+            case object dictionary when TryNormalizeGenericDictionary(dictionary, depth, ancestors, out var normalized):
+                return normalized;
             case IEnumerable sequence:
                 return NormalizeSequence(sequence, depth, ancestors);
             default:
                 throw InvalidValue(
                     $"Values of type '{value.GetType().Name}' cannot be stored. Store text, numbers, booleans, lists or dictionaries instead.");
+        }
+    }
+
+    private static bool TryNormalizeGenericDictionary(
+        object value, int depth, HashSet<object> ancestors, out object? normalized)
+    {
+        var dictionaryInterface = value.GetType().GetInterfaces()
+            .Append(value.GetType())
+            .FirstOrDefault(type =>
+                type.IsGenericType &&
+                (type.GetGenericTypeDefinition() == typeof(IDictionary<,>) ||
+                 type.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)));
+
+        if (dictionaryInterface is null)
+        {
+            normalized = null;
+            return false;
+        }
+
+        var arguments = dictionaryInterface.GetGenericArguments();
+        if (arguments[0] != typeof(string))
+            throw InvalidValue("A nested dictionary key must be text.");
+
+        if (value is not IEnumerable entries)
+            throw InvalidValue("A nested dictionary must be enumerable.");
+
+        if (!ancestors.Add(value))
+            throw InvalidValue("The value contains a cycle and cannot be stored.");
+
+        try
+        {
+            var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var entry in entries)
+            {
+                if (entry is null)
+                    throw InvalidValue("A nested dictionary entry cannot be null.");
+
+                var entryType = entry.GetType();
+                var key = entryType.GetProperty("Key")?.GetValue(entry) as string;
+                if (key is null)
+                    throw InvalidValue("A nested dictionary key must not be null.");
+
+                var itemValue = entryType.GetProperty("Value")?.GetValue(entry);
+                result[key] = Normalize(itemValue, depth + 1, ancestors);
+            }
+
+            normalized = result;
+            return true;
+        }
+        finally
+        {
+            ancestors.Remove(value);
         }
     }
 
@@ -330,6 +385,9 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
             ? value
             : throw InvalidValue("Only finite numbers can be stored.");
 
+    private static ScriptApiException InvalidKey(string message) =>
+        new("invalid-storage-key", message);
+
     private static ScriptApiException InvalidValue(string message) =>
         new("invalid-storage-value", message);
 
@@ -390,7 +448,7 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
 
     private static object? FromPersistedValue(PersistedScriptValue? value) => value switch
     {
-        null => null,
+        null => throw InvalidValue("A persisted storage value cannot be null; use the explicit null value instead."),
         PersistedScriptValue.NullValue => null,
         PersistedScriptValue.BoolValue boolean => boolean.Value,
         PersistedScriptValue.Int32Value integer => integer.Value,
@@ -403,6 +461,6 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
         PersistedScriptValue.MapValue map => map.Entries is null || map.Entries.Count == 0
             ? new Dictionary<string, object?>(StringComparer.Ordinal)
             : map.Entries.ToDictionary(pair => pair.Key, pair => FromPersistedValue(pair.Value), StringComparer.Ordinal),
-        _ => null
+        _ => throw InvalidValue("The persisted storage value has an unsupported type.")
     };
 }
