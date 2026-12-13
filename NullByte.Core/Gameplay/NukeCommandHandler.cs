@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Progression;
 
@@ -25,6 +26,7 @@ public sealed class NukeCommandHandler(SkillFormulas skills) : ICommandHandler<N
             return CommandResult<NukeResult>.Rejected("not-enough-open-ports", $"The server requires {server.RequiredPorts} open ports; {server.OpenedPorts.Count} are open.");
 
         server.GrantRootAccess();
+        context.PublishFact(new RootAccessGainedFact(server.Id.Value, server.Hostname));
         return CommandResult<NukeResult>.Success(new NukeResult(server.Hostname));
     }
 }
