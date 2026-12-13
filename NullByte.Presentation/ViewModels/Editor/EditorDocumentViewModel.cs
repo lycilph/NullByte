@@ -531,12 +531,9 @@ public partial class EditorDocumentViewModel : ObservableObject
     partial void OnPathChanged(string value)
     {
         RaiseKindChanged();
-        if (!IsScript)
-        {
-            SetRamMeasurement(null);
-            SetDiagnostics([]);
-            SetRamDiagnostics([]);
-        }
+        SetRamMeasurement(null);
+        SetDiagnostics([]);
+        SetRamDiagnostics([]);
     }
 
     partial void OnIsDirtyChanged(bool value)
