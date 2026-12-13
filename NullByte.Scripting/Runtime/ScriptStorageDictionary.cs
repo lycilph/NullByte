@@ -458,9 +458,12 @@ internal sealed class ScriptStorageDictionary : IDictionary<string, object?>
         PersistedScriptValue.ListValue list => list.Items.IsDefaultOrEmpty
             ? new List<object?>()
             : list.Items.Select(FromPersistedValue).ToList(),
-        PersistedScriptValue.MapValue map => map.Entries is null || map.Entries.Count == 0
-            ? new Dictionary<string, object?>(StringComparer.Ordinal)
-            : map.Entries.ToDictionary(pair => pair.Key, pair => FromPersistedValue(pair.Value), StringComparer.Ordinal),
+        PersistedScriptValue.MapValue map => map.Entries is null
+            ? throw InvalidValue("A persisted storage map must have initialized entries.")
+            : map.Entries.Count == 0
+                ? new Dictionary<string, object?>(StringComparer.Ordinal)
+                : map.Entries.ToDictionary(
+                    pair => pair.Key, pair => FromPersistedValue(pair.Value), StringComparer.Ordinal),
         _ => throw InvalidValue("The persisted storage value has an unsupported type.")
     };
 }
