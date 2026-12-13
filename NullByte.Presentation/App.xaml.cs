@@ -29,8 +29,10 @@ public partial class App : Application
     private bool shutdownInProgress;
     private bool shutdownComplete;
     private IScriptLauncher? scriptLauncher;
+    private IScriptProcessPersistence? scriptPersistence;
     private Action<int, string>? scriptOutputHandler;
     private Action<ScriptProcessInfo, Exception>? scriptFailedHandler;
+    private Action<ScriptRestartOutcome>? scriptRestartHandler;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -171,6 +173,14 @@ public partial class App : Application
             scriptFailedHandler = null;
         }
 
+        if (scriptPersistence is not null)
+        {
+            if (scriptRestartHandler is not null)
+                scriptPersistence.ProcessRestartAttempted -= scriptRestartHandler;
+            scriptPersistence = null;
+            scriptRestartHandler = null;
+        }
+
         var provider = services;
         services = null;
         if (provider is IAsyncDisposable asyncDisposable)
@@ -221,8 +231,9 @@ public partial class App : Application
             provider.GetRequiredService<IProgramCatalogProvider>(),
             provider.GetRequiredService<IProgressionCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
-        services.AddSingleton<IScriptLauncher>(provider =>
-            new ScriptService(provider.GetRequiredService<IGameSession>()));
+        services.AddSingleton(provider => new ScriptService(provider.GetRequiredService<IGameSession>()));
+        services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
+        services.AddSingleton<IScriptProcessPersistence>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton(provider =>
             CommandRegistryFactory.CreateDefault(
                 provider.GetRequiredService<IApplicationLifetime>(),
@@ -278,6 +289,19 @@ public partial class App : Application
         // `edit`-open subscription is attached before any terminal command can
         // be issued, even if the editor page has never been visited (spec §5.2).
         _ = provider.GetRequiredService<EditorWorkspaceViewModel>();
+
+        // Scripts that were running when a save was written are started anew after it is loaded;
+        // each attempt is reported in the transcript (restarts can fail, e.g. the file was deleted).
+        scriptPersistence = provider.GetRequiredService<IScriptProcessPersistence>();
+        scriptRestartHandler = outcome =>
+        {
+            terminalSession.AppendOutput(new TerminalOutputEntry(
+                outcome.Describe(),
+                outcome.Result.Succeeded ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+            foreach (var diagnostic in outcome.Result.Diagnostics)
+                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+        };
+        scriptPersistence.ProcessRestartAttempted += scriptRestartHandler;
 
         return provider;
     }
