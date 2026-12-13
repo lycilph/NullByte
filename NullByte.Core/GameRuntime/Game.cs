@@ -508,7 +508,21 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
             foreach (var change in changes.Where(change =>
                          !change.IsDirectory && change.Kind.Equals("created", StringComparison.Ordinal)))
             {
-                publishFact(new FileCreatedFact(change.ServerId, change.Path));
+                string hostname;
+                try
+                {
+                    hostname = state.Network.GetServer(new NullByte.Domain.Networking.ServerId(change.ServerId)).Hostname;
+                }
+                catch (KeyNotFoundException)
+                {
+                    continue;
+                }
+
+                publishFact(new FileCreatedFact(
+                    change.ServerId,
+                    hostname,
+                    change.Path,
+                    Path.GetFileName(change.Path)));
             }
         }
 
