@@ -1,10 +1,13 @@
 using ControlzEx.Theming;
+using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
 using NullByte.ViewModels.Workspace;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -12,7 +15,11 @@ namespace NullByte.Views.Workspace;
 
 /// <summary>
 /// AvalonEdit-based text editor surface. The view adapts editor-specific operations to the
-/// storage-independent document state owned by <see cref="EditorViewModel"/>.
+/// storage-independent document state owned by <see cref="EditorViewModel"/>. Each open
+/// document (tab) gets its own AvalonEdit <see cref="TextDocument"/> kept in a cache so
+/// switching tabs preserves that document's undo stack; caret offsets are likewise saved
+/// per document and restored on activation. This AvalonEdit-specific bookkeeping is why
+/// the cache lives in the view rather than the view model.
 /// </summary>
 public partial class EditorView : UserControl
 {
@@ -38,7 +45,13 @@ public partial class EditorView : UserControl
             ["LINQ"] = "EditorKeywordBrush"
         };
 
+    private readonly Dictionary<EditorDocumentViewModel, TextDocument> documents = [];
+    private readonly Dictionary<EditorDocumentViewModel, int> caretOffsets = [];
+    private readonly Dictionary<EditorDocumentViewModel, (int Start, int Length)> selections = [];
+    private readonly Dictionary<EditorDocumentViewModel, Vector> scrollOffsets = [];
     private EditorViewModel? observedViewModel;
+    private EditorDocumentViewModel? observedDocument;
+    private bool isSynchronizingText;
 
     public EditorView()
     {
@@ -50,11 +63,14 @@ public partial class EditorView : UserControl
             Editor.TextArea.TextView.LineTransformers.Add(new ThemeHighlightingColorizer(csharpHighlighting));
 
         Editor.Options.HighlightCurrentLine = true;
-        Editor.TextChanged += OnEditorTextChanged;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
+        Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        FindTextBox.PreviewKeyDown += OnFindTextBoxPreviewKeyDown;
+        ReplaceTextBox.PreviewKeyDown += OnFindTextBoxPreviewKeyDown;
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        IsVisibleChanged += OnIsVisibleChanged;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -64,7 +80,14 @@ public partial class EditorView : UserControl
         AttachViewModel();
         SynchronizeFromViewModel();
         UpdateUndoState();
-        Editor.Focus();
+        if (IsVisible)
+            Editor.Focus();
+    }
+
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible && IsLoaded)
+            Editor.Focus();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -94,70 +117,223 @@ public partial class EditorView : UserControl
         observedViewModel.UndoRequested += OnUndoRequested;
         observedViewModel.RedoRequested += OnRedoRequested;
         observedViewModel.SearchRequested += OnSearchRequested;
+        observedViewModel.GoToLineRequested += OnGoToLineRequested;
+        observedViewModel.Documents.CollectionChanged += OnDocumentsChanged;
+        observedViewModel.OutputLines.CollectionChanged += OnOutputLinesChanged;
     }
 
     private void DetachViewModel()
     {
-        if (observedViewModel is null)
-            return;
+        if (observedViewModel is not null)
+        {
+            observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            observedViewModel.UndoRequested -= OnUndoRequested;
+            observedViewModel.RedoRequested -= OnRedoRequested;
+            observedViewModel.SearchRequested -= OnSearchRequested;
+            observedViewModel.GoToLineRequested -= OnGoToLineRequested;
+            observedViewModel.Documents.CollectionChanged -= OnDocumentsChanged;
+            observedViewModel.OutputLines.CollectionChanged -= OnOutputLinesChanged;
+            observedViewModel = null;
+        }
 
-        observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        observedViewModel.UndoRequested -= OnUndoRequested;
-        observedViewModel.RedoRequested -= OnRedoRequested;
-        observedViewModel.SearchRequested -= OnSearchRequested;
-        observedViewModel = null;
+        if (observedDocument is not null)
+        {
+            observedDocument.PropertyChanged -= OnDocumentPropertyChanged;
+            observedDocument = null;
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(EditorViewModel.Text))
-            SynchronizeFromViewModel();
+        if (e.PropertyName == nameof(EditorViewModel.SelectedDocument))
+            ActivateDocument(observedViewModel?.SelectedDocument);
     }
 
-    private void SynchronizeFromViewModel()
-    {
-        if (observedViewModel is null || string.Equals(Editor.Text, observedViewModel.Text, StringComparison.Ordinal))
-            return;
+    private void SynchronizeFromViewModel() => ActivateDocument(observedViewModel?.SelectedDocument);
 
-        Editor.Text = observedViewModel.Text;
-        Editor.CaretOffset = 0;
-        UpdateUndoState();
-    }
+    private void OnDocumentsChanged(object? sender, NotifyCollectionChangedEventArgs e) => PruneDocumentCache();
 
-    private void OnEditorTextChanged(object? sender, EventArgs e)
+    private void PruneDocumentCache()
     {
         if (observedViewModel is null)
             return;
+        foreach (var stale in documents.Keys.Where(document => !observedViewModel.Documents.Contains(document)).ToArray())
+        {
+            documents.Remove(stale);
+            caretOffsets.Remove(stale);
+            selections.Remove(stale);
+            scrollOffsets.Remove(stale);
+        }
+    }
 
-        var text = Editor.Text;
-        if (!string.Equals(observedViewModel.Text, text, StringComparison.Ordinal))
-            observedViewModel.Text = text;
+    private void ActivateDocument(EditorDocumentViewModel? document)
+    {
+        if (document is null)
+            return;
+
+        if (observedDocument is not null)
+        {
+            CaptureEditorState(observedDocument);
+            observedDocument.PropertyChanged -= OnDocumentPropertyChanged;
+        }
+
+        observedDocument = document;
+        document.PropertyChanged += OnDocumentPropertyChanged;
+        PruneDocumentCache();
+
+        var textDocument = GetOrCreateTextDocument(document);
+        isSynchronizingText = true;
+        try
+        {
+            Editor.Document = textDocument;
+            Editor.CaretOffset = caretOffsets.TryGetValue(document, out var offset)
+                ? Math.Clamp(offset, 0, textDocument.TextLength)
+                : 0;
+
+            if (selections.TryGetValue(document, out var selection) && selection.Length > 0)
+            {
+                var start = Math.Clamp(selection.Start, 0, textDocument.TextLength);
+                var length = Math.Clamp(selection.Length, 0, textDocument.TextLength - start);
+                if (length > 0)
+                    Editor.Select(start, length);
+                else
+                    Editor.TextArea.ClearSelection();
+            }
+            else
+            {
+                Editor.TextArea.ClearSelection();
+            }
+
+            var scrollInfo = (IScrollInfo)Editor.TextArea.TextView;
+            if (scrollOffsets.TryGetValue(document, out var scrollOffset))
+            {
+                scrollInfo.SetHorizontalOffset(scrollOffset.X);
+                scrollInfo.SetVerticalOffset(scrollOffset.Y);
+            }
+            else
+            {
+                scrollInfo.SetHorizontalOffset(0);
+                scrollInfo.SetVerticalOffset(0);
+            }
+        }
+        finally
+        {
+            isSynchronizingText = false;
+        }
 
         UpdateUndoState();
+        UpdateCursorPosition();
+        if (Editor.IsLoaded && IsVisible)
+            Editor.Focus();
+    }
+
+
+    private void CaptureEditorState(EditorDocumentViewModel document)
+    {
+        if (Editor.Document is null)
+            return;
+
+        caretOffsets[document] = Editor.CaretOffset;
+
+        // AvalonEdit may return a null surrounding segment when no text is selected.
+        var segment = Editor.TextArea.Selection?.SurroundingSegment;
+        selections[document] = segment is null
+            ? (Editor.CaretOffset, 0)
+            : (segment.Offset, segment.Length);
+
+        scrollOffsets[document] = Editor.TextArea.TextView.ScrollOffset;
+    }
+
+    private TextDocument GetOrCreateTextDocument(EditorDocumentViewModel document)
+    {
+        if (documents.TryGetValue(document, out var existing))
+            return existing;
+
+        var textDocument = new TextDocument(document.Text);
+        documents[document] = textDocument;
+        textDocument.TextChanged += (_, _) => OnTextDocumentChanged(document, textDocument);
+        return textDocument;
+    }
+
+    private void OnTextDocumentChanged(EditorDocumentViewModel document, TextDocument textDocument)
+    {
+        if (isSynchronizingText || !ReferenceEquals(document, observedDocument))
+            return;
+
+        if (!string.Equals(document.Text, textDocument.Text, StringComparison.Ordinal))
+        {
+            isSynchronizingText = true;
+            try
+            {
+                document.Text = textDocument.Text;
+            }
+            finally
+            {
+                isSynchronizingText = false;
+            }
+        }
+
+        UpdateUndoState();
+        UpdateCursorPosition();
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(EditorDocumentViewModel.Text)
+            || isSynchronizingText
+            || sender is not EditorDocumentViewModel document
+            || !ReferenceEquals(document, observedDocument)
+            || Editor.Document is null
+            || string.Equals(Editor.Document.Text, document.Text, StringComparison.Ordinal))
+            return;
+
+        // The view model replaced the text programmatically (not via typing):
+        // mirror it into the AvalonEdit document without echoing back.
+        isSynchronizingText = true;
+        try
+        {
+            Editor.Document.Replace(0, Editor.Document.TextLength, document.Text);
+            Editor.CaretOffset = 0;
+        }
+        finally
+        {
+            isSynchronizingText = false;
+        }
+
+        UpdateUndoState();
+        UpdateCursorPosition();
+    }
+
+    private void OnCaretPositionChanged(object? sender, EventArgs e) => UpdateCursorPosition();
+
+    private void UpdateCursorPosition()
+    {
+        var position = Editor.TextArea.Caret.Position;
+        observedViewModel?.SetCursorPosition(position.Line, position.Column);
     }
 
     private void OnUndoRequested()
     {
-        if (Editor.Document.UndoStack.CanUndo)
+        if (Editor.Document?.UndoStack.CanUndo == true)
             Editor.Undo();
         UpdateUndoState();
     }
 
     private void OnRedoRequested()
     {
-        if (Editor.Document.UndoStack.CanRedo)
+        if (Editor.Document?.UndoStack.CanRedo == true)
             Editor.Redo();
         UpdateUndoState();
     }
 
     private void UpdateUndoState() =>
         observedViewModel?.UpdateUndoState(
-            Editor.Document.UndoStack.CanUndo,
-            Editor.Document.UndoStack.CanRedo);
+            Editor.Document?.UndoStack.CanUndo ?? false,
+            Editor.Document?.UndoStack.CanRedo ?? false);
 
     private void OnSearchRequested(EditorSearchAction action)
     {
-        if (observedViewModel is null || string.IsNullOrEmpty(observedViewModel.FindText))
+        if (observedViewModel is null || Editor.Document is null || string.IsNullOrEmpty(observedViewModel.FindText))
             return;
 
         switch (action)
@@ -221,7 +397,7 @@ public partial class EditorView : UserControl
 
     private void SelectMatch((int Offset, int Length)? match)
     {
-        if (match is null)
+        if (match is null || Editor.Document is null)
         {
             observedViewModel!.SetSearchStatus("No matches found.");
             return;
@@ -243,7 +419,7 @@ public partial class EditorView : UserControl
                 return;
         }
 
-        Editor.Document.Replace(
+        Editor.Document!.Replace(
             Editor.SelectionStart,
             Editor.SelectionLength,
             viewModel.ReplaceText);
@@ -267,7 +443,7 @@ public partial class EditorView : UserControl
             if (index < 0)
                 break;
 
-            Editor.Document.Replace(index, query.Length, viewModel.ReplaceText);
+            Editor.Document!.Replace(index, query.Length, viewModel.ReplaceText);
             offset = index + viewModel.ReplaceText.Length;
             count++;
         }
@@ -289,32 +465,131 @@ public partial class EditorView : UserControl
             comparison);
     }
 
+    private void OnGoToLineRequested(int line, int column) => GoToLine(line, column);
+
+    private void GoToLine(int line, int column)
+    {
+        if (Editor.Document is null)
+            return;
+
+        var document = Editor.Document;
+        var targetLine = Math.Clamp(line, 1, document.LineCount);
+        var documentLine = document.GetLineByNumber(targetLine);
+        var offset = documentLine.Offset + Math.Clamp(column - 1, 0, documentLine.Length);
+        Editor.CaretOffset = offset;
+        Editor.ScrollToLine(targetLine);
+        Editor.Focus();
+        UpdateCursorPosition();
+    }
+
+    private void OnGoToLinePreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (observedViewModel is null)
+            return;
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            observedViewModel.HideGoToLine();
+            Editor.Focus();
+        }
+        else if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            var parts = GoToLineTextBox.Text.Split(':', 2);
+            if (int.TryParse(parts[0].Trim(), out var line))
+            {
+                var column = parts.Length > 1 && int.TryParse(parts[1].Trim(), out var parsedColumn)
+                    ? parsedColumn
+                    : 1;
+                GoToLine(line, column);
+            }
+
+            observedViewModel.HideGoToLine();
+            Editor.Focus();
+        }
+    }
+
+    private void OnFindTextBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || observedViewModel is null)
+            return;
+        e.Handled = true;
+        observedViewModel.HideFindWidget();
+        Editor.Focus();
+    }
+
+    private void OnExplorerSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (e.NewValue is FileTreeNodeViewModel node && !node.IsDirectory)
+            node.ActivateFileCommand.Execute(null);
+    }
+
+    private void OnOutputLinesChanged(object? sender, NotifyCollectionChangedEventArgs e) => OutputPanel.ScrollToEnd();
+
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        var viewModel = observedViewModel;
+        if (viewModel is null)
+            return;
+
+        if (e.Key == Key.Z
+            && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)
+            && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            e.Handled = true;
+            Editor.WordWrap = !Editor.WordWrap;
+            return;
+        }
+
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             return;
 
-        if (e.Key == Key.F)
+        switch (e.Key)
         {
-            e.Handled = true;
-            FindTextBox.Focus();
-            FindTextBox.SelectAll();
-        }
-        else if (e.Key == Key.H)
-        {
-            e.Handled = true;
-            ReplaceTextBox.Focus();
-            ReplaceTextBox.SelectAll();
-        }
-        else if (e.Key == Key.Z)
-        {
-            e.Handled = true;
-            OnUndoRequested();
-        }
-        else if (e.Key == Key.Y)
-        {
-            e.Handled = true;
-            OnRedoRequested();
+            case Key.S:
+                e.Handled = true;
+                _ = viewModel.SaveFileCommand.ExecuteAsync(null);
+                break;
+            case Key.W:
+                e.Handled = true;
+                _ = viewModel.CloseDocumentCommand.ExecuteAsync(viewModel.SelectedDocument);
+                break;
+            case Key.F:
+                e.Handled = true;
+                viewModel.ShowFindWidget();
+                FindTextBox.Focus();
+                FindTextBox.SelectAll();
+                break;
+            case Key.H:
+                e.Handled = true;
+                viewModel.ShowFindWidget();
+                ReplaceTextBox.Focus();
+                ReplaceTextBox.SelectAll();
+                break;
+            case Key.G:
+                e.Handled = true;
+                viewModel.ShowGoToLine();
+                GoToLineTextBox.Focus();
+                GoToLineTextBox.SelectAll();
+                break;
+            case Key.Tab:
+            case Key.PageDown:
+                e.Handled = true;
+                viewModel.ActivateNextDocument();
+                break;
+            case Key.PageUp:
+                e.Handled = true;
+                viewModel.ActivatePreviousDocument();
+                break;
+            case Key.Z:
+                e.Handled = true;
+                OnUndoRequested();
+                break;
+            case Key.Y:
+                e.Handled = true;
+                OnRedoRequested();
+                break;
         }
     }
 
