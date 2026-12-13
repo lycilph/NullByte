@@ -148,6 +148,25 @@ public sealed class ScriptServiceTests
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
     }
 
+
+    [Fact]
+    public async Task ProcessTerminated_WhenScriptCompletes_IsRaisedAfterExecutionFinishes()
+    {
+        await using var world = CreateWorld();
+        var terminated = new TaskCompletionSource<ScriptProcessInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessTerminated += info => terminated.TrySetResult(info);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hello.cx", ["world"], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+
+        var info = await terminated.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(started.Pid, info.Pid);
+        Assert.Equal(ScriptProcessState.Completed, info.State);
+        Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
+    }
+
     [Fact]
     public async Task Kill_RunningProcess_RaisesProcessKilled()
     {
