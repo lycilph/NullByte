@@ -508,8 +508,10 @@ public sealed class EditorWorkspaceViewModelTests
     private static async Task WaitForConditionAsync(Func<bool> condition)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            timeout.Token, TestContext.Current.CancellationToken);
         while (!condition())
-            await Task.Delay(10, timeout.Token);
+            await Task.Delay(10, cancellation.Token);
     }
 
     private static NullByte.Core.Scripting.ScriptProcessInfo RunningInfo(int pid, string filename) =>
