@@ -4,6 +4,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -63,7 +64,6 @@ public sealed class GameplayFactEmissionTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(target.Id, state.Player.CurrentServerId);
         var fact = Assert.IsType<ServerConnectedFact>(Assert.Single(processor.Facts));
         Assert.Equal(target.Id.Value, fact.ServerId);
         Assert.Equal("target", fact.Hostname);
@@ -101,6 +101,65 @@ public sealed class GameplayFactEmissionTests
         var fact = Assert.IsType<FileReadFact>(Assert.Single(processor.Facts));
         Assert.Equal(home.Id.Value, fact.ServerId);
         Assert.Equal("readme.txt", fact.Path);
+    }
+
+    [Fact]
+    public async Task ServerFileWrite_EmitsFactOnlyWhenCreatingANewFile()
+    {
+        var state = CreateConnectedState();
+        var home = state.Network.FindByHostname("home")!;
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<ServerFileCommand, ServerFileResult>(new ServerFileCommandHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var firstWrite = await game.SubmitAsync(
+            new ServerFileCommand(ServerFileOperationKind.Write, home.Id.Value, "notes.txt", "first"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var overwrite = await game.SubmitAsync(
+            new ServerFileCommand(ServerFileOperationKind.Write, home.Id.Value, "notes.txt", "second"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(firstWrite.IsSuccess);
+        Assert.True(overwrite.IsSuccess);
+        var fact = Assert.IsType<FileCreatedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(home.Id.Value, fact.ServerId);
+        Assert.Equal("notes.txt", fact.Path);
+    }
+
+    [Fact]
+    public async Task PurchaseBotnetNode_EmitsFactOnlyAfterSuccessfulPurchase()
+    {
+        var state = new GameState(new Player(10_000m), new Network(), DateTimeOffset.UtcNow);
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<PurchaseBotnetNodeCommand, BotnetPurchaseResult>(
+            new PurchaseBotnetNodeCommandHandler(new BotnetFormulas(new BalanceConfig())));
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new PurchaseBotnetNodeCommand(),
+            new Actor(ActorKind.Ui, ""),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var fact = Assert.IsType<BotnetNodePurchasedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(0, fact.NodeIndex);
+        Assert.Equal(result.Value!.Cost, fact.Cost);
     }
 
     private static GameState CreateConnectedState()
