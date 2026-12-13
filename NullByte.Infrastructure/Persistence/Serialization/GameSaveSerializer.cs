@@ -290,6 +290,7 @@ public sealed class GameSaveSerializer
                 throw new ArgumentException($"Unknown script storage value type '{value.GetType().Name}'.");
         }
 
+        result["$storageValue"] = true;
         return result;
     }
 
@@ -308,22 +309,13 @@ public sealed class GameSaveSerializer
 
     private static bool IsTaggedStorageObject(JsonObject obj)
     {
-        if (!obj.TryGetPropertyValue("kind", out var kindNode))
+        if (!obj.TryGetPropertyValue("$storageValue", out var marker))
             return false;
 
-        var kind = kindNode is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var text)
-            ? text
-            : null;
-        if (kind is StorageKindNull or StorageKindBool or StorageKindInt32 or StorageKindInt64
-            or StorageKindReal or StorageKindText or StorageKindList or StorageKindMap)
+        if (marker is JsonValue jsonValue && jsonValue.TryGetValue<bool>(out var isTagged) && isTagged)
             return true;
 
-        // Interim raw JSON maps could legitimately contain a user key named "kind".
-        // A tagged value always has a kind-specific payload field (except null).
-        return obj.ContainsKey("boolValue") || obj.ContainsKey("int32Value") ||
-               obj.ContainsKey("int64Value") || obj.ContainsKey("realValue") ||
-               obj.ContainsKey("textValue") || obj.ContainsKey("items") ||
-               obj.ContainsKey("entries");
+        throw new FormatException("A script storage value has an invalid tag marker.");
     }
 
     private static PersistedScriptValue FromTaggedValue(JsonObject obj, string? kind) => kind switch
