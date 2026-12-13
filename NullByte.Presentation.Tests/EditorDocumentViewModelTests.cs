@@ -387,5 +387,29 @@ public sealed class EditorDocumentViewModelTests
         Assert.False(viewModel.DecreaseRunThreadsCommand.CanExecute(null));
     }
 
+    [Fact]
+    public void Text_WhenBufferChanges_ClearsDiagnosticsFromPreviousSource()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SetDocument("scripts/init.cs", "class Initial {}");
+        viewModel.SetDiagnostics(
+        [
+            new NullByte.Core.Scripting.ScriptDiagnosticInfo(
+                "CS1002", "; expected", NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error,
+                1, 5, "scripts/init.cs")
+        ]);
+        viewModel.SetRamDiagnostics(
+        [
+            new NullByte.Core.Scripting.ScriptDiagnosticInfo(
+                "NB1001", "include missing", NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error,
+                2, 1, "scripts/init.cs")
+        ]);
+        Assert.Equal(2, viewModel.Diagnostics.Count);
+
+        viewModel.Text = "class Updated {}";
+
+        Assert.Empty(viewModel.Diagnostics);
+    }
+
     private static EditorDocumentViewModel CreateViewModel() => new(new FakeUserDialogService(true));
 }
