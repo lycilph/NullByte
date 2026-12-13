@@ -1,3 +1,4 @@
+using NullByte.Core.Scripting;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Model;
@@ -78,5 +79,16 @@ public sealed record GameSaveConnectionSnapshot(Guid First, Guid Second);
 
 public sealed record GameSaveBotnetNodeSnapshot(int Level, int Ram, int Cores);
 
-/// <summary>How to start a script process again. Contains no execution state.</summary>
-public sealed record GameSaveScriptProcessSnapshot(Guid HostServerId, string Filename, ImmutableArray<string> Args, int Threads);
+/// <summary>
+/// How to start a script process again, including the contents of its process-local storage.
+/// Contains no execution state (locals, pending operations, PID).
+/// </summary>
+public sealed record GameSaveScriptProcessSnapshot(Guid HostServerId, string Filename, ImmutableArray<string> Args, int Threads)
+{
+    /// <summary>Stable identity of the process's storage bucket; <see cref="Guid.Empty"/> for records written before script storage existed.</summary>
+    public Guid StorageId { get; init; }
+
+    /// <summary>The process-local storage contents at save time; empty by default.</summary>
+    public ImmutableDictionary<string, PersistedScriptValue> Storage { get; init; }
+        = ImmutableDictionary<string, PersistedScriptValue>.Empty;
+}

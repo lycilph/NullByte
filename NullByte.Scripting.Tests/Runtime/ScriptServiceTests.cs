@@ -9,6 +9,7 @@ using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Scripting.Runtime;
 using NullByte.Scripting.Tests.Infrastructure;
+using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Tests.Runtime;
 
@@ -331,6 +332,119 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task CaptureProcesses_RunningScriptWithStorage_IncludesStorageAndStableId()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "stored.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await world.WaitForOutputAsync("stored ready");
+
+        var record = Assert.Single(world.Service.CaptureProcesses());
+
+        Assert.NotEqual(Guid.Empty, record.StorageId);
+        Assert.Equal(new PersistedScriptValue.TextValue("n00dles"), record.Storage["target"]);
+        Assert.Equal(new PersistedScriptValue.Int32Value(41), record.Storage["count"]);
+    }
+
+    [Fact]
+    public async Task CaptureProcesses_ProcessesFinishedOrKilled_ReturnsNothingWithStorage()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "stored.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await world.WaitForOutputAsync("stored ready");
+
+        Assert.True(world.Service.Kill(started.Pid));
+        await WaitForConditionAsync(() => world.Service.CaptureProcesses().Count == 0);
+    }
+
+    [Fact]
+    public async Task StartAsync_TwoProcessesOfSameScript_KeepSeparateStorage()
+    {
+        await using var world = CreateWorld();
+        var first = await world.Service.StartAsync(
+            "foodnstuff", "counter.cx", ["first"], 1, TestContext.Current.CancellationToken);
+        Assert.True(first.Succeeded, first.FailureMessage);
+        await world.WaitForOutputAsync("first:1");
+
+        var second = await world.Service.StartAsync(
+            "foodnstuff", "counter.cx", ["second"], 1, TestContext.Current.CancellationToken);
+        Assert.True(second.Succeeded, second.FailureMessage);
+        await world.WaitForOutputAsync("second:1");
+
+        var records = world.Service.CaptureProcesses();
+        Assert.Equal(2, records.Count);
+        Assert.NotEqual(records[0].StorageId, records[1].StorageId);
+        Assert.All(records, record =>
+            Assert.Equal(new PersistedScriptValue.Int64Value(1), record.Storage["runs"]));
+    }
+
+    [Fact]
+    public async Task BeginRestart_RecordWithStorage_RestoresStorageAndKeepsStorageId()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "foodnstuff");
+        var storageId = Guid.NewGuid();
+        var record = new PersistedScriptProcess(hostId, "restoreprint.cx", [], 1)
+        {
+            StorageId = storageId,
+            Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                .Add("target", new PersistedScriptValue.TextValue("first"))
+        };
+
+        world.Service.BeginRestart([record]);
+
+        await world.WaitForOutputAsync("restored first");
+        await WaitForConditionAsync(() => world.Service.CaptureProcesses().Count == 1 &&
+            world.Service.CaptureProcesses()[0].Storage
+                .GetValueOrDefault("target") is PersistedScriptValue.TextValue { Value: "second" });
+
+        var captured = Assert.Single(world.Service.CaptureProcesses());
+        Assert.Equal(storageId, captured.StorageId);
+        Assert.Equal(new PersistedScriptValue.TextValue("second"), captured.Storage["target"]);
+    }
+
+    [Fact]
+    public async Task BeginRestart_Int32Storage_ScriptCanCastStoredCounterBackToInt()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "foodnstuff");
+        var record = new PersistedScriptProcess(hostId, "cast.cx", [], 1)
+        {
+            Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                .Add("iteration", new PersistedScriptValue.Int32Value(41))
+        };
+
+        world.Service.BeginRestart([record]);
+
+        await world.WaitForOutputAsync("iteration 41");
+        await WaitForConditionAsync(() => world.Service.CaptureProcesses().Count == 1 &&
+            world.Service.CaptureProcesses()[0].Storage
+                .GetValueOrDefault("iteration") is PersistedScriptValue.Int32Value { Value: 42 });
+    }
+
+    [Fact]
+    public async Task BeginRestart_Int64Storage_ScriptCanCastStoredCounterBackToLong()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "foodnstuff");
+        var record = new PersistedScriptProcess(hostId, "longcast.cx", [], 1)
+        {
+            Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
+                .Add("iteration", new PersistedScriptValue.Int64Value(41))
+        };
+
+        world.Service.BeginRestart([record]);
+
+        await world.WaitForOutputAsync("iteration 41");
+        await WaitForConditionAsync(() => world.Service.CaptureProcesses().Count == 1 &&
+            world.Service.CaptureProcesses()[0].Storage
+                .GetValueOrDefault("iteration") is PersistedScriptValue.Int64Value { Value: 42 });
+    }
+
+    [Fact]
     public async Task BeginRestart_ValidRecord_StartsTheScriptAnewAndReportsTheOutcome()
     {
         await using var world = CreateWorld();
@@ -505,6 +619,43 @@ public sealed class ScriptServiceTests
 
         state.FileSystem.WriteFile(foodnstuff.Id, "hello.cx", """
             nb.Print($"hello {args[0]}");
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "stored.cx", """
+            nb.Storage["target"] = "n00dles";
+            nb.Storage["count"] = 41;
+            nb.Print("stored ready");
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "counter.cx", """
+            var runs = nb.Storage.TryGetValue("runs", out var stored) ? (long)stored + 1 : 1L;
+            nb.Storage["runs"] = runs;
+            nb.Print($"{args[0]}:{runs}");
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "cast.cx", """
+            var iteration = 0;
+            if (nb.Storage.TryGetValue("iteration", out var last))
+            {
+                iteration = (int)last;
+            }
+            nb.Print($"iteration {iteration}");
+            nb.Storage["iteration"] = iteration + 1;
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "longcast.cx", """
+            var iteration = 0L;
+            if (nb.Storage.TryGetValue("iteration", out var last))
+            {
+                iteration = (long)last;
+            }
+            nb.Print($"iteration {iteration}");
+            nb.Storage["iteration"] = iteration + 1L;
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "restoreprint.cx", """
+            nb.Print(nb.Storage.TryGetValue("target", out var target) ? $"restored {target}" : "restored none");
+            nb.Storage["target"] = "second";
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "hack.cx", """
             await nb.HackAsync();

@@ -1,15 +1,32 @@
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Scripting;
 
 /// <summary>
 /// Launch description of a running script process. It holds exactly what is needed to start
-/// the script anew: where it lives, its arguments and its thread count. Execution state
-/// (locals, pending operations, the PID) is deliberately never part of it.
+/// the script anew: where it lives, its arguments, its thread count and the contents of its
+/// process-local storage. Execution state (locals, pending operations, the PID) is deliberately
+/// never part of it; the storage is data the script explicitly put there, not a snapshot of its
+/// execution.
 /// </summary>
 public sealed record PersistedScriptProcess(
     Guid HostServerId,
     string Filename,
     IReadOnlyList<string> Args,
-    int Threads);
+    int Threads)
+{
+    /// <summary>
+    /// Stable identity of this process's storage bucket, assigned when the process is first
+    /// launched and carried across restarts so the restarted process reattaches to its previous
+    /// storage. <see cref="Guid.Empty"/> means the record carries no identity (for example a
+    /// record written before storage existed); the restarted process then gets a fresh one.
+    /// </summary>
+    public Guid StorageId { get; init; }
+
+    /// <summary>The process-local storage contents at capture time; empty by default.</summary>
+    public ImmutableDictionary<string, PersistedScriptValue> Storage { get; init; }
+        = ImmutableDictionary<string, PersistedScriptValue>.Empty;
+}
 
 /// <summary>Outcome of trying to restart one persisted script process.</summary>
 /// <param name="Process">The launch record that was restarted.</param>
@@ -32,8 +49,9 @@ public sealed record ScriptRestartOutcome(
 
 /// <summary>
 /// Port through which save coordination persists running script processes. A script is
-/// saved as a launch record and, when a save is loaded, started anew from the top: no
-/// state of the script itself is persisted. Implemented by the scripting host (which
+/// saved as a launch record — including the contents of its process-local storage, which is
+/// data the script explicitly stored rather than execution state — and, when a save is loaded,
+/// started anew from the top with that storage restored. Implemented by the scripting host (which
 /// depends on Core, never the reverse).
 /// </summary>
 /// <remarks>Implementations must be thread-safe; both members may be called from any thread.</remarks>

@@ -7,11 +7,11 @@ namespace NullByte.Scripting.Compilation;
 
 /// <summary>
 /// Computes a script's static RAM cost: a base cost plus the
-/// <see cref="RamCostAttribute"/> cost of every distinct ScriptApi method
-/// used anywhere in the analyzed trees. Both invocations and method-group
-/// references (for example aliasing <c>nb.HackAsync</c> into a delegate,
-/// then calling the delegate) count, and overloads of one API function
-/// count once (keyed by containing type + method name).
+/// <see cref="RamCostAttribute"/> cost of every distinct ScriptApi method or
+/// property used anywhere in the analyzed trees. Both invocations and
+/// method-group references (for example aliasing <c>nb.HackAsync</c> into a
+/// delegate, then calling the delegate) count, and overloads of one API
+/// function count once (keyed by containing type + member name).
 /// </summary>
 /// <summary>One component of a script's static RAM cost (base cost or one distinct API method).</summary>
 internal sealed record RamCostComponent(string Label, double CostGb);
@@ -36,7 +36,8 @@ internal static class ScriptRamAnalyzer
                 if (node is not (InvocationExpressionSyntax or IdentifierNameSyntax or MemberAccessExpressionSyntax))
                     continue;
 
-                if (semanticModel.GetSymbolInfo(node).Symbol is not IMethodSymbol symbol)
+                ISymbol? symbol = semanticModel.GetSymbolInfo(node).Symbol;
+                if (symbol is not (IMethodSymbol or IPropertySymbol))
                     continue;
 
                 if (!symbol.GetAttributes().Any(attribute =>
@@ -52,7 +53,7 @@ internal static class ScriptRamAnalyzer
         return (components.Sum(component => component.CostGb), components);
     }
 
-    private static string LabelFor(IMethodSymbol symbol)
+    private static string LabelFor(ISymbol symbol)
     {
         var containing = symbol.ContainingType?.Name;
         return containing is null or "IScriptApi"
@@ -60,7 +61,7 @@ internal static class ScriptRamAnalyzer
             : $"{containing}.{symbol.Name}()";
     }
 
-    private static double GetRamCost(IMethodSymbol method)
+    private static double GetRamCost(ISymbol method)
     {
         var attribute = method.GetAttributes()
             .First(attribute =>

@@ -287,7 +287,11 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
                 process.HostServerId,
                 process.Filename,
                 process.Args.ToImmutableArray(),
-                process.Threads))
+                process.Threads)
+            {
+                StorageId = process.StorageId,
+                Storage = process.Storage ?? ImmutableDictionary<string, PersistedScriptValue>.Empty
+            })
             .ToImmutableArray();
         return snapshot with { ScriptProcesses = records };
     }
@@ -304,7 +308,11 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
                     process.HostServerId,
                     process.Filename,
                     process.Args.IsDefault ? Array.Empty<string>() : process.Args.ToArray(),
-                    process.Threads))
+                    process.Threads)
+                {
+                    StorageId = process.StorageId,
+                    Storage = process.Storage ?? ImmutableDictionary<string, PersistedScriptValue>.Empty
+                })
                 .ToArray());
         }
         catch (Exception exception)
