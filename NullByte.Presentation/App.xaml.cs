@@ -219,6 +219,7 @@ public partial class App : Application
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
         services.AddSingleton<IProgressionCatalogProvider, ProgressionCatalogProvider>();
         services.AddSingleton<IProgramCatalogProvider, ProgramCatalogProvider>();
+        services.AddSingleton<INarrativeCatalogProvider, NarrativeCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton(provider => new GameRuntimeOptions(
             logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<Game>()));
