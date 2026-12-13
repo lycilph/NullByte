@@ -23,7 +23,8 @@ public enum FactPayloadFilterOperator
     Equals,
     NotEquals,
     GreaterThan,
-    LessThan
+    LessThan,
+    Contains
 }
 
 public enum DialogueEntryKind
