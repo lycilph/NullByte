@@ -54,7 +54,8 @@ public sealed class GameSaveSerializerTests
             FactionFavor = ImmutableDictionary<string, double>.Empty.Add("ghostline", 3),
             InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 2),
             QueuedAugmentations = ["test-augmentation"],
-            AugmentationInstallCount = 4
+            AugmentationInstallCount = 4,
+            ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)]
         };
 
         var json = serializer.Serialize(snapshot);
@@ -93,6 +94,11 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.InstalledAugmentations, restored.InstalledAugmentations);
         Assert.Equal(snapshot.QueuedAugmentations, restored.QueuedAugmentations);
         Assert.Equal(snapshot.AugmentationInstallCount, restored.AugmentationInstallCount);
+        var restoredProcess = Assert.Single(restored.ScriptProcesses);
+        Assert.Equal(remoteId, restoredProcess.HostServerId);
+        Assert.Equal("tools/farm.cx", restoredProcess.Filename);
+        Assert.Equal(["n00dles", "--fast"], restoredProcess.Args.ToArray());
+        Assert.Equal(3, restoredProcess.Threads);
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
@@ -114,6 +120,51 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(serializer.Serialize(CreateMinimalSnapshot()));
 
         Assert.Null(restored.RandomState);
+    }
+
+    [Fact]
+    public void SerializeAndDeserialize_ProcessWithoutArguments_RestoresEmptyArguments()
+    {
+        var hostId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(hostId, "loop.cx", [], 1)]
+        };
+
+        var restored = serializer.Deserialize(serializer.Serialize(snapshot));
+
+        var process = Assert.Single(restored.ScriptProcesses);
+        Assert.Equal("loop.cx", process.Filename);
+        Assert.Empty(process.Args);
+        Assert.Equal(1, process.Threads);
+    }
+
+    [Fact]
+    public void Deserialize_SaveWithoutScriptProcesses_RestoresNone()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["payload"]!.AsObject().Remove("scriptProcesses");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Empty(restored.ScriptProcesses);
+    }
+
+    [Fact]
+    public void Deserialize_WhenScriptProcessHostIdIsInvalid_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ScriptProcesses = [new(Guid.NewGuid(), "loop.cx", [], 1)]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["payload"]!.AsObject()["scriptProcesses"]!.AsArray()[0]!.AsObject()["hostServerId"] = "not-a-guid";
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
     }
 
     [Fact]

@@ -10,7 +10,8 @@ internal sealed class ScriptProcess(
     string hostname,
     IReadOnlyList<string> args,
     int threads,
-    double ramCost)
+    double ramCost,
+    IReadOnlyList<int>? ancestorPids = null)
 {
     public int Pid { get; } = pid;
     public string Filename { get; } = filename;
@@ -18,6 +19,12 @@ internal sealed class ScriptProcess(
     public string Hostname { get; } = hostname;
     public IReadOnlyList<string> Args { get; } = args;
     public int Threads { get; } = threads;
+
+    /// <summary>
+    /// PIDs of the scripts that (transitively) launched this process, nearest last; empty when the
+    /// player launched it. Kept even after those ancestors have finished.
+    /// </summary>
+    public IReadOnlyList<int> AncestorPids { get; } = ancestorPids ?? Array.Empty<int>();
 
     /// <summary>Total reserved RAM (static cost × threads), released when the process leaves Running.</summary>
     public double RamCost { get; } = ramCost;

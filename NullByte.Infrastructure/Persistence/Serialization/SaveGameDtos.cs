@@ -44,6 +44,15 @@ internal sealed class SaveGamePayloadDto
     public Dictionary<string, int>? InstalledAugmentations { get; init; }
     public List<string>? QueuedAugmentations { get; init; }
     public int AugmentationInstallCount { get; init; }
+    public List<SaveGameScriptProcessDto>? ScriptProcesses { get; init; }
+}
+
+internal sealed class SaveGameScriptProcessDto
+{
+    public required string HostServerId { get; init; }
+    public required string Filename { get; init; }
+    public List<string>? Args { get; init; }
+    public int Threads { get; init; } = 1;
 }
 
 internal sealed class SaveGameFileDto

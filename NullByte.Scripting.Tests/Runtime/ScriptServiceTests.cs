@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -254,6 +255,142 @@ public sealed class ScriptServiceTests
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
     }
 
+    [Fact]
+    public async Task CaptureProcesses_RunningScript_ReturnsItsLaunchRecord()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", ["a", "b"], 2, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+
+        var record = Assert.Single(world.Service.CaptureProcesses());
+
+        Assert.Equal(await HostIdAsync(world, "foodnstuff"), record.HostServerId);
+        Assert.Equal("hack.cx", record.Filename);
+        Assert.Equal(["a", "b"], record.Args.ToArray());
+        Assert.Equal(2, record.Threads);
+    }
+
+    [Fact]
+    public async Task CaptureProcesses_ProcessesFinishedOrKilled_ReturnsNothing()
+    {
+        await using var world = CreateWorld();
+        var finished = await world.Service.StartAsync(
+            "foodnstuff", "hello.cx", ["done"], 1, TestContext.Current.CancellationToken);
+        var running = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(finished.Succeeded, finished.FailureMessage);
+        Assert.True(running.Succeeded, running.FailureMessage);
+        await world.WaitForOutputAsync("hello done");
+
+        Assert.True(world.Service.Kill(running.Pid));
+
+        await WaitForConditionAsync(() => world.Service.CaptureProcesses().Count == 0);
+    }
+
+    [Fact]
+    public async Task CaptureProcesses_ChildOfRunningScript_IsLeftOutBecauseItsParentLaunchesItAgain()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "supervisor.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await world.WaitForOutputAsync("spawned");
+        Assert.Equal(2, world.Service.ProcessesRunning("foodnstuff").Count);
+
+        var record = Assert.Single(world.Service.CaptureProcesses());
+
+        Assert.Equal("supervisor.cx", record.Filename);
+    }
+
+    [Fact]
+    public async Task CaptureProcesses_ChildOfFinishedScript_IsKept()
+    {
+        await using var world = CreateWorld();
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "spawner.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await world.WaitForOutputAsync("spawned");
+        await WaitForConditionAsync(() => world.Service.ProcessesRunning("foodnstuff").Count == 1);
+
+        var record = Assert.Single(world.Service.CaptureProcesses());
+
+        Assert.Equal("hack.cx", record.Filename);
+    }
+
+    [Fact]
+    public async Task BeginRestart_ValidRecord_StartsTheScriptAnewAndReportsTheOutcome()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "foodnstuff");
+
+        world.Service.BeginRestart([new PersistedScriptProcess(hostId, "hello.cx", ["again"], 1)]);
+
+        await WaitForConditionAsync(() => world.RestartOutcomes.Count == 1);
+        var outcome = Assert.Single(world.RestartOutcomes);
+        Assert.True(outcome.Result.Succeeded, outcome.Result.FailureMessage);
+        Assert.Equal("foodnstuff", outcome.Hostname);
+        Assert.Contains("Restarted hello.cx on foodnstuff", outcome.Describe());
+        await world.WaitForOutputAsync("hello again");
+    }
+
+    [Fact]
+    public async Task BeginRestart_RecordWhoseFileIsGone_ReportsFailureAndRestartsTheRest()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "foodnstuff");
+
+        world.Service.BeginRestart(
+        [
+            new PersistedScriptProcess(hostId, "missing.cx", [], 1),
+            new PersistedScriptProcess(hostId, "hello.cx", ["next"], 1)
+        ]);
+
+        await WaitForConditionAsync(() => world.RestartOutcomes.Count == 2);
+        var outcomes = world.RestartOutcomes;
+        Assert.False(outcomes[0].Result.Succeeded);
+        Assert.Contains("not found", outcomes[0].Result.FailureMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Could not restart missing.cx", outcomes[0].Describe());
+        Assert.True(outcomes[1].Result.Succeeded, outcomes[1].Result.FailureMessage);
+        await world.WaitForOutputAsync("hello next");
+    }
+
+    [Fact]
+    public async Task BeginRestart_HostServerNoLongerExists_ReportsFailure()
+    {
+        await using var world = CreateWorld();
+
+        world.Service.BeginRestart([new PersistedScriptProcess(Guid.NewGuid(), "hello.cx", [], 1)]);
+
+        await WaitForConditionAsync(() => world.RestartOutcomes.Count == 1);
+        var outcome = Assert.Single(world.RestartOutcomes);
+        Assert.False(outcome.Result.Succeeded);
+        Assert.Null(outcome.Hostname);
+        Assert.Contains("no longer exists", outcome.Result.FailureMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task BeginRestart_HostWithoutRootAccess_ReportsFailure()
+    {
+        await using var world = CreateWorld();
+        var hostId = await HostIdAsync(world, "victim");
+
+        world.Service.BeginRestart([new PersistedScriptProcess(hostId, "hello.cx", [], 1)]);
+
+        await WaitForConditionAsync(() => world.RestartOutcomes.Count == 1);
+        var outcome = Assert.Single(world.RestartOutcomes);
+        Assert.False(outcome.Result.Succeeded);
+        Assert.Contains("root access", outcome.Result.FailureMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(world.Service.ProcessesRunning("victim"));
+    }
+
+    private static async Task<Guid> HostIdAsync(World world, string hostname)
+    {
+        var details = await world.Session.Queries.QueryAsync(
+            new GetServerDetailsByHostnameQuery(hostname), TestContext.Current.CancellationToken);
+        return details!.Id;
+    }
+
     private static async Task WaitForConditionAsync(Func<bool> condition)
     {
         using var timeout = new CancellationTokenSource(WaitLimit);
@@ -274,6 +411,7 @@ public sealed class ScriptServiceTests
     private sealed class World : IAsyncDisposable
     {
         private readonly List<string> output = [];
+        private readonly List<ScriptRestartOutcome> restartOutcomes = [];
         private readonly object outputGate = new();
 
         public required Game Game { get; init; }
@@ -295,6 +433,21 @@ public sealed class ScriptServiceTests
                 output.Add(line);
         }
 
+        public IReadOnlyList<ScriptRestartOutcome> RestartOutcomes
+        {
+            get
+            {
+                lock (outputGate)
+                    return restartOutcomes.ToArray();
+            }
+        }
+
+        public void RecordRestart(ScriptRestartOutcome outcome)
+        {
+            lock (outputGate)
+                restartOutcomes.Add(outcome);
+        }
+
         public async ValueTask DisposeAsync()
         {
             Service.Dispose();
@@ -309,6 +462,7 @@ public sealed class ScriptServiceTests
         var service = new ScriptService(session);
         var world = new World { Game = (Game)game, Session = session, Service = service };
         service.ProcessOutput += (_, line) => world.RecordOutput(line);
+        service.ProcessRestartAttempted += world.RecordRestart;
         return world;
     }
 
@@ -350,6 +504,15 @@ public sealed class ScriptServiceTests
         state.FileSystem.WriteFile(foodnstuff.Id, "parent.cx", """
             var pid = await nb.RunAsync("child.cx");
             nb.Print(pid > 0 ? "parent-ok" : "parent-fail");
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "supervisor.cx", """
+            var pid = await nb.RunAsync("hack.cx");
+            nb.Print(pid > 0 ? "spawned" : "spawn-failed");
+            await nb.SleepAsync(TimeSpan.FromMinutes(10));
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "spawner.cx", """
+            var pid = await nb.RunAsync("hack.cx");
+            nb.Print(pid > 0 ? "spawned" : "spawn-failed");
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "fire-and-forget.cx", """
             async Task Later()
