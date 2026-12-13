@@ -309,8 +309,10 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 measuredScriptRamGb = null;
                 measuredBreakdown = [];
                 measuredFailureMessage = measured.FailureMessage ?? "Could not measure this script.";
-                if (measured.Diagnostics.Count > 0)
-                    document.SetDiagnostics(measured.Diagnostics);
+                document.SetDiagnostics(measured.Diagnostics);
+                if (!string.IsNullOrWhiteSpace(measured.FailureMessage)
+                    && !string.Equals(measuredFailureMessage, measured.FailureMessage, StringComparison.Ordinal))
+                    AppendOutput($"RAM measurement failed for {document.Path}: {measured.FailureMessage}");
             }
 
             UpdateScriptMemoryDisplay(document);
@@ -519,7 +521,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         }
 
         RefreshActiveProjections();
-        await RefreshRamAsync(measureScript: false);
+        await RefreshRamAsync();
     }
 
     private bool CanRunOrStop()
@@ -719,18 +721,15 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         }
 
         var total = perThread * document.RunThreads;
-        ScriptMemoryDisplay = FormattableString.Invariant($"{total:N2} GB")
-            + (document.IsDirty ? " (saved version)" : string.Empty);
+        ScriptMemoryDisplay = FormattableString.Invariant($"{total:N2} GB");
 
-        var lines = new List<string> { "Script RAM breakdown (saved file):" };
+        var lines = new List<string> { "Script RAM breakdown (current editor buffer):" };
         foreach (var component in measuredBreakdown)
         {
             lines.Add(FormattableString.Invariant($"• {component.Label} — {component.CostGb:N2} GB"));
         }
         lines.Add(FormattableString.Invariant($"Per thread: {perThread:N2} GB"));
         lines.Add(FormattableString.Invariant($"× {document.RunThreads} thread(s) = {total:N2} GB"));
-        if (document.IsDirty)
-            lines.Add("(saved version — unsaved changes not measured)");
         ScriptMemoryTooltip = string.Join("\n", lines);
     }
 
