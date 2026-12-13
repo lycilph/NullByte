@@ -558,9 +558,19 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable
         "Ctrl+F — Find\n" +
         "Ctrl+H — Find and replace\n" +
         "Ctrl+W — Close tab\n" +
-        "Ctrl+Z / Ctrl+Y — Undo / redo\n\n" +
+        "Ctrl+Z / Ctrl+Y — Undo / redo\n" +
+        "Ctrl+B — Toggle the debug panel\n" +
+        "Esc — Close the find panel\n\n" +
         "Only .cs files are scripts: they can be measured for RAM and run.\n" +
-        "Plain files such as .txt are edited the same way but never compiled.");
+        "Plain files such as .txt are edited the same way but never compiled,\n" +
+        "measured or run, and never show problems.\n\n" +
+        "Run Script saves the file first, then launches it (1 thread).\n" +
+        "Script Memory is measured from the saved file; RAM usage is what\n" +
+        "running scripts reserve on the connected server (see `free`).\n\n" +
+        "Problems shows the active file's last compile diagnostics —\n" +
+        "double-click one to jump to its line. Script output (Print)\n" +
+        "appears in the Workspace terminal; Output here logs editor actions.\n\n" +
+        "Closing the app with unsaved tabs asks for confirmation first.");
 
     [RelayCommand(CanExecute = nameof(CanSearch))]
     private void FindNext() => SearchRequested?.Invoke(EditorSearchAction.FindNext);

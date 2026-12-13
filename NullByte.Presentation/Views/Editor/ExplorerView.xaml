@@ -32,6 +32,22 @@
                             </Style>
                         </iconPacks:PackIconLucide.Style>
                     </iconPacks:PackIconLucide>
+                    <iconPacks:PackIconLucide Kind="File"
+                                              Width="13" Height="13"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,6,0"
+                                              Foreground="{DynamicResource SecondaryTextBrush}">
+                        <iconPacks:PackIconLucide.Style>
+                            <Style TargetType="iconPacks:PackIconLucide">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Kind}" Value="GenericFile">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </iconPacks:PackIconLucide.Style>
+                    </iconPacks:PackIconLucide>
                     <Border CornerRadius="3"
                             Padding="3,0"
                             Margin="0,0,6,0"

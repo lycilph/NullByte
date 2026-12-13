@@ -454,6 +454,20 @@ public partial class EditorSurfaceView : UserControl
             e.Handled = true;
             OnRedoRequested();
         }
+        else if (e.Key == Key.S)
+        {
+            // Handled here (editor-focused case) as well as by the page-level
+            // KeyBinding, so Ctrl+S works regardless of focus routing.
+            e.Handled = true;
+            if (observedViewModel?.SaveActiveCommand.CanExecute(null) == true)
+                observedViewModel.SaveActiveCommand.Execute(null);
+        }
+        else if (e.Key == Key.W)
+        {
+            e.Handled = true;
+            if (observedViewModel?.CloseActiveDocumentCommand.CanExecute(null) == true)
+                observedViewModel.CloseActiveDocumentCommand.Execute(null);
+        }
     }
 
     private void OnThemeChanged(object? sender, ThemeChangedEventArgs e) => ApplyEditorTheme();

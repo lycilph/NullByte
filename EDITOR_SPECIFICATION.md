@@ -1,9 +1,10 @@
 # NullByte Built-in Editor — Specification
 
-**Status:** Approved v0.4 — Phase 0 spike passed; **Phases 1–2 implemented**
+**Status:** Approved v0.4 — **Phases 0–3 implemented**
 (Phase 1: shell page, Explorer, tabs, save/save-as, breadcrumbs/File Info/status
 bar, guarded close. Phase 2: RAM pill/panel, save-then-run/stop, per-document
-Problems + Output bottom panel with splitter/collapse). Phase 3 (polish) pending.
+Problems + Output bottom panel with splitter/collapse. Phase 3: final help text,
+shortcut audit, Dark+Light theme verification, layout/icon polish.)
 
 **Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing
 decision recorded in §5.2 (eager singleton resolution). Prior note (v0.3): all former
@@ -606,9 +607,12 @@ VM (§5.2). `TerminalViewModel` remains the singleton it already is.
   the Dark theme's job — Light theme must remain legible; verify both.
 - Reuse existing panel/border styles (`PanelBorderStyle` etc.) rather than inventing
   editor-only chrome; rounded corners from the mockup come from those styles.
-- Icons: MahApps Lucide (`PackIconLucide`, already referenced) — Home, Play, Save,
+- Icons: MahApps Lucide (`PackIconLucide`, already referenced) — House, Play, Save,
   FolderOpen, RefreshCw, Plus, X, ChevronDown/Up, Trash2, Settings,
-  CircleHelp, FileCode2/Folder etc. Verify exact `Kind` names at implementation time.
+  CircleQuestionMark, Cpu, Info, Server, File/Folder etc. **Verify exact `Kind`
+  names against the shipped enum/glyph data**: this MahApps version has no
+  `CircleHelp` (it silently renders blank for unknown kinds — caught in Phase 1
+  review; the correct name is `CircleQuestionMark`).
   Extension badges (`CS`, `{}`) are text chips, not icons.
 - Typography: existing theme text styles; editor surface keeps Consolas 13 (today's
   AvalonEdit setting) unless implementation finds a theme font token to reuse.
@@ -643,6 +647,14 @@ panel splitter/collapse/clear (§8.4).
 **Phase 3 — polish.**
 Help dialog content finalised, shortcut audit (§9), both themes verified, minor
 layout tuning against the mockup.
+**Outcome (2026-12-13):** help text finalised (shortcuts + run/RAM/plain-file rules);
+shortcut audit — Ctrl+S/Ctrl+W now also handled in the editor surface itself so they
+work when AvalonEdit has focus, Ctrl+B verified against the editor page's `Debug`
+property, Ctrl+P unchanged at shell level; Dark and Light themes both verified
+legible (Light in the real app, Dark in the real app workspace + editor view spike);
+layout fixes — breadcrumb buttons use the navigation style (no all-caps rendering),
+generic files get a file icon in the Explorer, and §13 records the verified Lucide
+kind names for this MahApps version.
 
 ## 15. Testing and acceptance
 
