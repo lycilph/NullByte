@@ -6,23 +6,23 @@ namespace NullByte.Domain.Facts;
 /// </summary>
 public static class GameFactIds
 {
-    public const string HackCompleted = "hack.completed";
-    public const string ServerDiscovered = "server.discovered";
-    public const string ServerAnalyzed = "server.analyzed";
-    public const string ServerConnected = "server.connected";
+    public const string HackCompleted = "server.hack-completed";
+    public const string ServersDiscovered = "network.servers-discovered";
+    public const string ServerAnalyzed = "network.server-analyzed";
+    public const string ServerConnected = "network.server-connected";
     public const string RootAccessGained = "server.root-access-gained";
     public const string BackdoorInstalled = "server.backdoor-installed";
-    public const string CloudServerPurchased = "cloud-server.purchased";
-    public const string FileRead = "file.read";
-    public const string FileCreated = "file.created";
-    public const string BotnetNodePurchased = "botnet-node.purchased";
+    public const string CloudServerPurchased = "cloud.server-purchased";
+    public const string FileRead = "filesystem.file-read";
+    public const string FileCreated = "filesystem.file-created";
+    public const string BotnetNodePurchased = "botnet.node-purchased";
     public const string ActivityStarted = "activity.started";
-    public const string CrimeAttemptResolved = "crime.attempt-resolved";
+    public const string CrimeAttemptResolved = "activity.crime-resolved";
 
     private static readonly HashSet<string> known = new(StringComparer.Ordinal)
     {
         HackCompleted,
-        ServerDiscovered,
+        ServersDiscovered,
         ServerAnalyzed,
         ServerConnected,
         RootAccessGained,
