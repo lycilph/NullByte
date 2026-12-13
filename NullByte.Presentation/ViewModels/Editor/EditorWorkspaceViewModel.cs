@@ -239,7 +239,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     /// </summary>
     public async Task RefreshRamAsync(bool measureScript = true)
     {
-        var version = ++ramRefreshVersion;
+        var version = measureScript ? Interlocked.Increment(ref ramRefreshVersion) : Volatile.Read(ref ramRefreshVersion);
         var document = ActiveDocument;
         try
         {
