@@ -308,11 +308,11 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
             {
                 measuredScriptRamGb = null;
                 measuredBreakdown = [];
-                measuredFailureMessage = measured.FailureMessage ?? "Could not measure this script.";
+                var failureMessage = measured.FailureMessage ?? "Could not measure this script.";
+                if (!string.Equals(measuredFailureMessage, failureMessage, StringComparison.Ordinal))
+                    AppendOutput($"RAM measurement failed for {document.Path}: {failureMessage}");
+                measuredFailureMessage = failureMessage;
                 document.SetDiagnostics(measured.Diagnostics);
-                if (!string.IsNullOrWhiteSpace(measured.FailureMessage)
-                    && !string.Equals(measuredFailureMessage, measured.FailureMessage, StringComparison.Ordinal))
-                    AppendOutput($"RAM measurement failed for {document.Path}: {measured.FailureMessage}");
             }
 
             UpdateScriptMemoryDisplay(document);
