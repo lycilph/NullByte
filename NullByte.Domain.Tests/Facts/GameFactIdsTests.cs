@@ -20,7 +20,8 @@ public sealed class GameFactIdsTests
             GameFactIds.FileCreated,
             GameFactIds.BotnetNodePurchased,
             GameFactIds.ActivityStarted,
-            GameFactIds.CrimeAttemptResolved
+            GameFactIds.CrimeAttemptResolved,
+            GameFactIds.ScriptStarted
         };
 
         Assert.All(ids, id => Assert.True(GameFactIds.IsKnown(id), id));
