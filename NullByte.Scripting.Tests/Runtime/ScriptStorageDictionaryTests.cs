@@ -237,6 +237,32 @@ public sealed class ScriptStorageDictionaryTests
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+
+    [Fact]
+    public void Indexer_SetInvalidNestedValue_DoesNotReplaceExistingValue()
+    {
+        var storage = new ScriptStorageDictionary();
+        storage["key"] = "original";
+        var cyclic = new List<object?>();
+        cyclic.Add(cyclic);
+
+        var exception = Assert.Throws<ScriptApiException>(() => storage["key"] = cyclic);
+
+        Assert.Equal("invalid-storage-value", exception.Code);
+        Assert.Equal("original", storage["key"]);
+    }
+
+    [Fact]
+    public void FromPersisted_MapWithUninitializedEntries_ThrowsInvalidStorageValue()
+    {
+        var persistedMap = new PersistedScriptValue.MapValue(null!);
+        var persisted = ImmutableDictionary<string, PersistedScriptValue>.Empty.Add("map", persistedMap);
+
+        var exception = Assert.Throws<ScriptApiException>(() => ScriptStorageDictionary.FromPersisted(persisted));
+
+        Assert.Equal("invalid-storage-value", exception.Code);
+    }
+
     [Fact]
     public void FromPersisted_NullOrEmpty_ReturnsEmptyStorage()
     {
