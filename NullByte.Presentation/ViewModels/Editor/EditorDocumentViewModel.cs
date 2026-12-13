@@ -4,12 +4,19 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Presentation.Services;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 
 namespace NullByte.ViewModels.Editor;
+
+/// <summary>RAM analysis result for one exact editor-buffer snapshot.</summary>
+public sealed record EditorRamMeasurement(
+    double? RamCostGb,
+    IReadOnlyList<ScriptRamComponentInfo> Breakdown,
+    string? FailureMessage);
 
 /// <summary>Outcome of a save attempt on one editor document.</summary>
 public enum EditorSaveOutcome
@@ -152,6 +159,15 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     [ObservableProperty]
     public partial DateTimeOffset? OpenedModifiedAt { get; private set; }
+
+    /// <summary>RAM measurement associated with this document's current buffer.</summary>
+    public EditorRamMeasurement? RamMeasurement { get; private set; }
+
+    public void SetRamMeasurement(EditorRamMeasurement? measurement)
+    {
+        RamMeasurement = measurement;
+        OnPropertyChanged(nameof(RamMeasurement));
+    }
 
     /// <summary>Combined diagnostics from the document's latest run and RAM measurement.</summary>
     public ObservableCollection<EditorDiagnosticViewModel> Diagnostics { get; } = [];
@@ -501,6 +517,9 @@ public partial class EditorDocumentViewModel : ObservableObject
             ramDiagnostics = [];
             RefreshDiagnostics();
         }
+
+        if (RamMeasurement is not null)
+            SetRamMeasurement(null);
     }
 
     partial void OnDocumentNameChanged(string value)
@@ -512,6 +531,12 @@ public partial class EditorDocumentViewModel : ObservableObject
     partial void OnPathChanged(string value)
     {
         RaiseKindChanged();
+        if (!IsScript)
+        {
+            SetRamMeasurement(null);
+            SetDiagnostics([]);
+            SetRamDiagnostics([]);
+        }
     }
 
     partial void OnIsDirtyChanged(bool value)
