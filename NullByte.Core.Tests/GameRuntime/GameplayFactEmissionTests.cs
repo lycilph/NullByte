@@ -1,0 +1,134 @@
+using System.Collections.Concurrent;
+using NullByte.Core.Files;
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime;
+using NullByte.Domain;
+using NullByte.Domain.Activities;
+using NullByte.Domain.Facts;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class GameplayFactEmissionTests
+{
+    private static readonly Actor Terminal = new(ActorKind.Terminal, "");
+
+    [Fact]
+    public async Task ScanCommand_EmitsDiscoveryFactOnlyForNewlyDiscoveredServers()
+    {
+        var state = CreateConnectedState();
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<ScanCommand, ScanResult>(new ScanCommandHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var firstScan = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
+        var secondScan = await game.SubmitAsync(new ScanCommand(), Terminal, TestContext.Current.CancellationToken);
+
+        Assert.True(firstScan.IsSuccess);
+        Assert.True(secondScan.IsSuccess);
+        var fact = Assert.IsType<ServerDiscoveredFact>(Assert.Single(processor.Facts));
+        Assert.Equal("target", fact.Hostname);
+        Assert.Equal("scan", fact.Source);
+        Assert.Equal(GameFactIds.ServerDiscovered, fact.Id);
+    }
+
+    [Fact]
+    public async Task ConnectCommand_EmitsFactAfterChangingCurrentServer()
+    {
+        var state = CreateConnectedState();
+        var target = state.Network.FindByHostname("target")!;
+        state.Player.DiscoverServer(target.Id);
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new ConnectCommand("target"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(target.Id, state.Player.CurrentServerId);
+        var fact = Assert.IsType<ServerConnectedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(target.Id.Value, fact.ServerId);
+        Assert.Equal("target", fact.Hostname);
+        Assert.Equal("home", fact.PreviousHostname);
+    }
+
+    [Fact]
+    public async Task ServerFileRead_EmitsFactOnlyAfterSuccessfulRead()
+    {
+        var state = CreateConnectedState();
+        var home = state.Network.FindByHostname("home")!;
+        state.FileSystem.WriteFile(home.Id, "readme.txt", "hello");
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<ServerFileCommand, ServerFileResult>(new ServerFileCommandHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var missing = await game.SubmitAsync(
+            new ServerFileCommand(ServerFileOperationKind.Read, home.Id.Value, "missing.txt"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+        var read = await game.SubmitAsync(
+            new ServerFileCommand(ServerFileOperationKind.Read, home.Id.Value, "readme.txt"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CommandResultStatus.Rejected, missing.Status);
+        Assert.True(read.IsSuccess);
+        var fact = Assert.IsType<FileReadFact>(Assert.Single(processor.Facts));
+        Assert.Equal(home.Id.Value, fact.ServerId);
+        Assert.Equal("readme.txt", fact.Path);
+    }
+
+    private static GameState CreateConnectedState()
+    {
+        var home = new Server(
+            ServerId.New(), "home", 0, 0, 1, 1, 8,
+            hasRootAccess: true,
+            baseDifficulty: 1,
+            requiredHackingLevel: 1);
+        var target = new Server(
+            ServerId.New(), "target", 0, 0, 1, 1, 8,
+            baseDifficulty: 1,
+            requiredHackingLevel: 1);
+        var network = new Network();
+        network.AddServer(home);
+        network.AddServer(target);
+        network.Connect(home.Id, target.Id);
+        return new GameState(new Player(1000, home.Id), network, DateTimeOffset.UtcNow);
+    }
+
+    private sealed class RecordingFactsProcessor : IFactsProcessor
+    {
+        public ConcurrentQueue<IGameFact> Facts { get; } = new();
+
+        public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context)
+        {
+            foreach (var fact in facts)
+                Facts.Enqueue(fact);
+        }
+    }
+}
