@@ -10,4 +10,5 @@ public sealed record HackCompletedFact(
     double SecurityAfter) : IGameFact
 {
     public string Id => GameFactIds.HackCompleted;
+    public string Hostname => TargetHostname;
 }
