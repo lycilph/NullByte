@@ -425,6 +425,24 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task SessionReplacement_WhenScriptDocumentRemainsOpen_DisablesRunAndBufferMeasurement()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "1.60 GB");
+        var measurementCount = harness.Launcher.MeasureBufferCalls.Count;
+
+        await harness.Session.ReplaceAsync(new FakeEditorGame());
+        await WaitForConditionAsync(() =>
+            harness.ViewModel.ScriptMemoryTooltip.Contains("previous game session", StringComparison.Ordinal));
+
+        Assert.False(harness.ViewModel.RunOrStopCommand.CanExecute(null));
+        Assert.Contains("Save this document into the current game", harness.ViewModel.RunToolTipText);
+        Assert.Equal(measurementCount, harness.Launcher.MeasureBufferCalls.Count);
+        Assert.Empty(harness.Launcher.StartCalls);
+    }
+
+    [Fact]
     public async Task TextChanged_WhenActiveScriptEdits_DebouncesBufferMeasurement()
     {
         await using var harness = await CreateHarnessAsync();
