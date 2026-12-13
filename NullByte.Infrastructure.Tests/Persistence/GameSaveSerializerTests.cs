@@ -307,7 +307,7 @@ public sealed class GameSaveSerializerTests
                 Storage = ImmutableDictionary<string, PersistedScriptValue>.Empty
                     .Add("data", new PersistedScriptValue.MapValue(
                         ImmutableDictionary<string, PersistedScriptValue>.Empty
-                            .Add("kind", new PersistedScriptValue.TextValue("user-setting"))
+                            .Add("kind", new PersistedScriptValue.TextValue("map"))
                             .Add("value", new PersistedScriptValue.Int32Value(12))))
             }]
         };
@@ -317,13 +317,13 @@ public sealed class GameSaveSerializerTests
         data.Remove("$storageValue");
         data.Remove("kind");
         data.Remove("entries");
-        data["kind"] = "user-setting";
+        data["kind"] = "map";
         data["value"] = JsonValue.Create(12);
 
         var restored = serializer.Deserialize(document.ToJsonString());
         var map = Assert.IsType<PersistedScriptValue.MapValue>(Assert.Single(restored.ScriptProcesses).Storage["data"]);
 
-        Assert.Equal(new PersistedScriptValue.TextValue("user-setting"), map.Entries["kind"]);
+        Assert.Equal(new PersistedScriptValue.TextValue("map"), map.Entries["kind"]);
         Assert.Equal(new PersistedScriptValue.Int32Value(12), map.Entries["value"]);
     }
 
