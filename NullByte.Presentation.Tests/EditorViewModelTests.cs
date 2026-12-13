@@ -494,7 +494,7 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
-    public async Task RunFileCommand_WhenDocumentIsClean_StartsScriptAndLogsOnlyItsOutput()
+    public async Task RunFileCommand_WhenDocumentIsClean_LogsLifecycleWithoutDuplicatingTerminalOutput()
     {
         var game = new FakeGame(CreatePrimaryFile());
         await using var session = new GameSession(game);
@@ -516,7 +516,7 @@ public sealed class EditorViewModelTests
         launcher.RaiseOutput(99, "other script output");
         launcher.RaiseCompleted(info);
 
-        Assert.Contains(viewModel.OutputLines, line => line.Contains("hello from script", StringComparison.Ordinal));
+        Assert.DoesNotContain(viewModel.OutputLines, line => line.Contains("hello from script", StringComparison.Ordinal));
         Assert.Contains(viewModel.OutputLines, line => line.Contains("pid 7 completed", StringComparison.Ordinal));
         Assert.DoesNotContain(viewModel.OutputLines, line => line.Contains("other script output", StringComparison.Ordinal));
         Assert.Empty(dialogs.Errors);
