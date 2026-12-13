@@ -96,7 +96,8 @@ internal sealed class ScriptProcessManager
     {
         lock (gate)
             return processes.Values
-                .Where(process => process.State == ScriptProcessState.Running &&
+                .Where(process => (process.State == ScriptProcessState.Running ||
+                                   process.Execution is null or { IsCompleted: false }) &&
                                   string.Equals(process.Hostname, hostname, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(process => process.Pid)
                 .ToArray();
