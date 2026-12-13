@@ -1,6 +1,5 @@
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
-using NullByte.Domain.Facts;
 using System.Collections.Immutable;
 using System.Text.Json;
 
@@ -15,6 +14,7 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
     };
 
     private readonly ContentManifestProvider manifestProvider;
+    private readonly IGameFactVocabulary factVocabulary;
 
     public ProgramCatalogProvider()
         : this(new ContentManifestProvider())
@@ -22,9 +22,16 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
     }
 
     public ProgramCatalogProvider(ContentManifestProvider manifestProvider)
+        : this(manifestProvider, new GameFactVocabulary())
+    {
+    }
+
+    public ProgramCatalogProvider(ContentManifestProvider manifestProvider, IGameFactVocabulary factVocabulary)
     {
         ArgumentNullException.ThrowIfNull(manifestProvider);
+        ArgumentNullException.ThrowIfNull(factVocabulary);
         this.manifestProvider = manifestProvider;
+        this.factVocabulary = factVocabulary;
     }
 
     public ProgramCatalog Load()
@@ -40,7 +47,7 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
             for (var index = 0; index < definition.Milestones.Count; index++)
             {
                 var milestone = definition.Milestones[index];
-                if (milestone is not null && !GameFactIds.IsKnown(milestone.FactId))
+                if (milestone is not null && !factVocabulary.IsKnown(milestone.FactId))
                 {
                     errors.Add(new ProgressionContentValidationError(
                         "progression.fact.unknown",
