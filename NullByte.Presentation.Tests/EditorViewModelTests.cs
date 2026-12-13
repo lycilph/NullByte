@@ -48,6 +48,22 @@ public sealed class EditorViewModelTests
     }
 
     [Fact]
+    public void MarkSaved_WhenDocumentChangesAfterSavedSnapshot_RemainsDirty()
+    {
+        var viewModel = CreateViewModel();
+        var document = viewModel.SelectedDocument;
+        document.SetDocument("notes.txt", "original");
+
+        document.Text = "snapshot sent to storage";
+        document.MarkSaved("snapshot sent to storage");
+        document.Text = "newer edit while save was pending";
+
+        Assert.True(document.IsDirty);
+        document.Text = "snapshot sent to storage";
+        Assert.False(document.IsDirty);
+    }
+
+    [Fact]
     public void FindNextCommand_WhenSearchTextIsAvailable_RaisesSearchRequest()
     {
         var viewModel = CreateViewModel();
