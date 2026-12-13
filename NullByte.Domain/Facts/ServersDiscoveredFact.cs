@@ -9,4 +9,7 @@ public sealed record DiscoveredServer(Guid ServerId, string Hostname);
 public sealed record ServersDiscoveredFact(ImmutableArray<DiscoveredServer> Servers) : IGameFact
 {
     public string Id => GameFactIds.ServersDiscovered;
+
+    /// <summary>Hostnames exposed to narrative templates without requiring collection traversal.</summary>
+    public ImmutableArray<string> Hostnames => Servers.Select(server => server.Hostname).ToImmutableArray();
 }
