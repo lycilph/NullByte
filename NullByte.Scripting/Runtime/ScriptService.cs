@@ -45,6 +45,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     public event Action<ScriptProcessInfo>? ProcessStarted;
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+    public event Action<ScriptProcessInfo>? ProcessTerminated;
     public event Action<int, string>? ProcessOutput;
     public event Action<ScriptRestartOutcome>? ProcessRestartAttempted;
 
@@ -141,6 +142,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
+            _ = NotifyTerminatedWhenExecutionCompletesAsync(process);
             return ScriptStartResult.Success(process.Pid);
         }
         finally
@@ -521,6 +523,16 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private async Task NotifyTerminatedWhenExecutionCompletesAsync(ScriptProcess process)
+    {
+        // Observe outside the process task so termination is raised only after execution
+        // has completed and the process no longer reserves RAM.
+        if (process.Execution is { } execution)
+            await execution.ConfigureAwait(false);
+
+        Notify(nameof(ProcessTerminated), ProcessTerminated, process);
+    }
+
     private async Task CancelOwnedOperationsAndCompleteAsync(
         IGame game,
         Actor actor,
@@ -637,6 +649,12 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         {
             add => service.ProcessFailed += value;
             remove => service.ProcessFailed -= value;
+        }
+
+        public event Action<ScriptProcessInfo>? ProcessTerminated
+        {
+            add => service.ProcessTerminated += value;
+            remove => service.ProcessTerminated -= value;
         }
 
         public event Action<int, string>? ProcessOutput
