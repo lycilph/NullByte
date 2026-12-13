@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Gameplay;
 
@@ -25,7 +26,10 @@ public sealed class ScanCommandHandler : ICommandHandler<ScanCommand, ScanResult
             .ToArray();
 
         foreach (var neighbor in neighbors)
-            state.Player.DiscoverServer(neighbor.Id);
+        {
+            if (state.Player.DiscoverServer(neighbor.Id))
+                context.PublishFact(new ServerDiscoveredFact(neighbor.Id.Value, neighbor.Hostname, "scan"));
+        }
 
         return CommandResult<ScanResult>.Success(new ScanResult(
             currentServer.Hostname,
