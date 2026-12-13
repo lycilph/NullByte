@@ -112,7 +112,7 @@ The following were agreed when this spec was commissioned:
 | D1 | **Adapt the mockup to C#.** The mockup's JavaScript (`init.js`, `console.log`) is illustrative only. | Scripts are `.cs` and the legacy `.cx` extension; highlighting, diagnostics, RAM measurement and Run use the existing Roslyn compiler, `#include` support, security/RAM analyzers and `ScriptApi` (`nb.HackAsync()`, `nb.Print(...)`, …). No new language runtime. Other text files (`.txt`, `.json`, `.md`, …) are editable as plain documents (§7.7). |
 | D2 | **Shell-level full-window page.** The editor replaces the shell's `Current` view model (its own navigated page), instead of living inside the Workspace's `MainContent` column. | New top-level view model + view, registered in DI and `ViewTemplates.xaml`; entered from Workspace menu and terminal `edit`; breadcrumb `Workspace > Editor` goes back. |
 | D3 | **Explorer scope: currently connected server only.** | Root is `/` on the player's current server; re-roots on `connect`/`home`/session change. Reuses `EditorFileCommand` (current-server only) unchanged. Cross-server editing is a future Core feature, not this one. |
-| D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, [], threads: 1)`. Output goes to the shared terminal transcript; diagnostics go to Problems. |
+| D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, args, threads)` with the per-document picker values ( §11.4). Output goes to the shared terminal transcript; diagnostics go to Problems. |
 | D5 | **Multi-tab MVP.** | Multiple documents open simultaneously, each with its own AvalonEdit document (undo stack, caret). Not a single-document restyle. |
 
 Deliberate mockup changes that follow from D1–D5:
@@ -260,7 +260,8 @@ panel). Column widths follow the mockup proportions (Explorer ≈ 220, right pan
 
 ### 7.1 Tabs
 
-- Each open file is a tab: extension icon/badge, file name, dirty indicator (dot
+- Each open file is a tab: extension badge, header `<server>:<filename>` (its origin
+  server — see §11.3; untitled tabs show just their label), dirty indicator (dot
   replacing the close `×` on hover, VS Code-style), click to activate, `×` to close.
 - `+` creates a new **untitled** tab (`Untitled`, then `Untitled-1`, …). Untitled tabs
   have no path/server identity until first save (§7.4).
@@ -433,14 +434,11 @@ debugger. MVP default tab = Problems; a failed compile/run switches to Problems 
   last RAM measurement / run attempt, and the tab projects the *active* document's
   list. Switching from a broken `.cs` to a `.txt` therefore shows `No problems`
   (badge 0); switching back restores the `.cs` errors. Plain documents never acquire
-  diagnostics (§7.7). MVP entries come from `ScriptStartResult.Diagnostics` /
-  `ScriptRamResult.Diagnostics` (strings today — **string-parsing is the MVP
-  approach**, decided v0.3); entries that parse as `file(line,col): …` navigate to
-  that line when the file is the active document, entries that don't parse render
-  as plain rows without navigation
-  (diagnostics from `#include`d files are stored under the including script).
-  Structured diagnostics (typed line/col/severity records over the `IScriptLauncher`
-  port) are a follow-on (§11).
+  diagnostics (§7.7). Entries are the structured `ScriptDiagnosticInfo` records from
+  `ScriptStartResult.Diagnostics` / `ScriptRamResult.Diagnostics` (§11.1); entries
+  whose file is the active (or another open) document navigate to that line when
+  double-clicked (diagnostics from `#include`d files are stored under the including
+  script).
 - **Output**: editor-scoped log lines (opened/saved path+server, save-as, RAM measured,
   `Running <path> (PID n)`, run failures, stale-file conflicts). Separate from the
   terminal transcript; newest last, auto-scrolls when pinned to bottom. A script's own
@@ -522,7 +520,7 @@ Full-width row under everything:
    cannot reach this command; their Run button is disabled); save succeeds (dirty →
    save first; untitled → save-as flow must complete first, otherwise abort); server is
    the document's server (= current server by §7.4 rules for identified documents).
-2. Launch: `IScriptLauncher.StartAsync(document.Hostname, document.Path, [], 1)`.
+2. Launch: `IScriptLauncher.StartAsync(document.Hostname, document.Path, args, threads)` using the document's picker values (default 1 thread, no args).
    The launcher enforces the existing game rules (host discovered + rooted, static RAM
    cost × threads fits free RAM, compile + security/RAM analysis, `#include`
    resolution). The editor adds no parallel validation.
@@ -550,21 +548,34 @@ Full-width row under everything:
 - Command: `EditorFileCommand` (Read is unused today — open goes through the query;
   keep it that way) via `IGame.SubmitAsync` as `Actor.Ui`.
 - Events: `PlayerLocationChangedEvent`, `WorkingDirectoryChangedEvent` (working
-  directory only matters for relative save-as/open resolution and the terminal prompt).
+  directory only matters for relative save-as/open resolution and the terminal prompt),
+  and `FileChangedEvent` (added with follow-on 2).
 - Ports: `IScriptLauncher` (all members already exist), `IUserDialogService`,
   `INavigationService`, and the terminal's `EditorOpenRequested` presentation event
   (raised by the Workspace-hosted `TerminalViewModel`; the editor hosts no terminal).
 
-Documented follow-ons (not MVP; each needs its own design note):
+Follow-ons — **all implemented after Phases 1–3** (this section records scope; the
+MVP statement above remains historical):
 
-1. **Structured diagnostics** on `IScriptLauncher` results (typed records instead of
-   strings) so Problems can navigate precisely and filter by file/severity.
-2. **VFS change events** published as `GameEvent`s so Explorer/tabs can reflect
-   terminal/script file changes without manual refresh, and tabs can badge
-   "changed on disk".
-3. **Cross-server editor files** (targeted editor command like scripts'
-   `ServerFileCommand`) if editing non-connected servers is ever wanted.
-4. Threads/args picker for Run (terminal `run -t n [args…]` parity).
+1. **Structured diagnostics — implemented.** `ScriptDiagnosticInfo` (id, message,
+   severity, file, line/column, end position) on `ScriptStartResult`/`ScriptRamResult`;
+   `ScriptService` maps compiler diagnostics at the boundary (warnings included on
+   success). Problems entries are built from the typed records; `ToString()` preserves
+   the terminal text format.
+2. **VFS change events — implemented.** `FileChangedEvent` is published from the Domain
+   VFS `Changed` notifications, coalesced per path per tick. The editor auto-refreshes
+   the Explorer for the browsed server and badges affected tabs "changed on disk"
+   (`IsChangedExternally`, cleared on reopen/save).
+3. **Origin-server document references — implemented (revised model).** The Explorer
+   only ever shows the connected server — there is no server picker. Every open
+   document instead keeps a reference to the server it belongs to (its origin):
+   tab headers read `<server>:<filename>`, saves go back to the origin server via
+   `EditorFileCommand.TargetServerId` (discovered servers only, root-relative paths)
+   even after the player connects elsewhere, and save-as still targets the connected
+   server. A document opened on server A therefore survives `connect B` as an
+   A-document, visibly labelled as such.
+4. **Threads/args picker — implemented.** Per-document `RunThreads` (clamped ≥ 1) and
+   `RunArgsText` (whitespace-split) in Quick Actions, passed to `StartAsync`.
 
 No save-format, content-schema or project-reference changes. No new project.
 

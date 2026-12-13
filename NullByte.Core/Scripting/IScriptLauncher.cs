@@ -19,31 +19,66 @@ public sealed record ScriptProcessInfo(
     ScriptProcessState State,
     double RamCost);
 
+/// <summary>Severity of a structured script diagnostic.</summary>
+public enum ScriptDiagnosticSeverity
+{
+    Warning,
+    Error,
+}
+
+/// <summary>
+/// One structured compiler/analyzer diagnostic for player-written script source.
+/// Line/column are 1-based and refer to <paramref name="File"/> when set.
+/// </summary>
+public sealed record ScriptDiagnosticInfo(
+    string Id,
+    string Message,
+    ScriptDiagnosticSeverity Severity,
+    int Line,
+    int Column,
+    string? File = null,
+    int EndLine = 0,
+    int EndColumn = 0)
+{
+    public override string ToString() =>
+        Line > 0
+            ? $"{File ?? "script.cs"}({Line},{Column}): {Severity.ToString().ToLowerInvariant()} {Id}: {Message}"
+            : $"{Severity.ToString().ToLowerInvariant()} {Id}: {Message}";
+}
+
 /// <summary>Outcome of attempting to start a script process.</summary>
 public sealed record ScriptStartResult(
     bool Succeeded,
     int Pid,
     string? FailureMessage,
-    IReadOnlyList<string> Diagnostics)
+    IReadOnlyList<ScriptDiagnosticInfo> Diagnostics)
 {
-    public static ScriptStartResult Success(int pid, IReadOnlyList<string>? diagnostics = null) =>
+    public static ScriptStartResult Success(int pid, IReadOnlyList<ScriptDiagnosticInfo>? diagnostics = null) =>
         new(true, pid, null, diagnostics ?? []);
 
-    public static ScriptStartResult Failure(string message, IReadOnlyList<string>? diagnostics = null) =>
+    public static ScriptStartResult Failure(string message, IReadOnlyList<ScriptDiagnosticInfo>? diagnostics = null) =>
         new(false, 0, message, diagnostics ?? []);
 }
+
+/// <summary>One component of a script's static RAM cost breakdown (base cost or one API method).</summary>
+public sealed record ScriptRamComponentInfo(string Label, double CostGb);
 
 /// <summary>Outcome of measuring a script's static RAM cost (per thread).</summary>
 public sealed record ScriptRamResult(
     bool Succeeded,
     double RamCost,
     string? FailureMessage,
-    IReadOnlyList<string> Diagnostics)
+    IReadOnlyList<ScriptDiagnosticInfo> Diagnostics,
+    IReadOnlyList<ScriptRamComponentInfo> Breakdown)
 {
-    public static ScriptRamResult Success(double ramCost) => new(true, ramCost, null, []);
+    public static ScriptRamResult Success(
+        double ramCost,
+        IReadOnlyList<ScriptDiagnosticInfo>? diagnostics = null,
+        IReadOnlyList<ScriptRamComponentInfo>? breakdown = null) =>
+        new(true, ramCost, null, diagnostics ?? [], breakdown ?? []);
 
-    public static ScriptRamResult Failure(string message, IReadOnlyList<string>? diagnostics = null) =>
-        new(false, 0, message, diagnostics ?? []);
+    public static ScriptRamResult Failure(string message, IReadOnlyList<ScriptDiagnosticInfo>? diagnostics = null) =>
+        new(false, 0, message, diagnostics ?? [], []);
 }
 
 /// <summary>
@@ -68,6 +103,12 @@ public interface IScriptLauncher
 
     /// <summary>Raised when a process terminates with an exception.</summary>
     event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+
+    /// <summary>
+    /// Raised when a process is killed (explicit kill or session replacement) after
+    /// cancellation has unwound. Killed processes fire neither Completed nor Failed.
+    /// </summary>
+    event Action<ScriptProcessInfo>? ProcessKilled;
 
     /// <summary>Raised for each line a process prints (process id, line).</summary>
     event Action<int, string>? ProcessOutput;

@@ -107,7 +107,8 @@ public partial class ExplorerNodeViewModel : ObservableObject
 }
 
 /// <summary>
-/// Explorer tree over the currently connected server's virtual files.
+/// Explorer tree over the currently connected server's virtual files only.
+/// Documents keep their own origin-server reference; browsing never switches server.
 /// One lazily-expanded directory level per query (spec §8.2); no recursive walk.
 /// </summary>
 public partial class ExplorerViewModel : ObservableObject

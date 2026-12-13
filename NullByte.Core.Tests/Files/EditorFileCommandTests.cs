@@ -195,6 +195,117 @@ public sealed class EditorFileCommandTests
         }
     }
 
+    [Fact]
+    public async Task Write_WithDiscoveredTargetServer_WritesToThatServerWhileConnectedElsewhere()
+    {
+        var (game, home, other, _) = CreateCrossServerGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "/scripts/tool.cs",
+                    "remote content",
+                    TargetServerId: other.Id.Value),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal(other.Id.ToString(), result.Value!.ServerId);
+            Assert.Equal("scripts/tool.cs", result.Value.Path);
+
+            var remoteFile = await game.QueryAsync(
+                new GetFileContentQuery(other.Id.Value, "scripts/tool.cs"),
+                TestContext.Current.CancellationToken);
+            Assert.Equal("remote content", remoteFile?.Content);
+
+            var homeFile = await game.QueryAsync(
+                new GetFileContentQuery(home.Id.Value, "scripts/tool.cs"),
+                TestContext.Current.CancellationToken);
+            Assert.Equal("home content", homeFile?.Content);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WithUndiscoveredTargetServer_ReturnsRejectedResult()
+    {
+        var (game, _, _, hidden) = CreateCrossServerGame();
+        await using (game)
+        {
+            var result = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "/secret.txt",
+                    "must not be written",
+                    TargetServerId: hidden.Id.Value),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("server-not-discovered", result.Code);
+        }
+    }
+
+    [Fact]
+    public async Task Write_WithTargetServerAndStaleTimestamp_ReturnsFileChangedConflict()
+    {
+        var (game, _, other, _) = CreateCrossServerGame();
+        await using (game)
+        {
+            var before = await game.QueryAsync(
+                new GetFileContentQuery(other.Id.Value, "scripts/tool.cs"),
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(before);
+
+            var external = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "/scripts/tool.cs",
+                    "external update",
+                    TargetServerId: other.Id.Value),
+                Editor,
+                TestContext.Current.CancellationToken);
+            Assert.True(external.IsSuccess, external.Message);
+
+            var stale = await game.SubmitAsync(
+                new EditorFileCommand(
+                    EditorFileOperation.Write,
+                    "/scripts/tool.cs",
+                    "stale content",
+                    other.Id.ToString(),
+                    before.Modified,
+                    other.Id.Value),
+                Editor,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(stale.IsSuccess);
+            Assert.Equal("file-changed", stale.Code);
+        }
+    }
+
+    private static (Game Game, Server Home, Server Other, Server Hidden) CreateCrossServerGame()
+    {
+        var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
+        var other = new Server(new ServerId(Guid.NewGuid()), "other", 0, 0, 1, 1, 8);
+        var hidden = new Server(new ServerId(Guid.NewGuid()), "hidden", 0, 0, 1, 1, 8);
+        var network = new Network();
+        network.AddServer(home);
+        network.AddServer(other);
+        network.AddServer(hidden);
+        var player = new Player(0, home.Id);
+        player.DiscoverServer(other.Id);
+        var state = new GameState(player, network, DateTimeOffset.UnixEpoch);
+        state.FileSystem.WriteFile(home.Id, "scripts/tool.cs", "home content");
+        state.FileSystem.WriteFile(other.Id, "scripts/tool.cs", "original remote content");
+        state.FileSystem.WriteFile(hidden.Id, "secret.txt", "secret");
+
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<EditorFileCommand, EditorFileResult>(new EditorFileCommandHandler());
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetFileContentQueryHandler());
+        return (new Game(state, handlers, AllowAllActorPolicy.Instance, queryHandlers: queries, activityCatalog: ActivityCatalog.Empty), home, other, hidden);
+    }
+
     private static (Game Game, Server Home) CreateGame(bool createFolder = false)
     {
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);

@@ -20,12 +20,30 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     public partial object? Current { get; set; }
 
+    /// <summary>The shell-hosted debug panel state (single instance for the whole application).</summary>
+    public DebugViewModel Debug { get; }
+
     public event EventHandler? StartupCompleted;
 
-    public ShellViewModel(INavigationService navigation, ISettingsStore settingsStore, IGameSession session)
+    private bool CanToggleDebugPanel() => Current is IDebugPanelHost;
+
+    [RelayCommand(CanExecute = nameof(CanToggleDebugPanel))]
+    private void ToggleDebugPanel()
+    {
+        if (!CanToggleDebugPanel())
+            return;
+        Debug.TogglePanelCommand.Execute(null);
+    }
+
+    public ShellViewModel(
+        INavigationService navigation,
+        ISettingsStore settingsStore,
+        IGameSession session,
+        DebugViewModel debug)
     {
         this.navigation = navigation;
         this.session = session;
+        Debug = debug ?? throw new ArgumentNullException(nameof(debug));
         var settings = settingsStore.Load();
         resumeSpeedMultiplier = session.Current.Clock.SpeedMultiplier > 0
             ? session.Current.Clock.SpeedMultiplier
@@ -77,6 +95,9 @@ public partial class ShellViewModel : ObservableObject
 
         currentViewModel = navigation.CurrentViewModel;
         Current = currentViewModel;
+        ToggleDebugPanelCommand.NotifyCanExecuteChanged();
+        if (!CanToggleDebugPanel() && Debug.IsPanelVisible)
+            Debug.IsPanelVisible = false;
         startupViewModel = Current as StartupViewModel;
 
         if (startupViewModel is not null)

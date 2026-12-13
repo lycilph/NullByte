@@ -45,6 +45,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
     public event Action<ScriptProcessInfo>? ProcessStarted;
     public event Action<ScriptProcessInfo>? ProcessCompleted;
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+    public event Action<ScriptProcessInfo>? ProcessKilled;
     public event Action<int, string>? ProcessOutput;
     public event Action<ScriptRestartOutcome>? ProcessRestartAttempted;
 
@@ -141,7 +142,9 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
 
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
-            return ScriptStartResult.Success(process.Pid);
+            return ScriptStartResult.Success(
+                process.Pid,
+                compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray());
         }
         finally
         {
@@ -163,7 +166,13 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         if (loaded.Failure is not null)
             return ScriptRamResult.Failure(loaded.Failure.FailureMessage ?? "Could not measure the script.", loaded.Failure.Diagnostics);
 
-        return ScriptRamResult.Success(loaded.Resolve().Compilation.RamCost);
+        var resolved = loaded.Resolve();
+        return ScriptRamResult.Success(
+            resolved.Compilation.RamCost,
+            resolved.Compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray(),
+            resolved.Compilation.RamBreakdown
+                .Select(component => new ScriptRamComponentInfo(component.Label, component.CostGb))
+                .ToArray());
     }
 
     public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
@@ -310,6 +319,19 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private static ScriptDiagnosticInfo ToCoreDiagnostic(ScriptDiagnostic diagnostic) =>
+        new(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == Compilation.ScriptDiagnosticSeverity.Error
+                ? NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error
+                : NullByte.Core.Scripting.ScriptDiagnosticSeverity.Warning,
+            diagnostic.Line,
+            diagnostic.Column,
+            diagnostic.File,
+            diagnostic.EndLine,
+            diagnostic.EndColumn);
+
     private void OnSessionChanged(IGame game)
     {
         lock (sessionGate)
@@ -357,7 +379,7 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         {
             return LoadedScript.Fail(ScriptStartResult.Failure(
                 $"Compilation failed for '{normalized}'.",
-                compilation.Diagnostics.Select(diagnostic => diagnostic.ToString()).ToArray()));
+                compilation.Diagnostics.Select(ToCoreDiagnostic).ToArray()));
         }
 
         return LoadedScript.Ok(game, queries, details, compilation, normalized);
@@ -408,8 +430,14 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
 
         // Publish the terminal state only after cleanup. Kill/session replacement may
-        // already have transitioned the process to Killed while execution was unwinding.
-        if (process.TrySetState(ScriptProcessState.Running, terminalState))
+        // already have transitioned the process to Killed while execution was unwinding;
+        // killed processes notify unconditionally (exactly once: this runner task is the
+        // single publisher), completed/failed only on the winning transition.
+        if (terminalState == ScriptProcessState.Killed)
+        {
+            NotifyKilled(process);
+        }
+        else if (process.TrySetState(ScriptProcessState.Running, terminalState))
         {
             if (terminalState == ScriptProcessState.Failed && failure is not null)
             {
@@ -476,6 +504,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         }
     }
 
+    private void NotifyKilled(ScriptProcess process) => Notify(nameof(ProcessKilled), ProcessKilled, process);
+
     private void NotifyStarted(ScriptProcess process) => Notify(nameof(ProcessStarted), ProcessStarted, process);
 
     private void NotifyCompleted(ScriptProcess process) => Notify(nameof(ProcessCompleted), ProcessCompleted, process);
@@ -539,6 +569,12 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
         {
             add => service.ProcessFailed += value;
             remove => service.ProcessFailed -= value;
+        }
+
+        public event Action<ScriptProcessInfo>? ProcessKilled
+        {
+            add => service.ProcessKilled += value;
+            remove => service.ProcessKilled -= value;
         }
 
         public event Action<int, string>? ProcessOutput

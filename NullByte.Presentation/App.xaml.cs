@@ -9,7 +9,6 @@ using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
-using NullByte.Scripting;
 using NullByte.Scripting.Runtime;
 using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
@@ -240,9 +239,6 @@ public partial class App : Application
                 provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
-        services.AddSingleton<IScriptHost>(provider => new ScriptHost(
-            provider.GetRequiredService<IGameSession>(),
-            provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<IThemeService, ThemeService>();
@@ -272,9 +268,9 @@ public partial class App : Application
 
         var provider = services.BuildServiceProvider();
 
-        // Launched script processes print into the same terminal transcript as
-        // the showcase host; failures are reported there too. Handlers are
-        // removed in DisposeServicesAsync before the provider is disposed.
+        // Launched script processes print into the terminal transcript;
+        // failures are reported there too. Handlers are removed in
+        // DisposeServicesAsync before the provider is disposed.
         scriptLauncher = provider.GetRequiredService<IScriptLauncher>();
         var terminalSession = provider.GetRequiredService<ITerminalSession>();
         scriptOutputHandler = (_, line) =>
@@ -299,7 +295,7 @@ public partial class App : Application
                 outcome.Describe(),
                 outcome.Result.Succeeded ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
             foreach (var diagnostic in outcome.Result.Diagnostics)
-                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
+                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
         };
         scriptPersistence.ProcessRestartAttempted += scriptRestartHandler;
 

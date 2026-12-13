@@ -66,12 +66,12 @@ Missing or partial:
   `nullbyte:` virtual FS, run/getRamCost commands, providers, grammar) — both **missing**
   (the folder is not even tracked on master; its CI job was removed).
 - **Compiler details:** no PortablePdb symbols emitted (legacy emitted assembly+symbols);
-  warnings are dropped on successful compiles (legacy returned them; `Info` severity gone);
+  compiler warnings are returned as structured diagnostics on successful compiles
+  (`Info` severity gone);
   no compiler `WarmUpAsync`; compiler/service/runner types are `internal` now (legacy public
   `IScriptCompiler`/`IScript`/`IScriptOperations` interfaces gone).
 - **Process listing semantics:** legacy `ps`/`ScriptRunning` saw all *retained* processes
   (incl. Completed/Killed, prune-on-next-start); master lists live processes only.
-- **Showcase/source runs** (`ScriptHost.RunAsync`) have no script `args` (file-based runs do).
 - **Cloud upgrade target tier:** legacy `Upgrade(host, ram)` accepted any higher tier; master
   upgrades to the next tier only.
 - **Result DTO fields dropped** (deliberate throw-with-code model): `FailureMessage`,

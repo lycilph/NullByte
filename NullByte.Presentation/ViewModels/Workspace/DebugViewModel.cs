@@ -3,9 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
-using NullByte.Core.Terminal;
 using NullByte.Presentation.Navigation;
-using NullByte.Scripting;
 using NullByte.ViewModels.Startup;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -16,33 +14,26 @@ using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
-/// <summary>Presentation projection of runtime diagnostics and developer-only showcase controls.</summary>
+/// <summary>Presentation projection of runtime diagnostics and developer-only controls.</summary>
 public partial class DebugViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
-    private readonly IScriptHost scriptHost;
-    private readonly ITerminalSession terminalSession;
     private readonly INavigationService navigation;
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
-    private CancellationTokenSource? scriptCancellation;
     private int isDisposed;
 
-    public DebugViewModel(IGame game, IScriptHost scriptHost, ITerminalSession terminalSession, INavigationService navigation)
-        : this(new GameSession(game), scriptHost, terminalSession, navigation)
+    public DebugViewModel(IGame game, INavigationService navigation)
+        : this(new GameSession(game), navigation)
     {
     }
 
-    public DebugViewModel(IGameSession session, IScriptHost scriptHost, ITerminalSession terminalSession, INavigationService navigation)
+    public DebugViewModel(IGameSession session, INavigationService navigation)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(scriptHost);
-        ArgumentNullException.ThrowIfNull(terminalSession);
         ArgumentNullException.ThrowIfNull(navigation);
 
         this.session = session;
-        this.scriptHost = scriptHost;
-        this.terminalSession = terminalSession;
         this.navigation = navigation;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         var refreshTimer = Observable.Interval(TimeSpan.FromMilliseconds(250))
@@ -55,9 +46,6 @@ public partial class DebugViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial bool IsPanelVisible { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsScriptRunning { get; set; }
 
     [ObservableProperty]
     public partial string SimulationTimeDisplay { get; set; } = "00:00:00";
@@ -85,16 +73,7 @@ public partial class DebugViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<string> ActiveOperations { get; } = [];
 
-    public string ScriptStatusDisplay => IsScriptRunning ? "Running" : "Idle";
-
     partial void OnMoneyToAddChanged(string value) => AddMoneyCommand.NotifyCanExecuteChanged();
-
-    partial void OnIsScriptRunningChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ScriptStatusDisplay));
-        RunShowcaseScriptCommand.NotifyCanExecuteChanged();
-        StopScriptCommand.NotifyCanExecuteChanged();
-    }
 
     [RelayCommand]
     private void TogglePanel() => IsPanelVisible = !IsPanelVisible;
@@ -147,58 +126,13 @@ public partial class DebugViewModel : ObservableObject, IDisposable
             || decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount) && amount > 0;
     }
 
-    [RelayCommand(CanExecute = nameof(CanRunShowcaseScript))]
-    private async Task RunShowcaseScriptAsync()
-    {
-        const string source = """
-            var result = await nb.HackAsync();
-            nb.Print($"Hack completed: {result.Succeeded}; {result.MoneyTransferred:N2} transferred.");
-            """;
-
-        using var cancellation = new CancellationTokenSource();
-        scriptCancellation = cancellation;
-        IsScriptRunning = true;
-
-        try
-        {
-            await scriptHost.RunAsync(source, WriteScriptOutput, cancellation.Token);
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        {
-            terminalSession.AppendOutput(new TerminalOutputEntry("Script stopped.", TerminalOutputKind.Script));
-        }
-        catch (ScriptCompilationException exception)
-        {
-            foreach (var diagnostic in exception.Diagnostics)
-                terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic, TerminalOutputKind.System));
-        }
-        catch (Exception exception)
-        {
-            terminalSession.AppendOutput(new TerminalOutputEntry($"Script failed: {exception.Message}", TerminalOutputKind.System));
-        }
-        finally
-        {
-            scriptCancellation = null;
-            IsScriptRunning = false;
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsScriptRunning))]
-    private void StopScript() => scriptCancellation?.Cancel();
-
     public void Dispose()
     {
         if (Interlocked.Exchange(ref isDisposed, 1) != 0)
             return;
-        scriptCancellation?.Cancel();
         session.Changed -= OnSessionChanged;
         subscriptions.Dispose();
     }
-
-    private bool CanRunShowcaseScript() => !IsScriptRunning;
-
-    private void WriteScriptOutput(string message) =>
-        terminalSession.AppendOutput(new TerminalOutputEntry(message, TerminalOutputKind.Script));
 
     private void OnSessionChanged(IGame game)
     {

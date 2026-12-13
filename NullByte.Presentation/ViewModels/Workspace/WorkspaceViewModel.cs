@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.ViewModels.Shell;
 using System.Windows;
 using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
 
-public partial class WorkspaceViewModel : ObservableObject, IDisposable
+public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugPanelHost
 {
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
@@ -29,7 +30,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
         AugmentationsPageViewModel augmentationsPage,
         IGameSession session,
         StatsViewModel stats,
-        DebugViewModel debug,
         DarkWebViewModel? darkWeb = null,
         NetworkMapViewModel? networkMap = null)
     {
@@ -53,7 +53,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
             ["Augmentations"] = augmentationsPage
         };
         Stats = stats;
-        Debug = debug;
         MainContent = terminal;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
@@ -80,9 +79,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable
     public partial StatsViewModel Stats { get; set; }
 
     public string ElapsedTimeDisplay => sessionTimeDisplay.Display;
-
-    [ObservableProperty]
-    public partial DebugViewModel Debug { get; set; }
 
     [ObservableProperty]
     public partial object MainContent { get; set; }

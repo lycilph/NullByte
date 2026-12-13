@@ -38,6 +38,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly OperationRegistry operations = new();
     private readonly PendingCommandTracker pendingCommands = new();
     private readonly GamePublisher publisher;
+    private readonly object fileChangesGate = new();
+    private readonly List<(Guid ServerId, string Path, string Kind, bool IsDirectory)> pendingFileChanges = [];
     private (string? Hostname, bool HasRootAccess) lastPublishedLocation;
     private string lastPublishedWorkingDirectory = string.Empty;
     private readonly TaskCompletionSource executionCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -91,6 +93,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         }
         this.handlers.Seal();
         this.queryHandlers.Seal();
+
+        initialState.FileSystem.Changed += OnFileSystemChanged;
 
         var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.activityCatalog, this.activityFormulas);
         publisher = new GamePublisher(initialView);
@@ -412,7 +416,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     /// </summary>
     private void PublishTick(TickBuffer tick, IReadOnlyList<QueuedWorkItem> commandsToComplete, bool consumesStep)
     {
+        PublishFileChanges(tick.Events);
         ProcessFacts(tick);
+        PublishFileChanges(tick.Events);
         PublishLocationChanges(tick.Events);
 
         // Observed after every state change of this tick (commands, operations, simulation, facts) so one
@@ -467,6 +473,64 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         waitToRead = null;
         return true;
+    }
+
+    // The Domain VFS raises Changed synchronously on the mutating (owner) thread.
+    // Record and publish at the tick boundary so file events join the ordered stream.
+    private void OnFileSystemChanged(NullByte.Domain.Files.FileChange change)
+    {
+        lock (fileChangesGate)
+        {
+            pendingFileChanges.Add((
+                change.ServerId.Value,
+                change.Path,
+                change.Kind.ToString().ToLowerInvariant(),
+                change.IsDirectory));
+        }
+    }
+
+    private void PublishFileChanges(ICollection<GameEvent> events)
+    {
+        List<(Guid ServerId, string Path, string Kind, bool IsDirectory)> changes;
+        lock (fileChangesGate)
+        {
+            if (pendingFileChanges.Count == 0)
+                return;
+            changes = [.. pendingFileChanges];
+            pendingFileChanges.Clear();
+        }
+
+        // Coalesce repeated changes to one path within this publication: last kind wins,
+        // first-occurrence order is preserved.
+        var order = new List<(Guid ServerId, string Path, string Kind, bool IsDirectory)>();
+        var indexByKey = new Dictionary<(Guid, string, bool), int>();
+        foreach (var change in changes)
+        {
+            var key = (change.ServerId, change.Path, change.IsDirectory);
+            if (indexByKey.TryGetValue(key, out var index))
+                order[index] = change;
+            else
+            {
+                indexByKey[key] = order.Count;
+                order.Add(change);
+            }
+        }
+
+        foreach (var change in order)
+        {
+            string hostname;
+            try
+            {
+                hostname = state.Network.GetServer(new NullByte.Domain.Networking.ServerId(change.ServerId)).Hostname;
+            }
+            catch (KeyNotFoundException)
+            {
+                continue;
+            }
+
+            events.Add(GamePublisher.StageEvent(sequence =>
+                new FileChangedEvent(sequence, change.ServerId, hostname, change.Path, change.Kind, change.IsDirectory)));
+        }
     }
 
     private void PublishLocationChanges(ICollection<GameEvent> events)
@@ -525,6 +589,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
     private void CompleteShutdown()
     {
+        state.FileSystem.Changed -= OnFileSystemChanged;
+
         // Commands still waiting receive a normal shutdown rejection. Queries still queued
         // after the owner loop ends are faulted with ObjectDisposedException.
         while (mailbox.Reader.TryRead(out var workItem))
@@ -540,6 +606,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     /// </summary>
     private void FailOutstandingWork(Exception exception, IReadOnlyList<QueuedWorkItem> currentBatch)
     {
+        state.FileSystem.Changed -= OnFileSystemChanged;
+
         while (mailbox.Reader.TryRead(out var workItem))
             workItem.SetException(exception);
 

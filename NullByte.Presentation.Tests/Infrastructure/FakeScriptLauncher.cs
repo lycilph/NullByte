@@ -10,21 +10,30 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
 {
     public ScriptStartResult StartResult { get; set; } = ScriptStartResult.Success(42);
 
-    public ScriptRamResult MeasureResult { get; set; } = ScriptRamResult.Success(1.6);
+    public ScriptRamResult MeasureResult { get; set; } = ScriptRamResult.Success(
+        1.6, breakdown: [new ScriptRamComponentInfo("Base script cost", 1.6)]);
 
     public double UsedRamGb { get; set; } = 2.0;
 
-    public List<(string Hostname, string Filename, int Threads)> StartCalls { get; } = [];
+    public List<(string Hostname, string Filename, int Threads, string Args)> StartCalls { get; } = [];
 
     public List<(string Hostname, string Filename)> MeasureCalls { get; } = [];
 
     public List<int> KillCalls { get; } = [];
+
+    /// <summary>Processes the fake reports as running (the editor reconciles its Run/Stop state from this list).</summary>
+    public List<ScriptProcessInfo> RunningProcesses { get; } = [];
+
+    /// <summary>When true, started processes finish before StartAsync returns (fast-completion race).</summary>
+    public bool SimulateImmediateCompletion { get; set; }
 
     public event Action<ScriptProcessInfo>? ProcessStarted;
 
     public event Action<ScriptProcessInfo>? ProcessCompleted;
 
     public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+
+    public event Action<ScriptProcessInfo>? ProcessKilled;
 
     public event Action<int, string>? ProcessOutput;
 
@@ -35,7 +44,13 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
         int threads,
         CancellationToken cancellationToken = default)
     {
-        StartCalls.Add((hostname, filename, threads));
+        StartCalls.Add((hostname, filename, threads, string.Join(" ", args)));
+        if (StartResult.Succeeded && !SimulateImmediateCompletion)
+        {
+            RunningProcesses.Add(new ScriptProcessInfo(
+                StartResult.Pid, filename, args.ToList(), threads, hostname,
+                ScriptProcessState.Running, 1.6));
+        }
         return Task.FromResult(StartResult);
     }
 
@@ -48,7 +63,8 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
         return Task.FromResult(MeasureResult);
     }
 
-    public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => [];
+    public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) =>
+        RunningProcesses.Where(process => process.Hostname == hostname).ToList();
 
     public bool Kill(int pid)
     {
@@ -72,6 +88,8 @@ internal sealed class FakeScriptLauncher : IScriptLauncher
     public void RaiseCompleted(ScriptProcessInfo info) => ProcessCompleted?.Invoke(info);
 
     public void RaiseFailed(ScriptProcessInfo info, Exception exception) => ProcessFailed?.Invoke(info, exception);
+
+    public void RaiseKilled(ScriptProcessInfo info) => ProcessKilled?.Invoke(info);
 
     public void RaiseOutput(int pid, string line) => ProcessOutput?.Invoke(pid, line);
 }

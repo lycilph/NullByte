@@ -162,6 +162,64 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task RunThreads_WhenChanged_UpdatesScriptMemoryDisplayAndTooltip()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Launcher.MeasureResult = NullByte.Core.Scripting.ScriptRamResult.Success(
+            2.1,
+            breakdown:
+            [
+                new NullByte.Core.Scripting.ScriptRamComponentInfo("Base script cost", 1.6),
+                new NullByte.Core.Scripting.ScriptRamComponentInfo("HackAsync()", 0.5),
+            ]);
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await harness.ViewModel.RefreshRamAsync();
+        Assert.Equal("2.10 GB", harness.ViewModel.ScriptMemoryDisplay);
+
+        harness.ViewModel.ActiveDocument!.RunThreads = 3;
+
+        Assert.Equal("6.30 GB", harness.ViewModel.ScriptMemoryDisplay);
+        Assert.Contains("Base script cost — 1.60 GB", harness.ViewModel.ScriptMemoryTooltip);
+        Assert.Contains("HackAsync() — 0.50 GB", harness.ViewModel.ScriptMemoryTooltip);
+        Assert.Contains("× 3 thread(s) = 6.30 GB", harness.ViewModel.ScriptMemoryTooltip);
+    }
+
+    [Fact]
+    public async Task RefreshRamAsync_ListsRunningProcessesInPillTooltip()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Launcher.UsedRamGb = 3.2;
+        harness.Launcher.RunningProcesses.Add(RunningInfo(31, "scripts/init.cs"));
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+
+        await harness.ViewModel.RefreshRamAsync();
+
+        Assert.Contains("scripts/init.cs (1 thread(s)) — 1.60 GB", harness.ViewModel.RamPillTooltip);
+        Assert.Contains("Available: 4.80 GB", harness.ViewModel.RamPillTooltip);
+    }
+
+    [Fact]
+    public async Task RunOrStop_WhenRequiredRamExceedsAvailable_IsDisabledWithWarning()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Launcher.UsedRamGb = 7.0;
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await harness.ViewModel.RefreshRamAsync();
+
+        // 1.60 GB required (1 thread) vs 1.00 GB available (8 total - 7 used).
+        Assert.True(harness.ViewModel.IsRunRamExceeded);
+        Assert.False(harness.ViewModel.RunOrStopCommand.CanExecute(null));
+        Assert.Contains("Not enough RAM on home: needs 1.60 GB, 1.00 GB available.", harness.ViewModel.RunToolTipText);
+        Assert.Empty(harness.Launcher.StartCalls);
+
+        harness.Launcher.UsedRamGb = 0;
+        await harness.ViewModel.RefreshRamAsync();
+
+        Assert.False(harness.ViewModel.IsRunRamExceeded);
+        Assert.True(harness.ViewModel.RunOrStopCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task RefreshRamAsync_WhenPlainTextActive_NeverMeasuresScript()
     {
         await using var harness = await CreateHarnessAsync();
@@ -185,9 +243,24 @@ public sealed class EditorWorkspaceViewModelTests
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
 
         Assert.Equal("await nb.HackAsync(); // edited", harness.Game.ReadFile("scripts/init.cs"));
-        Assert.Contains(("home", "scripts/init.cs", 1), harness.Launcher.StartCalls);
+        Assert.Contains(("home", "scripts/init.cs", 1, ""), harness.Launcher.StartCalls);
         Assert.Equal("Stop Script", harness.ViewModel.RunStopText);
         Assert.Contains(harness.ViewModel.OutputLines, line => line.Contains("PID 7"));
+    }
+
+    [Fact]
+    public async Task RunOrStop_WhenThreadsAndArgsConfigured_StartsWithThem()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Success(5);
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        var document = harness.ViewModel.ActiveDocument!;
+        document.RunThreads = 3;
+        document.RunArgsText = "alpha  beta\tgamma";
+
+        await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
+
+        Assert.Contains(("home", "scripts/init.cs", 3, "alpha beta gamma"), harness.Launcher.StartCalls);
     }
 
     [Fact]
@@ -210,7 +283,9 @@ public sealed class EditorWorkspaceViewModelTests
         await using var harness = await CreateHarnessAsync();
         harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Failure(
             "compile failed",
-            ["scripts/init.cs(1,5): error CS1002: ; expected"]);
+            [new NullByte.Core.Scripting.ScriptDiagnosticInfo(
+                "CS1002", "; expected", NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error,
+                1, 5, "scripts/init.cs")]);
         Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
 
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
@@ -242,10 +317,13 @@ public sealed class EditorWorkspaceViewModelTests
     public async Task Problems_WhenSwitchingFromBrokenScriptToText_HidesThenRestoresPerDocument()
     {
         await using var harness = await CreateHarnessAsync();
+        var diagnostic = new NullByte.Core.Scripting.ScriptDiagnosticInfo(
+            "CS1234", "broken", NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error,
+            2, 1, "scripts/init.cs");
         harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Failure(
-            "compile failed", ["scripts/init.cs(2,1): error CS1234: broken"]);
+            "compile failed", [diagnostic]);
         harness.Launcher.MeasureResult = NullByte.Core.Scripting.ScriptRamResult.Failure(
-            "compile failed", ["scripts/init.cs(2,1): error CS1234: broken"]);
+            "compile failed", [diagnostic]);
         Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
         var script = harness.ViewModel.ActiveDocument!;
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
@@ -264,10 +342,12 @@ public sealed class EditorWorkspaceViewModelTests
     {
         await using var harness = await CreateHarnessAsync();
         harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Success(11);
+        var info = RunningInfo(11, "scripts/init.cs");
         Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
         Assert.Equal("Stop Script", harness.ViewModel.RunStopText);
 
+        harness.Launcher.RunningProcesses.RemoveAll(process => process.Pid == 11);
         harness.Launcher.RaiseFailed(
             new NullByte.Core.Scripting.ScriptProcessInfo(
                 11, "scripts/init.cs", [], 1, "home", NullByte.Core.Scripting.ScriptProcessState.Failed, 1.6),
@@ -278,6 +358,75 @@ public sealed class EditorWorkspaceViewModelTests
         Assert.Contains(harness.ViewModel.OutputLines, line => line.Contains("boom"));
     }
 
+    [Fact]
+    public async Task FileChangedEvent_ForOpenDocument_MarksTabChangedExternally()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        await harness.ViewModel.ActivateAsync();
+
+        harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && !document.IsChangedExternally; i++)
+            await Task.Yield();
+
+        Assert.True(document.IsChangedExternally);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_ForOtherPath_DoesNotMarkOpenDocument()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        await harness.ViewModel.ActivateAsync();
+        var listingsBefore = harness.Game.ListingQueries.Count;
+
+        harness.Game.EmitFileChanged("scripts/init.cs");
+        for (var i = 0; i < 200 && harness.Game.ListingQueries.Count == listingsBefore; i++)
+            await Task.Yield();
+
+        Assert.False(document.IsChangedExternally);
+        // Explorer still refreshes for a current-server change.
+        Assert.True(harness.Game.ListingQueries.Count > listingsBefore);
+    }
+
+    [Fact]
+    public async Task RunOrStop_WhenStartedProcessAlreadyFinished_ShowsRunNotStop()
+    {
+        await using var harness = await CreateHarnessAsync();
+        // Fast script: StartAsync reports success but the process is no longer
+        // in the launcher's running list by the time the editor reconciles.
+        harness.Launcher.SimulateImmediateCompletion = true;
+        harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Success(21);
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+
+        await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
+
+        Assert.False(harness.ViewModel.IsActiveScriptRunning);
+        Assert.Equal("Run Script", harness.ViewModel.RunStopText);
+    }
+
+    [Fact]
+    public async Task ProcessKilled_WhenRunningProcessKilled_ClearsStopState()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Success(23);
+        var info = RunningInfo(23, "scripts/init.cs");
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
+        Assert.Equal("Stop Script", harness.ViewModel.RunStopText);
+
+        harness.Launcher.RunningProcesses.RemoveAll(process => process.Pid == 23);
+        harness.Launcher.RaiseKilled(info);
+
+        Assert.False(harness.ViewModel.IsActiveScriptRunning);
+        Assert.Equal("Run Script", harness.ViewModel.RunStopText);
+    }
+
+    private static NullByte.Core.Scripting.ScriptProcessInfo RunningInfo(int pid, string filename) =>
+        new(pid, filename, [], 1, "home", NullByte.Core.Scripting.ScriptProcessState.Running, 1.6);
+
     private static async Task<Harness> CreateHarnessAsync()
     {
         var game = new FakeEditorGame();
@@ -286,10 +435,8 @@ public sealed class EditorWorkspaceViewModelTests
         var navigation = new FakeNavigationService();
         var terminalSession = new TerminalSession(new EditDispatch());
         var terminal = new TerminalViewModel(terminalSession);
-        var debugHost = new FakeScriptHost();
-        var debug = new DebugViewModel(session, debugHost, terminalSession, navigation);
         var launcher = new FakeScriptLauncher();
-        var viewModel = new EditorWorkspaceViewModel(dialogs, session, navigation, terminal, debug, launcher);
+        var viewModel = new EditorWorkspaceViewModel(dialogs, session, navigation, terminal, launcher);
         await Task.CompletedTask;
         return new Harness(game, session, dialogs, navigation, terminalSession, launcher, viewModel);
     }

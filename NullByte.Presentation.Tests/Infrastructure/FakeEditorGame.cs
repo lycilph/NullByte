@@ -2,9 +2,11 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Views;
 using System.Collections.Immutable;
 using System.Reactive.Linq;
+using System.Reactive.Subjects;
 
 namespace NullByte.Presentation.Tests.Infrastructure;
 
@@ -17,10 +19,14 @@ internal sealed class FakeEditorGame : IGame, IGameQueries
 {
     public static readonly Guid ServerId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
+    public static readonly Guid OtherServerId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+
     private readonly Dictionary<string, (string Content, DateTimeOffset Modified)> files =
         new(StringComparer.Ordinal);
     private readonly HashSet<string> directories = new(StringComparer.Ordinal) { "" };
     private int writeCount;
+    private long nextEventSequence;
+    private readonly Subject<GameEvent> eventsSubject = new();
 
     public string Hostname { get; init; } = "home";
 
@@ -84,7 +90,14 @@ internal sealed class FakeEditorGame : IGame, IGameQueries
 
     public IObservable<GameDynamicView> Views => Observable.Empty<GameDynamicView>();
 
-    public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
+    public IObservable<GameEvent> Events => eventsSubject;
+
+    /// <summary>Publishes one file-change event as the real runtime would after a write.</summary>
+    public void EmitFileChanged(string path, string kind = "changed", bool isDirectory = false)
+    {
+        eventsSubject.OnNext(new FileChangedEvent(
+            ++nextEventSequence, ServerId, Hostname, path, kind, isDirectory));
+    }
 
     public GameClock Clock { get; } = new();
 
@@ -120,8 +133,15 @@ internal sealed class FakeEditorGame : IGame, IGameQueries
             GetPlayerProfileQuery => new PlayerProfileView(
                 ServerId, ServerId, CurrentDirectory, ImmutableArray.Create(ServerId)),
             GetFileContentQuery fileQuery => ReadFileContent(fileQuery),
-            GetServerDetailsQuery => new ServerDetailsView(
-                ServerId, Hostname, 0, 0, 1, 1, 8, true, 1, 1, 1, false, []),
+            GetServerDetailsQuery detailsQuery => new ServerDetailsView(
+                detailsQuery.ServerId,
+                detailsQuery.ServerId == ServerId ? Hostname : "other",
+                0, 0, 1, 1, 8, true, 1, 1, 1, false, []),
+            GetNetworkOverviewQuery => new NetworkOverviewView(
+                2,
+                ImmutableArray.Create(
+                    new NetworkServerSummaryView(ServerId, Hostname, [], IsCurrent: true, HasRootAccess: true),
+                    new NetworkServerSummaryView(OtherServerId, "other", [], IsCurrent: false, HasRootAccess: true))),
             GetDirectoryListingQuery listingQuery => ReadListing(listingQuery),
             _ => throw new NotSupportedException($"Query '{query.GetType().Name}' is not supported by FakeEditorGame."),
         };

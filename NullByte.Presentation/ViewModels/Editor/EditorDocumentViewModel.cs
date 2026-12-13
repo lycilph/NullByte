@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
@@ -19,28 +20,27 @@ public enum EditorSaveOutcome
     Failed,
 }
 
-/// <summary>One compiler/RAM diagnostic belonging to a single document (spec §8.4).</summary>
-public sealed record EditorDiagnosticViewModel(string Text, string? File, int Line, int Column)
+/// <summary>One structured compiler/RAM diagnostic belonging to a single document (spec §8.4).</summary>
+public sealed record EditorDiagnosticViewModel(
+    string Text,
+    string Id,
+    string Severity,
+    string? File,
+    int Line,
+    int Column,
+    int EndLine,
+    int EndColumn)
 {
-    /// <summary>Parses the `file(line,col): severity ID: message` string form; unparseable entries keep the raw text.</summary>
-    public static EditorDiagnosticViewModel Parse(string text)
-    {
-        var open = text.IndexOf('(');
-        var close = open >= 0 ? text.IndexOf(')', open) : -1;
-        if (open > 0 && close > open)
-        {
-            var inside = text[(open + 1)..close];
-            var comma = inside.IndexOf(',');
-            if (comma > 0
-                && int.TryParse(inside.AsSpan(0, comma), out var line)
-                && int.TryParse(inside.AsSpan(comma + 1), out var column))
-            {
-                return new EditorDiagnosticViewModel(text, text[..open], line, column);
-            }
-        }
-
-        return new EditorDiagnosticViewModel(text, null, 0, 0);
-    }
+    public static EditorDiagnosticViewModel FromInfo(NullByte.Core.Scripting.ScriptDiagnosticInfo info) =>
+        new(
+            info.ToString(),
+            info.Id,
+            info.Severity.ToString(),
+            info.File,
+            info.Line,
+            info.Column,
+            info.EndLine,
+            info.EndColumn);
 }
 
 /// <summary>
@@ -96,8 +96,17 @@ public partial class EditorDocumentViewModel : ObservableObject
     /// <summary>Game session instance this document was opened from, if any.</summary>
     public IGame? OriginGame => openedGame;
 
+    /// <summary>Server this document belongs to (its origin), if it has been opened/saved.</summary>
+    public Guid? OriginServerGuid { get; private set; }
+
     [ObservableProperty]
     public partial bool IsDirty { get; private set; }
+
+    /// <summary>Set when the file changed on the server while open (spec §11.2); cleared on (re)open/save.</summary>
+    [ObservableProperty]
+    public partial bool IsChangedExternally { get; private set; }
+
+    public void MarkChangedExternally() => IsChangedExternally = true;
 
     [ObservableProperty]
     public partial bool CanUndo { get; private set; }
@@ -117,17 +126,41 @@ public partial class EditorDocumentViewModel : ObservableObject
     [ObservableProperty]
     public partial int CaretColumn { get; private set; } = 1;
 
+    /// <summary>Thread count used when running this script from the editor (at least 1).</summary>
+    [ObservableProperty]
+    public partial int RunThreads { get; set; } = 1;
+
+    /// <summary>Whitespace-separated arguments passed to this script when run from the editor.</summary>
+    [ObservableProperty]
+    public partial string RunArgsText { get; set; } = string.Empty;
+
+    partial void OnRunThreadsChanged(int value)
+    {
+        var clamped = Math.Clamp(value, 1, 1024);
+        if (clamped != value)
+            RunThreads = clamped;
+        DecreaseRunThreadsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void IncreaseRunThreads() => RunThreads++;
+
+    [RelayCommand(CanExecute = nameof(CanDecreaseRunThreads))]
+    private void DecreaseRunThreads() => RunThreads--;
+
+    private bool CanDecreaseRunThreads() => RunThreads > 1;
+
     [ObservableProperty]
     public partial DateTimeOffset? OpenedModifiedAt { get; private set; }
 
     /// <summary>Diagnostics from this document's last RAM measurement / run attempt. Always empty for plain documents.</summary>
     public ObservableCollection<EditorDiagnosticViewModel> Diagnostics { get; } = [];
 
-    public void SetDiagnostics(IEnumerable<string> diagnostics)
+    public void SetDiagnostics(IEnumerable<NullByte.Core.Scripting.ScriptDiagnosticInfo> diagnostics)
     {
         Diagnostics.Clear();
         foreach (var diagnostic in diagnostics)
-            Diagnostics.Add(EditorDiagnosticViewModel.Parse(diagnostic));
+            Diagnostics.Add(EditorDiagnosticViewModel.FromInfo(diagnostic));
     }
 
     public string FileName => Path.Length == 0
@@ -135,6 +168,9 @@ public partial class EditorDocumentViewModel : ObservableObject
         : Path[(Path.LastIndexOf('/') + 1)..];
 
     public string DocumentDisplayName => IsDirty ? $"{FileName} *" : FileName;
+
+    /// <summary>Tab header: `&lt;server&gt;:&lt;filename&gt;` for files (bare name for untitled tabs).</summary>
+    public string TabTitle => Hostname.Length > 0 ? $"{Hostname}:{FileName}" : FileName;
 
     /// <summary>Script extensions recognised by the editor: `.cs` and the legacy `.cx`.</summary>
     public static bool IsScriptPath(string path) =>
@@ -178,8 +214,12 @@ public partial class EditorDocumentViewModel : ObservableObject
         _ => "Plain Text",
     };
 
-    /// <summary>Opens a virtual file into this (new) document. Returns false on any rejection.</summary>
-    public async Task<bool> OpenAsync(string path, bool createIfMissing = false)
+    /// <summary>
+    /// Opens a virtual file into this (new) document. Returns false on any rejection.
+    /// With <paramref name="targetServerId"/> the file is read root-relative from that
+    /// (discovered) server instead of the connected server.
+    /// </summary>
+    public async Task<bool> OpenAsync(string path, bool createIfMissing = false, Guid? targetServerId = null)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -203,19 +243,29 @@ public partial class EditorDocumentViewModel : ObservableObject
         try
         {
             profile = await queries.QueryAsync(new GetPlayerProfileQuery());
-            if (profile.CurrentServerId is not { } currentServerId)
+            var isCrossServer = targetServerId is { } target && target != profile.CurrentServerId;
+            if (!isCrossServer && profile.CurrentServerId is null)
             {
                 await dialogs.ShowErrorAsync("Open file failed", "The player is not connected to a server.");
                 return false;
             }
 
-            var resolvedPath = ResolveCanonical(profile, path);
+            var effectiveServerId = isCrossServer ? targetServerId!.Value : profile.CurrentServerId!.Value;
+            var resolvedPath = isCrossServer
+                ? (path.StartsWith('/') ? path[1..] : path)
+                : ResolveCanonical(profile, path);
 
-            file = await queries.QueryAsync(new GetFileContentQuery(currentServerId, resolvedPath));
+            file = await queries.QueryAsync(new GetFileContentQuery(effectiveServerId, resolvedPath));
             if (file is null && createIfMissing)
             {
+                var createCommand = isCrossServer
+                    ? new EditorFileCommand(
+                        EditorFileOperation.Write, "/" + resolvedPath, string.Empty,
+                        effectiveServerId.ToString(), null, effectiveServerId)
+                    : new EditorFileCommand(
+                        EditorFileOperation.Write, path, string.Empty, effectiveServerId.ToString());
                 var createResult = await game.SubmitAsync(
-                    new EditorFileCommand(EditorFileOperation.Write, path, string.Empty, currentServerId.ToString()),
+                    createCommand,
                     new Actor(ActorKind.Ui, string.Empty));
                 if (!createResult.IsSuccess || createResult.Value is null)
                 {
@@ -227,7 +277,7 @@ public partial class EditorDocumentViewModel : ObservableObject
 
                 var createdFile = createResult.Value;
                 file = new FileContentView(
-                    currentServerId,
+                    effectiveServerId,
                     createdFile.Path,
                     createdFile.Content,
                     createdFile.ModifiedAt,
@@ -236,7 +286,7 @@ public partial class EditorDocumentViewModel : ObservableObject
                 createdModifiedAt = createdFile.ModifiedAt;
             }
 
-            server = await queries.QueryAsync(new GetServerDetailsQuery(currentServerId));
+            server = await queries.QueryAsync(new GetServerDetailsQuery(effectiveServerId));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
@@ -261,6 +311,7 @@ public partial class EditorDocumentViewModel : ObservableObject
         SetDocument(file.Path, file.Content);
         openedPath = file.Path;
         OriginServerId = file.ServerId.ToString();
+        OriginServerGuid = file.ServerId;
         openedGame = game;
         OpenedModifiedAt = createdModifiedAt ?? file.Modified;
         Hostname = createdHostname ?? server?.Hostname ?? file.ServerId.ToString();
@@ -272,9 +323,10 @@ public partial class EditorDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Saves in place when this document's origin still matches the active session and
-    /// server; otherwise reports <see cref="EditorSaveOutcome.NeedsSaveAs"/> unless
-    /// <paramref name="saveAsPath"/> supplies the destination.
+    /// Saves in place to the document's origin server (which may differ from the connected
+    /// server) when the origin session is still active; otherwise reports
+    /// <see cref="EditorSaveOutcome.NeedsSaveAs"/> unless <paramref name="saveAsPath"/>
+    /// supplies a destination on the connected server.
     /// </summary>
     public async Task<EditorSaveOutcome> SaveAsync(string? saveAsPath = null)
     {
@@ -306,26 +358,23 @@ public partial class EditorDocumentViewModel : ObservableObject
             return EditorSaveOutcome.Failed;
         }
 
+        var isSavingOpenedFile = saveAsPath is null
+            && openedPath is not null
+            && string.Equals(effectivePath, openedPath, StringComparison.Ordinal);
+        if (isSavingOpenedFile && !ReferenceEquals(game, openedGame))
+            return EditorSaveOutcome.NeedsSaveAs;
+
         var currentServerId = profile.CurrentServerId?.ToString("D");
-        if (currentServerId is null)
+        if (!isSavingOpenedFile && currentServerId is null)
         {
             await dialogs.ShowErrorAsync("Save file failed", "The player is not connected to a server.");
             return EditorSaveOutcome.Failed;
         }
 
-        var isSavingOpenedFile = saveAsPath is null
-            && openedPath is not null
-            && string.Equals(effectivePath, openedPath, StringComparison.Ordinal);
-        if (isSavingOpenedFile
-            && (!ReferenceEquals(game, openedGame)
-                || !string.Equals(currentServerId, OriginServerId, StringComparison.Ordinal)))
-        {
-            return EditorSaveOutcome.NeedsSaveAs;
-        }
-
         // Open-file paths are canonical and server-root-relative. Resolve them as absolute
         // paths so the command handler does not prepend the current working directory again.
         var writePath = isSavingOpenedFile ? "/" + openedPath! : effectivePath;
+        var expectedServerId = isSavingOpenedFile ? OriginServerId : currentServerId;
 
         CommandResult<EditorFileResult> result;
         try
@@ -335,8 +384,9 @@ public partial class EditorDocumentViewModel : ObservableObject
                     EditorFileOperation.Write,
                     writePath,
                     Text,
-                    currentServerId,
-                    isSavingOpenedFile ? OpenedModifiedAt : null),
+                    expectedServerId,
+                    isSavingOpenedFile ? OpenedModifiedAt : null,
+                    isSavingOpenedFile ? OriginServerGuid : null),
                 new Actor(ActorKind.Ui, string.Empty));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
@@ -356,10 +406,12 @@ public partial class EditorDocumentViewModel : ObservableObject
         DocumentName = file.Path;
         openedPath = file.Path;
         OriginServerId = file.ServerId;
+        OriginServerGuid = Guid.TryParse(file.ServerId, out var originGuid) ? originGuid : OriginServerGuid;
         openedGame = game;
         OpenedModifiedAt = file.ModifiedAt;
         Hostname = file.Hostname;
         ModifiedText = FormatModified(file.ModifiedAt);
+        IsChangedExternally = false;
         MarkSaved();
         RaiseKindChanged();
         FileStatus = $"Saved {file.Path} on {file.Hostname}.";
@@ -377,6 +429,7 @@ public partial class EditorDocumentViewModel : ObservableObject
         Path = name;
         Text = content;
         savedText = content;
+        IsChangedExternally = false;
         RefreshDirtyState();
     }
 
@@ -398,9 +451,12 @@ public partial class EditorDocumentViewModel : ObservableObject
         CaretColumn = Math.Max(1, column);
     }
 
+    partial void OnHostnameChanged(string value) => OnPropertyChanged(nameof(TabTitle));
+
     private void RaiseKindChanged()
     {
         OnPropertyChanged(nameof(FileName));
+        OnPropertyChanged(nameof(TabTitle));
         OnPropertyChanged(nameof(DocumentDisplayName));
         OnPropertyChanged(nameof(IsScript));
         OnPropertyChanged(nameof(LanguageName));

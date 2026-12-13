@@ -271,5 +271,74 @@ public sealed class EditorDocumentViewModelTests
         Assert.Equal("edited in new session", replacementGame.ReadFile("copy.txt"));
     }
 
+    [Fact]
+    public async Task OpenAsync_WithTargetServer_KeepsOriginReferenceAndSavesBackToIt()
+    {
+        var game = new FakeEditorGame();
+        await using var session = new GameSession(game);
+        var viewModel = new EditorDocumentViewModel(new FakeUserDialogService(true), session);
+
+        Assert.True(await viewModel.OpenAsync("/scripts/init.cs", targetServerId: FakeEditorGame.OtherServerId));
+        Assert.Equal(FakeEditorGame.OtherServerId, viewModel.OriginServerGuid);
+        Assert.Equal("other", viewModel.Hostname);
+        Assert.Equal("other:init.cs", viewModel.TabTitle);
+
+        viewModel.Text = "edited remotely";
+        var outcome = await viewModel.SaveAsync();
+
+        Assert.Equal(EditorSaveOutcome.Saved, outcome);
+        var command = Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand);
+        Assert.Equal(FakeEditorGame.OtherServerId, command.TargetServerId);
+        Assert.Equal("/scripts/init.cs", command.Path);
+    }
+
+    [Fact]
+    public async Task TabTitle_WhenOpenedFromCurrentServer_ShowsServerAndFileName()
+    {
+        var game = new FakeEditorGame();
+        await using var session = new GameSession(game);
+        var viewModel = new EditorDocumentViewModel(new FakeUserDialogService(true), session);
+
+        Assert.True(await viewModel.OpenAsync("notes.txt"));
+
+        Assert.Equal("home:notes.txt", viewModel.TabTitle);
+    }
+
+    [Fact]
+    public void RunThreads_WhenSetBelowOne_ClampsToOne()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.RunThreads = 0;
+
+        Assert.Equal(1, viewModel.RunThreads);
+    }
+
+    [Fact]
+    public void IncreaseRunThreadsCommand_IncrementsThreadCount()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.IncreaseRunThreadsCommand.Execute(null);
+
+        Assert.Equal(2, viewModel.RunThreads);
+        Assert.True(viewModel.DecreaseRunThreadsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void DecreaseRunThreadsCommand_WhenAtOne_StaysAtOneAndIsDisabled()
+    {
+        var viewModel = CreateViewModel();
+
+        Assert.False(viewModel.DecreaseRunThreadsCommand.CanExecute(null));
+        viewModel.RunThreads = 3;
+        viewModel.DecreaseRunThreadsCommand.Execute(null);
+        viewModel.DecreaseRunThreadsCommand.Execute(null);
+        viewModel.DecreaseRunThreadsCommand.Execute(null);
+
+        Assert.Equal(1, viewModel.RunThreads);
+        Assert.False(viewModel.DecreaseRunThreadsCommand.CanExecute(null));
+    }
+
     private static EditorDocumentViewModel CreateViewModel() => new(new FakeUserDialogService(true));
 }

@@ -65,7 +65,7 @@ internal sealed class ScriptCompiler
         var graph = await new IncludeResolver(readInclude).ResolveAsync(filename, source, cancellationToken)
             .ConfigureAwait(false);
         if (graph.HasErrors)
-            return new ScriptCompilation([], graph.Diagnostics, 0);
+            return new ScriptCompilation([], graph.Diagnostics, 0, []);
 
         // Parse every file with its #include lines blanked, so line numbers stay the player's own.
         var originalText = SourceText.From(IncludeScanner.Blank(source, graph.Root.Directives), Encoding.UTF8);
@@ -89,7 +89,7 @@ internal sealed class ScriptCompiler
             diagnostics.AddRange(CheckLibrary(tree));
 
         if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
-            return new ScriptCompilation([], diagnostics, 0);
+            return new ScriptCompilation([], diagnostics, 0, []);
 
         var generatedSource = GenerateWrapper(originalText, originalTree.GetCompilationUnitRoot(), filename);
         var generatedTree = CSharpSyntaxTree.ParseText(
@@ -110,18 +110,19 @@ internal sealed class ScriptCompiler
         var trees = new[] { generatedTree }.Concat(includeTrees).ToArray();
         diagnostics.AddRange(ScriptSecurityAnalyzer.Analyze(compilation, trees));
         if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
-            return new ScriptCompilation([], diagnostics, 0);
+            return new ScriptCompilation([], diagnostics, 0, []);
 
         cancellationToken.ThrowIfCancellationRequested();
         double ramCost;
+        IReadOnlyList<RamCostComponent> ramBreakdown;
         try
         {
-            ramCost = ScriptRamAnalyzer.Calculate(compilation, trees);
+            (ramCost, ramBreakdown) = ScriptRamAnalyzer.CalculateWithBreakdown(compilation, trees);
         }
         catch (InvalidOperationException exception)
         {
             return new ScriptCompilation([], [new ScriptDiagnostic(
-                "NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 0, 0, filename)], 0);
+                "NB1010", exception.Message, ScriptDiagnosticSeverity.Error, 0, 0, filename)], 0, []);
         }
 
         using var assemblyStream = new MemoryStream();
@@ -131,8 +132,8 @@ internal sealed class ScriptCompiler
             .Select(diagnostic => ConvertDiagnostic(diagnostic, filename)));
 
         return emitResult.Success
-            ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost)
-            : new ScriptCompilation([], diagnostics, 0);
+            ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost, ramBreakdown)
+            : new ScriptCompilation([], diagnostics, 0, []);
     }
 
     private static string GenerateWrapper(SourceText originalText, CompilationUnitSyntax root, string filename)
@@ -227,7 +228,8 @@ internal sealed class ScriptCompiler
 internal sealed record ScriptCompilation(
     byte[] Assembly,
     IReadOnlyList<ScriptDiagnostic> Diagnostics,
-    double RamCost)
+    double RamCost,
+    IReadOnlyList<RamCostComponent> RamBreakdown)
 {
     public bool Succeeded => Diagnostics.All(diagnostic => diagnostic.Severity != ScriptDiagnosticSeverity.Error);
 }

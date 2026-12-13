@@ -11,7 +11,7 @@ using NullByte.Scripting.Tests.Infrastructure;
 
 namespace NullByte.Scripting.Tests;
 
-public sealed class ScriptHostTests
+public sealed class SourceScriptHostTests
 {
     private static readonly TimeSpan HackDuration = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
@@ -20,7 +20,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_ValidScript_ExecutesAndPublishesOutput()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -37,7 +37,7 @@ public sealed class ScriptHostTests
         var original = CreateGame(TimeProvider.System);
         var replacement = CreateGame(TimeProvider.System);
         await using var session = new GameSession(original);
-        var host = new ScriptHost(session);
+        var host = new SourceScriptHost(session);
 
         await session.ReplaceAsync(replacement);
         await host.RunAsync(
@@ -52,7 +52,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_UsingDirectiveAndTypeDeclaration_CompilesAndExecutes()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -71,7 +71,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_InvalidScript_ReportsCompilerDiagnostics()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptCompilationException>(
             () => host.RunAsync("this is not valid C#;", _ => { }, TestContext.Current.CancellationToken));
@@ -83,7 +83,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_RuntimeFailure_PropagatesScriptException()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => host.RunAsync(
@@ -98,7 +98,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_CoreReference_IsNotAvailableToPlayerScript()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptCompilationException>(
             () => host.RunAsync(
@@ -114,7 +114,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
@@ -137,7 +137,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_CanceledScript_CancelsItsPendingHack()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var execution = host.RunAsync(
@@ -161,7 +161,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var operationsWhenScriptEnded = -1;
 
         await host.RunAsync(
@@ -184,7 +184,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_ScriptFailsWithHackInFlight_CancelsTheOperation()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => host.RunAsync(
@@ -203,7 +203,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_HackWithoutCurrentServer_ThrowsScriptApiExceptionWithStableCode()
     {
         await using var game = CreateGame(new ManualTimeProvider(), connectPlayer: false);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(
             () => host.RunAsync("await nb.HackAsync();", _ => { }, TestContext.Current.CancellationToken));
@@ -215,7 +215,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_ScriptCanCatchScriptApiException_AndContinue()
     {
         await using var game = CreateGame(new ManualTimeProvider(), connectPlayer: false);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync(
@@ -235,7 +235,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var firstOutput = new SynchronizedOutput();
         var secondOutput = new SynchronizedOutput();
 
@@ -261,7 +261,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var canceled = host.RunAsync(
@@ -288,7 +288,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_CompletedScript_UnloadsItsAssemblyLoadContext()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
 
         await host.RunAsync("nb.Print(\"unload me\");", _ => { }, TestContext.Current.CancellationToken);
 
@@ -313,7 +313,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
@@ -344,7 +344,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
@@ -366,7 +366,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_UnknownHostname_ScriptCatchesServerNotFoundCode()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -381,7 +381,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_UndiscoveredHostname_ScriptCatchesServerNotDiscoveredCode()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -396,7 +396,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_InvalidThreads_ScriptCatchesInvalidThreadsCode()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -411,7 +411,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_ServerInspectors_ReturnDiscoveredServerValues()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -433,7 +433,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_OpenPortAndNuke_ChangeVictimServerState()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""
@@ -452,7 +452,7 @@ public sealed class ScriptHostTests
     {
         var timeProvider = new ManualTimeProvider();
         await using var game = CreateGame(timeProvider);
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
@@ -474,7 +474,7 @@ public sealed class ScriptHostTests
     public async Task RunAsync_PrintObjectValue_WritesTextRepresentation()
     {
         await using var game = CreateGame(new ManualTimeProvider());
-        var host = new ScriptHost(game);
+        var host = new SourceScriptHost(game);
         var output = new List<string>();
 
         await host.RunAsync("""

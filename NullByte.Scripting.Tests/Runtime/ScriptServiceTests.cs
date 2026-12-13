@@ -98,6 +98,9 @@ public sealed class ScriptServiceTests
 
         Assert.True(measured.Succeeded, measured.FailureMessage);
         Assert.Equal(1.6 + 0.1, measured.RamCost, precision: 6);
+        Assert.Equal(
+            [new ScriptRamComponentInfo("Base script cost", 1.6), new ScriptRamComponentInfo("Print()", 0.1)],
+            measured.Breakdown);
     }
 
     [Fact]
@@ -121,6 +124,26 @@ public sealed class ScriptServiceTests
         Assert.Equal(0, world.Service.GetUsedRam("foodnstuff"));
         Assert.Equal(0m, world.Game.Current.PlayerMoney);
         Assert.Empty(world.Game.Current.Operations);
+    }
+
+    [Fact]
+    public async Task Kill_RunningProcess_RaisesProcessKilled()
+    {
+        var timeProvider = new ManualTimeProvider();
+        await using var world = CreateWorld(timeProvider);
+        var killed = new TaskCompletionSource<ScriptProcessInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        world.Service.ProcessKilled += info => killed.TrySetResult(info);
+
+        var started = await world.Service.StartAsync(
+            "foodnstuff", "hack.cx", [], 1, TestContext.Current.CancellationToken);
+        Assert.True(started.Succeeded, started.FailureMessage);
+        await WaitForConditionAsync(() => world.Game.Current.Operations.Length == 1);
+
+        Assert.True(world.Service.Kill(started.Pid));
+        var info = await killed.Task.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(started.Pid, info.Pid);
+        Assert.Equal(ScriptProcessState.Killed, info.State);
     }
 
     [Fact]
