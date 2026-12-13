@@ -26,7 +26,7 @@ internal sealed class ScriptProcess(
     /// </summary>
     public IReadOnlyList<int> AncestorPids { get; } = ancestorPids ?? Array.Empty<int>();
 
-    /// <summary>Total reserved RAM (static cost × threads), released when the process leaves Running.</summary>
+    /// <summary>Total reserved RAM (static cost × threads), retained until execution and cancellation cleanup finish.</summary>
     public double RamCost { get; } = ramCost;
 
     private int state = (int)ScriptProcessState.Running;
