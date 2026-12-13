@@ -12,14 +12,11 @@ namespace NullByte.Presentation.Tests;
 public sealed class DebugViewModelTests
 {
     [Fact]
-    public void Constructor_DefaultsPanelVisibility_ForBuildConfiguration()
+    public void Constructor_DefaultPanelState_PanelIsHidden()
     {
         using var viewModel = CreateViewModel(new BlockingScriptHost(), out _, out _);
-#if DEBUG
-        Assert.True(viewModel.IsPanelVisible);
-#else
+
         Assert.False(viewModel.IsPanelVisible);
-#endif
     }
 
     [Fact]
