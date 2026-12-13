@@ -525,7 +525,7 @@ public sealed class EditorWorkspaceViewModelTests
         staleMeasurement.SetResult(NullByte.Core.Scripting.ScriptRamResult.Success(9.9));
         await refreshTask;
 
-        Assert.Equal("1.60 GB", harness.ViewModel.ScriptMemoryDisplay);
+        Assert.Equal("—", harness.ViewModel.ScriptMemoryDisplay);
         await WaitForConditionAsync(() => harness.Launcher.MeasureBufferCalls.Any(call => call.SourceText == "new buffer"));
         await WaitForConditionAsync(() => harness.ViewModel.ScriptMemoryDisplay == "2.40 GB");
     }
