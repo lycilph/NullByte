@@ -10,7 +10,7 @@ public sealed class GameFactIdsTests
         var ids = new[]
         {
             GameFactIds.HackCompleted,
-            GameFactIds.ServerDiscovered,
+            GameFactIds.ServersDiscovered,
             GameFactIds.ServerAnalyzed,
             GameFactIds.ServerConnected,
             GameFactIds.RootAccessGained,
