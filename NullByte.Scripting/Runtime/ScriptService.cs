@@ -152,6 +152,16 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
                     storage: process.Storage);
             }
 
+            _ = await game.SubmitAsync(
+                new ScriptStartedCommand(
+                    process.Info.Pid,
+                    process.Info.Hostname,
+                    process.Info.Filename,
+                    process.Info.Threads,
+                    process.Info.RamCost),
+                new Actor(ActorKind.System, "script-service"),
+                cancellationToken).ConfigureAwait(false);
+
             NotifyStarted(process);
             process.Execution = RunAndObserveAsync(process, compilation, api, game, actor);
             _ = NotifyTerminatedWhenExecutionCompletesAsync(process);
