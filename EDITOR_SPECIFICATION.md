@@ -113,7 +113,7 @@ The following were agreed when this spec was commissioned:
 | D2 | **Shell-level full-window page.** The editor replaces the shell's `Current` view model (its own navigated page), instead of living inside the Workspace's `MainContent` column. | New top-level view model + view, registered in DI and `ViewTemplates.xaml`; entered from Workspace menu and terminal `edit`; breadcrumb `Workspace > Editor` goes back. |
 | D3 | **Explorer scope: currently connected server only.** | Root is `/` on the player's current server; re-roots on `connect`/`home`/session change. Reuses `EditorFileCommand` (current-server only) unchanged. Cross-server editing is a future Core feature, not this one. |
 | D4 | **Run = save, then run the file.** | Quick Action *Run Script* saves the active `.cs` document first (aborting if the save is rejected), then calls `IScriptLauncher.StartAsync(hostname, path, args, threads)` with the per-document picker values ( §11.4). Output goes to the shared terminal transcript; diagnostics go to Problems. |
-| D5 | **Multi-tab MVP.** | Multiple documents open simultaneously, each with its own AvalonEdit document (undo stack, caret). Not a single-document restyle. |
+| D5 | **Multi-tab MVP.** | Multiple documents open simultaneously, each with its own AvalonEdit document (undo stack, caret, selection and scroll position). Not a single-document restyle. |
 
 Deliberate mockup changes that follow from D1–D5:
 
@@ -409,7 +409,7 @@ Every document has a kind derived from its path extension
     measurement annotated "(saved version)"; measurement failures show `—` with the
     failure reason in the tooltip and Output.
   - Refresh triggers: page activation, script-document activation, after save, and on
-    `ProcessStarted/Completed/Failed` launcher events. Plain documents never trigger
+    `ProcessStarted/Completed/Failed` launcher events. `ProcessTerminated` is raised only after execution and cancellation cleanup have finished, so RAM refreshes observe released reservations. Plain documents never trigger
     a measurement. No polling timer (per `WPF_CONVENTIONS.md`); `ProcessOutput` alone
     does not refresh numbers.
 - **Quick Actions**:

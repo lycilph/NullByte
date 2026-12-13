@@ -214,6 +214,7 @@ public sealed class EditorDocumentViewModelTests
         Assert.Equal("/notes.txt", command.Path);
         Assert.Equal(FakeEditorGame.ServerId.ToString(), command.ExpectedServerId);
         Assert.NotNull(command.ExpectedModifiedAt);
+        Assert.False(command.MustNotExist);
         Assert.Equal("updated content", game.ReadFile("notes.txt"));
     }
 
@@ -243,6 +244,7 @@ public sealed class EditorDocumentViewModelTests
 
         Assert.Equal(EditorSaveOutcome.Saved, outcome);
         Assert.Equal("notes2.txt", viewModel.Path);
+        Assert.True(Assert.IsType<EditorFileCommand>(game.LastSubmittedCommand).MustNotExist);
         Assert.False(viewModel.IsScript);
         Assert.Equal("Plain Text", viewModel.LanguageName);
         Assert.Equal("plain content", game.ReadFile("notes2.txt"));

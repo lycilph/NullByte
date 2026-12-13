@@ -389,7 +389,8 @@ public partial class EditorDocumentViewModel : ObservableObject
                     contentSnapshot,
                     expectedServerId,
                     isSavingOpenedFile ? OpenedModifiedAt : null,
-                    isSavingOpenedFile ? OriginServerGuid : null),
+                    isSavingOpenedFile ? OriginServerGuid : null,
+                    MustNotExist: !isSavingOpenedFile),
                 new Actor(ActorKind.Ui, string.Empty));
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
