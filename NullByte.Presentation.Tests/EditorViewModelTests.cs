@@ -596,6 +596,7 @@ public sealed class EditorViewModelTests
         public event Action<ScriptProcessInfo>? ProcessStarted;
         public event Action<ScriptProcessInfo>? ProcessCompleted;
         public event Action<ScriptProcessInfo, Exception>? ProcessFailed;
+        public event Action<ScriptProcessInfo>? ProcessTerminated;
         public event Action<int, string>? ProcessOutput;
 
         public void RaiseStarted(ScriptProcessInfo info) => ProcessStarted?.Invoke(info);
@@ -605,6 +606,7 @@ public sealed class EditorViewModelTests
         public void RaiseOutput(int pid, string line) => ProcessOutput?.Invoke(pid, line);
 
         public void RaiseFailed(ScriptProcessInfo info, Exception exception) => ProcessFailed?.Invoke(info, exception);
+        public void RaiseTerminated(ScriptProcessInfo info) => ProcessTerminated?.Invoke(info);
 
         public Task<ScriptStartResult> StartAsync(string hostname, string filename, IReadOnlyList<string> args, int threads, CancellationToken cancellationToken = default)
         {
