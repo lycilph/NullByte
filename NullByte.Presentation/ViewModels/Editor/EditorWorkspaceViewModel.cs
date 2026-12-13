@@ -302,7 +302,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 measuredScriptRamGb = measured.RamCost;
                 measuredBreakdown = measured.Breakdown;
                 measuredFailureMessage = null;
-                document.SetDiagnostics(measured.Diagnostics);
+                document.SetRamDiagnostics(measured.Diagnostics);
             }
             else
             {
@@ -312,7 +312,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
                 if (!string.Equals(measuredFailureMessage, failureMessage, StringComparison.Ordinal))
                     AppendOutput($"RAM measurement failed for {document.Path}: {failureMessage}");
                 measuredFailureMessage = failureMessage;
-                document.SetDiagnostics(measured.Diagnostics);
+                document.SetRamDiagnostics(measured.Diagnostics);
             }
 
             UpdateScriptMemoryDisplay(document);
