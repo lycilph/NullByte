@@ -10,5 +10,6 @@
   "augmentations": "augmentations.json",
   "narrativeEvents": "narrative/events.json",
   "discoveries": "narrative/discoveries.json",
-  "dialogue": "narrative/dialogue.json"
+  "dialogue": "narrative/dialogue.json",
+  "images": "narrative/images.json"
 }

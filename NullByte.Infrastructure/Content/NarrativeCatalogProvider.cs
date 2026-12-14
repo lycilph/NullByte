@@ -50,6 +50,7 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
         var events = LoadFile<NarrativeEventContentDefinition>("narrativeEvents");
         var discoveries = LoadFile<DiscoveryContentDefinition>("discoveries");
         var dialogue = LoadFile<DialogueContentDefinition>("dialogue");
+        var images = LoadFile<ImageCatalogContentDefinition>("images");
         var progression = LoadFile<ProgressionContentDefinition>("progression");
 
         var errors = new NarrativeContentValidator()
@@ -60,6 +61,7 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
             .Validate(progression)
             .Select(error => new NarrativeContentValidationError(error.Code, error.Path, error.Message)));
 
+        errors.AddRange(new ImageCatalogValidator().Validate(images));
         ValidateFactBindings(events, errors);
 
         if (errors.Count > 0)
@@ -73,7 +75,10 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
         return new NarrativeCatalog(
             events.Events!.Select(item => MapEvent(item!)).ToImmutableArray(),
             discoveries.Discoveries!.Select(item => MapDiscovery(item!)).ToImmutableArray(),
-            dialogue.Entries!.Select(item => MapDialogueEntry(item!)).ToImmutableArray());
+            dialogue.Entries!.Select(item => MapDialogueEntry(item!)).ToImmutableArray())
+        {
+            Images = images.Images!.Select(item => new NarrativeImage(item!.Id, item.Source, item.AltText)).ToImmutableArray()
+        };
     }
 
     private T LoadFile<T>(string manifestKey) where T : class

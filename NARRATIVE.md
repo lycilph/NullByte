@@ -562,6 +562,14 @@ Scenes:
 | `selection` | First cloud server | Who selected the archived configuration? SYSTEM declines to extend the query if asked who else could have. |
 | `objective` | Two activity milestones | State your current objective: earn, learn, expand or none assigned. The statement is recorded and binds nothing. |
 
+
+
+### Current implementation content (M8.4.4)
+
+The current authored SYSTEM channel contains the seven legacy Topics and three legacy Scenes. Topic availability is driven by completed dialogue, progression milestones and optional archive discoveries. The Scenes cover the first script baseline query, the first cloud configuration query and the player's recorded objective after any two of the supported activity milestones (study, training, work or successful crime).
+
+The authored image metadata is maintained separately in narrative/images.json. The catalog is currently empty because no approved dialogue artwork is present in the content assets. Image metadata requires a stable ID, a content-relative source path and alternative text; the loader rejects duplicate identifiers/sources and unsafe paths.
+
 ## 14. Capability enforcement
 
 Tutorial access is enforced, not merely presented as a sequence of messages.

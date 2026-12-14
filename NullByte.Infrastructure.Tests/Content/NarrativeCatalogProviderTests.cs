@@ -41,6 +41,25 @@ public sealed class NarrativeCatalogProviderTests
     }
 
     [Fact]
+    public void Load_MapsAuthoredImageCatalog()
+    {
+        using var directory = new TemporaryDirectory();
+        WriteContent(directory, images: """
+            {
+              "images": [
+                { "id": "system.hero", "source": "images/system-hero.png", "altText": "SYSTEM interface artwork." }
+              ]
+            }
+            """);
+
+        var image = Assert.Single(CreateProvider(directory).Load().Images);
+
+        Assert.Equal("system.hero", image.Id);
+        Assert.Equal("images/system-hero.png", image.Source);
+        Assert.Equal("SYSTEM interface artwork.", image.AltText);
+    }
+
+    [Fact]
     public void Load_EventReferencesUnknownFact_ThrowsInvalidDataException()
     {
         using var directory = new TemporaryDirectory();
@@ -121,7 +140,8 @@ public sealed class NarrativeCatalogProviderTests
         TemporaryDirectory directory,
         string? events = null,
         string? discoveries = null,
-        string? dialogue = null)
+        string? dialogue = null,
+        string? images = null)
     {
         File.WriteAllText(directory.GetFilePath("manifest.json"), """
             {
