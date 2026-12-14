@@ -8,7 +8,6 @@ using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
-using NullByte.ViewModels.Workspace;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive.Disposables;
