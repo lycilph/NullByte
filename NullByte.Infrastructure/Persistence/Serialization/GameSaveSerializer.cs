@@ -1,6 +1,5 @@
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;
-using NullByte.Domain.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -57,6 +56,39 @@ public sealed class GameSaveSerializer
         }
     }
 
+    private static void ValidateDialogueHistory(GameSaveSnapshot snapshot)
+    {
+        var completedIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entryId in snapshot.CompletedDialogueEntryIds)
+        {
+            if (string.IsNullOrWhiteSpace(entryId) || !completedIds.Add(entryId))
+                throw new ArgumentException("The save snapshot contains invalid completed dialogue entry IDs.", nameof(snapshot));
+        }
+
+        var choiceEntryIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var choiceSet in snapshot.CommittedDialogueChoices)
+        {
+            if (choiceSet is null || string.IsNullOrWhiteSpace(choiceSet.EntryId) ||
+                !choiceEntryIds.Add(choiceSet.EntryId) || choiceSet.ReplyIds.IsDefault ||
+                !completedIds.Contains(choiceSet.EntryId))
+                throw new ArgumentException("The save snapshot contains invalid committed dialogue choices.", nameof(snapshot));
+
+            var replyIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var replyId in choiceSet.ReplyIds)
+            {
+                if (string.IsNullOrWhiteSpace(replyId) || !replyIds.Add(replyId))
+                    throw new ArgumentException("The save snapshot contains invalid committed dialogue reply IDs.", nameof(snapshot));
+            }
+        }
+
+        var pendingIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sceneId in snapshot.PendingDialogueSceneIds)
+        {
+            if (string.IsNullOrWhiteSpace(sceneId) || !pendingIds.Add(sceneId) || completedIds.Contains(sceneId))
+                throw new ArgumentException("The save snapshot contains invalid pending dialogue Scene IDs.", nameof(snapshot));
+        }
+    }
+
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
         if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault || snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || snapshot.CompletedDialogueEntryIds.IsDefault || snapshot.CommittedDialogueChoices.IsDefault || snapshot.PendingDialogueSceneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
@@ -76,10 +108,7 @@ public sealed class GameSaveSerializer
             snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
             (snapshot.ProgressionMode == "Freeplay" && snapshot.CompletedMilestoneIds.Length > 0))
             throw new ArgumentException("The save snapshot contains invalid progression milestone state.", nameof(snapshot));
-        _ = new DialogueHistoryState(
-            snapshot.CompletedDialogueEntryIds,
-            snapshot.CommittedDialogueChoices,
-            snapshot.PendingDialogueSceneIds);
+        ValidateDialogueHistory(snapshot);
         var pendingDeliveryIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var delivery in snapshot.PendingNarrativeDeliveries)
         {
@@ -268,7 +297,7 @@ public sealed class GameSaveSerializer
             CommittedDialogueChoices = (payload.CommittedDialogueChoices ?? []).Select(choice =>
             {
                 ArgumentNullException.ThrowIfNull(choice);
-                return new DialogueChoiceSet(choice.EntryId, (choice.ReplyIds ?? []).ToImmutableArray());
+                return new GameSaveDialogueChoiceSetSnapshot(choice.EntryId, (choice.ReplyIds ?? []).ToImmutableArray());
             }).ToImmutableArray(),
             PendingDialogueSceneIds = (payload.PendingDialogueSceneIds ?? []).ToImmutableArray(),
             PendingNarrativeDeliveries = (payload.PendingNarrativeDeliveries ?? []).Select(delivery =>
