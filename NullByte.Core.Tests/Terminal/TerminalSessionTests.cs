@@ -180,6 +180,36 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
+    public async Task PendingDialogueSceneNoticeCausedByCommand_AppearsAfterCommandOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(new TerminalOutputEntry("Hack completed."))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        dispatcher.DuringDispatch = () => game.PublishView(game.Current with
+        {
+            PendingDialogueSceneIds = ["scene.unlocked"],
+            PendingDialogueSceneNotices =
+            [
+                new DialogueSceneNotice("scene.unlocked", "INCOMING TRANSMISSION  /  NEW OBJECTIVE")
+            ]
+        });
+
+        session.SubmitCommand("hack");
+
+        var transcript = session.Output;
+        var commandOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "Hack completed.");
+        var noticeIndex = transcript.ToList().FindIndex(entry =>
+            entry.Text == "INCOMING TRANSMISSION  /  NEW OBJECTIVE");
+
+        Assert.True(commandOutputIndex >= 0);
+        Assert.True(noticeIndex > commandOutputIndex);
+    }
+
+    [Fact]
     public async Task NarrativeDeliveryCausedByCommand_AppearsAfterCommandOutput()
     {
         var game = new StubGame();
