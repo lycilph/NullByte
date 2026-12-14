@@ -36,11 +36,6 @@ public sealed record NarrativeEvent(
     ImmutableArray<FactPayloadFilter> Filters,
     GameCondition? Requirements);
 
-public sealed record FactPayloadFilter(
-    string Field,
-    FactPayloadFilterOperator Operator,
-    JsonElement Value);
-
 public sealed record NarrativeDiscovery(
     string Id,
     string Hostname,
