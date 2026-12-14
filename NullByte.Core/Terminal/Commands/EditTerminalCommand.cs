@@ -5,6 +5,7 @@ internal sealed class EditTerminalCommand : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
         new("edit", "Open a file in the workspace editor.", "edit <filename>",
+            RequiredCapabilityId: "files.manage",
             Arguments: [new("filename", "Virtual file path to open.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
