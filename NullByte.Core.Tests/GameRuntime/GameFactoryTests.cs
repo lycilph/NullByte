@@ -418,6 +418,51 @@ public sealed class GameFactoryTests
         Assert.Same(expected, game.NarrativeCatalog);
     }
 
+    [Fact]
+    public async Task CreateNewGame_SeedsAuthoredDiscoveryFilesOnConfiguredServer()
+    {
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var catalog = new NarrativeCatalog(
+            [],
+            [new NarrativeDiscovery(
+                "discovery.profile",
+                "target",
+                "etc/profile.txt",
+                false,
+                "A profile was recovered.",
+                "profile-content")],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StaticNarrativeCatalogProvider(catalog));
+
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var scan = await game.SubmitAsync(
+            new ScanCommand(),
+            new Actor(ActorKind.Terminal, string.Empty),
+            TestContext.Current.CancellationToken);
+        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
+        var network = await queries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var target = Assert.Single(network.DiscoveredServers, server => server.Hostname == "target");
+        var file = await queries.QueryAsync(
+            new GetFileContentQuery(target.Id, "etc/profile.txt"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(scan.IsSuccess);
+        Assert.Equal("profile-content", file?.Content);
+    }
+
     private static InitialNetworkDefinition HomeOnlyNetwork() =>
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 

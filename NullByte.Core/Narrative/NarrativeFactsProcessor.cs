@@ -109,6 +109,7 @@ public sealed class NarrativeFactsProcessor : IFactsProcessor
                 JsonValueKind.True => "true",
                 JsonValueKind.False => "false",
                 JsonValueKind.Null => string.Empty,
+                JsonValueKind.Array => string.Join(", ", value.EnumerateArray().Select(item => item.ToString())),
                 _ => value.ToString()
             };
         });

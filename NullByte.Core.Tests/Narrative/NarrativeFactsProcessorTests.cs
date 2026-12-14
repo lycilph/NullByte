@@ -47,6 +47,19 @@ public sealed class NarrativeFactsProcessorTests
     }
 
     [Fact]
+    public void Process_FreeplayMode_SuppressesTutorialNarrativeEvents()
+    {
+        var queue = new NarrativeDeliveryQueue(Guid.NewGuid());
+
+        CreateProcessor(CreateEvent(), queue).Process(
+            CreateState(ProgressionMode.Freeplay),
+            [new HackCompletedFact("n00dles", true, 250m, 1.2)],
+            CreateContext());
+
+        Assert.Empty(queue.Pending);
+    }
+
+    [Fact]
     public void Process_UnmetMilestoneRequirement_DoesNotQueueDeliveryInFreeplay()
     {
         var definition = CreateEvent(requirements: new MilestoneCompletedGameCondition("milestone.root"));

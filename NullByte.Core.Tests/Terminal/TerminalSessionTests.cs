@@ -1,5 +1,10 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 using NullByte.Core.Terminal;
+using NullByte.Domain;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Terminal;
@@ -73,6 +78,40 @@ public sealed class TerminalSessionTests
         Assert.Equal("guest@foodnstuff:/scripts $ ", session.Prompt);
     }
 
+    [Fact]
+    public async Task PendingNarrativeDelivery_IsPresentedAndAcknowledged()
+    {
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.test",
+            "event.test",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+        var initialView = new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        };
+        var game = new StubGame(initialView);
+        await using var gameSession = new GameSession(game);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+
+        var acknowledgedId = await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(delivery.Id, acknowledgedId);
+        Assert.Contains(session.Output, entry =>
+            entry.Text == delivery.Message && entry.Kind == TerminalOutputKind.Narrative);
+        Assert.Equal(1, game.AcknowledgementCount);
+    }
+
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
@@ -106,23 +145,47 @@ public sealed class TerminalSessionTests
     private sealed class StubGame : IGame
     {
         private readonly TestObservable<GameEvent> events = new();
+        private readonly TestObservable<GameDynamicView> views = new();
+        private GameDynamicView current;
 
-        public GameDynamicView Current { get; } = new(
-            0, 0,
-            ImmutableDictionary<string, double>.Empty,
-            ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
-        public IObservable<GameDynamicView> Views { get; } = new TestObservable<GameDynamicView>();
+        public StubGame(GameDynamicView? current = null)
+        {
+            this.current = current ?? new GameDynamicView(
+                0, 0,
+                ImmutableDictionary<string, double>.Empty,
+                ImmutableDictionary<string, int>.Empty,
+                ImmutableArray<GameOperationView>.Empty);
+        }
+
+        public GameDynamicView Current => current;
+        public IObservable<GameDynamicView> Views => views;
         public IObservable<GameEvent> Events => events;
         public GameClock Clock { get; } = new();
+        public TaskCompletionSource<string> NarrativeAcknowledged { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int AcknowledgementCount { get; private set; }
 
         public void Publish(GameEvent gameEvent) => events.Publish(gameEvent);
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
             Actor actor,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            CancellationToken cancellationToken = default)
+        {
+            if (command is not AcknowledgeNarrativeDeliveryCommand acknowledgement)
+                throw new NotSupportedException();
+
+            AcknowledgementCount++;
+            current = current with
+            {
+                PendingNarrativeDeliveries = current.PendingNarrativeDeliveries
+                    .Where(item => item.Id != acknowledgement.DeliveryId)
+                    .ToImmutableArray()
+            };
+            views.Publish(current);
+            NarrativeAcknowledged.TrySetResult(acknowledgement.DeliveryId);
+            return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)true));
+        }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
