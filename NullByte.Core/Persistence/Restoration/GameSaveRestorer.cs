@@ -7,6 +7,7 @@ using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
+using System.Collections.Immutable;
 using NullByte.Domain.Narrative;
 
 namespace NullByte.Core.Persistence.Restoration;
@@ -370,7 +371,7 @@ public sealed class GameSaveRestorer
         if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
         if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
         if (snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault ||
-            snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault ||
+            snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault || snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || snapshot.CompletedDialogueEntryIds.IsDefault || snapshot.CommittedDialogueChoices.IsDefault || snapshot.PendingDialogueSceneIds.IsDefault ||
             snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || string.IsNullOrWhiteSpace(snapshot.ProgressionMode) ||
             snapshot.FactionReputation is null || snapshot.FactionFavor is null || snapshot.InstalledAugmentations is null ||
             snapshot.AugmentationInstallCount < 0)
