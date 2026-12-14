@@ -1,4 +1,6 @@
 using NullByte.Content.Progression;
+using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using NullByte.Core.Gameplay;
 using System.Collections.Immutable;
 using System.Text.Json;
@@ -71,9 +73,42 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
                 program.Name,
                 program.Description,
                 program.Price,
-                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray()))
+                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray(),
+                program.PurchaseCondition is null ? null : ConditionDefinitionMapper.Map(program.PurchaseCondition)))
             .ToImmutableArray();
 
-        return new ProgramCatalog(offers);
+        var capabilities = definition.Capabilities!
+            .Select(capability => new ProgressionCapability(
+                capability!.Id,
+                capability.Name,
+                capability.Description,
+                capability.InitiallyAvailable,
+                capability.UnlockCondition is null ? null : ConditionDefinitionMapper.Map(capability.UnlockCondition)))
+            .ToImmutableArray();
+
+        var systems = definition.Systems!
+            .Select(system => new ProgressionSystem(
+                system!.Id,
+                system.Name,
+                system.Description,
+                system.CapabilityIds!.Select(id => id!).ToImmutableArray()))
+            .ToImmutableArray();
+
+        var milestones = definition.Milestones!
+            .Select(milestone => new ProgressionMilestone(
+                milestone!.Id,
+                milestone.Name,
+                milestone.Description,
+                milestone.FactId,
+                milestone.Filters!.Select(filter => new FactPayloadFilter(
+                    filter!.Field,
+                    Enum.Parse<FactPayloadFilterOperator>(filter.Operator, ignoreCase: true),
+                    filter.Value.Clone())).ToImmutableArray(),
+                milestone.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray()))
+            .ToImmutableArray();
+
+        return new ProgramCatalog(
+            offers,
+            new GameplayProgressionCatalog(capabilities, systems, milestones));
     }
 }
