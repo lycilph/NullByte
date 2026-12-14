@@ -63,6 +63,8 @@ public sealed class CommandRegistryFactoryTests
 
         foreach (var name in new[] { "hack", "grow", "weaken", "backdoor" })
             Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
+
+        Assert.False(registry.TryGetCommand("cancel", out _));
     }
 
     [Fact]
