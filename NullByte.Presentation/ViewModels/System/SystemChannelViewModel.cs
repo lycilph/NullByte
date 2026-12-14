@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 
-namespace NullByte.ViewModels.System;
+namespace NullByte.ViewModels.Dialogue;
 
 public sealed partial class SystemChannelViewModel
 {
