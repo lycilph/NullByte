@@ -161,7 +161,8 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                         : "Awaiting response.";
             });
 
-            if (view?.IsComplete == true)
+            if (view?.IsComplete == true &&
+                !(entry.Kind == DialogueEntryKind.Scene && entry.IsCompleted))
                 await CompleteEntryAsync(entry, game);
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
