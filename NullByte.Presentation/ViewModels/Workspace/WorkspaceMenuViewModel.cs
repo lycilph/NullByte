@@ -18,6 +18,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? NetworkMapRequested;
     public event Action? FactionsRequested;
     public event Action? AugmentationsRequested;
+    public event Action? SystemRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
     public event Action<string>? ActivityRequested;
 
@@ -26,6 +27,9 @@ public partial class WorkspaceMenuViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowEditor() => navigation.NavigateTo<EditorWorkspaceViewModel>();
+
+    [RelayCommand]
+    private void ShowSystem() => SystemRequested?.Invoke();
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();
