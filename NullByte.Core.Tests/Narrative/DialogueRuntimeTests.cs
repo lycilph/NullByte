@@ -127,7 +127,15 @@ public sealed class DialogueRuntimeTests
             null,
             null,
             [
-                new DialogueNode("root", "Root node.", [new DialogueReply("reply.finish", "Finished.", null)], []),
+                new DialogueNode(
+                    "root",
+                    "Root node.",
+                    [
+                        new DialogueReply("reply.finish", "Finished.", null),
+                        new DialogueReply("reply.first", "First choice.", null),
+                        new DialogueReply("reply.second", "Second choice.", null)
+                    ],
+                    []),
                 new DialogueNode("terminal", "Terminal node.", [new DialogueReply("reply.finish", "Finished.", null)], [])
             ]);
 
