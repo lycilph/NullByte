@@ -1,19 +1,19 @@
 using NullByte.Domain;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
-using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Gameplay;
 
-public sealed class NukeCommandHandler(SkillFormulas skills) : ICommandHandler<NukeCommand, NukeResult>
+public sealed class NukeCommandHandler(SkillFormulas skills, ProgramCatalog catalog) : ICommandHandler<NukeCommand, NukeResult>
 {
+    private readonly CapabilityAvailability capabilities = new(catalog);
     public CommandResult<NukeResult> Handle(NukeCommand command, GameState state, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
-        if (!state.Player.OwnsProgram(ProgramIds.Nuke))
-            return CommandResult<NukeResult>.Rejected("program-required", "You need the NUKE program.");
+        if (!capabilities.IsAvailable(state, "action.nuke"))
+            return CommandResult<NukeResult>.Rejected("capability-required", "The NUKE capability is not available.");
 
         if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var server, out var code, out var message))
             return CommandResult<NukeResult>.Rejected(code, message);
