@@ -8,6 +8,7 @@ public static class GameFactPayloadSchemas
     private static readonly ImmutableDictionary<string, ImmutableDictionary<string, string>> schemas =
         new Dictionary<string, ImmutableDictionary<string, string>>(StringComparer.Ordinal)
         {
+            [GameFactIds.StatusInspected] = Fields(),
             [GameFactIds.HackCompleted] = Fields(
                 ("hostname", "string"), ("targetHostname", "string"), ("succeeded", "boolean"),
                 ("moneyTransferred", "decimal"), ("securityAfter", "number")),
