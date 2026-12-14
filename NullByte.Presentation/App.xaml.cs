@@ -230,7 +230,8 @@ public partial class App : Application
             provider.GetRequiredService<IActivityCatalogProvider>(),
             provider.GetRequiredService<GameRuntimeOptions>(),
             provider.GetRequiredService<IProgramCatalogProvider>(),
-            provider.GetRequiredService<IProgressionCatalogProvider>()));
+            provider.GetRequiredService<IProgressionCatalogProvider>(),
+            provider.GetRequiredService<INarrativeCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider => new ScriptService(provider.GetRequiredService<IGameSession>()));
         services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
