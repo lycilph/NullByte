@@ -193,7 +193,7 @@
                                                Margin="0,10,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1"
-                                        Height="158"
+                                        Height="190"
                                         ClipToBounds="True"
                                         BorderBrush="{DynamicResource PanelBorderBrush}"
                                         BorderThickness="1">
