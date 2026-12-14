@@ -5,6 +5,7 @@ using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Dialogue;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 
@@ -18,6 +19,7 @@ public partial class ShellViewModel : ObservableObject
     private StartupViewModel? startupViewModel;
     private object? currentViewModel;
     private object? returnViewModel;
+    private readonly EditorWorkspaceViewModel? editor;
 
     [ObservableProperty]
     public partial object? Current { get; set; }
@@ -41,11 +43,18 @@ public partial class ShellViewModel : ObservableObject
         INavigationService navigation,
         ISettingsStore settingsStore,
         IGameSession session,
-        DebugViewModel debug)
+        DebugViewModel debug,
+        EditorWorkspaceViewModel? editor = null)
     {
         this.navigation = navigation;
         this.session = session;
         Debug = debug ?? throw new ArgumentNullException(nameof(debug));
+        this.editor = editor;
+        if (this.editor is not null)
+        {
+            this.editor.NavigationRequested += OpenEditor;
+            this.editor.ReturnRequested += ReturnFromTemporaryPage;
+        }
         var settings = settingsStore.Load();
         resumeSpeedMultiplier = session.Current.Clock.SpeedMultiplier > 0
             ? session.Current.Clock.SpeedMultiplier
@@ -65,7 +74,13 @@ public partial class ShellViewModel : ObservableObject
 
     private void OpenSystemChannel() => NavigateTemporarilyTo<SystemChannelViewModel>();
 
-    private void OpenEditor() => NavigateTemporarilyTo<NullByte.ViewModels.Editor.EditorWorkspaceViewModel>();
+    private void OpenEditor()
+    {
+        if (currentViewModel is EditorWorkspaceViewModel)
+            return;
+
+        NavigateTemporarilyTo<EditorWorkspaceViewModel>();
+    }
 
     private void NavigateTemporarilyTo<TViewModel>() where TViewModel : class
     {
@@ -117,13 +132,11 @@ public partial class ShellViewModel : ObservableObject
         }
         if (currentViewModel is SystemChannelViewModel previousSystem)
             previousSystem.ReturnRequested -= ReturnFromTemporaryPage;
-        if (currentViewModel is NullByte.ViewModels.Editor.EditorWorkspaceViewModel previousEditor)
-            previousEditor.ReturnRequested -= ReturnFromTemporaryPage;
 
         // The Editor is an application-lifetime singleton owned by the DI container.
         // A page beneath a temporary full-window destination is retained until return.
         if (currentViewModel is IDisposable disposable
-            && currentViewModel is not NullByte.ViewModels.Editor.EditorWorkspaceViewModel
+            && currentViewModel is not EditorWorkspaceViewModel
             && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel)
             && !ReferenceEquals(currentViewModel, returnViewModel))
             disposable.Dispose();
@@ -149,8 +162,6 @@ public partial class ShellViewModel : ObservableObject
         }
         if (currentViewModel is SystemChannelViewModel system)
             system.ReturnRequested += ReturnFromTemporaryPage;
-        if (currentViewModel is NullByte.ViewModels.Editor.EditorWorkspaceViewModel editor)
-            editor.ReturnRequested += ReturnFromTemporaryPage;
 
         startupViewModel = Current as StartupViewModel;
         if (startupViewModel is not null)
