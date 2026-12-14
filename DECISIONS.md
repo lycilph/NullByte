@@ -432,3 +432,13 @@ A process that finishes, is killed, or fails to restart loses its storage. A chi
 **Rationale:** The showcase was a temporary M4 vertical-slice aid (run one hardcoded hack from the debug panel). With the process model, the builtin editor and terminal `run`, it duplicates the real launch path with different semantics (no file, no host, no RAM reservation, current-server default) and two entry points to maintain.
 
 **Consequences:** `DebugViewModel` no longer depends on scripting or the terminal session. Decisions 41/43 keep their historical showcase references; the current-server default for host-less runs no longer exists because every run has a host file. Structured diagnostics from this era (`ScriptDiagnosticInfo` on launcher results) are unaffected.
+
+## 50. The first resolved hack in a new run is guaranteed to succeed
+
+**Decision:** The first valid hack operation that reaches resolution in a new progression run succeeds regardless of the calculated chance. The guarantee applies to Tutorial and Freeplay. It is consumed only when the operation resolves: rejected commands and cancelled operations do not consume it. The normal random roll is still performed so the guarantee does not shift the random sequence used by later gameplay. The successful attempt follows the normal success path, including money transfer, security changes and experience. Starting a new progression run resets the guarantee.
+
+The guarantee is persisted with progression state. Saves that do not contain the field are treated as having already consumed it, so loading an existing game does not grant an unexpected success.
+
+**Rationale:** A string of early random failures can prevent the tutorial's first-hack milestone from unlocking filesystem access, obscuring the progression path before the player has had a chance to learn it.
+
+**Consequences:** New games receive one guaranteed resolved success; subsequent hacks use the normal chance calculation. The guarantee is a run-scoped progression rule rather than a special case for a particular server.
