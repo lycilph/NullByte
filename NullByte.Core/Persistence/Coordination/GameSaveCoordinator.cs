@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Scripting;
+using NullByte.Core.Narrative;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Coordination;
@@ -160,7 +161,16 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
                 FactionFavor = favor,
                 InstalledAugmentations = installed.ToImmutable(),
                 QueuedAugmentations = [],
-                AugmentationInstallCount = checked(current.AugmentationInstallCount + 1)
+                AugmentationInstallCount = checked(current.AugmentationInstallCount + 1),
+                CompletedDialogueEntryIds = current.CompletedDialogueEntryIds,
+                CommittedDialogueChoices = current.CommittedDialogueChoices,
+                PendingDialogueSceneIds = [],
+                PendingNarrativeDeliveries = current.PendingNarrativeDeliveries
+                    .Where(delivery => delivery.Scope == NarrativeDeliveryScope.Permanent)
+                    .ToImmutableArray(),
+                AcknowledgedNarrativeDeliveryIds = current.AcknowledgedNarrativeDeliveryIds
+                    .Where(id => id.StartsWith("permanent:", StringComparison.Ordinal))
+                    .ToImmutableArray()
             };
 
             await baselineGame.DisposeAsync().ConfigureAwait(false);
