@@ -1,5 +1,5 @@
 using NullByte.Content.Conditions;
-using System.Text.Json;
+using NullByte.Content.Facts;
 
 namespace NullByte.Content.Narrative;
 
@@ -21,12 +21,4 @@ public sealed record NarrativeEventDefinition
     public ConditionDefinition? Requirements { get; init; }
     public string DeliveryScope { get; init; } = "run";
     public IReadOnlyList<FactPayloadFilterDefinition?>? Filters { get; init; } = [];
-}
-
-/// <summary>A typed comparison against one declared field in a fact payload.</summary>
-public sealed record FactPayloadFilterDefinition
-{
-    public string Field { get; init; } = string.Empty;
-    public string Operator { get; init; } = "equals";
-    public JsonElement Value { get; init; }
 }
