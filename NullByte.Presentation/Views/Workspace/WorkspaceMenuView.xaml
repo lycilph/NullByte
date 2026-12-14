@@ -30,14 +30,27 @@
             <Button Command="{Binding ShowSystemCommand}"
                     Style="{StaticResource NavigationButtonStyle}"
                     Margin="0,4,0,0">
-                <StackPanel Orientation="Horizontal">
-                    <iconPacks:PackIconLucide Kind="MessageSquare"
-                                              Width="16"
-                                              Height="16"
-                                              Margin="0,0,8,0"
-                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    <TextBlock Text="SYSTEM" VerticalAlignment="Center" />
-                </StackPanel>
+                <DockPanel LastChildFill="True">
+                    <Border DockPanel.Dock="Right"
+                            Background="{DynamicResource PanelBorderBrush}"
+                            CornerRadius="8"
+                            Padding="6,1"
+                            Margin="8,0,0,0">
+                        <TextBlock Text="{Binding PendingDialogueSceneCount}"
+                                   FontFamily="Consolas"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="MessageSquare"
+                                                  Width="16"
+                                                  Height="16"
+                                                  Margin="0,0,8,0"
+                                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        <TextBlock Text="SYSTEM" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
             </Button>
             <Button Command="{Binding ShowEditorCommand}"
                     Style="{StaticResource NavigationButtonStyle}"
