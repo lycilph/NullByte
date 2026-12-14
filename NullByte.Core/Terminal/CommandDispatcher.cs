@@ -80,9 +80,12 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
                     new TerminalOutputEntry($"Usage: {incompleteCommand.Descriptor.Usage}", TerminalOutputKind.System));
             }
 
+            var guidance = registry.TryGetCommand("help", out _)
+                ? "Type 'help' to see the available commands."
+                : "Type 'status' to inspect your current state.";
             return TerminalResult.Continue(
                 new TerminalOutputEntry($"Unknown command: {command}", TerminalOutputKind.System),
-                new TerminalOutputEntry("Type 'help' to see the available commands.", TerminalOutputKind.System));
+                new TerminalOutputEntry(guidance, TerminalOutputKind.System));
         }
 
         var arguments = parsed.Arguments.Skip(consumedTokenCount).ToArray();
