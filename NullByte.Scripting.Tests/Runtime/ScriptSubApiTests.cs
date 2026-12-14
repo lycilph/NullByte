@@ -260,8 +260,17 @@ public sealed class ScriptSubApiTests
         handlers.Register<WeakenCommand, WeakenResult>(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register<BackdoorCommand, BackdoorResult>(new BackdoorCommandHandler(formulas, mechanics));
         handlers.Register<SleepCommand, bool>(new SleepCommandHandler());
-        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
-        var programCatalog = new ProgramCatalog([new("brutessh", "BruteSSH", "Open SSH.", 1_000m, [])]);
+        var programCatalog = new ProgramCatalog(
+        [
+            new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
+            new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"])
+        ],
+        new GameplayProgressionCatalog(
+        [
+            new("action.nuke", "NUKE", "Gain root access.", false, null),
+            new("port.ssh", "SSH", "Open SSH ports.", false, null)
+        ], [], []));
+        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills, programCatalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
         handlers.Register<NullByte.Core.Files.ServerFileCommand, NullByte.Core.Files.ServerFileResult>(
