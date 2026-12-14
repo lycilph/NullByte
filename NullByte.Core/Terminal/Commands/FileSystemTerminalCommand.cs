@@ -6,7 +6,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class FileSystemTerminalCommand(string name, string description, string usage, FileOperationKind operation, string[]? aliases = null)
     : ICommand, ICommandCompleter
 {
-    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name));
+    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name), RequiredCapabilityId: GetRequiredCapabilityId(operation));
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -106,6 +106,13 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
             context.PublishOutput(new TerminalOutputEntry($"{name} failed: {exception.Message}", TerminalOutputKind.System));
         }
     }
+
+    private static string GetRequiredCapabilityId(FileOperationKind operation) => operation switch
+    {
+        FileOperationKind.List or FileOperationKind.ChangeDirectory or FileOperationKind.PrintWorkingDirectory => "files.navigation",
+        FileOperationKind.Read => "files.read",
+        _ => "files.manage"
+    };
 
     private static IReadOnlyList<CommandArgumentDescriptor>? ArgumentsFor(string name) => name switch
     {
