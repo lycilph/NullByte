@@ -1,6 +1,5 @@
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;
-using NullByte.Domain.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 
@@ -65,8 +64,8 @@ public sealed class GameSaveSerializerTests
             CompletedDialogueEntryIds = ["topic.first-contact", "scene.first-contact"],
             CommittedDialogueChoices =
             [
-                new DialogueChoiceSet("topic.first-contact", ["reply.trust", "reply.finish"]),
-                new DialogueChoiceSet("scene.first-contact", ["reply.accept"])
+                new GameSaveDialogueChoiceSetSnapshot("topic.first-contact", ["reply.trust", "reply.finish"]),
+                new GameSaveDialogueChoiceSetSnapshot("scene.first-contact", ["reply.accept"])
             ],
             PendingDialogueSceneIds = ["scene.pending"],
             PendingNarrativeDeliveries =
@@ -134,7 +133,9 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.CompletedMilestoneIds, restored.CompletedMilestoneIds);
         Assert.Equal(snapshot.HasResolvedHackAttempt, restored.HasResolvedHackAttempt);
         Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
-        Assert.Equal(snapshot.CommittedDialogueChoices, restored.CommittedDialogueChoices);
+        Assert.Equal(
+            snapshot.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())),
+            restored.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())));
         Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
         Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
         Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
@@ -192,7 +193,7 @@ public sealed class GameSaveSerializerTests
         var snapshot = CreateMinimalSnapshot() with
         {
             CompletedDialogueEntryIds = ["topic.remembered"],
-            CommittedDialogueChoices = [new DialogueChoiceSet("topic.remembered", ["reply.done"])],
+            CommittedDialogueChoices = [new GameSaveDialogueChoiceSetSnapshot("topic.remembered", ["reply.done"])],
             PendingDialogueSceneIds = ["scene.waiting"],
             PendingNarrativeDeliveries =
             [
@@ -206,7 +207,9 @@ public sealed class GameSaveSerializerTests
         var restored = serializer.Deserialize(document.ToJsonString());
 
         Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
-        Assert.Equal(snapshot.CommittedDialogueChoices, restored.CommittedDialogueChoices);
+        Assert.Equal(
+            snapshot.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())),
+            restored.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())));
         Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
         Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
         Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
@@ -686,7 +689,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(11)]
+    [InlineData(12)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""
