@@ -432,6 +432,48 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
+    public void Restore_DialogueHistoryWithUnknownCommittedReply_RejectsSave()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["topic.saved"],
+            CommittedDialogueChoices = [new GameSaveDialogueChoiceSetSnapshot("topic.saved", ["reply.missing"])]
+        };
+        var catalog = new NarrativeCatalog([], [],
+        [
+            new DialogueEntry("topic.saved", DialogueEntryKind.Topic, "act1", "system", "Saved topic", "root", null, null,
+            [
+                new DialogueNode("root", "Hello.", [new DialogueReply("reply.finish", "Goodbye.", null)], [])
+            ])
+        ]);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(catalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_TopicInPendingSceneCollection_RejectsSave()
+    {
+        var snapshot = CreateSnapshot() with { PendingDialogueSceneIds = ["topic.saved"] };
+        var catalog = new NarrativeCatalog([], [],
+        [
+            new DialogueEntry("topic.saved", DialogueEntryKind.Topic, "act1", "system", "Saved topic", "root", null, null,
+            [
+                new DialogueNode("root", "Hello.", [new DialogueReply("reply.finish", "Goodbye.", null)], [])
+            ])
+        ]);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(catalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
     public void Restore_DialogueHistoryWithPendingCompletedScene_RejectsSave()
     {
         var snapshot = CreateSnapshot() with
