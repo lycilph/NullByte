@@ -67,6 +67,33 @@ public sealed class NarrativeDeliveryQueue
     }
 
     /// <summary>Acknowledges an item only after the presentation host accepts it.</summary>
+    /// <summary>
+    /// Records a discovered file once. Freeplay records the discovery without queuing a tutorial
+    /// message; Tutorial queues the authored message for presentation.
+    /// </summary>
+    public bool RecordDiscovery(NarrativeDiscovery discovery, bool suppressDelivery)
+    {
+        ArgumentNullException.ThrowIfNull(discovery);
+
+        var id = $"permanent:discovery:{discovery.Id}";
+        if (pendingIds.Contains(id) || acknowledgedIds.Contains(id))
+            return false;
+
+        if (suppressDelivery)
+            return acknowledgedIds.Add(id);
+
+        pending.Add(new NarrativeDelivery(
+            id,
+            discovery.Id,
+            "act-1",
+            "discovery",
+            discovery.Message,
+            NarrativeDeliveryScope.Permanent,
+            nextSequence++));
+        pendingIds.Add(id);
+        return true;
+    }
+
     public bool Acknowledge(string deliveryId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(deliveryId);
