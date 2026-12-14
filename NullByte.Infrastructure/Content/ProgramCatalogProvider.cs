@@ -49,12 +49,26 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
             for (var index = 0; index < definition.Milestones.Count; index++)
             {
                 var milestone = definition.Milestones[index];
-                if (milestone is not null && !factVocabulary.IsKnown(milestone.FactId))
+                if (milestone is null)
+                    continue;
+
+                if (!factVocabulary.IsKnown(milestone.FactId))
                 {
                     errors.Add(new ProgressionContentValidationError(
                         "progression.fact.unknown",
                         $"milestones[{index}].factId",
                         $"Gameplay fact '{milestone.FactId}' is not registered in the code-owned fact vocabulary."));
+                    continue;
+                }
+
+                foreach (var error in FactPayloadFilterValidator.Validate(
+                             milestone.FactId,
+                             milestone.Filters,
+                             $"milestones[{index}].filters",
+                             factVocabulary,
+                             "progression.fact"))
+                {
+                    errors.Add(new ProgressionContentValidationError(error.Code, error.Path, error.Message));
                 }
             }
         }
