@@ -154,7 +154,8 @@
                                         ClipToBounds="True"
                                         BorderBrush="{DynamicResource PanelBorderBrush}"
                                         BorderThickness="1">
-                                    <Image Source="pack://siteoforigin:,,,/Content/images/AI_agents_communicating.jpg"
+                                    <Image Source="{Binding HeroImageUri}"
+                                           AutomationProperties.Name="{Binding HeroImageAltText}"
                                            Stretch="UniformToFill"
                                            SnapsToDevicePixels="True" />
                                 </Border>
