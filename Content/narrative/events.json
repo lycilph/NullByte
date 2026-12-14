@@ -1,0 +1,122 @@
+{
+  "events": [
+    {
+      "id": "system.host-controls",
+      "act": "act-1",
+      "category": "system",
+      "factId": "player.status-used",
+      "message": "Status inspection complete.\n\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.network-discovered",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.servers-discovered",
+      "message": "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.network-analyzed",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.server-analyzed",
+      "message": "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.network-connected",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.server-connected",
+      "message": "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.root-access",
+      "act": "act-1",
+      "category": "network",
+      "factId": "server.root-access-gained",
+      "message": "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.first-external-action",
+      "act": "act-1",
+      "category": "network",
+      "factId": "server.hack-completed",
+      "message": "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful.",
+      "deliveryScope": "run",
+      "filters": [
+        {
+          "field": "succeeded",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "system.backdoor-installed",
+      "act": "act-1",
+      "category": "network",
+      "factId": "server.backdoor-installed",
+      "message": "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.cloud-server-purchased",
+      "act": "act-1",
+      "category": "infrastructure",
+      "factId": "cloud.server-purchased",
+      "message": "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.file-created",
+      "act": "act-1",
+      "category": "filesystem",
+      "factId": "filesystem.file-created",
+      "message": "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.botnet-node-purchased",
+      "act": "act-1",
+      "category": "infrastructure",
+      "factId": "botnet.node-purchased",
+      "message": "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.activity-started",
+      "act": "act-1",
+      "category": "progression",
+      "factId": "activity.started",
+      "message": "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.crime-completed",
+      "act": "act-1",
+      "category": "activity",
+      "factId": "activity.crime-resolved",
+      "message": "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful.",
+      "deliveryScope": "run",
+      "filters": [
+        {
+          "field": "succeeded",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "system.script-started",
+      "act": "act-1",
+      "category": "scripting",
+      "factId": "script.started",
+      "message": "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB",
+      "deliveryScope": "run"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 using NullByte.Content.Progression;
+using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using NullByte.Core.Gameplay;
 using System.Collections.Immutable;
 using System.Text.Json;
@@ -14,6 +16,7 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
     };
 
     private readonly ContentManifestProvider manifestProvider;
+    private readonly IGameFactVocabulary factVocabulary;
 
     public ProgramCatalogProvider()
         : this(new ContentManifestProvider())
@@ -21,9 +24,16 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
     }
 
     public ProgramCatalogProvider(ContentManifestProvider manifestProvider)
+        : this(manifestProvider, new GameFactVocabulary())
+    {
+    }
+
+    public ProgramCatalogProvider(ContentManifestProvider manifestProvider, IGameFactVocabulary factVocabulary)
     {
         ArgumentNullException.ThrowIfNull(manifestProvider);
+        ArgumentNullException.ThrowIfNull(factVocabulary);
         this.manifestProvider = manifestProvider;
+        this.factVocabulary = factVocabulary;
     }
 
     public ProgramCatalog Load()
@@ -33,7 +43,36 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
         var definition = JsonSerializer.Deserialize<ProgressionContentDefinition>(json, JsonOptions)
             ?? throw new InvalidDataException("The progression content is empty.");
 
-        var errors = new ProgressionContentValidator().Validate(definition);
+        var errors = new ProgressionContentValidator().Validate(definition).ToList();
+        if (definition.Milestones is not null)
+        {
+            for (var index = 0; index < definition.Milestones.Count; index++)
+            {
+                var milestone = definition.Milestones[index];
+                if (milestone is null)
+                    continue;
+
+                if (!factVocabulary.IsKnown(milestone.FactId))
+                {
+                    errors.Add(new ProgressionContentValidationError(
+                        "progression.fact.unknown",
+                        $"milestones[{index}].factId",
+                        $"Gameplay fact '{milestone.FactId}' is not registered in the code-owned fact vocabulary."));
+                    continue;
+                }
+
+                foreach (var error in FactPayloadFilterValidator.Validate(
+                             milestone.FactId,
+                             milestone.Filters,
+                             $"milestones[{index}].filters",
+                             factVocabulary,
+                             "progression.fact"))
+                {
+                    errors.Add(new ProgressionContentValidationError(error.Code, error.Path, error.Message));
+                }
+            }
+        }
+
         if (errors.Count > 0)
         {
             var details = string.Join(
@@ -48,9 +87,42 @@ public sealed class ProgramCatalogProvider : IProgramCatalogProvider
                 program.Name,
                 program.Description,
                 program.Price,
-                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray()))
+                program.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray(),
+                program.PurchaseCondition is null ? null : ConditionDefinitionMapper.Map(program.PurchaseCondition)))
             .ToImmutableArray();
 
-        return new ProgramCatalog(offers);
+        var capabilities = definition.Capabilities!
+            .Select(capability => new ProgressionCapability(
+                capability!.Id,
+                capability.Name,
+                capability.Description,
+                capability.InitiallyAvailable,
+                capability.UnlockCondition is null ? null : ConditionDefinitionMapper.Map(capability.UnlockCondition)))
+            .ToImmutableArray();
+
+        var systems = definition.Systems!
+            .Select(system => new ProgressionSystem(
+                system!.Id,
+                system.Name,
+                system.Description,
+                system.CapabilityIds!.Select(id => id!).ToImmutableArray()))
+            .ToImmutableArray();
+
+        var milestones = definition.Milestones!
+            .Select(milestone => new ProgressionMilestone(
+                milestone!.Id,
+                milestone.Name,
+                milestone.Description,
+                milestone.FactId,
+                milestone.Filters!.Select(filter => new FactPayloadFilter(
+                    filter!.Field,
+                    Enum.Parse<FactPayloadFilterOperator>(filter.Operator, ignoreCase: true),
+                    filter.Value.Clone())).ToImmutableArray(),
+                milestone.GrantedCapabilityIds!.Select(id => id!).ToImmutableArray()))
+            .ToImmutableArray();
+
+        return new ProgramCatalog(
+            offers,
+            new GameplayProgressionCatalog(capabilities, systems, milestones));
     }
 }

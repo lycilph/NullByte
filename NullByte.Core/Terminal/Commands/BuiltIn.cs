@@ -7,7 +7,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class Help(CommandRegistry registry) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("help", "Show the available terminal commands.", "help");
+        new("help", "Show the available terminal commands.", "help", RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -18,7 +18,7 @@ internal sealed class Help(CommandRegistry registry) : ICommand
         var usageWidth = commands.Max(command => command.Descriptor.Usage.Length);
         var output = new List<TerminalOutputEntry>
         {
-            new("Available commands:", TerminalOutputKind.Narrative)
+            new("Available commands:", TerminalOutputKind.System)
         };
 
         foreach (var command in commands)
@@ -37,7 +37,7 @@ internal sealed class Help(CommandRegistry registry) : ICommand
 internal sealed class Exit(IApplicationLifetime applicationLifetime) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("exit", "Exits the game.", "exit", ["quit", "bye"]);
+        new("exit", "Exits the game.", "exit", ["quit", "bye"], RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -58,7 +58,7 @@ internal sealed class Exit(IApplicationLifetime applicationLifetime) : ICommand
 internal sealed class Clear : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("clear", "Clear the terminal output.", "clear", ["cls"]);
+        new("clear", "Clear the terminal output.", "clear", ["cls"], RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments) =>
         arguments.Count == 0
@@ -69,12 +69,15 @@ internal sealed class Clear : ICommand
 internal sealed class Status : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("status", "Show player and runtime status.", "status");
+        new("status", "Show player and runtime status.", "status", RequiredCapabilityId: "player.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: status", TerminalOutputKind.System));
+
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportStatusInspectionAsync(context, outputSequence);
 
         var game = context.Game;
         var view = game.Current;
@@ -99,12 +102,29 @@ internal sealed class Status : ICommand
 
         return new TerminalResult(false, output);
     }
+
+    private static async Task ReportStatusInspectionAsync(CommandContext context, IDisposable outputSequence)
+    {
+        using var outputScope = outputSequence;
+        try
+        {
+            _ = await context.Game.SubmitAsync(
+                new StatusInspectedCommand(),
+                CommandContext.TerminalActor).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            context.PublishOutput(new TerminalOutputEntry(
+                $"Could not record status inspection: {exception.Message}",
+                TerminalOutputKind.System));
+        }
+    }
 }
 
 internal sealed class Hack : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("hack", "Start a timed hack operation on the current server.", "hack");
+        new("hack", "Start a timed hack operation on the current server.", "hack", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -113,17 +133,20 @@ internal sealed class Hack : ICommand
                 new TerminalOutputEntry("Usage: hack", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("hack", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor), outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportCompletionAsync(
         CommandContext context,
-        Task<CommandResult<HackResult>> operation)
+        Task<CommandResult<HackResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -142,7 +165,7 @@ internal sealed class Hack : ICommand
             context.PublishOutput(outcome.Succeeded
                 ? new TerminalOutputEntry(
                     $"Hack against {outcome.TargetHostname} succeeded. ${outcome.MoneyTransferred:N0} transferred.",
-                    TerminalOutputKind.Narrative)
+                    TerminalOutputKind.System)
                 : new TerminalOutputEntry(
                     $"Hack against {outcome.TargetHostname} completed unsuccessfully. No money transferred.",
                     TerminalOutputKind.System));
@@ -161,7 +184,7 @@ internal sealed class Hack : ICommand
 internal sealed class Grow : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("grow", "Start a timed grow operation on the current server.", "grow");
+        new("grow", "Start a timed grow operation on the current server.", "grow", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -169,14 +192,19 @@ internal sealed class Grow : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: grow", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("grow", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating grow against the current server...", TerminalOutputKind.Narrative));
+            "Initiating grow against the current server...", TerminalOutputKind.System));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<GrowResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<GrowResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -191,7 +219,7 @@ internal sealed class Grow : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Grow against {result.Value.TargetHostname} completed. ${result.Value.MoneyGrown:N0} added.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -204,7 +232,7 @@ internal sealed class Grow : ICommand
 internal sealed class Weaken : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("weaken", "Start a timed weaken operation on the current server.", "weaken");
+        new("weaken", "Start a timed weaken operation on the current server.", "weaken", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -212,14 +240,19 @@ internal sealed class Weaken : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: weaken", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("weaken", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating weaken against the current server...", TerminalOutputKind.Narrative));
+            "Initiating weaken against the current server...", TerminalOutputKind.System));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<WeakenResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<WeakenResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -234,7 +267,7 @@ internal sealed class Weaken : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Weaken against {result.Value.TargetHostname} completed. Security reduced by {result.Value.SecurityReduced:F3}.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -247,7 +280,7 @@ internal sealed class Weaken : ICommand
 internal sealed class Backdoor : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("backdoor", "Install a backdoor on the current server for direct access.", "backdoor");
+        new("backdoor", "Install a backdoor on the current server for direct access.", "backdoor", RequiredCapabilityId: "server.backdoor");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -255,14 +288,19 @@ internal sealed class Backdoor : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: backdoor", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("backdoor", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating backdoor installation on the current server...", TerminalOutputKind.Narrative));
+            "Initiating backdoor installation on the current server...", TerminalOutputKind.System));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<BackdoorResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<BackdoorResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -277,48 +315,12 @@ internal sealed class Backdoor : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Backdoor installed on {result.Value.TargetHostname}. You can now connect to it directly from anywhere.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
             context.SetActiveOperation(null);
             context.PublishOutput(new TerminalOutputEntry($"Backdoor installation failed: {exception.Message}", TerminalOutputKind.System));
-        }
-    }
-}
-
-internal sealed class Cancel : ICommand
-{
-    public CommandDescriptor Descriptor { get; } =
-        new("cancel", "Cancel operations owned by this terminal.", "cancel");
-
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
-    {
-        if (arguments.Count != 0)
-            return TerminalResult.Continue(new TerminalOutputEntry("Usage: cancel", TerminalOutputKind.System));
-
-        _ = ReportCancellationAsync(context);
-        return TerminalResult.Continue(
-            new TerminalOutputEntry("Cancellation requested for terminal-owned operations.", TerminalOutputKind.System));
-    }
-
-    private static async Task ReportCancellationAsync(CommandContext context)
-    {
-        try
-        {
-            var result = await context.Game.SubmitAsync(
-                new CancelOwnedOperationsCommand(), CommandContext.TerminalActor).ConfigureAwait(false);
-            context.PublishOutput(new TerminalOutputEntry(
-                result.IsSuccess
-                    ? $"Canceled {result.Value} terminal-owned operation(s)."
-                    : result.Message ?? "Could not cancel terminal operations.",
-                TerminalOutputKind.System));
-        }
-        catch (Exception exception)
-        {
-            context.PublishOutput(new TerminalOutputEntry(
-                $"Could not cancel terminal operations: {exception.Message}",
-                TerminalOutputKind.System));
         }
     }
 }

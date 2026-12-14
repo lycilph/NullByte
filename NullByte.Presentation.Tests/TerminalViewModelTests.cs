@@ -10,6 +10,10 @@ public sealed class TerminalViewModelTests
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
+        public int CancellationRequests { get; private set; }
+
+        public void CancelActiveOperation() => CancellationRequests++;
+
         public CompletionResult CompletionResult { get; set; } =
             new(0, 0, []);
 
@@ -33,7 +37,7 @@ public sealed class TerminalViewModelTests
             command.Trim().ToLowerInvariant() switch
             {
                 "help" => TerminalResult.Continue(
-                    new TerminalOutputEntry("Available commands:", TerminalOutputKind.Narrative)),
+                    new TerminalOutputEntry("Available commands:", TerminalOutputKind.System)),
                 "clear" => TerminalResult.Clear(),
                 _ => TerminalResult.Continue()
             };
@@ -54,6 +58,20 @@ public sealed class TerminalViewModelTests
         Assert.Equal(40, viewModel.OperationProgressPercent);
         Assert.False(viewModel.SubmitCommandCommand.CanExecute(null));
         Assert.True(viewModel.CancelOperationCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CancelOperation_RequestsCancellationWithoutSubmittingTerminalText()
+    {
+        var dispatcher = new TestDispatcher();
+        var session = new TerminalSession(dispatcher);
+        var viewModel = new TerminalViewModel(session);
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+
+        viewModel.CancelOperationCommand.Execute(null);
+
+        Assert.Equal(1, dispatcher.CancellationRequests);
+        Assert.DoesNotContain(session.Output, entry => entry.Text.Contains("cancel", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -91,7 +109,7 @@ public sealed class TerminalViewModelTests
         Assert.Equal("guest@nullbyte $ ", viewModel.Prompt);
         Assert.Collection(
             viewModel.OutputLines,
-            line => Assert.Equal(TerminalLineKind.Narrative, line.Kind),
+            line => Assert.Equal(TerminalLineKind.System, line.Kind),
             line => Assert.Equal(TerminalLineKind.System, line.Kind),
             line => Assert.Equal(string.Empty, line.Text),
             line => Assert.Contains("help", line.Text),
@@ -109,6 +127,19 @@ public sealed class TerminalViewModelTests
 
         Assert.Equal("New system message", viewModel.OutputLines[^1].Text);
         Assert.Equal(TerminalLineKind.System, viewModel.OutputLines[^1].Kind);
+    }
+
+    [Fact]
+    public void AppendOutput_NarrativeDelivery_ReflectsNarrativePresentationKind()
+    {
+        var session = new TerminalSession(new TestDispatcher());
+        var viewModel = new TerminalViewModel(session);
+
+        session.AppendOutput(new TerminalOutputEntry("Incoming transmission", TerminalOutputKind.Narrative));
+        FlushDispatcher();
+
+        Assert.Equal("Incoming transmission", viewModel.OutputLines[^1].Text);
+        Assert.Equal(TerminalLineKind.Narrative, viewModel.OutputLines[^1].Kind);
     }
 
     [Fact]

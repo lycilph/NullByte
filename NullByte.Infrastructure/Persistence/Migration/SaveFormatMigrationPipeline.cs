@@ -5,7 +5,7 @@ namespace NullByte.Infrastructure.Persistence.Migration;
 /// <summary>Advances versioned save documents to the current serialized format.</summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -21,6 +21,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (version == 6) { MigrateV6ToV7(document); version = 7; }
         if (version == 7) { MigrateV7ToV8(document); version = 8; }
         if (version == 8) { MigrateV8ToV9(document); version = 9; }
+        if (version == 9) { MigrateV9ToV10(document); version = 10; }
         if (version != CurrentVersion)
             throw new SaveFormatException($"Save format version {version} is not supported. The current version is {CurrentVersion}.");
         return document;
@@ -119,6 +120,15 @@ internal sealed class SaveFormatMigrationPipeline
             server["isCloudServer"] ??= false;
         }
         document["formatVersion"] = 9;
+    }
+
+    private static void MigrateV9ToV10(JsonObject document)
+    {
+        var payload = GetPayload(document);
+        // Saves predating M8 have no tutorial history. Preserve their unrestricted gameplay.
+        payload["progressionMode"] ??= "Freeplay";
+        payload["completedMilestoneIds"] ??= new JsonArray();
+        document["formatVersion"] = 10;
     }
 
     private static JsonObject GetPayload(JsonObject document)

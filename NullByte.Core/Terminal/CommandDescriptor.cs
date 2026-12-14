@@ -11,4 +11,5 @@ public sealed record CommandDescriptor(
     string Description,
     string Usage,
     IReadOnlyList<string>? Aliases = null,
-    IReadOnlyList<CommandArgumentDescriptor>? Arguments = null);
+    IReadOnlyList<CommandArgumentDescriptor>? Arguments = null,
+    string? RequiredCapabilityId = null);

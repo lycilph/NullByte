@@ -128,6 +128,28 @@ public sealed class CommandRegistryTests
     }
 
     [Fact]
+    public void SetAvailableCapabilityIds_LockedCommandsAreHiddenFromLookupAndCompletion()
+    {
+        var registry = new CommandRegistry();
+        var publicCommand = new TestCommand("help");
+        var lockedCommand = new TestCommand("nuke", requiredCapabilityId: "action.nuke");
+        registry.Register(publicCommand);
+        registry.Register(lockedCommand);
+
+        registry.SetAvailableCapabilityIds([]);
+
+        Assert.Equal(new[] { "help" }, registry.Commands.Select(command => command.Descriptor.Name));
+        Assert.False(registry.TryGetCommand("nuke", out _));
+        Assert.False(registry.TryResolveCommand(["nuke"], out _, out _));
+
+        registry.SetAvailableCapabilityIds(["action.nuke"]);
+
+        Assert.Equal(new[] { "help", "nuke" }, registry.Commands.Select(command => command.Descriptor.Name));
+        Assert.True(registry.TryGetCommand("nuke", out var resolved));
+        Assert.Same(lockedCommand, resolved);
+    }
+
+    [Fact]
     public void Register_CommandNameContainsOnlyWhitespace_Throws()
     {
         var registry = new CommandRegistry();
@@ -169,6 +191,23 @@ public sealed class CommandRegistryTests
     }
 
     [Fact]
+    public void Register_RequiredCapabilityIdIsWhitespace_Throws()
+    {
+        var registry = new CommandRegistry();
+
+        Assert.Throws<ArgumentException>(() =>
+            registry.Register(new TestCommand("nuke", requiredCapabilityId: " ")));
+    }
+
+    [Fact]
+    public void SetAvailableCapabilityIds_WhitespaceIdentifier_Throws()
+    {
+        var registry = new CommandRegistry();
+
+        Assert.Throws<ArgumentException>(() => registry.SetAvailableCapabilityIds([" "]));
+    }
+
+    [Fact]
     public void Register_InvalidArgumentMetadata_Throws()
     {
         var registry = new CommandRegistry();
@@ -198,10 +237,11 @@ public sealed class CommandRegistryTests
         string name,
         string description = "A test command",
         IReadOnlyList<string>? aliases = null,
-        IReadOnlyList<CommandArgumentDescriptor>? arguments = null) : TerminalCommand
+        IReadOnlyList<CommandArgumentDescriptor>? arguments = null,
+        string? requiredCapabilityId = null) : TerminalCommand
     {
         public CommandDescriptor Descriptor { get; } =
-            new(name, description, name, aliases, arguments);
+            new(name, description, name, aliases, arguments, requiredCapabilityId);
 
         public TerminalResult Execute(
             CommandContext context,

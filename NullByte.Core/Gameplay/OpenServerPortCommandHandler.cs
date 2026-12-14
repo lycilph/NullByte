@@ -5,6 +5,7 @@ namespace NullByte.Core.Gameplay;
 
 public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : ICommandHandler<OpenServerPortCommand, PortOpeningResult>
 {
+    private readonly CapabilityAvailability capabilities = new(catalog);
     public CommandResult<PortOpeningResult> Handle(OpenServerPortCommand command, GameState state, CommandContext context)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -17,8 +18,8 @@ public sealed class OpenServerPortCommandHandler(ProgramCatalog catalog) : IComm
         var offer = catalog.Offers.FirstOrDefault(x => ProgramCatalog.GetOpensPort(x.Id) == port);
         if (offer is null)
             return CommandResult<PortOpeningResult>.Rejected("unsupported-port", "No available program can open that port.");
-        if (!state.Player.OwnsProgram(offer.Id))
-            return CommandResult<PortOpeningResult>.Rejected("program-required", $"You need {offer.Name} to open this port.");
+        if (!offer.GrantedCapabilityIds.Any(capabilityId => capabilities.IsAvailable(state, capabilityId)))
+            return CommandResult<PortOpeningResult>.Rejected("capability-required", $"The capability required to open {port} is not available.");
 
         if (!ServerTargetResolver.TryResolve(state, command.Hostname, out var server, out var code, out var message))
             return CommandResult<PortOpeningResult>.Rejected(code, message);

@@ -1,10 +1,16 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Facts;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
+using NullByte.Core.GameRuntime.Events;
+using System.Text.Json;
+using NullByte.Domain.Progression;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using System.Collections.Immutable;
@@ -301,6 +307,162 @@ public sealed class GameFactoryTests
         Assert.Null((await CaptureAsync(game)).RandomState);
     }
 
+    [Fact]
+    public async Task CreateNewGame_MatchingGameplayFact_CompletesMilestoneAndPublishesEvent()
+    {
+        var progression = new GameplayProgressionCatalog(
+            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", false, null)],
+            [],
+            [
+                new ProgressionMilestone(
+                    "tutorial.scan",
+                    "First scan",
+                    "Discover a neighboring server.",
+                    GameFactIds.ServersDiscovered,
+                    [new FactPayloadFilter(
+                        "hostnames",
+                        FactPayloadFilterOperator.Contains,
+                        JsonSerializer.SerializeToElement("target"))],
+                    ["network.scan"])
+            ]);
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StaticProgramCatalogProvider(new ProgramCatalog([], progression)));
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+        var observer = new MilestoneEventObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        var result = await game.SubmitAsync(
+            new ScanCommand(),
+            new Actor(ActorKind.Terminal, string.Empty),
+            TestContext.Current.CancellationToken);
+        var completedEvent = await observer.Received.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("tutorial.scan", completedEvent.MilestoneId);
+        Assert.Equal(["tutorial.scan"], game.Current.CompletedMilestoneIds);
+        Assert.Equal("Tutorial", game.Current.ProgressionMode);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithFreeplayMode_PersistsFreeplayWithoutTutorialMilestones()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            newGameMode: ProgressionMode.Freeplay);
+
+        await using var game = factory.CreateNewGame();
+        var snapshot = await CaptureAsync(game);
+
+        Assert.Equal("Freeplay", snapshot.ProgressionMode);
+        Assert.Empty(snapshot.CompletedMilestoneIds);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithProgressionCatalogProvider_RetainsAuthoredDefinitions()
+    {
+        var expected = new GameplayProgressionCatalog(
+            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", true, null)],
+            [],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StaticProgramCatalogProvider(new ProgramCatalog([], expected)));
+
+        await using var game = Assert.IsType<Game>(factory.CreateNewGame());
+
+        Assert.Same(expected, game.ProgressionCatalog);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithNarrativeCatalogProvider_RetainsAuthoredCatalog()
+    {
+        var expected = new NarrativeCatalog(
+            [
+                new NarrativeEvent(
+                    "event.test",
+                    "initialization",
+                    "network",
+                    GameFactIds.HackCompleted,
+                    null,
+                    "Hack completed.",
+                    NarrativeDeliveryScope.Run,
+                    [],
+                    null)
+            ],
+            [],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StaticNarrativeCatalogProvider(expected));
+
+        await using var game = Assert.IsType<Game>(factory.CreateNewGame());
+
+        Assert.Same(expected, game.NarrativeCatalog);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_SeedsAuthoredDiscoveryFilesOnConfiguredServer()
+    {
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var catalog = new NarrativeCatalog(
+            [],
+            [new NarrativeDiscovery(
+                "discovery.profile",
+                "target",
+                "etc/profile.txt",
+                false,
+                "A profile was recovered.",
+                "profile-content")],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StaticNarrativeCatalogProvider(catalog));
+
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+
+        var scan = await game.SubmitAsync(
+            new ScanCommand(),
+            new Actor(ActorKind.Terminal, string.Empty),
+            TestContext.Current.CancellationToken);
+        var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
+        var network = await queries.QueryAsync(
+            new GetNetworkOverviewQuery(),
+            TestContext.Current.CancellationToken);
+        var target = Assert.Single(network.DiscoveredServers, server => server.Hostname == "target");
+        var file = await queries.QueryAsync(
+            new GetFileContentQuery(target.Id, "etc/profile.txt"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(scan.IsSuccess);
+        Assert.Equal("profile-content", file?.Content);
+    }
+
     private static InitialNetworkDefinition HomeOnlyNetwork() =>
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 
@@ -337,6 +499,9 @@ public sealed class GameFactoryTests
         Assert.Equal(game.Clock.AccumulatedTime, snapshot.AccumulatedTime);
         Assert.Equal(game.Clock.SimulationTick, snapshot.SimulationTick);
         Assert.Equal(0, snapshot.SpeedMultiplier);
+        Assert.Equal("Tutorial", snapshot.ProgressionMode);
+        Assert.NotEqual(Guid.Empty, snapshot.ProgressionRunId);
+        Assert.Empty(snapshot.CompletedMilestoneIds);
     }
 
     [Fact]
@@ -396,6 +561,32 @@ public sealed class GameFactoryTests
                     StringComparer.OrdinalIgnoreCase);
             return new BalanceConfigDefinition(values);
         }
+    }
+
+    private sealed class StaticNarrativeCatalogProvider(NarrativeCatalog catalog) : INarrativeCatalogProvider
+    {
+        public NarrativeCatalog Load() => catalog;
+    }
+
+    private sealed class StaticProgramCatalogProvider(ProgramCatalog catalog) : IProgramCatalogProvider
+    {
+        public ProgramCatalog Load() => catalog;
+    }
+
+    private sealed class MilestoneEventObserver : IObserver<GameEvent>
+    {
+        public TaskCompletionSource<MilestoneCompletedEvent> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+            if (value is MilestoneCompletedEvent completed)
+                Received.TrySetResult(completed);
+        }
+
+        public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted() { }
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource

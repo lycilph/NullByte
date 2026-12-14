@@ -23,18 +23,12 @@ public sealed class CommandDispatcherTests
 
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
-        Assert.Contains(result.Output, entry => entry.Text.Contains("hack"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("connect <hostname>"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("connect <hostname>"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.TrimStart().StartsWith("home", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
-
-        var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
-        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Discover servers directly connected"));
-        Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
-            scanLine.Text.IndexOf("Discover servers directly connected", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -47,11 +41,33 @@ public sealed class CommandDispatcherTests
 
         var exitLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("exit", StringComparison.Ordinal));
         var clearLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("clear", StringComparison.Ordinal));
-        var hackLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
-
         Assert.EndsWith("Exits the game. [quit, bye]", exitLine.Text.Trim(), StringComparison.Ordinal);
         Assert.EndsWith("Clear the terminal output. [cls]", clearLine.Text.Trim(), StringComparison.Ordinal);
-        Assert.EndsWith("Start a timed hack operation on the current server.", hackLine.Text.Trim(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Dispatch_LockedCommands_AreHiddenAndTreatedAsUnknown()
+    {
+        await using var game = CreateGame();
+        using var dispatcher = CreateDispatcher(game);
+
+        var help = dispatcher.Dispatch("help");
+        var locked = dispatcher.Dispatch("nuke");
+
+        Assert.DoesNotContain(help.Output, entry => entry.Text.Contains("nuke", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Unknown command: nuke", locked.Output[0].Text);
+    }
+
+    [Fact]
+    public async Task Dispatch_UnknownCommandBeforeHostControlsUnlock_RefersToStatus()
+    {
+        await using var game = new StubGame(["player.inspect"]);
+        using var dispatcher = CreateDispatcher(game);
+
+        var result = dispatcher.Dispatch("hack");
+
+        Assert.Equal("Unknown command: hack", result.Output[0].Text);
+        Assert.Equal("Type 'status' to inspect your current state.", result.Output[1].Text);
     }
 
     [Fact]
@@ -208,6 +224,9 @@ public sealed class CommandDispatcherTests
 
         var result = dispatcher.Dispatch("hack");
 
+        var initiation = Assert.Single(result.Output, entry =>
+            entry.Text == "Initiating hack against the current server...");
+        Assert.Equal(TerminalOutputKind.System, initiation.Kind);
         Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
         Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
         game.CompleteHack(new HackResult(true, 250m, 1.2, "foodnstuff"));
@@ -217,7 +236,7 @@ public sealed class CommandDispatcherTests
         Assert.Equal(
             "Hack against foodnstuff succeeded. $250 transferred.",
             output.Text);
-        Assert.Equal(TerminalOutputKind.Narrative, output.Kind);
+        Assert.Equal(TerminalOutputKind.System, output.Kind);
     }
 
     [Fact]
@@ -269,27 +288,12 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_CancelCommand_ReportsAsynchronousCancellationResult()
+    public async Task Dispatch_CancelCommand_IsNoLongerRegistered()
     {
         await using var game = new StubGame();
-        var dispatcher = CreateDispatcher(game);
-        var completion = new TaskCompletionSource<TerminalOutputEntry>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        dispatcher.OutputProduced += entry =>
-        {
-            if (entry.Text == "Canceled 2 terminal-owned operation(s).")
-                completion.TrySetResult(entry);
-        };
+        var result = CreateDispatcher(game).Dispatch("cancel");
 
-        var result = dispatcher.Dispatch("cancel");
-
-        Assert.Contains(result.Output, entry =>
-            entry.Text == "Cancellation requested for terminal-owned operations.");
-        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
-
-        Assert.Equal(TerminalOutputKind.System, output.Kind);
-        Assert.IsType<CancelOwnedOperationsCommand>(game.LastCommand);
-        Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
+        Assert.Equal("Unknown command: cancel", result.Output[0].Text);
     }
 
     [Fact]
@@ -392,10 +396,27 @@ public sealed class CommandDispatcherTests
         var player = new Player(playerMoney, home.Id);
         player.Skills.AddExperience(SkillKind.Hacking, hackingExperience);
 
+        var capabilities = new[]
+        {
+            new ProgressionCapability("player.inspect", "Inspect player", "Inspect player status.", true, null),
+            new ProgressionCapability("host.controls", "Host controls", "Use host controls.", true, null),
+            new ProgressionCapability("player.profile", "Player profile", "Inspect player profile.", true, null),
+            new ProgressionCapability("network.scan", "Network scan", "Scan the network.", true, null),
+            new ProgressionCapability("network.analyze", "Network analysis", "Analyze hosts.", false, null),
+            new ProgressionCapability("network.connect", "Network connection", "Connect to hosts.", false, null),
+            new ProgressionCapability("server.root-access", "Root access", "Gain root access.", false, null),
+            new ProgressionCapability("server.operations", "Server operations", "Operate on servers.", false, null),
+            new ProgressionCapability("server.backdoor", "Backdoor", "Install backdoors.", false, null)
+        };
+        var capabilityAvailability = new CapabilityAvailability(
+            new ProgramCatalog([], new GameplayProgressionCatalog(capabilities.ToImmutableArray(), [], [])));
+
         return new Game(
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
-            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
+            AllowAllActorPolicy.Instance,
+            activityCatalog: ActivityCatalog.Empty,
+            capabilityAvailability: capabilityAvailability);
     }
 
     private sealed class TestObservable<T> : IObservable<T>
@@ -426,12 +447,29 @@ public sealed class CommandDispatcherTests
         private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public GameDynamicView Current { get; } = new(
-            0,
-            0,
-            ImmutableDictionary<string, double>.Empty,
-            ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
+        public GameDynamicView Current { get; }
+
+        public StubGame(IReadOnlyList<string>? availableCapabilities = null)
+        {
+            Current = new GameDynamicView(
+                0,
+                0,
+                ImmutableDictionary<string, double>.Empty,
+                ImmutableDictionary<string, int>.Empty,
+                ImmutableArray<GameOperationView>.Empty)
+            {
+                AvailableCapabilityIds = (availableCapabilities ??
+                [
+                    "player.inspect", "host.controls", "player.profile",
+                    "network.scan", "network.analyze", "network.connect",
+                    "server.root-access", "server.operations", "server.backdoor",
+                    "files.navigation", "files.read", "files.manage",
+                    "scripts.execute", "scripts.inspect", "scripts.control",
+                    "tool.network-map", "port.ssh", "port.ftp", "port.smtp",
+                    "port.http", "port.sql", "action.nuke"
+                ]).ToImmutableArray()
+            };
+        }
 
         private readonly TestObservable<GameDynamicView> views = new();
 

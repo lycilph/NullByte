@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Narrative;
 using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
@@ -219,6 +220,7 @@ public partial class App : Application
         services.AddSingleton<IActivityCatalogProvider, ActivityCatalogProvider>();
         services.AddSingleton<IProgressionCatalogProvider, ProgressionCatalogProvider>();
         services.AddSingleton<IProgramCatalogProvider, ProgramCatalogProvider>();
+        services.AddSingleton<INarrativeCatalogProvider, NarrativeCatalogProvider>();
         services.AddSingleton<IBalanceConfigProvider, BalanceConfigProvider>();
         services.AddSingleton(provider => new GameRuntimeOptions(
             logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<Game>()));
@@ -228,7 +230,8 @@ public partial class App : Application
             provider.GetRequiredService<IActivityCatalogProvider>(),
             provider.GetRequiredService<GameRuntimeOptions>(),
             provider.GetRequiredService<IProgramCatalogProvider>(),
-            provider.GetRequiredService<IProgressionCatalogProvider>()));
+            provider.GetRequiredService<IProgressionCatalogProvider>(),
+            provider.GetRequiredService<INarrativeCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider => new ScriptService(provider.GetRequiredService<IGameSession>()));
         services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
@@ -293,7 +296,7 @@ public partial class App : Application
         {
             terminalSession.AppendOutput(new TerminalOutputEntry(
                 outcome.Describe(),
-                outcome.Result.Succeeded ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                TerminalOutputKind.System));
             foreach (var diagnostic in outcome.Result.Diagnostics)
                 terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
         };

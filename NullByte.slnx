@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/Specs/">
     <File Path="EDITOR_SPECIFICATION.md" />
+    <File Path="M8_SPECIFICATION.md" />
     <File Path="SCRIPT_OUTPUT_SPECIFICATION.md" />
   </Folder>
   <Folder Name="/src/">

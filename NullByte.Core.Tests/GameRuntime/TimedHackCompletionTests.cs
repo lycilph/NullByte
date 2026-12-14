@@ -20,6 +20,7 @@ public sealed class TimedHackCompletionTests
     {
         var timeProvider = new ManualTimeProvider();
         var state = CreateState();
+        state.Progression.MarkHackAttemptResolved();
         var registry = CreateRegistry(
             TestBalance(),
             new FixedRandomSource(0.99));
@@ -59,12 +60,46 @@ public sealed class TimedHackCompletionTests
         var targetDetails = await GetTargetDetailsAsync(game);
         Assert.Equal(500m, targetDetails.Money);
         Assert.Equal(1d, targetDetails.Security, 10);
-        Assert.Equal(new[] { "hack.completed" }, factsProcessor.FactIds);
+        Assert.Equal(new[] { "server.hack-completed" }, factsProcessor.FactIds);
         var hackEvent = Assert.IsType<HackCompletedEvent>(gameEvent);
         Assert.Equal(1, hackEvent.Sequence);
         Assert.Equal("target", hackEvent.TargetHostname);
         Assert.False(hackEvent.Succeeded);
         Assert.Equal(0m, hackEvent.MoneyTransferred);
+    }
+
+    [Fact]
+    public async Task HackCommand_FirstResolvedAttemptIsGuaranteed_SecondUsesNormalChance()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var state = CreateState();
+        var registry = CreateRegistry(TestBalance(), new FixedRandomSource(0.99));
+        await using var game = new Game(
+            state,
+            registry,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            queryHandlers: CreateQueryHandlers(), activityCatalog: ActivityCatalog.Empty);
+
+        var firstTask = game.SubmitAsync(new HackCommand(), Terminal, TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
+        var first = await firstTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.True(first.IsSuccess);
+        Assert.True(first.Value!.Succeeded);
+        Assert.True(state.Progression.HasResolvedHackAttempt);
+
+        var secondTask = game.SubmitAsync(new HackCommand(), Terminal, TestContext.Current.CancellationToken);
+        await WaitForActiveOperationAsync(game);
+        // The first successful hack raises server security, slightly increasing the next hack's duration.
+        timeProvider.Advance(TimeSpan.FromSeconds(2));
+        await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
+        var second = await secondTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.True(second.IsSuccess);
+        Assert.False(second.Value!.Succeeded);
     }
 
     [Fact]
@@ -161,8 +196,9 @@ public sealed class TimedHackCompletionTests
             new FixedRandomSource(0));
         registry.Register<CancelOperationCommand, bool>(new CancelOperationCommandHandler());
         var factsProcessor = new RecordingFactsProcessor();
+        var state = CreateState();
         await using var game = new Game(
-            CreateState(),
+            state,
             registry,
             AllowAllActorPolicy.Instance,
             factsProcessor: factsProcessor, activityCatalog: ActivityCatalog.Empty);
@@ -185,6 +221,7 @@ public sealed class TimedHackCompletionTests
         Assert.True(cancel.IsSuccess);
         Assert.True(cancel.Value);
         Assert.Equal("operation-canceled", hack.Code);
+        Assert.False(state.Progression.HasResolvedHackAttempt);
         Assert.Empty(factsProcessor.FactIds);
         Assert.False(observer.Received.Task.IsCompleted);
     }

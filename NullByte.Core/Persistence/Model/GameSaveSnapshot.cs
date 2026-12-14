@@ -1,4 +1,5 @@
 using NullByte.Core.Scripting;
+using NullByte.Core.Narrative;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Model;
@@ -44,6 +45,13 @@ public sealed record GameSaveSnapshot(
     public ImmutableDictionary<string, int> InstalledAugmentations { get; init; } = ImmutableDictionary<string, int>.Empty;
     public ImmutableArray<string> QueuedAugmentations { get; init; } = [];
     public int AugmentationInstallCount { get; init; }
+    public string ProgressionMode { get; init; } = "Freeplay";
+    public Guid? ProgressionRunId { get; init; }
+    public ImmutableArray<string> CompletedMilestoneIds { get; init; } = [];
+    /// <summary>Defaults to consumed for snapshots from older save formats that lack this field.</summary>
+    public bool HasResolvedHackAttempt { get; init; } = true;
+    public ImmutableArray<NarrativeDelivery> PendingNarrativeDeliveries { get; init; } = [];
+    public ImmutableArray<string> AcknowledgedNarrativeDeliveryIds { get; init; } = [];
 
     /// <summary>Launch records of the scripts that were running; they are started anew when the save is loaded.</summary>
     public ImmutableArray<GameSaveScriptProcessSnapshot> ScriptProcesses { get; init; } = [];

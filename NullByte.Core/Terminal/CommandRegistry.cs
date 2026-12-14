@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Terminal;
 
 /// <summary>
@@ -12,15 +14,35 @@ public sealed class CommandRegistry
     private readonly Dictionary<string, ICommand> commandsByName =
         new(StringComparer.OrdinalIgnoreCase);
     private bool isSealed;
+    private ImmutableHashSet<string>? availableCapabilityIds;
 
     /// <summary>
     /// Gets the registered commands in deterministic canonical-name order.
     /// Aliases are not included.
     /// </summary>
-    public IReadOnlyList<ICommand> Commands =>
-        canonicalCommands.Values
-            .OrderBy(command => command.Descriptor.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+    public IReadOnlyList<ICommand> Commands
+    {
+        get
+        {
+            var available = Volatile.Read(ref availableCapabilityIds);
+            return canonicalCommands.Values
+                .Where(command => IsAvailable(command, available))
+                .OrderBy(command => command.Descriptor.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+    }
+
+    /// <summary>Updates the capability set used to expose commands, aliases and completion suggestions.</summary>
+    public void SetAvailableCapabilityIds(IEnumerable<string> capabilityIds)
+    {
+        ArgumentNullException.ThrowIfNull(capabilityIds);
+        var values = capabilityIds.ToArray();
+        if (values.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Capability identifiers cannot be null or whitespace.", nameof(capabilityIds));
+
+        var available = values.ToImmutableHashSet(StringComparer.Ordinal);
+        Volatile.Write(ref availableCapabilityIds, available);
+    }
 
     public void Register(ICommand command)
     {
@@ -36,6 +58,8 @@ public sealed class CommandRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Description);
         ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Usage);
+        if (descriptor.RequiredCapabilityId is not null)
+            ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.RequiredCapabilityId);
 
         ValidateArguments(descriptor.Arguments, nameof(command));
 
@@ -65,6 +89,10 @@ public sealed class CommandRegistry
             commandsByName.Add(path, command);
     }
 
+    /// <summary>Clears capability filtering when the active game has no progression catalog.</summary>
+    public void ClearAvailableCapabilityIds() =>
+        Volatile.Write(ref availableCapabilityIds, null);
+
     /// <summary>
     /// Resolves a canonical command name or alias. Whitespace is normalized
     /// and matching is case-insensitive.
@@ -73,7 +101,9 @@ public sealed class CommandRegistry
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        if (commandsByName.TryGetValue(NormalizeCommandPath(name), out var registered))
+        var available = Volatile.Read(ref availableCapabilityIds);
+        if (commandsByName.TryGetValue(NormalizeCommandPath(name), out var registered) &&
+            IsAvailable(registered, available))
         {
             command = registered;
             return true;
@@ -99,7 +129,8 @@ public sealed class CommandRegistry
         for (var tokenCount = arguments.Count; tokenCount > 0; tokenCount--)
         {
             var path = NormalizeCommandPath(string.Join(' ', arguments.Take(tokenCount)));
-            if (!commandsByName.TryGetValue(path, out var registered))
+            if (!commandsByName.TryGetValue(path, out var registered) ||
+                !IsAvailable(registered, Volatile.Read(ref availableCapabilityIds)))
                 continue;
 
             command = registered;
@@ -111,6 +142,11 @@ public sealed class CommandRegistry
     }
 
     public void Seal() => isSealed = true;
+
+    private static bool IsAvailable(ICommand command, ImmutableHashSet<string>? available) =>
+        command.Descriptor.RequiredCapabilityId is null ||
+        available is null ||
+        available.Contains(command.Descriptor.RequiredCapabilityId);
 
     private static string NormalizeCommandPath(string? path) =>
         string.IsNullOrWhiteSpace(path)

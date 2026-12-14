@@ -1,5 +1,7 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Simulation;
+using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -22,6 +24,8 @@ public sealed class GameFactory : IGameFactory
     private readonly IActivityCatalogProvider activityCatalogProvider;
     private readonly IProgramCatalogProvider? programCatalogProvider;
     private readonly IProgressionCatalogProvider? progressionCatalogProvider;
+    private readonly INarrativeCatalogProvider? narrativeCatalogProvider;
+    private readonly ProgressionMode newGameMode;
 
     /// <summary>
     /// Creates a factory that loads the required authored balance and activity content once
@@ -41,14 +45,18 @@ public sealed class GameFactory : IGameFactory
         IActivityCatalogProvider activityCatalogProvider,
         GameRuntimeOptions? runtimeOptions,
         IProgramCatalogProvider? programCatalogProvider = null,
-        IProgressionCatalogProvider? progressionCatalogProvider = null)
+        IProgressionCatalogProvider? progressionCatalogProvider = null,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null,
+        ProgressionMode newGameMode = ProgressionMode.Tutorial)
         : this(
             networkProvider,
             MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
             activityCatalogProvider,
             runtimeOptions: runtimeOptions,
             programCatalogProvider: programCatalogProvider,
-            progressionCatalogProvider: progressionCatalogProvider)
+            progressionCatalogProvider: progressionCatalogProvider,
+            narrativeCatalogProvider: narrativeCatalogProvider,
+            newGameMode: newGameMode)
     {
     }
 
@@ -68,7 +76,9 @@ public sealed class GameFactory : IGameFactory
         IRandomSource? randomSource = null,
         GameRuntimeOptions? runtimeOptions = null,
         IProgramCatalogProvider? programCatalogProvider = null,
-        IProgressionCatalogProvider? progressionCatalogProvider = null)
+        IProgressionCatalogProvider? progressionCatalogProvider = null,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null,
+        ProgressionMode newGameMode = ProgressionMode.Tutorial)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
@@ -81,6 +91,10 @@ public sealed class GameFactory : IGameFactory
         this.activityCatalogProvider = activityCatalogProvider;
         this.programCatalogProvider = programCatalogProvider;
         this.progressionCatalogProvider = progressionCatalogProvider;
+        this.narrativeCatalogProvider = narrativeCatalogProvider;
+        if (!Enum.IsDefined(newGameMode))
+            throw new ArgumentOutOfRangeException(nameof(newGameMode));
+        this.newGameMode = newGameMode;
     }
 
     public IGame CreateNewGame()
@@ -123,20 +137,26 @@ public sealed class GameFactory : IGameFactory
         var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
         var homeServer = network.FindByHostname(homeDefinition.Hostname)
             ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
-        var state = new GameState(new Player(1000, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
-        return CreateGame(state);
+        var state = new GameState(
+            new Player(1000, homeServer.Id),
+            network,
+            runtimeOptions.TimeProvider.GetUtcNow(),
+            progression: new GameProgressionState(newGameMode));
+        return CreateGame(state, seedDiscoveryFiles: true);
     }
 
     public IGame CreateRestoredGame(RestoredGameState restoredGame)
     {
         ArgumentNullException.ThrowIfNull(restoredGame);
-        return CreateGame(restoredGame.State, restoredGame.Clock, restoredGame.RandomState);
+        return CreateGame(restoredGame.State, restoredGame.Clock, restoredGame.RandomState, restoredGame.NarrativeDeliveries);
     }
 
     private IGame CreateGame(
         GameState state,
         GameClockRestoreState? clockRestoreState = null,
-        ulong? randomState = null)
+        ulong? randomState = null,
+        NarrativeDeliveryQueueSnapshot? narrativeDeliverySnapshot = null,
+        bool seedDiscoveryFiles = false)
     {
         var random = randomSource ?? (randomState is { } saved
             ? new SeededRandomSource(saved)
@@ -145,6 +165,11 @@ public sealed class GameFactory : IGameFactory
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
+        var narrativeCatalog = narrativeCatalogProvider?.Load() ?? NarrativeCatalog.Empty;
+        if (seedDiscoveryFiles)
+            SeedDiscoveryFiles(state, narrativeCatalog);
+        var capabilityAvailability = new CapabilityAvailability(programCatalog);
+        var narrativeDeliveryQueue = new NarrativeDeliveryQueue(state.Progression.RunId, narrativeDeliverySnapshot);
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
         var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
@@ -179,13 +204,15 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new SleepCommandHandler());
         handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
         handlers.Register(new OpenServerPortCommandHandler(programCatalog));
-        handlers.Register(new NukeCommandHandler(skills));
+        handlers.Register(new NukeCommandHandler(skills, programCatalog));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler());
         handlers.Register(new ConnectCommandHandler());
         handlers.Register(new HomeCommandHandler());
         handlers.Register(new CancelOperationCommandHandler());
         handlers.Register(new CancelOwnedOperationsCommandHandler());
+        handlers.Register(new ScriptStartedCommandHandler());
+        handlers.Register(new StatusInspectedCommandHandler());
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new ServerFileCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
@@ -202,6 +229,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new EvaluateFactionInvitationsCommandHandler(factionCatalog, skills));
         handlers.Register(new JoinFactionCommandHandler(factionCatalog));
         handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
+        handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
 
         return new Game(
             state,
@@ -215,7 +243,28 @@ public sealed class GameFactory : IGameFactory
             botnetFormulas: botnetFormulas,
             activityFormulas: activityFormulas,
             queryHandlers: queryHandlers,
-            activityCatalog: activityCatalog);
+            activityCatalog: activityCatalog,
+            narrativeCatalog: narrativeCatalog,
+            progressionCatalog: programCatalog.Progression,
+            factsProcessor: new CompositeFactsProcessor(
+                new ProgressionFactsProcessor(programCatalog.Progression),
+                new NarrativeFactsProcessor(narrativeCatalog, narrativeDeliveryQueue, capabilityAvailability),
+                new NarrativeDiscoveryFactsProcessor(narrativeCatalog, narrativeDeliveryQueue)),
+            capabilityAvailability: capabilityAvailability,
+            narrativeDeliveryQueue: narrativeDeliveryQueue);
+    }
+
+    private static void SeedDiscoveryFiles(GameState state, NarrativeCatalog catalog)
+    {
+        foreach (var discovery in catalog.Discoveries)
+        {
+            var server = state.Network.FindByHostname(discovery.Hostname)
+                ?? throw new InvalidDataException(
+                    $"Discovery '{discovery.Id}' references unknown server '{discovery.Hostname}'.");
+
+            if (!state.FileSystem.TryReadFile(server.Id, discovery.Path, out _))
+                state.FileSystem.WriteFile(server.Id, discovery.Path, discovery.FileContent);
+        }
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)

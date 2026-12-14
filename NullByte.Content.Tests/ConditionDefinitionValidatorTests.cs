@@ -46,6 +46,35 @@ public sealed class ConditionDefinitionValidatorTests
     }
 
     [Fact]
+    public void Validate_ConditionNestingExceedsMaximumDepth_ReturnsDepthError()
+    {
+        ConditionDefinition condition = ConditionDefinitionFactory.CreateCapabilityAvailable();
+        for (var index = 0; index <= ConditionDefinitionValidator.MaximumNestingDepth; index++)
+            condition = new NotConditionDefinition { Condition = condition };
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.depth.exceeded" &&
+            error.Message.Contains(ConditionDefinitionValidator.MaximumNestingDepth.ToString(), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Validate_ValidNarrativeConditionTypes_ReturnsNoErrors()
+    {
+        var conditions = new ConditionDefinition[]
+        {
+            new ProgramOwnedConditionDefinition { ProgramId = "program.nuke" },
+            new DiscoveryReadConditionDefinition { DiscoveryId = "archive.profile" },
+            new DialogueEntryCompletedConditionDefinition { EntryId = "system.identity" },
+            new DialogueChoiceRecordedConditionDefinition { EntryId = "system.identity", ReplyId = "accept" }
+        };
+
+        foreach (var condition in conditions)
+            Assert.Empty(_validator.Validate(condition));
+    }
+
+    [Fact]
     public void Validate_EmptyAllOf_ReturnsChildrenRequiredError()
     {
         var condition = new AllOfConditionDefinition();
@@ -154,7 +183,11 @@ public sealed class ConditionDefinitionValidatorTests
     {
         ConditionDefinition condition = ConditionDefinitionFactory.CreateAllOf(
             ConditionDefinitionFactory.CreateCapabilityAvailable(),
-            ConditionDefinitionFactory.CreateMilestoneCompleted());
+            ConditionDefinitionFactory.CreateMilestoneCompleted(),
+            new ProgramOwnedConditionDefinition { ProgramId = "program.nuke" },
+            new DiscoveryReadConditionDefinition { DiscoveryId = "archive.profile" },
+            new DialogueEntryCompletedConditionDefinition { EntryId = "system.identity" },
+            new DialogueChoiceRecordedConditionDefinition { EntryId = "system.identity", ReplyId = "accept" });
 
         var json = JsonSerializer.Serialize(condition);
 

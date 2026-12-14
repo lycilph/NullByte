@@ -1,6 +1,7 @@
 using NullByte.Domain.Activities;
 using NullByte.Domain.Botnets;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
@@ -90,15 +91,43 @@ public sealed class GameSimulationTests
             [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
         var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0, catalog);
 
-        simulation.Advance(state, TimeSpan.FromSeconds(2));
+        var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
 
         Assert.Null(state.Activities.Current);
         Assert.Equal(ActivityLifecycle.Completed, state.Activities.LastActivity!.Lifecycle);
         Assert.Equal(1, state.Activities.LastActivity.Attempts);
         Assert.Equal(1, state.Activities.LastActivity.Successes);
         Assert.Equal(240m, state.Player.Money);
+        var fact = Assert.IsType<CrimeAttemptResolvedFact>(Assert.Single(facts));
+        Assert.Equal(GameFactIds.CrimeAttemptResolved, fact.Id);
+        Assert.Equal("shoplift", fact.CrimeId);
+        Assert.True(fact.Succeeded);
+        Assert.Equal(240m, fact.Reward);
     }
 
+
+    [Fact]
+    public void Advance_UnsuccessfulCrimeAttempt_EmitsOutcomeFactWithoutReward()
+    {
+        var state = new GameState(new Player(0m), new Network(), DateTimeOffset.UnixEpoch);
+        state.Activities.TryStart(new Activity(ActivityKind.Crime, "shoplift", ActivityMode.Background, 2, repeat: false));
+        var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Dexterity, 1);
+        var catalog = new ActivityCatalog(
+            [],
+            [],
+            [],
+            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+        var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 1, catalog);
+
+        var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
+
+        var fact = Assert.IsType<CrimeAttemptResolvedFact>(Assert.Single(facts));
+        Assert.False(fact.Succeeded);
+        Assert.Equal(0m, fact.Reward);
+        Assert.Equal(0m, state.Player.Money);
+        Assert.Equal(1, state.Activities.LastActivity!.Attempts);
+        Assert.Equal(0, state.Activities.LastActivity.Successes);
+    }
 
     [Fact]
     public void Advance_FactionFieldWork_AwardsWeightedExperienceAndReputationWithoutMoney()

@@ -56,6 +56,10 @@ public sealed class GameSaveSerializerTests
             InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 2),
             QueuedAugmentations = ["test-augmentation"],
             AugmentationInstallCount = 4,
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+            CompletedMilestoneIds = ["tutorial.scan"],
+            HasResolvedHackAttempt = false,
             ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)
             {
                 StorageId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
@@ -78,7 +82,7 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 9", json);
+        Assert.Contains("\"formatVersion\": 10", json);
         Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
@@ -111,6 +115,10 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.InstalledAugmentations, restored.InstalledAugmentations);
         Assert.Equal(snapshot.QueuedAugmentations, restored.QueuedAugmentations);
         Assert.Equal(snapshot.AugmentationInstallCount, restored.AugmentationInstallCount);
+        Assert.Equal(snapshot.ProgressionMode, restored.ProgressionMode);
+        Assert.Equal(snapshot.ProgressionRunId, restored.ProgressionRunId);
+        Assert.Equal(snapshot.CompletedMilestoneIds, restored.CompletedMilestoneIds);
+        Assert.Equal(snapshot.HasResolvedHackAttempt, restored.HasResolvedHackAttempt);
         var restoredProcess = Assert.Single(restored.ScriptProcesses);
         Assert.Equal(remoteId, restoredProcess.HostServerId);
         Assert.Equal("tools/farm.cx", restoredProcess.Filename);
@@ -136,6 +144,20 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
+    }
+
+    [Fact]
+    public void Deserialize_SaveWithoutFirstHackState_TreatsGuaranteeAsConsumed()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot() with
+        {
+            HasResolvedHackAttempt = false
+        }))!.AsObject();
+        document["payload"]!.AsObject().Remove("hasResolvedHackAttempt");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.True(restored.HasResolvedHackAttempt);
     }
 
     [Fact]
@@ -417,6 +439,34 @@ public sealed class GameSaveSerializerTests
             "1.0.0");
 
     [Fact]
+    public void Deserialize_CurrentFormatWithoutProgressionFields_ThrowsSaveFormatException()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("progressionMode");
+        payload.Remove("completedMilestoneIds");
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+    [Fact]
+    public void Deserialize_V9Save_MigratesToFreeplayWithEmptyTutorialHistory()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        document["formatVersion"] = 9;
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("progressionMode");
+        payload.Remove("progressionRunId");
+        payload.Remove("completedMilestoneIds");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Equal("Freeplay", restored.ProgressionMode);
+        Assert.Null(restored.ProgressionRunId);
+        Assert.Empty(restored.CompletedMilestoneIds);
+    }
+
+    [Fact]
     public void Deserialize_V8Save_AddsNonCloudServerMarker()
     {
         var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -555,7 +605,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(10)]
+    [InlineData(11)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

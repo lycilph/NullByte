@@ -47,7 +47,9 @@ public sealed class HackCommandHandler : ICommandHandler<HackCommand, HackResult
             gameState =>
             {
                 var currentTarget = gameState.Network.GetServer(targetId);
-                var outcome = mechanics.Hack(gameState.Player, currentTarget, threads);
+                var guaranteeSuccess = !gameState.Progression.HasResolvedHackAttempt;
+                var outcome = mechanics.Hack(gameState.Player, currentTarget, threads, guaranteeSuccess);
+                gameState.Progression.MarkHackAttemptResolved();
                 return new HackResult(
                     outcome.Succeeded,
                     outcome.MoneyStolen,

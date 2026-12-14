@@ -292,10 +292,15 @@ public sealed class ServerActionTargetingTests
 
         var catalog = new ProgramCatalog(
         [
-            new("nuke", "NUKE", "Gain root access.", 100m, []),
-            new("brutessh", "BruteSSH", "Open SSH.", 1_000m, []),
-        ]);
-        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(new SkillFormulas(balance)));
+            new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
+            new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"]),
+        ],
+        new GameplayProgressionCatalog(
+        [
+            new("action.nuke", "NUKE", "Gain root access.", false, null),
+            new("port.ssh", "SSH", "Open SSH ports.", false, null)
+        ], [], []));
+        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(new SkillFormulas(balance), catalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(catalog));
 
         var queries = new GameQueryHandlerRegistry();

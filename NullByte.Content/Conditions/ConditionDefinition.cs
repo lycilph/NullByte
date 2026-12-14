@@ -11,4 +11,8 @@ namespace NullByte.Content.Conditions;
 [JsonDerivedType(typeof(NotConditionDefinition), "not")]
 [JsonDerivedType(typeof(CapabilityAvailableConditionDefinition), "capabilityAvailable")]
 [JsonDerivedType(typeof(MilestoneCompletedConditionDefinition), "milestoneCompleted")]
+[JsonDerivedType(typeof(ProgramOwnedConditionDefinition), "programOwned")]
+[JsonDerivedType(typeof(DiscoveryReadConditionDefinition), "discoveryRead")]
+[JsonDerivedType(typeof(DialogueEntryCompletedConditionDefinition), "dialogueEntryCompleted")]
+[JsonDerivedType(typeof(DialogueChoiceRecordedConditionDefinition), "dialogueChoiceRecorded")]
 public abstract record ConditionDefinition;

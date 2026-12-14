@@ -110,7 +110,14 @@ public sealed class CompletionServiceTests
     }
 
     private static CommandContext CreateContext(GameSession session) =>
-        new(session, _ => { }, _ => { });
+        new(session, _ => { }, _ => { }, () => new NoopDisposable());
+
+    private sealed class NoopDisposable : IDisposable
+    {
+        public void Dispose()
+        {
+        }
+    }
 
     private static Game CreateGame()
     {

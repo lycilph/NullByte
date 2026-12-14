@@ -12,19 +12,23 @@ public sealed class CommandContext
     private readonly IGameSession session;
     private readonly Action<TerminalOutputEntry> publishOutput;
     private readonly Action<TerminalOperationProgress?> setActiveOperation;
+    private readonly Func<IDisposable> beginAsyncOutput;
 
     public CommandContext(
         IGameSession session,
         Action<TerminalOutputEntry> publishOutput,
-        Action<TerminalOperationProgress?> setActiveOperation)
+        Action<TerminalOperationProgress?> setActiveOperation,
+        Func<IDisposable> beginAsyncOutput)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(publishOutput);
         ArgumentNullException.ThrowIfNull(setActiveOperation);
+        ArgumentNullException.ThrowIfNull(beginAsyncOutput);
 
         this.session = session;
         this.publishOutput = publishOutput;
         this.setActiveOperation = setActiveOperation;
+        this.beginAsyncOutput = beginAsyncOutput;
     }
 
     /// <summary>
@@ -43,5 +47,8 @@ public sealed class CommandContext
 
     public void SetActiveOperation(TerminalOperationProgress? operation) =>
         setActiveOperation(operation);
+
+    /// <summary>Marks an asynchronous command-output sequence as active until disposed.</summary>
+    public IDisposable BeginAsyncOutput() => beginAsyncOutput();
 
 }

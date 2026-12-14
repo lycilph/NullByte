@@ -1,4 +1,8 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 
 namespace NullByte.Core.Terminal;
 
@@ -14,15 +18,24 @@ public sealed class TerminalSession : ITerminalSession
     private readonly Lock sync = new();
     private readonly Lock promptSync = new();
     private IDisposable? gameEventSubscription;
+    private IDisposable? gameViewSubscription;
+    private readonly HashSet<string> presentedNarrativeIds = new(StringComparer.Ordinal);
+    private readonly List<PendingNarrativePresentation> deferredNarrativeDeliveries = [];
+    private readonly Lock narrativeSync = new();
+    private bool isDispatchingCommand;
+    private bool isOperationCompletionPending;
+    private bool isAsyncOutputPending;
     private PromptState promptState = new(null, false, string.Empty);
     private long gameGeneration;
     private long locationRevision;
     private long directoryRevision;
     private int disposed;
 
-    private readonly List<TerminalOutputEntry> output =
+    private readonly List<TerminalOutputEntry> output = CreateStartupOutput();
+
+    private static List<TerminalOutputEntry> CreateStartupOutput() =>
     [
-        new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.Narrative),
+        new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.System),
         new("Terminal session initialized.", TerminalOutputKind.System),
         new(string.Empty),
         new("Type 'help' to see available commands.", TerminalOutputKind.System),
@@ -36,6 +49,7 @@ public sealed class TerminalSession : ITerminalSession
         this.gameSession = gameSession;
         this.commandDispatcher.OutputProduced += AppendOutput;
         this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
+        this.commandDispatcher.AsyncOutputPendingChanged += OnAsyncOutputPendingChanged;
 
         if (gameSession is not null)
         {
@@ -77,6 +91,8 @@ public sealed class TerminalSession : ITerminalSession
     public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
     public event Action? OperationStateChanged;
 
+    public void CancelActiveOperation() => commandDispatcher.CancelActiveOperation();
+
     public Task<CompletionResult> CompleteAsync(
         string input,
         int cursorPosition,
@@ -87,43 +103,68 @@ public sealed class TerminalSession : ITerminalSession
     {
         ArgumentNullException.ThrowIfNull(command);
         var submittedCommand = command.Trim();
-        if (submittedCommand.Length == 0)
+        if (submittedCommand.Length == 0 || IsBusy)
             return;
 
-        if (IsBusy && !string.Equals(
-                submittedCommand.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0],
-                "cancel",
-                StringComparison.OrdinalIgnoreCase))
-            return;
+        lock (narrativeSync)
+            isDispatchingCommand = true;
 
-        AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
-
-        var result = commandDispatcher.Dispatch(submittedCommand);
-        if (result.ClearOutput)
+        try
         {
-            lock (sync)
-                output.Clear();
+            AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
+            var result = commandDispatcher.Dispatch(submittedCommand);
+            if (result.ClearOutput)
+            {
+                lock (sync)
+                    output.Clear();
 
-            Publish(() => OutputCleared?.Invoke());
+                Publish(() => OutputCleared?.Invoke());
+            }
+
+            foreach (var entry in result.Output)
+                AppendOutput(entry);
+
+            if (result.OpenEditorPath is { } path)
+                Publish(() => EditorOpenRequested?.Invoke(path));
         }
+        finally
+        {
+            lock (narrativeSync)
+                isDispatchingCommand = false;
 
-        foreach (var entry in result.Output)
-            AppendOutput(entry);
-
-        if (result.OpenEditorPath is { } path)
-            Publish(() => EditorOpenRequested?.Invoke(path));
+            ReleaseDeferredNarrativeIfReady();
+        }
     }
 
     public void AppendOutput(TerminalOutputEntry entry)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-        if (Volatile.Read(ref disposed) != 0)
+        if (!TryAppendOutput(entry))
             return;
 
+        lock (narrativeSync)
+        {
+            if (isOperationCompletionPending)
+                isOperationCompletionPending = false;
+        }
+
+        ReleaseDeferredNarrativeIfReady();
+    }
+
+    private bool TryAppendOutput(TerminalOutputEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (Volatile.Read(ref disposed) != 0)
+            return false;
+
         lock (sync)
+        {
+            if (Volatile.Read(ref disposed) != 0)
+                return false;
             output.Add(entry);
+        }
 
         Publish(() => OutputAdded?.Invoke(entry));
+        return true;
     }
 
     public void Dispose()
@@ -133,16 +174,43 @@ public sealed class TerminalSession : ITerminalSession
 
         commandDispatcher.OutputProduced -= AppendOutput;
         commandDispatcher.OperationProgressChanged -= OnOperationProgressChanged;
+        commandDispatcher.AsyncOutputPendingChanged -= OnAsyncOutputPendingChanged;
         if (gameSession is not null)
             gameSession.Changed -= OnGameSessionChanged;
         gameEventSubscription?.Dispose();
+        gameViewSubscription?.Dispose();
     }
 
-    private void OnGameSessionChanged(IGame replacement) => SubscribeToGame(replacement);
+    private void OnGameSessionChanged(IGame replacement)
+    {
+        ClearOutput();
+        SubscribeToGame(replacement);
+    }
+
+    private void ClearOutput()
+    {
+        var startupOutput = CreateStartupOutput();
+        lock (sync)
+        {
+            output.Clear();
+            output.AddRange(startupOutput);
+        }
+
+        Publish(() => OutputCleared?.Invoke());
+        foreach (var entry in startupOutput)
+            Publish(() => OutputAdded?.Invoke(entry));
+    }
 
     private void SubscribeToGame(IGame game)
     {
         gameEventSubscription?.Dispose();
+        gameViewSubscription?.Dispose();
+        lock (narrativeSync)
+        {
+            presentedNarrativeIds.Clear();
+            deferredNarrativeDeliveries.Clear();
+            isOperationCompletionPending = false;
+        }
         long generation;
         lock (promptSync)
         {
@@ -153,6 +221,8 @@ public sealed class TerminalSession : ITerminalSession
         }
 
         gameEventSubscription = game.Events.Subscribe(new GameEventObserver(this));
+        gameViewSubscription = game.Views.Subscribe(new GameViewObserver(this, game));
+        OnGameViewChanged(game, game.Current);
         _ = InitializePromptAsync(game, generation);
     }
 
@@ -203,6 +273,53 @@ public sealed class TerminalSession : ITerminalSession
         }
     }
 
+    private void OnGameViewChanged(IGame game, GameDynamicView view)
+    {
+        foreach (var delivery in view.PendingNarrativeDeliveries)
+        {
+            lock (narrativeSync)
+            {
+                if (!presentedNarrativeIds.Add(delivery.Id))
+                    continue;
+
+                if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending)
+                {
+                    deferredNarrativeDeliveries.Add(new PendingNarrativePresentation(game, delivery));
+                    continue;
+                }
+            }
+
+            PresentNarrativeDelivery(game, delivery);
+        }
+    }
+
+    private void PresentNarrativeDelivery(IGame game, NarrativeDelivery delivery)
+    {
+        if (!TryAppendOutput(new TerminalOutputEntry(delivery.Message, TerminalOutputKind.Narrative)))
+        {
+            lock (narrativeSync)
+                presentedNarrativeIds.Remove(delivery.Id);
+            return;
+        }
+
+        _ = AcknowledgeNarrativeDeliveryAsync(game, delivery.Id);
+    }
+
+    private async Task AcknowledgeNarrativeDeliveryAsync(IGame game, string deliveryId)
+    {
+        try
+        {
+            await game.SubmitAsync(
+                new AcknowledgeNarrativeDeliveryCommand(deliveryId),
+                new Actor(ActorKind.System, "narrative-presentation")).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not acknowledge narrative delivery '{0}': {1}", deliveryId, exception);
+        }
+    }
+
     private void OnGameEvent(GameEvent gameEvent)
     {
         lock (promptSync)
@@ -233,8 +350,43 @@ public sealed class TerminalSession : ITerminalSession
         Publish(() => PromptChanged?.Invoke());
     }
 
-    private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
+    private void OnOperationProgressChanged(TerminalOperationProgress? operation)
+    {
+        lock (narrativeSync)
+        {
+            if (operation is null && commandDispatcher.ActiveOperation is null)
+                isOperationCompletionPending = true;
+        }
+
+        ReleaseDeferredNarrativeIfReady();
         Publish(() => OperationStateChanged?.Invoke());
+    }
+
+    private void OnAsyncOutputPendingChanged(bool isPending)
+    {
+        lock (narrativeSync)
+            isAsyncOutputPending = isPending;
+
+        if (!isPending)
+            ReleaseDeferredNarrativeIfReady();
+    }
+
+    private void ReleaseDeferredNarrativeIfReady()
+    {
+        PendingNarrativePresentation[] deferred;
+        lock (narrativeSync)
+        {
+            if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending ||
+                deferredNarrativeDeliveries.Count == 0)
+                return;
+
+            deferred = [.. deferredNarrativeDeliveries];
+            deferredNarrativeDeliveries.Clear();
+        }
+
+        foreach (var presentation in deferred)
+            PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+    }
 
     private void Publish(Action notification)
     {
@@ -250,11 +402,21 @@ public sealed class TerminalSession : ITerminalSession
 
     private sealed record PromptState(string? Hostname, bool HasRootAccess, string CurrentDirectory);
 
+    private sealed record PendingNarrativePresentation(IGame Game, NarrativeDelivery Delivery);
+
     private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
     {
         public void OnNext(GameEvent value) => session.OnGameEvent(value);
         public void OnError(Exception error) =>
             System.Diagnostics.Trace.TraceError("Terminal game-event stream failed: {0}", error);
+        public void OnCompleted() { }
+    }
+
+    private sealed class GameViewObserver(TerminalSession session, IGame game) : IObserver<GameDynamicView>
+    {
+        public void OnNext(GameDynamicView value) => session.OnGameViewChanged(game, value);
+        public void OnError(Exception error) =>
+            System.Diagnostics.Trace.TraceError("Terminal game-view stream failed: {0}", error);
         public void OnCompleted() { }
     }
 }

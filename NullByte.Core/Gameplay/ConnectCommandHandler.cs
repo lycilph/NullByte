@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Gameplay;
 
@@ -45,7 +46,9 @@ public sealed class ConnectCommandHandler : ICommandHandler<ConnectCommand, Conn
                 "server-not-adjacent",
                 $"Server '{target.Hostname}' is not directly connected to the current server and has no backdoor.");
 
+        var previousHostname = state.Network.GetServer(currentServerId).Hostname;
         state.Player.ConnectToServer(target.Id);
+        context.PublishFact(new ServerConnectedFact(target.Id.Value, target.Hostname, previousHostname));
         return CommandResult<ConnectResult>.Success(new ConnectResult(target.Hostname));
     }
 }

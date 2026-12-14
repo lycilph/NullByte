@@ -1,92 +1,46 @@
 {
   "capabilities": [
-    {
-      "id": "tool.network-map",
-      "name": "Network Map",
-      "description": "Allows access to the discovered network map."
-    },
-    {
-      "id": "port.ssh",
-      "name": "SSH port access",
-      "description": "Allows opening SSH ports."
-    },
-    {
-      "id": "port.ftp",
-      "name": "FTP port access",
-      "description": "Allows opening FTP ports."
-    },
-    {
-      "id": "port.smtp",
-      "name": "SMTP port access",
-      "description": "Allows opening SMTP ports."
-    },
-    {
-      "id": "port.http",
-      "name": "HTTP port access",
-      "description": "Allows opening HTTP ports."
-    },
-    {
-      "id": "port.sql",
-      "name": "SQL port access",
-      "description": "Allows opening SQL ports."
-    },
-    {
-      "id": "action.nuke",
-      "name": "NUKE operation",
-      "description": "Allows attempting to gain root access after opening enough ports."
-    }
+    {"id":"player.inspect","name":"Inspect player","description":"Read the player's initial status.","initiallyAvailable":true},
+    {"id":"host.controls","name":"Host controls","description":"Use help and host-level terminal controls."},
+    {"id":"player.profile","name":"Player profile","description":"Inspect the player's profile."},
+    {"id":"network.scan","name":"Network scan","description":"Discover hosts connected to the current server."},
+    {"id":"network.analyze","name":"Network analysis","description":"Analyze discovered hosts."},
+    {"id":"network.connect","name":"Network connection","description":"Connect to discovered hosts."},
+    {"id":"server.root-access","name":"Root access","description":"Use port-opening programs and NUKE on the current server."},
+    {"id":"server.backdoor","name":"Install backdoors","description":"Install backdoors on rooted servers."},
+    {"id":"server.operations","name":"Server operations","description":"Run hack, grow and weaken operations."},
+    {"id":"files.navigation","name":"Navigate files","description":"List and navigate virtual filesystems."},
+    {"id":"files.read","name":"Read files","description":"Read files from accessible servers."},
+    {"id":"files.manage","name":"Manage files","description":"Create, modify, move and delete files."},
+    {"id":"scripts.execute","name":"Execute scripts","description":"Start scripts from virtual files."},
+    {"id":"scripts.inspect","name":"Inspect scripts","description":"Inspect running scripts and their resource usage."},
+    {"id":"scripts.control","name":"Control scripts","description":"Stop and manage running scripts."},
+    {"id":"tool.network-map","name":"Network Map","description":"Allows access to the discovered network map."},
+    {"id":"port.ssh","name":"SSH port access","description":"Program capability for opening SSH ports."},
+    {"id":"port.ftp","name":"FTP port access","description":"Program capability for opening FTP ports."},
+    {"id":"port.smtp","name":"SMTP port access","description":"Program capability for opening SMTP ports."},
+    {"id":"port.http","name":"HTTP port access","description":"Program capability for opening HTTP ports."},
+    {"id":"port.sql","name":"SQL port access","description":"Program capability for opening SQL ports."},
+    {"id":"action.nuke","name":"NUKE operation","description":"Program capability for attempting to gain root access."}
   ],
   "systems": [],
-  "milestones": [],
+  "milestones": [
+    {"id":"tutorial.status.used","name":"Status inspected","description":"The player uses the status command.","factId":"player.status-used","filters":[],"grantedCapabilityIds":["host.controls","network.scan","player.profile"]},
+    {"id":"tutorial.network.first-scan","name":"First network scan","description":"The player discovers at least one connected server.","factId":"network.servers-discovered","filters":[],"grantedCapabilityIds":["network.analyze"]},
+    {"id":"tutorial.network.first-analysis","name":"First network analysis","description":"The player successfully analyzes a discovered server.","factId":"network.server-analyzed","filters":[],"grantedCapabilityIds":["network.connect"]},
+    {"id":"tutorial.network.first-connection","name":"First network connection","description":"The player connects to a discovered server.","factId":"network.server-connected","filters":[],"grantedCapabilityIds":["server.root-access"]},
+    {"id":"tutorial.network.first-root","name":"First root access","description":"The player gains administrative access to a server.","factId":"server.root-access-gained","filters":[],"grantedCapabilityIds":["server.operations","server.backdoor"]},
+    {"id":"tutorial.network.first-hack","name":"First successful hack","description":"A hack operation succeeds on a remote server.","factId":"server.hack-completed","filters":[{"field":"succeeded","operator":"equals","value":true}],"grantedCapabilityIds":["files.navigation","files.read","files.manage"]},
+    {"id":"tutorial.files.first-created","name":"First file created","description":"A new non-directory file is created in the virtual filesystem.","factId":"filesystem.file-created","filters":[],"grantedCapabilityIds":["scripts.execute"]},
+    {"id":"tutorial.expansion.first-script","name":"First script started","description":"A script process starts successfully.","factId":"script.started","filters":[],"grantedCapabilityIds":["scripts.inspect","scripts.control"]}
+  ],
   "programs": [
-    {
-      "id": "network-map",
-      "name": "Network Map Software",
-      "description": "Unlocks the discovered network map.",
-      "price": 500,
-      "grantedCapabilityIds": ["tool.network-map"]
-    },
-    {
-      "id": "brutessh",
-      "name": "BruteSSH",
-      "description": "Opens SSH ports.",
-      "price": 1000,
-      "grantedCapabilityIds": ["port.ssh"]
-    },
-    {
-      "id": "ftpcrack",
-      "name": "FTPCrack",
-      "description": "Opens FTP ports.",
-      "price": 10000,
-      "grantedCapabilityIds": ["port.ftp"]
-    },
-    {
-      "id": "relaysmtp",
-      "name": "relaySMTP",
-      "description": "Opens SMTP ports.",
-      "price": 50000,
-      "grantedCapabilityIds": ["port.smtp"]
-    },
-    {
-      "id": "httpworm",
-      "name": "HTTPWorm",
-      "description": "Opens HTTP ports.",
-      "price": 250000,
-      "grantedCapabilityIds": ["port.http"]
-    },
-    {
-      "id": "sqlinject",
-      "name": "SQLInject",
-      "description": "Opens SQL ports.",
-      "price": 1500000,
-      "grantedCapabilityIds": ["port.sql"]
-    },
-    {
-      "id": "nuke",
-      "name": "NUKE",
-      "description": "Grants the ability to gain root access after opening enough ports.",
-      "price": 100,
-      "grantedCapabilityIds": ["action.nuke"]
-    }
+    {"id":"network-map","name":"Network Map Software","description":"Unlocks the discovered network map.","price":500,"grantedCapabilityIds":["tool.network-map"]},
+    {"id":"brutessh","name":"BruteSSH","description":"Opens SSH ports.","price":1000,"grantedCapabilityIds":["port.ssh"]},
+    {"id":"ftpcrack","name":"FTPCrack","description":"Opens FTP ports.","price":10000,"grantedCapabilityIds":["port.ftp"]},
+    {"id":"relaysmtp","name":"relaySMTP","description":"Opens SMTP ports.","price":50000,"grantedCapabilityIds":["port.smtp"]},
+    {"id":"httpworm","name":"HTTPWorm","description":"Opens HTTP ports.","price":250000,"grantedCapabilityIds":["port.http"]},
+    {"id":"sqlinject","name":"SQLInject","description":"Opens SQL ports.","price":1500000,"grantedCapabilityIds":["port.sql"]},
+    {"id":"nuke","name":"NUKE","description":"Grants the ability to gain root access after opening enough ports.","price":100,"grantedCapabilityIds":["action.nuke"]}
   ]
 }

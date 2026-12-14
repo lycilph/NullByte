@@ -90,12 +90,16 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
         return CommandResult<ServerFileResult>.Success(new ServerFileResult(serverId.Value, null, entries, null));
     }
 
-    private static CommandResult<ServerFileResult> Read(ServerFileCommand command, GameState state, ServerId serverId)
+    private static CommandResult<ServerFileResult> Read(
+        ServerFileCommand command,
+        GameState state,
+        ServerId serverId)
     {
         if (!TryNormalizeFile(command.Path, out var path, out var error))
             return CommandResult<ServerFileResult>.Rejected("invalid-file-path", error);
         if (state.FileSystem.TryReadFile(serverId, path, out var content) && content is not null)
             return CommandResult<ServerFileResult>.Success(new ServerFileResult(serverId.Value, path, [], content));
+
         return state.FileSystem.DirectoryExists(serverId, path)
             ? CommandResult<ServerFileResult>.Rejected("path-is-directory", $"'{path}' is a directory.")
             : CommandResult<ServerFileResult>.Rejected("file-not-found", $"File not found: {path}");

@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Gameplay;
@@ -52,7 +53,9 @@ public sealed class AnalyzeCommandHandler : ICommandHandler<AnalyzeCommand, Anal
                     server.Security,
                     server.MinimumSecurity,
                     server.RamGb);
-            }));
+            },
+            (result, operation) => operation.PublishFact(
+                new ServerAnalyzedFact(targetId.Value, result.Hostname))));
     }
 
     private static Server? ResolveTarget(AnalyzeCommand command, GameState state)

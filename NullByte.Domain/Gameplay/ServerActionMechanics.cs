@@ -15,7 +15,7 @@ public sealed class ServerActionMechanics
         this.random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
-    public ServerHackOutcome Hack(Player player, Server server, int threads = 1)
+    public ServerHackOutcome Hack(Player player, Server server, int threads = 1, bool guaranteeSuccess = false)
     {
         Validate(player, server, threads);
         if (formulas.GetHackingLevel(player) < server.RequiredHackingLevel)
@@ -26,7 +26,7 @@ public sealed class ServerActionMechanics
             throw new InvalidOperationException("The random source must return a value in [0, 1).");
         var chance = formulas.CalculateHackChance(player, server);
         var experience = formulas.CalculateHackingExperience(server, threads);
-        if (roll >= chance)
+        if (roll >= chance && !guaranteeSuccess)
         {
             var failedExperience = experience * formulas.FailedHackExperienceFactor;
             player.Skills.AddExperience(SkillKind.Hacking, failedExperience);

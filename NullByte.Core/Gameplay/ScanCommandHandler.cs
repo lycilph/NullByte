@@ -1,4 +1,6 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay;
 
@@ -23,9 +25,16 @@ public sealed class ScanCommandHandler : ICommandHandler<ScanCommand, ScanResult
         var neighbors = state.Network.GetConnectedServers(currentServerId)
             .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        var newlyDiscovered = new List<DiscoveredServer>();
 
         foreach (var neighbor in neighbors)
-            state.Player.DiscoverServer(neighbor.Id);
+        {
+            if (state.Player.DiscoverServer(neighbor.Id))
+                newlyDiscovered.Add(new DiscoveredServer(neighbor.Id.Value, neighbor.Hostname));
+        }
+
+        if (newlyDiscovered.Count > 0)
+            context.PublishFact(new ServersDiscoveredFact(newlyDiscovered.ToImmutableArray()));
 
         return CommandResult<ScanResult>.Success(new ScanResult(
             currentServer.Hostname,

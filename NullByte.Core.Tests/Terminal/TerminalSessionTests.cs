@@ -1,5 +1,10 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 using NullByte.Core.Terminal;
+using NullByte.Domain;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Terminal;
@@ -7,7 +12,7 @@ namespace NullByte.Core.Tests.Terminal;
 public sealed class TerminalSessionTests
 {
     [Fact]
-    public void SubmitCommand_WhileBusy_RejectsCommandsExceptCancel()
+    public void SubmitCommand_WhileBusy_RejectsAllTerminalCommands()
     {
         var dispatcher = new RecordingDispatcher();
         using var session = new TerminalSession(dispatcher);
@@ -21,7 +26,18 @@ public sealed class TerminalSessionTests
         Assert.True(session.IsBusy);
         Assert.Equal(0.25, session.ActiveOperation!.Progress);
         Assert.Equal(1, stateChanges);
-        Assert.Equal("cancel", dispatcher.LastCommand);
+        Assert.Null(dispatcher.LastCommand);
+    }
+
+    [Fact]
+    public void CancelActiveOperation_DelegatesToDispatcher()
+    {
+        var dispatcher = new RecordingDispatcher();
+        using var session = new TerminalSession(dispatcher);
+
+        session.CancelActiveOperation();
+
+        Assert.Equal(1, dispatcher.CancellationRequests);
     }
 
     [Fact]
@@ -55,6 +71,34 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
+    public async Task ReplacingGame_RestoresStartupTranscriptAndClearsPreviousOutput()
+    {
+        var initialGame = new StubGame();
+        await using var gameSession = new GameSession(initialGame);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+        session.AppendOutput(new TerminalOutputEntry("Output from the previous game."));
+        var clearedCount = 0;
+        var restoredEntries = new List<TerminalOutputEntry>();
+        session.OutputCleared += () => clearedCount++;
+        session.OutputAdded += restoredEntries.Add;
+
+        await gameSession.ReplaceAsync(new StubGame());
+
+        Assert.Equal(
+            [
+                "NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT",
+                "Terminal session initialized.",
+                string.Empty,
+                "Type 'help' to see available commands.",
+                string.Empty
+            ],
+            session.Output.Select(entry => entry.Text));
+        Assert.DoesNotContain(session.Output, entry => entry.Text == "Output from the previous game.");
+        Assert.Equal(1, clearedCount);
+        Assert.Equal(session.Output.Select(entry => entry.Text), restoredEntries.Select(entry => entry.Text));
+    }
+
+    [Fact]
     public async Task GameLocationAndDirectoryChangedEvents_UpdatePrompt()
     {
         var game = new StubGame();
@@ -73,11 +117,138 @@ public sealed class TerminalSessionTests
         Assert.Equal("guest@foodnstuff:/scripts $ ", session.Prompt);
     }
 
+    [Fact]
+    public async Task PendingNarrativeDelivery_IsPresentedAndAcknowledged()
+    {
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.test",
+            "event.test",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+        var initialView = new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        };
+        var game = new StubGame(initialView);
+        await using var gameSession = new GameSession(game);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+
+        var acknowledgedId = await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(delivery.Id, acknowledgedId);
+        Assert.Contains(session.Output, entry =>
+            entry.Text == delivery.Message && entry.Kind == TerminalOutputKind.Narrative);
+        Assert.Equal(1, game.AcknowledgementCount);
+    }
+
+    [Fact]
+    public async Task NarrativeDeliveryCausedByCommand_AppearsAfterCommandOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(new TerminalOutputEntry("Scan complete."))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.scan",
+            "event.scan",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+        dispatcher.DuringDispatch = () => game.PublishView(new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        });
+
+        session.SubmitCommand("scan");
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        var transcript = session.Output;
+        var commandOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "Scan complete.");
+        var narrativeIndex = transcript.ToList().FindIndex(entry => entry.Text == delivery.Message);
+
+        Assert.True(commandOutputIndex >= 0);
+        Assert.True(narrativeIndex > commandOutputIndex);
+    }
+
+    [Fact]
+    public async Task NarrativeDeliveryDuringImmediateCommandOutput_IsPresentedAfterFinalOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(
+                new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.System))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.scan",
+            "event.scan",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+
+        dispatcher.SetAsyncOutputPending(true);
+        session.SubmitCommand("scan");
+        game.PublishView(new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        });
+
+        Assert.DoesNotContain(session.Output, entry => entry.Text == delivery.Message);
+
+        dispatcher.Publish(new TerminalOutputEntry("  n00dles"));
+        dispatcher.SetAsyncOutputPending(false);
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        var transcript = session.Output;
+        var finalOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "  n00dles");
+        var narrativeIndex = transcript.ToList().FindIndex(entry => entry.Text == delivery.Message);
+
+        Assert.True(finalOutputIndex >= 0);
+        Assert.True(narrativeIndex > finalOutputIndex);
+    }
+
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+        public event Action<bool>? AsyncOutputPendingChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
+        public int CancellationRequests { get; private set; }
+
+        public void CancelActiveOperation() => CancellationRequests++;
 
         public Task<CompletionResult> CompleteAsync(
             string input,
@@ -87,6 +258,7 @@ public sealed class TerminalSessionTests
 
         public string? LastCommand { get; private set; }
         public TerminalResult NextResult { get; set; } = TerminalResult.Continue();
+        public Action? DuringDispatch { get; set; }
 
         public void SetOperation(TerminalOperationProgress? operation)
         {
@@ -94,9 +266,13 @@ public sealed class TerminalSessionTests
             OperationProgressChanged?.Invoke(operation);
         }
 
+        public void SetAsyncOutputPending(bool isPending) =>
+            AsyncOutputPendingChanged?.Invoke(isPending);
+
         public TerminalResult Dispatch(string command)
         {
             LastCommand = command;
+            DuringDispatch?.Invoke();
             return NextResult;
         }
 
@@ -106,23 +282,52 @@ public sealed class TerminalSessionTests
     private sealed class StubGame : IGame
     {
         private readonly TestObservable<GameEvent> events = new();
+        private readonly TestObservable<GameDynamicView> views = new();
+        private GameDynamicView current;
 
-        public GameDynamicView Current { get; } = new(
-            0, 0,
-            ImmutableDictionary<string, double>.Empty,
-            ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
-        public IObservable<GameDynamicView> Views { get; } = new TestObservable<GameDynamicView>();
+        public StubGame(GameDynamicView? current = null)
+        {
+            this.current = current ?? new GameDynamicView(
+                0, 0,
+                ImmutableDictionary<string, double>.Empty,
+                ImmutableDictionary<string, int>.Empty,
+                ImmutableArray<GameOperationView>.Empty);
+        }
+
+        public GameDynamicView Current => current;
+        public IObservable<GameDynamicView> Views => views;
         public IObservable<GameEvent> Events => events;
         public GameClock Clock { get; } = new();
+        public TaskCompletionSource<string> NarrativeAcknowledged { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int AcknowledgementCount { get; private set; }
 
         public void Publish(GameEvent gameEvent) => events.Publish(gameEvent);
+        public void PublishView(GameDynamicView view)
+        {
+            current = view;
+            views.Publish(view);
+        }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
             Actor actor,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            CancellationToken cancellationToken = default)
+        {
+            if (command is not AcknowledgeNarrativeDeliveryCommand acknowledgement)
+                throw new NotSupportedException();
+
+            AcknowledgementCount++;
+            current = current with
+            {
+                PendingNarrativeDeliveries = current.PendingNarrativeDeliveries
+                    .Where(item => item.Id != acknowledgement.DeliveryId)
+                    .ToImmutableArray()
+            };
+            views.Publish(current);
+            NarrativeAcknowledged.TrySetResult(acknowledgement.DeliveryId);
+            return Task.FromResult(CommandResult<TResult>.Success((TResult)(object)true));
+        }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }

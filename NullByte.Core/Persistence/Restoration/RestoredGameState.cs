@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Core.Narrative;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -9,4 +10,4 @@ namespace NullByte.Core.Persistence.Restoration;
 /// The saved position of the game's random sequence, or null for saves that predate it, which
 /// continue with a fresh sequence.
 /// </param>
-public sealed record RestoredGameState(GameState State, GameClockRestoreState Clock, ulong? RandomState = null);
+public sealed record RestoredGameState(GameState State, GameClockRestoreState Clock, ulong? RandomState = null, NarrativeDeliveryQueueSnapshot? NarrativeDeliveries = null);

@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M7 and M9 are implemented; M8 progression and narrative integration remain planned. The runtime command pipeline, fixed-step clock and simulation loop, timed operations, extended scripting runtime, persistence, gameplay systems and workspace pages are implemented and tested. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M7 and M9 are implemented; M8 is in progress on `feature/m8-facts-content`. Facts/content foundations, the audited terminal progression/capability sequence and M8.3 narrative events/discoveries/delivery are implemented; dialogue, journal/WPF integration, WPF/ScriptApi capability enforcement and remaining persistence/prestige hardening are pending. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -342,7 +342,9 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
 ### M8 — Progression, facts and narrative runtime
-**Status: Planned**
+**Status: In progress on `feature/m8-facts-content`; M8.3 play-tested and accepted**
+
+**Current implementation:** M8.1 facts/content foundations and M8.3 authored narrative events, discoveries and durable delivery are implemented. M8.2 provides Tutorial/Freeplay progression, capability derivation and the audited legacy unlock sequence for registered terminal commands. The first resolved hack in a new run is guaranteed to succeed; rejected commands and cancelled operations do not consume the guarantee, and the state is persisted. WPF/ScriptApi capability enforcement, dialogue, journal, and remaining persistence/prestige hardening are still pending. See `M8_SPECIFICATION.md` for details.
 
 - Extend the typed fact vocabulary to cover additional completed gameplay outcomes.
 - Implement fact buffering and consequence evaluation in the tick phase.

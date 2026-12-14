@@ -107,8 +107,9 @@ public sealed class HackCommandTests
         registry.Register<HackCommand, HackResult>(
             CreateHandler(new FixedRandomSource(0.1)));
 
+        var state = GameRuntimeTestFactory.CreateState();
         await using var game = new Game(
-            GameRuntimeTestFactory.CreateState(),
+            state,
             registry,
             AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
@@ -119,6 +120,7 @@ public sealed class HackCommandTests
 
         Assert.Equal(CommandResultStatus.Rejected, result.Status);
         Assert.Equal("not-connected", result.Code);
+        Assert.False(state.Progression.HasResolvedHackAttempt);
         Assert.Empty(game.Current.Operations);
     }
 

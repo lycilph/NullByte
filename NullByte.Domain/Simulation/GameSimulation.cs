@@ -30,9 +30,10 @@ public sealed class GameSimulation : IGameSimulation
         if (elapsedTime <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(elapsedTime), "Simulation duration must be positive.");
 
-        AdvanceActivity(state, elapsedTime);
+        List<IGameFact> facts = [];
+        AdvanceActivity(state, elapsedTime, facts);
         // Botnet is deliberately self-contained: it emits no progression facts or narrative events.
-        if (state.Botnet.NodeCount == 0) return Array.Empty<IGameFact>();
+        if (state.Botnet.NodeCount == 0) return facts;
 
         var earned = botnetFormulas.CalculateTotalProduction(state.Botnet) * elapsedTime.TotalSeconds;
         if (!double.IsFinite(earned) || earned < 0)
@@ -61,10 +62,10 @@ public sealed class GameSimulation : IGameSimulation
         }
 
         // Passive income is a direct state update, not a progression or narrative trigger.
-        return Array.Empty<IGameFact>();
+        return facts;
     }
 
-    private void AdvanceActivity(GameState state, TimeSpan elapsed)
+    private void AdvanceActivity(GameState state, TimeSpan elapsed, ICollection<IGameFact> facts)
     {
         var activity = state.Activities.Current;
         if (activity is null) return;
@@ -120,7 +121,16 @@ public sealed class GameSimulation : IGameSimulation
             {
                 cycle -= crime.DurationSeconds; attempts++;
                 var won = random() < activityFormulas.CrimeChance(crime, state.Player.Skills);
-                if (won) { successes++; var reward = activityFormulas.CrimeMoney(crime.Reward, activity.Mode); state.Player.AddMoney((decimal)reward); money += reward; }
+                decimal rewardAmount = 0m;
+                if (won)
+                {
+                    successes++;
+                    var reward = activityFormulas.CrimeMoney(crime.Reward, activity.Mode);
+                    rewardAmount = (decimal)reward;
+                    state.Player.AddMoney(rewardAmount);
+                    money += reward;
+                }
+                facts.Add(new CrimeAttemptResolvedFact(crime.Id, won, rewardAmount));
                 foreach (var (skill, rate) in crime.Experience) { var amount = activityFormulas.ApplySkillExperience(skill, rate * activityFormulas.CrimeExperienceFactor(won, activity.Mode)); state.Player.Skills.AddExperience(skill, amount); xp += amount; }
                 if (!activity.Repeat) { elapsedSpent = seconds - cycle; cycle = 0; state.Activities.Complete(); break; }
             }

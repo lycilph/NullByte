@@ -1,3 +1,4 @@
+using NullByte.Core.Conditions;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
@@ -11,12 +12,20 @@ namespace NullByte.Core.Tests.GameRuntime;
 public sealed class ProgramCommandTests
 {
     private static readonly Actor Terminal = new(ActorKind.Terminal, string.Empty);
-    private static readonly ProgramCatalog Catalog = new([
-        new("nuke", "NUKE", "Gain root access.", 100m, []),
-        new("brutessh", "BruteSSH", "Open SSH.", 1_000m, []),
-        new("ftpcrack", "FTPCrack", "Open FTP.", 10_000m, []),
-        new("relaysmtp", "relaySMTP", "Open SMTP.", 50_000m, [])
-    ]);
+    private static readonly ProgramCatalog Catalog = new(
+    [
+        new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
+        new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"]),
+        new("ftpcrack", "FTPCrack", "Open FTP.", 10_000m, ["port.ftp"]),
+        new("relaysmtp", "relaySMTP", "Open SMTP.", 50_000m, ["port.smtp"])
+    ],
+    new GameplayProgressionCatalog(
+    [
+        new("action.nuke", "NUKE", "Gain root access.", false, null),
+        new("port.ssh", "SSH", "Open SSH ports.", false, null),
+        new("port.ftp", "FTP", "Open FTP ports.", false, null),
+        new("port.smtp", "SMTP", "Open SMTP ports.", false, null)
+    ], [], []));
 
     [Fact]
     public async Task PurchaseProgram_InsufficientFunds_IsRejectedWithoutOwnership()
@@ -36,6 +45,65 @@ public sealed class ProgramCommandTests
     }
 
     [Fact]
+    public async Task PurchaseProgram_UnsatisfiedMilestoneCondition_IsRejected()
+    {
+        var catalog = new ProgramCatalog(
+            [new ProgramOffer(
+                "restricted-tool",
+                "Restricted Tool",
+                "A tool unlocked by progression.",
+                100m,
+                [],
+                new MilestoneCompletedGameCondition("milestone.ready"))],
+            new GameplayProgressionCatalog(
+                [],
+                [],
+                [new ProgressionMilestone("milestone.ready", "Ready", "Complete the prerequisite.", "server.hack-completed", [], [])]));
+        var state = CreateState(new Player(1_000m), out _);
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(catalog));
+        await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new PurchaseProgramCommand("restricted-tool"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("program-locked", result.Code);
+        Assert.False(state.Player.OwnsProgram("restricted-tool"));
+    }
+
+    [Fact]
+    public async Task PurchaseProgram_CompletedMilestoneCondition_AllowsPurchase()
+    {
+        var catalog = new ProgramCatalog(
+            [new ProgramOffer(
+                "restricted-tool",
+                "Restricted Tool",
+                "A tool unlocked by progression.",
+                100m,
+                [],
+                new MilestoneCompletedGameCondition("milestone.ready"))],
+            new GameplayProgressionCatalog(
+                [],
+                [],
+                [new ProgressionMilestone("milestone.ready", "Ready", "Complete the prerequisite.", "server.hack-completed", [], [])]));
+        var state = CreateState(new Player(1_000m), out _);
+        state.Progression.CompleteMilestone("milestone.ready");
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(catalog));
+        await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new PurchaseProgramCommand("restricted-tool"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(state.Player.OwnsProgram("restricted-tool"));
+    }
+
+    [Fact]
     public async Task OpenServerPort_RequiresOwnedProgramAndSupportedPort()
     {
         var player = new Player(100_000);
@@ -46,7 +114,7 @@ public sealed class ProgramCommandTests
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         var withoutProgram = await game.SubmitAsync(new OpenServerPortCommand("ssh"), Terminal, TestContext.Current.CancellationToken);
-        Assert.Equal("program-required", withoutProgram.Code);
+        Assert.Equal("capability-required", withoutProgram.Code);
 
         var purchase = await game.SubmitAsync(new PurchaseProgramCommand("brutessh"), Terminal, TestContext.Current.CancellationToken);
         Assert.True(purchase.IsSuccess);
@@ -71,7 +139,7 @@ public sealed class ProgramCommandTests
         var handlers = new CommandHandlerRegistry();
         handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(Catalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(Catalog));
-        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
+        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills, Catalog));
         await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
 
         Assert.True((await game.SubmitAsync(new PurchaseProgramCommand("nuke"), Terminal, TestContext.Current.CancellationToken)).IsSuccess);

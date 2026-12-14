@@ -6,13 +6,14 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class FileSystemTerminalCommand(string name, string description, string usage, FileOperationKind operation, string[]? aliases = null)
     : ICommand, ICommandCompleter
 {
-    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name));
+    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name), RequiredCapabilityId: GetRequiredCapabilityId(operation));
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (!HasValidArgumentCount(arguments.Count))
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {usage}", TerminalOutputKind.System));
-        _ = ReportAsync(context, arguments);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAsync(context, arguments, outputSequence);
         return TerminalResult.Continue();
     }
 
@@ -82,8 +83,12 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         _ => false
     };
 
-    private async Task ReportAsync(CommandContext context, IReadOnlyList<string> arguments)
+    private async Task ReportAsync(
+        CommandContext context,
+        IReadOnlyList<string> arguments,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await context.Game.SubmitAsync(
@@ -101,6 +106,13 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
             context.PublishOutput(new TerminalOutputEntry($"{name} failed: {exception.Message}", TerminalOutputKind.System));
         }
     }
+
+    private static string GetRequiredCapabilityId(FileOperationKind operation) => operation switch
+    {
+        FileOperationKind.List or FileOperationKind.ChangeDirectory or FileOperationKind.PrintWorkingDirectory => "files.navigation",
+        FileOperationKind.Read => "files.read",
+        _ => "files.manage"
+    };
 
     private static IReadOnlyList<CommandArgumentDescriptor>? ArgumentsFor(string name) => name switch
     {

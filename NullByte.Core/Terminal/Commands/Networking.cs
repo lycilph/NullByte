@@ -10,7 +10,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class Scan : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("scan", "Discover servers directly connected to the current server.", "scan");
+        new("scan", "Discover servers directly connected to the current server.", "scan", RequiredCapabilityId: "network.scan");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -18,18 +18,22 @@ internal sealed class Scan : ICommand
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: scan", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportScanAsync(
             context,
-            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.System));
     }
 
     private static async Task ReportScanAsync(
         CommandContext context,
-        Task<CommandResult<ScanResult>> operation)
+        Task<CommandResult<ScanResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -43,7 +47,7 @@ internal sealed class Scan : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Scanning from {result.Value.SourceHostname}...",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
 
             if (result.Value.ConnectedHostnames.Count == 0)
             {
@@ -69,6 +73,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
 
     public CommandDescriptor Descriptor { get; } =
         new("analyze", "Analyze a discovered server.", "analyze [hostname]",
+            RequiredCapabilityId: "network.analyze",
             Arguments: [new("hostname", "Target server hostname; defaults to the current server.", false)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -81,10 +86,11 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         var displayHostname = requestedHostname ?? "current server";
 
         context.SetActiveOperation(new TerminalOperationProgress("analyze", displayHostname, 0));
-        _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname, outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.System));
     }
 
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
@@ -94,8 +100,10 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         CommandContext context,
         IGame game,
         IGameQueries queries,
-        string? requestedHostname)
+        string? requestedHostname,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         var hostname = requestedHostname ?? "current server";
         try
         {
@@ -128,7 +136,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             }
 
             var analysis = result.Value;
-            context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.Narrative));
+            context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.System));
             context.PublishOutput(new TerminalOutputEntry($"Root access: {(analysis.HasRootAccess ? "Yes" : "No")}"));
             context.PublishOutput(new TerminalOutputEntry($"Backdoor: {(analysis.HasBackdoor ? "Installed" : "Not installed")}"));
             context.PublishOutput(new TerminalOutputEntry($"Ports [required {analysis.RequiredPorts}]:"));
@@ -153,6 +161,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
         new("connect", "Connect to an adjacent discovered server.", "connect <hostname>",
+            RequiredCapabilityId: "network.connect",
             Arguments: [new("hostname", "Adjacent discovered server hostname.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -161,15 +170,17 @@ internal sealed class Connect : ICommand, ICommandCompleter
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: connect <hostname>", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportConnectionAsync(
             context,
             arguments[0],
             context.Game.SubmitAsync(
                 new GameplayConnectCommand(arguments[0]),
-                CommandContext.TerminalActor));
+                CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.System));
     }
 
     public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
@@ -203,8 +214,10 @@ internal sealed class Connect : ICommand, ICommandCompleter
     private static async Task ReportConnectionAsync(
         CommandContext context,
         string hostname,
-        Task<CommandResult<ConnectResult>> operation)
+        Task<CommandResult<ConnectResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -212,7 +225,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
                 result.IsSuccess && result.Value is not null
                     ? $"Connected to {result.Value.Hostname}."
                     : result.Message ?? $"Could not connect to {hostname}.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -226,7 +239,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 internal sealed class Home : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("home", "Return to the home server.", "home");
+        new("home", "Return to the home server.", "home", RequiredCapabilityId: "network.connect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -234,17 +247,22 @@ internal sealed class Home : ICommand
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: home", TerminalOutputKind.System));
 
-        _ = ReportHomeAsync(context,
-            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor));
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportHomeAsync(
+            context,
+            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Returning home...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Returning home...", TerminalOutputKind.System));
     }
 
     private static async Task ReportHomeAsync(
         CommandContext context,
-        Task<CommandResult<HomeResult>> operation)
+        Task<CommandResult<HomeResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -252,7 +270,7 @@ internal sealed class Home : ICommand
                 result.IsSuccess && result.Value is not null
                     ? $"Returned to {result.Value.Hostname}."
                     : result.Message ?? "Could not return home.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {

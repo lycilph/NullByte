@@ -45,7 +45,7 @@ internal sealed class RunScript(
     string usage = "run <filename> [-t <threads>] [args...]") : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
-        new(name, "Run a script, optionally with several threads.", usage,
+        new(name, "Run a script, optionally with several threads.", usage, RequiredCapabilityId: "scripts.execute",
             Arguments: [new("filename", "Script file to run.", true), new("[args...]", "Arguments passed to the script.", false)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -53,15 +53,22 @@ internal sealed class RunScript(
         if (!ScriptCommandArguments.TryParse(arguments, allowScriptArgs: true, out var filename, out var threads, out var scriptArgs))
             return ScriptCommandArguments.UsageResult(usage);
 
-        _ = ReportAsync(context, filename, threads, scriptArgs);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAsync(context, filename, threads, scriptArgs, outputSequence);
         return TerminalResult.Continue();
     }
 
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context) =>
         ScriptFileCompletion.GetAsync(context);
 
-    private async Task ReportAsync(CommandContext context, string filename, int threads, IReadOnlyList<string> scriptArgs)
+    private async Task ReportAsync(
+        CommandContext context,
+        string filename,
+        int threads,
+        IReadOnlyList<string> scriptArgs,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var resolved = await ScriptCommandArguments.ResolveCurrentAsync(context).ConfigureAwait(false);
@@ -80,7 +87,7 @@ internal sealed class RunScript(
             if (result.Succeeded)
             {
                 context.PublishOutput(new TerminalOutputEntry(
-                    $"Running {path} (PID {result.Pid}).", TerminalOutputKind.Narrative));
+                    $"Running {path} (PID {result.Pid}).", TerminalOutputKind.System));
             }
             else
             {
@@ -102,7 +109,7 @@ internal sealed class ScriptMemory(
     string usage = "mem <filename> [-t <threads>]") : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
-        new("mem", "Displays the amount of RAM required to run a script.", usage,
+        new("mem", "Displays the amount of RAM required to run a script.", usage, RequiredCapabilityId: "scripts.inspect",
             Arguments: [new("filename", "Script file to measure.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -155,7 +162,7 @@ internal sealed class ScriptMemory(
 internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("free", "Check the current server's memory (RAM) usage.", "free");
+        new("free", "Check the current server's memory (RAM) usage.", "free", RequiredCapabilityId: "scripts.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -195,7 +202,7 @@ internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
 internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("ps", "Displays running scripts.", "ps");
+        new("ps", "Displays running scripts.", "ps", RequiredCapabilityId: "scripts.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -247,7 +254,7 @@ internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
 internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("kill", "Stops the specified script process.", "kill <pid>",
+        new("kill", "Stops the specified script process.", "kill <pid>", RequiredCapabilityId: "scripts.control",
             Arguments: [new("pid", "Process id to stop.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -263,14 +270,14 @@ internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
 
         var result = launcher.Kill(pid);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            $"Killing process {pid}... {result}", result ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+            $"Killing process {pid}... {result}", result ? TerminalOutputKind.System : TerminalOutputKind.System));
     }
 }
 
 internal sealed class ScriptKillAll(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("killall", "Stops all running scripts.", "killall");
+        new("killall", "Stops all running scripts.", "killall", RequiredCapabilityId: "scripts.control");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -279,7 +286,7 @@ internal sealed class ScriptKillAll(IScriptLauncher launcher) : ICommand
 
         var killed = launcher.KillAll();
         return TerminalResult.Continue(new TerminalOutputEntry(
-            $"Killing all processes... [{killed} processes killed]", TerminalOutputKind.Narrative));
+            $"Killing all processes... [{killed} processes killed]", TerminalOutputKind.System));
     }
 }
 

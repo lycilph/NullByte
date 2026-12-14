@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 
@@ -54,6 +55,7 @@ public sealed class PurchaseCloudServerCommandHandler(CloudServerFormulas formul
         state.Network.AddServer(server);
         state.Network.Connect(homeServerId, server.Id);
         state.Player.DiscoverServer(server.Id);
+        context.PublishFact(new CloudServerPurchasedFact(server.Id.Value, server.Hostname, server.RamGb, cost));
         return CommandResult<CloudServerResult>.Success(new CloudServerResult(server.Id.Value, server.Hostname, command.RamGb, cost));
     }
 

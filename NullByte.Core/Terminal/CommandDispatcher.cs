@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Terminal;
 
@@ -14,6 +15,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     private readonly CommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
+    private int asyncOutputSequences;
 
     public CommandDispatcher(IGame game, CommandRegistry registry)
         : this(new GameSession(game), registry)
@@ -28,7 +30,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         this.session = session;
         this.registry = registry;
         completionService = new CompletionService(registry, parser);
-        commandContext = new CommandContext(session, Publish, SetActiveOperation);
+        commandContext = new CommandContext(session, Publish, SetActiveOperation, BeginAsyncOutput);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
     }
@@ -36,6 +38,8 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     public event Action<TerminalOutputEntry>? OutputProduced;
 
     public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+
+    public event Action<bool>? AsyncOutputPendingChanged;
 
     public TerminalOperationProgress? ActiveOperation => Volatile.Read(ref activeOperation);
 
@@ -50,6 +54,35 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         int cursorPosition,
         CancellationToken cancellationToken = default) =>
         completionService.CompleteAsync(input, cursorPosition, commandContext, cancellationToken);
+
+    public void CancelActiveOperation()
+    {
+        if (ActiveOperation is null)
+            return;
+
+        _ = CancelActiveOperationAsync();
+    }
+
+    private async Task CancelActiveOperationAsync()
+    {
+        try
+        {
+            var result = await session.Current.SubmitAsync(
+                new CancelOwnedOperationsCommand(),
+                CommandContext.TerminalActor).ConfigureAwait(false);
+            Publish(new TerminalOutputEntry(
+                result.IsSuccess
+                    ? $"Canceled {result.Value} terminal-owned operation(s)."
+                    : result.Message ?? "Could not cancel terminal operations.",
+                TerminalOutputKind.System));
+        }
+        catch (Exception exception)
+        {
+            Publish(new TerminalOutputEntry(
+                $"Could not cancel terminal operations: {exception.Message}",
+                TerminalOutputKind.System));
+        }
+    }
 
     public TerminalResult Dispatch(string command)
     {
@@ -77,9 +110,12 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
                     new TerminalOutputEntry($"Usage: {incompleteCommand.Descriptor.Usage}", TerminalOutputKind.System));
             }
 
+            var guidance = registry.TryGetCommand("help", out _)
+                ? "Type 'help' to see the available commands."
+                : "Type 'status' to inspect your current state.";
             return TerminalResult.Continue(
                 new TerminalOutputEntry($"Unknown command: {command}", TerminalOutputKind.System),
-                new TerminalOutputEntry("Type 'help' to see the available commands.", TerminalOutputKind.System));
+                new TerminalOutputEntry(guidance, TerminalOutputKind.System));
         }
 
         var arguments = parsed.Arguments.Skip(consumedTokenCount).ToArray();
@@ -125,6 +161,10 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void OnGameDynamicViewChanged(GameDynamicView view)
     {
+        if (view.AvailableCapabilityIds.IsDefaultOrEmpty)
+            registry.ClearAvailableCapabilityIds();
+        else
+            registry.SetAvailableCapabilityIds(view.AvailableCapabilityIds);
         var operation = view.Operations
             .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
             .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)
@@ -150,7 +190,31 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         OperationProgressChanged?.Invoke(operation);
     }
 
+    private IDisposable BeginAsyncOutput()
+    {
+        if (Interlocked.Increment(ref asyncOutputSequences) == 1)
+            AsyncOutputPendingChanged?.Invoke(true);
+
+        return new AsyncOutputScope(this);
+    }
+
+    private void EndAsyncOutput()
+    {
+        var remaining = Interlocked.Decrement(ref asyncOutputSequences);
+        if (remaining < 0)
+            throw new InvalidOperationException("An asynchronous output scope was released more than once.");
+        if (remaining == 0)
+            AsyncOutputPendingChanged?.Invoke(false);
+    }
+
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
+
+    private sealed class AsyncOutputScope(CommandDispatcher dispatcher) : IDisposable
+    {
+        private CommandDispatcher? owner = dispatcher;
+
+        public void Dispose() => Interlocked.Exchange(ref owner, null)?.EndAsyncOutput();
+    }
 
     private sealed class GameDynamicViewObserver(CommandDispatcher dispatcher) : IObserver<GameDynamicView>
     {

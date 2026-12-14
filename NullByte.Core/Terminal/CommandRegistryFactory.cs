@@ -33,7 +33,6 @@ public static class CommandRegistryFactory
         registry.Register(new OpenPortTerminalCommand("httpworm", "Open an HTTP port using HTTPWorm.", ServerPort.Http));
         registry.Register(new OpenPortTerminalCommand("sqlinject", "Open an SQL port using SQLInject.", ServerPort.Sql));
         registry.Register(new Nuke());
-        registry.Register(new Cancel());
         registry.Register(new FileSystemTerminalCommand("ls", "List files and directories.", "ls [directory]", FileOperationKind.List));
         registry.Register(new FileSystemTerminalCommand("cd", "Change the working directory.", "cd [directory]", FileOperationKind.ChangeDirectory));
         registry.Register(new FileSystemTerminalCommand("pwd", "Show the current directory.", "pwd", FileOperationKind.PrintWorkingDirectory));

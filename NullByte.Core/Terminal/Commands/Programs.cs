@@ -6,20 +6,25 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class OpenPortTerminalCommand(string name, string description, ServerPort port) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new(name, description, name);
+        new(name, description, name, RequiredCapabilityId: "server.root-access");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {name}", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor));
-        return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.Narrative));
+            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor), outputSequence);
+        return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.System));
     }
 
-    private static async Task ReportAsync(CommandContext context, Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation)
+    private static async Task ReportAsync(
+        CommandContext context,
+        Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -27,7 +32,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
                 result.IsSuccess
                     ? $"Opened {result.Value!.Port} on {result.Value.Hostname} ({result.Value.OpenedPorts}/{result.Value.RequiredPorts} required ports)."
                     : result.Message ?? "Could not open the port on the current server.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -39,26 +44,31 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
 internal sealed class Nuke : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("nuke", "Gain root access after meeting the server's requirements.", "nuke");
+        new("nuke", "Gain root access after meeting the server's requirements.", "nuke", RequiredCapabilityId: "server.root-access");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: nuke", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new NukeCommand(), CommandContext.TerminalActor));
-        return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.Narrative));
+            new NukeCommand(), CommandContext.TerminalActor), outputSequence);
+        return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.System));
     }
 
-    private static async Task ReportAsync(CommandContext context, Task<NullByte.Core.GameRuntime.Commands.CommandResult<NukeResult>> operation)
+    private static async Task ReportAsync(
+        CommandContext context,
+        Task<NullByte.Core.GameRuntime.Commands.CommandResult<NukeResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
             context.PublishOutput(new TerminalOutputEntry(
                 result.IsSuccess ? $"Root access granted on {result.Value!.Hostname}." : result.Message ?? "Could not gain root access on the current server.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {

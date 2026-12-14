@@ -1,4 +1,5 @@
 using NullByte.Domain;
+using NullByte.Core.Narrative;
 using NullByte.Domain.Players;
 using System.Collections.Immutable;
 
@@ -13,7 +14,8 @@ public static class GameSaveSnapshotFactory
     public static GameSaveSnapshot Create(
         GameState state,
         GameClockRestoreState clockState,
-        ulong? randomState = null)
+        ulong? randomState = null,
+        NarrativeDeliveryQueueSnapshot? narrativeDeliveries = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(clockState);
@@ -124,7 +126,13 @@ public static class GameSaveSnapshotFactory
             FactionFavor = state.Factions.Favor.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             InstalledAugmentations = state.Augmentations.Installed.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             QueuedAugmentations = state.Augmentations.Queued.ToImmutableArray(),
-            AugmentationInstallCount = state.Augmentations.InstallCount
+            AugmentationInstallCount = state.Augmentations.InstallCount,
+            ProgressionMode = state.Progression.Mode.ToString(),
+            ProgressionRunId = state.Progression.RunId,
+            CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray(),
+            HasResolvedHackAttempt = state.Progression.HasResolvedHackAttempt,
+            PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],
+            AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? []
         };
     }
 }

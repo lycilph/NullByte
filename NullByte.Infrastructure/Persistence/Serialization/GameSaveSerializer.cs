@@ -57,7 +57,7 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
@@ -66,6 +66,14 @@ public sealed class GameSaveSerializer
             throw new ArgumentException("The save snapshot contains invalid botnet node data.", nameof(snapshot));
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
+        if (snapshot.ProgressionMode is not ("Tutorial" or "Freeplay"))
+            throw new ArgumentException("Progression mode must be Tutorial or Freeplay.", nameof(snapshot));
+        if (snapshot.ProgressionRunId == Guid.Empty)
+            throw new ArgumentException("Progression run ID cannot be empty.", nameof(snapshot));
+        if (snapshot.CompletedMilestoneIds.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
+            (snapshot.ProgressionMode == "Freeplay" && snapshot.CompletedMilestoneIds.Length > 0))
+            throw new ArgumentException("The save snapshot contains invalid progression milestone state.", nameof(snapshot));
         return new SaveGamePayloadDto
         {
             CreatedAt = snapshot.GameCreatedAt,
@@ -131,6 +139,10 @@ public sealed class GameSaveSerializer
             InstalledAugmentations = snapshot.InstalledAugmentations.ToDictionary(),
             QueuedAugmentations = snapshot.QueuedAugmentations.ToList(),
             AugmentationInstallCount = snapshot.AugmentationInstallCount,
+            ProgressionMode = snapshot.ProgressionMode,
+            ProgressionRunId = snapshot.ProgressionRunId?.ToString("D"),
+            CompletedMilestoneIds = snapshot.CompletedMilestoneIds.ToList(),
+            HasResolvedHackAttempt = snapshot.HasResolvedHackAttempt,
             ScriptProcesses = snapshot.ScriptProcesses.Select(process => new SaveGameScriptProcessDto
             {
                 HostServerId = process.HostServerId.ToString("D"),
@@ -210,6 +222,10 @@ public sealed class GameSaveSerializer
             InstalledAugmentations = (payload.InstalledAugmentations ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             QueuedAugmentations = (payload.QueuedAugmentations ?? []).ToImmutableArray(),
             AugmentationInstallCount = payload.AugmentationInstallCount,
+            ProgressionMode = payload.ProgressionMode,
+            ProgressionRunId = ParseProgressionRunId(payload.ProgressionRunId),
+            CompletedMilestoneIds = payload.CompletedMilestoneIds.ToImmutableArray(),
+            HasResolvedHackAttempt = payload.HasResolvedHackAttempt ?? true,
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
@@ -431,6 +447,15 @@ public sealed class GameSaveSerializer
             return Guid.Empty;
         if (!Guid.TryParse(value, out var id))
             throw new FormatException($"Script storage ID '{value}' is not a valid identifier.");
+        return id;
+    }
+
+    private static Guid? ParseProgressionRunId(string? value)
+    {
+        if (value is null)
+            return null;
+        if (!Guid.TryParse(value, out var id) || id == Guid.Empty)
+            throw new FormatException($"Progression run ID '{value}' is not a valid identifier.");
         return id;
     }
 
