@@ -1,11 +1,13 @@
 using NullByte.Core.Conditions;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
+using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
@@ -79,6 +81,99 @@ public sealed class GameNarrativeDeliveryTests
             "1",
             TestContext.Current.CancellationToken);
         Assert.Contains(delivery.Id, acknowledgedSave.AcknowledgedNarrativeDeliveryIds);
+    }
+
+
+    [Fact]
+    public async Task TimedAnalyzeAndHackOperations_QueueTheirNarrativeDeliveries()
+    {
+        var timeProvider = new ManualTimeProvider();
+        var home = new Server(ServerId.New(), "home", 0, 0, 1, 1, 8, hasRootAccess: true);
+        var target = new Server(
+            ServerId.New(), "n00dles", 0, 0, 1, 1, 8,
+            money: 500m, maximumMoney: 1_000m, hasRootAccess: true);
+        var network = new Network();
+        network.AddServer(home);
+        network.AddServer(target);
+        network.Connect(home.Id, target.Id);
+        var player = new Player(0m, home.Id);
+        player.DiscoverServer(target.Id);
+        var state = new GameState(player, network, DateTimeOffset.UnixEpoch);
+        var queue = new NarrativeDeliveryQueue(state.Progression.RunId);
+        var balance = new BalanceConfig
+        {
+            HackTimeMultiplier = 1,
+            HackDifficultyFactor = 1,
+            HackDifficultyBase = 0,
+            HackSkillBase = 0,
+            HackChanceSkillFactor = 100,
+            HackBalanceFactor = 1
+        };
+        var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
+        var catalog = new NarrativeCatalog(
+        [
+            new NarrativeEvent(
+                "event.analysis", "act1", "network", GameFactIds.ServerAnalyzed,
+                null, "Analysis complete: {hostname}.", NarrativeDeliveryScope.Run, [], null),
+            new NarrativeEvent(
+                "event.hack", "act1", "network", GameFactIds.HackCompleted,
+                null, "Hack complete: {targetHostname}; transferred {moneyTransferred}.",
+                NarrativeDeliveryScope.Run,
+                [new FactPayloadFilter("succeeded", FactPayloadFilterOperator.Equals, System.Text.Json.JsonDocument.Parse("true").RootElement.Clone())],
+                null)
+        ],
+        [], []);
+        var processor = new NarrativeFactsProcessor(catalog, queue, new CapabilityAvailability(ProgramCatalog.Empty));
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<AnalyzeCommand, AnalyzeResult>(new AnalyzeCommandHandler());
+        handlers.Register<HackCommand, HackResult>(
+            new HackCommandHandler(formulas, new ServerActionMechanics(formulas, () => 0)));
+        handlers.Register<PingCommand, int>(new PingHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            new GameRuntimeOptions(timeProvider: timeProvider),
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty,
+            narrativeDeliveryQueue: queue);
+
+        var analysis = game.SubmitAsync(new AnalyzeCommand("n00dles"), Terminal);
+        await WaitForActiveOperationAsync(game);
+        timeProvider.Advance(TimeSpan.FromSeconds(2));
+        await game.SubmitAsync(new PingCommand(), Terminal);
+        Assert.True((await analysis.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess);
+        Assert.Equal("Analysis complete: n00dles.", Assert.Single(queue.Pending).Message);
+
+        var analysisDelivery = Assert.Single(queue.Pending);
+        queue.Acknowledge(analysisDelivery.Id);
+
+        var hack = game.SubmitAsync(new HackCommand("n00dles"), Terminal);
+        await WaitForActiveOperationAsync(game);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await game.SubmitAsync(new PingCommand(), Terminal);
+        var hackResult = await hack.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(hackResult.IsSuccess);
+        Assert.True(hackResult.Value!.Succeeded);
+        Assert.Contains(queue.Pending, delivery =>
+            delivery.Message.StartsWith("Hack complete: n00dles;", StringComparison.Ordinal));
+    }
+
+    private sealed record PingCommand : ICommand<int>;
+
+    private sealed class PingHandler : ICommandHandler<PingCommand, int>
+    {
+        public CommandResult<int> Handle(PingCommand command, GameState state, CommandContext context) =>
+            CommandResult<int>.Success(1);
+    }
+
+    private static async Task WaitForActiveOperationAsync(Game game)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (game.Current.Operations.IsEmpty)
+            await Task.Delay(1, timeout.Token);
     }
 
     private sealed record EmitHackFactCommand : ICommand<bool>;
