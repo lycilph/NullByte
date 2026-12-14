@@ -117,16 +117,18 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task TerminalEditRequest_OpensTabAndNavigatesToEditor()
+    public async Task TerminalEditRequest_OpensTabAndRequestsShellNavigation()
     {
         await using var harness = await CreateHarnessAsync();
+        var navigationRequests = 0;
+        harness.ViewModel.NavigationRequested += () => navigationRequests++;
         harness.TerminalSession.SubmitCommand("edit notes.txt");
         for (var i = 0; i < 200 && harness.ViewModel.Documents.Count == 0; i++)
             await Task.Yield();
 
         Assert.Single(harness.ViewModel.Documents);
         Assert.Equal("notes.txt", harness.ViewModel.ActiveDocument!.FileName);
-        Assert.Contains(typeof(EditorWorkspaceViewModel), harness.Navigation.NavigatedTo);
+        Assert.Equal(1, navigationRequests);
     }
 
     [Fact]
