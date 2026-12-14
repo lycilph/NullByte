@@ -191,6 +191,23 @@ public sealed class CommandRegistryTests
     }
 
     [Fact]
+    public void Register_RequiredCapabilityIdIsWhitespace_Throws()
+    {
+        var registry = new CommandRegistry();
+
+        Assert.Throws<ArgumentException>(() =>
+            registry.Register(new TestCommand("nuke", requiredCapabilityId: " ")));
+    }
+
+    [Fact]
+    public void SetAvailableCapabilityIds_WhitespaceIdentifier_Throws()
+    {
+        var registry = new CommandRegistry();
+
+        Assert.Throws<ArgumentException>(() => registry.SetAvailableCapabilityIds([" "]));
+    }
+
+    [Fact]
     public void Register_InvalidArgumentMetadata_Throws()
     {
         var registry = new CommandRegistry();
