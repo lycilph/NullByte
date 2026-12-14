@@ -168,19 +168,21 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
 - The MahApps shell window chrome (title bar, `NullByte` caption, window commands)
   stays as it is. The mockup's top bar becomes an **in-page header row** at the top of
   the editor view (§8.1) — we do not rebuild the window chrome.
-- The old Workspace editor page is removed: `WorkspaceMenuViewModel.ShowEditor` no
-  longer raises an event consumed by `WorkspaceViewModel`; the Workspace menu's Editor
-  entry navigates the shell (`INavigationService.NavigateTo<EditorWorkspaceViewModel>()`).
-  `WorkspaceViewModel` loses its `editor` field and `ShowEditor()`.
+- The old Workspace editor page is removed: `WorkspaceMenuViewModel.ShowEditor`
+  raises an editor-navigation request handled by `ShellViewModel`. The shell opens the
+  editor as a temporary full-window destination, retaining the exact originating page
+  instance for return. `WorkspaceViewModel` has no editor field or `ShowEditor()`.
 
 ### 5.2 Entry points
 
-1. **Workspace menu → Editor**: shell navigation to the editor page.
+1. **Workspace menu → Editor**: the shell opens the editor as a temporary destination.
+   The originating page remains alive and is restored by the editor's Back command.
 2. **Terminal `edit <path>`**: unchanged command (`TerminalResult.OpenFileInEditor`);
    the presentation request is now satisfied by the editor page: resolve-or-create the
-   file (existing `createIfMissing` semantics), open/activate its tab, and navigate to
-   the editor page if not already there. Issued from the Workspace terminal (the
-   editor hosts no terminal of its own).
+   file (existing `createIfMissing` semantics), open/activate its tab, and request
+   temporary shell navigation to the editor if it is not already active. The originating
+   page is retained and restored by Back. Issued from the Workspace terminal (the editor
+   hosts no terminal of its own).
    Implementation note: `TerminalViewModel.EditorOpenRequested` currently has exactly
    one subscriber (`WorkspaceViewModel`). **Decision (v0.4, approved):** the
    composition root eagerly resolves the editor workspace singleton after building
@@ -199,19 +201,17 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
   application run. It is constructed once by DI; its event subscriptions (game session
   change, game events, script-launcher events, terminal editor-open requests) are owned
   for the app lifetime and disposed with the provider at shutdown.
-- `ShellViewModel` currently disposes any `IDisposable` previous page on navigation.
-  The editor page must be exempt from being disposed on navigate-away (singletons such
-  as `TerminalViewModel` already rely on not being page-disposed). Whether this is
-  achieved by the editor VM not implementing shell-page `IDisposable`, or by tightening
-  `ShellViewModel`, is an implementation decision — but the behaviour (tabs survive
-  navigation) is a requirement.
+- Temporary full-window navigation is owned by `ShellViewModel` and retains one
+  originating page instance while the temporary destination is active. The same
+  mechanism is used by SYSTEM and Editor. Ordinary navigation still disposes transient
+  pages; the application-lifetime Editor singleton remains owned by the DI container.
 - Returning *Back* to the Workspace does not close documents or prompt; dirty tabs are
   simply still open when the player returns.
 
 ### 5.4 Leaving and closing
 
-- **Back**: header breadcrumb `Workspace` (clickable) navigates to
-  `WorkspaceViewModel`. Session/clock keep running; nothing is saved implicitly.
+- **Back**: the editor header returns to the exact page instance from which the editor
+  was opened. Session/clock keep running; nothing is saved implicitly.
 - **Settings gear**: navigates to `SettingsViewModel` (today Settings' back button
   always returns to Workspace; returning to the editor afterwards is one menu click —
   acceptable for MVP, see §16, Q4).
