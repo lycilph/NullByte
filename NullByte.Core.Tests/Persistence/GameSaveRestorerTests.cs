@@ -420,6 +420,48 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
+    public void Restore_DialogueHistoryWithTerminalLeafReplyPath_PreservesCommittedChoices()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["scene.baseline"],
+            CommittedDialogueChoices =
+            [
+                new GameSaveDialogueChoiceSetSnapshot("scene.baseline", ["why", "then-why-ask"])
+            ]
+        };
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(CreateBaselineDialogueCatalog()));
+
+        var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.True(restored.State.DialogueHistory.IsEntryCompleted("scene.baseline"));
+        Assert.Equal(
+            ["why", "then-why-ask"],
+            restored.State.DialogueHistory.GetCommittedReplyIds("scene.baseline").ToArray());
+    }
+
+    [Fact]
+    public void Restore_DialogueHistoryWithNonTerminalReplyPath_RejectsSave()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["scene.baseline"],
+            CommittedDialogueChoices =
+            [
+                new GameSaveDialogueChoiceSetSnapshot("scene.baseline", ["why"])
+            ]
+        };
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(CreateBaselineDialogueCatalog()));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
     public void Restore_DialogueHistoryWithUnknownEntry_RejectsSave()
     {
         var snapshot = CreateSnapshot() with { CompletedDialogueEntryIds = ["dialogue.missing"] };
@@ -486,6 +528,29 @@ public sealed class GameSaveRestorerTests
             new GameSaveRestorer(TestActivityCatalogProvider.Instance)
                 .Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
+
+    private static NarrativeCatalog CreateBaselineDialogueCatalog() =>
+        new([], [],
+        [
+            new DialogueEntry("scene.baseline", DialogueEntryKind.Scene, "act-1", "initialization",
+                "Process baseline", "root", "Incoming", null,
+            [
+                new DialogueNode("root", "Did NB-0001 author this process?",
+                [
+                    new DialogueReply("yes", "Yes.", "yes-node"),
+                    new DialogueReply("define", "Define author.", "define-node"),
+                    new DialogueReply("why", "Why does that matter?", "why-node")
+                ], []),
+                new DialogueNode("yes-node", "Recorded.", [], []),
+                new DialogueNode("define-node", "Author: the originating process.", [], []),
+                new DialogueNode("why-node", "Audit completeness. Correction. It may not matter.",
+                [
+                    new DialogueReply("then-why-ask", "Then why ask?", "why-ask-node"),
+                    new DialogueReply("understood", "Understood.", null)
+                ], []),
+                new DialogueNode("why-ask-node", "I do not have a reason on file. The query is closed.", [], [])
+            ])
+        ]);
 
     private sealed class StubMigration(
         string contentId,
