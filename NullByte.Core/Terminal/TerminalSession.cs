@@ -1,4 +1,7 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Views;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Terminal;
 
@@ -14,6 +17,9 @@ public sealed class TerminalSession : ITerminalSession
     private readonly Lock sync = new();
     private readonly Lock promptSync = new();
     private IDisposable? gameEventSubscription;
+    private IDisposable? gameViewSubscription;
+    private readonly HashSet<string> presentedNarrativeIds = new(StringComparer.Ordinal);
+    private readonly Lock narrativeSync = new();
     private PromptState promptState = new(null, false, string.Empty);
     private long gameGeneration;
     private long locationRevision;
@@ -114,16 +120,23 @@ public sealed class TerminalSession : ITerminalSession
             Publish(() => EditorOpenRequested?.Invoke(path));
     }
 
-    public void AppendOutput(TerminalOutputEntry entry)
+    public void AppendOutput(TerminalOutputEntry entry) => _ = TryAppendOutput(entry);
+
+    private bool TryAppendOutput(TerminalOutputEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (Volatile.Read(ref disposed) != 0)
-            return;
+            return false;
 
         lock (sync)
+        {
+            if (Volatile.Read(ref disposed) != 0)
+                return false;
             output.Add(entry);
+        }
 
         Publish(() => OutputAdded?.Invoke(entry));
+        return true;
     }
 
     public void Dispose()
@@ -136,6 +149,7 @@ public sealed class TerminalSession : ITerminalSession
         if (gameSession is not null)
             gameSession.Changed -= OnGameSessionChanged;
         gameEventSubscription?.Dispose();
+        gameViewSubscription?.Dispose();
     }
 
     private void OnGameSessionChanged(IGame replacement) => SubscribeToGame(replacement);
@@ -143,6 +157,9 @@ public sealed class TerminalSession : ITerminalSession
     private void SubscribeToGame(IGame game)
     {
         gameEventSubscription?.Dispose();
+        gameViewSubscription?.Dispose();
+        lock (narrativeSync)
+            presentedNarrativeIds.Clear();
         long generation;
         lock (promptSync)
         {
@@ -153,6 +170,8 @@ public sealed class TerminalSession : ITerminalSession
         }
 
         gameEventSubscription = game.Events.Subscribe(new GameEventObserver(this));
+        gameViewSubscription = game.Views.Subscribe(new GameViewObserver(this, game));
+        OnGameViewChanged(game, game.Current);
         _ = InitializePromptAsync(game, generation);
     }
 
@@ -200,6 +219,42 @@ public sealed class TerminalSession : ITerminalSession
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
             System.Diagnostics.Trace.TraceError("Could not initialize terminal prompt: {0}", exception);
+        }
+    }
+
+    private void OnGameViewChanged(IGame game, GameDynamicView view)
+    {
+        foreach (var delivery in view.PendingNarrativeDeliveries)
+        {
+            lock (narrativeSync)
+            {
+                if (!presentedNarrativeIds.Add(delivery.Id))
+                    continue;
+            }
+
+            if (!TryAppendOutput(new TerminalOutputEntry(delivery.Message, TerminalOutputKind.Narrative)))
+            {
+                lock (narrativeSync)
+                    presentedNarrativeIds.Remove(delivery.Id);
+                continue;
+            }
+
+            _ = AcknowledgeNarrativeDeliveryAsync(game, delivery.Id);
+        }
+    }
+
+    private async Task AcknowledgeNarrativeDeliveryAsync(IGame game, string deliveryId)
+    {
+        try
+        {
+            await game.SubmitAsync(
+                new AcknowledgeNarrativeDeliveryCommand(deliveryId),
+                new Actor(ActorKind.System, "narrative-presentation")).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not acknowledge narrative delivery '{0}': {1}", deliveryId, exception);
         }
     }
 
@@ -255,6 +310,14 @@ public sealed class TerminalSession : ITerminalSession
         public void OnNext(GameEvent value) => session.OnGameEvent(value);
         public void OnError(Exception error) =>
             System.Diagnostics.Trace.TraceError("Terminal game-event stream failed: {0}", error);
+        public void OnCompleted() { }
+    }
+
+    private sealed class GameViewObserver(TerminalSession session, IGame game) : IObserver<GameDynamicView>
+    {
+        public void OnNext(GameDynamicView value) => session.OnGameViewChanged(game, value);
+        public void OnError(Exception error) =>
+            System.Diagnostics.Trace.TraceError("Terminal game-view stream failed: {0}", error);
         public void OnCompleted() { }
     }
 }
