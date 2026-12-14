@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+using System.Collections.Immutable;\nusing NullByte.Core.Narrative;
 
 namespace NullByte.Core.GameRuntime.Views;
 
@@ -53,7 +53,7 @@ public sealed record GameDynamicView
     public string ProgressionMode { get; init; } = "Tutorial";
     public Guid ProgressionRunId { get; init; }
     public ImmutableArray<string> CompletedMilestoneIds { get; init; } = [];
-    public ImmutableArray<string> AvailableCapabilityIds { get; init; } = [];
+    public ImmutableArray<string> AvailableCapabilityIds { get; init; } = [];\n    public ImmutableArray<NarrativeDelivery> PendingNarrativeDeliveries { get; init; } = [];
 }
 
 public sealed record ActivityProgressView(string Kind, string DefinitionId, string Mode, TimeSpan Elapsed, double Progress, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, bool Repeat, string Lifecycle = "Active", double? CrimeChance = null, double? Reputation = null);
