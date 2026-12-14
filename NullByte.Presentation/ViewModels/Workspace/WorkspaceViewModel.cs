@@ -142,7 +142,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         if (dispatcher is null || dispatcher.CheckAccess())
             Menu.PendingDialogueSceneCount = count;
         else
-            dispatcher.BeginInvoke(() => Menu.PendingDialogueSceneCount = count);
+            dispatcher.BeginInvoke(new Action(() => Menu.PendingDialogueSceneCount = count));
     }
 
     private void ShowTerminal() => MainContent = terminal;
