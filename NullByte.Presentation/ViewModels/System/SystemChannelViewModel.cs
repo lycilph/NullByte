@@ -18,6 +18,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     private readonly Dispatcher dispatcher;
     private ImmutableArray<string> selectedReplyIds = [];
     private bool isCompleting;
+    private bool hasCompletedInitialEntryLoad;
     private int disposed;
 
     public SystemChannelViewModel(
@@ -68,6 +69,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             return;
 
         var game = session.Current;
+        DialogueEntrySummary? initialPendingEntry = null;
         try
         {
             await InvokeOnDispatcherAsync(() => IsLoading = true);
@@ -79,11 +81,27 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             {
                 ReconcileEntries(entries);
 
+                if (!hasCompletedInitialEntryLoad)
+                {
+                    hasCompletedInitialEntryLoad = true;
+                    initialPendingEntry = Entries.FirstOrDefault(entry => entry.IsPending);
+
+                    if (initialPendingEntry is not null)
+                    {
+                        SelectedEntry = initialPendingEntry;
+                        selectedReplyIds = [];
+                        IsConversationVisible = true;
+                    }
+                }
+
                 if (!IsConversationVisible)
                     StatusMessage = Entries.Count == 0
                         ? "No topics or pending transmissions are available."
                         : "Select a topic or pending transmission.";
             });
+
+            if (initialPendingEntry is not null)
+                await LoadConversationAsync();
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
