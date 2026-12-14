@@ -142,6 +142,7 @@ public sealed class GameSaveSerializer
             ProgressionMode = snapshot.ProgressionMode,
             ProgressionRunId = snapshot.ProgressionRunId?.ToString("D"),
             CompletedMilestoneIds = snapshot.CompletedMilestoneIds.ToList(),
+            HasResolvedHackAttempt = snapshot.HasResolvedHackAttempt,
             ScriptProcesses = snapshot.ScriptProcesses.Select(process => new SaveGameScriptProcessDto
             {
                 HostServerId = process.HostServerId.ToString("D"),
@@ -224,6 +225,7 @@ public sealed class GameSaveSerializer
             ProgressionMode = payload.ProgressionMode,
             ProgressionRunId = ParseProgressionRunId(payload.ProgressionRunId),
             CompletedMilestoneIds = payload.CompletedMilestoneIds.ToImmutableArray(),
+            HasResolvedHackAttempt = payload.HasResolvedHackAttempt ?? true,
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
