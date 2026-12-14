@@ -49,6 +49,7 @@ internal sealed class SaveGamePayloadDto
     public required string ProgressionMode { get; init; }
     public string? ProgressionRunId { get; init; }
     public required List<string> CompletedMilestoneIds { get; init; }
+    public bool? HasResolvedHackAttempt { get; init; }
     public List<SaveGameScriptProcessDto>? ScriptProcesses { get; init; }
 }
 
