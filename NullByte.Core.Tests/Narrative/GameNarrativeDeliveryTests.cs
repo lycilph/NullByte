@@ -1,5 +1,5 @@
-using NullByte.Content.Facts;
 using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Tests.Infrastructure;
@@ -110,12 +110,10 @@ public sealed class GameNarrativeDeliveryTests
             HackBalanceFactor = 1
         };
         var formulas = new ServerOperationFormulas(balance, new SkillFormulas(balance));
-        var succeededFilter = new FactPayloadFilterDefinition
-        {
-            Field = "succeeded",
-            Operator = "equals",
-            Value = System.Text.Json.JsonDocument.Parse("true").RootElement.Clone()
-        };
+        var succeededFilter = new FactPayloadFilter(
+            "succeeded",
+            FactPayloadFilterOperator.Equals,
+            System.Text.Json.JsonDocument.Parse("true").RootElement.Clone());
         var catalog = new NarrativeCatalog(
         [
             new NarrativeEvent(
