@@ -308,7 +308,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private void CancelOperation()
     {
         if (IsBusy)
-            session.SubmitCommand("cancel");
+            session.CancelActiveOperation();
     }
 
     public void Dispose()
