@@ -398,6 +398,29 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
+    public void Restore_NarrativeDeliveryQueue_PreservesPendingAndAcknowledgedState()
+    {
+        var runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = runId,
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:discovery.alpha", "discovery.alpha", "act-1", "discovery", "Permanent", NarrativeDeliveryScope.Permanent, 1),
+                new NarrativeDelivery($"run:{runId:N}:event.alpha", "event.alpha", "act-1", "progression", "Run", NarrativeDeliveryScope.Run, 2)
+            ],
+            AcknowledgedNarrativeDeliveryIds = ["permanent:event.previous"]
+        };
+
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance)
+            .Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.NarrativeDeliveries!.Pending);
+        Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.NarrativeDeliveries.AcknowledgedIds);
+    }
+
+    [Fact]
     public void Restore_DialogueHistoryWithUnknownEntry_RejectsSave()
     {
         var snapshot = CreateSnapshot() with { CompletedDialogueEntryIds = ["dialogue.missing"] };
