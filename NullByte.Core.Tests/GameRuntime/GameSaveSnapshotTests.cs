@@ -106,6 +106,7 @@ public sealed class GameSaveSnapshotTests
         Assert.Equal(200, snapshot.SimulationTick);
         Assert.Equal(2, snapshot.SpeedMultiplier);
         Assert.Equal(987654321UL, snapshot.RandomState);
+        Assert.False(snapshot.HasResolvedHackAttempt);
     }
 
     [Fact]
