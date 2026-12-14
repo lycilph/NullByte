@@ -10,6 +10,7 @@ public interface ICommandDispatcher
         remove { }
     }
     TerminalOperationProgress? ActiveOperation { get; }
+    void CancelActiveOperation();
     TerminalResult Dispatch(string command);
     Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default);
 }
