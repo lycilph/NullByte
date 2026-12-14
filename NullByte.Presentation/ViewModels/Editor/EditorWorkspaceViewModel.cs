@@ -198,6 +198,8 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
     public bool HasUnsavedDocuments => Documents.Any(document => document.IsDirty);
 
+    public event Action? ReturnRequested;
+
     public event Action? UndoRequested;
 
     public event Action? RedoRequested;
@@ -625,7 +627,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private Task RefreshExplorerAsync() => Explorer.RefreshAsync();
 
     [RelayCommand]
-    private void BackToWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+    private void BackToWorkspace() => ReturnRequested?.Invoke();
 
     [RelayCommand]
     private void OpenSettings() => navigation.NavigateTo<SettingsViewModel>();
