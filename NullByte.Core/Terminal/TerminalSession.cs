@@ -33,7 +33,7 @@ public sealed class TerminalSession : ITerminalSession
 
     private readonly List<TerminalOutputEntry> output =
     [
-        new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.Narrative),
+        new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.System),
         new("Terminal session initialized.", TerminalOutputKind.System),
         new(string.Empty),
         new("Type 'help' to see available commands.", TerminalOutputKind.System),
