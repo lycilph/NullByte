@@ -49,6 +49,11 @@ internal static class GameDynamicViewFactory
             operations,
             state.Botnet.TotalEarned,
             (state.Activities.Current ?? state.Activities.LastActivity) is { } activity ? new ActivityProgressView(activity.Kind.ToString(), activity.DefinitionId, activity.Mode.ToString(), activity.Elapsed, activity.DurationSeconds > 0 ? Math.Clamp(activity.CycleSeconds / activity.DurationSeconds, 0, 1) : 0, activity.MoneyEarned, activity.ExperienceEarned, activity.Attempts, activity.Successes, activity.Repeat, activity.Lifecycle.ToString(), activity.Kind == ActivityKind.Crime ? activityFormulas.CrimeChance(activityCatalog.Crimes.Single(x => x.Id == activity.DefinitionId), state.Player.Skills) : null, activity.Kind == ActivityKind.Work ? state.Employment.GetReputation(activity.CompanyId ?? activity.DefinitionId) : null) : null,
-            state.Factions.Reputation.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
+            state.Factions.Reputation.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase))
+        {
+            ProgressionMode = state.Progression.Mode.ToString(),
+            ProgressionRunId = state.Progression.RunId,
+            CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray()
+        };
     }
 }
