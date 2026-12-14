@@ -30,6 +30,7 @@
     <File Path="NETWORK_MAP_SPECIFICATION.md" />
     <File Path="SCRIPT_COMMUNICATION_SPECIFICATION.md" />
     <File Path="SCRIPT_OUTPUT_SPECIFICATION.md" />
+    <File Path="REFACTORING_SPECIFICATION.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="NullByte.Content/NullByte.Content.csproj" />
