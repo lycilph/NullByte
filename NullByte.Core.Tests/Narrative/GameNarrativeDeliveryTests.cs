@@ -14,7 +14,7 @@ namespace NullByte.Core.Tests.Narrative;
 
 public sealed class GameNarrativeDeliveryTests
 {
-    private static readonly Actor Terminal = new(ActorKind.Terminal, "test");
+    private static readonly Actor Terminal = new(ActorKind.Terminal, "");
 
     [Fact]
     public async Task Game_QueuesDeliveryExposesItAndPersistsAcknowledgement()
@@ -68,7 +68,7 @@ public sealed class GameNarrativeDeliveryTests
 
         var acknowledged = await game.SubmitAsync(
             new AcknowledgeNarrativeDeliveryCommand(delivery.Id),
-            new Actor(ActorKind.Ui, "narrative"),
+            new Actor(ActorKind.Ui, ""),
             TestContext.Current.CancellationToken);
 
         Assert.True(acknowledged.IsSuccess);
