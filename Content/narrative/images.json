@@ -1,3 +1,9 @@
 {
-  "images": []
+  "images": [
+    {
+      "id": "system-communication",
+      "source": "images/AI_agents_communicating.jpg",
+      "altText": "Two artificial agents communicating across a network."
+    }
+  ]
 }
