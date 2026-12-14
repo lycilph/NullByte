@@ -36,6 +36,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly ActivityFormulas activityFormulas;
     private readonly ActivityConfigurationWatcher activityWatcher;
     private readonly NarrativeCatalog narrativeCatalog;
+    private readonly GameplayProgressionCatalog progressionCatalog;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -64,7 +65,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         GameQueryHandlerRegistry? queryHandlers = null,
         ActivityCatalog? activityCatalog = null,
         ActivityFormulas? activityFormulas = null,
-        NarrativeCatalog? narrativeCatalog = null)
+        NarrativeCatalog? narrativeCatalog = null,
+        GameplayProgressionCatalog? progressionCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -81,6 +83,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.activityCatalog = activityCatalog ?? throw new ArgumentNullException(nameof(activityCatalog));
         this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
         this.narrativeCatalog = narrativeCatalog ?? NarrativeCatalog.Empty;
+        this.progressionCatalog = progressionCatalog ?? GameplayProgressionCatalog.Empty;
         activityWatcher = new ActivityConfigurationWatcher(this.activityCatalog, this.skillFormulas);
         activityWatcher.Observe(initialState);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
@@ -126,6 +129,9 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
     /// <summary>Validated immutable narrative content for this game session.</summary>
     public NarrativeCatalog NarrativeCatalog => narrativeCatalog;
+
+    /// <summary>Validated immutable progression definitions available to the runtime.</summary>
+    public GameplayProgressionCatalog ProgressionCatalog => progressionCatalog;
 
     public IObservable<GameDynamicView> Views => publisher.DynamicViews;
 
