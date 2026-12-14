@@ -21,7 +21,7 @@
       "act": "act-1",
       "category": "network",
       "factId": "network.server-analyzed",
-      "message": "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home, network",
+      "message": "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home",
       "deliveryScope": "run"
     },
     {
