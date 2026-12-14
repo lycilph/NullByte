@@ -288,27 +288,12 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
-    public async Task Dispatch_CancelCommand_ReportsAsynchronousCancellationResult()
+    public async Task Dispatch_CancelCommand_IsNoLongerRegistered()
     {
         await using var game = new StubGame();
-        var dispatcher = CreateDispatcher(game);
-        var completion = new TaskCompletionSource<TerminalOutputEntry>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        dispatcher.OutputProduced += entry =>
-        {
-            if (entry.Text == "Canceled 2 terminal-owned operation(s).")
-                completion.TrySetResult(entry);
-        };
+        var result = CreateDispatcher(game).Dispatch("cancel");
 
-        var result = dispatcher.Dispatch("cancel");
-
-        Assert.Contains(result.Output, entry =>
-            entry.Text == "Cancellation requested for terminal-owned operations.");
-        var output = await completion.Task.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
-
-        Assert.Equal(TerminalOutputKind.System, output.Kind);
-        Assert.IsType<CancelOwnedOperationsCommand>(game.LastCommand);
-        Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
+        Assert.Equal("Unknown command: cancel", result.Output[0].Text);
     }
 
     [Fact]
