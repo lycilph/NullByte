@@ -89,6 +89,10 @@ public sealed class CommandRegistry
             commandsByName.Add(path, command);
     }
 
+    /// <summary>Clears capability filtering when the active game has no progression catalog.</summary>
+    public void ClearAvailableCapabilityIds() =>
+        Volatile.Write(ref availableCapabilityIds, null);
+
     /// <summary>
     /// Resolves a canonical command name or alias. Whitespace is normalized
     /// and matching is case-insensitive.
