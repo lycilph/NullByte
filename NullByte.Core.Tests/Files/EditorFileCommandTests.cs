@@ -57,6 +57,36 @@ public sealed class EditorFileCommandTests
     }
 
     [Fact]
+    public async Task Write_WhenFileDoesNotExist_EmitsFileCreatedFact()
+    {
+        var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
+        var network = new Network();
+        network.AddServer(home);
+        var state = new GameState(new Player(0, home.Id), network, DateTimeOffset.UnixEpoch);
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<EditorFileCommand, EditorFileResult>(new EditorFileCommandHandler());
+
+        await using var game = new Game(
+            state,
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new EditorFileCommand(EditorFileOperation.Write, "new.txt", "created"),
+            Editor,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Message);
+        var fact = Assert.IsType<NullByte.Domain.Facts.FileCreatedFact>(Assert.Single(processor.Facts));
+        Assert.Equal(home.Id.Value, fact.ServerId);
+        Assert.Equal("new.txt", fact.Path);
+        Assert.Equal("new.txt", fact.Filename);
+    }
+
+    [Fact]
     public async Task Read_WhenFileDoesNotExist_ReturnsRejectedResult()
     {
         var (game, _) = CreateGame();
@@ -342,6 +372,14 @@ public sealed class EditorFileCommandTests
             Assert.False(result.IsSuccess);
             Assert.Equal("invalid-file-expectation", result.Code);
         }
+    }
+
+    private sealed class RecordingFactsProcessor : IFactsProcessor
+    {
+        public List<IGameFact> Facts { get; } = [];
+
+        public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context) =>
+            Facts.AddRange(facts);
     }
 
     private static (Game Game, Server Home, Server Other, Server Hidden) CreateCrossServerGame()
