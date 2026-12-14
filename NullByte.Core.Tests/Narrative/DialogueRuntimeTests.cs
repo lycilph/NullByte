@@ -83,6 +83,45 @@ public sealed class DialogueRuntimeTests
     }
 
     [Fact]
+    public void GetConversation_LeafNode_PreservesConditionalAdditions()
+    {
+        const string entryId = "topic.leaf-addition";
+        var entry = new DialogueEntry(
+            entryId,
+            DialogueEntryKind.Topic,
+            "act1",
+            "system",
+            entryId,
+            "root",
+            null,
+            null,
+            [
+                new DialogueNode(
+                    "root",
+                    "Choose.",
+                    [new DialogueReply("reply.accept", "Accept.", "leaf")],
+                    []),
+                new DialogueNode(
+                    "leaf",
+                    "Final response.",
+                    [],
+                    [
+                        new DialogueAddition(
+                            "addition.final",
+                            "A final conditional observation.",
+                            new DialogueChoiceRecordedGameCondition(entryId, "reply.accept"))
+                    ])
+            ]);
+        var runtime = CreateRuntime(entry);
+
+        var view = runtime.GetConversation(CreateState(), entryId, ["reply.accept"]);
+
+        Assert.NotNull(view);
+        Assert.True(view.IsComplete);
+        Assert.Equal(new[] { "A final conditional observation." }, view.Additions);
+    }
+
+    [Fact]
     public void TryComplete_WhenSelectedPathEndsAtLeafNode_CompletesEntry()
     {
         var state = CreateState();
