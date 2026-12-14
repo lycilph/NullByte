@@ -423,6 +423,17 @@ public sealed class GameSaveSerializerTests
             "1.0.0");
 
     [Fact]
+    public void Deserialize_CurrentFormatWithoutProgressionFields_ThrowsSaveFormatException()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("progressionMode");
+        payload.Remove("completedMilestoneIds");
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
+    }
+
+    [Fact]
     public void Deserialize_V9Save_MigratesToFreeplayWithEmptyTutorialHistory()
     {
         var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
