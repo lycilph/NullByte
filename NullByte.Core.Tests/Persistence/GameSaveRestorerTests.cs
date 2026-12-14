@@ -89,6 +89,15 @@ public sealed class GameSaveRestorerTests
     }
 
     [Fact]
+    public void Restore_SnapshotWithoutHackAttemptState_TreatsGuaranteeAsConsumed()
+    {
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance)
+            .Restore(CreateSnapshot(), "nullbyte.default", "1.0.0");
+
+        Assert.True(restored.State.Progression.HasResolvedHackAttempt);
+    }
+
+    [Fact]
     public void Restore_FreeplayWithCompletedMilestones_RejectsInvalidState()
     {
         var snapshot = CreateSnapshot() with
