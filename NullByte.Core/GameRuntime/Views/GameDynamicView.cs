@@ -57,6 +57,9 @@ public sealed record GameDynamicView
     public ImmutableArray<string> AvailableCapabilityIds { get; init; } = [];
     public ImmutableArray<NarrativeDelivery> PendingNarrativeDeliveries { get; init; } = [];
     public ImmutableArray<string> PendingDialogueSceneIds { get; init; } = [];
+    public ImmutableArray<DialogueSceneNotice> PendingDialogueSceneNotices { get; init; } = [];
 }
 
 public sealed record ActivityProgressView(string Kind, string DefinitionId, string Mode, TimeSpan Elapsed, double Progress, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, bool Repeat, string Lifecycle = "Active", double? CrimeChance = null, double? Reputation = null);
+
+public sealed record DialogueSceneNotice(string SceneId, string Message);
