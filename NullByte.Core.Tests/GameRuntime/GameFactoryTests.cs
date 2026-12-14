@@ -7,6 +7,7 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Facts;
+using NullByte.Domain.Progression;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using System.Collections.Immutable;
@@ -301,6 +302,22 @@ public sealed class GameFactoryTests
         await using var game = factory.CreateNewGame();
 
         Assert.Null((await CaptureAsync(game)).RandomState);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_WithFreeplayMode_PersistsFreeplayWithoutTutorialMilestones()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            newGameMode: ProgressionMode.Freeplay);
+
+        await using var game = factory.CreateNewGame();
+        var snapshot = await CaptureAsync(game);
+
+        Assert.Equal("Freeplay", snapshot.ProgressionMode);
+        Assert.Empty(snapshot.CompletedMilestoneIds);
     }
 
     [Fact]
