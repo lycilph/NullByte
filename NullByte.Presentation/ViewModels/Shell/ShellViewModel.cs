@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.System;
 using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 
@@ -16,6 +17,7 @@ public partial class ShellViewModel : ObservableObject
     private double resumeSpeedMultiplier;
     private StartupViewModel? startupViewModel;
     private object? currentViewModel;
+    private object? suspendedViewModel;
 
     [ObservableProperty]
     public partial object? Current { get; set; }
@@ -61,6 +63,24 @@ public partial class ShellViewModel : ObservableObject
 
     public void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
+    private void OpenSystemChannel()
+    {
+        if (suspendedViewModel is not null || currentViewModel is null)
+            return;
+
+        suspendedViewModel = currentViewModel;
+        navigation.NavigateTo<SystemChannelViewModel>();
+    }
+
+    private void ReturnFromSystemChannel()
+    {
+        if (suspendedViewModel is not { } origin)
+            return;
+
+        suspendedViewModel = null;
+        navigation.NavigateTo(origin);
+    }
+
     [RelayCommand]
     private void TogglePause()
     {
@@ -86,11 +106,17 @@ public partial class ShellViewModel : ObservableObject
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
 
+        if (currentViewModel is WorkspaceViewModel previousWorkspace)
+            previousWorkspace.SystemRequested -= OpenSystemChannel;
+        if (currentViewModel is SystemChannelViewModel previousSystem)
+            previousSystem.ReturnRequested -= ReturnFromSystemChannel;
+
         // The editor workspace is an application-lifetime singleton owned by the DI
-        // container; navigating away from it must not dispose its open documents.
+        // container. A workspace suspended beneath SYSTEM must also retain its state.
         if (currentViewModel is IDisposable disposable
             && currentViewModel is not NullByte.ViewModels.Editor.EditorWorkspaceViewModel
-            && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel))
+            && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel)
+            && !ReferenceEquals(currentViewModel, suspendedViewModel))
             disposable.Dispose();
 
         currentViewModel = navigation.CurrentViewModel;
@@ -98,8 +124,13 @@ public partial class ShellViewModel : ObservableObject
         ToggleDebugPanelCommand.NotifyCanExecuteChanged();
         if (!CanToggleDebugPanel() && Debug.IsPanelVisible)
             Debug.IsPanelVisible = false;
-        startupViewModel = Current as StartupViewModel;
 
+        if (currentViewModel is WorkspaceViewModel workspace)
+            workspace.SystemRequested += OpenSystemChannel;
+        if (currentViewModel is SystemChannelViewModel system)
+            system.ReturnRequested += ReturnFromSystemChannel;
+
+        startupViewModel = Current as StartupViewModel;
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged += OnStartupViewModelPropertyChanged;
     }
