@@ -13,7 +13,7 @@ public static class GameFactPayloadSchemas
                 ("moneyTransferred", "decimal"), ("securityAfter", "number")),
             [GameFactIds.ServersDiscovered] = Fields(("servers", "array"), ("hostnames", "stringArray")),
             [GameFactIds.ServerAnalyzed] = Fields(("serverId", "guid"), ("hostname", "string")),
-            [GameFactIds.ServerConnected] = Fields(("serverId", "guid"), ("hostname", "string"), ("previousHostname", "string")),
+            [GameFactIds.ServerConnected] = Fields(("serverId", "guid"), ("hostname", "string"), ("previousHostname", "nullableString")),
             [GameFactIds.RootAccessGained] = Fields(("serverId", "guid"), ("hostname", "string")),
             [GameFactIds.BackdoorInstalled] = Fields(("serverId", "guid"), ("hostname", "string")),
             [GameFactIds.CloudServerPurchased] = Fields(("serverId", "guid"), ("hostname", "string"), ("ramGb", "number"), ("cost", "decimal")),
@@ -22,8 +22,8 @@ public static class GameFactPayloadSchemas
             [GameFactIds.BotnetNodePurchased] = Fields(("nodeIndex", "integer"), ("node", "integer"), ("cost", "decimal")),
             [GameFactIds.ActivityStarted] = Fields(
                 ("kind", "integer"), ("kindName", "string"), ("definitionId", "string"), ("course", "string"),
-                ("facilityId", "string"), ("companyId", "string"), ("company", "string"),
-                ("careerId", "string"), ("career", "string")),
+                ("facilityId", "nullableString"), ("companyId", "nullableString"), ("company", "nullableString"),
+                ("careerId", "nullableString"), ("career", "nullableString")),
             [GameFactIds.CrimeAttemptResolved] = Fields(("crimeId", "string"), ("succeeded", "boolean"), ("reward", "decimal")),
             [GameFactIds.ScriptStarted] = Fields(
                 ("processId", "integer"), ("hostname", "string"), ("filename", "string"),
