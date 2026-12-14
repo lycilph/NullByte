@@ -1,10 +1,25 @@
 # M8 — Progression, Facts and Narrative Runtime
 
-**Status:** Approved direction — specification under review  
+**Status:** Approved specification — implementation in progress  
 **Date:** 2026-12-13  
 **Scope:** Complete progression, facts and narrative runtime for the WPF implementation
 
-**Revision note (v0.1):** Establishes the agreed M8 scope and design direction. It preserves gameplay behaviour from `Version0_8` while adapting the implementation to the current WPF architecture. The approved decisions on Tutorial/Freeplay, narrative delivery guarantees and prestige state are normative in this revision.
+**Revision note (v0.2):** Records implementation progress after the approved v0.1 design. The specification remains normative; progress notes describe what is implemented on `feature/m8-facts-content` and do not narrow the agreed M8 scope.
+
+### Implementation status — 2026-12-14
+
+| Slice | Status | Implemented on the feature branch |
+|---|---|---|
+| M8.1 — Facts and content foundations | In progress | Typed gameplay facts and producers, progression content models/provider, progression fact processing, and production composition of the progression processor. The full narrative/discovery/dialogue content integration remains outstanding. |
+| M8.2 — Progression and capabilities | In progress | Tutorial/Freeplay-aware capability derivation, grants from owned programs and completed milestones, unlock-condition evaluation, capability-based NUKE/port requirements, program purchase-condition evaluation, immutable capability projection, and terminal command filtering. Locked commands are hidden from help/completion and resolve as unknown commands. |
+| M8.3 — Narrative events, discoveries and delivery | Not started | Next implementation slice. |
+| M8.4 — Dialogue runtime | Not started | — |
+| M8.5 — Journal and WPF integration | Not started | — |
+| M8.6 — Persistence, prestige and hardening | Not started | — |
+
+The M8.2 implementation has regression coverage for capability grants, Freeplay availability, cyclic unlock conditions, purchase requirements, command visibility and locked-command dispatch. The latest reported CI run for the branch passed. These foundations do not yet satisfy the full M8.2 exit criteria: WPF action and ScriptApi enforcement, and the capability-derived journal read model, remain to be verified/implemented.
+
+M8.3 must build on the current owner-thread fact-processing pipeline and preserve the agreed durable-delivery contract. In particular, narrative event evaluation must run after progression processing in the same fact batch, and Freeplay suppression must be a mode policy rather than a shortcut in the shared condition evaluator.
 
 **Related documents:** `NARRATIVE.md` (story, tone and legacy narrative reference), `DECISIONS.md` (active architecture decisions), `IMPLEMENTATION_PLAN.md` (milestone sequencing), `LEGACY_GAP_ANALYSIS.md` (master/Version0_8 comparison), and the current persistence and content documentation.
 
