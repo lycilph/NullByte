@@ -123,6 +123,50 @@ public sealed class SystemChannelViewModelTests
     }
 
     [Fact]
+    public async Task OpenEntry_WhenOlderQueryReturnsAfterNewerSelection_KeepsNewerConversation()
+    {
+        var firstEntry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var secondEntry = new DialogueEntrySummary(
+            "topic.purpose", DialogueEntryKind.Topic, "act-1", "purpose",
+            "What is your purpose?", false, false);
+        var firstQueryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstQueryResponse = new TaskCompletionSource<DialogueConversationView?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondConversation = new DialogueConversationView(
+            secondEntry.Id, "root", "I maintain the system.", [], [], false);
+        var game = new FakeGame([firstEntry, secondEntry])
+        {
+            ConversationQuery = query =>
+            {
+                if (query.EntryId == firstEntry.Id)
+                {
+                    firstQueryStarted.SetResult();
+                    return firstQueryResponse.Task;
+                }
+
+                return Task.FromResult<DialogueConversationView?>(secondConversation);
+            }
+        };
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+
+        var firstLoad = viewModel.OpenEntryCommand.ExecuteAsync(firstEntry);
+        await firstQueryStarted.Task;
+        await viewModel.OpenEntryCommand.ExecuteAsync(secondEntry);
+
+        firstQueryResponse.SetResult(new DialogueConversationView(
+            firstEntry.Id, "root", "This older response must be ignored.", [], [], true));
+        await firstLoad;
+
+        Assert.Equal(secondEntry.Id, viewModel.SelectedEntry?.Id);
+        Assert.Equal(secondConversation.Text, viewModel.Conversation?.Text);
+        Assert.Equal(0, game.CompletionCount);
+    }
+
+    [Fact]
     public async Task Escape_WhenConversationIsOpen_ReturnsToEntryListWithoutCompletingIt()
     {
         var entry = new DialogueEntrySummary(
@@ -169,6 +213,9 @@ public sealed class SystemChannelViewModelTests
         public Func<GetDialogueConversationQuery, DialogueConversationView?> ConversationFactory { get; init; } =
             _ => null;
 
+        public Func<GetDialogueConversationQuery, Task<DialogueConversationView?>> ConversationQuery { get; init; } =
+            query => Task.FromResult(ConversationFactory(query));
+
         public int CompletionCount { get; private set; }
 
         public Actor? LastActor { get; private set; }
@@ -183,18 +230,19 @@ public sealed class SystemChannelViewModelTests
         public IObservable<GameEvent> Events => Observable.Empty<GameEvent>();
         public GameClock Clock { get; } = new();
 
-        public Task<TResult> QueryAsync<TResult>(
+        public async Task<TResult> QueryAsync<TResult>(
             IGameQuery<TResult> query,
             CancellationToken cancellationToken = default)
         {
             object? result = query switch
             {
                 GetDialogueEntriesQuery => Entries,
-                GetDialogueConversationQuery conversationQuery => ConversationFactory(conversationQuery),
+                GetDialogueConversationQuery conversationQuery =>
+                    await ConversationQuery(conversationQuery).ConfigureAwait(false),
                 _ => throw new NotSupportedException()
             };
 
-            return Task.FromResult((TResult)result!);
+            return (TResult)result!;
         }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
