@@ -86,7 +86,8 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         var displayHostname = requestedHostname ?? "current server";
 
         context.SetActiveOperation(new TerminalOperationProgress("analyze", displayHostname, 0));
-        _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname, outputSequence);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.Narrative));
@@ -99,8 +100,10 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         CommandContext context,
         IGame game,
         IGameQueries queries,
-        string? requestedHostname)
+        string? requestedHostname,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         var hostname = requestedHostname ?? "current server";
         try
         {
