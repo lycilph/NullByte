@@ -37,6 +37,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly ActivityConfigurationWatcher activityWatcher;
     private readonly NarrativeCatalog narrativeCatalog;
     private readonly GameplayProgressionCatalog progressionCatalog;
+    private readonly CapabilityAvailability capabilityAvailability;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -66,7 +67,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         ActivityCatalog? activityCatalog = null,
         ActivityFormulas? activityFormulas = null,
         NarrativeCatalog? narrativeCatalog = null,
-        GameplayProgressionCatalog? progressionCatalog = null)
+        GameplayProgressionCatalog? progressionCatalog = null,
+        CapabilityAvailability? capabilityAvailability = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -84,6 +86,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.activityFormulas = activityFormulas ?? new ActivityFormulas(new BalanceConfig(), this.skillFormulas);
         this.narrativeCatalog = narrativeCatalog ?? NarrativeCatalog.Empty;
         this.progressionCatalog = progressionCatalog ?? GameplayProgressionCatalog.Empty;
+        this.capabilityAvailability = capabilityAvailability ??
+            new CapabilityAvailability(new ProgramCatalog([], this.progressionCatalog));
         activityWatcher = new ActivityConfigurationWatcher(this.activityCatalog, this.skillFormulas);
         activityWatcher.Observe(initialState);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
@@ -104,7 +108,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         initialState.FileSystem.Changed += OnFileSystemChanged;
 
-        var initialView = GameDynamicViewFactory.Create(initialState, operations.Active, this.skillFormulas, this.activityCatalog, this.activityFormulas);
+        var initialView = CreateDynamicView();
         publisher = new GamePublisher(initialView);
         lastPublishedLocation = GetPlayerLocation(initialState);
         lastPublishedWorkingDirectory = initialState.Player.CurrentDirectory;
@@ -442,7 +446,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
 
         // Build the immutable view before consuming time so projection failures
         // cannot advance the clock without publishing a corresponding snapshot.
-        var snapshot = GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, activityCatalog, activityFormulas);
+        var snapshot = CreateDynamicView();
         if (consumesStep)
             clock.CompleteStep(options.FixedStepDuration);
 
@@ -590,6 +594,12 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
             lastPublishedWorkingDirectory = workingDirectory;
         }
     }
+
+    private GameDynamicView CreateDynamicView() =>
+        GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, activityCatalog, activityFormulas) with
+        {
+            AvailableCapabilityIds = capabilityAvailability.GetAvailableCapabilityIds(state)
+        };
 
     private static (string? Hostname, bool HasRootAccess) GetPlayerLocation(GameState gameState)
     {
