@@ -12,6 +12,7 @@ public sealed class GameFactPayloadSchemasTests
         var serverId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         IGameFact[] facts =
         [
+            new StatusInspectedFact(),
             new HackCompletedFact("n00dles", true, 12.5m, 1.2),
             new ServersDiscoveredFact([new DiscoveredServer(serverId, "n00dles")]),
             new ServerAnalyzedFact(serverId, "n00dles"),
@@ -32,6 +33,12 @@ public sealed class GameFactPayloadSchemasTests
         {
             var payload = JsonSerializer.SerializeToElement(fact, fact.GetType(), options);
             var fields = GameFactPayloadSchemas.GetFields(fact.Id);
+
+            if (fact is StatusInspectedFact)
+            {
+                Assert.Empty(fields);
+                continue;
+            }
 
             Assert.NotEmpty(fields);
             foreach (var (field, type) in fields)
