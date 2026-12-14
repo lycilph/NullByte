@@ -49,7 +49,7 @@ public sealed class NarrativeFactsProcessor : IFactsProcessor
                     !state.Progression.HasCompletedMilestone(definition.MilestoneId))
                     continue;
                 if (!MatchesFilters(payload, definition.Filters) ||
-                    !IsConditionMet(state, definition.Requirements))
+                    !capabilities.IsConditionMet(state, definition.Requirements))
                     continue;
 
                 var message = Render(definition.Message, payload);
@@ -57,21 +57,6 @@ public sealed class NarrativeFactsProcessor : IFactsProcessor
             }
         }
     }
-
-    private bool IsConditionMet(GameState state, GameCondition? condition) =>
-        condition switch
-        {
-            null => true,
-            AllOfGameCondition all => all.Conditions.All(child => IsConditionMet(state, child)),
-            AnyOfGameCondition any => any.Conditions.Any(child => IsConditionMet(state, child)),
-            NotGameCondition not => !IsConditionMet(state, not.Condition),
-            CapabilityAvailableGameCondition capability => capabilities.IsAvailable(state, capability.CapabilityId),
-            MilestoneCompletedGameCondition milestone => state.Progression.HasCompletedMilestone(milestone.MilestoneId),
-            ProgramOwnedGameCondition program => state.Player.OwnsProgram(program.ProgramId),
-            // These state collections are added in the discovery and dialogue increments.
-            DiscoveryReadGameCondition or DialogueEntryCompletedGameCondition or DialogueChoiceRecordedGameCondition => false,
-            _ => false
-        };
 
     private static bool MatchesFilters(JsonElement payload, IReadOnlyList<FactPayloadFilter> filters) =>
         filters.All(filter =>
