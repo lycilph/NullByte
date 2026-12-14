@@ -6,19 +6,24 @@ namespace NullByte.Core.Conditions;
 /// Tentative choices supplied while resolving one unfinished dialogue entry.
 /// These values affect conditional presentation only and are never durable state.
 /// </summary>
-public sealed record DialogueConditionContext(
-    string EntryId,
-    ImmutableHashSet<string> SelectedReplyIds)
+public sealed record DialogueConditionContext
 {
     public DialogueConditionContext(string entryId, IEnumerable<string> selectedReplyIds)
-        : this(
-            string.IsNullOrWhiteSpace(entryId)
-                ? throw new ArgumentException("A dialogue entry ID is required.", nameof(entryId))
-                : entryId,
-            (selectedReplyIds ?? throw new ArgumentNullException(nameof(selectedReplyIds)))
-                .ToImmutableHashSet(StringComparer.Ordinal))
     {
-        if (SelectedReplyIds.Any(string.IsNullOrWhiteSpace))
+        ArgumentException.ThrowIfNullOrWhiteSpace(entryId);
+        ArgumentNullException.ThrowIfNull(selectedReplyIds);
+
+        var replies = selectedReplyIds.ToArray();
+        if (replies.Any(string.IsNullOrWhiteSpace))
             throw new ArgumentException("Dialogue reply IDs must be non-empty.", nameof(selectedReplyIds));
+        if (replies.Distinct(StringComparer.Ordinal).Count() != replies.Length)
+            throw new ArgumentException("Dialogue reply IDs must be unique.", nameof(selectedReplyIds));
+
+        EntryId = entryId;
+        SelectedReplyIds = replies.ToImmutableHashSet(StringComparer.Ordinal);
     }
+
+    public string EntryId { get; }
+
+    public ImmutableHashSet<string> SelectedReplyIds { get; }
 }
