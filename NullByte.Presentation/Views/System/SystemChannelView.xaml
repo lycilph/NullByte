@@ -52,7 +52,8 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True">
+    <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True"
+          IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -78,21 +79,25 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Row="1" Margin="28,24">
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24"
+              IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="32" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0">
+            <StackPanel x:Name="EntriesPanel" Grid.Column="0"
+                        IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
                 <TextBlock Text="AVAILABLE CHANNELS"
                            FontFamily="Consolas"
                            FontSize="11"
                            Foreground="{DynamicResource AccentBrush}"
                            Margin="0,0,0,14" />
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding Entries}">
+                <ScrollViewer x:Name="EntriesScrollViewer" VerticalScrollBarVisibility="Auto"
+                              IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+                    <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}"
+                                      IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Tag="ENTRY"
