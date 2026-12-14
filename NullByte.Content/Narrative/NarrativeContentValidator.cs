@@ -141,7 +141,7 @@ public sealed class NarrativeContentValidator
                 return;
             }
 
-            HashSet<string> fileKeys = new(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> fileKeys = new(StringComparer.Ordinal);
             for (var index = 0; index < discoveries.Discoveries.Count; index++)
             {
                 var item = discoveries.Discoveries[index];
@@ -153,7 +153,8 @@ public sealed class NarrativeContentValidator
                 }
 
                 RegisterContentId(item.Id, $"{path}.id");
-                discoveryIds.Add(item.Id);
+                if (!string.IsNullOrWhiteSpace(item.Id))
+                    discoveryIds.Add(item.Id);
                 ValidateRequired(item.Hostname, $"{path}.hostname", "Discovery hostname is required.");
                 ValidateRequired(item.Path, $"{path}.path", "Discovery file path is required.");
                 ValidateRequired(item.Message, $"{path}.message", "Discovery message is required.");
@@ -199,7 +200,8 @@ public sealed class NarrativeContentValidator
                 }
 
                 RegisterContentId(entry.Id, $"{path}.id");
-                dialogueEntryIds.Add(entry.Id);
+                if (!string.IsNullOrWhiteSpace(entry.Id))
+                    dialogueEntryIds.Add(entry.Id);
                 ValidateRequired(entry.Act, $"{path}.act", "Dialogue act is required.");
                 ValidateRequired(entry.Category, $"{path}.category", "Dialogue category is required.");
                 ValidateRequired(entry.Title, $"{path}.title", "Dialogue title is required.");
