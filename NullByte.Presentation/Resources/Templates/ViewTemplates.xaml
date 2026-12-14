@@ -8,8 +8,8 @@
                     xmlns:workspaceView="clr-namespace:NullByte.Views.Workspace"
                     xmlns:editorView="clr-namespace:NullByte.Views.Editor"
                     xmlns:settingsView="clr-namespace:NullByte.Views.Settings"
-                    xmlns:systemVm="clr-namespace:NullByte.ViewModels.System"
-                    xmlns:systemView="clr-namespace:NullByte.Views.System">
+                    xmlns:systemVm="clr-namespace:NullByte.ViewModels.Dialogue"
+                    xmlns:systemView="clr-namespace:NullByte.Views.Dialogue">
     <DataTemplate DataType="{x:Type systemVm:SystemChannelViewModel}">
         <systemView:SystemChannelView />
     </DataTemplate>
