@@ -304,6 +304,24 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task CreateNewGame_WithProgressionCatalogProvider_RetainsAuthoredDefinitions()
+    {
+        var expected = new GameplayProgressionCatalog(
+            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", true, null)],
+            [],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StaticProgramCatalogProvider(new ProgramCatalog([], expected)));
+
+        await using var game = Assert.IsType<Game>(factory.CreateNewGame());
+
+        Assert.Same(expected, game.ProgressionCatalog);
+    }
+
+    [Fact]
     public async Task CreateNewGame_WithNarrativeCatalogProvider_RetainsAuthoredCatalog()
     {
         var expected = new NarrativeCatalog(
@@ -435,6 +453,11 @@ public sealed class GameFactoryTests
     private sealed class StaticNarrativeCatalogProvider(NarrativeCatalog catalog) : INarrativeCatalogProvider
     {
         public NarrativeCatalog Load() => catalog;
+    }
+
+    private sealed class StaticProgramCatalogProvider(ProgramCatalog catalog) : IProgramCatalogProvider
+    {
+        public ProgramCatalog Load() => catalog;
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource
