@@ -60,19 +60,31 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
-    public async Task ReplacingGame_ClearsTerminalTranscript()
+    public async Task ReplacingGame_RestoresStartupTranscriptAndClearsPreviousOutput()
     {
         var initialGame = new StubGame();
         await using var gameSession = new GameSession(initialGame);
         using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
         session.AppendOutput(new TerminalOutputEntry("Output from the previous game."));
         var clearedCount = 0;
+        var restoredEntries = new List<TerminalOutputEntry>();
         session.OutputCleared += () => clearedCount++;
+        session.OutputAdded += restoredEntries.Add;
 
         await gameSession.ReplaceAsync(new StubGame());
 
-        Assert.Empty(session.Output);
+        Assert.Equal(
+            [
+                "NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT",
+                "Terminal session initialized.",
+                string.Empty,
+                "Type 'help' to see available commands.",
+                string.Empty
+            ],
+            session.Output.Select(entry => entry.Text));
+        Assert.DoesNotContain(session.Output, entry => entry.Text == "Output from the previous game.");
         Assert.Equal(1, clearedCount);
+        Assert.Equal(session.Output.Select(entry => entry.Text), restoredEntries.Select(entry => entry.Text));
     }
 
     [Fact]
