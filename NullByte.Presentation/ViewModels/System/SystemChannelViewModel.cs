@@ -196,7 +196,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         {
             var result = await game.SubmitAsync(
                 new CompleteDialogueEntryCommand(entry.Id, entry.Kind, selectedReplyIds),
-                new Actor(ActorKind.Ui, "system-channel")).ConfigureAwait(false);
+                new Actor(ActorKind.Ui, string.Empty)).ConfigureAwait(false);
 
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
