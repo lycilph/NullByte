@@ -139,19 +139,19 @@ public sealed class GameNarrativeDeliveryTests
             activityCatalog: ActivityCatalog.Empty,
             narrativeDeliveryQueue: queue);
 
-        var analysis = game.SubmitAsync(new AnalyzeCommand("n00dles"), Terminal);
+        var analysis = game.SubmitAsync(new AnalyzeCommand("n00dles"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
         timeProvider.Advance(TimeSpan.FromSeconds(2));
-        await game.SubmitAsync(new PingCommand(), Terminal);
-        Assert.True((await analysis.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess);
+        await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
+        Assert.True((await analysis.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).IsSuccess);
         Assert.Equal("Analysis complete: n00dles.", Assert.Single(queue.Pending).Message);
 
 
-        var hack = game.SubmitAsync(new HackCommand("n00dles"), Terminal);
+        var hack = game.SubmitAsync(new HackCommand("n00dles"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
         timeProvider.Advance(TimeSpan.FromSeconds(1));
         await game.SubmitAsync(new PingCommand(), Terminal);
-        var hackResult = await hack.WaitAsync(TimeSpan.FromSeconds(5));
+        var hackResult = await hack.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.True(hackResult.IsSuccess);
         Assert.True(hackResult.Value!.Succeeded);
