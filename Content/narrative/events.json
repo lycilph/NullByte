@@ -60,7 +60,7 @@
       "act": "act-1",
       "category": "network",
       "factId": "server.backdoor-installed",
-      "message": "Backdoor installed: {hostname}\\n\\nPersistent access has been established. The host can now be reached without repeating the initial intrusion.",
+      "message": "Backdoor installed: {hostname}\n\nPersistent access has been established. The host can now be reached without repeating the initial intrusion.",
       "deliveryScope": "run"
     },
     {
@@ -68,7 +68,7 @@
       "act": "act-1",
       "category": "infrastructure",
       "factId": "cloud.server-purchased",
-      "message": "Cloud server acquired: {hostname}\\n\\nAllocated memory: {ramGb} GB\\nPurchase cost: {cost}\\nThe new host is available for remote operations.",
+      "message": "Cloud server acquired: {hostname}\n\nAllocated memory: {ramGb} GB\nPurchase cost: {cost}\nThe new host is available for remote operations.",
       "deliveryScope": "run"
     },
     {
@@ -76,7 +76,7 @@
       "act": "act-1",
       "category": "filesystem",
       "factId": "filesystem.file-created",
-      "message": "File created: {filename}\\n\\nLocation: {path}\\nHost: {hostname}\\nThe remote filesystem accepted the new file.",
+      "message": "File created: {filename}\n\nLocation: {path}\nHost: {hostname}\nThe remote filesystem accepted the new file.",
       "deliveryScope": "run"
     },
     {
@@ -84,7 +84,7 @@
       "act": "act-1",
       "category": "infrastructure",
       "factId": "botnet.node-purchased",
-      "message": "Botnet node acquired: {nodeIndex}\\n\\nPurchase cost: {cost}\\nThe node has joined the distributed network.",
+      "message": "Botnet node acquired: {nodeIndex}\n\nPurchase cost: {cost}\nThe node has joined the distributed network.",
       "deliveryScope": "run"
     },
     {
@@ -92,7 +92,7 @@
       "act": "act-1",
       "category": "progression",
       "factId": "activity.started",
-      "message": "Activity started: {kindName}\\n\\nDefinition: {definitionId}\\nThe activity is now running.",
+      "message": "Activity started: {kindName}\n\nDefinition: {definitionId}\nThe activity is now running.",
       "deliveryScope": "run"
     },
     {
@@ -100,7 +100,7 @@
       "act": "act-1",
       "category": "activity",
       "factId": "activity.crime-resolved",
-      "message": "Operation completed: {crimeId}\\n\\nReward: {reward}\\nThe operation was successful.",
+      "message": "Operation completed: {crimeId}\n\nReward: {reward}\nThe operation was successful.",
       "deliveryScope": "run",
       "filters": [
         {
@@ -115,7 +115,7 @@
       "act": "act-1",
       "category": "scripting",
       "factId": "script.started",
-      "message": "Script launched: {filename}\\n\\nHost: {hostname}\\nThreads: {threads}\\nRAM: {ramCost} GB",
+      "message": "Script launched: {filename}\n\nHost: {hostname}\nThreads: {threads}\nRAM: {ramCost} GB",
       "deliveryScope": "run"
     }
   ]
