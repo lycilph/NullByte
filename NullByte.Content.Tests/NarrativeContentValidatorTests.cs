@@ -120,6 +120,43 @@ public sealed class NarrativeContentValidatorTests
     }
 
     [Fact]
+    public void Validate_DiscoveryPathsDifferingOnlyByCase_AreDistinct()
+    {
+        var (events, discoveries, dialogue, progression) = CreateValidContent();
+        var discovery = discoveries.Discoveries![0]!;
+        discoveries = discoveries with
+        {
+            Discoveries =
+            [
+                discovery with { Id = "archive.profile.lower", Path = "etc/profile.txt" },
+                discovery with { Id = "archive.profile.upper", Path = "etc/Profile.txt" }
+            ]
+        };
+
+        var errors = validator.Validate(events, discoveries, dialogue, progression);
+
+        Assert.DoesNotContain(errors, error => error.Code == "narrative.discovery.file.duplicate");
+    }
+
+    [Fact]
+    public void Validate_NullDiscoveryAndDialogueIds_ReturnsValidationErrors()
+    {
+        var (events, discoveries, dialogue, progression) = CreateValidContent();
+        discoveries = discoveries with
+        {
+            Discoveries = [discoveries.Discoveries![0]! with { Id = null! }]
+        };
+        dialogue = dialogue with
+        {
+            Entries = [dialogue.Entries![0]! with { Id = null! }]
+        };
+
+        var errors = validator.Validate(events, discoveries, dialogue, progression);
+
+        Assert.Contains(errors, error => error.Code == "narrative.id.required");
+    }
+
+    [Fact]
     public void Validate_DiscoveryPathEscapesVirtualRoot_ReturnsInvalidPathError()
     {
         var (events, discoveries, dialogue, progression) = CreateValidContent();
