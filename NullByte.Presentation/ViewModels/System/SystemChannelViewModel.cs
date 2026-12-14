@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace NullByte.ViewModels.System;
 
-public sealed class SystemChannelViewModel
+public sealed partial class SystemChannelViewModel
 {
     public event Action? ReturnRequested;
 
