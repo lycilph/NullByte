@@ -1,4 +1,5 @@
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Persistence;
@@ -64,6 +65,38 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(2, restored.State.Augmentations.GetInstalledLevel("neural-boost"));
         Assert.Equal(new[] { "test-augmentation", "test-augmentation" }, restored.State.Augmentations.Queued);
         Assert.Equal(3, restored.State.Augmentations.InstallCount);
+    }
+
+    [Fact]
+    public void Restore_TutorialProgressionState_PreservesRunAndCompletedMilestones()
+    {
+        var runId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = runId,
+            CompletedMilestoneIds = ["tutorial.scan", "tutorial.connect"]
+        };
+
+        var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance)
+            .Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.Equal(ProgressionMode.Tutorial, restored.State.Progression.Mode);
+        Assert.Equal(runId, restored.State.Progression.RunId);
+        Assert.Equal(["tutorial.connect", "tutorial.scan"], restored.State.Progression.CompletedMilestoneIds);
+    }
+
+    [Fact]
+    public void Restore_FreeplayWithCompletedMilestones_RejectsInvalidState()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Freeplay",
+            CompletedMilestoneIds = ["tutorial.scan"]
+        };
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
