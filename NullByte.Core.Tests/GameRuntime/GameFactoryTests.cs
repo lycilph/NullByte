@@ -7,6 +7,8 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Facts;
+using NullByte.Core.GameRuntime.Events;
+using System.Text.Json;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
@@ -305,6 +307,54 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task CreateNewGame_MatchingGameplayFact_CompletesMilestoneAndPublishesEvent()
+    {
+        var progression = new GameplayProgressionCatalog(
+            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", false, null)],
+            [],
+            [
+                new ProgressionMilestone(
+                    "tutorial.scan",
+                    "First scan",
+                    "Discover a neighboring server.",
+                    GameFactIds.ServersDiscovered,
+                    [new FactPayloadFilter(
+                        "hostnames",
+                        FactPayloadFilterOperator.Contains,
+                        JsonSerializer.SerializeToElement("target"))],
+                    ["network.scan"])
+            ]);
+        var definition = new InitialNetworkDefinition(
+            [
+                new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true },
+                new InitialServerDefinition("target", 500, 1_000, 1, 1, 4, false)
+            ],
+            [new InitialConnectionDefinition("home", "target")]);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(definition),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StaticProgramCatalogProvider(new ProgramCatalog([], progression)));
+        await using var game = factory.CreateNewGame();
+        game.Clock.SetSpeedMultiplier(0);
+        var observer = new MilestoneEventObserver();
+        using var subscription = game.Events.Subscribe(observer);
+
+        var result = await game.SubmitAsync(
+            new ScanCommand(),
+            new Actor(ActorKind.Terminal, string.Empty),
+            TestContext.Current.CancellationToken);
+        var completedEvent = await observer.Received.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("tutorial.scan", completedEvent.MilestoneId);
+        Assert.Equal(["tutorial.scan"], game.Current.CompletedMilestoneIds);
+        Assert.Equal("Tutorial", game.Current.ProgressionMode);
+    }
+
+    [Fact]
     public async Task CreateNewGame_WithFreeplayMode_PersistsFreeplayWithoutTutorialMilestones()
     {
         var factory = new GameFactory(
@@ -475,6 +525,22 @@ public sealed class GameFactoryTests
     private sealed class StaticProgramCatalogProvider(ProgramCatalog catalog) : IProgramCatalogProvider
     {
         public ProgramCatalog Load() => catalog;
+    }
+
+    private sealed class MilestoneEventObserver : IObserver<GameEvent>
+    {
+        public TaskCompletionSource<MilestoneCompletedEvent> Received { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnNext(GameEvent value)
+        {
+            if (value is MilestoneCompletedEvent completed)
+                Received.TrySetResult(completed);
+        }
+
+        public void OnError(Exception error) => Received.TrySetException(error);
+
+        public void OnCompleted() { }
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource
