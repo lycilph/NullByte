@@ -113,8 +113,9 @@ internal sealed class Hack : ICommand
                 new TerminalOutputEntry("Usage: hack", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("hack", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor), outputSequence);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.Narrative));
@@ -122,8 +123,10 @@ internal sealed class Hack : ICommand
 
     private static async Task ReportCompletionAsync(
         CommandContext context,
-        Task<CommandResult<HackResult>> operation)
+        Task<CommandResult<HackResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -169,14 +172,19 @@ internal sealed class Grow : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: grow", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("grow", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
             "Initiating grow against the current server...", TerminalOutputKind.Narrative));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<GrowResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<GrowResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -212,14 +220,19 @@ internal sealed class Weaken : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: weaken", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("weaken", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
             "Initiating weaken against the current server...", TerminalOutputKind.Narrative));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<WeakenResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<WeakenResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -255,14 +268,19 @@ internal sealed class Backdoor : ICommand
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: backdoor", TerminalOutputKind.System));
 
         context.SetActiveOperation(new TerminalOperationProgress("backdoor", "current server", 0));
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportCompletionAsync(context,
-            context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
             "Initiating backdoor installation on the current server...", TerminalOutputKind.Narrative));
     }
 
-    private static async Task ReportCompletionAsync(CommandContext context, Task<CommandResult<BackdoorResult>> operation)
+    private static async Task ReportCompletionAsync(
+        CommandContext context,
+        Task<CommandResult<BackdoorResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -297,13 +315,15 @@ internal sealed class Cancel : ICommand
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: cancel", TerminalOutputKind.System));
 
-        _ = ReportCancellationAsync(context);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportCancellationAsync(context, outputSequence);
         return TerminalResult.Continue(
             new TerminalOutputEntry("Cancellation requested for terminal-owned operations.", TerminalOutputKind.System));
     }
 
-    private static async Task ReportCancellationAsync(CommandContext context)
+    private static async Task ReportCancellationAsync(CommandContext context, IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await context.Game.SubmitAsync(
