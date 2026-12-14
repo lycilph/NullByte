@@ -122,8 +122,17 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
             for (var filterIndex = 0; filterIndex < item.Filters.Count; filterIndex++)
             {
                 var filter = item.Filters[filterIndex];
-                if (filter is null || string.IsNullOrWhiteSpace(filter.Field) || !fields.TryGetValue(filter.Field, out var fieldType))
+                if (filter is null)
                     continue;
+
+                if (string.IsNullOrWhiteSpace(filter.Field) || !fields.TryGetValue(filter.Field, out var fieldType))
+                {
+                    errors.Add(new NarrativeContentValidationError(
+                        "narrative.filter.field.unknown",
+                        $"events[{eventIndex}].filters[{filterIndex}].field",
+                        $"Filter field '{filter.Field}' is not declared by fact '{item.FactId}'."));
+                    continue;
+                }
 
                 if (!IsCompatibleFilter(filter, fieldType))
                 {
