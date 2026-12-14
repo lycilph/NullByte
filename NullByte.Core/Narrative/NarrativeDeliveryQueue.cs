@@ -24,7 +24,9 @@ public sealed class NarrativeDeliveryQueue
         if (snapshot.Pending.IsDefault || snapshot.AcknowledgedIds.IsDefault)
             throw new ArgumentException("The narrative delivery snapshot collections must be initialized.", nameof(snapshot));
 
-        pending = [.. snapshot.Pending.OrderBy(item => item.Sequence)];
+        if (snapshot.Pending.Any(item => item is null))
+            throw new ArgumentException("The narrative delivery snapshot contains a missing delivery.", nameof(snapshot));
+\n        pending = [.. snapshot.Pending.OrderBy(item => item.Sequence)];
         pendingIds = new HashSet<string>(StringComparer.Ordinal);
         acknowledgedIds = new HashSet<string>(snapshot.AcknowledgedIds, StringComparer.Ordinal);
 
@@ -58,7 +60,7 @@ public sealed class NarrativeDeliveryQueue
         if (pendingIds.Contains(id) || acknowledgedIds.Contains(id))
             return false;
 
-        pending.Add(new NarrativeDelivery(id, definition.Id, message, definition.DeliveryScope, nextSequence++));
+        pending.Add(new NarrativeDelivery(id, definition.Id, definition.Act, definition.Category, message, definition.DeliveryScope, nextSequence++));
         pendingIds.Add(id);
         return true;
     }
@@ -83,6 +85,8 @@ public sealed class NarrativeDeliveryQueue
         if (delivery is null ||
             string.IsNullOrWhiteSpace(delivery.Id) ||
             string.IsNullOrWhiteSpace(delivery.ContentId) ||
+            string.IsNullOrWhiteSpace(delivery.Act) ||
+            string.IsNullOrWhiteSpace(delivery.Category) ||
             string.IsNullOrWhiteSpace(delivery.Message) ||
             !Enum.IsDefined(delivery.Scope) ||
             delivery.Sequence < 1)
