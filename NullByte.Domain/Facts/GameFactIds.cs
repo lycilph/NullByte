@@ -6,6 +6,7 @@ namespace NullByte.Domain.Facts;
 /// </summary>
 public static class GameFactIds
 {
+    public const string StatusInspected = "player.status-used";
     public const string HackCompleted = "server.hack-completed";
     public const string ServersDiscovered = "network.servers-discovered";
     public const string ServerAnalyzed = "network.server-analyzed";
@@ -22,6 +23,7 @@ public static class GameFactIds
 
     private static readonly HashSet<string> known = new(StringComparer.Ordinal)
     {
+        StatusInspected,
         HackCompleted,
         ServersDiscovered,
         ServerAnalyzed,
