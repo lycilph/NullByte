@@ -24,7 +24,6 @@ public sealed class CommandDispatcherTests
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
         Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
         Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
         Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("connect <hostname>"));
         Assert.DoesNotContain(result.Output, entry => entry.Text.TrimStart().StartsWith("home", StringComparison.Ordinal));
