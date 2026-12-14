@@ -33,7 +33,7 @@ public sealed class DialogueHistoryState
             {
                 ArgumentNullException.ThrowIfNull(choiceSet);
                 ValidateId(choiceSet.EntryId, nameof(committedChoices));
-                if (!this.committedChoices.TryAdd(choiceSet.EntryId, NormalizeChoices(choiceSet.ReplyIds, nameof(committedChoices))))
+                if (!this.committedChoices.TryAdd(choiceSet.EntryId, new DialogueChoiceSet(choiceSet.EntryId, NormalizeChoices(choiceSet.ReplyIds, nameof(committedChoices)))))
                     throw new ArgumentException($"Dialogue choices for '{choiceSet.EntryId}' are duplicated.", nameof(committedChoices));
                 this.completedEntryIds.Add(choiceSet.EntryId);
             }
