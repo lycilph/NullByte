@@ -90,6 +90,7 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         this.progressionCatalog = progressionCatalog ?? GameplayProgressionCatalog.Empty;
         this.capabilityAvailability = capabilityAvailability ??
             new CapabilityAvailability(new ProgramCatalog([], this.progressionCatalog));
+        this.narrativeDeliveryQueue = narrativeDeliveryQueue ?? new NarrativeDeliveryQueue(initialState.Progression.RunId);
         activityWatcher = new ActivityConfigurationWatcher(this.activityCatalog, this.skillFormulas);
         activityWatcher.Observe(initialState);
         this.simulation = simulation ?? new GameSimulation(this.botnetFormulas, new BalanceConfig(), () => 0.5, this.activityCatalog);
