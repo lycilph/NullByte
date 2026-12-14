@@ -19,6 +19,18 @@ public sealed class WorkspaceMenuViewModelTests
     }
 
     [Fact]
+    public void ShowSystemCommand_RaisesSystemRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.SystemRequested += () => requestCount++;
+
+        viewModel.ShowSystemCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
+    }
+
+    [Fact]
     public void ShowBotnetCommand_RaisesBotnetRequested()
     {
         var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
