@@ -1,3 +1,4 @@
+using NullByte.Content.Narrative;
 using System.Diagnostics;
 
 namespace NullByte.Content.Progression;
@@ -12,4 +13,7 @@ public sealed record MilestoneDefinition
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public string FactId { get; init; } = string.Empty;
+    public IReadOnlyList<FactPayloadFilterDefinition?>? Filters { get; init; } = [];
+    public IReadOnlyList<string?>? GrantedCapabilityIds { get; init; } = [];
+    public string? NarrativeEventId { get; init; }
 }
