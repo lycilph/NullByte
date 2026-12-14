@@ -240,6 +240,12 @@ public sealed class ShellViewModelTests
                 : NextViewModel ?? new object();
             CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
         }
+
+        public void NavigateTo(object viewModel)
+        {
+            CurrentViewModel = viewModel;
+            CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private sealed class FakeSettingsStore(bool showStartupAnimation, double gameSpeedMultiplier = 1) : ISettingsStore
