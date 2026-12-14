@@ -73,6 +73,50 @@ public sealed class CommandRegistryFactoryTests
             () => registry.Register(new StubCommand()));
     }
 
+
+    [Fact]
+    public void CreateDefault_AssignsLegacyProgressionRequirementsToNetworkAndServerCommands()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        Assert.Equal("network.analyze", GetRequiredCapability(registry, "analyze"));
+        Assert.Equal("network.connect", GetRequiredCapability(registry, "connect"));
+        Assert.Equal("network.connect", GetRequiredCapability(registry, "home"));
+
+        foreach (var name in new[] { "hack", "grow", "weaken" })
+            Assert.Equal("server.operations", GetRequiredCapability(registry, name));
+
+        Assert.Equal("server.backdoor", GetRequiredCapability(registry, "backdoor"));
+    }
+
+    [Fact]
+    public void CreateDefault_ProgressionRequirementsFilterCommandsFromLookupAndHelp()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        registry.SetAvailableCapabilityIds([]);
+
+        Assert.False(registry.TryGetCommand("analyze", out _));
+        Assert.False(registry.TryGetCommand("hack", out _));
+        Assert.DoesNotContain(registry.Commands, command => command.Descriptor.Name is "analyze" or "hack");
+
+        registry.SetAvailableCapabilityIds(["network.analyze"]);
+
+        Assert.True(registry.TryGetCommand("analyze", out _));
+        Assert.False(registry.TryGetCommand("hack", out _));
+
+        registry.SetAvailableCapabilityIds(["server.operations"]);
+
+        Assert.False(registry.TryGetCommand("analyze", out _));
+        Assert.True(registry.TryGetCommand("hack", out _));
+    }
+
+    private static string? GetRequiredCapability(CommandRegistry registry, string name)
+    {
+        Assert.True(registry.TryGetCommand(name, out var command));
+        return command!.Descriptor.RequiredCapabilityId;
+    }
+
     private sealed class StubApplicationLifetime : IApplicationLifetime
     {
         public void RequestShutdown()
