@@ -143,7 +143,7 @@
                                                FontSize="22"
                                                Foreground="{DynamicResource PrimaryTextBrush}"
                                                TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding SelectedEntry.Category, StringFormat=CHANNEL / {0}}"
+                                    <TextBlock Text="{Binding SelectedEntry.Category, StringFormat='CHANNEL / {0}'}"
                                                FontFamily="Consolas"
                                                FontSize="10"
                                                Foreground="{DynamicResource SecondaryTextBrush}"
@@ -222,9 +222,18 @@
                     </ScrollViewer>
                 </Grid>
 
-                <StackPanel Visibility="{Binding IsConversationVisible, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"
-                            VerticalAlignment="Center"
+                <StackPanel VerticalAlignment="Center"
                             HorizontalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConversationVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <TextBlock Text="SYSTEM CHANNEL"
                                FontFamily="Consolas"
                                FontSize="24"
