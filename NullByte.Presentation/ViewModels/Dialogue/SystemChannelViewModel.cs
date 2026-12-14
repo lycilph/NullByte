@@ -5,6 +5,7 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Narrative;
 using System.Collections.ObjectModel;
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Windows;
 using System.Windows.Threading;
@@ -17,7 +18,8 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
     private ImmutableArray<string> selectedReplyIds = [];
-    private bool isCompleting;
+    private readonly ConcurrentDictionary<string, byte> completingEntries = new(StringComparer.Ordinal);
+    private long conversationRequestId;
     private bool hasCompletedInitialEntryLoad;
     private int disposed;
 
@@ -138,6 +140,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
 
     private void ReturnToEntries()
     {
+        Interlocked.Increment(ref conversationRequestId);
         SelectedEntry = null;
         Conversation = null;
         selectedReplyIds = [];
@@ -162,6 +165,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
 
+        Interlocked.Increment(ref conversationRequestId);
         session.Changed -= OnSessionChanged;
     }
 
@@ -226,44 +230,68 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             return;
 
         var game = session.Current;
+        var requestId = Interlocked.Increment(ref conversationRequestId);
+        var replyPath = selectedReplyIds;
+
         try
         {
             var view = await session.Queries.QueryAsync(
-                new GetDialogueConversationQuery(entry.Id, selectedReplyIds)).ConfigureAwait(false);
+                new GetDialogueConversationQuery(entry.Id, replyPath)).ConfigureAwait(false);
 
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
 
-            await InvokeOnDispatcherAsync(() =>
+            var applied = await dispatcher.InvokeAsync(() =>
             {
+                if (!IsCurrentConversationRequest(requestId, entry.Id))
+                    return false;
+
                 Conversation = view;
                 StatusMessage = view is null
                     ? "This transmission is no longer available."
                     : view.IsComplete
                         ? "Conversation complete."
                         : "Awaiting response.";
-            });
+                return true;
+            }).Task.ConfigureAwait(false);
+
+            if (!applied)
+                return;
 
             if (view?.IsComplete == true &&
                 !(entry.Kind == DialogueEntryKind.Scene && entry.IsCompleted))
-                await CompleteEntryAsync(entry, game);
+                await CompleteEntryAsync(entry, game, replyPath, requestId);
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await InvokeOnDispatcherAsync(() => StatusMessage = exception.Message);
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (IsCurrentConversationRequest(requestId, entry.Id))
+                    StatusMessage = exception.Message;
+            });
         }
     }
 
-    private async Task CompleteEntryAsync(DialogueEntrySummary entry, IGame game)
+    private bool IsCurrentConversationRequest(long requestId, string entryId) =>
+        Volatile.Read(ref disposed) == 0 &&
+        requestId == Volatile.Read(ref conversationRequestId) &&
+        SelectedEntry?.Id == entryId;
+
+    private async Task CompleteEntryAsync(
+        DialogueEntrySummary entry,
+        IGame game,
+        ImmutableArray<string> replyPath,
+        long requestId)
     {
-        if (isCompleting || !ReferenceEquals(game, session.Current))
+        if (requestId != Volatile.Read(ref conversationRequestId) ||
+            !ReferenceEquals(game, session.Current) ||
+            !completingEntries.TryAdd(entry.Id, 0))
             return;
 
-        isCompleting = true;
         try
         {
             var result = await game.SubmitAsync(
-                new CompleteDialogueEntryCommand(entry.Id, entry.Kind, selectedReplyIds),
+                new CompleteDialogueEntryCommand(entry.Id, entry.Kind, replyPath),
                 new Actor(ActorKind.Ui, string.Empty)).ConfigureAwait(false);
 
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
@@ -271,12 +299,19 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
 
             if (!result.IsSuccess)
             {
-                await dispatcher.InvokeAsync(() => StatusMessage = result.Message ?? "The conversation could not be recorded.");
+                await dispatcher.InvokeAsync(() =>
+                {
+                    if (IsCurrentConversationRequest(requestId, entry.Id))
+                        StatusMessage = result.Message ?? "The conversation could not be recorded.";
+                });
                 return;
             }
 
-            await InvokeOnDispatcherAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
+                if (!IsCurrentConversationRequest(requestId, entry.Id))
+                    return;
+
                 if (SelectedEntry is { } current && current.Id == entry.Id)
                     SelectedEntry = current with { IsCompleted = true, IsPending = false };
                 StatusMessage = "Conversation recorded.";
@@ -286,11 +321,15 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await InvokeOnDispatcherAsync(() => StatusMessage = exception.Message);
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (IsCurrentConversationRequest(requestId, entry.Id))
+                    StatusMessage = exception.Message;
+            });
         }
         finally
         {
-            isCompleting = false;
+            completingEntries.TryRemove(entry.Id, out _);
         }
     }
 }
