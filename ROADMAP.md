@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M7 and M9 are implemented; M8 progression and narrative integration remain planned. The runtime command pipeline, monotonic scaled clock and configurable 50 ms fixed-step simulation, timed operations, extended Roslyn scripting runtime, versioned save/restore, gameplay systems and metadata-driven terminal command framework are implemented and covered by tests. The initial hack-completion fact exists, but milestone/capability evaluation and narrative runtime delivery remain planned for M8. Command/simulation/consequence rollback is not provided and is documented as a limitation.
+**Current implementation status:** M1–M7 and M9 are implemented; M8 is in progress on `feature/m8-facts-content`. M8.1 foundations and M8.3 authored events, discoveries and durable narrative delivery are implemented; M8.2 progression and terminal capability enforcement are implemented for the current command surface, with WPF/ScriptApi enforcement still pending. M8.4 dialogue, M8.5 journal/WPF integration and M8.6 remaining persistence, prestige and hardening work are outstanding. See `M8_SPECIFICATION.md` for the detailed implementation status. Command/simulation/consequence rollback is not provided and remains a documented limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -131,22 +131,22 @@ Typed Core commands start, stop and change activity mode; queries expose configu
 Investigate the legacy faction system, including invitations, membership, entry requirements, faction reputation and favor, work types and related progression. Define its Domain, Core, content and persistence boundaries before implementation. M7.8 has no faction state or faction-work dependencies.
 
 ## M8 — Progression, facts and narrative runtime
-**Status: Planned**
+**Status: In progress on `feature/m8-facts-content` (M8.3 play-tested and accepted)**
 
-Connect completed gameplay facts to authored milestones, capabilities, discoveries and narrative deliveries.
+M8.1 facts/content foundations and M8.3 authored events, discoveries and delivery are implemented. M8.2 implements Tutorial/Freeplay capability derivation and the audited legacy unlock sequence for registered terminal commands; WPF and ScriptApi enforcement remain to be completed. M8.4 dialogue, M8.5 journal/WPF integration and M8.6 remaining persistence/prestige hardening are pending. The first resolved hack in a new progression run is guaranteed to succeed; the guarantee is consumed only on resolution and is persisted.
 
 **Outcome:** authored progression and narrative respond deterministically to gameplay.
 
 ## M9 — Scripting and extended gameplay
 **Status: Implemented on `integration/m9-scripting` (Slices 1–4; CI green, PR preparation)**
 
-Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script. M8 remains planned and is not a prerequisite: scripting uses the existing program-ownership and root-access checks until the capability system lands.
+Extend the ScriptApi with broader gameplay/query capabilities and add script policy enforcement, RAM accounting and further gameplay systems. Script shutdown cancels all operations owned by that script; individual operation cancellation remains catchable without terminating the script. M8 is being implemented in parallel; ScriptApi capability enforcement remains pending while the terminal command surface already uses the new capability system.
 
 Slice 1 (implemented): server actions accept an optional explicit hostname (discovered servers only) and a thread count; the terminal keeps its current-server behaviour. `SleepCommand` provides game-time waiting as a timed operation. The ScriptApi gains Grow/Weaken/Backdoor/Nuke/OpenPort, server inspectors, `ScanAsync`, `SleepAsync` and `Print(object?)`, routed through the same Core commands/queries as `Actor.Script(id)`. The compiler now runs a semantic security analyzer (banned namespaces/types/members, blocking calls, non-cooperative loops) and a RAM analyzer (1.6 GB base plus `[RamCost]` per distinct API method); diagnostics are structured.
 
 Slice 2 (implemented): scripts launch as processes from virtual files on a host server (`ScriptService`): root access and RAM (static cost × threads, reserved in-memory in the scripting host) are checked at launch, the process runs in the background with args, an empty script hostname now defaults to the host server, and stopping/killing a process cancels its operations through Core. `#include "path"` libraries are supported (cycle/depth/missing diagnostics, declarations only). The terminal gains `run`, `mem`, `free`, `ps`, `kill` and `killall` through the Core-owned `IScriptLauncher` port, and scripts gain `nb.RunAsync/ExecAsync/PsAsync/Kill/KillAll/ScriptRunningAsync/GetScriptRamAsync` with real used-RAM reporting. Session replacement cancels processes; saves keep a launch record per running process and start those scripts anew on load (DECISIONS ## 48). Slice 3 (implemented): sub-APIs `nb.Player` (money/skills), `nb.Files` (list/read/write/delete/move/copy against an explicit server via the new targeted `ServerFileCommand`), `nb.Botnet`, `nb.Cloud` (purchase/next-tier upgrade/rename by hostname), `nb.Activities` (background work/study/train, one-shot `CrimeAsync` that polls the activity state to resolution, status/job/reputation lookups by catalogue id or display name), and read-only `nb.Factions`/`nb.Augmentations`. Joining/working for factions and buying/installing augmentations stay terminal/UI actions, as in legacy.
 
-Slice 4 (implemented): production games use `ScriptRestrictedActorPolicy`, denying script actors the debug-money, purchase/join/faction-work and connected-server file commands through the central policy (`script-command-forbidden`). Known remaining limitations, unchanged from legacy: CPU-bound scripts are cooperatively cancelled only (no forced interruption, no execution-time budget), assembly separation is an API boundary rather than a sandbox, processes/RAM reservations are in-memory only (not saved), and capability gating awaits M8.
+Slice 4 (implemented): production games use `ScriptRestrictedActorPolicy`, denying script actors the debug-money, purchase/join/faction-work and connected-server file commands through the central policy (`script-command-forbidden`). Known remaining limitations, unchanged from legacy: CPU-bound scripts are cooperatively cancelled only (no forced interruption, no execution-time budget), assembly separation is an API boundary rather than a sandbox, processes/RAM reservations are in-memory only (not saved), and terminal capability gating is implemented in M8.2; ScriptApi capability enforcement remains pending.
 
 **Outcome:** scripts use the same authoritative command and query boundaries as other actors.
 
