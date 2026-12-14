@@ -60,6 +60,18 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_UnknownCommandBeforeHostControlsUnlock_RefersToStatus()
+    {
+        await using var game = new StubGame(["player.inspect"]);
+        using var dispatcher = CreateDispatcher(game);
+
+        var result = dispatcher.Dispatch("hack");
+
+        Assert.Equal("Unknown command: hack", result.Output[0].Text);
+        Assert.Equal("Type 'status' to inspect your current state.", result.Output[1].Text);
+    }
+
+    [Fact]
     public async Task Dispatch_StatusCommand_ReportsCurrentGameSnapshotAndClock()
     {
         await using var game = CreateGame(playerMoney: 125);
@@ -434,20 +446,29 @@ public sealed class CommandDispatcherTests
         private readonly TaskCompletionSource<CommandResult<HackResult>> hackCompletion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public GameDynamicView Current { get; } = new(
-            0,
-            0,
-            ImmutableDictionary<string, double>.Empty,
-            ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty)
+        public GameDynamicView Current { get; }
+
+        public StubGame(IReadOnlyList<string>? availableCapabilities = null)
         {
-            AvailableCapabilityIds =
-            [
-                "network.analyze", "network.connect",
-                "server.operations", "server.backdoor",
-                "port.ssh", "port.ftp", "port.smtp", "port.http", "port.sql", "action.nuke"
-            ]
-        };
+            Current = new GameDynamicView(
+                0,
+                0,
+                ImmutableDictionary<string, double>.Empty,
+                ImmutableDictionary<string, int>.Empty,
+                ImmutableArray<GameOperationView>.Empty)
+            {
+                AvailableCapabilityIds = (availableCapabilities ??
+                [
+                    "player.inspect", "host.controls", "player.profile",
+                    "network.scan", "network.analyze", "network.connect",
+                    "server.root-access", "server.operations", "server.backdoor",
+                    "files.navigation", "files.read", "files.manage",
+                    "scripts.execute", "scripts.inspect", "scripts.control",
+                    "tool.network-map", "port.ssh", "port.ftp", "port.smtp",
+                    "port.http", "port.sql", "action.nuke"
+                ]).ToImmutableArray()
+            };
+        }
 
         private readonly TestObservable<GameDynamicView> views = new();
 
