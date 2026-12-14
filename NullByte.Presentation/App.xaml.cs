@@ -200,7 +200,7 @@ public partial class App : Application
         });
 
         services.AddSingleton<GameSaveSerializer>();
-        services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer([], provider.GetRequiredService<IActivityCatalogProvider>(), provider.GetRequiredService<IInitialNetworkProvider>()));
+        services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer([], provider.GetRequiredService<IActivityCatalogProvider>(), provider.GetRequiredService<IInitialNetworkProvider>(), provider.GetRequiredService<INarrativeCatalogProvider>()));
         services.AddSingleton<IGameSaveCoordinator, GameSaveCoordinator>();
         services.AddSingleton<AutosaveService>();
         services.AddSingleton<IAutosaveStatus>(provider => provider.GetRequiredService<AutosaveService>());
