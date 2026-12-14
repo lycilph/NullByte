@@ -238,7 +238,8 @@ public sealed class GameFactory : IGameFactory
             activityCatalog: activityCatalog,
             narrativeCatalog: narrativeCatalog,
             progressionCatalog: programCatalog.Progression,
-            factsProcessor: new ProgressionFactsProcessor(programCatalog.Progression));
+            factsProcessor: new ProgressionFactsProcessor(programCatalog.Progression),
+            capabilityAvailability: new CapabilityAvailability(programCatalog));
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
