@@ -75,7 +75,8 @@ public sealed class GameSaveRestorerTests
         {
             ProgressionMode = "Tutorial",
             ProgressionRunId = runId,
-            CompletedMilestoneIds = ["tutorial.scan", "tutorial.connect"]
+            CompletedMilestoneIds = ["tutorial.scan", "tutorial.connect"],
+            HasResolvedHackAttempt = false
         };
 
         var restored = new GameSaveRestorer(TestActivityCatalogProvider.Instance)
@@ -84,6 +85,7 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(ProgressionMode.Tutorial, restored.State.Progression.Mode);
         Assert.Equal(runId, restored.State.Progression.RunId);
         Assert.Equal(["tutorial.connect", "tutorial.scan"], restored.State.Progression.CompletedMilestoneIds);
+        Assert.False(restored.State.Progression.HasResolvedHackAttempt);
     }
 
     [Fact]
