@@ -1,4 +1,5 @@
 using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Gameplay;
@@ -83,7 +84,7 @@ public sealed class DialogueSceneEligibilityFactsProcessorTests
             "milestone.hack",
             "Complete a hack",
             "Complete a hack.",
-            "hack.completed",
+            GameFactIds.HackCompleted,
             [],
             []);
         var state = CreateState();
@@ -94,7 +95,7 @@ public sealed class DialogueSceneEligibilityFactsProcessorTests
                 "scene.unlocked",
                 requirements: new MilestoneCompletedGameCondition("milestone.hack"))));
 
-        processor.Process(state, [new TestFact("hack.completed")], CreateContext(events));
+        processor.Process(state, [new HackCompletedFact("n00dles", true, 250m, 1.2)], CreateContext(events));
 
         Assert.True(state.Progression.HasCompletedMilestone("milestone.hack"));
         Assert.True(state.DialogueHistory.IsScenePending("scene.unlocked"));
@@ -133,5 +134,4 @@ public sealed class DialogueSceneEligibilityFactsProcessorTests
             return gameEvent;
         });
 
-    private sealed record TestFact(string Id) : IGameFact;
 }
