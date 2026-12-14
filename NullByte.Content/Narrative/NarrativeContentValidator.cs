@@ -92,6 +92,9 @@ public sealed class NarrativeContentValidator
                 ValidateRequired(item.Category, $"{path}.category", "Narrative event category is required.");
                 ValidateRequired(item.FactId, $"{path}.factId", "Gameplay fact identifier is required.");
                 ValidateRequired(item.Message, $"{path}.message", "Narrative event message is required.");
+                if (item.Message?.Contains("\\n", StringComparison.Ordinal) == true)
+                    Add("narrative.event.message.newline.invalid", $"{path}.message",
+                        "Narrative event messages must use actual newline characters, not escaped newline text.");
                 if (!IsDeliveryScope(item.DeliveryScope))
                     Add("narrative.event.deliveryScope.invalid", $"{path}.deliveryScope",
                         "Delivery scope must be 'run' or 'permanent'.");
