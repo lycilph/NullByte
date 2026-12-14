@@ -93,7 +93,8 @@ public sealed class TimedHackCompletionTests
 
         var secondTask = game.SubmitAsync(new HackCommand(), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
-        timeProvider.Advance(TimeSpan.FromSeconds(1));
+        // The first successful hack raises server security, slightly increasing the next hack's duration.
+        timeProvider.Advance(TimeSpan.FromSeconds(2));
         await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
         var second = await secondTask.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
