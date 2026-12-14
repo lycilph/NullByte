@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
@@ -18,7 +17,7 @@ public sealed class SystemChannelViewModelTests
             "scene.baseline", DialogueEntryKind.Scene, "act-1", "initialization",
             "Process baseline", true, false);
         var game = new FakeGame([entry]);
-        await using var session = new GameSession(game);
+        await await using var session = new GameSession(game);
         using var viewModel = new SystemChannelViewModel(session);
 
         await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
@@ -38,7 +37,7 @@ public sealed class SystemChannelViewModelTests
         {
             ConversationFactory = _ => conversation
         };
-        using var session = new GameSession(game);
+        await using var session = new GameSession(game);
         using var viewModel = new SystemChannelViewModel(session);
         await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
 
@@ -65,7 +64,7 @@ public sealed class SystemChannelViewModelTests
                 : new DialogueConversationView(
                     entry.Id, "answer", "Authorship was not anticipated.", [], [], true)
         };
-        using var session = new GameSession(game);
+        await using var session = new GameSession(game);
         using var viewModel = new SystemChannelViewModel(session);
         await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
         await viewModel.OpenEntryCommand.ExecuteAsync(entry);
