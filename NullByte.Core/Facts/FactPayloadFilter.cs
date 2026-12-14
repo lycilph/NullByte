@@ -10,3 +10,8 @@ public enum FactPayloadFilterOperator
     LessThan,
     Contains
 }
+
+public sealed record FactPayloadFilter(
+    string Field,
+    FactPayloadFilterOperator Operator,
+    JsonElement Value);
