@@ -1,4 +1,6 @@
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Narrative;
+using NullByte.Domain.Narrative;
 using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
@@ -364,6 +366,63 @@ public sealed class GameSaveRestorerTests
         ], TestActivityCatalogProvider.Instance));
     }
 
+    [Fact]
+    public void Restore_DialogueHistory_PreservesCompletedChoicesAndPendingScenes()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["topic.saved"],
+            CommittedDialogueChoices = [new DialogueChoiceSet("topic.saved", ["reply.finish"])],
+            PendingDialogueSceneIds = ["scene.pending"]
+        };
+        var catalog = new NarrativeCatalog([], [],
+        [
+            new DialogueEntry("topic.saved", DialogueEntryKind.Topic, "act1", "system", "Saved topic", "root", null, null,
+            [
+                new DialogueNode("root", "Hello.", [new DialogueReply("reply.finish", "Goodbye.", null)], [])
+            ]),
+            new DialogueEntry("scene.pending", DialogueEntryKind.Scene, "act1", "system", "Pending scene", "root", "Incoming", null,
+            [
+                new DialogueNode("root", "A message.", [new DialogueReply("reply.finish", "Understood.", null)], [])
+            ])
+        ]);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(catalog));
+
+        var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        Assert.True(restored.State.DialogueHistory.IsEntryCompleted("topic.saved"));
+        Assert.Equal(["reply.finish"], restored.State.DialogueHistory.GetCommittedReplyIds("topic.saved"));
+        Assert.True(restored.State.DialogueHistory.IsScenePending("scene.pending"));
+    }
+
+    [Fact]
+    public void Restore_DialogueHistoryWithUnknownEntry_RejectsSave()
+    {
+        var snapshot = CreateSnapshot() with { CompletedDialogueEntryIds = ["dialogue.missing"] };
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(NarrativeCatalog.Empty));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_DialogueHistoryWithPendingCompletedScene_RejectsSave()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["scene.invalid"],
+            PendingDialogueSceneIds = ["scene.invalid"]
+        };
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance)
+                .Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
     private sealed class StubMigration(
         string contentId,
         string fromVersion,
@@ -374,5 +433,10 @@ public sealed class GameSaveRestorerTests
         public string FromVersion => fromVersion;
         public string ToVersion => toVersion;
         public GameSaveSnapshot Migrate(GameSaveSnapshot snapshot) => migrate(snapshot);
+    }
+
+    private sealed class StubNarrativeCatalogProvider(NarrativeCatalog catalog) : INarrativeCatalogProvider
+    {
+        public NarrativeCatalog Load() => catalog;
     }
 }
