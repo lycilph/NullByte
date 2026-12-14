@@ -46,6 +46,20 @@ public sealed class ConditionDefinitionValidatorTests
     }
 
     [Fact]
+    public void Validate_ConditionNestingExceedsMaximumDepth_ReturnsDepthError()
+    {
+        ConditionDefinition condition = ConditionDefinitionFactory.CreateCapabilityAvailable();
+        for (var index = 0; index <= ConditionDefinitionValidator.MaximumNestingDepth; index++)
+            condition = new NotConditionDefinition { Condition = condition };
+
+        var errors = _validator.Validate(condition);
+
+        Assert.Contains(errors, error =>
+            error.Code == "condition.depth.exceeded" &&
+            error.Message.Contains(ConditionDefinitionValidator.MaximumNestingDepth.ToString(), StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Validate_ValidNarrativeConditionTypes_ReturnsNoErrors()
     {
         var conditions = new ConditionDefinition[]
