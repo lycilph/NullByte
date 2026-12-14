@@ -12,6 +12,7 @@ public interface ITerminalSession : IDisposable
     event Action? OutputCleared;
     event Action? OperationStateChanged;
     void SubmitCommand(string command);
+    void CancelActiveOperation();
     Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default);
     void AppendOutput(TerminalOutputEntry entry);
 }
