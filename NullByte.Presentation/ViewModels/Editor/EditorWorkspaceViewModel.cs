@@ -7,6 +7,7 @@ using NullByte.Core.Scripting;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Settings;
+using NullByte.ViewModels.Workspace;
 using NullByte.ViewModels.Shell;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
