@@ -1,3 +1,28 @@
 {
-  "discoveries": []
+  "discoveries": [
+    {
+      "id": "archive.project-profile",
+      "hostname": "n00dles",
+      "path": "etc/system/profile.cfg",
+      "requirement": "optional",
+      "message": "ARCHIVE RECOVERED: PROJECT PROFILE\n\nThe profile on n00dles references an internal initiative designated NX-17. The record is incomplete, but its routing metadata points beyond the public network.",
+      "fileContent": "NULLBYTE SYSTEMS // RECOVERED CONFIGURATION\n\nProject: NX-17\nStatus: archived\nOwner: [REDACTED]\n\nThis host was used as a staging point for a wider infrastructure project. The original profile has been partially erased.\n\nLast known route: /var/archive/worker-pool.cfg\n"
+    },
+    {
+      "id": "archive.worker-pool",
+      "hostname": "datavault",
+      "path": "var/archive/worker-pool.cfg",
+      "requirement": "optional",
+      "message": "ARCHIVE RECOVERED: WORKER POOL\n\nThe datavault record describes a distributed worker pool. Several nodes were reassigned under an undocumented dispatch policy.",
+      "fileContent": "NULLBYTE SYSTEMS // ARCHIVE RECORD\n\nRecord: worker-pool\nProject: NX-17\n\nWorkers were distributed across several network segments. Dispatch policy was changed shortly before this archive was sealed.\n\nRelated trace: /var/log/runtime/dispatch-archive.log\n"
+    },
+    {
+      "id": "archive.dispatch-trace",
+      "hostname": "neurocore",
+      "path": "var/log/runtime/dispatch-archive.log",
+      "requirement": "optional",
+      "message": "ARCHIVE RECOVERED: DISPATCH TRACE\n\nThe neurocore trace links the worker pool to an automated dispatch controller. Its destination is missing from the surviving log.",
+      "fileContent": "NULLBYTE SYSTEMS // RUNTIME TRACE\n\nController: dispatch\nProject: NX-17\n\nThe worker pool received instructions from an automated controller. Destination metadata is absent from this copy.\n\nTrace terminated unexpectedly. No further records available.\n"
+    }
+  ]
 }
