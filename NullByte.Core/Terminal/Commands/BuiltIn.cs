@@ -7,7 +7,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class Help(CommandRegistry registry) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("help", "Show the available terminal commands.", "help");
+        new("help", "Show the available terminal commands.", "help", RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -37,7 +37,7 @@ internal sealed class Help(CommandRegistry registry) : ICommand
 internal sealed class Exit(IApplicationLifetime applicationLifetime) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("exit", "Exits the game.", "exit", ["quit", "bye"]);
+        new("exit", "Exits the game.", "exit", ["quit", "bye"], RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -58,7 +58,7 @@ internal sealed class Exit(IApplicationLifetime applicationLifetime) : ICommand
 internal sealed class Clear : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("clear", "Clear the terminal output.", "clear", ["cls"]);
+        new("clear", "Clear the terminal output.", "clear", ["cls"], RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments) =>
         arguments.Count == 0
@@ -69,12 +69,15 @@ internal sealed class Clear : ICommand
 internal sealed class Status : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("status", "Show player and runtime status.", "status");
+        new("status", "Show player and runtime status.", "status", RequiredCapabilityId: "player.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: status", TerminalOutputKind.System));
+
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportStatusInspectionAsync(context, outputSequence);
 
         var game = context.Game;
         var view = game.Current;
@@ -98,6 +101,23 @@ internal sealed class Status : ICommand
         }
 
         return new TerminalResult(false, output);
+    }
+
+    private static async Task ReportStatusInspectionAsync(CommandContext context, IDisposable outputSequence)
+    {
+        using var outputScope = outputSequence;
+        try
+        {
+            _ = await context.Game.SubmitAsync(
+                new StatusInspectedCommand(),
+                CommandContext.TerminalActor).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            context.PublishOutput(new TerminalOutputEntry(
+                $"Could not record status inspection: {exception.Message}",
+                TerminalOutputKind.System));
+        }
     }
 }
 
@@ -308,7 +328,7 @@ internal sealed class Backdoor : ICommand
 internal sealed class Cancel : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("cancel", "Cancel operations owned by this terminal.", "cancel");
+        new("cancel", "Cancel operations owned by this terminal.", "cancel", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
