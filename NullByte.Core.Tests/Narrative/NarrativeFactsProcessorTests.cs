@@ -29,6 +29,37 @@ public sealed class NarrativeFactsProcessorTests
     }
 
     [Fact]
+    public void Process_ArrayPlaceholder_RendersCommaSeparatedHostnames()
+    {
+        var definition = new NarrativeEvent(
+            "event.scan",
+            "act1",
+            "network",
+            GameFactIds.ServersDiscovered,
+            null,
+            "Discovered hosts: {hostnames}",
+            NarrativeDeliveryScope.Run,
+            [],
+            null);
+        var queue = new NarrativeDeliveryQueue(Guid.NewGuid());
+        var processor = new NarrativeFactsProcessor(
+            new NarrativeCatalog([definition], [], []),
+            queue,
+            new CapabilityAvailability(ProgramCatalog.Empty));
+
+        processor.Process(
+            CreateState(),
+            [new ServersDiscoveredFact(
+            [
+                new DiscoveredServer(Guid.NewGuid(), "n00dles"),
+                new DiscoveredServer(Guid.NewGuid(), "foodnstuff")
+            ])],
+            CreateContext());
+
+        Assert.Equal("Discovered hosts: n00dles, foodnstuff", Assert.Single(queue.Pending).Message);
+    }
+
+    [Fact]
     public void Process_FactFilterDoesNotMatch_DoesNotQueueDelivery()
     {
         var filter = new FactPayloadFilter(

@@ -29,6 +29,18 @@ public sealed class NarrativeCatalogProviderTests
     }
 
     [Fact]
+    public void Load_ProductionContent_MapsAuthoredEventsAndDiscoveries()
+    {
+        var catalog = new NarrativeCatalogProvider().Load();
+
+        Assert.Equal(12, catalog.Events.Length);
+        Assert.Equal(3, catalog.Discoveries.Length);
+        Assert.Contains(catalog.Events, item => item.Id == "system.network-discovered");
+        Assert.Contains(catalog.Events, item => item.Id == "system.first-external-action");
+        Assert.Contains(catalog.Discoveries, item => item.Id == "archive.project-profile");
+    }
+
+    [Fact]
     public void Load_EventReferencesUnknownFact_ThrowsInvalidDataException()
     {
         using var directory = new TemporaryDirectory();
