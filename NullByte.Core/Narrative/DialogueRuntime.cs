@@ -183,7 +183,15 @@ public sealed class DialogueRuntime(NarrativeCatalog catalog, CapabilityAvailabi
                 return false;
         }
 
-        resolution = new DialogueResolution(current, selected.ToImmutable(), false, null);
+        // A node with no replies is a terminal node. This supports authored
+        // conversations whose final response is represented as a node rather than
+        // as a reply with a null NextNodeId (including single-node Topics).
+        var isLeaf = current.Replies.IsEmpty;
+        resolution = new DialogueResolution(
+            current,
+            selected.ToImmutable(),
+            isLeaf,
+            isLeaf ? current.Text : null);
         return true;
     }
 
