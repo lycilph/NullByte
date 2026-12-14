@@ -174,7 +174,7 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
 
         return fieldType switch
         {
-            "string" => value.ValueKind == JsonValueKind.String,
+            "string" or "nullableString" => value.ValueKind == JsonValueKind.String,
             "guid" => value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out _),
             "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
             "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
