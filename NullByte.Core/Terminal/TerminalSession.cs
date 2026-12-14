@@ -23,6 +23,7 @@ public sealed class TerminalSession : ITerminalSession
     private readonly List<PendingNarrativePresentation> deferredNarrativeDeliveries = [];
     private readonly Lock narrativeSync = new();
     private bool isDispatchingCommand;
+    private bool isOperationCompletionPending;
     private PromptState promptState = new(null, false, string.Empty);
     private long gameGeneration;
     private long locationRevision;
@@ -141,7 +142,28 @@ public sealed class TerminalSession : ITerminalSession
         }
     }
 
-    public void AppendOutput(TerminalOutputEntry entry) => _ = TryAppendOutput(entry);
+    public void AppendOutput(TerminalOutputEntry entry)
+    {
+        if (!TryAppendOutput(entry))
+            return;
+
+        PendingNarrativePresentation[] deferred = [];
+        lock (narrativeSync)
+        {
+            if (isOperationCompletionPending && entry.Kind != TerminalOutputKind.Narrative)
+            {
+                isOperationCompletionPending = false;
+                if (!isDispatchingCommand)
+                {
+                    deferred = [.. deferredNarrativeDeliveries];
+                    deferredNarrativeDeliveries.Clear();
+                }
+            }
+        }
+
+        foreach (var presentation in deferred)
+            PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+    }
 
     private bool TryAppendOutput(TerminalOutputEntry entry)
     {
@@ -183,6 +205,7 @@ public sealed class TerminalSession : ITerminalSession
         {
             presentedNarrativeIds.Clear();
             deferredNarrativeDeliveries.Clear();
+            isOperationCompletionPending = false;
         }
         long generation;
         lock (promptSync)
@@ -255,7 +278,7 @@ public sealed class TerminalSession : ITerminalSession
                 if (!presentedNarrativeIds.Add(delivery.Id))
                     continue;
 
-                if (isDispatchingCommand)
+                if (isDispatchingCommand || isOperationCompletionPending)
                 {
                     deferredNarrativeDeliveries.Add(new PendingNarrativePresentation(game, delivery));
                     continue;
@@ -323,8 +346,16 @@ public sealed class TerminalSession : ITerminalSession
         Publish(() => PromptChanged?.Invoke());
     }
 
-    private void OnOperationProgressChanged(TerminalOperationProgress? operation) =>
+    private void OnOperationProgressChanged(TerminalOperationProgress? operation)
+    {
+        lock (narrativeSync)
+        {
+            if (operation is null && commandDispatcher.ActiveOperation is null)
+                isOperationCompletionPending = true;
+        }
+
         Publish(() => OperationStateChanged?.Invoke());
+    }
 
     private void Publish(Action notification)
     {
