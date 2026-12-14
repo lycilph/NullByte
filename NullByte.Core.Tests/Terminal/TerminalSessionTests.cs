@@ -161,7 +161,7 @@ public sealed class TerminalSessionTests
         var dispatcher = new RecordingDispatcher
         {
             NextResult = TerminalResult.Continue(
-                new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative))
+                new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.System))
         };
         using var session = new TerminalSession(dispatcher, gameSession);
         var delivery = new NarrativeDelivery(
