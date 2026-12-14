@@ -14,6 +14,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     private readonly CommandContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
+    private int asyncOutputSequences;
 
     public CommandDispatcher(IGame game, CommandRegistry registry)
         : this(new GameSession(game), registry)
@@ -28,7 +29,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         this.session = session;
         this.registry = registry;
         completionService = new CompletionService(registry, parser);
-        commandContext = new CommandContext(session, Publish, SetActiveOperation);
+        commandContext = new CommandContext(session, Publish, SetActiveOperation, BeginAsyncOutput);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
     }
@@ -36,6 +37,8 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
     public event Action<TerminalOutputEntry>? OutputProduced;
 
     public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+
+    public event Action<bool>? AsyncOutputPendingChanged;
 
     public TerminalOperationProgress? ActiveOperation => Volatile.Read(ref activeOperation);
 
@@ -151,7 +154,31 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         OperationProgressChanged?.Invoke(operation);
     }
 
+    private IDisposable BeginAsyncOutput()
+    {
+        if (Interlocked.Increment(ref asyncOutputSequences) == 1)
+            AsyncOutputPendingChanged?.Invoke(true);
+
+        return new AsyncOutputScope(this);
+    }
+
+    private void EndAsyncOutput()
+    {
+        var remaining = Interlocked.Decrement(ref asyncOutputSequences);
+        if (remaining < 0)
+            throw new InvalidOperationException("An asynchronous output scope was released more than once.");
+        if (remaining == 0)
+            AsyncOutputPendingChanged?.Invoke(false);
+    }
+
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
+
+    private sealed class AsyncOutputScope(CommandDispatcher dispatcher) : IDisposable
+    {
+        private CommandDispatcher? owner = dispatcher;
+
+        public void Dispose() => Interlocked.Exchange(ref owner, null)?.EndAsyncOutput();
+    }
 
     private sealed class GameDynamicViewObserver(CommandDispatcher dispatcher) : IObserver<GameDynamicView>
     {
