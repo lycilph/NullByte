@@ -6,7 +6,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class OpenPortTerminalCommand(string name, string description, ServerPort port) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new(name, description, name, RequiredCapabilityId: GetCapabilityId(port));
+        new(name, description, name, RequiredCapabilityId: "server.root-access");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -54,7 +54,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
 internal sealed class Nuke : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("nuke", "Gain root access after meeting the server's requirements.", "nuke", RequiredCapabilityId: "action.nuke");
+        new("nuke", "Gain root access after meeting the server's requirements.", "nuke", RequiredCapabilityId: "server.root-access");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
