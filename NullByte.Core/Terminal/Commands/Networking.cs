@@ -25,7 +25,7 @@ internal sealed class Scan : ICommand
             outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.System));
     }
 
     private static async Task ReportScanAsync(
@@ -47,7 +47,7 @@ internal sealed class Scan : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Scanning from {result.Value.SourceHostname}...",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
 
             if (result.Value.ConnectedHostnames.Count == 0)
             {
@@ -90,7 +90,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         _ = ReportAnalysisAsync(context, context.Game, context.Queries, requestedHostname, outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry($"Analyzing {displayHostname}...", TerminalOutputKind.System));
     }
 
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
@@ -136,7 +136,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
             }
 
             var analysis = result.Value;
-            context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.Narrative));
+            context.PublishOutput(new TerminalOutputEntry($"Server: {analysis.Hostname}", TerminalOutputKind.System));
             context.PublishOutput(new TerminalOutputEntry($"Root access: {(analysis.HasRootAccess ? "Yes" : "No")}"));
             context.PublishOutput(new TerminalOutputEntry($"Backdoor: {(analysis.HasBackdoor ? "Installed" : "Not installed")}"));
             context.PublishOutput(new TerminalOutputEntry($"Ports [required {analysis.RequiredPorts}]:"));
@@ -180,7 +180,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
             outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.System));
     }
 
     public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(
@@ -225,7 +225,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
                 result.IsSuccess && result.Value is not null
                     ? $"Connected to {result.Value.Hostname}."
                     : result.Message ?? $"Could not connect to {hostname}.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -254,7 +254,7 @@ internal sealed class Home : ICommand
             outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Returning home...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Returning home...", TerminalOutputKind.System));
     }
 
     private static async Task ReportHomeAsync(
@@ -270,7 +270,7 @@ internal sealed class Home : ICommand
                 result.IsSuccess && result.Value is not null
                     ? $"Returned to {result.Value.Hostname}."
                     : result.Message ?? "Could not return home.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
