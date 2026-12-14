@@ -60,6 +60,22 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
+    public async Task ReplacingGame_ClearsTerminalTranscript()
+    {
+        var initialGame = new StubGame();
+        await using var gameSession = new GameSession(initialGame);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+        session.AppendOutput(new TerminalOutputEntry("Output from the previous game."));
+        var clearedCount = 0;
+        session.OutputCleared += () => clearedCount++;
+
+        await gameSession.ReplaceAsync(new StubGame());
+
+        Assert.Empty(session.Output);
+        Assert.Equal(1, clearedCount);
+    }
+
+    [Fact]
     public async Task GameLocationAndDirectoryChangedEvents_UpdatePrompt()
     {
         var game = new StubGame();
