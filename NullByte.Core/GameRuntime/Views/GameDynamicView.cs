@@ -49,6 +49,10 @@ public sealed record GameDynamicView
 
     /// <summary>Run-local faction reputation, which accrues continuously during faction work.</summary>
     public ImmutableDictionary<string, double> FactionReputation { get; }
+
+    public string ProgressionMode { get; init; } = "Tutorial";
+    public Guid ProgressionRunId { get; init; }
+    public ImmutableArray<string> CompletedMilestoneIds { get; init; } = [];
 }
 
 public sealed record ActivityProgressView(string Kind, string DefinitionId, string Mode, TimeSpan Elapsed, double Progress, double MoneyEarned, double ExperienceEarned, int Attempts, int Successes, bool Repeat, string Lifecycle = "Active", double? CrimeChance = null, double? Reputation = null);
