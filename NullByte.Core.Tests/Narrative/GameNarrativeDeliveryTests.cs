@@ -150,7 +150,7 @@ public sealed class GameNarrativeDeliveryTests
         var hack = game.SubmitAsync(new HackCommand("n00dles"), Terminal, TestContext.Current.CancellationToken);
         await WaitForActiveOperationAsync(game);
         timeProvider.Advance(TimeSpan.FromSeconds(1));
-        await game.SubmitAsync(new PingCommand(), Terminal);
+        await game.SubmitAsync(new PingCommand(), Terminal, TestContext.Current.CancellationToken);
         var hackResult = await hack.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.True(hackResult.IsSuccess);
