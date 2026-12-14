@@ -46,6 +46,9 @@ public sealed class GameFactPayloadSchemasTests
         type switch
         {
             "string" or "guid" => JsonValueKind.String,
+            "nullableString" => value.ValueKind is JsonValueKind.String or JsonValueKind.Null
+                ? value.ValueKind
+                : JsonValueKind.Undefined,
             "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False
                 ? value.ValueKind
                 : JsonValueKind.Undefined,
