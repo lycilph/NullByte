@@ -35,6 +35,9 @@ public sealed class NarrativeCatalogProviderTests
 
         Assert.Equal(13, catalog.Events.Length);
         Assert.Equal(3, catalog.Discoveries.Length);
+        Assert.Equal(10, catalog.DialogueEntries.Length);
+        Assert.Equal(7, catalog.DialogueEntries.Count(entry => entry.Kind == DialogueEntryKind.Topic));
+        Assert.Equal(3, catalog.DialogueEntries.Count(entry => entry.Kind == DialogueEntryKind.Scene));
         Assert.Contains(catalog.Events, item => item.Id == "system.network-discovered");
         Assert.Contains(catalog.Events, item => item.Id == "system.first-external-action");
         Assert.Contains(catalog.Discoveries, item => item.Id == "archive.project-profile");
@@ -150,7 +153,8 @@ public sealed class NarrativeCatalogProviderTests
               "progression": "progression.json",
               "narrativeEvents": "events.json",
               "discoveries": "discoveries.json",
-              "dialogue": "dialogue.json"
+              "dialogue": "dialogue.json",
+              "images": "images.json"
             }
             """);
         File.WriteAllText(directory.GetFilePath("progression.json"), """
@@ -191,6 +195,9 @@ public sealed class NarrativeCatalogProviderTests
                 }
               ]
             }
+            """);
+        File.WriteAllText(directory.GetFilePath("images.json"), images ?? """
+            { "images": [] }
             """);
         File.WriteAllText(directory.GetFilePath("dialogue.json"), dialogue ?? """
             {
