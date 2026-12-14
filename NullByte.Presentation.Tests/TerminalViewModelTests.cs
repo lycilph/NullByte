@@ -112,6 +112,19 @@ public sealed class TerminalViewModelTests
     }
 
     [Fact]
+    public void AppendOutput_NarrativeDelivery_ReflectsNarrativePresentationKind()
+    {
+        var session = new TerminalSession(new TestDispatcher());
+        var viewModel = new TerminalViewModel(session);
+
+        session.AppendOutput(new TerminalOutputEntry("Incoming transmission", TerminalOutputKind.Narrative));
+        FlushDispatcher();
+
+        Assert.Equal("Incoming transmission", viewModel.OutputLines[^1].Text);
+        Assert.Equal(TerminalLineKind.Narrative, viewModel.OutputLines[^1].Kind);
+    }
+
+    [Fact]
     public void SubmitCommand_HelpCommand_ClearsInputAndDisplaysHelp()
     {
         var session = new TerminalSession(new TestDispatcher());
