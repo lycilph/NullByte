@@ -41,6 +41,9 @@ public sealed class CapabilityAvailability
                EvaluateCondition(state, condition, new HashSet<string>(StringComparer.Ordinal));
     }
 
+    public bool IsPurchaseConditionMet(GameState state, GameCondition? condition) =>
+        state.Progression.Mode == ProgressionMode.Freeplay || IsConditionMet(state, condition);
+
     private bool IsAvailable(GameState state, string capabilityId, HashSet<string> evaluating)
     {
         var capability = catalog.Progression.FindCapability(capabilityId);
