@@ -368,6 +368,9 @@ public sealed class GameFactoryTests
         Assert.Equal(game.Clock.AccumulatedTime, snapshot.AccumulatedTime);
         Assert.Equal(game.Clock.SimulationTick, snapshot.SimulationTick);
         Assert.Equal(0, snapshot.SpeedMultiplier);
+        Assert.Equal("Tutorial", snapshot.ProgressionMode);
+        Assert.NotEqual(Guid.Empty, snapshot.ProgressionRunId);
+        Assert.Empty(snapshot.CompletedMilestoneIds);
     }
 
     [Fact]
