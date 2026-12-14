@@ -12,7 +12,7 @@ namespace NullByte.Core.Tests.Terminal;
 public sealed class TerminalSessionTests
 {
     [Fact]
-    public void SubmitCommand_WhileBusy_RejectsCommandsExceptCancel()
+    public void SubmitCommand_WhileBusy_RejectsAllTerminalCommands()
     {
         var dispatcher = new RecordingDispatcher();
         using var session = new TerminalSession(dispatcher);
@@ -26,7 +26,7 @@ public sealed class TerminalSessionTests
         Assert.True(session.IsBusy);
         Assert.Equal(0.25, session.ActiveOperation!.Progress);
         Assert.Equal(1, stateChanges);
-        Assert.Equal("cancel", dispatcher.LastCommand);
+        Assert.Null(dispatcher.LastCommand);
     }
 
     [Fact]
@@ -235,6 +235,9 @@ public sealed class TerminalSessionTests
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
         public event Action<bool>? AsyncOutputPendingChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
+        public int CancellationRequests { get; private set; }
+
+        public void CancelActiveOperation() => CancellationRequests++;
 
         public Task<CompletionResult> CompleteAsync(
             string input,
