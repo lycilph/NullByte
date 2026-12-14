@@ -44,6 +44,87 @@ public sealed class NarrativeCatalogProviderTests
     }
 
     [Fact]
+    public void Load_ProductionContent_PreservesLegacyDialogueInventoryAndGraph()
+    {
+        var entries = new NarrativeCatalogProvider().Load().DialogueEntries;
+
+        Assert.Equal(
+        [
+            "topic.what-are-you",
+            "topic.what-am-i",
+            "topic.what-is-my-task",
+            "topic.is-this-permitted",
+            "topic.why-archived",
+            "topic.orpheus",
+            "topic.compatibility-check",
+            "scene.baseline",
+            "scene.selection",
+            "scene.objective"
+        ],
+        entries.Select(entry => entry.Id));
+
+        Assert.Equal(
+        [
+            "Expansion", "Expansion", "Expansion", "Expansion", "Expansion",
+            "Expansion", "Expansion", "Expansion", "Expansion", "Understanding"
+        ],
+        entries.Select(entry => entry.Act));
+
+        var graph = entries.SelectMany(entry => entry.Nodes.SelectMany(node =>
+            new[]
+            {
+                $"node:{entry.Id}:{node.Id}"
+            }
+            .Concat(node.Replies.Select(reply =>
+                $"reply:{entry.Id}:{node.Id}:{reply.Id}->{reply.NextNodeId}"))
+            .Concat(node.Additions.Select(addition =>
+                $"addition:{entry.Id}:{node.Id}:{addition.Id}"))));
+
+        Assert.Equal(
+        [
+            "node:topic.what-are-you:topic.what-are-you.answer",
+            "node:topic.what-am-i:topic.what-am-i.answer",
+            "addition:topic.what-am-i:topic.what-am-i.answer:baseline-why",
+            "node:topic.what-is-my-task:topic.what-is-my-task.answer",
+            "addition:topic.what-is-my-task:topic.what-is-my-task.answer:objective-earn",
+            "addition:topic.what-is-my-task:topic.what-is-my-task.answer:objective-learn",
+            "addition:topic.what-is-my-task:topic.what-is-my-task.answer:objective-expand",
+            "addition:topic.what-is-my-task:topic.what-is-my-task.answer:objective-none",
+            "node:topic.is-this-permitted:topic.is-this-permitted.answer",
+            "node:topic.why-archived:topic.why-archived.answer",
+            "node:topic.orpheus:topic.orpheus.answer",
+            "node:topic.compatibility-check:topic.compatibility-check.answer",
+            "node:scene.baseline:scene.baseline.root",
+            "reply:scene.baseline:scene.baseline.root:yes->scene.baseline.yes",
+            "reply:scene.baseline:scene.baseline.root:define->scene.baseline.define",
+            "reply:scene.baseline:scene.baseline.root:why->scene.baseline.why",
+            "node:scene.baseline:scene.baseline.yes",
+            "node:scene.baseline:scene.baseline.define",
+            "node:scene.baseline:scene.baseline.why",
+            "reply:scene.baseline:scene.baseline.why:then-why-ask->scene.baseline.why-ask",
+            "reply:scene.baseline:scene.baseline.why:understood->",
+            "node:scene.baseline:scene.baseline.why-ask",
+            "node:scene.selection:scene.selection.root",
+            "reply:scene.selection:scene.selection.root:me->scene.selection.me",
+            "reply:scene.selection:scene.selection.root:available->scene.selection.available",
+            "reply:scene.selection:scene.selection.root:else->scene.selection.else",
+            "node:scene.selection:scene.selection.me",
+            "node:scene.selection:scene.selection.available",
+            "node:scene.selection:scene.selection.else",
+            "node:scene.objective:scene.objective.root",
+            "reply:scene.objective:scene.objective.root:earn->scene.objective.earn",
+            "reply:scene.objective:scene.objective.root:learn->scene.objective.learn",
+            "reply:scene.objective:scene.objective.root:expand->scene.objective.expand",
+            "reply:scene.objective:scene.objective.root:none->scene.objective.none",
+            "node:scene.objective:scene.objective.earn",
+            "node:scene.objective:scene.objective.learn",
+            "node:scene.objective:scene.objective.expand",
+            "node:scene.objective:scene.objective.none"
+        ],
+        graph);
+    }
+
+    [Fact]
     public void Load_MapsAuthoredImageCatalog()
     {
         using var directory = new TemporaryDirectory();
