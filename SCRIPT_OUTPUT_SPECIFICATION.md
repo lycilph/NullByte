@@ -1,6 +1,6 @@
 # NullByte Script Process Output — Specification
 
-**Status:** Draft v0.3 — architecture review applied (§18); for review before implementation
+**Status:** Draft v0.4 — architecture review applied (§18); for review before implementation
 **Date:** 2026-12-13
 
 This document specifies per-script-process output for the C# scripting runtime: `nb.Print` writes to the
@@ -327,6 +327,31 @@ Follows the Botnet/CloudServers page pattern:
   launcher port has no session event of its own, and the order of `IGameSession.Changed` subscribers is
   not defined, so the view model must not infer a clear from that event).
 
+### 9.1 Layout (chosen mockup: split view)
+
+Mockups: https://claude.ai/artifact/SDc9UuKxeQpPWNEsXL8S3V (A: split view; A2 empty state; A3 failed
+process; A4 long entries and scrolled-up log). Items marked *(proposed)* are not visible decisions yet.
+
+- **Page header:** title on the left, counts on the right (`N running · M retained · K failed`).
+- **Left pane (about 380 px):** one row per retained process, newest first. Line 1: PID, filename, state
+  chip. Line 2: host, thread count, and `by PID n` for script-launched processes. Line 3: entry count, plus
+  `· N dropped` when `DroppedLines > 0`. The selected row has an accent edge. Footer: `Finished logs: n of
+  20 kept.`
+- **Right pane header:** `PID · filename`, then host, live state and `started by terminal` / `started by
+  PID n`; the **Kill** button sits on the right and is disabled unless the state is `Running`.
+- **Failure banner:** for a failed process, a banner under the header shows `Failed: <FailureMessage>`.
+- **Log area:** monospace; a timestamp column (`HH:mm:ss`, local time) and the entry text. Multi-line
+  entries keep their line breaks; a leading `… N earlier entries discarded` marker appears when
+  `DroppedLines > 0`; entries cut at the length cap end with `…`. Footer: entry count, time of the last
+  entry or finish time, and a live/finished indicator.
+- **Follow behaviour** *(proposed)*: the view follows the newest entry while scrolled to the bottom. When
+  the player scrolls up, following stops and a `↓ N new entries — jump to latest` button appears; the
+  view model exposes the following state and the pending-entry count.
+- **Selection** *(proposed)*: the newest running process is selected when the page first opens; if the
+  selected log is pruned or cleared, the selection resets to the empty state.
+- **Empty states:** with nothing retained, the left pane explains that `nb.Print` output is kept here and
+  names `run <file>` and the editor Run button; the right pane says `Select a process to see its log.`
+
 ## 10. App wiring (`App.xaml.cs`)
 
 The existing output handler now appends to the terminal **only when `Kind == Terminal`** (still
@@ -342,6 +367,7 @@ registrations (and `NullScriptProcessLogs` where scripting is not composed).
   expose `IScriptProcessLogs`, so scripts cannot read logs until that API is designed (including whether a
   script may read another process's log).
 - Virtualised rendering of very long logs on the GUI page (v1 relies on the 1,000-line cap).
+- Filtering/search within a log, a host filter on the process list, and copy/export of a log.
 
 ## 12. Alternatives considered
 
@@ -407,7 +433,8 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
   events coalesce into one ordered append, `OutputLines` stays bounded, cursors reset on `LogsCleared`,
   failures unchanged. `ProcessLogsViewModel` tests: list/select/live-append, an event raised between the
   initial read and the first drain neither duplicates nor drops a line, kill enabled only for a `Running`
-  summary, `LogsCleared` empties list and selection. Menu command raises `ProcessLogsRequested`.
+  summary, `LogsCleared` empties list and selection. Follow state (following, paused with a pending-entry count, jump to latest), failure
+  banner and empty states. Menu command raises `ProcessLogsRequested`.
 - **Architecture.Tests** — no new dependency edges (Core port already exists; Presentation→Core,
   Scripting→Core unchanged); must pass unmodified.
 
@@ -476,6 +503,11 @@ Added in the v0.3 review:
 - [ ] `TPrint` is not throttled or capped by the game; a failing log append never faults the script.
 - [ ] The solution compiles with `TPrint` on `IScriptApi` and any hand-maintained editor API data lists it.
 
+Added in the v0.4 layout pass:
+
+- [ ] The Process Logs page follows §9.1: two panes, failure banner, timestamped log area, disabled Kill
+      unless running, both empty states, and the follow / jump-to-latest behaviour.
+
 > Review note: the end of this section was cut off in the committed v0.1 (it stopped mid-bullet at
 > "- [ ] U"). The first six criteria above are a best-guess reconstruction from §§4, 13, 14, 15 and 16;
 > the original wording could not be recovered, so check them against intent.
@@ -498,3 +530,7 @@ Added in the v0.3 review:
 - One `Print` call is one entry; timestamps are part of the spec (§3, §5, §6.2).
 - `TPrint` is explicitly not throttled by the game (§3, §12).
 - Added `ParentPid` (§5, §7, §9), the `IScriptApi` implementer checklist (§4) and the non-faulting append rule (§6.3).
+
+**v0.4 (GUI layout):**
+
+- Chose the split-view mockup and specified it in §9.1 (panes, header, failure banner, follow behaviour, empty states); deferred filtering and copy/export (§11).
