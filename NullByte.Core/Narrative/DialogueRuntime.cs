@@ -44,6 +44,11 @@ public sealed class DialogueRuntime(NarrativeCatalog catalog, CapabilityAvailabi
         if (entry is null || !IsEntryAvailable(state, entry, DialogueConditionContextForEmpty(entry.Id)))
             return null;
 
+        // Completed Scenes are replayed from their original committed choices. Topics
+        // remain freely replayable with a new tentative path.
+        if (entry.Kind == DialogueEntryKind.Scene && state.DialogueHistory.IsEntryCompleted(entry.Id))
+            selectedReplyIds = state.DialogueHistory.GetCommittedReplyIds(entry.Id);
+
         if (!TryResolve(entry, selectedReplyIds, out var resolution))
             return null;
 
@@ -133,9 +138,14 @@ public sealed class DialogueRuntime(NarrativeCatalog catalog, CapabilityAvailabi
 
     private bool IsEntryAvailable(GameState state, DialogueEntry entry, DialogueConditionContext context)
     {
-        if (entry.Kind == DialogueEntryKind.Scene &&
-            (!state.DialogueHistory.IsScenePending(entry.Id) || state.DialogueHistory.IsEntryCompleted(entry.Id)))
-            return false;
+        if (entry.Kind == DialogueEntryKind.Scene)
+        {
+            if (state.DialogueHistory.IsEntryCompleted(entry.Id))
+                return true;
+
+            if (!state.DialogueHistory.IsScenePending(entry.Id))
+                return false;
+        }
 
         return capabilities.IsConditionMet(state, entry.Requirements, context);
     }
