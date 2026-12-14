@@ -402,8 +402,11 @@ public sealed class NarrativeContentValidator
                 Add(error.Code, CombinePath(path, error.Path), error.Message);
         }
 
-        void ValidateConditionReferences(ConditionDefinition condition, string path)
+        void ValidateConditionReferences(ConditionDefinition condition, string path, int depth = 0)
         {
+            if (depth > ConditionDefinitionValidator.MaximumNestingDepth)
+                return;
+
             switch (condition)
             {
                 case CapabilityAvailableConditionDefinition capability:
@@ -453,7 +456,7 @@ public sealed class NarrativeContentValidator
                     for (var index = 0; index < all.Count; index++)
                     {
                         if (all[index] is { } child)
-                            ValidateConditionReferences(child, $"{path}.conditions[{index}]");
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", depth + 1);
                     }
                     break;
 
@@ -466,7 +469,7 @@ public sealed class NarrativeContentValidator
                     break;
 
                 case NotConditionDefinition { Condition: { } child }:
-                    ValidateConditionReferences(child, $"{path}.condition");
+                    ValidateConditionReferences(child, $"{path}.condition", depth + 1);
                     break;
             }
         }
