@@ -133,6 +133,15 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     [RelayCommand]
     private void Return() => ReturnRequested?.Invoke();
 
+    [RelayCommand]
+    private void Escape()
+    {
+        if (IsConversationVisible)
+            BackToEntries();
+        else
+            Return();
+    }
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
