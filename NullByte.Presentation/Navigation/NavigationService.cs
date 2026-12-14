@@ -7,9 +7,12 @@ public sealed class NavigationService(IServiceProvider serviceProvider) : INavig
     public object? CurrentViewModel { get; private set; }
     public event EventHandler? CurrentViewModelChanged;
 
-    public void NavigateTo<TViewModel>() where TViewModel : class
+    public void NavigateTo<TViewModel>() where TViewModel : class =>
+        NavigateTo(serviceProvider.GetRequiredService<TViewModel>());
+
+    public void NavigateTo(object viewModel)
     {
-        var viewModel = serviceProvider.GetRequiredService<TViewModel>();
+        ArgumentNullException.ThrowIfNull(viewModel);
         if (ReferenceEquals(CurrentViewModel, viewModel))
             return;
 
