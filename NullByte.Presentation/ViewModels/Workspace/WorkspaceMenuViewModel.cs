@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Presentation.Navigation;
-using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 
 namespace NullByte.ViewModels.Workspace;
