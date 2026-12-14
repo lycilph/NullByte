@@ -16,6 +16,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
 
+    public event Action? SystemRequested;
+
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
@@ -54,6 +56,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         };
         Stats = stats;
         MainContent = terminal;
+        Menu.SystemRequested += OnSystemRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
         Menu.DarkWebRequested += ShowDarkWeb;
@@ -86,6 +89,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+        Menu.SystemRequested -= OnSystemRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
         Menu.DarkWebRequested -= ShowDarkWeb;
@@ -109,6 +113,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         if (args.PropertyName == nameof(WorkspaceSessionTimeDisplay.Display))
             OnPropertyChanged(nameof(ElapsedTimeDisplay));
     }
+
+    private void OnSystemRequested() => SystemRequested?.Invoke();
 
     private void ShowTerminal() => MainContent = terminal;
 
