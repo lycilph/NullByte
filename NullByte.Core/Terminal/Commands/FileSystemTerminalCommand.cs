@@ -12,7 +12,8 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
     {
         if (!HasValidArgumentCount(arguments.Count))
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {usage}", TerminalOutputKind.System));
-        _ = ReportAsync(context, arguments);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAsync(context, arguments, outputSequence);
         return TerminalResult.Continue();
     }
 
@@ -82,8 +83,12 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         _ => false
     };
 
-    private async Task ReportAsync(CommandContext context, IReadOnlyList<string> arguments)
+    private async Task ReportAsync(
+        CommandContext context,
+        IReadOnlyList<string> arguments,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await context.Game.SubmitAsync(
