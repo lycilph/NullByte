@@ -103,9 +103,8 @@ public sealed class TerminalSession : ITerminalSession
     {
         ArgumentNullException.ThrowIfNull(command);
         var submittedCommand = command.Trim();
-        if (submittedCommand.Length == 0)
+        if (submittedCommand.Length == 0 || IsBusy)
             return;
-
 
         lock (narrativeSync)
             isDispatchingCommand = true;
