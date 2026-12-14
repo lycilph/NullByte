@@ -128,7 +128,10 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void OnGameDynamicViewChanged(GameDynamicView view)
     {
-        registry.SetAvailableCapabilityIds(view.AvailableCapabilityIds);
+        if (view.AvailableCapabilityIds.IsDefaultOrEmpty)
+            registry.ClearAvailableCapabilityIds();
+        else
+            registry.SetAvailableCapabilityIds(view.AvailableCapabilityIds);
         var operation = view.Operations
             .Where(candidate => candidate.Owner.Kind == ActorKind.Terminal)
             .OrderBy(candidate => candidate.Id, StringComparer.Ordinal)
