@@ -53,12 +53,10 @@ public sealed class DialogueRuntime(NarrativeCatalog catalog, CapabilityAvailabi
             return null;
 
         var context = new DialogueConditionContext(entry.Id, resolution.SelectedReplyIds);
-        var additions = resolution.IsComplete
-            ? ImmutableArray<string>.Empty
-            : resolution.Node.Additions
-                .Where(addition => capabilities.IsConditionMet(state, addition.Condition, context))
-                .Select(addition => addition.Text)
-                .ToImmutableArray();
+        var additions = resolution.Node.Additions
+            .Where(addition => capabilities.IsConditionMet(state, addition.Condition, context))
+            .Select(addition => addition.Text)
+            .ToImmutableArray();
 
         return new DialogueConversationView(
             entry.Id,
