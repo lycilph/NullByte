@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Gameplay;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
+using NullByte.Domain.Progression;
 using System.Text.Json;
 
 namespace NullByte.Core.Narrative;
@@ -34,7 +35,7 @@ public sealed class NarrativeFactsProcessor : IFactsProcessor
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(context);
-        if (facts.Count == 0)
+        if (facts.Count == 0 || state.Progression.Mode == ProgressionMode.Freeplay)
             return;
 
         foreach (var fact in facts)
