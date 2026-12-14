@@ -17,8 +17,8 @@ internal sealed class MatrixRainSurface : FrameworkElement
     private const double cellHeight = 19;
 
     private readonly MatrixRain rain = new();
-    private readonly Dictionary<(char Character, byte Intensity), FormattedText> glyphCache = [];
-    private readonly Dictionary<byte, Brush> brushCache = [];
+    private readonly Dictionary<(char Character, byte Intensity, Color Accent), FormattedText> glyphCache = [];
+    private readonly Dictionary<(byte Intensity, Color Accent), Brush> brushCache = [];
     private readonly Stopwatch refreshTimer = Stopwatch.StartNew();
     private bool isRendering;
 
@@ -37,6 +37,7 @@ internal sealed class MatrixRainSurface : FrameworkElement
         var rows = Math.Max(1, (int)Math.Ceiling(ActualHeight / cellHeight));
         var frame = rain.RenderFrame(columns, rows);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var accentColor = (TryFindResource("AccentBrush") as SolidColorBrush)?.Color ?? Colors.LimeGreen;
 
         for (var y = 0; y < frame.Count; y++)
         {
@@ -47,14 +48,16 @@ internal sealed class MatrixRainSurface : FrameworkElement
                 if (cell.Intensity == 0 || cell.Character == ' ')
                     continue;
 
-                var key = (cell.Character, cell.Intensity);
+                var key = (cell.Character, cell.Intensity, accentColor);
                 if (!glyphCache.TryGetValue(key, out var glyph))
                 {
-                    if (!brushCache.TryGetValue(cell.Intensity, out var brush))
+                    var brushKey = (cell.Intensity, accentColor);
+                    if (!brushCache.TryGetValue(brushKey, out var brush))
                     {
-                        brush = new SolidColorBrush(Color.FromRgb(0, cell.Intensity, 0));
+                        brush = new SolidColorBrush(Color.FromArgb(
+                            cell.Intensity, accentColor.R, accentColor.G, accentColor.B));
                         brush.Freeze();
-                        brushCache.Add(cell.Intensity, brush);
+                        brushCache.Add(brushKey, brush);
                     }
 
                     glyph = new FormattedText(
