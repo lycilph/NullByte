@@ -130,10 +130,19 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private void SubscribeToGame(IGame game)
     {
         gameViewSubscription?.Dispose();
-        Menu.PendingDialogueSceneCount = game.Current.PendingDialogueSceneIds.Length;
+        UpdatePendingDialogueSceneCount(game.Current.PendingDialogueSceneIds.Length);
         gameViewSubscription = game.Views.Subscribe(
-            view => Menu.PendingDialogueSceneCount = view.PendingDialogueSceneIds.Length,
+            view => UpdatePendingDialogueSceneCount(view.PendingDialogueSceneIds.Length),
             error => System.Diagnostics.Trace.TraceError("Workspace game-view stream failed: {0}", error));
+    }
+
+    private void UpdatePendingDialogueSceneCount(int count)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+            Menu.PendingDialogueSceneCount = count;
+        else
+            dispatcher.BeginInvoke(() => Menu.PendingDialogueSceneCount = count);
     }
 
     private void ShowTerminal() => MainContent = terminal;
