@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -26,11 +27,13 @@ public partial class SystemChannelView : UserControl
     {
         if (observedViewModel is not null)
             observedViewModel.Entries.CollectionChanged -= OnEntriesCollectionChanged;
+            observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
 
         observedViewModel = e.NewValue as SystemChannelViewModel;
         if (observedViewModel is not null)
         {
             observedViewModel.Entries.CollectionChanged += OnEntriesCollectionChanged;
+            observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
             Trace($"DATACONTEXT changed vm={Identity(observedViewModel)} entries={observedViewModel.Entries.Count}");
         }
         else
@@ -41,6 +44,23 @@ public partial class SystemChannelView : UserControl
 
     private void OnEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         Trace($"ENTRIES action={e.Action} index={e.NewStartingIndex} oldIndex={e.OldStartingIndex} count={observedViewModel?.Entries.Count}");
+
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemChannelViewModel.IsConversationVisible) &&
+            sender is SystemChannelViewModel viewModel)
+            Trace($"VIEWMODEL IsConversationVisible={viewModel.IsConversationVisible}");
+    }
+
+    private void OnTrackedContainerIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is FrameworkElement element)
+        {
+            var parent = element.Parent as FrameworkElement;
+            Trace($"CONTAINER VISIBLE name={element.Name} type={element.GetType().Name} visible={e.NewValue} localVisibility={element.Visibility} parent={parent?.Name ?? parent?.GetType().Name ?? "<none>"} parentVisible={parent?.IsVisible}");
+        }
+    }
 
     private void OnTrackedButtonLoaded(object sender, RoutedEventArgs e)
     {
