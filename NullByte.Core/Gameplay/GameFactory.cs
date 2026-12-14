@@ -224,7 +224,8 @@ public sealed class GameFactory : IGameFactory
             activityFormulas: activityFormulas,
             queryHandlers: queryHandlers,
             activityCatalog: activityCatalog,
-            narrativeCatalog: narrativeCatalog);
+            narrativeCatalog: narrativeCatalog,
+            progressionCatalog: programCatalog.Progression);
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
