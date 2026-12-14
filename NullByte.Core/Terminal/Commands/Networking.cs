@@ -69,6 +69,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
 
     public CommandDescriptor Descriptor { get; } =
         new("analyze", "Analyze a discovered server.", "analyze [hostname]",
+            RequiredCapabilityId: "network.analyze",
             Arguments: [new("hostname", "Target server hostname; defaults to the current server.", false)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -153,6 +154,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
         new("connect", "Connect to an adjacent discovered server.", "connect <hostname>",
+            RequiredCapabilityId: "network.connect",
             Arguments: [new("hostname", "Adjacent discovered server hostname.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -226,7 +228,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
 internal sealed class Home : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("home", "Return to the home server.", "home");
+        new("home", "Return to the home server.", "home", RequiredCapabilityId: "network.connect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
