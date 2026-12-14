@@ -17,7 +17,7 @@ public sealed class SystemChannelViewModelTests
             "scene.baseline", DialogueEntryKind.Scene, "act-1", "initialization",
             "Process baseline", true, false);
         var game = new FakeGame([entry]);
-        await await using var session = new GameSession(game);
+        await using var session = new GameSession(game);
         using var viewModel = new SystemChannelViewModel(session);
 
         await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
@@ -46,7 +46,7 @@ public sealed class SystemChannelViewModelTests
         Assert.True(viewModel.IsConversationVisible);
         Assert.Equal("I am the supervisory process.", viewModel.Conversation?.Text);
         Assert.Equal(1, game.CompletionCount);
-        Assert.True(viewModel.SelectedEntry?.IsCompleted);
+        Assert.True(viewModel.SelectedEntry?.IsCompleted == true);
     }
 
     [Fact]
