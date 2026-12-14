@@ -76,6 +76,35 @@ public sealed class NarrativeFactsProcessorTests
         Assert.Single(queue.Pending);
     }
 
+    [Fact]
+    public void CompositeProcessor_ProcessesProgressionBeforeNarrativeEvents()
+    {
+        var milestone = new ProgressionMilestone(
+            "milestone.hack",
+            "Complete a hack",
+            "Complete a hack.",
+            GameFactIds.HackCompleted,
+            [],
+            []);
+        var progressionCatalog = new GameplayProgressionCatalog([], [], [milestone]);
+        var state = CreateState();
+        var queue = new NarrativeDeliveryQueue(state.Progression.RunId);
+        var definition = CreateEvent(
+            requirements: new MilestoneCompletedGameCondition("milestone.hack"),
+            milestoneId: "milestone.hack");
+        var processor = new CompositeFactsProcessor(
+            new ProgressionFactsProcessor(progressionCatalog),
+            CreateProcessor(definition, queue));
+
+        processor.Process(
+            state,
+            [new HackCompletedFact("n00dles", true, 250m, 1.2)],
+            CreateContext());
+
+        Assert.True(state.Progression.HasCompletedMilestone("milestone.hack"));
+        Assert.Single(queue.Pending);
+    }
+
     private static NarrativeFactsProcessor CreateProcessor(NarrativeEvent definition, NarrativeDeliveryQueue queue) =>
         new(
             new NarrativeCatalog([definition], [], []),
@@ -85,13 +114,14 @@ public sealed class NarrativeFactsProcessorTests
     private static NarrativeEvent CreateEvent(
         string message = "A hack completed.",
         ImmutableArray<FactPayloadFilter> filters = default,
-        GameCondition? requirements = null) =>
+        GameCondition? requirements = null,
+        string? milestoneId = null) =>
         new(
             "event.hack",
             "act1",
             "gameplay",
             GameFactIds.HackCompleted,
-            null,
+            milestoneId,
             message,
             NarrativeDeliveryScope.Run,
             filters.IsDefault ? [] : filters,
