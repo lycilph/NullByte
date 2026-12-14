@@ -179,8 +179,9 @@ public sealed class GameplayFactEmissionTests
         var state = new GameState(player, network, DateTimeOffset.UtcNow);
         var processor = new RecordingFactsProcessor();
         var handlers = new CommandHandlerRegistry();
+        var programCatalog = CreateNukeCatalog();
         handlers.Register<NukeCommand, NukeResult>(
-            new NukeCommandHandler(new SkillFormulas(new BalanceConfig())));
+            new NukeCommandHandler(new SkillFormulas(new BalanceConfig()), programCatalog));
 
         await using var game = new Game(
             state,
@@ -261,6 +262,14 @@ public sealed class GameplayFactEmissionTests
         Assert.Equal(2, fact.Threads);
         Assert.Equal(3.2, fact.RamCost);
     }
+
+    private static ProgramCatalog CreateNukeCatalog() =>
+        new(
+            [new ProgramOffer("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"])],
+            new GameplayProgressionCatalog(
+                [new ProgressionCapability("action.nuke", "NUKE", "Gain root access.", false, null)],
+                [],
+                []));
 
     private static GameState CreateConnectedState()
     {
