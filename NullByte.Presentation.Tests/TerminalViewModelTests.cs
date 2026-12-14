@@ -33,7 +33,7 @@ public sealed class TerminalViewModelTests
             command.Trim().ToLowerInvariant() switch
             {
                 "help" => TerminalResult.Continue(
-                    new TerminalOutputEntry("Available commands:", TerminalOutputKind.Narrative)),
+                    new TerminalOutputEntry("Available commands:", TerminalOutputKind.System)),
                 "clear" => TerminalResult.Clear(),
                 _ => TerminalResult.Continue()
             };
@@ -91,7 +91,7 @@ public sealed class TerminalViewModelTests
         Assert.Equal("guest@nullbyte $ ", viewModel.Prompt);
         Assert.Collection(
             viewModel.OutputLines,
-            line => Assert.Equal(TerminalLineKind.Narrative, line.Kind),
+            line => Assert.Equal(TerminalLineKind.System, line.Kind),
             line => Assert.Equal(TerminalLineKind.System, line.Kind),
             line => Assert.Equal(string.Empty, line.Text),
             line => Assert.Contains("help", line.Text),
