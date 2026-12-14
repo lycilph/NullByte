@@ -431,7 +431,10 @@ public sealed class CommandDispatcherTests
             0,
             ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty,
-            ImmutableArray<GameOperationView>.Empty);
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            AvailableCapabilityIds = ["port.ssh", "port.ftp", "port.smtp", "port.http", "port.sql", "action.nuke"]
+        };
 
         private readonly TestObservable<GameDynamicView> views = new();
 
