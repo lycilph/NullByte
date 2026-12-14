@@ -1,11 +1,211 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.Narrative;
+using System.Collections.ObjectModel;
+using System.Collections.Immutable;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Dialogue;
 
-public sealed partial class SystemChannelViewModel
+/// <summary>Presentation state and interaction for the shell-level SYSTEM channel.</summary>
+public sealed partial class SystemChannelViewModel : ObservableObject, IDisposable
 {
+    private readonly IGameSession session;
+    private readonly Dispatcher dispatcher;
+    private ImmutableArray<string> selectedReplyIds = [];
+    private bool isCompleting;
+    private int disposed;
+
+    public SystemChannelViewModel(IGameSession session)
+    {
+        this.session = session ?? throw new ArgumentNullException(nameof(session));
+        dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+        session.Changed += OnSessionChanged;
+        _ = RefreshEntriesAsync();
+    }
+
     public event Action? ReturnRequested;
+
+    public ObservableCollection<DialogueEntrySummary> Entries { get; } = [];
+
+    [ObservableProperty]
+    public partial DialogueEntrySummary? SelectedEntry { get; set; }
+
+    [ObservableProperty]
+    public partial DialogueConversationView? Conversation { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsConversationVisible { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; set; }
+
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = "Select a topic or pending transmission.";
+
+    [RelayCommand]
+    private async Task RefreshEntriesAsync()
+    {
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+
+        var game = session.Current;
+        try
+        {
+            await dispatcher.InvokeAsync(() => IsLoading = true);
+            var entries = await session.Queries.QueryAsync(new GetDialogueEntriesQuery()).ConfigureAwait(false);
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                return;
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                Entries.Clear();
+                foreach (var entry in entries)
+                    Entries.Add(entry);
+
+                StatusMessage = Entries.Count == 0
+                    ? "No topics or pending transmissions are available."
+                    : "Select a topic or pending transmission.";
+            });
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+        {
+            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+        }
+        finally
+        {
+            if (Volatile.Read(ref disposed) == 0)
+                await dispatcher.InvokeAsync(() => IsLoading = false);
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenEntryAsync(DialogueEntrySummary? entry)
+    {
+        if (entry is null || Volatile.Read(ref disposed) != 0)
+            return;
+
+        SelectedEntry = entry;
+        selectedReplyIds = [];
+        IsConversationVisible = true;
+        await LoadConversationAsync();
+    }
+
+    [RelayCommand]
+    private async Task SelectReplyAsync(DialogueReplyOption? reply)
+    {
+        if (reply is null || SelectedEntry is null || Conversation is null || Conversation.IsComplete)
+            return;
+
+        selectedReplyIds = selectedReplyIds.Add(reply.Id);
+        await LoadConversationAsync();
+    }
+
+    [RelayCommand]
+    private void BackToEntries()
+    {
+        SelectedEntry = null;
+        Conversation = null;
+        selectedReplyIds = [];
+        IsConversationVisible = false;
+        StatusMessage = "Select a topic or pending transmission.";
+    }
 
     [RelayCommand]
     private void Return() => ReturnRequested?.Invoke();
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+            return;
+
+        session.Changed -= OnSessionChanged;
+    }
+
+    private void OnSessionChanged(IGame game)
+    {
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+
+        if (dispatcher.CheckAccess())
+            _ = RefreshEntriesAsync();
+        else
+            _ = dispatcher.BeginInvoke(new Action(() => _ = RefreshEntriesAsync()));
+    }
+
+    private async Task LoadConversationAsync()
+    {
+        if (SelectedEntry is not { } entry || Volatile.Read(ref disposed) != 0)
+            return;
+
+        var game = session.Current;
+        try
+        {
+            var view = await session.Queries.QueryAsync(
+                new GetDialogueConversationQuery(entry.Id, selectedReplyIds)).ConfigureAwait(false);
+
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                return;
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                Conversation = view;
+                StatusMessage = view is null
+                    ? "This transmission is no longer available."
+                    : view.IsComplete
+                        ? "Conversation complete."
+                        : "Awaiting response.";
+            });
+
+            if (view?.IsComplete == true && !entry.IsCompleted)
+                await CompleteEntryAsync(entry, game);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+        {
+            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+        }
+    }
+
+    private async Task CompleteEntryAsync(DialogueEntrySummary entry, IGame game)
+    {
+        if (isCompleting || !ReferenceEquals(game, session.Current))
+            return;
+
+        isCompleting = true;
+        try
+        {
+            var result = await game.SubmitAsync(
+                new CompleteDialogueEntryCommand(entry.Id, entry.Kind, selectedReplyIds),
+                new Actor(ActorKind.Ui, "system-channel")).ConfigureAwait(false);
+
+            if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                return;
+
+            if (!result.IsSuccess)
+            {
+                await dispatcher.InvokeAsync(() => StatusMessage = result.Message ?? "The conversation could not be recorded.");
+                return;
+            }
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (SelectedEntry?.Id == entry.Id)
+                    SelectedEntry = SelectedEntry with { IsCompleted = true, IsPending = false };
+                StatusMessage = "Conversation recorded.";
+            });
+
+            await RefreshEntriesAsync();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+        {
+            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+        }
+        finally
+        {
+            isCompleting = false;
+        }
+    }
 }
