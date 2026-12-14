@@ -24,6 +24,7 @@ public sealed class TerminalSession : ITerminalSession
     private readonly Lock narrativeSync = new();
     private bool isDispatchingCommand;
     private bool isOperationCompletionPending;
+    private bool isAsyncOutputPending;
     private PromptState promptState = new(null, false, string.Empty);
     private long gameGeneration;
     private long locationRevision;
@@ -46,6 +47,7 @@ public sealed class TerminalSession : ITerminalSession
         this.gameSession = gameSession;
         this.commandDispatcher.OutputProduced += AppendOutput;
         this.commandDispatcher.OperationProgressChanged += OnOperationProgressChanged;
+        this.commandDispatcher.AsyncOutputPendingChanged += OnAsyncOutputPendingChanged;
 
         if (gameSession is not null)
         {
@@ -129,16 +131,10 @@ public sealed class TerminalSession : ITerminalSession
         }
         finally
         {
-            PendingNarrativePresentation[] deferred;
             lock (narrativeSync)
-            {
                 isDispatchingCommand = false;
-                deferred = [.. deferredNarrativeDeliveries];
-                deferredNarrativeDeliveries.Clear();
-            }
 
-            foreach (var presentation in deferred)
-                PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+            ReleaseDeferredNarrativeIfReady();
         }
     }
 
@@ -147,22 +143,13 @@ public sealed class TerminalSession : ITerminalSession
         if (!TryAppendOutput(entry))
             return;
 
-        PendingNarrativePresentation[] deferred = [];
         lock (narrativeSync)
         {
             if (isOperationCompletionPending)
-            {
                 isOperationCompletionPending = false;
-                if (!isDispatchingCommand)
-                {
-                    deferred = [.. deferredNarrativeDeliveries];
-                    deferredNarrativeDeliveries.Clear();
-                }
-            }
         }
 
-        foreach (var presentation in deferred)
-            PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+        ReleaseDeferredNarrativeIfReady();
     }
 
     private bool TryAppendOutput(TerminalOutputEntry entry)
@@ -189,6 +176,7 @@ public sealed class TerminalSession : ITerminalSession
 
         commandDispatcher.OutputProduced -= AppendOutput;
         commandDispatcher.OperationProgressChanged -= OnOperationProgressChanged;
+        commandDispatcher.AsyncOutputPendingChanged -= OnAsyncOutputPendingChanged;
         if (gameSession is not null)
             gameSession.Changed -= OnGameSessionChanged;
         gameEventSubscription?.Dispose();
@@ -278,7 +266,7 @@ public sealed class TerminalSession : ITerminalSession
                 if (!presentedNarrativeIds.Add(delivery.Id))
                     continue;
 
-                if (isDispatchingCommand || isOperationCompletionPending)
+                if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending)
                 {
                     deferredNarrativeDeliveries.Add(new PendingNarrativePresentation(game, delivery));
                     continue;
@@ -354,7 +342,34 @@ public sealed class TerminalSession : ITerminalSession
                 isOperationCompletionPending = true;
         }
 
+        ReleaseDeferredNarrativeIfReady();
         Publish(() => OperationStateChanged?.Invoke());
+    }
+
+    private void OnAsyncOutputPendingChanged(bool isPending)
+    {
+        lock (narrativeSync)
+            isAsyncOutputPending = isPending;
+
+        if (!isPending)
+            ReleaseDeferredNarrativeIfReady();
+    }
+
+    private void ReleaseDeferredNarrativeIfReady()
+    {
+        PendingNarrativePresentation[] deferred;
+        lock (narrativeSync)
+        {
+            if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending ||
+                deferredNarrativeDeliveries.Count == 0)
+                return;
+
+            deferred = [.. deferredNarrativeDeliveries];
+            deferredNarrativeDeliveries.Clear();
+        }
+
+        foreach (var presentation in deferred)
+            PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
     }
 
     private void Publish(Action notification)
