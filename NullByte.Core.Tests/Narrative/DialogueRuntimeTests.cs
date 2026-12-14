@@ -70,6 +70,62 @@ public sealed class DialogueRuntimeTests
     }
 
     [Fact]
+    public void GetConversation_WhenRootNodeHasNoReplies_ReturnsCompletedConversation()
+    {
+        var runtime = CreateRuntime(CreateLeafEntry("topic.single-node"));
+
+        var view = runtime.GetConversation(CreateState(), "topic.single-node", []);
+
+        Assert.NotNull(view);
+        Assert.True(view.IsComplete);
+        Assert.Equal("A complete single-node response.", view.Text);
+        Assert.Empty(view.Replies);
+    }
+
+    [Fact]
+    public void TryComplete_WhenSelectedPathEndsAtLeafNode_CompletesEntry()
+    {
+        var state = CreateState();
+        var runtime = CreateRuntime(
+            new DialogueEntry(
+                "topic.leaf",
+                DialogueEntryKind.Topic,
+                "act1",
+                "system",
+                "topic.leaf",
+                "root",
+                null,
+                null,
+                [
+                    new DialogueNode(
+                        "root",
+                        "Choose.",
+                        [new DialogueReply("reply.open", "Open.", "leaf")],
+                        []),
+                    new DialogueNode("leaf", "The final response.", [], [])
+                ]));
+
+        Assert.True(runtime.TryComplete(
+            state, "topic.leaf", DialogueEntryKind.Topic, ["reply.open"],
+            out _, out _));
+
+        Assert.True(state.DialogueHistory.IsEntryCompleted("topic.leaf"));
+        Assert.Equal(new[] { "reply.open" }, state.DialogueHistory.GetCommittedReplyIds("topic.leaf"));
+    }
+
+    private static DialogueEntry CreateLeafEntry(string id) =>
+        new(
+            id,
+            DialogueEntryKind.Topic,
+            "act1",
+            "system",
+            id,
+            "root",
+            null,
+            null,
+            [new DialogueNode("root", "A complete single-node response.", [], [])]);
+
+    [Fact]
     public void TryComplete_TopicReplay_ReplacesPreviouslyCommittedChoices()
     {
         var state = CreateState();
