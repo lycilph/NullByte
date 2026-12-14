@@ -17,7 +17,7 @@ public partial class ShellViewModel : ObservableObject
     private double resumeSpeedMultiplier;
     private StartupViewModel? startupViewModel;
     private object? currentViewModel;
-    private object? suspendedViewModel;
+    private object? returnViewModel;
 
     [ObservableProperty]
     public partial object? Current { get; set; }
@@ -63,21 +63,25 @@ public partial class ShellViewModel : ObservableObject
 
     public void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
-    private void OpenSystemChannel()
+    private void OpenSystemChannel() => NavigateTemporarilyTo<SystemChannelViewModel>();
+
+    private void OpenEditor() => NavigateTemporarilyTo<NullByte.ViewModels.Editor.EditorWorkspaceViewModel>();
+
+    private void NavigateTemporarilyTo<TViewModel>() where TViewModel : class
     {
-        if (suspendedViewModel is not null || currentViewModel is null)
+        if (returnViewModel is not null || currentViewModel is null)
             return;
 
-        suspendedViewModel = currentViewModel;
-        navigation.NavigateTo<SystemChannelViewModel>();
+        returnViewModel = currentViewModel;
+        navigation.NavigateTo<TViewModel>();
     }
 
-    private void ReturnFromSystemChannel()
+    private void ReturnFromTemporaryPage()
     {
-        if (suspendedViewModel is not { } origin)
+        if (returnViewModel is not { } origin)
             return;
 
-        suspendedViewModel = null;
+        returnViewModel = null;
         navigation.NavigateTo(origin);
     }
 
@@ -107,17 +111,30 @@ public partial class ShellViewModel : ObservableObject
             startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
 
         if (currentViewModel is WorkspaceViewModel previousWorkspace)
+        {
             previousWorkspace.SystemRequested -= OpenSystemChannel;
+            previousWorkspace.Menu.EditorRequested -= OpenEditor;
+        }
         if (currentViewModel is SystemChannelViewModel previousSystem)
-            previousSystem.ReturnRequested -= ReturnFromSystemChannel;
+            previousSystem.ReturnRequested -= ReturnFromTemporaryPage;
+        if (currentViewModel is NullByte.ViewModels.Editor.EditorWorkspaceViewModel previousEditor)
+            previousEditor.ReturnRequested -= ReturnFromTemporaryPage;
 
-        // The editor workspace is an application-lifetime singleton owned by the DI
-        // container. A workspace suspended beneath SYSTEM must also retain its state.
+        // The Editor is an application-lifetime singleton owned by the DI container.
+        // A page beneath a temporary full-window destination is retained until return.
         if (currentViewModel is IDisposable disposable
             && currentViewModel is not NullByte.ViewModels.Editor.EditorWorkspaceViewModel
             && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel)
-            && !ReferenceEquals(currentViewModel, suspendedViewModel))
+            && !ReferenceEquals(currentViewModel, returnViewModel))
             disposable.Dispose();
+
+        // If a temporary destination navigates somewhere else instead of returning,
+        // abandon its saved return target. Returning to that exact instance is the
+        // only navigation that should consume the temporary-page relationship.
+        if (returnViewModel is not null
+            && !ReferenceEquals(currentViewModel, returnViewModel)
+            && !ReferenceEquals(navigation.CurrentViewModel, returnViewModel))
+            returnViewModel = null;
 
         currentViewModel = navigation.CurrentViewModel;
         Current = currentViewModel;
@@ -126,9 +143,14 @@ public partial class ShellViewModel : ObservableObject
             Debug.IsPanelVisible = false;
 
         if (currentViewModel is WorkspaceViewModel workspace)
+        {
             workspace.SystemRequested += OpenSystemChannel;
+            workspace.Menu.EditorRequested += OpenEditor;
+        }
         if (currentViewModel is SystemChannelViewModel system)
-            system.ReturnRequested += ReturnFromSystemChannel;
+            system.ReturnRequested += ReturnFromTemporaryPage;
+        if (currentViewModel is NullByte.ViewModels.Editor.EditorWorkspaceViewModel editor)
+            editor.ReturnRequested += ReturnFromTemporaryPage;
 
         startupViewModel = Current as StartupViewModel;
         if (startupViewModel is not null)
