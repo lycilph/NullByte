@@ -221,9 +221,9 @@ public sealed class GameSaveSerializer
             InstalledAugmentations = (payload.InstalledAugmentations ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             QueuedAugmentations = (payload.QueuedAugmentations ?? []).ToImmutableArray(),
             AugmentationInstallCount = payload.AugmentationInstallCount,
-            ProgressionMode = payload.ProgressionMode ?? "Freeplay",
+            ProgressionMode = payload.ProgressionMode,
             ProgressionRunId = ParseProgressionRunId(payload.ProgressionRunId),
-            CompletedMilestoneIds = (payload.CompletedMilestoneIds ?? []).ToImmutableArray(),
+            CompletedMilestoneIds = payload.CompletedMilestoneIds.ToImmutableArray(),
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
