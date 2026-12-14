@@ -123,7 +123,7 @@ public sealed class EditorWorkspaceViewModelTests
         var navigationRequests = 0;
         harness.ViewModel.NavigationRequested += () => navigationRequests++;
         harness.TerminalSession.SubmitCommand("edit notes.txt");
-        for (var i = 0; i < 200 && harness.ViewModel.Documents.Count == 0; i++)
+        for (var i = 0; i < 200 && (harness.ViewModel.Documents.Count == 0 || navigationRequests == 0); i++)
             await Task.Yield();
 
         Assert.Single(harness.ViewModel.Documents);
