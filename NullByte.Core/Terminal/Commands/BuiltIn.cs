@@ -104,7 +104,7 @@ internal sealed class Status : ICommand
 internal sealed class Hack : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("hack", "Start a timed hack operation on the current server.", "hack");
+        new("hack", "Start a timed hack operation on the current server.", "hack", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -161,7 +161,7 @@ internal sealed class Hack : ICommand
 internal sealed class Grow : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("grow", "Start a timed grow operation on the current server.", "grow");
+        new("grow", "Start a timed grow operation on the current server.", "grow", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -204,7 +204,7 @@ internal sealed class Grow : ICommand
 internal sealed class Weaken : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("weaken", "Start a timed weaken operation on the current server.", "weaken");
+        new("weaken", "Start a timed weaken operation on the current server.", "weaken", RequiredCapabilityId: "server.operations");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -247,7 +247,7 @@ internal sealed class Weaken : ICommand
 internal sealed class Backdoor : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("backdoor", "Install a backdoor on the current server for direct access.", "backdoor");
+        new("backdoor", "Install a backdoor on the current server for direct access.", "backdoor", RequiredCapabilityId: "server.backdoor");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
