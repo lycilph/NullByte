@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
+             xmlns:converters="clr-namespace:NullByte.Presentation.Converters"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
              mc:Ignorable="d">
     <UserControl.InputBindings>
@@ -11,6 +12,7 @@
     </UserControl.InputBindings>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converters:DialogueEntrySelectionConverter x:Key="DialogueEntrySelectionConverter" />
         <Style x:Key="SystemEntryButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
@@ -36,6 +38,17 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
                             </Trigger>
+                            <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                    <MultiBinding Converter="{StaticResource DialogueEntrySelectionConverter}">
+                                        <Binding Path="Id" />
+                                        <Binding Path="DataContext.SelectedEntry.Id"
+                                                 RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                    </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </DataTrigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
