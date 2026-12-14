@@ -52,7 +52,7 @@
                                FontFamily="Consolas"
                                FontSize="13"
                                TextWrapping="Wrap"
-                               Margin="0,1">
+                               Margin="0,-2">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
