@@ -36,9 +36,6 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationPressedBrush}" />
-                            </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
@@ -228,14 +225,12 @@
                                           Margin="0,22,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        <Button Style="{StaticResource SystemEntryButtonStyle}"
+                                                Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 HorizontalContentAlignment="Left"
                                                 Padding="16,12"
-                                                Margin="0,0,0,8"
-                                                Background="Transparent"
-                                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                                BorderThickness="1">
+                                                Margin="0,0,0,8">
                                             <TextBlock Text="{Binding Text}"
                                                        FontFamily="Consolas"
                                                        FontSize="13"
