@@ -66,7 +66,6 @@ public sealed class NarrativeDeliveryQueue
         return true;
     }
 
-    /// <summary>Acknowledges an item only after the presentation host accepts it.</summary>
     /// <summary>
     /// Records a discovered file once. Freeplay records the discovery without queuing a tutorial
     /// message; Tutorial queues the authored message for presentation.
@@ -94,6 +93,7 @@ public sealed class NarrativeDeliveryQueue
         return true;
     }
 
+    /// <summary>Acknowledges an item only after the presentation host accepts it.</summary>
     public bool Acknowledge(string deliveryId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(deliveryId);

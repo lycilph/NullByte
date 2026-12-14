@@ -60,6 +60,25 @@ public sealed class NarrativeDiscoveryFactsProcessorTests
     }
 
     [Fact]
+    public void Process_DiscoveryAcknowledgedBeforeSave_RestoredQueueSuppressesReplay()
+    {
+        var discovery = CreateDiscovery();
+        var queue = new NarrativeDeliveryQueue(Guid.NewGuid());
+        var processor = CreateProcessor(discovery, queue);
+        var fact = new FileReadFact(ServerId, "n00dles", discovery.Path, "profile.cfg");
+
+        processor.Process(CreateState(), [fact], CreateContext());
+        var delivery = Assert.Single(queue.Pending);
+        Assert.True(queue.Acknowledge(delivery.Id));
+
+        var restoredQueue = new NarrativeDeliveryQueue(Guid.NewGuid(), queue.Capture());
+        CreateProcessor(discovery, restoredQueue).Process(CreateState(), [fact], CreateContext());
+
+        Assert.Empty(restoredQueue.Pending);
+        Assert.Contains(delivery.Id, restoredQueue.Capture().AcknowledgedIds);
+    }
+
+    [Fact]
     public void Process_UnregisteredFileRead_DoesNotQueueDelivery()
     {
         var queue = new NarrativeDeliveryQueue(Guid.NewGuid());

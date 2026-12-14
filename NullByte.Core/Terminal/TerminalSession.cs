@@ -2,6 +2,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 
 namespace NullByte.Core.Terminal;
 
@@ -104,13 +105,12 @@ public sealed class TerminalSession : ITerminalSession
                 StringComparison.OrdinalIgnoreCase))
             return;
 
-        AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
-
         lock (narrativeSync)
             isDispatchingCommand = true;
 
         try
         {
+            AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
             var result = commandDispatcher.Dispatch(submittedCommand);
             if (result.ClearOutput)
             {
