@@ -22,7 +22,7 @@ public sealed class DialogueRuntimeTests
 
         var entries = runtime.GetEntries(state);
 
-        Assert.Equal(["topic.available", "scene.pending"], entries.Select(entry => entry.Id));
+        Assert.Equal(new[] { "topic.available", "scene.pending" }, entries.Select(entry => entry.Id));
         Assert.True(entries.Single(entry => entry.Id == "scene.pending").IsPending);
     }
 
@@ -37,7 +37,7 @@ public sealed class DialogueRuntimeTests
         Assert.NotNull(view);
         Assert.Equal("node.follow-up", view.NodeId);
         Assert.Equal("Follow-up node.", view.Text);
-        Assert.Equal(["Conditional addition."], view.Additions);
+        Assert.Equal(new[] { "Conditional addition." }, view.Additions);
         Assert.Equal("reply.finish", Assert.Single(view.Replies).Id);
         Assert.False(state.DialogueHistory.IsEntryCompleted("topic.branch"));
     }
@@ -82,7 +82,7 @@ public sealed class DialogueRuntimeTests
             state, "topic.replay", DialogueEntryKind.Topic, ["reply.second"],
             out _, out _));
 
-        Assert.Equal(["reply.second"], state.DialogueHistory.GetCommittedReplyIds("topic.replay"));
+        Assert.Equal(new[] { "reply.second" }, state.DialogueHistory.GetCommittedReplyIds("topic.replay"));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class DialogueRuntimeTests
             state, "scene.once", DialogueEntryKind.Scene, ["reply.finish"],
             out var completedCode, out _));
         Assert.Equal("dialogue-scene-completed", completedCode);
-        Assert.Equal(["reply.finish"], state.DialogueHistory.GetCommittedReplyIds("scene.once"));
+        Assert.Equal(new[] { "reply.finish" }, state.DialogueHistory.GetCommittedReplyIds("scene.once"));
     }
 
     private static DialogueRuntime CreateRuntime(params DialogueEntry[] entries) =>
@@ -127,7 +127,7 @@ public sealed class DialogueRuntimeTests
             null,
             null,
             [
-                new DialogueNode("root", "Root node.", [], []),
+                new DialogueNode("root", "Root node.", [new DialogueReply("reply.finish", "Finished.", null)], []),
                 new DialogueNode("terminal", "Terminal node.", [new DialogueReply("reply.finish", "Finished.", null)], [])
             ]);
 
