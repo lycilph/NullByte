@@ -45,7 +45,7 @@ internal sealed class RunScript(
     string usage = "run <filename> [-t <threads>] [args...]") : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
-        new(name, "Run a script, optionally with several threads.", usage,
+        new(name, "Run a script, optionally with several threads.", usage, RequiredCapabilityId: "scripts.execute",
             Arguments: [new("filename", "Script file to run.", true), new("[args...]", "Arguments passed to the script.", false)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -109,7 +109,7 @@ internal sealed class ScriptMemory(
     string usage = "mem <filename> [-t <threads>]") : ICommand, ICommandCompleter
 {
     public CommandDescriptor Descriptor { get; } =
-        new("mem", "Displays the amount of RAM required to run a script.", usage,
+        new("mem", "Displays the amount of RAM required to run a script.", usage, RequiredCapabilityId: "scripts.inspect",
             Arguments: [new("filename", "Script file to measure.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -162,7 +162,7 @@ internal sealed class ScriptMemory(
 internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("free", "Check the current server's memory (RAM) usage.", "free");
+        new("free", "Check the current server's memory (RAM) usage.", "free", RequiredCapabilityId: "scripts.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -202,7 +202,7 @@ internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
 internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("ps", "Displays running scripts.", "ps");
+        new("ps", "Displays running scripts.", "ps", RequiredCapabilityId: "scripts.inspect");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -254,7 +254,7 @@ internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
 internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("kill", "Stops the specified script process.", "kill <pid>",
+        new("kill", "Stops the specified script process.", "kill <pid>", RequiredCapabilityId: "scripts.control",
             Arguments: [new("pid", "Process id to stop.", true)]);
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
@@ -277,7 +277,7 @@ internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
 internal sealed class ScriptKillAll(IScriptLauncher launcher) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("killall", "Stops all running scripts.", "killall");
+        new("killall", "Stops all running scripts.", "killall", RequiredCapabilityId: "scripts.control");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
