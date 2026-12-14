@@ -57,7 +57,7 @@ public sealed class GameSaveSerializer
 
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
@@ -131,6 +131,9 @@ public sealed class GameSaveSerializer
             InstalledAugmentations = snapshot.InstalledAugmentations.ToDictionary(),
             QueuedAugmentations = snapshot.QueuedAugmentations.ToList(),
             AugmentationInstallCount = snapshot.AugmentationInstallCount,
+            ProgressionMode = snapshot.ProgressionMode,
+            ProgressionRunId = snapshot.ProgressionRunId?.ToString("D"),
+            CompletedMilestoneIds = snapshot.CompletedMilestoneIds.ToList(),
             ScriptProcesses = snapshot.ScriptProcesses.Select(process => new SaveGameScriptProcessDto
             {
                 HostServerId = process.HostServerId.ToString("D"),
@@ -210,6 +213,9 @@ public sealed class GameSaveSerializer
             InstalledAugmentations = (payload.InstalledAugmentations ?? []).ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             QueuedAugmentations = (payload.QueuedAugmentations ?? []).ToImmutableArray(),
             AugmentationInstallCount = payload.AugmentationInstallCount,
+            ProgressionMode = payload.ProgressionMode ?? "Freeplay",
+            ProgressionRunId = payload.ProgressionRunId is null ? null : ParseServerId(payload.ProgressionRunId),
+            CompletedMilestoneIds = (payload.CompletedMilestoneIds ?? []).ToImmutableArray(),
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);
