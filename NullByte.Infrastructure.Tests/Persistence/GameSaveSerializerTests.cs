@@ -59,6 +59,7 @@ public sealed class GameSaveSerializerTests
             ProgressionMode = "Tutorial",
             ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
             CompletedMilestoneIds = ["tutorial.scan"],
+            HasResolvedHackAttempt = false,
             ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)
             {
                 StorageId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
@@ -117,6 +118,7 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.ProgressionMode, restored.ProgressionMode);
         Assert.Equal(snapshot.ProgressionRunId, restored.ProgressionRunId);
         Assert.Equal(snapshot.CompletedMilestoneIds, restored.CompletedMilestoneIds);
+        Assert.Equal(snapshot.HasResolvedHackAttempt, restored.HasResolvedHackAttempt);
         var restoredProcess = Assert.Single(restored.ScriptProcesses);
         Assert.Equal(remoteId, restoredProcess.HostServerId);
         Assert.Equal("tools/farm.cx", restoredProcess.Filename);
@@ -142,6 +144,20 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
+    }
+
+    [Fact]
+    public void Deserialize_SaveWithoutFirstHackState_TreatsGuaranteeAsConsumed()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot() with
+        {
+            HasResolvedHackAttempt = false
+        }))!.AsObject();
+        document["payload"]!.AsObject().Remove("hasResolvedHackAttempt");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.True(restored.HasResolvedHackAttempt);
     }
 
     [Fact]
