@@ -239,7 +239,7 @@ public sealed class ProgressionContentValidator
                     for (var index = 0; index < anyOfConditions.Count; index++)
                     {
                         if (anyOfConditions[index] is { } child)
-                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions, depth + 1);
                     }
                     break;
 
