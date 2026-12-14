@@ -7,6 +7,8 @@ internal sealed class FakeNavigationService : INavigationService
 {
     public List<Type> NavigatedTo { get; } = [];
 
+    public object? NextViewModel { get; set; }
+
     public object? CurrentViewModel { get; private set; }
 
     public event EventHandler? CurrentViewModelChanged;
@@ -14,7 +16,7 @@ internal sealed class FakeNavigationService : INavigationService
     public void NavigateTo<TViewModel>() where TViewModel : class
     {
         NavigatedTo.Add(typeof(TViewModel));
-        CurrentViewModel = typeof(TViewModel);
+        CurrentViewModel = NextViewModel ?? typeof(TViewModel);
         CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
     }
 
