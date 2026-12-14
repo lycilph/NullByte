@@ -53,15 +53,22 @@ internal sealed class RunScript(
         if (!ScriptCommandArguments.TryParse(arguments, allowScriptArgs: true, out var filename, out var threads, out var scriptArgs))
             return ScriptCommandArguments.UsageResult(usage);
 
-        _ = ReportAsync(context, filename, threads, scriptArgs);
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportAsync(context, filename, threads, scriptArgs, outputSequence);
         return TerminalResult.Continue();
     }
 
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context) =>
         ScriptFileCompletion.GetAsync(context);
 
-    private async Task ReportAsync(CommandContext context, string filename, int threads, IReadOnlyList<string> scriptArgs)
+    private async Task ReportAsync(
+        CommandContext context,
+        string filename,
+        int threads,
+        IReadOnlyList<string> scriptArgs,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var resolved = await ScriptCommandArguments.ResolveCurrentAsync(context).ConfigureAwait(false);
