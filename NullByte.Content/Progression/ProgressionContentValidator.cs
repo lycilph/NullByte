@@ -184,8 +184,11 @@ public sealed class ProgressionContentValidator
                 Add(error.Code, CombinePath(path, error.Path), error.Message);
         }
 
-        void ValidateConditionReferences(ConditionDefinition condition, string path, bool allowCapabilityConditions)
+        void ValidateConditionReferences(ConditionDefinition condition, string path, bool allowCapabilityConditions, int depth = 0)
         {
+            if (depth > ConditionDefinitionValidator.MaximumNestingDepth)
+                return;
+
             switch (condition)
             {
                 case MilestoneCompletedConditionDefinition milestone:
@@ -228,7 +231,7 @@ public sealed class ProgressionContentValidator
                     for (var index = 0; index < allOfConditions.Count; index++)
                     {
                         if (allOfConditions[index] is { } child)
-                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions);
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", allowCapabilityConditions, depth + 1);
                     }
                     break;
 
@@ -241,7 +244,7 @@ public sealed class ProgressionContentValidator
                     break;
 
                 case NotConditionDefinition { Condition: { } child }:
-                    ValidateConditionReferences(child, $"{path}.condition", allowCapabilityConditions);
+                    ValidateConditionReferences(child, $"{path}.condition", allowCapabilityConditions, depth + 1);
                     break;
             }
         }
