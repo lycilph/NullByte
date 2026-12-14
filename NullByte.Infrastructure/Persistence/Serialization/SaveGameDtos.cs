@@ -46,9 +46,9 @@ internal sealed class SaveGamePayloadDto
     public Dictionary<string, int>? InstalledAugmentations { get; init; }
     public List<string>? QueuedAugmentations { get; init; }
     public int AugmentationInstallCount { get; init; }
-    public string? ProgressionMode { get; init; }
+    public required string ProgressionMode { get; init; }
     public string? ProgressionRunId { get; init; }
-    public List<string>? CompletedMilestoneIds { get; init; }
+    public required List<string> CompletedMilestoneIds { get; init; }
     public List<SaveGameScriptProcessDto>? ScriptProcesses { get; init; }
 }
 
