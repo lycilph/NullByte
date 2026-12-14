@@ -111,6 +111,115 @@ public sealed class CommandRegistryFactoryTests
         Assert.True(registry.TryGetCommand("hack", out _));
     }
 
+    [Fact]
+    public void CreateDefault_AssignsLegacyProgressionRequirementsToAllCommandGroups()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["help"] = "host.controls",
+            ["exit"] = "host.controls",
+            ["clear"] = "host.controls",
+            ["status"] = "player.inspect",
+            ["scan"] = "network.scan",
+            ["analyze"] = "network.analyze",
+            ["connect"] = "network.connect",
+            ["home"] = "network.connect",
+            ["nuke"] = "server.root-access",
+            ["brutessh"] = "server.root-access",
+            ["ftpcrack"] = "server.root-access",
+            ["relaysmtp"] = "server.root-access",
+            ["httpworm"] = "server.root-access",
+            ["sqlinject"] = "server.root-access",
+            ["hack"] = "server.operations",
+            ["grow"] = "server.operations",
+            ["weaken"] = "server.operations",
+            ["backdoor"] = "server.backdoor",
+            ["cancel"] = "server.operations",
+            ["ls"] = "files.navigation",
+            ["cd"] = "files.navigation",
+            ["pwd"] = "files.navigation",
+            ["cat"] = "files.read",
+            ["mkdir"] = "files.manage",
+            ["rmdir"] = "files.manage",
+            ["rm"] = "files.manage",
+            ["mv"] = "files.manage",
+            ["copy"] = "files.manage",
+            ["scp"] = "files.manage",
+            ["edit"] = "files.manage",
+            ["run"] = "scripts.execute",
+            ["mem"] = "scripts.inspect",
+            ["free"] = "scripts.inspect",
+            ["ps"] = "scripts.inspect",
+            ["kill"] = "scripts.control",
+            ["killall"] = "scripts.control"
+        };
+
+        foreach (var (name, capability) in expected)
+            Assert.Equal(capability, GetRequiredCapability(registry, name));
+
+        Assert.All(registry.Commands, command =>
+            Assert.False(string.IsNullOrWhiteSpace(command.Descriptor.RequiredCapabilityId),
+                $"Command '{command.Descriptor.Name}' must be progression-gated."));
+    }
+
+    [Fact]
+    public void CreateDefault_OnlyExposesStatusBeforeTheFirstStatusInspection()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        registry.SetAvailableCapabilityIds(["player.inspect"]);
+
+        var command = Assert.Single(registry.Commands);
+        Assert.Equal("status", command.Descriptor.Name);
+        Assert.True(registry.TryGetCommand("status", out _));
+        Assert.False(registry.TryGetCommand("help", out _));
+        Assert.False(registry.TryGetCommand("scan", out _));
+    }
+
+    [Fact]
+    public void CreateDefault_ExposesCommandsAtEachLegacyProgressionStep()
+    {
+        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+
+        registry.SetAvailableCapabilityIds(["player.inspect", "host.controls", "network.scan", "player.profile"]);
+        Assert.True(registry.TryGetCommand("help", out _));
+        Assert.True(registry.TryGetCommand("scan", out _));
+        Assert.False(registry.TryGetCommand("analyze", out _));
+
+        registry.SetAvailableCapabilityIds(["network.analyze"]);
+        Assert.True(registry.TryGetCommand("analyze", out _));
+        Assert.False(registry.TryGetCommand("connect", out _));
+
+        registry.SetAvailableCapabilityIds(["network.connect"]);
+        Assert.True(registry.TryGetCommand("connect", out _));
+        Assert.True(registry.TryGetCommand("home", out _));
+        Assert.False(registry.TryGetCommand("nuke", out _));
+
+        registry.SetAvailableCapabilityIds(["server.root-access"]);
+        foreach (var name in new[] { "nuke", "brutessh", "ftpcrack", "relaysmtp", "httpworm", "sqlinject" })
+            Assert.True(registry.TryGetCommand(name, out _));
+        Assert.False(registry.TryGetCommand("hack", out _));
+
+        registry.SetAvailableCapabilityIds(["server.operations", "server.backdoor"]);
+        foreach (var name in new[] { "hack", "grow", "weaken", "backdoor", "cancel" })
+            Assert.True(registry.TryGetCommand(name, out _));
+        Assert.False(registry.TryGetCommand("ls", out _));
+
+        registry.SetAvailableCapabilityIds(["files.navigation", "files.read", "files.manage"]);
+        foreach (var name in new[] { "ls", "cd", "pwd", "cat", "mkdir", "rmdir", "rm", "mv", "copy", "scp", "edit" })
+            Assert.True(registry.TryGetCommand(name, out _));
+        Assert.False(registry.TryGetCommand("run", out _));
+
+        registry.SetAvailableCapabilityIds(["scripts.execute"]);
+        Assert.True(registry.TryGetCommand("run", out _));
+        Assert.False(registry.TryGetCommand("ps", out _));
+
+        registry.SetAvailableCapabilityIds(["scripts.inspect", "scripts.control"]);
+        foreach (var name in new[] { "mem", "free", "ps", "kill", "killall" })
+            Assert.True(registry.TryGetCommand(name, out _));
+    }
+
     private static string? GetRequiredCapability(CommandRegistry registry, string name)
     {
         Assert.True(registry.TryGetCommand(name, out var command));
