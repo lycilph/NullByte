@@ -1,3 +1,4 @@
+using NullByte.Core.Conditions;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Domain;
@@ -41,6 +42,44 @@ public sealed class ProgramCommandTests
         Assert.Equal("insufficient-funds", result.Code);
         Assert.False(player.OwnsProgram("nuke"));
         Assert.Equal(99m, player.Money);
+    }
+
+    [Fact]
+    public async Task PurchaseProgram_UnsatisfiedMilestoneCondition_IsRejectedUntilMilestoneCompletes()
+    {
+        var catalog = new ProgramCatalog(
+            [new ProgramOffer(
+                "restricted-tool",
+                "Restricted Tool",
+                "A tool unlocked by progression.",
+                100m,
+                [],
+                new MilestoneCompletedGameCondition("milestone.ready"))],
+            new GameplayProgressionCatalog(
+                [],
+                [],
+                [new ProgressionMilestone("milestone.ready", "Ready", "Complete the prerequisite.", "server.hack-completed", [], [])]));
+        var state = CreateState(new Player(1_000m), out _);
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<PurchaseProgramCommand, ProgramPurchaseResult>(new PurchaseProgramCommandHandler(catalog));
+        await using var game = new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
+
+        var locked = await game.SubmitAsync(
+            new PurchaseProgramCommand("restricted-tool"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("program-locked", locked.Code);
+        Assert.False(state.Player.OwnsProgram("restricted-tool"));
+
+        state.Progression.CompleteMilestone("milestone.ready");
+        var purchased = await game.SubmitAsync(
+            new PurchaseProgramCommand("restricted-tool"),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(purchased.IsSuccess);
+        Assert.True(state.Player.OwnsProgram("restricted-tool"));
     }
 
     [Fact]
