@@ -19,10 +19,20 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     private bool isCompleting;
     private int disposed;
 
-    public SystemChannelViewModel(IGameSession session)
+    public SystemChannelViewModel(
+        IGameSession session,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+
+        var heroImage = narrativeCatalogProvider?.Load().Images
+            .FirstOrDefault(image => image.Id == "system-communication");
+        HeroImageUri = heroImage is null
+            ? null
+            : new Uri($"pack://siteoforigin:,,,/Content/{heroImage.Source}", UriKind.Absolute);
+        HeroImageAltText = heroImage?.AltText ?? "SYSTEM channel";
+
         session.Changed += OnSessionChanged;
         _ = RefreshEntriesAsync();
     }
@@ -30,6 +40,10 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     public event Action? ReturnRequested;
 
     public ObservableCollection<DialogueEntrySummary> Entries { get; } = [];
+
+    public Uri? HeroImageUri { get; }
+
+    public string HeroImageAltText { get; }
 
     [ObservableProperty]
     public partial DialogueEntrySummary? SelectedEntry { get; set; }
