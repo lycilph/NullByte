@@ -213,7 +213,10 @@ public sealed class CommandDispatcherTests
 
         var result = dispatcher.Dispatch("hack");
 
-        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
+        var initiation = Assert.Single(result.Output, entry =>
+            entry.Text == "Initiating hack against the current server...");
+        Assert.Equal(TerminalOutputKind.System, initiation.Kind);
+        Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);        Assert.Contains(result.Output, entry => entry.Text == "Initiating hack against the current server...");
         Assert.Equal(ActorKind.Terminal, game.LastActor?.Kind);
         game.CompleteHack(new HackResult(true, 250m, 1.2, "foodnstuff"));
 
