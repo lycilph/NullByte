@@ -628,7 +628,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private Task RefreshExplorerAsync() => Explorer.RefreshAsync();
 
     [RelayCommand]
-    private void BackToWorkspace() => ReturnRequested?.Invoke();
+    private void ReturnToPreviousPage() => ReturnRequested?.Invoke();
 
     [RelayCommand]
     private void OpenSettings() => navigation.NavigateTo<SettingsViewModel>();
