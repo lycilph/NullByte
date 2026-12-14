@@ -117,72 +117,16 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
                 }
             }
 
-            if (item.Filters is null)
-                continue;
-
-            for (var filterIndex = 0; filterIndex < item.Filters.Count; filterIndex++)
+            foreach (var error in FactPayloadFilterValidator.Validate(
+                         item.FactId,
+                         item.Filters,
+                         $"events[{eventIndex}].filters",
+                         factVocabulary,
+                         "narrative"))
             {
-                var filter = item.Filters[filterIndex];
-                if (filter is null)
-                    continue;
-
-                if (string.IsNullOrWhiteSpace(filter.Field) || !fields.TryGetValue(filter.Field, out var fieldType))
-                {
-                    errors.Add(new NarrativeContentValidationError(
-                        "narrative.filter.field.unknown",
-                        $"events[{eventIndex}].filters[{filterIndex}].field",
-                        $"Filter field '{filter.Field}' is not declared by fact '{item.FactId}'."));
-                    continue;
-                }
-
-                if (!IsCompatibleFilter(filter, fieldType))
-                {
-                    errors.Add(new NarrativeContentValidationError(
-                        "narrative.filter.value.invalid",
-                        $"events[{eventIndex}].filters[{filterIndex}].value",
-                        $"Filter value or operator is incompatible with fact field '{filter.Field}' ({fieldType})."));
-                }
+                errors.Add(new NarrativeContentValidationError(error.Code, error.Path, error.Message));
             }
         }
-    }
-
-    private static bool IsCompatibleFilter(FactPayloadFilterDefinition filter, string fieldType)
-    {
-        var value = filter.Value;
-        var operation = filter.Operator;
-        if (fieldType == "array")
-            return false;
-
-        if (fieldType == "stringArray")
-            return string.Equals(operation, "contains", StringComparison.OrdinalIgnoreCase) &&
-                   value.ValueKind == JsonValueKind.String;
-
-        if (string.Equals(operation, "contains", StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (string.Equals(operation, "greaterThan", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(operation, "lessThan", StringComparison.OrdinalIgnoreCase))
-        {
-            return fieldType is "integer" or "decimal" or "number" &&
-                   value.ValueKind == JsonValueKind.Number &&
-                   (fieldType switch
-                   {
-                       "integer" => value.TryGetInt64(out _),
-                       "decimal" => value.TryGetDecimal(out _),
-                       _ => value.TryGetDouble(out _)
-                   });
-        }
-
-        return fieldType switch
-        {
-            "string" or "nullableString" => value.ValueKind == JsonValueKind.String,
-            "guid" => value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out _),
-            "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
-            "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
-            "decimal" => value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out _),
-            "number" => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out _),
-            _ => false
-        };
     }
 
     private static NarrativeEvent MapEvent(NarrativeEventDefinition definition) =>
