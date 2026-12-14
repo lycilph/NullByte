@@ -15,7 +15,7 @@ using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
-using NullByte.ViewModels.System;
+using NullByte.ViewModels.Dialogue;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
 using System.ComponentModel;
