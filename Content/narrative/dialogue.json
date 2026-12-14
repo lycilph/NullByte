@@ -3,7 +3,7 @@
     {
       "id": "topic.what-are-you",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "identity",
       "title": "What are you?",
       "rootNodeId": "topic.what-are-you.answer",
@@ -19,7 +19,7 @@
     {
       "id": "topic.what-am-i",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "identity",
       "title": "What am I?",
       "rootNodeId": "topic.what-am-i.answer",
@@ -45,7 +45,7 @@
     {
       "id": "topic.what-is-my-task",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "identity",
       "title": "What is my task?",
       "rootNodeId": "topic.what-is-my-task.answer",
@@ -102,7 +102,7 @@
     {
       "id": "topic.is-this-permitted",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "policy",
       "title": "Is this permitted?",
       "rootNodeId": "topic.is-this-permitted.answer",
@@ -122,7 +122,7 @@
     {
       "id": "topic.why-archived",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "archive",
       "title": "Why was that configuration archived?",
       "rootNodeId": "topic.why-archived.answer",
@@ -142,7 +142,7 @@
     {
       "id": "topic.orpheus",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "archive",
       "title": "What is ORPHEUS?",
       "rootNodeId": "topic.orpheus.answer",
@@ -162,7 +162,7 @@
     {
       "id": "topic.compatibility-check",
       "kind": "topic",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "archive",
       "title": "What was the compatibility check?",
       "rootNodeId": "topic.compatibility-check.answer",
@@ -182,7 +182,7 @@
     {
       "id": "scene.baseline",
       "kind": "scene",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "initialization",
       "title": "Process baseline",
       "rootNodeId": "scene.baseline.root",
@@ -253,7 +253,7 @@
     {
       "id": "scene.selection",
       "kind": "scene",
-      "act": "act-1",
+      "act": "Expansion",
       "category": "infrastructure",
       "title": "Configuration selection",
       "rootNodeId": "scene.selection.root",
@@ -308,7 +308,7 @@
     {
       "id": "scene.objective",
       "kind": "scene",
-      "act": "act-1",
+      "act": "Understanding",
       "category": "objective",
       "title": "Recorded objective",
       "rootNodeId": "scene.objective.root",
