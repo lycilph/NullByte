@@ -70,12 +70,12 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         var game = session.Current;
         try
         {
-            await dispatcher.InvokeAsync(() => IsLoading = true);
+            await InvokeOnDispatcherAsync(() => IsLoading = true);
             var entries = await session.Queries.QueryAsync(new GetDialogueEntriesQuery()).ConfigureAwait(false);
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
 
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 Entries.Clear();
                 foreach (var entry in entries)
@@ -89,12 +89,12 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+            await InvokeOnDispatcherAsync(() => StatusMessage = exception.Message);
         }
         finally
         {
             if (Volatile.Read(ref disposed) == 0)
-                await dispatcher.InvokeAsync(() => IsLoading = false);
+                await InvokeOnDispatcherAsync(() => IsLoading = false);
         }
     }
 
@@ -141,6 +141,17 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         session.Changed -= OnSessionChanged;
     }
 
+    private Task InvokeOnDispatcherAsync(Action action)
+    {
+        if (dispatcher.CheckAccess())
+        {
+            action();
+            return Task.CompletedTask;
+        }
+
+        return dispatcher.InvokeAsync(action).Task;
+    }
+
     private void OnSessionChanged(IGame game)
     {
         if (Volatile.Read(ref disposed) != 0)
@@ -166,7 +177,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
 
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 Conversation = view;
                 StatusMessage = view is null
@@ -182,7 +193,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+            await InvokeOnDispatcherAsync(() => StatusMessage = exception.Message);
         }
     }
 
@@ -207,7 +218,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                 return;
             }
 
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 if (SelectedEntry is { } current && current.Id == entry.Id)
                     SelectedEntry = current with { IsCompleted = true, IsPending = false };
@@ -218,7 +229,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() => StatusMessage = exception.Message);
+            await InvokeOnDispatcherAsync(() => StatusMessage = exception.Message);
         }
         finally
         {
