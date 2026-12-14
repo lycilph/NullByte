@@ -77,9 +77,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
 
             await InvokeOnDispatcherAsync(() =>
             {
-                Entries.Clear();
-                foreach (var entry in entries)
-                    Entries.Add(entry);
+                ReconcileEntries(entries);
 
                 if (!IsConversationVisible)
                     StatusMessage = Entries.Count == 0
@@ -148,6 +146,39 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             return;
 
         session.Changed -= OnSessionChanged;
+    }
+
+    private void ReconcileEntries(IReadOnlyList<DialogueEntrySummary> updatedEntries)
+    {
+        for (var targetIndex = 0; targetIndex < updatedEntries.Count; targetIndex++)
+        {
+            var updatedEntry = updatedEntries[targetIndex];
+            var existingIndex = -1;
+
+            for (var index = targetIndex; index < Entries.Count; index++)
+            {
+                if (Entries[index].Id == updatedEntry.Id)
+                {
+                    existingIndex = index;
+                    break;
+                }
+            }
+
+            if (existingIndex < 0)
+            {
+                Entries.Insert(targetIndex, updatedEntry);
+                continue;
+            }
+
+            if (existingIndex != targetIndex)
+                Entries.Move(existingIndex, targetIndex);
+
+            if (!Equals(Entries[targetIndex], updatedEntry))
+                Entries[targetIndex] = updatedEntry;
+        }
+
+        while (Entries.Count > updatedEntries.Count)
+            Entries.RemoveAt(Entries.Count - 1);
     }
 
     private Task InvokeOnDispatcherAsync(Action action)
