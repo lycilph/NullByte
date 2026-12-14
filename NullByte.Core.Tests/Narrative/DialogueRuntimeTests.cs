@@ -167,6 +167,29 @@ public sealed class DialogueRuntimeTests
         Assert.Equal(new[] { "reply.finish" }, state.DialogueHistory.GetCommittedReplyIds("scene.once"));
     }
 
+    [Fact]
+    public void GetConversation_CompletedScene_ReplaysOriginalCommittedChoices()
+    {
+        var state = CreateState();
+        state.DialogueHistory.MarkScenePending("scene.replay");
+        var runtime = CreateRuntime(CreateEntry("scene.replay", DialogueEntryKind.Scene));
+
+        Assert.True(runtime.TryComplete(
+            state, "scene.replay", DialogueEntryKind.Scene, ["reply.finish"],
+            out _, out _));
+
+        var entry = Assert.Single(runtime.GetEntries(state));
+        Assert.True(entry.IsCompleted);
+        Assert.False(entry.IsPending);
+
+        var replay = runtime.GetConversation(state, "scene.replay", []);
+
+        Assert.NotNull(replay);
+        Assert.True(replay.IsComplete);
+        Assert.Equal("Finished.", replay.Text);
+        Assert.Equal(new[] { "reply.finish" }, state.DialogueHistory.GetCommittedReplyIds("scene.replay"));
+    }
+
     private static DialogueRuntime CreateRuntime(params DialogueEntry[] entries) =>
         new(
             new NarrativeCatalog([], [], entries.ToImmutableArray()),
