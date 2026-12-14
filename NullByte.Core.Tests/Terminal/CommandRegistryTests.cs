@@ -138,13 +138,13 @@ public sealed class CommandRegistryTests
 
         registry.SetAvailableCapabilityIds([]);
 
-        Assert.Equal(["help"], registry.Commands.Select(command => command.Descriptor.Name));
+        Assert.Equal(new[] { "help" }, registry.Commands.Select(command => command.Descriptor.Name));
         Assert.False(registry.TryGetCommand("nuke", out _));
         Assert.False(registry.TryResolveCommand(["nuke"], out _, out _));
 
         registry.SetAvailableCapabilityIds(["action.nuke"]);
 
-        Assert.Equal(["help", "nuke"], registry.Commands.Select(command => command.Descriptor.Name));
+        Assert.Equal(new[] { "help", "nuke" }, registry.Commands.Select(command => command.Descriptor.Name));
         Assert.True(registry.TryGetCommand("nuke", out var resolved));
         Assert.Same(lockedCommand, resolved);
     }
