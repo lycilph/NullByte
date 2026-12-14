@@ -70,9 +70,9 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
         }
 
         return new NarrativeCatalog(
-            events.Events!.Select(MapEvent).ToImmutableArray(),
-            discoveries.Discoveries!.Select(MapDiscovery).ToImmutableArray(),
-            dialogue.Entries!.Select(MapDialogueEntry).ToImmutableArray());
+            events.Events!.Select(item => MapEvent(item!)).ToImmutableArray(),
+            discoveries.Discoveries!.Select(item => MapDiscovery(item!)).ToImmutableArray(),
+            dialogue.Entries!.Select(item => MapDialogueEntry(item!)).ToImmutableArray());
     }
 
     private T LoadFile<T>(string manifestKey) where T : class
@@ -209,7 +209,7 @@ public sealed class NarrativeCatalogProvider : INarrativeCatalogProvider
             definition.RootNodeId,
             definition.PendingNotice,
             definition.Requirements is null ? null : MapCondition(definition.Requirements),
-            definition.Nodes!.Select(MapDialogueNode).ToImmutableArray());
+            definition.Nodes!.Select(item => MapDialogueNode(item!)).ToImmutableArray());
 
     private static DialogueNode MapDialogueNode(DialogueNodeDefinition definition) =>
         new(
