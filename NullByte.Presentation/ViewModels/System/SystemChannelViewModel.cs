@@ -160,7 +160,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                         : "Awaiting response.";
             });
 
-            if (view?.IsComplete == true && !entry.IsCompleted)
+            if (view?.IsComplete == true)
                 await CompleteEntryAsync(entry, game);
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
@@ -192,8 +192,8 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
 
             await dispatcher.InvokeAsync(() =>
             {
-                if (SelectedEntry?.Id == entry.Id)
-                    SelectedEntry = SelectedEntry with { IsCompleted = true, IsPending = false };
+                if (SelectedEntry is { } current && current.Id == entry.Id)
+                    SelectedEntry = current with { IsCompleted = true, IsPending = false };
                 StatusMessage = "Conversation recorded.";
             });
 
