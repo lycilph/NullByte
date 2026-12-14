@@ -1,3 +1,51 @@
 {
-  "events": []
+  "events": [
+    {
+      "id": "system.network-discovered",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.servers-discovered",
+      "message": "Network scan complete.\n\nDiscovered hosts: {hostnames}\nRemote systems can now be inspected.\n\nAvailable command: analyze <host>",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.network-analyzed",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.server-analyzed",
+      "message": "Analysis complete: {hostname}\n\nThe host is reachable. A connection can now be established.\n\nAvailable commands: connect <host>, home, network",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.network-connected",
+      "act": "act-1",
+      "category": "network",
+      "factId": "network.server-connected",
+      "message": "Connection established: {hostname}\n\nRemote shell access is available. Inspect the host and determine whether administrative access can be obtained.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.root-access",
+      "act": "act-1",
+      "category": "network",
+      "factId": "server.root-access-gained",
+      "message": "Administrative access acquired: {hostname}\n\nThe host is now under your control. Further operations may be available.",
+      "deliveryScope": "run"
+    },
+    {
+      "id": "system.first-external-action",
+      "act": "act-1",
+      "category": "network",
+      "factId": "server.hack-completed",
+      "message": "Operation completed: {targetHostname}\n\nFunds transferred: {moneyTransferred}\nThe operation was successful.",
+      "deliveryScope": "run",
+      "filters": [
+        {
+          "field": "succeeded",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    }
+  ]
 }
