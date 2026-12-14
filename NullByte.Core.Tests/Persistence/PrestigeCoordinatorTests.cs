@@ -84,7 +84,7 @@ public sealed class PrestigeCoordinatorTests
         Assert.Equal(modified, preservedFile.Modified);
         Assert.Equal("/keep", Assert.Single(store.SavedSnapshot.Directories).Path);
         Assert.Equal<Guid?>(homeId, store.SavedSnapshot.CurrentServerId);
-        Assert.Equal(["scene.completed", "topic.completed"], store.SavedSnapshot.CompletedDialogueEntryIds);
+        Assert.Equal(["topic.completed", "scene.completed"], store.SavedSnapshot.CompletedDialogueEntryIds);
         Assert.Equal(2, store.SavedSnapshot.CommittedDialogueChoices.Length);
         Assert.Empty(store.SavedSnapshot.PendingDialogueSceneIds);
         Assert.Equal("permanent:discovery:alpha", Assert.Single(store.SavedSnapshot.PendingNarrativeDeliveries).Id);
