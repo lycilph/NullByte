@@ -16,7 +16,7 @@
   "milestones": [
     {"id":"tutorial.network.first-scan","name":"First network scan","description":"The player discovers at least one connected server.","factId":"network.servers-discovered","filters":[],"grantedCapabilityIds":["network.analyze"]},
     {"id":"tutorial.network.first-analysis","name":"First network analysis","description":"The player successfully analyzes a discovered server.","factId":"network.server-analyzed","filters":[],"grantedCapabilityIds":["network.connect"]},
-    {"id":"tutorial.network.first-connection","name":"First network connection","description":"The player connects to a discovered server.","factId":"network.server-connected","filters":[],"grantedCapabilityIds":["server.root-access"]},
+    {"id":"tutorial.network.first-connection","name":"First network connection","description":"The player connects to a discovered server.","factId":"network.server-connected","filters":[],"grantedCapabilityIds":[]},
     {"id":"tutorial.network.first-root","name":"First root access","description":"The player gains administrative access to a server.","factId":"server.root-access-gained","filters":[],"grantedCapabilityIds":["server.operations","server.backdoor"]}
   ],
   "programs": [
