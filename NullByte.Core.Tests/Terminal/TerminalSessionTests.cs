@@ -1,5 +1,6 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
@@ -115,6 +116,24 @@ public sealed class TerminalSessionTests
 
         game.Publish(new PlayerLocationChangedEvent(3, "foodnstuff", false));
         Assert.Equal("guest@foodnstuff:/scripts $ ", session.Prompt);
+    }
+
+    [Fact]
+    public async Task PendingDialogueSceneNotice_IsPresentedWithoutAcknowledgingScene()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+
+        game.Publish(new DialogueSceneBecamePendingEvent(
+            1,
+            "scene.first-contact",
+            "INCOMING TRANSMISSION  /  FIRST CONTACT"));
+
+        Assert.Contains(session.Output, entry =>
+            entry.Text == "INCOMING TRANSMISSION  /  FIRST CONTACT" &&
+            entry.Kind == TerminalOutputKind.Narrative);
+        Assert.Equal(0, game.AcknowledgementCount);
     }
 
     [Fact]
