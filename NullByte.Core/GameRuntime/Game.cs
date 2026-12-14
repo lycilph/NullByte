@@ -37,7 +37,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private readonly ActivityConfigurationWatcher activityWatcher;
     private readonly NarrativeCatalog narrativeCatalog;
     private readonly GameplayProgressionCatalog progressionCatalog;
-    private readonly CapabilityAvailability capabilityAvailability;\n    private readonly NarrativeDeliveryQueue narrativeDeliveryQueue;
+    private readonly CapabilityAvailability capabilityAvailability;
+    private readonly NarrativeDeliveryQueue narrativeDeliveryQueue;
     private readonly Channel<QueuedWorkItem> mailbox;
     private readonly IPersistentRandomSource? persistentRandom;
     private readonly OperationRegistry operations = new();
@@ -68,7 +69,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         ActivityFormulas? activityFormulas = null,
         NarrativeCatalog? narrativeCatalog = null,
         GameplayProgressionCatalog? progressionCatalog = null,
-        CapabilityAvailability? capabilityAvailability = null,\n        NarrativeDeliveryQueue? narrativeDeliveryQueue = null)
+        CapabilityAvailability? capabilityAvailability = null,
+        NarrativeDeliveryQueue? narrativeDeliveryQueue = null)
     {
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(handlers);
@@ -598,7 +600,8 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
     private GameDynamicView CreateDynamicView() =>
         GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, activityCatalog, activityFormulas) with
         {
-            AvailableCapabilityIds = capabilityAvailability.GetAvailableCapabilityIds(state),\n            PendingNarrativeDeliveries = narrativeDeliveryQueue.Pending
+            AvailableCapabilityIds = capabilityAvailability.GetAvailableCapabilityIds(state),
+            PendingNarrativeDeliveries = narrativeDeliveryQueue.Pending
         };
 
     private static (string? Hostname, bool HasRootAccess) GetPlayerLocation(GameState gameState)
