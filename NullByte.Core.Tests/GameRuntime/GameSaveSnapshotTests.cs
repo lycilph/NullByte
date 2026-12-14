@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -74,7 +75,10 @@ public sealed class GameSaveSnapshotTests
             200,
             2);
 
-        var snapshot = GameSaveSnapshotFactory.Create(state, clockState, 987654321UL);
+        var deliverySnapshot = new NarrativeDeliveryQueueSnapshot(
+            [new NarrativeDelivery("permanent:event.saved", "event.saved", "act-1", "system", "Saved notice", NarrativeDeliveryScope.Permanent, 1)],
+            ["permanent:event.acknowledged"]);
+        var snapshot = GameSaveSnapshotFactory.Create(state, clockState, 987654321UL, deliverySnapshot);
 
         Assert.Equal(createdAt, snapshot.GameCreatedAt);
         Assert.Equal(123.45m, snapshot.PlayerMoney);
@@ -115,6 +119,8 @@ public sealed class GameSaveSnapshotTests
         Assert.Equal(["topic.saved"], snapshot.CompletedDialogueEntryIds);
         Assert.Equal([new DialogueChoiceSet("topic.saved", ["reply.finish"])], snapshot.CommittedDialogueChoices);
         Assert.Equal(["scene.pending"], snapshot.PendingDialogueSceneIds);
+        Assert.Equal("permanent:event.saved", Assert.Single(snapshot.PendingNarrativeDeliveries).Id);
+        Assert.Equal(["permanent:event.acknowledged"], snapshot.AcknowledgedNarrativeDeliveryIds);
     }
 
     [Fact]
