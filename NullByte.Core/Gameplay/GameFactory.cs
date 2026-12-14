@@ -142,7 +142,7 @@ public sealed class GameFactory : IGameFactory
             network,
             runtimeOptions.TimeProvider.GetUtcNow(),
             progression: new GameProgressionState(newGameMode));
-        return CreateGame(state);
+        return CreateGame(state, seedDiscoveryFiles: true);
     }
 
     public IGame CreateRestoredGame(RestoredGameState restoredGame)
@@ -155,7 +155,8 @@ public sealed class GameFactory : IGameFactory
         GameState state,
         GameClockRestoreState? clockRestoreState = null,
         ulong? randomState = null,
-        NarrativeDeliveryQueueSnapshot? narrativeDeliverySnapshot = null)
+        NarrativeDeliveryQueueSnapshot? narrativeDeliverySnapshot = null,
+        bool seedDiscoveryFiles = false)
     {
         var random = randomSource ?? (randomState is { } saved
             ? new SeededRandomSource(saved)
@@ -165,6 +166,8 @@ public sealed class GameFactory : IGameFactory
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
         var narrativeCatalog = narrativeCatalogProvider?.Load() ?? NarrativeCatalog.Empty;
+        if (seedDiscoveryFiles)
+            SeedDiscoveryFiles(state, narrativeCatalog);
         var capabilityAvailability = new CapabilityAvailability(programCatalog);
         var narrativeDeliveryQueue = new NarrativeDeliveryQueue(state.Progression.RunId, narrativeDeliverySnapshot);
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
@@ -244,9 +247,23 @@ public sealed class GameFactory : IGameFactory
             progressionCatalog: programCatalog.Progression,
             factsProcessor: new CompositeFactsProcessor(
                 new ProgressionFactsProcessor(programCatalog.Progression),
-                new NarrativeFactsProcessor(narrativeCatalog, narrativeDeliveryQueue, capabilityAvailability)),
+                new NarrativeFactsProcessor(narrativeCatalog, narrativeDeliveryQueue, capabilityAvailability),
+                new NarrativeDiscoveryFactsProcessor(narrativeCatalog, narrativeDeliveryQueue)),
             capabilityAvailability: capabilityAvailability,
             narrativeDeliveryQueue: narrativeDeliveryQueue);
+    }
+
+    private static void SeedDiscoveryFiles(GameState state, NarrativeCatalog catalog)
+    {
+        foreach (var discovery in catalog.Discoveries)
+        {
+            var server = state.Network.FindByHostname(discovery.Hostname)
+                ?? throw new InvalidDataException(
+                    $"Discovery '{discovery.Id}' references unknown server '{discovery.Hostname}'.");
+
+            if (!state.FileSystem.TryReadFile(server.Id, discovery.Path, out _))
+                state.FileSystem.WriteFile(server.Id, discovery.Path, discovery.FileContent);
+        }
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
