@@ -27,6 +27,38 @@ public sealed class GameFactIdsTests
         Assert.All(ids, id => Assert.True(GameFactIds.IsKnown(id), id));
     }
 
+    [Fact]
+    public void GetPayloadFields_RegisteredFactIds_ExposeNonEmptySchemas()
+    {
+        var ids = new[]
+        {
+            GameFactIds.HackCompleted,
+            GameFactIds.ServersDiscovered,
+            GameFactIds.ServerAnalyzed,
+            GameFactIds.ServerConnected,
+            GameFactIds.RootAccessGained,
+            GameFactIds.BackdoorInstalled,
+            GameFactIds.CloudServerPurchased,
+            GameFactIds.FileRead,
+            GameFactIds.FileCreated,
+            GameFactIds.BotnetNodePurchased,
+            GameFactIds.ActivityStarted,
+            GameFactIds.CrimeAttemptResolved,
+            GameFactIds.ScriptStarted
+        };
+
+        Assert.All(ids, id => Assert.NotEmpty(GameFactPayloadSchemas.GetFields(id)));
+    }
+
+    [Fact]
+    public void GetPayloadFields_ActivityStarted_DeclaresSerializedAndReadableKindFields()
+    {
+        var fields = GameFactPayloadSchemas.GetFields(GameFactIds.ActivityStarted);
+
+        Assert.Equal("integer", fields["kind"]);
+        Assert.Equal("string", fields["kindName"]);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
