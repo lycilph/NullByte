@@ -1,6 +1,5 @@
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;
-using NullByte.Domain.Narrative;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Persistence.Model;
@@ -54,7 +53,7 @@ public sealed record GameSaveSnapshot(
     public ImmutableArray<NarrativeDelivery> PendingNarrativeDeliveries { get; init; } = [];
     public ImmutableArray<string> AcknowledgedNarrativeDeliveryIds { get; init; } = [];
     public ImmutableArray<string> CompletedDialogueEntryIds { get; init; } = [];
-    public ImmutableArray<DialogueChoiceSet> CommittedDialogueChoices { get; init; } = [];
+    public ImmutableArray<GameSaveDialogueChoiceSetSnapshot> CommittedDialogueChoices { get; init; } = [];
     public ImmutableArray<string> PendingDialogueSceneIds { get; init; } = [];
 
     /// <summary>Launch records of the scripts that were running; they are started anew when the save is loaded.</summary>
@@ -104,3 +103,5 @@ public sealed record GameSaveScriptProcessSnapshot(Guid HostServerId, string Fil
     public ImmutableDictionary<string, PersistedScriptValue> Storage { get; init; }
         = ImmutableDictionary<string, PersistedScriptValue>.Empty;
 }
+
+public sealed record GameSaveDialogueChoiceSetSnapshot(string EntryId, ImmutableArray<string> ReplyIds);
