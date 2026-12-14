@@ -22,6 +22,17 @@ public sealed class CapabilityAvailabilityTests
     }
 
     [Fact]
+    public void IsConditionMet_FreeplayStillEvaluatesRequirementsWhilePurchasePolicyAllowsThem()
+    {
+        var availability = new CapabilityAvailability(CreateCatalog());
+        var state = CreateState(ProgressionMode.Freeplay);
+        var condition = new MilestoneCompletedGameCondition("milestone.root");
+
+        Assert.False(availability.IsConditionMet(state, condition));
+        Assert.True(availability.IsPurchaseConditionMet(state, condition));
+    }
+
+    [Fact]
     public void IsAvailable_InitiallyAvailableCapability_ReturnsTrue()
     {
         var catalog = CreateCatalog(capabilities:
