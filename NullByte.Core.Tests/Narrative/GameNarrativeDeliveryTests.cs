@@ -146,8 +146,6 @@ public sealed class GameNarrativeDeliveryTests
         Assert.True((await analysis.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess);
         Assert.Equal("Analysis complete: n00dles.", Assert.Single(queue.Pending).Message);
 
-        var analysisDelivery = Assert.Single(queue.Pending);
-        queue.Acknowledge(analysisDelivery.Id);
 
         var hack = game.SubmitAsync(new HackCommand("n00dles"), Terminal);
         await WaitForActiveOperationAsync(game);
