@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using System.Text.Json;
 
 namespace NullByte.Core.Narrative;
@@ -17,15 +18,6 @@ public enum NarrativeDeliveryScope
 {
     Run,
     Permanent
-}
-
-public enum FactPayloadFilterOperator
-{
-    Equals,
-    NotEquals,
-    GreaterThan,
-    LessThan,
-    Contains
 }
 
 public enum DialogueEntryKind
