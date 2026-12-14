@@ -134,8 +134,14 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.HasResolvedHackAttempt, restored.HasResolvedHackAttempt);
         Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
         Assert.Equal(
-            snapshot.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())),
-            restored.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())));
+            snapshot.CommittedDialogueChoices.Select(choice => choice.EntryId).ToArray(),
+            restored.CommittedDialogueChoices.Select(choice => choice.EntryId).ToArray());
+        for (var index = 0; index < snapshot.CommittedDialogueChoices.Length; index++)
+        {
+            Assert.Equal(
+                snapshot.CommittedDialogueChoices[index].ReplyIds.ToArray(),
+                restored.CommittedDialogueChoices[index].ReplyIds.ToArray());
+        }
         Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
         Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
         Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
@@ -208,8 +214,14 @@ public sealed class GameSaveSerializerTests
 
         Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
         Assert.Equal(
-            snapshot.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())),
-            restored.CommittedDialogueChoices.Select(choice => (choice.EntryId, Replies: choice.ReplyIds.ToArray())));
+            snapshot.CommittedDialogueChoices.Select(choice => choice.EntryId).ToArray(),
+            restored.CommittedDialogueChoices.Select(choice => choice.EntryId).ToArray());
+        for (var index = 0; index < snapshot.CommittedDialogueChoices.Length; index++)
+        {
+            Assert.Equal(
+                snapshot.CommittedDialogueChoices[index].ReplyIds.ToArray(),
+                restored.CommittedDialogueChoices[index].ReplyIds.ToArray());
+        }
         Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
         Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
         Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
