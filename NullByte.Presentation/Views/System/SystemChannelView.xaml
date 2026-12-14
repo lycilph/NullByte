@@ -1,0 +1,62 @@
+<UserControl x:Class="NullByte.Views.System.SystemChannelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewmodels="clr-namespace:NullByte.ViewModels.System"
+             d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
+             mc:Ignorable="d">
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border Padding="28,20"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <DockPanel>
+                <TextBlock Text="SYSTEM"
+                           FontFamily="Consolas"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right"
+                           Text="SECURE CHANNEL"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <StackPanel Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="640">
+            <TextBlock Text="INCOMING TRANSMISSION"
+                       FontFamily="Consolas"
+                       FontSize="12"
+                       Foreground="{DynamicResource AccentBrush}"
+                       Margin="0,0,0,18" />
+            <TextBlock Text="SYSTEM CHANNEL"
+                       FontFamily="Consolas"
+                       FontSize="28"
+                       Foreground="{DynamicResource PrimaryTextBrush}" />
+            <TextBlock Text="Dialogue interface initialising."
+                       FontFamily="Consolas"
+                       FontSize="15"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       Margin="0,14,0,0" />
+        </StackPanel>
+        <Border Grid.Row="2"
+                Padding="28,16"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,1,0,0">
+            <Button Content="RETURN"
+                    Command="{Binding ReturnCommand}"
+                    HorizontalAlignment="Right"
+                    MinWidth="112" />
+        </Border>
+    </Grid>
+</UserControl>
