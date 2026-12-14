@@ -17,4 +17,10 @@ internal sealed class FakeNavigationService : INavigationService
         CurrentViewModel = typeof(TViewModel);
         CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void NavigateTo(object viewModel)
+    {
+        CurrentViewModel = viewModel;
+        CurrentViewModelChanged?.Invoke(this, EventArgs.Empty);
+    }
 }
