@@ -603,7 +603,13 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         {
             AvailableCapabilityIds = capabilityAvailability.GetAvailableCapabilityIds(state),
             PendingNarrativeDeliveries = narrativeDeliveryQueue.Pending,
-            PendingDialogueSceneIds = state.DialogueHistory.PendingSceneIds
+            PendingDialogueSceneIds = state.DialogueHistory.PendingSceneIds,
+            PendingDialogueSceneNotices = narrativeCatalog.DialogueEntries
+                .Where(entry => entry.Kind == DialogueEntryKind.Scene &&
+                    state.DialogueHistory.IsScenePending(entry.Id) &&
+                    !string.IsNullOrWhiteSpace(entry.PendingNotice))
+                .Select(entry => new DialogueSceneNotice(entry.Id, entry.PendingNotice!))
+                .ToImmutableArray()
         };
 
     private static (string? Hostname, bool HasRootAccess) GetPlayerLocation(GameState gameState)
