@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Gameplay;
 
 namespace NullByte.Core.Terminal;
 
@@ -53,6 +54,35 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         int cursorPosition,
         CancellationToken cancellationToken = default) =>
         completionService.CompleteAsync(input, cursorPosition, commandContext, cancellationToken);
+
+    public void CancelActiveOperation()
+    {
+        if (ActiveOperation is null)
+            return;
+
+        _ = CancelActiveOperationAsync();
+    }
+
+    private async Task CancelActiveOperationAsync()
+    {
+        try
+        {
+            var result = await session.Current.SubmitAsync(
+                new CancelOwnedOperationsCommand(),
+                CommandContext.TerminalActor).ConfigureAwait(false);
+            Publish(new TerminalOutputEntry(
+                result.IsSuccess
+                    ? $"Canceled {result.Value} terminal-owned operation(s)."
+                    : result.Message ?? "Could not cancel terminal operations.",
+                TerminalOutputKind.System));
+        }
+        catch (Exception exception)
+        {
+            Publish(new TerminalOutputEntry(
+                $"Could not cancel terminal operations: {exception.Message}",
+                TerminalOutputKind.System));
+        }
+    }
 
     public TerminalResult Dispatch(string command)
     {
