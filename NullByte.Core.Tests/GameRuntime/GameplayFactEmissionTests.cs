@@ -16,6 +16,29 @@ public sealed class GameplayFactEmissionTests
     private static readonly Actor Terminal = new(ActorKind.Terminal, "");
 
     [Fact]
+    public async Task StatusInspectedCommand_EmitsProgressionFact()
+    {
+        var processor = new RecordingFactsProcessor();
+        var handlers = new CommandHandlerRegistry();
+        handlers.Register<StatusInspectedCommand, bool>(new StatusInspectedCommandHandler());
+
+        await using var game = new Game(
+            CreateConnectedState(),
+            handlers,
+            AllowAllActorPolicy.Instance,
+            factsProcessor: processor,
+            activityCatalog: ActivityCatalog.Empty);
+
+        var result = await game.SubmitAsync(
+            new StatusInspectedCommand(),
+            Terminal,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.IsType<StatusInspectedFact>(Assert.Single(processor.Facts));
+    }
+
+    [Fact]
     public async Task ScanCommand_EmitsDiscoveryFactOnlyForNewlyDiscoveredServers()
     {
         var state = CreateConnectedState();
