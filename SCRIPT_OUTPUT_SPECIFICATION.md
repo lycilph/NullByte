@@ -1,6 +1,6 @@
 # NullByte Script Process Output — Specification
 
-**Status:** Draft v0.2 — architecture review applied (§18); for review before implementation
+**Status:** Draft v0.3 — architecture review applied (§18); for review before implementation
 **Date:** 2026-12-13
 
 This document specifies per-script-process output for the C# scripting runtime: `nb.Print` writes to the
@@ -87,6 +87,25 @@ for null; cancellation checked **before** writing (throws `OperationCanceledExce
 `await`. `ScriptService.PublishOutput`'s per-handler exception isolation (`TraceError`, never fault the
 script) is preserved for both channels.
 
+**Entry semantics.** Every `Print` call is exactly one log **entry**, whatever the text contains. A value
+with embedded newlines is stored, numbered and counted (against the retention cap and `tail -n`) as a
+single entry, and viewers render its line breaks (continuation lines are indented under the entry's
+timestamp). Entries are never split or merged. `value?.ToString()` is the only formatting: a collection
+prints its `ToString()` (a `List<int>` shows its type name), so scripts format their own output (for
+example with `string.Join`). Richer value formatting is deliberately not part of v1.
+
+**Timestamps.** Every entry records when it was appended, as a `DateTimeOffset` read from an injected
+`TimeProvider` (wall-clock UTC; the log is in memory only, so there is no save-compatibility concern). The
+timestamp is captured inside the log's lock together with the sequence number and is clamped to be
+non-decreasing within one log, so a clock adjustment can never reorder what the player sees. No game-time
+abstraction was found in Core during review; if one exists or is added, only the provider changes.
+`Terminal` output is not timestamped here (the terminal transcript is unchanged), although the event still
+carries the time it was raised.
+
+**`TPrint` is not throttled.** The game applies no cap or rate limit to `TPrint`. A script that floods the
+terminal with it is the player's responsibility, exactly as `Print` was before this change; the terminal
+transcript's own behaviour is unchanged.
+
 ## 4. ScriptApi (`NullByte.ScriptApi/IScriptApi.cs`)
 
 - `Print(object?)` — unchanged signature and `[RamCost(0.1)]`. Documentation updated: *"Writes a line to
@@ -99,6 +118,13 @@ script) is preserved for both channels.
   Existing Print-only scripts keep their current cost.
 - The `RunAsync` documentation sentence claiming a child's output *"goes to the same terminal output as
   this script"* is rewritten: a child process has its **own** log; its `TPrint` lines go to the terminal.
+- Adding `TPrint` to `IScriptApi` is a compile-forced change for every implementer. The production
+  implementer is `ScriptApiAdapter` (the test-only `SourceScriptHost` builds on it); `ScriptCompiler`,
+  `ScriptRunner` and `ScriptRamAnalyzer` only reference the interface and `[RamCost]` metadata.
+  Implementation checklist: (a) confirm by compiling that no test double implements `IScriptApi`;
+  (b) check whether the editor's completion/signature-help data is reflected from `IScriptApi` or
+  maintained by hand, and add `TPrint` where it is maintained by hand; (c) correct the GDD §4.6 spelling
+  `Tprint` to `TPrint` (§15).
 
 ## 5. Core contract (`NullByte.Core/Scripting`)
 
@@ -111,28 +137,31 @@ by accident (§11).
 ```csharp
 public enum ScriptOutputKind { Log, Terminal }
 
-// Sequence: 1-based per-process line number for Log lines (assigned under the log's lock, §6.2);
-// 0 for Terminal lines, which are never stored.
-public sealed record ScriptProcessOutputInfo(int Pid, ScriptOutputKind Kind, string Text, long Sequence);
+// Sequence: 1-based per-process entry number for Log entries (assigned under the log's lock, §6.2);
+// 0 for Terminal output, which is never stored. Timestamp: see §3.
+public sealed record ScriptProcessOutputInfo(
+    int Pid, ScriptOutputKind Kind, string Text, long Sequence, DateTimeOffset Timestamp);
 
 public sealed record ScriptProcessLogSummary(
     ScriptProcessInfo Process,   // State is live: never ahead of or behind `ps` (§6.2)
     int RetainedLines,
     int DroppedLines,
     long LastSequence,           // 0 until the process first prints
+    int? ParentPid,              // nearest launching process; null when the player launched it
     string? FailureMessage);     // set when the process failed, else null
+
+public sealed record ScriptLogEntry(long Sequence, DateTimeOffset Timestamp, string Text);
 
 public sealed record ScriptProcessLogSnapshot(
     ScriptProcessLogSummary Summary,
-    long FirstSequence,          // sequence of Lines[0]; Lines[i] has FirstSequence + i
-    IReadOnlyList<string> Lines);
+    IReadOnlyList<ScriptLogEntry> Entries);   // ascending Sequence
 
 public interface IScriptProcessLogs
 {
     /// Raised after the whole store was cleared (session replacement). No payload.
     event Action? LogsCleared;
 
-    /// Retained lines with Sequence > afterSequence (0 = all retained); null for an unknown or pruned pid.
+    /// Retained entries with Sequence > afterSequence (0 = all retained); null for an unknown or pruned pid.
     ScriptProcessLogSnapshot? GetProcessLog(int pid, long afterSequence = 0);
 
     /// Summaries only (no lines) of every retained process across all hosts, running and finished.
@@ -155,9 +184,11 @@ public interface IScriptProcessLogs
   receive events for lines it has already read. Consumers therefore never rely on arrival order or on
   event text for `Log` lines. Normative reader recipe (editor and GUI page): **subscribe first**, then
   read with a per-pid cursor, then on every event read `GetProcessLog(pid, cursor)` and advance the cursor
-  to the last sequence returned. `FirstSequence` greater than `cursor + 1` tells the reader that lines were
-  discarded in between.
+  to the last entry's sequence. A first entry whose `Sequence` is greater than `cursor + 1` tells the reader
+  that entries were discarded in between.
 - `Terminal` events carry the text (they are not stored); `Sequence` is 0.
+- `ParentPid` is the last of the process's ancestor PIDs, which `ScriptProcess` already keeps even after the
+  ancestors have finished; the pid may no longer be retained, and is shown as a number regardless.
 - Naming is open to review during implementation; the shapes and the event/read contract are normative.
 
 ## 6. Scripting host (`NullByte.Scripting`)
@@ -189,15 +220,17 @@ keys the logs by PID and applies retention.
   corresponding `ProcessCompleted`/`ProcessFailed`/`ProcessKilled` event is raised, so a handler that
   calls `GetProcessLog` sees the final state.
 - **Finished.** A log becomes *finished* when its process leaves `Running`; finish order is recorded.
-- **Line cap:** 1,000 retained lines per process; oldest lines are dropped and counted in `DroppedLines`.
-  **Line length cap:** 2,000 characters; longer lines are truncated with a trailing `…`. Both caps bound
-  memory (worst case about 4 MB of UTF-16 per log); a line-count cap alone does not, because one `Print`
+- **Parent.** `ParentPid` is taken from the process's ancestor list when the log is created.
+- **Entry cap:** 1,000 retained entries per process (one entry per `Print` call, §3); oldest entries are
+  dropped and counted in `DroppedLines`. **Entry length cap:** 2,000 characters (embedded newlines
+  included); longer entries are truncated with a trailing `…`. Both caps bound
+  memory (worst case about 4 MB of UTF-16 per log); an entry-count cap alone does not, because one `Print`
   of a huge string would be retained whole. The terminal channel is unchanged by the length cap.
   *(Proposed values; tune in review.)*
 - **Finished retention:** at most 20 finished logs are kept; the oldest *finished* (by finish order) are
   pruned first. Running processes are never pruned. *(Proposed.)* The number of running logs is bounded by
   host RAM, so the store as a whole is bounded.
-- **Ordering:** the sequence number is assigned and the line appended inside the log's lock (so
+- **Ordering:** the sequence number and timestamp are assigned and the entry appended inside the log's lock (so
   per-process lines are in store order even with parallel continuations); the `Log` event is raised after
   the lock is released and carries that sequence (§5 for the consumer rules).
 - **Session replacement:** `OnSessionChanged` clears the store **inside `sessionGate`** (the lock under
@@ -218,20 +251,25 @@ keys the logs by PID and applies retention.
 per-handler exception isolation unchanged. `TPrint` (Terminal kind) never touches the store; both kinds are
 suppressed for a `Detached` log.
 
+The output path never faults a script. The append (including the clock read) runs inside a try/catch: if
+it throws, the exception is traced (`TraceError`), no event is raised for that entry because nothing was
+stored, and the script continues. Cancellation remains the only exception `Print`/`TPrint` throw.
+
 ## 7. Terminal: `tail` (`NullByte.Core/Terminal/Commands/Scripts.cs`)
 
 Registered alongside `run`/`mem`/`free`/`ps`/`kill`/`killall`; it takes an `IScriptProcessLogs`:
 
-- Syntax: `tail <pid> [-n <count>]` — default **last 50 lines** (dumping all 1,000 retained lines would
+- Syntax: `tail <pid> [-n <count>]` — default **last 50 entries** (dumping all 1,000 retained lines would
   flood the transcript, which is the problem this feature removes); `-n` shows the last *count*, clamped to
   the retained lines. A missing, zero, negative or non-numeric count prints the usage text.
 - PID is the lookup key (service-lifetime-unique, global across hosts). This is deliberate: filename-based
   lookup is ambiguous when the same file runs with different args, and `kill <pid>` already establishes
   pid-addressed process tooling.
-- Output, in order: a header line `Log for PID 12 (tools/farm.cx on n00dles, Completed):` (state is live,
-  so a running process says `Running`); a **leading** `… N earlier lines discarded` when `DroppedLines > 0`;
+- Output, in order: a header line `Log for PID 12 (tools/farm.cx on n00dles, Completed, started by PID 7):` (state is live, so a
+  running process says `Running`; `started by` appears only for script-launched processes); a **leading** `… N earlier lines discarded` when `DroppedLines > 0`;
   a leading `… N earlier retained lines not shown (use -n)` when the window hides retained lines; then the
-  lines verbatim; then, for a failed process, `Failed: <message>`. `Process 12 has no log output.` for an
+  entries, each prefixed with its local time `HH:mm:ss` (continuation lines of a multi-line entry are
+  indented to align); then, for a failed process, `Failed: <message>`. `Process 12 has no log output.` for an
   empty log; System-kind `No retained process with PID 12.` for unknown/pruned pids; invalid pid mirrors
   `kill` (`Not a valid pid: […]`).
 - PID completion from retained processes is a nice-to-have using the existing completer infrastructure.
@@ -249,7 +287,7 @@ Registered alongside `run`/`mem`/`free`/`ps`/`kill`/`killall`; it takes an `IScr
   one per line. The drain runs on the dispatcher thread and, for each dirty pid, calls
   `GetProcessLog(pid, cursor)`. It appends the new lines only when the log's `Summary.Process`
   (hostname + filename) matches an open script document (the predicate `SyncRunningState` uses for
-  Run/Stop), prefixed `[{pid}] ` so interleaved processes stay distinguishable. The matching decision is
+  Run/Stop), prefixed `[{pid} {HH:mm:ss}] ` so interleaved processes stay distinguishable. The matching decision is
   made on the dispatcher thread from the store's process identity, never from a pid-to-document map kept
   by event handlers, which could lag the first lines of a freshly started process.
 - A pid that does not match is remembered with its cursor at `LastSequence`, so it is not re-read on every
@@ -276,9 +314,9 @@ Follows the Botnet/CloudServers page pattern:
   model is a DI singleton registered in `App.xaml.cs` (like Botnet), so its subscriptions live for the
   session.
 - Page contents: a list of retained processes (PID, filename, hostname, state, threads, line count /
-  discarded indicator, failure message when failed), newest first, built from `RetainedProcessLogs()`
+  discarded indicator, started-by PID, failure message when failed), newest first, built from `RetainedProcessLogs()`
   summaries (no line payloads); selecting one loads that process's lines with `GetProcessLog` and shows
-  them in a read-only monospace list.
+  them in a read-only monospace list with a timestamp column (multi-line entries keep their line breaks).
 - Live updates follow the §5 reader recipe: the view model subscribes **before** its first read, treats
   `ProcessOutput` and the lifecycle events as signals, coalesces them into one dispatcher drain, and reads
   new lines of the selected process by cursor, so lines are neither duplicated nor lost between the
@@ -322,6 +360,10 @@ registrations (and `NullScriptProcessLogs` where scripting is not composed).
   out of order; sequence cursors make reads idempotent.
 - **State captured in a snapshot at terminal publication** — rejected: `Kill()` flips the process to
   `Killed` before it unwinds, so the snapshot would disagree with `ps` for that window.
+- **Splitting multi-line values into several entries** — rejected: one `Print` call is one entry, so the
+  cap, `tail -n` and the sequence numbers all count what the script actually did.
+- **Throttling or capping `TPrint`** — rejected: terminal flooding is the player's responsibility, as it
+  was for `Print` before this change.
 
 ## 13. Breaking change & migration
 
@@ -345,17 +387,19 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
     empty log.
   - `ScriptProcessLogTests` (host-internal): the log exists from launch and is empty; sequences are
     gap-free and monotonic under parallel prints; `GetProcessLog(pid, afterSequence)` returns only newer
-    lines and exposes a gap through `FirstSequence`; over-long lines are truncated; the mirrored state
+    lines and exposes a gap through the first entry's `Sequence`; over-long lines are truncated; the mirrored state
     flips at `Kill()` and is final before the terminal event is raised; the failure message is captured;
     appends and events after the store was cleared are dropped (Log and Terminal); `LogsCleared` is
-    raised once per clear.
+    raised once per clear; one entry per `Print` call even with embedded newlines; timestamps are set and
+    non-decreasing; `ParentPid` matches the launching process; a throwing append never faults the script.
   - `SourceScriptHostTests`: `SourceScriptHost` gains channel-separating callbacks (the existing
     single-callback overload forwards both channels, so current tests keep working); Print-then-cancel
     throws for both methods.
   - `ScriptCompilerTests`: TPrint is RAM-counted; Print+TPrint costs base + 0.2.
 - **NullByte.Core.Tests** — `ScriptTerminalCommandTests`: `tail` for a known pid (default window of 50,
   `-n`, clamping, zero/negative/non-numeric `-n`), empty log, leading discarded / not-shown markers,
-  failed-process footer, unknown/pruned pid, invalid pid; the `run` announcement carries the `tail`
+  failed-process footer, timestamp prefix, multi-line entry alignment, `started by` header part,
+  unknown/pruned pid, invalid pid; the `run` announcement carries the `tail`
   hint; command registry/`help` includes `tail`.
 - **NullByte.Presentation.Tests** — `FakeScriptLauncher` gains typed `RaiseOutput`; a new
   `FakeScriptProcessLogs` holds retained-log storage and can raise `LogsCleared`. Editor tests:
@@ -424,6 +468,14 @@ Added in the v0.2 review:
 - [ ] A tight `Print` loop neither grows memory beyond the bounds nor stalls the UI (event drains are
       coalesced), and output of a replaced session never appears in the new session.
 
+Added in the v0.3 review:
+
+- [ ] One `Print` call is one entry (including values with embedded newlines); every entry has a
+      non-decreasing timestamp shown by `tail`, the editor prefix and the Process Logs page.
+- [ ] `tail` and the page show which process launched a script-launched process.
+- [ ] `TPrint` is not throttled or capped by the game; a failing log append never faults the script.
+- [ ] The solution compiles with `TPrint` on `IScriptApi` and any hand-maintained editor API data lists it.
+
 > Review note: the end of this section was cut off in the committed v0.1 (it stopped mid-bullet at
 > "- [ ] U"). The first six criteria above are a best-guess reconstruction from §§4, 13, 14, 15 and 16;
 > the original wording could not be recovered, so check them against intent.
@@ -440,3 +492,9 @@ Added in the v0.2 review:
 - Editor output uses coalesced cursor drains and a bounded Output sheet (now in scope) (§8).
 - GUI page reads summaries and loads lines on selection; subscribes before reading (§9).
 - Restored the truncated acceptance criteria (best-guess reconstruction) and added four review criteria (§17).
+
+**v0.3 (decisions and follow-ups):**
+
+- One `Print` call is one entry; timestamps are part of the spec (§3, §5, §6.2).
+- `TPrint` is explicitly not throttled by the game (§3, §12).
+- Added `ParentPid` (§5, §7, §9), the `IScriptApi` implementer checklist (§4) and the non-faulting append rule (§6.3).
