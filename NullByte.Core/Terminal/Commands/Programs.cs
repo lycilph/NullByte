@@ -19,16 +19,6 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
         return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.System));
     }
 
-    private static string GetCapabilityId(ServerPort port) => port switch
-    {
-        ServerPort.Ssh => "port.ssh",
-        ServerPort.Ftp => "port.ftp",
-        ServerPort.Smtp => "port.smtp",
-        ServerPort.Http => "port.http",
-        ServerPort.Sql => "port.sql",
-        _ => throw new ArgumentOutOfRangeException(nameof(port))
-    };
-
     private static async Task ReportAsync(
         CommandContext context,
         Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation,
