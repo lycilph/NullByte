@@ -133,5 +133,4 @@ public sealed class DialogueSceneEligibilityFactsProcessorTests
             events.Add(gameEvent);
             return gameEvent;
         });
-
 }
