@@ -77,6 +77,46 @@ public sealed class SystemChannelViewModelTests
         Assert.Equal("Authorship was not anticipated.", viewModel.Conversation?.Text);
     }
 
+    [Fact]
+    public async Task Escape_WhenConversationIsOpen_ReturnsToEntryListWithoutCompletingIt()
+    {
+        var entry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var game = new FakeGame([entry])
+        {
+            ConversationFactory = _ => new DialogueConversationView(
+                entry.Id, "root", "Choose a response.",
+                [new DialogueReplyOption("yes", "Yes.", "answer")], [], false)
+        };
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+        await viewModel.OpenEntryCommand.ExecuteAsync(entry);
+
+        viewModel.EscapeCommand.Execute(null);
+
+        Assert.False(viewModel.IsConversationVisible);
+        Assert.Null(viewModel.SelectedEntry);
+        Assert.Equal(0, game.CompletionCount);
+        Assert.Single(viewModel.Entries);
+    }
+
+    [Fact]
+    public async Task Escape_WhenEntryListIsOpen_ReturnsToOriginatingPage()
+    {
+        var game = new FakeGame([]);
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        var returnRequested = false;
+        viewModel.ReturnRequested += () => returnRequested = true;
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+
+        viewModel.EscapeCommand.Execute(null);
+
+        Assert.True(returnRequested);
+    }
+
     private sealed class FakeGame(ImmutableArray<DialogueEntrySummary> entries) : IGame, IGameQueries
     {
         public Func<GetDialogueConversationQuery, DialogueConversationView?> ConversationFactory { get; init; } =
