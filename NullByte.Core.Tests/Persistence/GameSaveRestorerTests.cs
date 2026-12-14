@@ -1,6 +1,5 @@
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Core.Narrative;
-using NullByte.Domain.Narrative;
 using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
@@ -372,7 +371,7 @@ public sealed class GameSaveRestorerTests
         var snapshot = CreateSnapshot() with
         {
             CompletedDialogueEntryIds = ["topic.saved"],
-            CommittedDialogueChoices = [new DialogueChoiceSet("topic.saved", ["reply.finish"])],
+            CommittedDialogueChoices = [new GameSaveDialogueChoiceSetSnapshot("topic.saved", ["reply.finish"])],
             PendingDialogueSceneIds = ["scene.pending"]
         };
         var catalog = new NarrativeCatalog([], [],
