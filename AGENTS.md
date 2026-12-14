@@ -8,7 +8,7 @@ NullByte is being rebuilt as a Windows WPF incremental hacking game.
 
 - The current development line is the WPF application in `NullByte.Presentation`.
 - The old console implementation is preserved on the `Version0_8` reference/release branch. Use it only to understand legacy behavior; do not copy its architecture into the new implementation.
-- The current runtime milestones M1–M6 are complete. M7 gameplay porting is in progress; M8 (progression, facts and narrative runtime) is planned as the next major runtime milestone.
+- M1–M7 and M9 are implemented; M8 is in progress on `feature/m8-facts-content`. M8.1 foundations and M8.3 narrative events/discoveries/delivery are implemented, and M8.2 terminal progression/capability gating is in place. Dialogue, journal, WPF/ScriptApi capability enforcement and remaining persistence/prestige hardening are pending; see `M8_SPECIFICATION.md` for the current slice status.
 - Treat the repository implementation as authoritative when it differs from stale documentation or historical code.
 
 Before making a change, consult the relevant sections of:
