@@ -280,6 +280,23 @@ public sealed class TerminalSession : ITerminalSession
 
     private void OnGameViewChanged(IGame game, GameDynamicView view)
     {
+        foreach (var notice in view.PendingDialogueSceneNotices)
+        {
+            lock (narrativeSync)
+            {
+                if (!presentedDialogueSceneIds.Add(notice.SceneId))
+                    continue;
+
+                if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending)
+                {
+                    deferredDialogueNotices.Add(new PendingDialogueNotice(notice.Message));
+                    continue;
+                }
+            }
+
+            PresentDialogueNotice(notice.Message);
+        }
+
         foreach (var delivery in view.PendingNarrativeDeliveries)
         {
             lock (narrativeSync)
@@ -327,28 +344,6 @@ public sealed class TerminalSession : ITerminalSession
 
     private void OnGameEvent(GameEvent gameEvent)
     {
-        if (gameEvent is DialogueSceneBecamePendingEvent scene)
-        {
-            if (!string.IsNullOrWhiteSpace(scene.Notice))
-            {
-                lock (narrativeSync)
-                {
-                    if (!presentedDialogueSceneIds.Add(scene.SceneId))
-                        return;
-
-                    if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending)
-                    {
-                        deferredDialogueNotices.Add(new PendingDialogueNotice(scene.Notice));
-                        return;
-                    }
-                }
-
-                PresentDialogueNotice(scene.Notice);
-            }
-
-            return;
-        }
-
         lock (promptSync)
         {
             var current = promptState;
