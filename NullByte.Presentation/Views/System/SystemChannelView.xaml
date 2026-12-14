@@ -6,9 +6,7 @@
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
              mc:Ignorable="d"
-             Loaded="OnViewLoaded"
-             Unloaded="OnViewUnloaded"
-             DataContextChanged="OnViewDataContextChanged">
+>
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
     </UserControl.InputBindings>
@@ -53,7 +51,7 @@
     </UserControl.Resources>
 
     <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True"
-          IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -80,7 +78,7 @@
         </Border>
 
         <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24"
-              IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+    >
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="32" />
@@ -88,23 +86,19 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel x:Name="EntriesPanel" Grid.Column="0"
-                        IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+              >
                 <TextBlock Text="AVAILABLE CHANNELS"
                            FontFamily="Consolas"
                            FontSize="11"
                            Foreground="{DynamicResource AccentBrush}"
                            Margin="0,0,0,14" />
                 <ScrollViewer x:Name="EntriesScrollViewer" VerticalScrollBarVisibility="Auto"
-                              IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+                    >
                     <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}"
-                                      IsVisibleChanged="OnTrackedContainerIsVisibleChanged">
+                            >
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Tag="ENTRY"
-                                        Loaded="OnTrackedButtonLoaded"
-                                        Unloaded="OnTrackedButtonUnloaded"
-                                        SizeChanged="OnTrackedButtonSizeChanged"
-                                        IsVisibleChanged="OnTrackedButtonIsVisibleChanged"
                                         Style="{StaticResource SystemEntryButtonStyle}"
                                         Command="{Binding DataContext.OpenEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"
@@ -239,10 +233,6 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Tag="REPLY"
-                                                Loaded="OnTrackedButtonLoaded"
-                                                Unloaded="OnTrackedButtonUnloaded"
-                                                SizeChanged="OnTrackedButtonSizeChanged"
-                                                IsVisibleChanged="OnTrackedButtonIsVisibleChanged"
                                                 Style="{StaticResource SystemEntryButtonStyle}"
                                                 Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
