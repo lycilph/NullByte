@@ -18,7 +18,7 @@ internal sealed class Help(CommandRegistry registry) : ICommand
         var usageWidth = commands.Max(command => command.Descriptor.Usage.Length);
         var output = new List<TerminalOutputEntry>
         {
-            new("Available commands:", TerminalOutputKind.Narrative)
+            new("Available commands:", TerminalOutputKind.System)
         };
 
         foreach (var command in commands)
@@ -118,7 +118,7 @@ internal sealed class Hack : ICommand
             context.Game.SubmitAsync(new GameplayHackCommand(), CommandContext.TerminalActor), outputSequence);
 
         return TerminalResult.Continue(
-            new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.Narrative));
+            new TerminalOutputEntry("Initiating hack against the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportCompletionAsync(
@@ -145,7 +145,7 @@ internal sealed class Hack : ICommand
             context.PublishOutput(outcome.Succeeded
                 ? new TerminalOutputEntry(
                     $"Hack against {outcome.TargetHostname} succeeded. ${outcome.MoneyTransferred:N0} transferred.",
-                    TerminalOutputKind.Narrative)
+                    TerminalOutputKind.System)
                 : new TerminalOutputEntry(
                     $"Hack against {outcome.TargetHostname} completed unsuccessfully. No money transferred.",
                     TerminalOutputKind.System));
@@ -176,7 +176,7 @@ internal sealed class Grow : ICommand
         _ = ReportCompletionAsync(context,
             context.Game.SubmitAsync(new GrowCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating grow against the current server...", TerminalOutputKind.Narrative));
+            "Initiating grow against the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportCompletionAsync(
@@ -199,7 +199,7 @@ internal sealed class Grow : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Grow against {result.Value.TargetHostname} completed. ${result.Value.MoneyGrown:N0} added.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -224,7 +224,7 @@ internal sealed class Weaken : ICommand
         _ = ReportCompletionAsync(context,
             context.Game.SubmitAsync(new WeakenCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating weaken against the current server...", TerminalOutputKind.Narrative));
+            "Initiating weaken against the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportCompletionAsync(
@@ -247,7 +247,7 @@ internal sealed class Weaken : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Weaken against {result.Value.TargetHostname} completed. Security reduced by {result.Value.SecurityReduced:F3}.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -272,7 +272,7 @@ internal sealed class Backdoor : ICommand
         _ = ReportCompletionAsync(context,
             context.Game.SubmitAsync(new BackdoorCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            "Initiating backdoor installation on the current server...", TerminalOutputKind.Narrative));
+            "Initiating backdoor installation on the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportCompletionAsync(
@@ -295,7 +295,7 @@ internal sealed class Backdoor : ICommand
 
             context.PublishOutput(new TerminalOutputEntry(
                 $"Backdoor installed on {result.Value.TargetHostname}. You can now connect to it directly from anywhere.",
-                TerminalOutputKind.Narrative));
+                TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
