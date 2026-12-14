@@ -21,7 +21,7 @@ public static class GameFactPayloadSchemas
             [GameFactIds.FileCreated] = Fields(("serverId", "guid"), ("hostname", "string"), ("path", "string"), ("filename", "string")),
             [GameFactIds.BotnetNodePurchased] = Fields(("nodeIndex", "integer"), ("node", "integer"), ("cost", "decimal")),
             [GameFactIds.ActivityStarted] = Fields(
-                ("kind", "string"), ("definitionId", "string"), ("course", "string"),
+                ("kind", "integer"), ("kindName", "string"), ("definitionId", "string"), ("course", "string"),
                 ("facilityId", "string"), ("companyId", "string"), ("company", "string"),
                 ("careerId", "string"), ("career", "string")),
             [GameFactIds.CrimeAttemptResolved] = Fields(("crimeId", "string"), ("succeeded", "boolean"), ("reward", "decimal")),
