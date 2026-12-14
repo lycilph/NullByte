@@ -18,9 +18,11 @@ internal sealed class Scan : ICommand
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: scan", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportScanAsync(
             context,
-            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor));
+            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative));
@@ -28,8 +30,10 @@ internal sealed class Scan : ICommand
 
     private static async Task ReportScanAsync(
         CommandContext context,
-        Task<CommandResult<ScanResult>> operation)
+        Task<CommandResult<ScanResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -163,12 +167,14 @@ internal sealed class Connect : ICommand, ICommandCompleter
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: connect <hostname>", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportConnectionAsync(
             context,
             arguments[0],
             context.Game.SubmitAsync(
                 new GameplayConnectCommand(arguments[0]),
-                CommandContext.TerminalActor));
+                CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry($"Connecting to {arguments[0]}...", TerminalOutputKind.Narrative));
@@ -205,8 +211,10 @@ internal sealed class Connect : ICommand, ICommandCompleter
     private static async Task ReportConnectionAsync(
         CommandContext context,
         string hostname,
-        Task<CommandResult<ConnectResult>> operation)
+        Task<CommandResult<ConnectResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -236,8 +244,11 @@ internal sealed class Home : ICommand
             return TerminalResult.Continue(
                 new TerminalOutputEntry("Usage: home", TerminalOutputKind.System));
 
-        _ = ReportHomeAsync(context,
-            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor));
+        var outputSequence = context.BeginAsyncOutput();
+        _ = ReportHomeAsync(
+            context,
+            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor),
+            outputSequence);
 
         return TerminalResult.Continue(
             new TerminalOutputEntry("Returning home...", TerminalOutputKind.Narrative));
@@ -245,8 +256,10 @@ internal sealed class Home : ICommand
 
     private static async Task ReportHomeAsync(
         CommandContext context,
-        Task<CommandResult<HomeResult>> operation)
+        Task<CommandResult<HomeResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
