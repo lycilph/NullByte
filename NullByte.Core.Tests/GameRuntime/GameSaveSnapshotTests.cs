@@ -119,7 +119,7 @@ public sealed class GameSaveSnapshotTests
         Assert.Equal(["topic.saved"], snapshot.CompletedDialogueEntryIds);
         var capturedChoiceSet = Assert.Single(snapshot.CommittedDialogueChoices);
         Assert.Equal("topic.saved", capturedChoiceSet.EntryId);
-        Assert.Equal(["reply.finish"], capturedChoiceSet.ReplyIds);
+        Assert.Equal(["reply.finish"], capturedChoiceSet.ReplyIds.ToArray());
         Assert.Equal(["scene.pending"], snapshot.PendingDialogueSceneIds);
         Assert.Equal("permanent:event.saved", Assert.Single(snapshot.PendingNarrativeDeliveries).Id);
         Assert.Equal(["permanent:event.acknowledged"], snapshot.AcknowledgedNarrativeDeliveryIds);
