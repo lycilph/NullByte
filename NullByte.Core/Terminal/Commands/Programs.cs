@@ -6,7 +6,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class OpenPortTerminalCommand(string name, string description, ServerPort port) : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new(name, description, name);
+        new(name, description, name, RequiredCapabilityId: GetCapabilityId(port));
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
@@ -17,6 +17,16 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
             new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor));
         return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.Narrative));
     }
+
+    private static string GetCapabilityId(ServerPort port) => port switch
+    {
+        ServerPort.Ssh => "port.ssh",
+        ServerPort.Ftp => "port.ftp",
+        ServerPort.Smtp => "port.smtp",
+        ServerPort.Http => "port.http",
+        ServerPort.Sql => "port.sql",
+        _ => throw new ArgumentOutOfRangeException(nameof(port))
+    };
 
     private static async Task ReportAsync(CommandContext context, Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation)
     {
@@ -39,7 +49,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
 internal sealed class Nuke : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("nuke", "Gain root access after meeting the server's requirements.", "nuke");
+        new("nuke", "Gain root access after meeting the server's requirements.", "nuke", RequiredCapabilityId: "action.nuke");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
