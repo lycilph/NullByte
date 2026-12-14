@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace NullByte.Views.System;
+namespace NullByte.Views.Dialogue;
 
 public partial class SystemChannelView : UserControl
 {
