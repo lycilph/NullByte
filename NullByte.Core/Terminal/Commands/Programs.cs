@@ -16,7 +16,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
             new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor), outputSequence);
-        return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.Narrative));
+        return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.System));
     }
 
     private static string GetCapabilityId(ServerPort port) => port switch
@@ -42,7 +42,7 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
                 result.IsSuccess
                     ? $"Opened {result.Value!.Port} on {result.Value.Hostname} ({result.Value.OpenedPorts}/{result.Value.RequiredPorts} required ports)."
                     : result.Message ?? "Could not open the port on the current server.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
@@ -64,7 +64,7 @@ internal sealed class Nuke : ICommand
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
             new NukeCommand(), CommandContext.TerminalActor), outputSequence);
-        return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.Narrative));
+        return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportAsync(
@@ -78,7 +78,7 @@ internal sealed class Nuke : ICommand
             var result = await operation.ConfigureAwait(false);
             context.PublishOutput(new TerminalOutputEntry(
                 result.IsSuccess ? $"Root access granted on {result.Value!.Hostname}." : result.Message ?? "Could not gain root access on the current server.",
-                result.IsSuccess ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                result.IsSuccess ? TerminalOutputKind.System : TerminalOutputKind.System));
         }
         catch (Exception exception)
         {
