@@ -26,8 +26,10 @@ public partial class SystemChannelView : UserControl
     private void OnViewDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (observedViewModel is not null)
+        {
             observedViewModel.Entries.CollectionChanged -= OnEntriesCollectionChanged;
             observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
 
         observedViewModel = e.NewValue as SystemChannelViewModel;
         if (observedViewModel is not null)
