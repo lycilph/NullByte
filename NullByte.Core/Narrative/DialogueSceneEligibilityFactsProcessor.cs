@@ -2,6 +2,7 @@ using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Gameplay;
 using NullByte.Domain;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Narrative;
