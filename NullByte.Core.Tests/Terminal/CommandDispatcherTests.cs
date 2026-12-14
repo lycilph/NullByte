@@ -222,7 +222,7 @@ public sealed class CommandDispatcherTests
         Assert.Equal(
             "Hack against foodnstuff succeeded. $250 transferred.",
             output.Text);
-        Assert.Equal(TerminalOutputKind.Narrative, output.Kind);
+        Assert.Equal(TerminalOutputKind.System, output.Kind);
     }
 
     [Fact]
