@@ -66,6 +66,14 @@ public sealed class GameSaveSerializer
             throw new ArgumentException("The save snapshot contains invalid botnet node data.", nameof(snapshot));
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
+        if (snapshot.ProgressionMode is not ("Tutorial" or "Freeplay"))
+            throw new ArgumentException("Progression mode must be Tutorial or Freeplay.", nameof(snapshot));
+        if (snapshot.ProgressionRunId == Guid.Empty)
+            throw new ArgumentException("Progression run ID cannot be empty.", nameof(snapshot));
+        if (snapshot.CompletedMilestoneIds.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
+            (snapshot.ProgressionMode == "Freeplay" && snapshot.CompletedMilestoneIds.Length > 0))
+            throw new ArgumentException("The save snapshot contains invalid progression milestone state.", nameof(snapshot));
         return new SaveGamePayloadDto
         {
             CreatedAt = snapshot.GameCreatedAt,
