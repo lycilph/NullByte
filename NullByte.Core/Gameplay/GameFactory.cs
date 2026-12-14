@@ -24,6 +24,7 @@ public sealed class GameFactory : IGameFactory
     private readonly IProgramCatalogProvider? programCatalogProvider;
     private readonly IProgressionCatalogProvider? progressionCatalogProvider;
     private readonly INarrativeCatalogProvider? narrativeCatalogProvider;
+    private readonly ProgressionMode newGameMode;
 
     /// <summary>
     /// Creates a factory that loads the required authored balance and activity content once
@@ -44,7 +45,8 @@ public sealed class GameFactory : IGameFactory
         GameRuntimeOptions? runtimeOptions,
         IProgramCatalogProvider? programCatalogProvider = null,
         IProgressionCatalogProvider? progressionCatalogProvider = null,
-        INarrativeCatalogProvider? narrativeCatalogProvider = null)
+        INarrativeCatalogProvider? narrativeCatalogProvider = null,
+        ProgressionMode newGameMode = ProgressionMode.Tutorial)
         : this(
             networkProvider,
             MapBalanceConfig((balanceConfigProvider ?? throw new ArgumentNullException(nameof(balanceConfigProvider))).Load()),
@@ -52,7 +54,8 @@ public sealed class GameFactory : IGameFactory
             runtimeOptions: runtimeOptions,
             programCatalogProvider: programCatalogProvider,
             progressionCatalogProvider: progressionCatalogProvider,
-            narrativeCatalogProvider: narrativeCatalogProvider)
+            narrativeCatalogProvider: narrativeCatalogProvider,
+            newGameMode: newGameMode)
     {
     }
 
@@ -73,7 +76,8 @@ public sealed class GameFactory : IGameFactory
         GameRuntimeOptions? runtimeOptions = null,
         IProgramCatalogProvider? programCatalogProvider = null,
         IProgressionCatalogProvider? progressionCatalogProvider = null,
-        INarrativeCatalogProvider? narrativeCatalogProvider = null)
+        INarrativeCatalogProvider? narrativeCatalogProvider = null,
+        ProgressionMode newGameMode = ProgressionMode.Tutorial)
     {
         ArgumentNullException.ThrowIfNull(networkProvider);
         ArgumentNullException.ThrowIfNull(balance);
@@ -87,6 +91,9 @@ public sealed class GameFactory : IGameFactory
         this.programCatalogProvider = programCatalogProvider;
         this.progressionCatalogProvider = progressionCatalogProvider;
         this.narrativeCatalogProvider = narrativeCatalogProvider;
+        if (!Enum.IsDefined(newGameMode))
+            throw new ArgumentOutOfRangeException(nameof(newGameMode));
+        this.newGameMode = newGameMode;
     }
 
     public IGame CreateNewGame()
@@ -129,7 +136,11 @@ public sealed class GameFactory : IGameFactory
         var homeDefinition = definition.Servers.Single(server => server.IsHomeServer);
         var homeServer = network.FindByHostname(homeDefinition.Hostname)
             ?? throw new InvalidOperationException("The configured home server does not exist in the network.");
-        var state = new GameState(new Player(1000, homeServer.Id), network, runtimeOptions.TimeProvider.GetUtcNow());
+        var state = new GameState(
+            new Player(1000, homeServer.Id),
+            network,
+            runtimeOptions.TimeProvider.GetUtcNow(),
+            progression: new GameProgressionState(newGameMode));
         return CreateGame(state);
     }
 
