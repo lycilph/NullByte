@@ -23,18 +23,13 @@ public sealed class CommandDispatcherTests
 
         Assert.False(result.ClearOutput);
         Assert.Contains(result.Output, entry => entry.Text == "Available commands:");
-        Assert.Contains(result.Output, entry => entry.Text.Contains("hack"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("scan"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("connect <hostname>"));
-        Assert.Contains(result.Output, entry => entry.Text.Contains("home"));
-        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
         Assert.Contains(result.Output, entry => entry.Text.Contains("cancel"));
-
-        var hackLine = Assert.Single(result.Output, entry => entry.Text.Contains("Start a timed hack"));
-        var scanLine = Assert.Single(result.Output, entry => entry.Text.Contains("Discover servers directly connected"));
-        Assert.Equal(hackLine.Text.IndexOf("Start a timed hack", StringComparison.Ordinal),
-            scanLine.Text.IndexOf("Discover servers directly connected", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("analyze [hostname]"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("connect <hostname>"));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.TrimStart().StartsWith("home", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Output, entry => entry.Text.Contains("network"));
     }
 
     [Fact]
@@ -47,11 +42,8 @@ public sealed class CommandDispatcherTests
 
         var exitLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("exit", StringComparison.Ordinal));
         var clearLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("clear", StringComparison.Ordinal));
-        var hackLine = Assert.Single(result.Output, entry => entry.Text.TrimStart().StartsWith("hack", StringComparison.Ordinal));
-
         Assert.EndsWith("Exits the game. [quit, bye]", exitLine.Text.Trim(), StringComparison.Ordinal);
         Assert.EndsWith("Clear the terminal output. [cls]", clearLine.Text.Trim(), StringComparison.Ordinal);
-        Assert.EndsWith("Start a timed hack operation on the current server.", hackLine.Text.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -446,7 +438,12 @@ public sealed class CommandDispatcherTests
             ImmutableDictionary<string, int>.Empty,
             ImmutableArray<GameOperationView>.Empty)
         {
-            AvailableCapabilityIds = ["port.ssh", "port.ftp", "port.smtp", "port.http", "port.sql", "action.nuke"]
+            AvailableCapabilityIds =
+            [
+                "network.analyze", "network.connect",
+                "server.operations", "server.backdoor",
+                "port.ssh", "port.ftp", "port.smtp", "port.http", "port.sql", "action.nuke"
+            ]
         };
 
         private readonly TestObservable<GameDynamicView> views = new();
