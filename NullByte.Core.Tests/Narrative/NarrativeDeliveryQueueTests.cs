@@ -49,7 +49,7 @@ public sealed class NarrativeDeliveryQueueTests
         var runId = Guid.NewGuid();
         var queue = new NarrativeDeliveryQueue(runId);
         queue.Enqueue(CreateEvent(), "pending");
-        var acknowledged = CreateEvent("event.acknowledged");
+        var acknowledged = CreateEvent(id: "event.acknowledged");
         queue.Enqueue(acknowledged, "already shown");
         queue.Acknowledge(Assert.Single(queue.Pending.Where(item => item.ContentId == acknowledged.Id)).Id);
 
