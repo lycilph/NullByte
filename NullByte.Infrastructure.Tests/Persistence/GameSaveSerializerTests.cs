@@ -1,4 +1,6 @@
 using NullByte.Core.Scripting;
+using NullByte.Core.Narrative;
+using NullByte.Domain.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 
@@ -60,6 +62,18 @@ public sealed class GameSaveSerializerTests
             ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
             CompletedMilestoneIds = ["tutorial.scan"],
             HasResolvedHackAttempt = false,
+            CompletedDialogueEntryIds = ["topic.first-contact", "scene.first-contact"],
+            CommittedDialogueChoices =
+            [
+                new DialogueChoiceSet("topic.first-contact", ["reply.trust", "reply.finish"]),
+                new DialogueChoiceSet("scene.first-contact", ["reply.accept"])
+            ],
+            PendingDialogueSceneIds = ["scene.pending"],
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:event.alpha", "event.alpha", "act-1", "progression", "Transmission received.", NarrativeDeliveryScope.Permanent, 3)
+            ],
+            AcknowledgedNarrativeDeliveryIds = ["permanent:event.previous"],
             ScriptProcesses = [new(remoteId, "tools/farm.cx", ["n00dles", "--fast"], 3)
             {
                 StorageId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
@@ -119,6 +133,11 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.ProgressionRunId, restored.ProgressionRunId);
         Assert.Equal(snapshot.CompletedMilestoneIds, restored.CompletedMilestoneIds);
         Assert.Equal(snapshot.HasResolvedHackAttempt, restored.HasResolvedHackAttempt);
+        Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
+        Assert.Equal(snapshot.CommittedDialogueChoices, restored.CommittedDialogueChoices);
+        Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
+        Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
+        Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
         var restoredProcess = Assert.Single(restored.ScriptProcesses);
         Assert.Equal(remoteId, restoredProcess.HostServerId);
         Assert.Equal("tools/farm.cx", restoredProcess.Filename);
@@ -144,6 +163,68 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
+    }
+
+    [Fact]
+    public void Deserialize_V10Save_AddsEmptyDialogueAndNarrativeDeliveryState()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot()))!.AsObject();
+        document["formatVersion"] = 10;
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("completedDialogueEntryIds");
+        payload.Remove("committedDialogueChoices");
+        payload.Remove("pendingDialogueSceneIds");
+        payload.Remove("pendingNarrativeDeliveries");
+        payload.Remove("acknowledgedNarrativeDeliveryIds");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Empty(restored.CompletedDialogueEntryIds);
+        Assert.Empty(restored.CommittedDialogueChoices);
+        Assert.Empty(restored.PendingDialogueSceneIds);
+        Assert.Empty(restored.PendingNarrativeDeliveries);
+        Assert.Empty(restored.AcknowledgedNarrativeDeliveryIds);
+    }
+
+    [Fact]
+    public void Deserialize_V10SaveWithDeliveryState_PreservesExistingCollections()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            CompletedDialogueEntryIds = ["topic.remembered"],
+            CommittedDialogueChoices = [new DialogueChoiceSet("topic.remembered", ["reply.done"])],
+            PendingDialogueSceneIds = ["scene.waiting"],
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:event.pending", "event.pending", "act-1", "system", "Pending", NarrativeDeliveryScope.Permanent, 1)
+            ],
+            AcknowledgedNarrativeDeliveryIds = ["permanent:event.acknowledged"]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["formatVersion"] = 10;
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Equal(snapshot.CompletedDialogueEntryIds, restored.CompletedDialogueEntryIds);
+        Assert.Equal(snapshot.CommittedDialogueChoices, restored.CommittedDialogueChoices);
+        Assert.Equal(snapshot.PendingDialogueSceneIds, restored.PendingDialogueSceneIds);
+        Assert.Equal(snapshot.PendingNarrativeDeliveries, restored.PendingNarrativeDeliveries);
+        Assert.Equal(snapshot.AcknowledgedNarrativeDeliveryIds, restored.AcknowledgedNarrativeDeliveryIds);
+    }
+
+    [Fact]
+    public void Deserialize_WhenNarrativeDeliveryScopeIsUnknown_ThrowsSaveFormatException()
+    {
+        var document = JsonNode.Parse(serializer.Serialize(CreateMinimalSnapshot() with
+        {
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:event.pending", "event.pending", "act-1", "system", "Pending", NarrativeDeliveryScope.Permanent, 1)
+            ]
+        }))!.AsObject();
+        document["payload"]!["pendingNarrativeDeliveries"]![0]!["scope"] = "Unknown";
+
+        Assert.Throws<SaveFormatException>(() => serializer.Deserialize(document.ToJsonString()));
     }
 
     [Fact]
