@@ -19,6 +19,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? FactionsRequested;
     public event Action? AugmentationsRequested;
     public event Action? SystemRequested;
+    public event Action? EditorRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
     [ObservableProperty] public partial int PendingDialogueSceneCount { get; set; }
     public event Action<string>? ActivityRequested;
@@ -27,7 +28,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     [RelayCommand]
-    private void ShowEditor() => navigation.NavigateTo<EditorWorkspaceViewModel>();
+    private void ShowEditor() => EditorRequested?.Invoke();
 
     [RelayCommand]
     private void ShowSystem() => SystemRequested?.Invoke();
