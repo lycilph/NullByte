@@ -182,7 +182,8 @@ public sealed class GameSaveRestorer
             var progression = new GameProgressionState(
                 progressionMode,
                 snapshot.ProgressionRunId,
-                snapshot.CompletedMilestoneIds);
+                snapshot.CompletedMilestoneIds,
+                snapshot.HasResolvedHackAttempt);
             var state = new GameState(
                 player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState,
                 employment, factions, augmentations, progression);
