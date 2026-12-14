@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
+using NullByte.Core.Narrative;
 using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
