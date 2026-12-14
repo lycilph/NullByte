@@ -412,10 +412,27 @@ public sealed class CommandDispatcherTests
         var player = new Player(playerMoney, home.Id);
         player.Skills.AddExperience(SkillKind.Hacking, hackingExperience);
 
+        var capabilities = new[]
+        {
+            new ProgressionCapability("player.inspect", "Inspect player", "Inspect player status.", true, null),
+            new ProgressionCapability("host.controls", "Host controls", "Use host controls.", true, null),
+            new ProgressionCapability("player.profile", "Player profile", "Inspect player profile.", true, null),
+            new ProgressionCapability("network.scan", "Network scan", "Scan the network.", true, null),
+            new ProgressionCapability("network.analyze", "Network analysis", "Analyze hosts.", false, null),
+            new ProgressionCapability("network.connect", "Network connection", "Connect to hosts.", false, null),
+            new ProgressionCapability("server.root-access", "Root access", "Gain root access.", false, null),
+            new ProgressionCapability("server.operations", "Server operations", "Operate on servers.", false, null),
+            new ProgressionCapability("server.backdoor", "Backdoor", "Install backdoors.", false, null)
+        };
+        var capabilityAvailability = new CapabilityAvailability(
+            new ProgramCatalog([], new GameplayProgressionCatalog(capabilities.ToImmutableArray(), [], [])));
+
         return new Game(
             new GameState(player, network, DateTimeOffset.UtcNow),
             new CommandHandlerRegistry(),
-            AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty);
+            AllowAllActorPolicy.Instance,
+            activityCatalog: ActivityCatalog.Empty,
+            capabilityAvailability: capabilityAvailability);
     }
 
     private sealed class TestObservable<T> : IObservable<T>
