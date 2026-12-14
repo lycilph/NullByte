@@ -197,6 +197,8 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
     public bool HasUnsavedDocuments => Documents.Any(document => document.IsDirty);
 
+    public event Action? NavigationRequested;
+
     public event Action? ReturnRequested;
 
     public event Action? UndoRequested;
@@ -1104,7 +1106,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         try
         {
             if (await OpenFileAsync(path, createIfMissing: true))
-                navigation.NavigateTo<EditorWorkspaceViewModel>();
+                NavigationRequested?.Invoke();
         }
         catch (Exception exception)
         {
