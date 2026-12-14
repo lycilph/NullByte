@@ -92,7 +92,7 @@
                     <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Tag="ENTRY"
+                                <Button
                                         Style="{StaticResource SystemEntryButtonStyle}"
                                         Command="{Binding DataContext.OpenEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"
@@ -226,7 +226,7 @@
                                           Margin="0,22,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Tag="REPLY"
+                                        <Button
                                                 Style="{StaticResource SystemEntryButtonStyle}"
                                                 Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
