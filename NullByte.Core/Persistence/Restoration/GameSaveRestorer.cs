@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Botnets;
@@ -198,7 +199,7 @@ public sealed class GameSaveRestorer
 
             var clock = new GameClockRestoreState(
                 snapshot.SimulationTime, snapshot.AccumulatedTime, snapshot.SimulationTick, snapshot.SpeedMultiplier);
-            return new RestoredGameState(state, clock, snapshot.RandomState);
+            var deliveryQueue = new NarrativeDeliveryQueue(\n                progression.RunId,\n                new NarrativeDeliveryQueueSnapshot(\n                    snapshot.PendingNarrativeDeliveries,\n                    snapshot.AcknowledgedNarrativeDeliveryIds));\n            return new RestoredGameState(state, clock, snapshot.RandomState, deliveryQueue.Capture());
         }
         catch (GameSaveRestoreException) { throw; }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or OverflowException)
@@ -290,7 +291,7 @@ public sealed class GameSaveRestorer
         if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
         if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
         if (snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault ||
-            snapshot.CompletedMilestoneIds.IsDefault || string.IsNullOrWhiteSpace(snapshot.ProgressionMode) ||
+            snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault ||\n            snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || string.IsNullOrWhiteSpace(snapshot.ProgressionMode) ||
             snapshot.FactionReputation is null || snapshot.FactionFavor is null || snapshot.InstalledAugmentations is null ||
             snapshot.AugmentationInstallCount < 0)
             throw new GameSaveRestoreException("The save contains invalid progression state.");
@@ -299,7 +300,7 @@ public sealed class GameSaveRestorer
             snapshot.FactionInvited.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionInvited.Length ||
             snapshot.FactionJoined.Distinct(StringComparer.OrdinalIgnoreCase).Count() != snapshot.FactionJoined.Length ||
             snapshot.QueuedAugmentations.Any(string.IsNullOrWhiteSpace) ||
-            snapshot.CompletedMilestoneIds.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.CompletedMilestoneIds.Any(string.IsNullOrWhiteSpace) ||\n            snapshot.PendingNarrativeDeliveries.Any(delivery => delivery is null) ||\n            snapshot.AcknowledgedNarrativeDeliveryIds.Any(string.IsNullOrWhiteSpace) ||
             snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
             (string.Equals(snapshot.ProgressionMode, "Freeplay", StringComparison.Ordinal) && snapshot.CompletedMilestoneIds.Length > 0) ||
             snapshot.ProgressionRunId == Guid.Empty ||
