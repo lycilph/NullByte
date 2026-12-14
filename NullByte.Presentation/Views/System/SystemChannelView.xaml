@@ -5,8 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
-             mc:Ignorable="d"
->
+             mc:Ignorable="d">
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
     </UserControl.InputBindings>
@@ -50,8 +49,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True"
->
+    <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -77,25 +75,21 @@
             </DockPanel>
         </Border>
 
-        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24"
-    >
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="32" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel x:Name="EntriesPanel" Grid.Column="0"
-              >
+            <StackPanel x:Name="EntriesPanel" Grid.Column="0">
                 <TextBlock Text="AVAILABLE CHANNELS"
                            FontFamily="Consolas"
                            FontSize="11"
                            Foreground="{DynamicResource AccentBrush}"
                            Margin="0,0,0,14" />
-                <ScrollViewer x:Name="EntriesScrollViewer" VerticalScrollBarVisibility="Auto"
-                    >
-                    <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}"
-                            >
+                <ScrollViewer x:Name="EntriesScrollViewer" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Tag="ENTRY"
