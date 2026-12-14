@@ -1,10 +1,12 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
+using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using System.Collections.Immutable;
@@ -301,6 +303,35 @@ public sealed class GameFactoryTests
         Assert.Null((await CaptureAsync(game)).RandomState);
     }
 
+    [Fact]
+    public async Task CreateNewGame_WithNarrativeCatalogProvider_RetainsAuthoredCatalog()
+    {
+        var expected = new NarrativeCatalog(
+            [
+                new NarrativeEvent(
+                    "event.test",
+                    "initialization",
+                    "network",
+                    GameFactIds.HackCompleted,
+                    null,
+                    "Hack completed.",
+                    NarrativeDeliveryScope.Run,
+                    [],
+                    null)
+            ],
+            [],
+            []);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StaticNarrativeCatalogProvider(expected));
+
+        await using var game = Assert.IsType<Game>(factory.CreateNewGame());
+
+        Assert.Same(expected, game.NarrativeCatalog);
+    }
+
     private static InitialNetworkDefinition HomeOnlyNetwork() =>
         new([new InitialServerDefinition("home", 0, 0, 1, 1, 8, true) { IsHomeServer = true }], []);
 
@@ -396,6 +427,11 @@ public sealed class GameFactoryTests
                     StringComparer.OrdinalIgnoreCase);
             return new BalanceConfigDefinition(values);
         }
+    }
+
+    private sealed class StaticNarrativeCatalogProvider(NarrativeCatalog catalog) : INarrativeCatalogProvider
+    {
+        public NarrativeCatalog Load() => catalog;
     }
 
     private sealed class FixedRandomSource(double value) : IRandomSource
