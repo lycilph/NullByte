@@ -193,7 +193,7 @@
                                                 Background="#CC07110D"
                                                 Padding="12,9">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding SelectedEntry.ActId, StringFormat='ACT / {0}'}"
+                                                <TextBlock Text="{Binding SelectedEntry.Act, StringFormat='ACT / {0}'}"
                                                            FontFamily="Consolas"
                                                            FontSize="10"
                                                            FontWeight="SemiBold"
