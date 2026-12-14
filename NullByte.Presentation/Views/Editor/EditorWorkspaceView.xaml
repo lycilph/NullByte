@@ -49,13 +49,13 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Command="{Binding BackToWorkspaceCommand}"
-                            ToolTip="Back to Workspace"
+                            ToolTip="Return to previous page"
                             Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
                         <StackPanel Orientation="Horizontal">
                             <iconPacks:PackIconLucide Kind="House" Width="15" Height="15"
                                                       Foreground="{DynamicResource PrimaryTextBrush}"
                                                       VerticalAlignment="Center" />
-                            <TextBlock Text="Workspace" Margin="6,0,0,0"
+                            <TextBlock Text="Back" Margin="6,0,0,0"
                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
