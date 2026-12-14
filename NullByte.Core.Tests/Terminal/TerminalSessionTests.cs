@@ -120,20 +120,26 @@ public sealed class TerminalSessionTests
     [Fact]
     public async Task PendingDialogueSceneNotice_IsPresentedWithoutAcknowledgingScene()
     {
-        var game = new StubGame();
-        await using var gameSession = new GameSession(game);
-        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
-
-        game.PublishView(game.Current with
+        var initialView = new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
         {
             PendingDialogueSceneIds = ["scene.first-contact"],
             PendingDialogueSceneNotices =
             [
                 new DialogueSceneNotice("scene.first-contact", "INCOMING TRANSMISSION  /  FIRST CONTACT")
             ]
-        });
+        };
+        var game = new StubGame(initialView);
+        await using var gameSession = new GameSession(game);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
 
-        Assert.Contains(session.Output, entry =>
+        game.PublishView(game.Current);
+
+        Assert.Single(session.Output, entry =>
             entry.Text == "INCOMING TRANSMISSION  /  FIRST CONTACT" &&
             entry.Kind == TerminalOutputKind.Narrative);
         Assert.Equal(0, game.AcknowledgementCount);
