@@ -7,6 +7,7 @@ namespace NullByte.Content.Conditions;
 /// </summary>
 public sealed class ConditionDefinitionValidator
 {
+    public const int MaximumNestingDepth = 16;
     public IReadOnlyList<ConditionValidationError> Validate(ConditionDefinition? condition)
     {
         List<ConditionValidationError> errors = [];
@@ -17,11 +18,18 @@ public sealed class ConditionDefinitionValidator
             return errors;
         }
 
-        ValidateCondition(condition, "$");
+        ValidateCondition(condition, "$", 0);
         return errors;
 
-        void ValidateCondition(ConditionDefinition? current, string path)
+        void ValidateCondition(ConditionDefinition? current, string path, int depth)
         {
+            if (depth > MaximumNestingDepth)
+            {
+                Add("condition.depth.exceeded", path,
+                    $"Condition nesting cannot exceed {MaximumNestingDepth} levels.");
+                return;
+            }
+
             switch (current)
             {
                 case null:
@@ -29,15 +37,15 @@ public sealed class ConditionDefinitionValidator
                     break;
 
                 case AllOfConditionDefinition allOf:
-                    ValidateChildren(allOf.Conditions, path);
+                    ValidateChildren(allOf.Conditions, path, depth);
                     break;
 
                 case AnyOfConditionDefinition anyOf:
-                    ValidateChildren(anyOf.Conditions, path);
+                    ValidateChildren(anyOf.Conditions, path, depth);
                     break;
 
                 case NotConditionDefinition not:
-                    ValidateCondition(not.Condition, $"{path}.condition");
+                    ValidateCondition(not.Condition, $"{path}.condition", depth + 1);
                     break;
 
                 case CapabilityAvailableConditionDefinition capability:
@@ -71,7 +79,7 @@ public sealed class ConditionDefinitionValidator
             }
         }
 
-        void ValidateChildren(IReadOnlyList<ConditionDefinition?>? children, string path)
+        void ValidateChildren(IReadOnlyList<ConditionDefinition?>? children, string path, int depth)
         {
             if (children is null || children.Count == 0)
             {
@@ -81,7 +89,7 @@ public sealed class ConditionDefinitionValidator
 
             for (var index = 0; index < children.Count; index++)
             {
-                ValidateCondition(children[index], $"{path}.conditions[{index}]");
+                ValidateCondition(children[index], $"{path}.conditions[{index}]", depth + 1);
             }
         }
 
