@@ -87,7 +87,7 @@ internal sealed class RunScript(
             if (result.Succeeded)
             {
                 context.PublishOutput(new TerminalOutputEntry(
-                    $"Running {path} (PID {result.Pid}).", TerminalOutputKind.Narrative));
+                    $"Running {path} (PID {result.Pid}).", TerminalOutputKind.System));
             }
             else
             {
@@ -270,7 +270,7 @@ internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
 
         var result = launcher.Kill(pid);
         return TerminalResult.Continue(new TerminalOutputEntry(
-            $"Killing process {pid}... {result}", result ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+            $"Killing process {pid}... {result}", result ? TerminalOutputKind.System : TerminalOutputKind.System));
     }
 }
 
@@ -286,7 +286,7 @@ internal sealed class ScriptKillAll(IScriptLauncher launcher) : ICommand
 
         var killed = launcher.KillAll();
         return TerminalResult.Continue(new TerminalOutputEntry(
-            $"Killing all processes... [{killed} processes killed]", TerminalOutputKind.Narrative));
+            $"Killing all processes... [{killed} processes killed]", TerminalOutputKind.System));
     }
 }
 
