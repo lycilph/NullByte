@@ -14,6 +14,7 @@ public sealed class GameProgressionStateTests
         Assert.NotEqual(Guid.Empty, first.RunId);
         Assert.NotEqual(first.RunId, second.RunId);
         Assert.Empty(first.CompletedMilestoneIds);
+        Assert.False(first.HasResolvedHackAttempt);
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public sealed class GameProgressionStateTests
     {
         var state = new GameProgressionState();
         state.CompleteMilestone("tutorial.scan");
+        state.MarkHackAttemptResolved();
         var previousRunId = state.RunId;
 
         state.StartNewRun(ProgressionMode.Tutorial);
@@ -53,6 +55,17 @@ public sealed class GameProgressionStateTests
         Assert.NotEqual(previousRunId, state.RunId);
         Assert.Equal(ProgressionMode.Tutorial, state.Mode);
         Assert.Empty(state.CompletedMilestoneIds);
+        Assert.False(state.HasResolvedHackAttempt);
+    }
+
+    [Fact]
+    public void MarkHackAttemptResolved_ConsumesGuarantee()
+    {
+        var state = new GameProgressionState();
+
+        state.MarkHackAttemptResolved();
+
+        Assert.True(state.HasResolvedHackAttempt);
     }
 
     [Fact]
