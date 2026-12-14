@@ -198,7 +198,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new SleepCommandHandler());
         handlers.Register(new PurchaseProgramCommandHandler(programCatalog));
         handlers.Register(new OpenServerPortCommandHandler(programCatalog));
-        handlers.Register(new NukeCommandHandler(skills));
+        handlers.Register(new NukeCommandHandler(skills, programCatalog));
         handlers.Register(new ScanCommandHandler());
         handlers.Register(new AnalyzeCommandHandler());
         handlers.Register(new ConnectCommandHandler());
