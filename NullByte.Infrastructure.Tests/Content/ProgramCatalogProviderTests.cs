@@ -22,9 +22,9 @@ public sealed class ProgramCatalogProviderTests
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Http, ProgramCatalog.GetOpensPort("httpworm"));
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Sql, ProgramCatalog.GetOpensPort("sqlinject"));
         Assert.Single(catalog.Find("nuke")!.GrantedCapabilityIds);
-        Assert.Equal(7, catalog.Progression.Capabilities.Length);
+        Assert.Equal(11, catalog.Progression.Capabilities.Length);
         Assert.Empty(catalog.Progression.Systems);
-        Assert.Empty(catalog.Progression.Milestones);
+        Assert.Equal(4, catalog.Progression.Milestones.Length);
     }
 
     [Fact]
