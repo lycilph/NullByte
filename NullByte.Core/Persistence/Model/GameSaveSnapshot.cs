@@ -48,6 +48,8 @@ public sealed record GameSaveSnapshot(
     public string ProgressionMode { get; init; } = "Freeplay";
     public Guid? ProgressionRunId { get; init; }
     public ImmutableArray<string> CompletedMilestoneIds { get; init; } = [];
+    /// <summary>Defaults to consumed for snapshots from older save formats that lack this field.</summary>
+    public bool HasResolvedHackAttempt { get; init; } = true;
     public ImmutableArray<NarrativeDelivery> PendingNarrativeDeliveries { get; init; } = [];
     public ImmutableArray<string> AcknowledgedNarrativeDeliveryIds { get; init; } = [];
 
