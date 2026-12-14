@@ -15,6 +15,7 @@ using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.System;
 using NullByte.ViewModels.Workspace;
 using NullByte.Views.Shell;
 using System.ComponentModel;
@@ -253,6 +254,7 @@ public partial class App : Application
         services.AddSingleton<EditorWorkspaceViewModel>();
 
         services.AddTransient<StartupViewModel>();
+        services.AddTransient<SystemChannelViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
         services.AddSingleton<BotnetViewModel>();
