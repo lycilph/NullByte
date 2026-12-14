@@ -296,7 +296,7 @@ public partial class App : Application
         {
             terminalSession.AppendOutput(new TerminalOutputEntry(
                 outcome.Describe(),
-                outcome.Result.Succeeded ? TerminalOutputKind.Narrative : TerminalOutputKind.System));
+                outcome.Result.Succeeded ? TerminalOutputKind.System : TerminalOutputKind.System));
             foreach (var diagnostic in outcome.Result.Diagnostics)
                 terminalSession.AppendOutput(new TerminalOutputEntry(diagnostic.ToString(), TerminalOutputKind.System));
         };
