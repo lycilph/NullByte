@@ -183,7 +183,19 @@ public sealed class TerminalSession : ITerminalSession
         gameViewSubscription?.Dispose();
     }
 
-    private void OnGameSessionChanged(IGame replacement) => SubscribeToGame(replacement);
+    private void OnGameSessionChanged(IGame replacement)
+    {
+        ClearOutput();
+        SubscribeToGame(replacement);
+    }
+
+    private void ClearOutput()
+    {
+        lock (sync)
+            output.Clear();
+
+        Publish(() => OutputCleared?.Invoke());
+    }
 
     private void SubscribeToGame(IGame game)
     {
