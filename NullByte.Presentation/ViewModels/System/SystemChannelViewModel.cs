@@ -66,9 +66,10 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                 foreach (var entry in entries)
                     Entries.Add(entry);
 
-                StatusMessage = Entries.Count == 0
-                    ? "No topics or pending transmissions are available."
-                    : "Select a topic or pending transmission.";
+                if (!IsConversationVisible)
+                    StatusMessage = Entries.Count == 0
+                        ? "No topics or pending transmissions are available."
+                        : "Select a topic or pending transmission.";
             });
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
