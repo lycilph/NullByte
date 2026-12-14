@@ -1,6 +1,5 @@
 using NullByte.Domain;
 using NullByte.Domain.Files;
-using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 using System.Collections.Immutable;
 
@@ -68,7 +67,7 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
             {
                 ServerFileOperationKind.List => List(command, state, serverId),
                 ServerFileOperationKind.Read => Read(command, state, serverId),
-                ServerFileOperationKind.Write => Write(command, state, serverId, context),
+                ServerFileOperationKind.Write => Write(command, state, serverId),
                 ServerFileOperationKind.Delete => Delete(command, state, serverId),
                 ServerFileOperationKind.Move => Move(command, state, serverId),
                 ServerFileOperationKind.Copy => Copy(command, state, serverId),
@@ -106,7 +105,7 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
             : CommandResult<ServerFileResult>.Rejected("file-not-found", $"File not found: {path}");
     }
 
-    private static CommandResult<ServerFileResult> Write(ServerFileCommand command, GameState state, ServerId serverId, CommandContext context)
+    private static CommandResult<ServerFileResult> Write(ServerFileCommand command, GameState state, ServerId serverId)
     {
         if (!TryNormalizeFile(command.Path, out var path, out var error))
             return CommandResult<ServerFileResult>.Rejected("invalid-file-path", error);
@@ -115,13 +114,7 @@ public sealed class ServerFileCommandHandler : ICommandHandler<ServerFileCommand
         if (state.FileSystem.DirectoryExists(serverId, path))
             return CommandResult<ServerFileResult>.Rejected("path-is-directory", $"'{path}' is a directory.");
 
-        var isNewFile = !state.FileSystem.TryReadFile(serverId, path, out _);
         state.FileSystem.WriteFile(serverId, path, command.Content);
-        if (isNewFile)
-        {
-            var hostname = state.Network.GetServer(serverId).Hostname;
-            context.PublishFact(new FileCreatedFact(serverId.Value, hostname, path, Path.GetFileName(path)));
-        }
         return CommandResult<ServerFileResult>.Success(new ServerFileResult(serverId.Value, path, [], command.Content));
     }
 
