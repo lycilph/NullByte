@@ -1,6 +1,5 @@
 using NullByte.Domain;
 using NullByte.Domain.Files;
-using NullByte.Domain.Facts;
 
 namespace NullByte.Core.Files;
 
@@ -111,7 +110,6 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
                     $"'{command.Path}' has changed since it was opened. Reopen the file before saving.");
         }
 
-        var isNewFile = !state.FileSystem.TryGetFileTimes(serverId, path, out _);
         try
         {
             state.FileSystem.WriteFile(serverId, path, command.Content);
@@ -127,9 +125,6 @@ public sealed class EditorFileCommandHandler : ICommandHandler<EditorFileCommand
 
         if (!state.FileSystem.TryGetFileTimes(serverId, path, out var savedFileTimes))
             return CommandResult<EditorFileResult>.Rejected("file-write-failed", "The saved file could not be verified.");
-
-        if (isNewFile)
-            context.PublishFact(new FileCreatedFact(serverId.Value, server.Hostname, path, Path.GetFileName(path)));
 
         return CommandResult<EditorFileResult>.Success(
             new EditorFileResult(serverId.ToString(), server.Hostname, path, command.Content, savedFileTimes.Modified));
