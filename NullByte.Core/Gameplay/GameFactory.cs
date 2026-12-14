@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -236,7 +237,8 @@ public sealed class GameFactory : IGameFactory
             queryHandlers: queryHandlers,
             activityCatalog: activityCatalog,
             narrativeCatalog: narrativeCatalog,
-            progressionCatalog: programCatalog.Progression);
+            progressionCatalog: programCatalog.Progression,
+            factsProcessor: new ProgressionFactsProcessor(programCatalog.Progression));
     }
 
     private static BalanceConfig MapBalanceConfig(BalanceConfigDefinition definition)
