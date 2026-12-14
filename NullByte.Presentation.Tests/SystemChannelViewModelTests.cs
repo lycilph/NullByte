@@ -46,6 +46,7 @@ public sealed class SystemChannelViewModelTests
         Assert.True(viewModel.IsConversationVisible);
         Assert.Equal("I am the supervisory process.", viewModel.Conversation?.Text);
         Assert.Equal(1, game.CompletionCount);
+        Assert.Equal(new Actor(ActorKind.Ui, string.Empty), game.LastActor);
         Assert.True(viewModel.SelectedEntry?.IsCompleted == true);
     }
 
@@ -83,6 +84,8 @@ public sealed class SystemChannelViewModelTests
 
         public int CompletionCount { get; private set; }
 
+        public Actor? LastActor { get; private set; }
+
         public GameDynamicView Current { get; } = new(
             0, 0,
             ImmutableDictionary<string, double>.Empty,
@@ -115,6 +118,7 @@ public sealed class SystemChannelViewModelTests
             if (command is CompleteDialogueEntryCommand)
             {
                 CompletionCount++;
+                LastActor = actor;
                 var result = CommandResult<bool>.Success(true);
                 return Task.FromResult((CommandResult<TResult>)(object)result);
             }
