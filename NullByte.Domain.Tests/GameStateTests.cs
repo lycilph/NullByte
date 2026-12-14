@@ -1,4 +1,5 @@
 using NullByte.Domain.Networking;
+using NullByte.Domain.Narrative;
 using NullByte.Domain.Tests.Infrastructure;
 
 namespace NullByte.Domain.Tests;
@@ -17,5 +18,20 @@ public sealed class GameStateTests
         Assert.Same(player, gameState.Player);
         Assert.Same(network, gameState.Network);
         Assert.Equal(createdAt, gameState.CreatedAt);
+        Assert.NotNull(gameState.DialogueHistory);
+    }
+
+    [Fact]
+    public void Constructor_WhenDialogueHistoryIsProvided_UsesSuppliedInstance()
+    {
+        var dialogueHistory = new DialogueHistoryState(completedEntryIds: ["topic.intro"]);
+
+        var gameState = new GameState(
+            DomainFactory.CreatePlayer(),
+            new Network(),
+            DateTimeOffset.UnixEpoch,
+            dialogueHistory: dialogueHistory);
+
+        Assert.Same(dialogueHistory, gameState.DialogueHistory);
     }
 }
