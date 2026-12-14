@@ -33,7 +33,7 @@ public sealed class NarrativeCatalogProviderTests
     {
         var catalog = new NarrativeCatalogProvider().Load();
 
-        Assert.Equal(12, catalog.Events.Length);
+        Assert.Equal(13, catalog.Events.Length);
         Assert.Equal(3, catalog.Discoveries.Length);
         Assert.Contains(catalog.Events, item => item.Id == "system.network-discovered");
         Assert.Contains(catalog.Events, item => item.Id == "system.first-external-action");
