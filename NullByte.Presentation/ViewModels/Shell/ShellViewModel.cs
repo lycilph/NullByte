@@ -142,12 +142,17 @@ public partial class ShellViewModel : ObservableObject
             disposable.Dispose();
 
         // If a temporary destination navigates somewhere else instead of returning,
-        // abandon its saved return target. Returning to that exact instance is the
-        // only navigation that should consume the temporary-page relationship.
-        if (returnViewModel is not null
-            && !ReferenceEquals(currentViewModel, returnViewModel)
-            && !ReferenceEquals(navigation.CurrentViewModel, returnViewModel))
+        // abandon and dispose its suspended transient origin. A direct navigation back
+        // to the origin also clears the temporary relationship without disposing it.
+        if (returnViewModel is { } origin && !ReferenceEquals(currentViewModel, origin))
+        {
+            if (!ReferenceEquals(navigation.CurrentViewModel, origin)
+                && origin is IDisposable originDisposable
+                && origin is not EditorWorkspaceViewModel)
+                originDisposable.Dispose();
+
             returnViewModel = null;
+        }
 
         currentViewModel = navigation.CurrentViewModel;
         Current = currentViewModel;
