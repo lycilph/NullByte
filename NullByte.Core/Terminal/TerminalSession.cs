@@ -31,7 +31,9 @@ public sealed class TerminalSession : ITerminalSession
     private long directoryRevision;
     private int disposed;
 
-    private readonly List<TerminalOutputEntry> output =
+    private readonly List<TerminalOutputEntry> output = CreateStartupOutput();
+
+    private static List<TerminalOutputEntry> CreateStartupOutput() =>
     [
         new("NULLBYTE SYSTEMS  /  INTERACTIVE ENVIRONMENT", TerminalOutputKind.System),
         new("Terminal session initialized.", TerminalOutputKind.System),
@@ -191,10 +193,16 @@ public sealed class TerminalSession : ITerminalSession
 
     private void ClearOutput()
     {
+        var startupOutput = CreateStartupOutput();
         lock (sync)
+        {
             output.Clear();
+            output.AddRange(startupOutput);
+        }
 
         Publish(() => OutputCleared?.Invoke());
+        foreach (var entry in startupOutput)
+            Publish(() => OutputAdded?.Invoke(entry));
     }
 
     private void SubscribeToGame(IGame game)
