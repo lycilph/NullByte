@@ -20,6 +20,7 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? AugmentationsRequested;
     public event Action? SystemRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
+    [ObservableProperty] public partial int PendingDialogueSceneCount { get; set; }
     public event Action<string>? ActivityRequested;
 
     [RelayCommand]
