@@ -55,6 +55,19 @@ public sealed class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_LockedCommands_AreHiddenAndTreatedAsUnknown()
+    {
+        await using var game = CreateGame();
+        using var dispatcher = CreateDispatcher(game);
+
+        var help = dispatcher.Dispatch("help");
+        var locked = dispatcher.Dispatch("nuke");
+
+        Assert.DoesNotContain(help.Output, entry => entry.Text.Contains("nuke", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Unknown command: nuke", locked.Output[0].Text);
+    }
+
+    [Fact]
     public async Task Dispatch_StatusCommand_ReportsCurrentGameSnapshotAndClock()
     {
         await using var game = CreateGame(playerMoney: 125);
