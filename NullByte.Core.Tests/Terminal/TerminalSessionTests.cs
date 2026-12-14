@@ -1,6 +1,5 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
-using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
@@ -125,10 +124,14 @@ public sealed class TerminalSessionTests
         await using var gameSession = new GameSession(game);
         using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
 
-        game.Publish(new DialogueSceneBecamePendingEvent(
-            1,
-            "scene.first-contact",
-            "INCOMING TRANSMISSION  /  FIRST CONTACT"));
+        game.PublishView(game.Current with
+        {
+            PendingDialogueSceneIds = ["scene.first-contact"],
+            PendingDialogueSceneNotices =
+            [
+                new DialogueSceneNotice("scene.first-contact", "INCOMING TRANSMISSION  /  FIRST CONTACT")
+            ]
+        });
 
         Assert.Contains(session.Output, entry =>
             entry.Text == "INCOMING TRANSMISSION  /  FIRST CONTACT" &&
