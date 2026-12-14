@@ -214,7 +214,7 @@ public sealed class GameSaveSerializer
             QueuedAugmentations = (payload.QueuedAugmentations ?? []).ToImmutableArray(),
             AugmentationInstallCount = payload.AugmentationInstallCount,
             ProgressionMode = payload.ProgressionMode ?? "Freeplay",
-            ProgressionRunId = payload.ProgressionRunId is null ? null : ParseServerId(payload.ProgressionRunId),
+            ProgressionRunId = ParseProgressionRunId(payload.ProgressionRunId),
             CompletedMilestoneIds = (payload.CompletedMilestoneIds ?? []).ToImmutableArray(),
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
@@ -437,6 +437,15 @@ public sealed class GameSaveSerializer
             return Guid.Empty;
         if (!Guid.TryParse(value, out var id))
             throw new FormatException($"Script storage ID '{value}' is not a valid identifier.");
+        return id;
+    }
+
+    private static Guid? ParseProgressionRunId(string? value)
+    {
+        if (value is null)
+            return null;
+        if (!Guid.TryParse(value, out var id) || id == Guid.Empty)
+            throw new FormatException($"Progression run ID '{value}' is not a valid identifier.");
         return id;
     }
 
