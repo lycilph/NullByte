@@ -48,7 +48,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Command="{Binding BackToWorkspaceCommand}"
+                    <Button Command="{Binding ReturnToPreviousPageCommand}"
                             ToolTip="Return to previous page"
                             Background="Transparent" BorderThickness="0" FocusVisualStyle="{x:Null}">
                         <StackPanel Orientation="Horizontal">
