@@ -1,4 +1,6 @@
 using NullByte.Content.Conditions;
+using NullByte.Content.Facts;
+using System.Text.Json;
 using NullByte.Content.Progression;
 using NullByte.Content.Tests.Infrastructure;
 
@@ -114,6 +116,74 @@ public sealed class ProgressionContentValidatorTests
         Assert.Contains(errors, error =>
             error.Code == "progression.fact.required" &&
             error.Path == "milestones[0].factId");
+    }
+
+    [Fact]
+    public void Validate_MilestoneWithKnownCapabilityGrant_ReturnsNoErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Milestones =
+            [
+                ProgressionContentFactory.CreateMilestone() with
+                {
+                    GrantedCapabilityIds = ["network.scan"]
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Validate_MilestoneWithUnknownCapabilityGrant_ReturnsUnknownCapabilityError()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Milestones =
+            [
+                ProgressionContentFactory.CreateMilestone() with
+                {
+                    GrantedCapabilityIds = ["missing"]
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "progression.capability.unknown" &&
+            error.Path == "milestones[0].grantedCapabilityIds[0]");
+    }
+
+    [Fact]
+    public void Validate_MilestoneWithInvalidFactFilter_ReturnsFilterValidationErrors()
+    {
+        var progression = ProgressionContentFactory.CreateProgression() with
+        {
+            Milestones =
+            [
+                ProgressionContentFactory.CreateMilestone() with
+                {
+                    Filters =
+                    [
+                        new FactPayloadFilterDefinition
+                        {
+                            Field = " ",
+                            Operator = "approx",
+                            Value = JsonSerializer.SerializeToElement(true)
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var errors = _validator.Validate(progression);
+
+        Assert.Contains(errors, error => error.Code == "progression.fact.filter.field.required");
+        Assert.Contains(errors, error => error.Code == "progression.fact.filter.operator.invalid");
     }
 
     [Fact]
