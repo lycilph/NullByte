@@ -134,7 +134,9 @@ public static class GameSaveSnapshotFactory
             PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],
             AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? [],
             CompletedDialogueEntryIds = state.DialogueHistory.CompletedEntryIds,
-            CommittedDialogueChoices = state.DialogueHistory.CommittedChoices,
+            CommittedDialogueChoices = state.DialogueHistory.CommittedChoices
+                .Select(choice => new GameSaveDialogueChoiceSetSnapshot(choice.EntryId, choice.ReplyIds))
+                .ToImmutableArray(),
             PendingDialogueSceneIds = state.DialogueHistory.PendingSceneIds
         };
     }
