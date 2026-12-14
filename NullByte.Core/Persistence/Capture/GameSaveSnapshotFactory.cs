@@ -130,6 +130,7 @@ public static class GameSaveSnapshotFactory
             ProgressionMode = state.Progression.Mode.ToString(),
             ProgressionRunId = state.Progression.RunId,
             CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray(),
+            HasResolvedHackAttempt = state.Progression.HasResolvedHackAttempt,
             PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],
             AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? []
         };
