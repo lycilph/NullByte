@@ -44,6 +44,9 @@ public sealed record GameSaveSnapshot(
     public ImmutableDictionary<string, int> InstalledAugmentations { get; init; } = ImmutableDictionary<string, int>.Empty;
     public ImmutableArray<string> QueuedAugmentations { get; init; } = [];
     public int AugmentationInstallCount { get; init; }
+    public string ProgressionMode { get; init; } = "Freeplay";
+    public Guid? ProgressionRunId { get; init; }
+    public ImmutableArray<string> CompletedMilestoneIds { get; init; } = [];
 
     /// <summary>Launch records of the scripts that were running; they are started anew when the save is loaded.</summary>
     public ImmutableArray<GameSaveScriptProcessSnapshot> ScriptProcesses { get; init; } = [];
