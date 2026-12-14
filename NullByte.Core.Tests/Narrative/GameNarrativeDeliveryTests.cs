@@ -4,6 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
