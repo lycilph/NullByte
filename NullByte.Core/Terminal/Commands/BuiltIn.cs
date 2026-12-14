@@ -328,7 +328,7 @@ internal sealed class Backdoor : ICommand
 internal sealed class Cancel : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("cancel", "Cancel operations owned by this terminal.", "cancel", RequiredCapabilityId: "server.operations");
+        new("cancel", "Cancel operations owned by this terminal.", "cancel", RequiredCapabilityId: "host.controls");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
