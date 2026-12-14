@@ -2,13 +2,22 @@ using NullByte.Core.Facts;
 using NullByte.Core.Gameplay;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
+using NullByte.Domain.Progression;
 using System.Text.Json;
 
 namespace NullByte.Core.GameRuntime.Simulation;
 
 /// <summary>Completes authored Tutorial milestones from validated gameplay facts.</summary>
-public sealed class ProgressionFactsProcessor(GameplayProgressionCatalog catalog) : IFactsProcessor
+public sealed class ProgressionFactsProcessor : IFactsProcessor
 {
+    private readonly GameplayProgressionCatalog catalog;
+
+    public ProgressionFactsProcessor(GameplayProgressionCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        this.catalog = catalog;
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public void Process(GameState state, IReadOnlyList<IGameFact> facts, GameTickContext context)
@@ -17,7 +26,7 @@ public sealed class ProgressionFactsProcessor(GameplayProgressionCatalog catalog
         ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (state.Progression.Mode != Domain.Progression.ProgressionMode.Tutorial || facts.Count == 0)
+        if (state.Progression.Mode != ProgressionMode.Tutorial || facts.Count == 0)
             return;
 
         HashSet<string> completedOrStaged = new(state.Progression.CompletedMilestoneIds, StringComparer.Ordinal);
