@@ -4,7 +4,7 @@
 **Date:** 2026-12-13  
 **Scope:** Complete progression, facts and narrative runtime for the WPF implementation
 
-**Revision note (v0.7):** Records the M8.4.4 initial authored dialogue and separate image catalog implementation progress on `feature/m8-dialogue-system`, following the M8.4.1–M8.4.3 runtime and persistence work. The specification remains normative; progress notes describe what is implemented and do not narrow the agreed M8 scope.
+**Revision note (v0.8):** Records M8.4.4 authored dialogue and clarifies the M8.4.5/M8.5 boundary: M8.4.5 owns the full-window, shell-level Concept C SYSTEM channel; M8.5 owns the journal and remaining WPF integration. The supplied hero artwork is `Content/images/AI_agents_communicating.jpg`. The specification remains normative; progress notes describe what is implemented and do not narrow the agreed M8 scope.
 
 ### Implementation status — 2026-12-14
 
@@ -13,8 +13,8 @@
 | M8.1 — Facts and content foundations | In progress | Typed gameplay facts and producers, progression content models/provider, progression fact processing, and production composition of the progression processor. Authored dialogue loading and image catalog integration are implemented in M8.4.4. |
 | M8.2 — Progression and capabilities | In progress | Tutorial/Freeplay-aware capability derivation, grants from owned programs and completed milestones, unlock-condition evaluation, program purchase-condition evaluation, immutable capability projection, and terminal command filtering. The audited legacy sequence is now mapped for all currently implemented terminal commands: status only at new-game start; host controls and scan after status; analyze after scan; connect/home after analysis; NUKE and port-opening commands after first connection; server operations/backdoor after root access; filesystem commands after the first successful hack; script execution after first file creation; and script inspection/control after first script start. Program ownership and server requirements remain enforced by the gameplay handlers. Locked commands are hidden from help/completion and resolve as unknown commands. Shared condition evaluation remains strict in Freeplay; the Freeplay purchase exception is explicit. |
 | M8.3 — Narrative events, discoveries and delivery | Complete | Authored SYSTEM events for the supported network, access, file, script, infrastructure and activity facts; typed-fact matching and filters; file discovery seeding and one-time read recording; permanent discovery IDs; terminal transcript delivery after command output and typed acknowledgement; immutable-view projection; save/restore of pending and acknowledged deliveries. Production content loading, discovery persistence, file seeding, Freeplay suppression, transcript delivery and output ordering have regression coverage. |
-| M8.4 — Dialogue runtime | In progress | Domain/Core dialogue runtime, Scene eligibility scheduling, immutable pending-scene projections, v11 dialogue-history persistence, narrative-delivery queue serialization, catalog validation and prestige retention are implemented. The seven legacy Topics and three Scenes are authored in `dialogue.json`; the separate `images.json` catalog is loaded and validated. Concept C WPF channel remains outstanding. |
-| M8.5 — Journal and WPF integration | Not started | — |
+| M8.4 — Dialogue runtime and SYSTEM channel | In progress | Domain/Core dialogue runtime, Scene eligibility scheduling, immutable pending-scene projections, v11 dialogue-history persistence, narrative-delivery queue serialization, catalog validation and prestige retention are implemented. The seven legacy Topics and three Scenes are authored in `dialogue.json`; the separate `images.json` catalog is loaded and validated. M8.4.5 owns the full-window, shell-level Concept C SYSTEM channel and remains outstanding. |
+| M8.5 — Journal and remaining WPF integration | Not started | — |
 | M8.6 — Persistence, prestige and hardening | Not started | — |
 
 The M8.2 implementation has regression coverage for capability grants, Freeplay availability, cyclic unlock conditions, purchase requirements, command visibility and locked-command dispatch. The 2026-12-14 Version0_8 audit found that the first implementation omitted the status milestone, first-connection root-access unlock, and the first-hack/file/script progression chain. These are now represented by typed facts and authored milestones. The terminal registry assigns a capability requirement to every currently registered command; the progression tests assert both the initial status-only surface and the command set exposed at each legacy milestone. WPF action and ScriptApi enforcement, and the capability-derived journal read model, remain to be verified/implemented.
@@ -29,7 +29,7 @@ M8.4.3 extends `GameSaveSnapshot` and the current save DTO to persist completed 
 
 
 
-M8.4.4 ports the supported Version0_8 SYSTEM dialogue into authored content: seven repeatable Topics and three system-initiated Scenes, retaining the original dialogue text, reply paths and conditional additions. The Topic and Scene requirements reference authored progression milestones and discoveries. Six missing progression milestones cover the first botnet node, first cloud server, first study, first training, first work and first successful crime; these milestones grant no capabilities and are driven by existing typed gameplay facts. The separate images.json catalog is declared in the content manifest, loaded with the narrative catalog and validated for stable IDs, alternative text and safe relative asset paths. It is intentionally empty until the approved hero/art assets are supplied.
+M8.4.4 ports the supported Version0_8 SYSTEM dialogue into authored content: seven repeatable Topics and three system-initiated Scenes, retaining the original dialogue text, reply paths and conditional additions. The Topic and Scene requirements reference authored progression milestones and discoveries. Six missing progression milestones cover the first botnet node, first cloud server, first study, first training, first work and first successful crime; these milestones grant no capabilities and are driven by existing typed gameplay facts. The separate images.json catalog is declared in the content manifest, loaded with the narrative catalog and validated for stable IDs, alternative text and safe relative asset paths. The approved hero artwork is now available at `Content/images/AI_agents_communicating.jpg`; M8.4.5 will register it through the separate `images.json` catalog and use it in the SYSTEM channel.
 
 **Related documents:** `NARRATIVE.md` (story, tone and legacy narrative reference), `DECISIONS.md` (active architecture decisions), `IMPLEMENTATION_PLAN.md` (milestone sequencing), `LEGACY_GAP_ANALYSIS.md` (master/Version0_8 comparison), and the current persistence and content documentation.
 
@@ -466,7 +466,7 @@ Not present in the audited tree:
 - Authoritative Domain dialogue history/state and the corresponding immutable game-view projection.
 - Pending-scene eligibility scheduling and durable pending/completed state transitions.
 - Snapshot/DTO capture and restore for completed dialogue entries and committed choices.
-- WPF SYSTEM channel navigation, entry list, conversation view, pending-query badge and dialogue-specific presentation models.
+- Full-window, shell-level WPF SYSTEM channel navigation, entry list, conversation view, pending-query badge and dialogue-specific presentation models.
 
 Persistence baseline:
 - The current save format is **v10**.
@@ -667,14 +667,14 @@ M8 includes player-facing presentation, but does not reproduce the legacy consol
 - Dialogue is navigable by keyboard and pointer and can be closed without committing an unfinished conversation.
 - The view consumes Core query/command contracts; it does not own dialogue rules.
 - Dialogue additions and previously selected replies are reflected when replaying.
-- Use Concept C as the visual baseline: a dedicated SYSTEM channel rather than a modal dialogue window or terminal transcript. The channel uses a centred, approximately 640px reading column, restrained green SYSTEM typography, a subtle Matrix-rain environment, and a distinct entry-list and conversation presentation.
+- Use Concept C as the visual baseline: a dedicated, full-window shell-level SYSTEM page rather than a workspace-embedded view, modal dialogue window or terminal transcript. It replaces the current shell page for the duration of the interaction and provides a clear return to the originating shell page. The channel uses a centred, approximately 640px reading column, restrained green SYSTEM typography, a subtle Matrix-rain environment, and a distinct entry-list and conversation presentation.
 - The entry list separates pending queries/scenes, topics and completed/replayable conversations. Pending scenes appear first and carry a visible pending indicator; the terminal notification and channel badge must derive from the same authoritative pending-scene state.
 - Opening and abandoning a pending scene does not acknowledge or consume it. It remains pending until the conversation completes.
 - The conversation view is a restrained transcript, not a conventional chat UI: no speech bubbles or character avatars. SYSTEM messages, conditional additions and player replies have distinct but consistent visual treatments. Replies remain accessible above the footer. Authored attachments may be displayed as presentation cards.
-- Escape while inside a conversation abandons it and returns to the entry list without committing choices. Escape from the entry list returns to the workspace that opened the channel. The UI must clearly communicate the abandon behaviour; navigation controls must not silently discard an unfinished conversation.
+- Escape while inside a conversation abandons it and returns to the entry list without committing choices. Escape from the entry list returns to the shell page that opened SYSTEM. The UI must clearly communicate the abandon behaviour; navigation controls must not silently discard an unfinished conversation.
 - Use Consolas for SYSTEM dialogue typography, with the agreed 15px font size and 24px line height. The hero image retains its original blue/orange palette in both themes; verify contrast and readability in Light theme.
-- Keep the image catalog in a separate authored `images.json` file rather than embedding image metadata in `dialogue.json`.
-- Matrix rain should be reusable independently of the startup view, theme-aware where appropriate, and respect reduced-motion settings. Avoid excessive motion or sound that competes with reading.
+- Keep the image catalog in a separate authored `images.json` file rather than embedding image metadata in `dialogue.json`. Register and use the supplied hero image at `Content/images/AI_agents_communicating.jpg`; preserve its original blue/orange palette in both themes.
+- Matrix rain should be reusable independently of the startup view and theme-aware where appropriate. Keep its movement subtle and avoid sound or visual intensity that competes with reading. Reduced-motion handling is not an M8.4.5 requirement.
 
 ### 16.3 Journal
 
@@ -801,18 +801,17 @@ Implementation is divided into independently reviewable slices. Each slice must 
 - Serialize the M8.3 pending and acknowledged narrative-delivery queue in v11, closing the existing gap between Core snapshot capture and JSON persistence.
 - Validate restored dialogue entry IDs, pending Scene kinds and committed reply paths against the loaded narrative catalog; preserve completed dialogue and permanent narrative delivery state through prestige while clearing run-scoped pending state.
 - Author the initial dialogue entries and a separate `images.json` catalog.
-- Implement the dedicated Concept C SYSTEM channel UI and reusable, reduced-motion-aware Matrix rain presentation.
+- Implement the full-window, shell-level Concept C SYSTEM channel UI, including entry list, conversation presentation, pending indicator and the supplied hero image. Extract the Matrix-rain renderer for reuse and make its presentation theme-aware; keep the effect subtle.
 
 **Exit criteria:** dialogue behaviour matches the specified legacy semantics without a console-specific runtime.
 
-### M8.5 — Journal and WPF integration
+### M8.5 — Journal and remaining WPF integration
 
-- Implement notification presentation and acknowledgement.
-- Implement the WPF SYSTEM dialogue experience.
-- Implement the journal/tutorial guide surface.
+- Implement the journal/tutorial guide surface and its capability-derived read model.
+- Complete remaining WPF integration outside the SYSTEM channel, including notification presentation and acknowledgement where not already covered by M8.3/M8.4.
 - Verify navigation, keyboard/pointer interaction, theme consistency and no interruption of gameplay.
 
-**Exit criteria:** all player-facing M8 experiences are accessible and operate only through Core contracts.
+**Exit criteria:** the journal and remaining player-facing M8 integrations are accessible and operate only through Core contracts. The SYSTEM channel is delivered and validated under M8.4.5.
 
 ### M8.6 — Persistence, prestige and hardening
 
@@ -863,10 +862,10 @@ The following decisions are settled for M8:
 | Prestige | Reset run-scoped progression; preserve permanent discoveries, completed dialogue and historical choices. |
 | Persistence | Extend current DTO and ordered migration pipeline; no DTO-per-save-version. |
 | Content | Authored events/discoveries/dialogue; no embedded default narrative content. |
-| Presentation | WPF-native experience, not a port of the legacy console renderer. M8.4 uses the Concept C dedicated SYSTEM channel. |
-| Dialogue UI | Centred ~640px reading column; restrained transcript without chat bubbles/avatars; Consolas 15px/24px; blue/orange hero image retained in Light theme; separate `images.json`; reduced-motion-aware Matrix rain. |
+| Presentation | WPF-native experience, not a port of the legacy console renderer. M8.4.5 delivers the full-window, shell-level Concept C SYSTEM channel. |
+| Dialogue UI | Full-window shell-level page; centred ~640px reading column; restrained transcript without chat bubbles/avatars; Consolas 15px/24px; supplied `Content/images/AI_agents_communicating.jpg` retained in its blue/orange palette in both themes and registered through separate `images.json`; subtle reusable Matrix rain. |
 | Dialogue replay | Topics retain only the latest completed choice set; a new completed run replaces it. Completed Scenes replay with their original choices and are not re-pended. Abandoned attempts do not change committed history. |
-| Dialogue cancellation | Escape abandons an unfinished conversation back to the entry list; Escape from the list returns to the originating workspace. A pending Scene remains pending until completed. |
+| Dialogue cancellation | Escape abandons an unfinished conversation back to the entry list; Escape from the list returns to the originating shell page. A pending Scene remains pending until completed. |
 | Dialogue completion | Validate the full path before mutation; completion is atomic and duplicate completion cannot alter recorded choices. |
 | Repository workflow | Feature branch; no PR or merge until explicitly agreed. |
 
