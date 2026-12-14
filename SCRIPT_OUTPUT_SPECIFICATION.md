@@ -1,6 +1,6 @@
 # NullByte Script Process Output — Specification
 
-**Status:** Draft v0.1 — for review before implementation
+**Status:** Draft v0.2 — architecture review applied (§18); for review before implementation
 **Date:** 2026-12-13
 
 This document specifies per-script-process output for the C# scripting runtime: `nb.Print` writes to the
@@ -28,11 +28,11 @@ This spec gives each launched script process its own output log (the model Bitbu
 genuinely wants in the terminal.
 
 In scope: the `Print`/`TPrint` channel split, bounded per-process log retention in the scripting host,
-the Core port changes that carry it, terminal `tail`, editor Output routing, and the GUI Process Logs
-page with its menu entry.
+the Core port changes that carry it, terminal `tail`, editor Output routing (with a bounded Output
+sheet), and the GUI Process Logs page with its menu entry.
 
 Out of scope for v1: `tail -f` follow mode; a script-facing log-read API (§11); persisting logs in saves
-(§6); editor Output sheet size management (§8).
+(§6).
 
 ## 2. Current state (verified in code, 2026-12-13)
 
@@ -40,7 +40,7 @@ There is exactly one output path today, and it ends in the terminal transcript:
 
 ```
 nb.Print(x) → ScriptApiAdapter.Print          (cancellation check; value?.ToString() ?? "")
-            → Action<string> print callback    (wired in ScriptService.StartCoreAsync, ScriptService.cs:138)
+            → Action<string> print callback    (wired in `ScriptService.StartCoreAsync`)
             → ScriptService.PublishOutput(pid, line) → IScriptLauncher.ProcessOutput event
             → App.xaml.cs handler appends TerminalOutputEntry(line, TerminalOutputKind.Script)
 ```
@@ -58,12 +58,19 @@ Facts that shape the design:
   processes, after which even their `ScriptProcessInfo` is gone.
 - `IScriptLauncher.ProcessesRunning(hostname)` returns running processes only; terminal `ps` and
   `nb.PsAsync` mirror it (filename/PID/threads/state/args).
+- `ScriptProcess.State` changes through one compare-exchange choke point (`TrySetState`). `Kill`/`KillAll`
+  flip it to `Killed` **immediately**, before the execution has unwound and before `ProcessKilled` is
+  raised, and `ProcessesRunning` lists `Running` processes only. PIDs are allocated monotonically for the
+  lifetime of the service and are **not** reset by session replacement. `OnSessionChanged` kills under
+  `sessionGate`, the lock `StartCoreAsync` holds while it creates a process.
 - The editor subscribes to Started/Completed/Failed/Killed/Terminated but **not** output; the comment on
   `EditorWorkspaceViewModel.OutputLines` reads "Script Print output lives in the Workspace terminal
   instead." Only failures reach its Output panel.
 - Process failure lines are appended to the terminal (App) and the editor Output panel today and stay so.
-- Saves keep only launch records (`IScriptProcessPersistence`, DECISIONS ## 48); a loaded script restarts
-  from the top under a **new PID**. Logs are execution state and are never persisted (§6).
+- Saves keep launch records, including the process-local `nb.Storage` contents
+  (`IScriptProcessPersistence`, DECISIONS ## 48); a loaded script restarts from the top under a **new
+  PID** with its storage restored. Storage is the script's persistence channel; logs are execution state
+  and are never persisted (§6).
 - The GDD API table (§4.6) already lists `Print`/`Tprint`; the legacy `Version0_8` branch implemented
   only terminal-bound `Print`. No authored starter scripts in `Content/` use `Print`.
 
@@ -73,7 +80,7 @@ Facts that shape the design:
 |---|---|---|---|
 | `nb.Print(x)` | Owning process's retained log | Yes | No |
 | `nb.TPrint(x)` | Terminal transcript (`TerminalOutputKind.Script`) | No | Yes |
-| Process failure (exception) | Terminal + editor Output (unchanged) | No | Yes |
+| Process failure (exception) | Terminal + editor Output (unchanged) | No (message kept on the summary, §5) | Yes |
 
 Both methods otherwise keep today's contract: `void M(object? value)`; `value?.ToString()`, empty line
 for null; cancellation checked **before** writing (throws `OperationCanceledException`); synchronous; no
@@ -93,37 +100,65 @@ script) is preserved for both channels.
 - The `RunAsync` documentation sentence claiming a child's output *"goes to the same terminal output as
   this script"* is rewritten: a child process has its **own** log; its `TPrint` lines go to the terminal.
 
-## 5. Core contract (`NullByte.Core/Scripting/IScriptLauncher.cs`)
+## 5. Core contract (`NullByte.Core/Scripting`)
 
-Terminal commands and Presentation reach scripting only through this port, so the typed output and log
-retrieval live here:
+Output **events** stay on `IScriptLauncher` (the App handler already subscribes there). **Reading**
+retained logs is a separate read-side port, following the precedent of `IScriptProcessPersistence`
+(`ScriptService` implements both; DI resolves each interface). This keeps the launch/management port
+from widening, keeps its fakes small, and means the script-facing `ChildLauncher` cannot expose log reads
+by accident (§11).
 
 ```csharp
 public enum ScriptOutputKind { Log, Terminal }
 
-public sealed record ScriptProcessOutputInfo(int Pid, ScriptOutputKind Kind, string Text);
+// Sequence: 1-based per-process line number for Log lines (assigned under the log's lock, §6.2);
+// 0 for Terminal lines, which are never stored.
+public sealed record ScriptProcessOutputInfo(int Pid, ScriptOutputKind Kind, string Text, long Sequence);
+
+public sealed record ScriptProcessLogSummary(
+    ScriptProcessInfo Process,   // State is live: never ahead of or behind `ps` (§6.2)
+    int RetainedLines,
+    int DroppedLines,
+    long LastSequence,           // 0 until the process first prints
+    string? FailureMessage);     // set when the process failed, else null
 
 public sealed record ScriptProcessLogSnapshot(
-    ScriptProcessInfo Process, IReadOnlyList<string> Lines, int DroppedLines);
+    ScriptProcessLogSummary Summary,
+    long FirstSequence,          // sequence of Lines[0]; Lines[i] has FirstSequence + i
+    IReadOnlyList<string> Lines);
+
+public interface IScriptProcessLogs
+{
+    /// Raised after the whole store was cleared (session replacement). No payload.
+    event Action? LogsCleared;
+
+    /// Retained lines with Sequence > afterSequence (0 = all retained); null for an unknown or pruned pid.
+    ScriptProcessLogSnapshot? GetProcessLog(int pid, long afterSequence = 0);
+
+    /// Summaries only (no lines) of every retained process across all hosts, running and finished.
+    IReadOnlyList<ScriptProcessLogSummary> RetainedProcessLogs();
+}
 ```
 
-- `ProcessOutput` changes from `Action<int, string>` to `Action<ScriptProcessOutputInfo>`. Every
-  implementation is updated in the same change: `ScriptService` and its `ChildLauncher` forwarder,
-  `NullScriptLauncher` (Core), `FakeScriptLauncher` (Presentation.Tests), and the stubs in
-  Core/Scripting tests.
-- New synchronous, thread-safe members (same calling discipline as `ProcessesRunning`/`Kill` — callable
-  from the terminal thread and UI while script threads publish):
-
-  ```csharp
-  ScriptProcessLogSnapshot? GetProcessLog(int pid);
-  IReadOnlyList<ScriptProcessLogSnapshot> RetainedProcessLogs();
-  ```
-
-  `GetProcessLog` returns null for an unknown or pruned pid. `RetainedProcessLogs` covers all hosts,
-  running and retained-finished processes, and exists for the GUI viewer. (Naming is open to review
-  during implementation; the shape is normative.)
-- `NullScriptLauncher` returns null/empty, so `tail` in a scripting-less session reports scripting as
-  unavailable, consistent with `run`.
+- `IScriptLauncher.ProcessOutput` changes from `Action<int, string>` to `Action<ScriptProcessOutputInfo>`.
+  Every implementation is updated in the same change: `ScriptService` and its `ChildLauncher` forwarder,
+  `NullScriptLauncher` (Core), `FakeScriptLauncher` (Presentation.Tests), and the stubs in Core/Scripting
+  tests.
+- `IScriptProcessLogs` members are synchronous and thread-safe (same calling discipline as
+  `ProcessesRunning`/`Kill`: callable from the terminal thread and the UI while script threads publish) and
+  never touch the game-owner thread. `ScriptService` implements it; `ChildLauncher` does **not**.
+  `NullScriptProcessLogs` (Core, beside `NullScriptLauncher`) returns null/empty, so `tail` in a
+  scripting-less session reports scripting as unavailable, consistent with `run`. Presentation.Tests gets a
+  `FakeScriptProcessLogs`.
+- **Events are signals; reads are authoritative.** A `Log` event is raised after the append and outside the
+  store lock, so events of one pid can arrive out of order, and a reader that reads after subscribing can
+  receive events for lines it has already read. Consumers therefore never rely on arrival order or on
+  event text for `Log` lines. Normative reader recipe (editor and GUI page): **subscribe first**, then
+  read with a per-pid cursor, then on every event read `GetProcessLog(pid, cursor)` and advance the cursor
+  to the last sequence returned. `FirstSequence` greater than `cursor + 1` tells the reader that lines were
+  discarded in between.
+- `Terminal` events carry the text (they are not stored); `Sequence` is 0.
+- Naming is open to review during implementation; the shapes and the event/read contract are normative.
 
 ## 6. Scripting host (`NullByte.Scripting`)
 
@@ -136,59 +171,97 @@ construction sites (`ScriptService`, and the test-only `SourceScriptHost`).
 
 ### 6.2 Log store
 
-Logs live in a store decoupled from `ScriptProcess` objects — inside `ScriptProcessManager` or a sibling
-owned by `ScriptService` — keyed by PID to (immutable `ScriptProcessInfo` snapshot, bounded ring
-buffer, dropped-line count). Decoupling is deliberate: DECISIONS ## 46 removed finished processes
-promptly so retained execution tasks do not pin collectible assembly load contexts; the log store holds
-only strings and info records, so retention stays cheap and bounded.
+Each process owns a **`ScriptProcessLog`**: a strings-only object (immutable identity copied from
+`ScriptProcessInfo`, a mirrored state, an optional failure message, a bounded ring buffer, a sequence
+counter, the dropped-line count, a `Detached` flag and its own lock). It holds no `Task`, token source or
+assembly reference, so retaining it cannot pin a collectible assembly load context (DECISIONS ## 46 removed
+finished processes promptly for exactly that reason). A `ScriptProcessLogStore`, owned by `ScriptService`,
+keys the logs by PID and applies retention.
 
-- **Line cap:** 1,000 retained lines per process; oldest lines are dropped and counted in
-  `DroppedLines`. *(Proposed values; tune in review.)*
-- **Finished retention:** when a process finishes, its log is retained until 20 finished logs are kept,
-  then the oldest finished logs are pruned FIFO. Running processes are never pruned. *(Proposed.)*
-- **Ordering:** for the `Log` channel the line is appended to the store **before** the event is raised,
-  so a subscriber that immediately calls `GetProcessLog` sees it. Appends are lock-guarded (a script may
-  print from parallel continuations); per-process lines appear in call order.
-- **Lifecycle:** terminal-state publication in `RunAndObserveAsync` stamps the final `State` into the
-  snapshot. Session replacement (`OnSessionChanged` → `KillAll`) and `Dispose` **clear the entire
-  store** — retained logs never leak across game sessions.
+- **Created at launch.** `ScriptProcessManager.Create` creates the log inside the same `sessionGate`
+  section as the process, so a running process that has not printed has an *empty* log (`tail` says "no log
+  output"), which is different from an unknown pid. The adapter's output callback closes over the
+  `ScriptProcessLog` object, not over the pid, so a write never depends on a store lookup.
+- **State mirror.** `ScriptProcess.TrySetState` is the single choke point for state changes and mirrors
+  every transition into the log (including `Killed` at `Kill()` time). `Summary.Process.State` therefore
+  agrees with `ps` and with the Kill-button logic at all times. The failure message is stored together
+  with the `Failed` transition. Finalisation (state plus failure message) **happens before** the
+  corresponding `ProcessCompleted`/`ProcessFailed`/`ProcessKilled` event is raised, so a handler that
+  calls `GetProcessLog` sees the final state.
+- **Finished.** A log becomes *finished* when its process leaves `Running`; finish order is recorded.
+- **Line cap:** 1,000 retained lines per process; oldest lines are dropped and counted in `DroppedLines`.
+  **Line length cap:** 2,000 characters; longer lines are truncated with a trailing `…`. Both caps bound
+  memory (worst case about 4 MB of UTF-16 per log); a line-count cap alone does not, because one `Print`
+  of a huge string would be retained whole. The terminal channel is unchanged by the length cap.
+  *(Proposed values; tune in review.)*
+- **Finished retention:** at most 20 finished logs are kept; the oldest *finished* (by finish order) are
+  pruned first. Running processes are never pruned. *(Proposed.)* The number of running logs is bounded by
+  host RAM, so the store as a whole is bounded.
+- **Ordering:** the sequence number is assigned and the line appended inside the log's lock (so
+  per-process lines are in store order even with parallel continuations); the `Log` event is raised after
+  the lock is released and carries that sequence (§5 for the consumer rules).
+- **Session replacement:** `OnSessionChanged` clears the store **inside `sessionGate`** (the lock under
+  which `StartCoreAsync` checks `ReferenceEquals(game, session.Current)` and creates the process), so no
+  process can be created into a store that is about to be cleared. Clearing marks every log `Detached`:
+  appends from old-session processes that are still unwinding (`KillAll` has already flipped them to
+  `Killed`; `Print` stops them only once the token is cancelled) are dropped and raise **no** events,
+  `Terminal` events included, so a late `TPrint` of the old session never reaches the new session's
+  terminal. `LogsCleared` is raised after the clear, outside the lock. `Dispose` clears the store the same
+  way. Retained logs never leak across game sessions.
 - **Persistence:** none. `CaptureProcesses`/`IScriptProcessPersistence` are unchanged; a script restarted
-  from a save gets a new PID and an empty log, and `ProcessRestartAttempted` reporting is unchanged.
+  from a save gets a new PID and an empty log (its `nb.Storage` is restored; its log is not), and
+  `ProcessRestartAttempted` reporting is unchanged.
 
 ### 6.3 Publishing
 
-`PublishOutput(pid, kind, line)` raises the typed event on the caller's (script execution) thread, as
-today. `TPrint` (Terminal kind) never touches the store.
+`PublishOutput` raises the typed event on the caller's (script execution) thread, as today, with the
+per-handler exception isolation unchanged. `TPrint` (Terminal kind) never touches the store; both kinds are
+suppressed for a `Detached` log.
 
 ## 7. Terminal: `tail` (`NullByte.Core/Terminal/Commands/Scripts.cs`)
 
-Registered alongside `run`/`mem`/`free`/`ps`/`kill`/`killall`:
+Registered alongside `run`/`mem`/`free`/`ps`/`kill`/`killall`; it takes an `IScriptProcessLogs`:
 
-- Syntax: `tail <pid> [-n <count>]` — default all retained lines; `-n` shows the last *count*.
-- PID is the lookup key (session-unique, global across hosts). This is deliberate: filename-based lookup
-  is ambiguous when the same file runs with different args, and `kill <pid>` already establishes
+- Syntax: `tail <pid> [-n <count>]` — default **last 50 lines** (dumping all 1,000 retained lines would
+  flood the transcript, which is the problem this feature removes); `-n` shows the last *count*, clamped to
+  the retained lines. A missing, zero, negative or non-numeric count prints the usage text.
+- PID is the lookup key (service-lifetime-unique, global across hosts). This is deliberate: filename-based
+  lookup is ambiguous when the same file runs with different args, and `kill <pid>` already establishes
   pid-addressed process tooling.
-- Output: a header line `Log for PID 12 (tools/farm.cx on n00dles, Completed):`, then the lines
-  verbatim; a trailing `… (N earlier lines discarded)` when `DroppedLines > 0`; `Process 12 has no log
-  output.` for an empty log; System-kind `No retained process with PID 12.` for unknown/pruned pids;
-  invalid pid mirrors `kill` (`Not a valid pid: […]`).
+- Output, in order: a header line `Log for PID 12 (tools/farm.cx on n00dles, Completed):` (state is live,
+  so a running process says `Running`); a **leading** `… N earlier lines discarded` when `DroppedLines > 0`;
+  a leading `… N earlier retained lines not shown (use -n)` when the window hides retained lines; then the
+  lines verbatim; then, for a failed process, `Failed: <message>`. `Process 12 has no log output.` for an
+  empty log; System-kind `No retained process with PID 12.` for unknown/pruned pids; invalid pid mirrors
+  `kill` (`Not a valid pid: […]`).
 - PID completion from retained processes is a nice-to-have using the existing completer infrastructure.
 - `tail -f` is deferred (§11): the dispatcher is synchronous, and follow mode needs a session-level
   subscription design.
 
 ## 8. Editor Output panel (`EditorWorkspaceViewModel`)
 
-- Subscribe to the typed `ProcessOutput` (unsubscribe on dispose like the existing lifecycle handlers).
-- Append **Log-kind** lines only for processes matching an open script document (the same
-  hostname+path tracking `SyncRunningState` uses for Run/Stop), prefixed `[{pid}] ` so interleaved
-  processes stay distinguishable. Marshal to the dispatcher via the existing `RunOnDispatcher`.
+- Subscribe to the typed `ProcessOutput` and to `IScriptProcessLogs.LogsCleared` (unsubscribe on dispose
+  like the existing lifecycle handlers). The editor already treats the launcher as the source of truth
+  (`SyncRunningState` rebuilds from `ProcessesRunning` instead of trusting incremental events); output
+  follows the same principle (§5 reader recipe).
+- A `Log` event is only a **signal**: the handler marks the pid dirty and, if no drain is queued, posts one
+  drain through `RunOnDispatcher`, so a chatty script costs one UI turn per dispatcher cycle rather than
+  one per line. The drain runs on the dispatcher thread and, for each dirty pid, calls
+  `GetProcessLog(pid, cursor)`. It appends the new lines only when the log's `Summary.Process`
+  (hostname + filename) matches an open script document (the predicate `SyncRunningState` uses for
+  Run/Stop), prefixed `[{pid}] ` so interleaved processes stay distinguishable. The matching decision is
+  made on the dispatcher thread from the store's process identity, never from a pid-to-document map kept
+  by event handlers, which could lag the first lines of a freshly started process.
+- A pid that does not match is remembered with its cursor at `LastSequence`, so it is not re-read on every
+  signal; per-pid cursors are dropped on `LogsCleared` and on dispose.
 - On editor Run, select the Output tab and expand the panel (mirroring how run failures surface), so
   output appears where the script was launched.
 - `TPrint` lines are **not** appended here — the channel split is identical in every surface. Existing
-  editor messages (Running/Killing/failed) are unchanged; the line-96 comment is updated.
+  editor messages (Running/Killing/failed) are unchanged; the `OutputLines` summary comment is updated.
 - `ClearOutput` clears the panel sheet only; the stored log (and `tail`) is unaffected.
-- Known limitation (documented, not fixed in v1): `OutputLines` is unbounded (pre-existing); a chatty
-  script can grow the sheet past the store's 1,000-line cap.
+- **`OutputLines` becomes bounded** (2,000 lines, oldest dropped). It was unbounded while it only carried
+  run/save/failure messages; once a script can feed it, an unbounded sheet is a memory and rendering
+  hazard (the log store's 1,000-line cap protects nothing if the sheet itself never drops lines).
 
 ## 9. GUI Process Logs page (Presentation)
 
@@ -203,24 +276,34 @@ Follows the Botnet/CloudServers page pattern:
   model is a DI singleton registered in `App.xaml.cs` (like Botnet), so its subscriptions live for the
   session.
 - Page contents: a list of retained processes (PID, filename, hostname, state, threads, line count /
-  discarded indicator), newest first; selecting one shows its lines in a read-only monospace list.
-  Live-updates via `ProcessOutput` + lifecycle events (dispatcher-marshalled, editor-VM pattern);
-  **Kill** button enabled for a selected running process (`IScriptLauncher.Kill`); empty-state text when
-  nothing is retained; list clears/re-queries on session change. Initial population uses
-  `RetainedProcessLogs()`.
+  discarded indicator, failure message when failed), newest first, built from `RetainedProcessLogs()`
+  summaries (no line payloads); selecting one loads that process's lines with `GetProcessLog` and shows
+  them in a read-only monospace list.
+- Live updates follow the §5 reader recipe: the view model subscribes **before** its first read, treats
+  `ProcessOutput` and the lifecycle events as signals, coalesces them into one dispatcher drain, and reads
+  new lines of the selected process by cursor, so lines are neither duplicated nor lost between the
+  initial read and the first event. Summaries are re-read on lifecycle signals and at most once per drain.
+- **Kill** is enabled when the selected summary's `Process.State` is `Running` (`IScriptLauncher.Kill`);
+  because the mirrored state flips at `Kill()` time, the button cannot offer a kill that `ps` would refuse.
+  Empty-state text when nothing is retained. `LogsCleared` empties the list and the selection (the
+  launcher port has no session event of its own, and the order of `IGameSession.Changed` subscribers is
+  not defined, so the view model must not infer a clear from that event).
 
 ## 10. App wiring (`App.xaml.cs`)
 
 The existing output handler now appends to the terminal **only when `Kind == Terminal`** (still
 `TerminalOutputKind.Script`); Log-kind events are ignored there. The failure handler, restart handler,
-and disposal unsubscription are unchanged in shape.
+and disposal unsubscription are unchanged in shape. `ScriptService` is registered as
+`IScriptProcessLogs` next to its existing `IScriptLauncher` and `IScriptProcessPersistence`
+registrations (and `NullScriptProcessLogs` where scripting is not composed).
 
 ## 11. Deferred / future work
 
 - `tail -f` follow mode in the terminal.
-- A script-facing read API (`nb.GetProcessLog(pid)`-style). `ChildLauncher` forwards the new port
-  members to the service regardless, so adding the ScriptApi surface later needs no host change.
-- Editor Output sheet bounding.
+- A script-facing read API (`nb.GetProcessLog(pid)`-style). `ChildLauncher` deliberately does **not**
+  expose `IScriptProcessLogs`, so scripts cannot read logs until that API is designed (including whether a
+  script may read another process's log).
+- Virtualised rendering of very long logs on the GUI page (v1 relies on the 1,000-line cap).
 
 ## 12. Alternatives considered
 
@@ -232,12 +315,20 @@ and disposal unsubscription are unchanged in shape.
   AGENTS.md). A restarted script re-runs from the top, so a carried-over log would also be misleading.
 - **Filename-based `tail`** — rejected for v1: ambiguous under multiple instances/args; PID matches
   `kill` and `ps` output.
+- **Reading logs through `IScriptLauncher`** — rejected: widens the launch/management port, forces every
+  launcher fake to carry log storage, and exposes log reads through the script-facing `ChildLauncher`.
+- **Event text as the data source for the editor/GUI (no sequence numbers)** — rejected: a reader that
+  snapshots after subscribing sees duplicates or gaps, and events raised outside the store lock arrive
+  out of order; sequence cursors make reads idempotent.
+- **State captured in a snapshot at terminal publication** — rejected: `Kill()` flips the process to
+  `Killed` before it unwinds, so the snapshot would disagree with `ps` for that window.
 
 ## 13. Breaking change & migration
 
 `Print` changes destination for existing player scripts: scripts that used it as their only feedback now
 write to a log instead of the terminal. This is the intended feature, with mitigations in scope: `run`
-and editor-Run already announce `Running … (PID n)`; process failures still reach the terminal and the
+and editor-Run already announce `Running … (PID n)`, and the terminal announcement gains a
+`tail <pid>` hint so the new location is discoverable; process failures still reach the terminal and the
 editor; the log is reachable in three places. No save-format change; no authored `Content/` scripts use
 `Print` (verified). Tests that use `Print` as their observation channel migrate per §14.
 
@@ -252,22 +343,34 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
     the line cap drops oldest and reports `DroppedLines`; finished logs are retained then pruned past
     the finished cap; session replacement clears the store; a save-restarted script has a new PID and an
     empty log.
+  - `ScriptProcessLogTests` (host-internal): the log exists from launch and is empty; sequences are
+    gap-free and monotonic under parallel prints; `GetProcessLog(pid, afterSequence)` returns only newer
+    lines and exposes a gap through `FirstSequence`; over-long lines are truncated; the mirrored state
+    flips at `Kill()` and is final before the terminal event is raised; the failure message is captured;
+    appends and events after the store was cleared are dropped (Log and Terminal); `LogsCleared` is
+    raised once per clear.
   - `SourceScriptHostTests`: `SourceScriptHost` gains channel-separating callbacks (the existing
     single-callback overload forwards both channels, so current tests keep working); Print-then-cancel
     throws for both methods.
   - `ScriptCompilerTests`: TPrint is RAM-counted; Print+TPrint costs base + 0.2.
-- **NullByte.Core.Tests** — `ScriptTerminalCommandTests`: `tail` for a known pid, `-n`, empty log,
-  unknown/pruned pid, invalid pid; command registry/`help` includes `tail`.
-- **NullByte.Presentation.Tests** — `FakeScriptLauncher` gains retained-log storage and typed
-  `RaiseOutput`; editor tests: tracked-document Log lines appended with pid prefix, untracked and
-  TPrint lines not appended, failures unchanged; `ProcessLogsViewModel` tests: list/select/live-append/
-  kill/session-clear; menu command raises `ProcessLogsRequested`.
+- **NullByte.Core.Tests** — `ScriptTerminalCommandTests`: `tail` for a known pid (default window of 50,
+  `-n`, clamping, zero/negative/non-numeric `-n`), empty log, leading discarded / not-shown markers,
+  failed-process footer, unknown/pruned pid, invalid pid; the `run` announcement carries the `tail`
+  hint; command registry/`help` includes `tail`.
+- **NullByte.Presentation.Tests** — `FakeScriptLauncher` gains typed `RaiseOutput`; a new
+  `FakeScriptProcessLogs` holds retained-log storage and can raise `LogsCleared`. Editor tests:
+  tracked-document Log lines appended with pid prefix, untracked and TPrint lines not appended, many
+  events coalesce into one ordered append, `OutputLines` stays bounded, cursors reset on `LogsCleared`,
+  failures unchanged. `ProcessLogsViewModel` tests: list/select/live-append, an event raised between the
+  initial read and the first drain neither duplicates nor drops a line, kill enabled only for a `Running`
+  summary, `LogsCleared` empties list and selection. Menu command raises `ProcessLogsRequested`.
 - **Architecture.Tests** — no new dependency edges (Core port already exists; Presentation→Core,
   Scripting→Core unchanged); must pass unmodified.
 
 ## 15. Documentation updates (with implementation)
 
-- `DECISIONS.md`: new entry (#50) — per-process logs, `TPrint`, retention caps, no persistence.
+- `DECISIONS.md`: new entry (#50) — per-process logs, `TPrint`, retention caps (lines and line length),
+  no persistence, separate read-side port, sequence-cursor reader model.
 - `ARCHITECTURE.md`: scripting section (typed output, log store, `tail`).
 - `CODEBASE.md`: ScriptApi method list, terminal script commands, editor Output note.
 - `IMPLEMENTATION_PLAN.md` / `ROADMAP.md`: M9 note for the output split.
@@ -279,10 +382,11 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
 
 ## 16. Implementation slices
 
-1. **Core + Scripting + ScriptApi**: typed output DTO/event, log store, `TPrint`, adapter refactor,
-   App handler now filters by kind (compile-forced). Scripting tests.
+1. **Core + Scripting + ScriptApi**: typed output DTO/event, `IScriptProcessLogs` port (+ null
+   implementation), log store with sequences/state mirror/detach, `TPrint`, adapter refactor, App handler
+   now filters by kind (compile-forced). Scripting tests.
 2. **Terminal `tail`** + Core tests + registry/help.
-3. **Editor Output subscription** + Presentation tests.
+3. **Editor Output subscription** (signal + cursor drain, bounded Output sheet) + Presentation tests.
 4. **GUI Process Logs page + menu button** + Presentation tests.
 5. **Documentation pass** (§15).
 
@@ -300,5 +404,39 @@ Slices 1+2 should land together — slice 1 alone is the user-visible break with
       shows the selected log live, and can kill a running selection.
 - [ ] Logs survive process completion (bounded), are cleared on session replacement, and are never
       written to a save; a restarted script starts with an empty log under a new PID.
-- [ ] U
-...[truncated 732 chars]
+- [ ] Unit tests per §14 cover every new behaviour and the full suite passes; existing tests that used
+      `Print` as their observation channel are migrated (§13).
+- [ ] `NullByte.ScriptApi` XML docs match §4, including the corrected `RunAsync` sentence; RAM analysis
+      counts `Print` and `TPrint` independently, and existing Print-only scripts keep their cost.
+- [ ] `Architecture.Tests` pass unmodified (no new dependency edges).
+- [ ] No save-format change: `CaptureProcesses`/`IScriptProcessPersistence` are untouched and no authored
+      `Content/` script changes behaviour.
+- [ ] Documentation per §15 is updated in the same change set; `wiki/` is not edited by hand.
+- [ ] Slices land in the §16 order, with slices 1 and 2 together.
+
+Added in the v0.2 review:
+
+- [ ] Bounds hold: at most 1,000 lines of at most 2,000 characters per log, oldest dropped and counted;
+      at most 20 finished logs; running logs never pruned; the editor Output sheet is bounded.
+- [ ] Readers never see duplicates or gaps: lines carry per-process sequences, `GetProcessLog` takes a
+      cursor, and a log's state always agrees with `ps` (a killed process is `Killed` immediately).
+- [ ] A failed process's `tail` output and Process Logs entry show its failure message.
+- [ ] A tight `Print` loop neither grows memory beyond the bounds nor stalls the UI (event drains are
+      coalesced), and output of a replaced session never appears in the new session.
+
+> Review note: the end of this section was cut off in the committed v0.1 (it stopped mid-bullet at
+> "- [ ] U"). The first six criteria above are a best-guess reconstruction from §§4, 13, 14, 15 and 16;
+> the original wording could not be recovered, so check them against intent.
+
+## 18. Revision notes
+
+**v0.2 (architecture review):**
+
+- Added per-process line sequences and a cursor read contract; events are signals, reads authoritative (§5).
+- Moved log reads to a separate `IScriptProcessLogs` port with `LogsCleared`; `ChildLauncher` does not expose it (§5, §10, §11).
+- Log is created at launch; state mirrored at the `TrySetState` choke point; finalised before terminal events (§6.2).
+- Added a line-length cap; session replacement detaches logs under `sessionGate` and suppresses late output (§6.2).
+- `tail` defaults to the last 50 lines, markers for earlier lines come first, failure message shown (§7).
+- Editor output uses coalesced cursor drains and a bounded Output sheet (now in scope) (§8).
+- GUI page reads summaries and loads lines on selection; subscribes before reading (§9).
+- Restored the truncated acceptance criteria (best-guess reconstruction) and added four review criteria (§17).
