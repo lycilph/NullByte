@@ -30,6 +30,17 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
+    public void CancelActiveOperation_DelegatesToDispatcher()
+    {
+        var dispatcher = new RecordingDispatcher();
+        using var session = new TerminalSession(dispatcher);
+
+        session.CancelActiveOperation();
+
+        Assert.Equal(1, dispatcher.CancellationRequests);
+    }
+
+    [Fact]
     public void DispatcherOutputProduced_AfterSubmission_AppendsToTerminalTranscript()
     {
         var dispatcher = new RecordingDispatcher();
