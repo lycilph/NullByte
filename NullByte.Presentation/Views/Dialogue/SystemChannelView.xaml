@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
-             xmlns:converters="clr-namespace:NullByte.Presentation.Converters"
+             xmlns:converters="clr-namespace:NullByte.Converters"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
              mc:Ignorable="d">
     <UserControl.InputBindings>
