@@ -37,8 +37,7 @@ public sealed class CapabilityAvailability
     public bool IsConditionMet(GameState state, GameCondition? condition)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state.Progression.Mode == ProgressionMode.Freeplay ||
-               condition is null ||
+        return condition is null ||
                EvaluateCondition(state, condition, new HashSet<string>(StringComparer.Ordinal));
     }
 
