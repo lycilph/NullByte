@@ -464,7 +464,7 @@ public sealed class NarrativeContentValidator
                     for (var index = 0; index < any.Count; index++)
                     {
                         if (any[index] is { } child)
-                            ValidateConditionReferences(child, $"{path}.conditions[{index}]");
+                            ValidateConditionReferences(child, $"{path}.conditions[{index}]", depth + 1);
                     }
                     break;
 
