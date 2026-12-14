@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace NullByte.Core.Conditions;
 
 public abstract record GameCondition;
