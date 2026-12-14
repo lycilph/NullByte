@@ -118,8 +118,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         await LoadConversationAsync();
     }
 
-    [RelayCommand]
-    private void BackToEntries()
+    private void ReturnToEntries()
     {
         SelectedEntry = null;
         Conversation = null;
@@ -135,7 +134,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
     private void Escape()
     {
         if (IsConversationVisible)
-            BackToEntries();
+            ReturnToEntries();
         else
             Return();
     }

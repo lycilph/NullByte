@@ -306,11 +306,6 @@
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            VerticalAlignment="Center" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="BACK"
-                            Command="{Binding BackToEntriesCommand}"
-                            MinWidth="100"
-                            Margin="0,0,10,0"
-                            Visibility="{Binding IsConversationVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <Button Content="RETURN"
                             Command="{Binding ReturnCommand}"
                             MinWidth="112" />
