@@ -26,6 +26,51 @@ public sealed class SystemChannelViewModelTests
     }
 
     [Fact]
+    public async Task RefreshEntries_WhenEntriesAreUnchanged_PreservesExistingItemInstances()
+    {
+        var entry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var game = new FakeGame([entry]);
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+        var originalEntry = Assert.Single(viewModel.Entries);
+
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+
+        Assert.Same(originalEntry, Assert.Single(viewModel.Entries));
+    }
+
+    [Fact]
+    public async Task RefreshEntries_WhenOneEntryChanges_ReplacesOnlyThatEntry()
+    {
+        var firstEntry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var secondEntry = new DialogueEntrySummary(
+            "scene.baseline", DialogueEntryKind.Scene, "act-1", "initialization",
+            "Process baseline", true, false);
+        var game = new FakeGame([firstEntry, secondEntry]);
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+        var originalFirstEntry = viewModel.Entries[0];
+        var originalSecondEntry = viewModel.Entries[1];
+
+        game.Entries =
+        [
+            firstEntry,
+            secondEntry with { IsCompleted = true, IsPending = false }
+        ];
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+
+        Assert.Same(originalFirstEntry, viewModel.Entries[0]);
+        Assert.NotSame(originalSecondEntry, viewModel.Entries[1]);
+        Assert.True(viewModel.Entries[1].IsCompleted);
+    }
+
+    [Fact]
     public async Task OpenEntry_WhenConversationIsACompleteLeaf_CompletesAndRecordsEntry()
     {
         var entry = new DialogueEntrySummary(
@@ -119,6 +164,8 @@ public sealed class SystemChannelViewModelTests
 
     private sealed class FakeGame(ImmutableArray<DialogueEntrySummary> entries) : IGame, IGameQueries
     {
+        public ImmutableArray<DialogueEntrySummary> Entries { get; set; } = entries;
+
         public Func<GetDialogueConversationQuery, DialogueConversationView?> ConversationFactory { get; init; } =
             _ => null;
 
@@ -142,7 +189,7 @@ public sealed class SystemChannelViewModelTests
         {
             object? result = query switch
             {
-                GetDialogueEntriesQuery => entries,
+                GetDialogueEntriesQuery => Entries,
                 GetDialogueConversationQuery conversationQuery => ConversationFactory(conversationQuery),
                 _ => throw new NotSupportedException()
             };
