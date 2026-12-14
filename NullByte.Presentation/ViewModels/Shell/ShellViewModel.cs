@@ -4,7 +4,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
-using NullByte.ViewModels.System;
+using NullByte.ViewModels.Dialogue;
 using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 
