@@ -8,7 +8,8 @@ public sealed class GameProgressionState
     public GameProgressionState(
         ProgressionMode mode = ProgressionMode.Tutorial,
         Guid? runId = null,
-        IEnumerable<string>? completedMilestoneIds = null)
+        IEnumerable<string>? completedMilestoneIds = null,
+        bool hasResolvedHackAttempt = false)
     {
         if (!Enum.IsDefined(mode))
             throw new ArgumentOutOfRangeException(nameof(mode));
@@ -17,6 +18,7 @@ public sealed class GameProgressionState
 
         Mode = mode;
         RunId = runId ?? Guid.NewGuid();
+        HasResolvedHackAttempt = hasResolvedHackAttempt;
 
         if (completedMilestoneIds is null)
             return;
@@ -35,6 +37,12 @@ public sealed class GameProgressionState
     public ProgressionMode Mode { get; private set; }
 
     public Guid RunId { get; private set; }
+
+    /// <summary>Whether the one-time first-hack guarantee has already been consumed.</summary>
+    public bool HasResolvedHackAttempt { get; private set; }
+
+    /// <summary>Records a hack that reached its resolution point; canceled operations never call this.</summary>
+    public void MarkHackAttemptResolved() => HasResolvedHackAttempt = true;
 
     public IReadOnlyCollection<string> CompletedMilestoneIds =>
         completedMilestoneIds.Order(StringComparer.Ordinal).ToArray();
@@ -58,6 +66,7 @@ public sealed class GameProgressionState
         Mode = mode;
         RunId = Guid.NewGuid();
         completedMilestoneIds.Clear();
+        HasResolvedHackAttempt = false;
     }
 }
 
