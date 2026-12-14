@@ -5,7 +5,10 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
-             mc:Ignorable="d">
+             mc:Ignorable="d"
+             Loaded="OnViewLoaded"
+             Unloaded="OnViewUnloaded"
+             DataContextChanged="OnViewDataContextChanged">
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
     </UserControl.InputBindings>
@@ -92,7 +95,12 @@
                     <ItemsControl ItemsSource="{Binding Entries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource SystemEntryButtonStyle}"
+                                <Button Tag="ENTRY"
+                                        Loaded="OnTrackedButtonLoaded"
+                                        Unloaded="OnTrackedButtonUnloaded"
+                                        SizeChanged="OnTrackedButtonSizeChanged"
+                                        IsVisibleChanged="OnTrackedButtonIsVisibleChanged"
+                                        Style="{StaticResource SystemEntryButtonStyle}"
                                         Command="{Binding DataContext.OpenEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"
                                         Margin="0,0,0,6">
@@ -225,7 +233,12 @@
                                           Margin="0,22,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Style="{StaticResource SystemEntryButtonStyle}"
+                                        <Button Tag="REPLY"
+                                                Loaded="OnTrackedButtonLoaded"
+                                                Unloaded="OnTrackedButtonUnloaded"
+                                                SizeChanged="OnTrackedButtonSizeChanged"
+                                                IsVisibleChanged="OnTrackedButtonIsVisibleChanged"
+                                                Style="{StaticResource SystemEntryButtonStyle}"
                                                 Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 HorizontalContentAlignment="Left"
