@@ -8,6 +8,7 @@ using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Simulation;
+using NullByte.Domain.Narrative;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -62,7 +63,11 @@ public sealed class GameSaveSnapshotTests
         botnet.UpgradeNode(0, BotnetUpgradeKind.Ram);
         botnet.RecordEarnings(12.5);
 
-        var state = new GameState(player, network, createdAt, fileSystem, botnet);
+        var dialogueHistory = new DialogueHistoryState(
+            completedEntryIds: ["topic.saved"],
+            committedChoices: [new DialogueChoiceSet("topic.saved", ["reply.finish"])],
+            pendingSceneIds: ["scene.pending"]);
+        var state = new GameState(player, network, createdAt, fileSystem, botnet, dialogueHistory: dialogueHistory);
         var clockState = new GameClockRestoreState(
             TimeSpan.FromSeconds(10),
             TimeSpan.FromMilliseconds(25),
@@ -107,6 +112,9 @@ public sealed class GameSaveSnapshotTests
         Assert.Equal(2, snapshot.SpeedMultiplier);
         Assert.Equal(987654321UL, snapshot.RandomState);
         Assert.False(snapshot.HasResolvedHackAttempt);
+        Assert.Equal(["topic.saved"], snapshot.CompletedDialogueEntryIds);
+        Assert.Equal([new DialogueChoiceSet("topic.saved", ["reply.finish"])], snapshot.CommittedDialogueChoices);
+        Assert.Equal(["scene.pending"], snapshot.PendingDialogueSceneIds);
     }
 
     [Fact]
