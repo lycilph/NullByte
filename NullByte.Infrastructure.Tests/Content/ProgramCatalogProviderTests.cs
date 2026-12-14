@@ -9,7 +9,7 @@ namespace NullByte.Infrastructure.Tests.Content;
 public sealed class ProgramCatalogProviderTests
 {
     [Fact]
-    public void Load_AuthoredProgressionContent_MapsProgramsAndTemporaryPortActions()
+    public void Load_AuthoredProgressionContent_MapsProgramsAndLegacyCommandProgression()
     {
         var catalog = new ProgramCatalogProvider().Load();
 
@@ -22,9 +22,20 @@ public sealed class ProgramCatalogProviderTests
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Http, ProgramCatalog.GetOpensPort("httpworm"));
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Sql, ProgramCatalog.GetOpensPort("sqlinject"));
         Assert.Single(catalog.Find("nuke")!.GrantedCapabilityIds);
-        Assert.Equal(11, catalog.Progression.Capabilities.Length);
+        Assert.Equal(22, catalog.Progression.Capabilities.Length);
         Assert.Empty(catalog.Progression.Systems);
-        Assert.Equal(4, catalog.Progression.Milestones.Length);
+        Assert.Equal(8, catalog.Progression.Milestones.Length);
+        Assert.True(catalog.Progression.FindCapability("player.inspect")!.InitiallyAvailable);
+        Assert.Contains(catalog.Progression.Milestones, milestone =>
+            milestone.Id == "tutorial.status.used" && milestone.GrantedCapabilityIds.Contains("network.scan"));
+        Assert.Contains(catalog.Progression.Milestones, milestone =>
+            milestone.Id == "tutorial.network.first-connection" && milestone.GrantedCapabilityIds.Contains("server.root-access"));
+        Assert.Contains(catalog.Progression.Milestones, milestone =>
+            milestone.Id == "tutorial.network.first-hack" && milestone.GrantedCapabilityIds.Contains("files.navigation"));
+        Assert.Contains(catalog.Progression.Milestones, milestone =>
+            milestone.Id == "tutorial.files.first-created" && milestone.GrantedCapabilityIds.Contains("scripts.execute"));
+        Assert.Contains(catalog.Progression.Milestones, milestone =>
+            milestone.Id == "tutorial.expansion.first-script" && milestone.GrantedCapabilityIds.Contains("scripts.inspect"));
     }
 
     [Fact]
