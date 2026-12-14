@@ -124,7 +124,10 @@ public static class GameSaveSnapshotFactory
             FactionFavor = state.Factions.Favor.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             InstalledAugmentations = state.Augmentations.Installed.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
             QueuedAugmentations = state.Augmentations.Queued.ToImmutableArray(),
-            AugmentationInstallCount = state.Augmentations.InstallCount
+            AugmentationInstallCount = state.Augmentations.InstallCount,
+            ProgressionMode = state.Progression.Mode.ToString(),
+            ProgressionRunId = state.Progression.RunId,
+            CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray()
         };
     }
 }
