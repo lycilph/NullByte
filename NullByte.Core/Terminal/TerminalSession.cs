@@ -91,6 +91,8 @@ public sealed class TerminalSession : ITerminalSession
     public TerminalOperationProgress? ActiveOperation => commandDispatcher.ActiveOperation;
     public event Action? OperationStateChanged;
 
+    public void CancelActiveOperation() => commandDispatcher.CancelActiveOperation();
+
     public Task<CompletionResult> CompleteAsync(
         string input,
         int cursorPosition,
