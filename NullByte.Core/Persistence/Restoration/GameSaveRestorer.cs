@@ -295,7 +295,8 @@ public sealed class GameSaveRestorer
         {
             history = new DialogueHistoryState(
                 snapshot.CompletedDialogueEntryIds,
-                snapshot.CommittedDialogueChoices,
+                snapshot.CommittedDialogueChoices.Select(choice =>
+                    new DialogueChoiceSet(choice.EntryId, choice.ReplyIds)),
                 snapshot.PendingDialogueSceneIds);
         }
         catch (ArgumentException exception)
