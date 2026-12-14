@@ -136,7 +136,7 @@ public sealed class CommandRegistryFactoryTests
             ["grow"] = "server.operations",
             ["weaken"] = "server.operations",
             ["backdoor"] = "server.backdoor",
-            ["cancel"] = "server.operations",
+            ["cancel"] = "host.controls",
             ["ls"] = "files.navigation",
             ["cd"] = "files.navigation",
             ["pwd"] = "files.navigation",
@@ -201,7 +201,7 @@ public sealed class CommandRegistryFactoryTests
             Assert.True(registry.TryGetCommand(name, out _));
         Assert.False(registry.TryGetCommand("hack", out _));
 
-        registry.SetAvailableCapabilityIds(["server.operations", "server.backdoor"]);
+        registry.SetAvailableCapabilityIds(["server.operations", "server.backdoor", "host.controls"]);
         foreach (var name in new[] { "hack", "grow", "weaken", "backdoor", "cancel" })
             Assert.True(registry.TryGetCommand(name, out _));
         Assert.False(registry.TryGetCommand("ls", out _));
