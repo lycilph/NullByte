@@ -11,6 +11,7 @@ public sealed record ActivityStartedFact(
     string? CareerId) : IGameFact
 {
     public string Id => GameFactIds.ActivityStarted;
+    public string KindName => Kind.ToString();
     public string Course => DefinitionId;
     public string? Company => CompanyId;
     public string? Career => CareerId;
