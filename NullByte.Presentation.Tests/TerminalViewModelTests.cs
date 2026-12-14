@@ -10,6 +10,10 @@ public sealed class TerminalViewModelTests
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
+        public int CancellationRequests { get; private set; }
+
+        public void CancelActiveOperation() => CancellationRequests++;
+
         public CompletionResult CompletionResult { get; set; } =
             new(0, 0, []);
 
@@ -54,6 +58,20 @@ public sealed class TerminalViewModelTests
         Assert.Equal(40, viewModel.OperationProgressPercent);
         Assert.False(viewModel.SubmitCommandCommand.CanExecute(null));
         Assert.True(viewModel.CancelOperationCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CancelOperation_RequestsCancellationWithoutSubmittingTerminalText()
+    {
+        var dispatcher = new TestDispatcher();
+        var session = new TerminalSession(dispatcher);
+        var viewModel = new TerminalViewModel(session);
+        dispatcher.SetOperation(new TerminalOperationProgress("hack", "foodnstuff", 0.4));
+
+        viewModel.CancelOperationCommand.Execute(null);
+
+        Assert.Equal(1, dispatcher.CancellationRequests);
+        Assert.DoesNotContain(session.Output, entry => entry.Text.Contains("cancel", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
