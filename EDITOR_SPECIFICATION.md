@@ -184,7 +184,7 @@ is a requirement to preserve inside the new multi-tab model, re-expressed per do
    page is retained and restored by Back. Issued from the Workspace terminal (the editor
    hosts no terminal of its own).
    Implementation note: `TerminalViewModel.EditorOpenRequested` currently has exactly
-   one subscriber (`WorkspaceViewModel`). **Decision (v0.4, approved):** the
+   one subscriber (`EditorWorkspaceViewModel`). **Decision (v0.4, approved):** the
    composition root eagerly resolves the editor workspace singleton after building
    the provider (mirroring the existing eager `IScriptLauncher`/`ITerminalSession`
    resolution in `App.ConfigureServices`), so its subscription is attached before any
