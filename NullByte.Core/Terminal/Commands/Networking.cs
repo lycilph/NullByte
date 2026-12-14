@@ -10,7 +10,7 @@ namespace NullByte.Core.Terminal.Commands;
 internal sealed class Scan : ICommand
 {
     public CommandDescriptor Descriptor { get; } =
-        new("scan", "Discover servers directly connected to the current server.", "scan");
+        new("scan", "Discover servers directly connected to the current server.", "scan", RequiredCapabilityId: "network.scan");
 
     public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
     {
