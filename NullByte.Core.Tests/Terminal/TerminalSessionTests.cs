@@ -153,10 +153,59 @@ public sealed class TerminalSessionTests
         Assert.True(narrativeIndex > commandOutputIndex);
     }
 
+    [Fact]
+    public async Task NarrativeDeliveryDuringImmediateCommandOutput_IsPresentedAfterFinalOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(
+                new TerminalOutputEntry("Scanning connected servers...", TerminalOutputKind.Narrative))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.scan",
+            "event.scan",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+
+        dispatcher.SetAsyncOutputPending(true);
+        session.SubmitCommand("scan");
+        game.PublishView(new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        });
+
+        Assert.DoesNotContain(session.Output, entry => entry.Text == delivery.Message);
+
+        dispatcher.Publish(new TerminalOutputEntry("  n00dles"));
+        dispatcher.SetAsyncOutputPending(false);
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        var transcript = session.Output;
+        var finalOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "  n00dles");
+        var narrativeIndex = transcript.ToList().FindIndex(entry => entry.Text == delivery.Message);
+
+        Assert.True(finalOutputIndex >= 0);
+        Assert.True(narrativeIndex > finalOutputIndex);
+    }
+
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;
+        public event Action<bool>? AsyncOutputPendingChanged;
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 
         public Task<CompletionResult> CompleteAsync(
@@ -174,6 +223,9 @@ public sealed class TerminalSessionTests
             ActiveOperation = operation;
             OperationProgressChanged?.Invoke(operation);
         }
+
+        public void SetAsyncOutputPending(bool isPending) =>
+            AsyncOutputPendingChanged?.Invoke(isPending);
 
         public TerminalResult Dispatch(string command)
         {
