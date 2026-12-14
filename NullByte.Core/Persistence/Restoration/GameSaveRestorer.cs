@@ -352,6 +352,11 @@ public sealed class GameSaveRestorer
                 throw new GameSaveRestoreException($"Dialogue entry '{entry.Id}' references a missing node in a committed reply path.");
         }
 
+        // A path may finish by reaching a leaf node rather than by selecting a reply
+        // whose NextNodeId is null. Keep this rule aligned with DialogueRuntime.TryResolve.
+        if (current.Replies.IsEmpty)
+            return;
+
         throw new GameSaveRestoreException($"The saved reply path for dialogue entry '{entry.Id}' does not reach a terminal choice.");
     }
 
