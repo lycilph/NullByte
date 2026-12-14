@@ -4,6 +4,7 @@ using NullByte.Content.Narrative;
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Conditions;
+using NullByte.Core.Facts;
 using NullByte.Core.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json;
