@@ -6,6 +6,8 @@ namespace NullByte.Core.Narrative;
 public sealed record NarrativeDelivery(
     string Id,
     string ContentId,
+    string Act,
+    string Category,
     string Message,
     NarrativeDeliveryScope Scope,
     long Sequence);
