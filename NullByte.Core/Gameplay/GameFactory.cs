@@ -154,7 +154,8 @@ public sealed class GameFactory : IGameFactory
     private IGame CreateGame(
         GameState state,
         GameClockRestoreState? clockRestoreState = null,
-        ulong? randomState = null,\n        NarrativeDeliveryQueueSnapshot? narrativeDeliverySnapshot = null)
+        ulong? randomState = null,
+        NarrativeDeliveryQueueSnapshot? narrativeDeliverySnapshot = null)
     {
         var random = randomSource ?? (randomState is { } saved
             ? new SeededRandomSource(saved)
@@ -163,7 +164,9 @@ public sealed class GameFactory : IGameFactory
         var activityCatalog = MapActivityCatalog(activityCatalogProvider.Load());
         var programCatalog = programCatalogProvider?.Load() ?? ProgramCatalog.Empty;
         var progressionCatalog = progressionCatalogProvider?.Load() ?? new ProgressionCatalog([], []);
-        var narrativeCatalog = narrativeCatalogProvider?.Load() ?? NarrativeCatalog.Empty;\n        var capabilityAvailability = new CapabilityAvailability(programCatalog);\n        var narrativeDeliveryQueue = new NarrativeDeliveryQueue(state.Progression.RunId, narrativeDeliverySnapshot);
+        var narrativeCatalog = narrativeCatalogProvider?.Load() ?? NarrativeCatalog.Empty;
+        var capabilityAvailability = new CapabilityAvailability(programCatalog);
+        var narrativeDeliveryQueue = new NarrativeDeliveryQueue(state.Progression.RunId, narrativeDeliverySnapshot);
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
         var augmentationModifiers = AugmentationModifiers.Calculate(augmentationCatalog, state.Augmentations);
@@ -221,7 +224,8 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new StartFactionWorkCommandHandler(factionCatalog));
         handlers.Register(new EvaluateFactionInvitationsCommandHandler(factionCatalog, skills));
         handlers.Register(new JoinFactionCommandHandler(factionCatalog));
-        handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));\n        handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
+        handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
+        handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
 
         return new Game(
             state,
