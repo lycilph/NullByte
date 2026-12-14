@@ -13,8 +13,9 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {name}", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor));
+            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.Narrative));
     }
 
@@ -28,8 +29,12 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
         _ => throw new ArgumentOutOfRangeException(nameof(port))
     };
 
-    private static async Task ReportAsync(CommandContext context, Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation)
+    private static async Task ReportAsync(
+        CommandContext context,
+        Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
@@ -56,13 +61,18 @@ internal sealed class Nuke : ICommand
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: nuke", TerminalOutputKind.System));
 
+        var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new NukeCommand(), CommandContext.TerminalActor));
+            new NukeCommand(), CommandContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.Narrative));
     }
 
-    private static async Task ReportAsync(CommandContext context, Task<NullByte.Core.GameRuntime.Commands.CommandResult<NukeResult>> operation)
+    private static async Task ReportAsync(
+        CommandContext context,
+        Task<NullByte.Core.GameRuntime.Commands.CommandResult<NukeResult>> operation,
+        IDisposable outputSequence)
     {
+        using var outputScope = outputSequence;
         try
         {
             var result = await operation.ConfigureAwait(false);
