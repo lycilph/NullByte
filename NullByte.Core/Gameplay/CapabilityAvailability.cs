@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NullByte.Core.Conditions;
 using NullByte.Domain;
 using NullByte.Domain.Progression;
@@ -21,6 +22,16 @@ public sealed class CapabilityAvailability
         ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
 
         return IsAvailable(state, capabilityId, new HashSet<string>(StringComparer.Ordinal));
+    }
+
+    public ImmutableArray<string> GetAvailableCapabilityIds(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return catalog.Progression.Capabilities
+            .Where(capability => IsAvailable(state, capability.Id))
+            .Select(capability => capability.Id)
+            .Order(StringComparer.Ordinal)
+            .ToImmutableArray();
     }
 
     public bool IsConditionMet(GameState state, GameCondition? condition)
