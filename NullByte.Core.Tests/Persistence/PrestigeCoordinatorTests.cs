@@ -1,7 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Narrative;
-using NullByte.Domain.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
 
@@ -42,8 +41,8 @@ public sealed class PrestigeCoordinatorTests
             CompletedDialogueEntryIds = ["topic.completed", "scene.completed"],
             CommittedDialogueChoices =
             [
-                new DialogueChoiceSet("topic.completed", ["reply.topic"]),
-                new DialogueChoiceSet("scene.completed", ["reply.scene"])
+                new GameSaveDialogueChoiceSetSnapshot("topic.completed", ["reply.topic"]),
+                new GameSaveDialogueChoiceSetSnapshot("scene.completed", ["reply.scene"])
             ],
             PendingDialogueSceneIds = ["scene.pending"],
             PendingNarrativeDeliveries =
