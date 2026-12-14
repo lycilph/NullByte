@@ -4,7 +4,7 @@
 **Date:** 2026-12-13  
 **Scope:** Complete progression, facts and narrative runtime for the WPF implementation
 
-**Revision note (v0.3):** Records the legacy command-progression audit and its implementation on `feature/m8-facts-content`. The specification remains normative; progress notes describe what is implemented and do not narrow the agreed M8 scope.
+**Revision note (v0.4):** Records the M8.4 Concept C SYSTEM channel design agreements and the initial implementation audit on `feature/m8-dialogue-system`. The specification remains normative; progress notes describe what is implemented and do not narrow the agreed M8 scope.
 
 ### Implementation status — 2026-12-14
 
@@ -13,7 +13,7 @@
 | M8.1 — Facts and content foundations | In progress | Typed gameplay facts and producers, progression content models/provider, progression fact processing, and production composition of the progression processor. Dialogue content integration remains outstanding and is tracked with M8.4. |
 | M8.2 — Progression and capabilities | In progress | Tutorial/Freeplay-aware capability derivation, grants from owned programs and completed milestones, unlock-condition evaluation, program purchase-condition evaluation, immutable capability projection, and terminal command filtering. The audited legacy sequence is now mapped for all currently implemented terminal commands: status only at new-game start; host controls and scan after status; analyze after scan; connect/home after analysis; NUKE and port-opening commands after first connection; server operations/backdoor after root access; filesystem commands after the first successful hack; script execution after first file creation; and script inspection/control after first script start. Program ownership and server requirements remain enforced by the gameplay handlers. Locked commands are hidden from help/completion and resolve as unknown commands. Shared condition evaluation remains strict in Freeplay; the Freeplay purchase exception is explicit. |
 | M8.3 — Narrative events, discoveries and delivery | Complete | Authored SYSTEM events for the supported network, access, file, script, infrastructure and activity facts; typed-fact matching and filters; file discovery seeding and one-time read recording; permanent discovery IDs; terminal transcript delivery after command output and typed acknowledgement; immutable-view projection; save/restore of pending and acknowledged deliveries. Production content loading, discovery persistence, file seeding, Freeplay suppression, transcript delivery and output ordering have regression coverage. |
-| M8.4 — Dialogue runtime | Not started | — |
+| M8.4 — Dialogue runtime | Design agreed; implementation not started | Existing authored dialogue schema, validation, catalog projection and empty `dialogue.json` are present. Core dialogue service/state transitions, Domain state, persistence, pending-scene scheduling and WPF SYSTEM channel are not implemented. See the M8.4 audit note below. |
 | M8.5 — Journal and WPF integration | Not started | — |
 | M8.6 — Persistence, prestige and hardening | Not started | — |
 
@@ -407,6 +407,9 @@ Dialogue remains graph-based and host-neutral.
 - Choices are committed only when the conversation completes.
 - Closing/cancelling an unfinished conversation records neither completion nor partial choices; a pending scene remains pending and restarts from its root next time.
 - A replay reconstructs the conversation using authored content and previously committed choices.
+- For a Topic, only the latest completed conversation's committed choices are retained; asking the Topic again replaces that Topic's previous committed choice set when the new conversation completes. An abandoned attempt leaves the previous completed choice set unchanged.
+- Replaying a completed Scene reconstructs it using its original committed choices; replay does not replace the historical choice set or re-queue the Scene as pending.
+- The UI distinguishes the latest completed Topic state from the historical fact that the Topic was previously completed; a full transcript archive is out of scope for M8.4.
 - Choices are narrative only. They do not grant capabilities, change gameplay state, affect morality/alignment or punish the player.
 
 ### 10.3 Dialogue runtime boundary
@@ -418,6 +421,8 @@ The Core dialogue service exposes typed queries/commands or equivalent applicati
 - Advancing through a node/reply.
 - Completing an entry and committing choices.
 - Abandoning an unfinished conversation.
+
+The runtime must treat completion as an atomic transition: validate the entire submitted reply path and all referenced IDs before changing durable completion or choice state. Duplicate completion requests must be idempotent or rejected without changing the recorded result.
 
 The service is independent of WPF controls and terminal rendering. Presentation does not mutate dialogue state directly.
 
@@ -433,6 +438,34 @@ Reject:
 - Invalid additions or reply structures.
 
 The catalog should validate all references at load time, not discover malformed graphs during play.
+
+
+### M8.4 implementation audit — 2026-12-14
+
+The initial audit was performed against `master` before M8.4 implementation, then a clean feature branch `feature/m8-dialogue-system` was created from `master`.
+
+Already present:
+- `Content/narrative/dialogue.json` exists but currently contains an empty `entries` collection.
+- `NullByte.Content.Narrative` defines authored entry, node, reply and addition records.
+- `NarrativeContentValidator` validates dialogue graph structure and references, including entry/reply references in dialogue conditions.
+- `NarrativeCatalogProvider` loads and maps dialogue into immutable Core-owned catalog records.
+- Core catalog types include Topics/Scenes, nodes, replies, additions and requirements.
+- Dialogue-specific condition definition types exist for completed entries and recorded choices.
+- The Presentation project has an existing Matrix rain renderer, but it is currently a startup-screen component, not a reusable SYSTEM-channel background.
+
+Not present in the audited tree:
+- A Core dialogue runtime/service with typed start, advance, abandon and complete operations/queries.
+- Authoritative Domain dialogue history/state and the corresponding immutable game-view projection.
+- Pending-scene eligibility scheduling and durable pending/completed state transitions.
+- Snapshot/DTO capture and restore for completed dialogue entries and committed choices.
+- WPF SYSTEM channel navigation, entry list, conversation view, pending-query badge and dialogue-specific presentation models.
+
+Persistence baseline:
+- The current save format is **v10**.
+- The existing ordered migration pipeline ends at v10; dialogue persistence therefore requires a new migration step (v10 to v11) when the durable dialogue fields are introduced.
+- In-progress conversations and tentative choices remain transient and must not be persisted. Existing completed history and committed choices must be persisted.
+
+This is an inventory, not an implementation. The audit found no need to replace the existing authored dialogue schema or catalog projection wholesale; the runtime and presentation layers are the main missing pieces. The current empty dialogue content means no initial topics/scenes have yet been authored.
 
 ## 11. Narrative delivery
 
@@ -626,6 +659,14 @@ M8 includes player-facing presentation, but does not reproduce the legacy consol
 - Dialogue is navigable by keyboard and pointer and can be closed without committing an unfinished conversation.
 - The view consumes Core query/command contracts; it does not own dialogue rules.
 - Dialogue additions and previously selected replies are reflected when replaying.
+- Use Concept C as the visual baseline: a dedicated SYSTEM channel rather than a modal dialogue window or terminal transcript. The channel uses a centred, approximately 640px reading column, restrained green SYSTEM typography, a subtle Matrix-rain environment, and a distinct entry-list and conversation presentation.
+- The entry list separates pending queries/scenes, topics and completed/replayable conversations. Pending scenes appear first and carry a visible pending indicator; the terminal notification and channel badge must derive from the same authoritative pending-scene state.
+- Opening and abandoning a pending scene does not acknowledge or consume it. It remains pending until the conversation completes.
+- The conversation view is a restrained transcript, not a conventional chat UI: no speech bubbles or character avatars. SYSTEM messages, conditional additions and player replies have distinct but consistent visual treatments. Replies remain accessible above the footer. Authored attachments may be displayed as presentation cards.
+- Escape while inside a conversation abandons it and returns to the entry list without committing choices. Escape from the entry list returns to the workspace that opened the channel. The UI must clearly communicate the abandon behaviour; navigation controls must not silently discard an unfinished conversation.
+- Use Consolas for SYSTEM dialogue typography, with the agreed 15px font size and 24px line height. The hero image retains its original blue/orange palette in both themes; verify contrast and readability in Light theme.
+- Keep the image catalog in a separate authored `images.json` file rather than embedding image metadata in `dialogue.json`.
+- Matrix rain should be reusable independently of the startup view, theme-aware where appropriate, and respect reduced-motion settings. Avoid excessive motion or sound that competes with reading.
 
 ### 16.3 Journal
 
@@ -742,10 +783,13 @@ Implementation is divided into independently reviewable slices. Each slice must 
 
 ### M8.4 — Dialogue runtime
 
-- Implement dialogue catalog/runtime models and validation.
-- Implement Topics, Scenes, pending notices, graph traversal, conditional additions and replay.
-- Persist completed entries and committed choices.
-- Ensure incomplete conversations are safely abandoned.
+- Reuse and complete the existing dialogue catalog/content validation foundations rather than replacing them.
+- Implement Core/Domain dialogue state transitions, typed queries/commands, Topics, Scenes, pending notices, graph traversal, conditional additions and replay.
+- Implement atomic completion and the agreed Topic-versus-Scene replay/choice retention rules.
+- Persist completed entries and committed choices; do not persist an in-progress conversation or tentative choices.
+- Add the v10-to-v11 save migration when the dialogue fields are introduced, preserving all existing data and treating older saves as having empty dialogue history.
+- Author the initial dialogue entries and a separate `images.json` catalog.
+- Implement the dedicated Concept C SYSTEM channel UI and reusable, reduced-motion-aware Matrix rain presentation.
 
 **Exit criteria:** dialogue behaviour matches the specified legacy semantics without a console-specific runtime.
 
@@ -807,7 +851,11 @@ The following decisions are settled for M8:
 | Prestige | Reset run-scoped progression; preserve permanent discoveries, completed dialogue and historical choices. |
 | Persistence | Extend current DTO and ordered migration pipeline; no DTO-per-save-version. |
 | Content | Authored events/discoveries/dialogue; no embedded default narrative content. |
-| Presentation | WPF-native experience, not a port of the legacy console renderer. |
+| Presentation | WPF-native experience, not a port of the legacy console renderer. M8.4 uses the Concept C dedicated SYSTEM channel. |
+| Dialogue UI | Centred ~640px reading column; restrained transcript without chat bubbles/avatars; Consolas 15px/24px; blue/orange hero image retained in Light theme; separate `images.json`; reduced-motion-aware Matrix rain. |
+| Dialogue replay | Topics retain only the latest completed choice set; a new completed run replaces it. Completed Scenes replay with their original choices and are not re-pended. Abandoned attempts do not change committed history. |
+| Dialogue cancellation | Escape abandons an unfinished conversation back to the entry list; Escape from the list returns to the originating workspace. A pending Scene remains pending until completed. |
+| Dialogue completion | Validate the full path before mutation; completion is atomic and duplicate completion cannot alter recorded choices. |
 | Repository workflow | Feature branch; no PR or merge until explicitly agreed. |
 
 The implementation must verify exact fact coverage, current save-version migration entry points, prestige reconstruction flow and command/API registration points before changing them. If investigation reveals a conflict with this specification, document the conflict and request a decision rather than silently changing the agreed behaviour.
