@@ -583,8 +583,17 @@ public sealed class SourceScriptHostTests
         handlers.Register<WeakenCommand, WeakenResult>(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register<BackdoorCommand, BackdoorResult>(new BackdoorCommandHandler(formulas, mechanics));
         handlers.Register<SleepCommand, bool>(new SleepCommandHandler());
-        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills));
-        var catalog = new ProgramCatalog([new("brutessh", "BruteSSH", "Open SSH.", 1_000m, [])]);
+        var catalog = new ProgramCatalog(
+        [
+            new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
+            new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"])
+        ],
+        new GameplayProgressionCatalog(
+        [
+            new("action.nuke", "NUKE", "Gain root access.", false, null),
+            new("port.ssh", "SSH", "Open SSH ports.", false, null)
+        ], [], []));
+        handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills, catalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(catalog));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
 
