@@ -36,7 +36,11 @@ public sealed class CommandRegistry
     public void SetAvailableCapabilityIds(IEnumerable<string> capabilityIds)
     {
         ArgumentNullException.ThrowIfNull(capabilityIds);
-        var available = capabilityIds.ToImmutableHashSet(StringComparer.Ordinal);
+        var values = capabilityIds.ToArray();
+        if (values.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Capability identifiers cannot be null or whitespace.", nameof(capabilityIds));
+
+        var available = values.ToImmutableHashSet(StringComparer.Ordinal);
         Volatile.Write(ref availableCapabilityIds, available);
     }
 
@@ -54,6 +58,8 @@ public sealed class CommandRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Description);
         ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Usage);
+        if (descriptor.RequiredCapabilityId is not null)
+            ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.RequiredCapabilityId);
 
         ValidateArguments(descriptor.Arguments, nameof(command));
 
