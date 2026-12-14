@@ -1,6 +1,14 @@
 {
   "events": [
     {
+      "id": "system.host-controls",
+      "act": "act-1",
+      "category": "system",
+      "factId": "player.status-used",
+      "message": "Status inspection complete.\\n\\nHost controls are now available. You can inspect the terminal command list and begin discovering the local network.",
+      "deliveryScope": "run"
+    },
+    {
       "id": "system.network-discovered",
       "act": "act-1",
       "category": "network",
