@@ -26,7 +26,8 @@ public sealed class NarrativeDeliveryQueue
 
         if (snapshot.Pending.Any(item => item is null))
             throw new ArgumentException("The narrative delivery snapshot contains a missing delivery.", nameof(snapshot));
-\n        pending = [.. snapshot.Pending.OrderBy(item => item.Sequence)];
+
+        pending = [.. snapshot.Pending.OrderBy(item => item.Sequence)];
         pendingIds = new HashSet<string>(StringComparer.Ordinal);
         acknowledgedIds = new HashSet<string>(snapshot.AcknowledgedIds, StringComparer.Ordinal);
 
