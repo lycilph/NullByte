@@ -150,7 +150,7 @@ public sealed class TerminalSession : ITerminalSession
         PendingNarrativePresentation[] deferred = [];
         lock (narrativeSync)
         {
-            if (isOperationCompletionPending && entry.Kind != TerminalOutputKind.Narrative)
+            if (isOperationCompletionPending)
             {
                 isOperationCompletionPending = false;
                 if (!isDispatchingCommand)
