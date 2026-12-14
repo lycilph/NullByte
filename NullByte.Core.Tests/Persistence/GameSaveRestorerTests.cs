@@ -392,7 +392,7 @@ public sealed class GameSaveRestorerTests
         var restored = restorer.Restore(snapshot, "nullbyte.default", "1.0.0");
 
         Assert.True(restored.State.DialogueHistory.IsEntryCompleted("topic.saved"));
-        Assert.Equal(["reply.finish"], restored.State.DialogueHistory.GetCommittedReplyIds("topic.saved"));
+        Assert.Equal(["reply.finish"], restored.State.DialogueHistory.GetCommittedReplyIds("topic.saved").ToArray());
         Assert.True(restored.State.DialogueHistory.IsScenePending("scene.pending"));
     }
 
