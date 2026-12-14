@@ -48,8 +48,58 @@ public sealed class ProgressionContentValidator
         for (var index = 0; index < milestones.Count; index++)
         {
             var milestone = milestones[index];
-            if (milestone is not null && string.IsNullOrWhiteSpace(milestone.FactId))
-                Add("progression.fact.required", $"milestones[{index}].factId", "Gameplay fact identifier is required.");
+            if (milestone is null)
+                continue;
+
+            var path = $"milestones[{index}]";
+            if (string.IsNullOrWhiteSpace(milestone.FactId))
+                Add("progression.fact.required", $"{path}.factId", "Gameplay fact identifier is required.");
+
+            if (milestone.Filters is null)
+            {
+                Add("progression.collection.required", $"{path}.filters", "Fact filter collection is required.");
+            }
+            else
+            {
+                for (var filterIndex = 0; filterIndex < milestone.Filters.Count; filterIndex++)
+                {
+                    var filter = milestone.Filters[filterIndex];
+                    var filterPath = $"{path}.filters[{filterIndex}]";
+                    if (filter is null)
+                    {
+                        Add("progression.definition.required", filterPath, "A fact payload filter is required.");
+                        continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(filter.Field))
+                        Add("progression.fact.filter.field.required", $"{filterPath}.field", "Fact payload field is required.");
+                    if (filter.Operator is null ||
+                        !(filter.Operator.Equals("equals", StringComparison.OrdinalIgnoreCase) ||
+                          filter.Operator.Equals("notEquals", StringComparison.OrdinalIgnoreCase) ||
+                          filter.Operator.Equals("greaterThan", StringComparison.OrdinalIgnoreCase) ||
+                          filter.Operator.Equals("lessThan", StringComparison.OrdinalIgnoreCase) ||
+                          filter.Operator.Equals("contains", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        Add("progression.fact.filter.operator.invalid", $"{filterPath}.operator",
+                            "Fact filter operator is not supported.");
+                    }
+                    if (filter.Value.ValueKind is System.Text.Json.JsonValueKind.Undefined or System.Text.Json.JsonValueKind.Null)
+                        Add("progression.fact.filter.value.required", $"{filterPath}.value", "Fact filter value is required.");
+                }
+            }
+
+            if (milestone.GrantedCapabilityIds is null)
+            {
+                Add("progression.collection.required", $"{path}.grantedCapabilityIds",
+                    "Granted capability collection is required.");
+            }
+            else
+            {
+                ValidateCapabilityReferences(
+                    milestone.GrantedCapabilityIds,
+                    $"{path}.grantedCapabilityIds",
+                    requireAtLeastOne: false);
+            }
         }
 
         for (var index = 0; index < systems.Count; index++)
