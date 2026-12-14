@@ -23,9 +23,10 @@ public sealed record DialogueConversationView(
     string NodeId,
     string Text,
     ImmutableArray<DialogueReplyOption> Replies,
-    ImmutableArray<string> Additions);
+    ImmutableArray<string> Additions,
+    bool IsComplete = false);
 
-/// <summary>Lists authored Topics and Scenes with their current durable progress.</summary>
+/// <summary>Lists authored Topics and currently pending Scenes with their durable progress.</summary>
 public sealed record GetDialogueEntriesQuery : IGameQuery<ImmutableArray<DialogueEntrySummary>>;
 
 /// <summary>
