@@ -20,6 +20,22 @@ public sealed class NarrativeContentValidatorTests
     }
 
     [Fact]
+    public void Validate_EventMessageContainsEscapedNewline_ReturnsFormattingError()
+    {
+        var (events, discoveries, dialogue, progression) = CreateValidContent();
+        events = events with
+        {
+            Events = [events.Events![0]! with { Message = "Line one\\nLine two" }]
+        };
+
+        var errors = validator.Validate(events, discoveries, dialogue, progression);
+
+        Assert.Contains(errors, error =>
+            error.Code == "narrative.event.message.newline.invalid" &&
+            error.Path == "events[0].message");
+    }
+
+    [Fact]
     public void Validate_EventReferencesUnknownMilestone_ReturnsReferenceError()
     {
         var (events, discoveries, dialogue, progression) = CreateValidContent();
