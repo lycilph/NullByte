@@ -67,7 +67,7 @@
                            Foreground="{DynamicResource AccentBrush}"
                            VerticalAlignment="Center" />
                 <TextBlock DockPanel.Dock="Right"
-                           Text="SECURE CHANNEL"
+                           Text=" // SECURE CHANNEL"
                            FontFamily="Consolas"
                            FontSize="10"
                            Foreground="{DynamicResource SecondaryTextBrush}"
@@ -283,18 +283,10 @@
                 Padding="28,16"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,1,0,0">
-            <DockPanel>
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontFamily="Consolas"
-                           FontSize="10"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
-                           VerticalAlignment="Center" />
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="RETURN"
-                            Command="{Binding ReturnCommand}"
-                            MinWidth="112" />
-                </StackPanel>
-            </DockPanel>
+                <Button Content="RETURN"
+                        Command="{Binding ReturnCommand}"
+                        HorizontalAlignment="Left"
+                        MinWidth="112" />
         </Border>
     </Grid>
 </UserControl>
