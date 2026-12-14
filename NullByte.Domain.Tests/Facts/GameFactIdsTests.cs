@@ -9,6 +9,7 @@ public sealed class GameFactIdsTests
     {
         var ids = new[]
         {
+            GameFactIds.StatusInspected,
             GameFactIds.HackCompleted,
             GameFactIds.ServersDiscovered,
             GameFactIds.ServerAnalyzed,
@@ -28,7 +29,7 @@ public sealed class GameFactIdsTests
     }
 
     [Fact]
-    public void GetPayloadFields_RegisteredFactIds_ExposeNonEmptySchemas()
+    public void GetPayloadFields_PayloadBearingFactIds_ExposeNonEmptySchemas()
     {
         var ids = new[]
         {
@@ -48,6 +49,12 @@ public sealed class GameFactIdsTests
         };
 
         Assert.All(ids, id => Assert.NotEmpty(GameFactPayloadSchemas.GetFields(id)));
+    }
+
+    [Fact]
+    public void GetPayloadFields_StatusInspected_UsesAnEmptyPayloadSchema()
+    {
+        Assert.Empty(GameFactPayloadSchemas.GetFields(GameFactIds.StatusInspected));
     }
 
     [Fact]
