@@ -43,7 +43,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="32" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="640" />
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
@@ -128,7 +128,7 @@
             <Grid Grid.Column="2">
                 <Grid Visibility="{Binding IsConversationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel MaxWidth="640"
+                        <StackPanel Width="640"
                                     HorizontalAlignment="Center">
                             <Grid Margin="0,0,0,24">
                                 <Grid.ColumnDefinitions>
@@ -167,7 +167,7 @@
                             <Border Padding="24,22"
                                     BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="1"
-                                    Background="{DynamicResource PanelBackgroundBrush}">
+                                    Background="Transparent">
                                 <TextBlock Text="{Binding Conversation.Text}"
                                            FontFamily="Consolas"
                                            FontSize="15"
