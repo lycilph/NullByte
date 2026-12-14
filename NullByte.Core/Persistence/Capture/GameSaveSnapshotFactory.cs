@@ -14,7 +14,8 @@ public static class GameSaveSnapshotFactory
     public static GameSaveSnapshot Create(
         GameState state,
         GameClockRestoreState clockState,
-        ulong? randomState = null,\n        NarrativeDeliveryQueueSnapshot? narrativeDeliveries = null)
+        ulong? randomState = null,
+        NarrativeDeliveryQueueSnapshot? narrativeDeliveries = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(clockState);
@@ -128,7 +129,9 @@ public static class GameSaveSnapshotFactory
             AugmentationInstallCount = state.Augmentations.InstallCount,
             ProgressionMode = state.Progression.Mode.ToString(),
             ProgressionRunId = state.Progression.RunId,
-            CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray(),\n            PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],\n            AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? []
+            CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray(),
+            PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],
+            AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? []
         };
     }
 }
