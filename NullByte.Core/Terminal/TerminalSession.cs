@@ -104,11 +104,6 @@ public sealed class TerminalSession : ITerminalSession
         if (submittedCommand.Length == 0)
             return;
 
-        if (IsBusy && !string.Equals(
-                submittedCommand.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0],
-                "cancel",
-                StringComparison.OrdinalIgnoreCase))
-            return;
 
         lock (narrativeSync)
             isDispatchingCommand = true;
