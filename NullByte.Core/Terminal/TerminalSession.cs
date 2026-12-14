@@ -19,7 +19,9 @@ public sealed class TerminalSession : ITerminalSession
     private IDisposable? gameEventSubscription;
     private IDisposable? gameViewSubscription;
     private readonly HashSet<string> presentedNarrativeIds = new(StringComparer.Ordinal);
+    private readonly List<PendingNarrativePresentation> deferredNarrativeDeliveries = [];
     private readonly Lock narrativeSync = new();
+    private bool isDispatchingCommand;
     private PromptState promptState = new(null, false, string.Empty);
     private long gameGeneration;
     private long locationRevision;
@@ -104,20 +106,39 @@ public sealed class TerminalSession : ITerminalSession
 
         AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
 
-        var result = commandDispatcher.Dispatch(submittedCommand);
-        if (result.ClearOutput)
+        lock (narrativeSync)
+            isDispatchingCommand = true;
+
+        try
         {
-            lock (sync)
-                output.Clear();
+            var result = commandDispatcher.Dispatch(submittedCommand);
+            if (result.ClearOutput)
+            {
+                lock (sync)
+                    output.Clear();
 
-            Publish(() => OutputCleared?.Invoke());
+                Publish(() => OutputCleared?.Invoke());
+            }
+
+            foreach (var entry in result.Output)
+                AppendOutput(entry);
+
+            if (result.OpenEditorPath is { } path)
+                Publish(() => EditorOpenRequested?.Invoke(path));
         }
+        finally
+        {
+            PendingNarrativePresentation[] deferred;
+            lock (narrativeSync)
+            {
+                isDispatchingCommand = false;
+                deferred = [.. deferredNarrativeDeliveries];
+                deferredNarrativeDeliveries.Clear();
+            }
 
-        foreach (var entry in result.Output)
-            AppendOutput(entry);
-
-        if (result.OpenEditorPath is { } path)
-            Publish(() => EditorOpenRequested?.Invoke(path));
+            foreach (var presentation in deferred)
+                PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+        }
     }
 
     public void AppendOutput(TerminalOutputEntry entry) => _ = TryAppendOutput(entry);
@@ -159,7 +180,10 @@ public sealed class TerminalSession : ITerminalSession
         gameEventSubscription?.Dispose();
         gameViewSubscription?.Dispose();
         lock (narrativeSync)
+        {
             presentedNarrativeIds.Clear();
+            deferredNarrativeDeliveries.Clear();
+        }
         long generation;
         lock (promptSync)
         {
@@ -230,17 +254,28 @@ public sealed class TerminalSession : ITerminalSession
             {
                 if (!presentedNarrativeIds.Add(delivery.Id))
                     continue;
+
+                if (isDispatchingCommand)
+                {
+                    deferredNarrativeDeliveries.Add(new PendingNarrativePresentation(game, delivery));
+                    continue;
+                }
             }
 
-            if (!TryAppendOutput(new TerminalOutputEntry(delivery.Message, TerminalOutputKind.Narrative)))
-            {
-                lock (narrativeSync)
-                    presentedNarrativeIds.Remove(delivery.Id);
-                continue;
-            }
-
-            _ = AcknowledgeNarrativeDeliveryAsync(game, delivery.Id);
+            PresentNarrativeDelivery(game, delivery);
         }
+    }
+
+    private void PresentNarrativeDelivery(IGame game, NarrativeDelivery delivery)
+    {
+        if (!TryAppendOutput(new TerminalOutputEntry(delivery.Message, TerminalOutputKind.Narrative)))
+        {
+            lock (narrativeSync)
+                presentedNarrativeIds.Remove(delivery.Id);
+            return;
+        }
+
+        _ = AcknowledgeNarrativeDeliveryAsync(game, delivery.Id);
     }
 
     private async Task AcknowledgeNarrativeDeliveryAsync(IGame game, string deliveryId)
@@ -304,6 +339,8 @@ public sealed class TerminalSession : ITerminalSession
     }
 
     private sealed record PromptState(string? Hostname, bool HasRootAccess, string CurrentDirectory);
+
+    private sealed record PendingNarrativePresentation(IGame Game, NarrativeDelivery Delivery);
 
     private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
     {

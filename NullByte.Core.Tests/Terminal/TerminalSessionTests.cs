@@ -112,6 +112,47 @@ public sealed class TerminalSessionTests
         Assert.Equal(1, game.AcknowledgementCount);
     }
 
+    [Fact]
+    public async Task NarrativeDeliveryCausedByCommand_AppearsAfterCommandOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(new TerminalOutputEntry("Scan complete."))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        var delivery = new NarrativeDelivery(
+            "run:00000000000000000000000000000001:event.scan",
+            "event.scan",
+            "act1",
+            "network",
+            "Network scan complete.",
+            NarrativeDeliveryScope.Run,
+            1);
+        dispatcher.DuringDispatch = () => game.PublishView(new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingNarrativeDeliveries = [delivery]
+        });
+
+        session.SubmitCommand("scan");
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        var transcript = session.Output;
+        var commandOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "Scan complete.");
+        var narrativeIndex = transcript.ToList().FindIndex(entry => entry.Text == delivery.Message);
+
+        Assert.True(commandOutputIndex >= 0);
+        Assert.True(narrativeIndex > commandOutputIndex);
+    }
+
     private sealed class RecordingDispatcher : ICommandDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
@@ -126,6 +167,7 @@ public sealed class TerminalSessionTests
 
         public string? LastCommand { get; private set; }
         public TerminalResult NextResult { get; set; } = TerminalResult.Continue();
+        public Action? DuringDispatch { get; set; }
 
         public void SetOperation(TerminalOperationProgress? operation)
         {
@@ -136,6 +178,7 @@ public sealed class TerminalSessionTests
         public TerminalResult Dispatch(string command)
         {
             LastCommand = command;
+            DuringDispatch?.Invoke();
             return NextResult;
         }
 
@@ -166,6 +209,11 @@ public sealed class TerminalSessionTests
         public int AcknowledgementCount { get; private set; }
 
         public void Publish(GameEvent gameEvent) => events.Publish(gameEvent);
+        public void PublishView(GameDynamicView view)
+        {
+            current = view;
+            views.Publish(view);
+        }
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command,
