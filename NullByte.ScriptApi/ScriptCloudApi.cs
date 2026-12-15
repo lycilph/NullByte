@@ -36,7 +36,7 @@ public interface IScriptCloudApi
     Task<ScriptCloudActionResult> RenameAsync(string hostname, string newHostname);
 }
 
-/// <summary>One owned cloud server. UsedRam is RAM reserved by running script processes on it.</summary>
+/// <summary>One owned cloud server. UsedRam is RAM reserved by running script processes on it, or 0 when the caller lacks the scripts.inspect capability or process launcher.</summary>
 public sealed record ScriptCloudServerInfo(string Hostname, double MaximumRam, double UsedRam);
 
 /// <summary>Outcome of a cloud-server operation requested by a script. Code is the stable rejection code when Succeeded is false.</summary>
