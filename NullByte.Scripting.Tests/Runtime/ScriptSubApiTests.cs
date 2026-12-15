@@ -93,6 +93,26 @@ public sealed class ScriptSubApiTests
     }
 
     [Fact]
+    public async Task RunAsync_SubApiReadsWithoutCapabilities_FailClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.Player.GetSkillsAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Files.ListAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Botnet.NumberOfNodesAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Cloud.GetServersAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Activities.GetStatusAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Factions.GetFactionsAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Augmentations.GetInstalledAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Enumerable.Repeat("capability-not-available", 7), output);
+    }
+
+    [Fact]
     public async Task RunAsync_ActivityConfigurationReadsRequireTheirSpecificCapability()
     {
         await using var game = CreateGame(
