@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Presentation.Navigation;
-using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 
 namespace NullByte.ViewModels.Workspace;
@@ -18,14 +17,20 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? NetworkMapRequested;
     public event Action? FactionsRequested;
     public event Action? AugmentationsRequested;
+    public event Action? SystemRequested;
+    public event Action? EditorRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
+    [ObservableProperty] public partial int PendingDialogueSceneCount { get; set; }
     public event Action<string>? ActivityRequested;
 
     [RelayCommand]
     private void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
 
     [RelayCommand]
-    private void ShowEditor() => navigation.NavigateTo<EditorWorkspaceViewModel>();
+    private void ShowEditor() => EditorRequested?.Invoke();
+
+    [RelayCommand]
+    private void ShowSystem() => SystemRequested?.Invoke();
 
     [RelayCommand]
     private void ShowBotnet() => BotnetRequested?.Invoke();

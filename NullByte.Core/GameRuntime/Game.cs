@@ -602,7 +602,14 @@ public sealed class Game : IGame, IGameQueries, IGameSaveSnapshotSource
         GameDynamicViewFactory.Create(state, operations.Active, skillFormulas, activityCatalog, activityFormulas) with
         {
             AvailableCapabilityIds = capabilityAvailability.GetAvailableCapabilityIds(state),
-            PendingNarrativeDeliveries = narrativeDeliveryQueue.Pending
+            PendingNarrativeDeliveries = narrativeDeliveryQueue.Pending,
+            PendingDialogueSceneIds = state.DialogueHistory.PendingSceneIds,
+            PendingDialogueSceneNotices = narrativeCatalog.DialogueEntries
+                .Where(entry => entry.Kind == DialogueEntryKind.Scene &&
+                    state.DialogueHistory.IsScenePending(entry.Id) &&
+                    !string.IsNullOrWhiteSpace(entry.PendingNotice))
+                .Select(entry => new DialogueSceneNotice(entry.Id, entry.PendingNotice!))
+                .ToImmutableArray()
         };
 
     private static (string? Hostname, bool HasRootAccess) GetPlayerLocation(GameState gameState)

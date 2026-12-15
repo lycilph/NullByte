@@ -1,5 +1,6 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
@@ -21,6 +22,8 @@ public sealed class TerminalSession : ITerminalSession
     private IDisposable? gameViewSubscription;
     private readonly HashSet<string> presentedNarrativeIds = new(StringComparer.Ordinal);
     private readonly List<PendingNarrativePresentation> deferredNarrativeDeliveries = [];
+    private readonly HashSet<string> presentedDialogueSceneIds = new(StringComparer.Ordinal);
+    private readonly List<PendingDialogueNotice> deferredDialogueNotices = [];
     private readonly Lock narrativeSync = new();
     private bool isDispatchingCommand;
     private bool isOperationCompletionPending;
@@ -209,6 +212,8 @@ public sealed class TerminalSession : ITerminalSession
         {
             presentedNarrativeIds.Clear();
             deferredNarrativeDeliveries.Clear();
+            presentedDialogueSceneIds.Clear();
+            deferredDialogueNotices.Clear();
             isOperationCompletionPending = false;
         }
         long generation;
@@ -275,6 +280,23 @@ public sealed class TerminalSession : ITerminalSession
 
     private void OnGameViewChanged(IGame game, GameDynamicView view)
     {
+        foreach (var notice in view.PendingDialogueSceneNotices)
+        {
+            lock (narrativeSync)
+            {
+                if (!presentedDialogueSceneIds.Add(notice.SceneId))
+                    continue;
+
+                if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending)
+                {
+                    deferredDialogueNotices.Add(new PendingDialogueNotice(notice.Message));
+                    continue;
+                }
+            }
+
+            PresentDialogueNotice(notice.Message);
+        }
+
         foreach (var delivery in view.PendingNarrativeDeliveries)
         {
             lock (narrativeSync)
@@ -373,20 +395,29 @@ public sealed class TerminalSession : ITerminalSession
 
     private void ReleaseDeferredNarrativeIfReady()
     {
-        PendingNarrativePresentation[] deferred;
+        PendingNarrativePresentation[] deferredDeliveries;
+        PendingDialogueNotice[] deferredNotices;
         lock (narrativeSync)
         {
             if (isDispatchingCommand || isOperationCompletionPending || isAsyncOutputPending ||
-                deferredNarrativeDeliveries.Count == 0)
+                deferredNarrativeDeliveries.Count == 0 && deferredDialogueNotices.Count == 0)
                 return;
 
-            deferred = [.. deferredNarrativeDeliveries];
+            deferredDeliveries = [.. deferredNarrativeDeliveries];
             deferredNarrativeDeliveries.Clear();
+            deferredNotices = [.. deferredDialogueNotices];
+            deferredDialogueNotices.Clear();
         }
 
-        foreach (var presentation in deferred)
+        foreach (var presentation in deferredDeliveries)
             PresentNarrativeDelivery(presentation.Game, presentation.Delivery);
+
+        foreach (var notice in deferredNotices)
+            PresentDialogueNotice(notice.Message);
     }
+
+    private void PresentDialogueNotice(string message) =>
+        TryAppendOutput(new TerminalOutputEntry(message, TerminalOutputKind.Narrative));
 
     private void Publish(Action notification)
     {
@@ -403,6 +434,8 @@ public sealed class TerminalSession : ITerminalSession
     private sealed record PromptState(string? Hostname, bool HasRootAccess, string CurrentDirectory);
 
     private sealed record PendingNarrativePresentation(IGame Game, NarrativeDelivery Delivery);
+
+    private sealed record PendingDialogueNotice(string Message);
 
     private sealed class GameEventObserver(TerminalSession session) : IObserver<GameEvent>
     {

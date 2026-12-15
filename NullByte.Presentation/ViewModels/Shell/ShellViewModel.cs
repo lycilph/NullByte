@@ -4,6 +4,8 @@ using NullByte.Core.GameRuntime;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Startup;
+using NullByte.ViewModels.Dialogue;
+using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Workspace;
 using System.ComponentModel;
 
@@ -16,6 +18,8 @@ public partial class ShellViewModel : ObservableObject
     private double resumeSpeedMultiplier;
     private StartupViewModel? startupViewModel;
     private object? currentViewModel;
+    private object? returnViewModel;
+    private readonly EditorWorkspaceViewModel? editor;
 
     [ObservableProperty]
     public partial object? Current { get; set; }
@@ -39,11 +43,18 @@ public partial class ShellViewModel : ObservableObject
         INavigationService navigation,
         ISettingsStore settingsStore,
         IGameSession session,
-        DebugViewModel debug)
+        DebugViewModel debug,
+        EditorWorkspaceViewModel? editor = null)
     {
         this.navigation = navigation;
         this.session = session;
         Debug = debug ?? throw new ArgumentNullException(nameof(debug));
+        this.editor = editor;
+        if (this.editor is not null)
+        {
+            this.editor.NavigationRequested += OpenEditor;
+            this.editor.ReturnRequested += ReturnFromTemporaryPage;
+        }
         var settings = settingsStore.Load();
         resumeSpeedMultiplier = session.Current.Clock.SpeedMultiplier > 0
             ? session.Current.Clock.SpeedMultiplier
@@ -60,6 +71,34 @@ public partial class ShellViewModel : ObservableObject
     }
 
     public void ShowWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+
+    private void OpenSystemChannel() => NavigateTemporarilyTo<SystemChannelViewModel>();
+
+    private void OpenEditor()
+    {
+        if (currentViewModel is EditorWorkspaceViewModel)
+            return;
+
+        NavigateTemporarilyTo<EditorWorkspaceViewModel>();
+    }
+
+    private void NavigateTemporarilyTo<TViewModel>() where TViewModel : class
+    {
+        if (returnViewModel is not null || currentViewModel is null)
+            return;
+
+        returnViewModel = currentViewModel;
+        navigation.NavigateTo<TViewModel>();
+    }
+
+    private void ReturnFromTemporaryPage()
+    {
+        if (returnViewModel is not { } origin)
+            return;
+
+        returnViewModel = null;
+        navigation.NavigateTo(origin);
+    }
 
     [RelayCommand]
     private void TogglePause()
@@ -86,20 +125,50 @@ public partial class ShellViewModel : ObservableObject
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged -= OnStartupViewModelPropertyChanged;
 
-        // The editor workspace is an application-lifetime singleton owned by the DI
-        // container; navigating away from it must not dispose its open documents.
+        if (currentViewModel is WorkspaceViewModel previousWorkspace)
+        {
+            previousWorkspace.SystemRequested -= OpenSystemChannel;
+            previousWorkspace.Menu.EditorRequested -= OpenEditor;
+        }
+        if (currentViewModel is SystemChannelViewModel previousSystem)
+            previousSystem.ReturnRequested -= ReturnFromTemporaryPage;
+
+        // The Editor is an application-lifetime singleton owned by the DI container.
+        // A page beneath a temporary full-window destination is retained until return.
         if (currentViewModel is IDisposable disposable
-            && currentViewModel is not NullByte.ViewModels.Editor.EditorWorkspaceViewModel
-            && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel))
+            && currentViewModel is not EditorWorkspaceViewModel
+            && !ReferenceEquals(currentViewModel, navigation.CurrentViewModel)
+            && !ReferenceEquals(currentViewModel, returnViewModel))
             disposable.Dispose();
+
+        // If a temporary destination navigates somewhere else instead of returning,
+        // abandon and dispose its suspended transient origin. A direct navigation back
+        // to the origin also clears the temporary relationship without disposing it.
+        if (returnViewModel is { } origin && !ReferenceEquals(currentViewModel, origin))
+        {
+            if (!ReferenceEquals(navigation.CurrentViewModel, origin)
+                && origin is IDisposable originDisposable
+                && origin is not EditorWorkspaceViewModel)
+                originDisposable.Dispose();
+
+            returnViewModel = null;
+        }
 
         currentViewModel = navigation.CurrentViewModel;
         Current = currentViewModel;
         ToggleDebugPanelCommand.NotifyCanExecuteChanged();
         if (!CanToggleDebugPanel() && Debug.IsPanelVisible)
             Debug.IsPanelVisible = false;
-        startupViewModel = Current as StartupViewModel;
 
+        if (currentViewModel is WorkspaceViewModel workspace)
+        {
+            workspace.SystemRequested += OpenSystemChannel;
+            workspace.Menu.EditorRequested += OpenEditor;
+        }
+        if (currentViewModel is SystemChannelViewModel system)
+            system.ReturnRequested += ReturnFromTemporaryPage;
+
+        startupViewModel = Current as StartupViewModel;
         if (startupViewModel is not null)
             startupViewModel.PropertyChanged += OnStartupViewModelPropertyChanged;
     }

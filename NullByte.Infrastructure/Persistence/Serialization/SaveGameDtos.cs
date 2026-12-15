@@ -50,6 +50,11 @@ internal sealed class SaveGamePayloadDto
     public string? ProgressionRunId { get; init; }
     public required List<string> CompletedMilestoneIds { get; init; }
     public bool? HasResolvedHackAttempt { get; init; }
+    public List<string>? CompletedDialogueEntryIds { get; init; }
+    public List<SaveGameDialogueChoiceSetDto>? CommittedDialogueChoices { get; init; }
+    public List<string>? PendingDialogueSceneIds { get; init; }
+    public List<SaveGameNarrativeDeliveryDto>? PendingNarrativeDeliveries { get; init; }
+    public List<string>? AcknowledgedNarrativeDeliveryIds { get; init; }
     public List<SaveGameScriptProcessDto>? ScriptProcesses { get; init; }
 }
 
@@ -130,3 +135,20 @@ internal sealed class SaveGameBotnetDto { public double TotalEarned { get; init;
 internal sealed class SaveGameBotnetNodeDto { public int Level { get; init; } public int Ram { get; init; } public int Cores { get; init; } }
 internal sealed class SaveGameActivityDto { public required string Kind { get; init; } public required string DefinitionId { get; init; } public string? FacilityId { get; init; } public string? CompanyId { get; init; } public string? CareerId { get; init; } public int RankIndex { get; init; } public bool Repeat { get; init; } public string Mode { get; init; } = "Background"; public double DurationSeconds { get; init; } public long ElapsedTicks { get; init; } public double CycleSeconds { get; init; } public double MoneyEarned { get; init; } public double ExperienceEarned { get; init; } public int Attempts { get; init; } public int Successes { get; init; } public string? FactionWorkKind { get; init; } public double FactionFavorAtStart { get; init; } }
 internal sealed class SaveGameEmploymentDto { public required string Career { get; init; } public int Rank { get; init; } }
+
+internal sealed class SaveGameDialogueChoiceSetDto
+{
+    public required string EntryId { get; init; }
+    public List<string>? ReplyIds { get; init; }
+}
+
+internal sealed class SaveGameNarrativeDeliveryDto
+{
+    public required string Id { get; init; }
+    public required string ContentId { get; init; }
+    public required string Act { get; init; }
+    public required string Category { get; init; }
+    public required string Message { get; init; }
+    public required string Scope { get; init; }
+    public required long Sequence { get; init; }
+}

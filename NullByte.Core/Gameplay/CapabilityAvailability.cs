@@ -34,11 +34,14 @@ public sealed class CapabilityAvailability
             .ToImmutableArray();
     }
 
-    public bool IsConditionMet(GameState state, GameCondition? condition)
+    public bool IsConditionMet(
+        GameState state,
+        GameCondition? condition,
+        DialogueConditionContext? dialogueContext = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         return condition is null ||
-               EvaluateCondition(state, condition, new HashSet<string>(StringComparer.Ordinal));
+               EvaluateCondition(state, condition, new HashSet<string>(StringComparer.Ordinal), dialogueContext);
     }
 
     public bool IsPurchaseConditionMet(GameState state, GameCondition? condition) =>
@@ -76,7 +79,7 @@ public sealed class CapabilityAvailability
             }
 
             return capability.UnlockCondition is not null &&
-                   EvaluateCondition(state, capability.UnlockCondition, evaluating);
+                   EvaluateCondition(state, capability.UnlockCondition, evaluating, null);
         }
         finally
         {
@@ -84,17 +87,28 @@ public sealed class CapabilityAvailability
         }
     }
 
-    private bool EvaluateCondition(GameState state, GameCondition condition, HashSet<string> evaluating) =>
+    private bool EvaluateCondition(
+        GameState state,
+        GameCondition condition,
+        HashSet<string> evaluating,
+        DialogueConditionContext? dialogueContext) =>
         condition switch
         {
-            AllOfGameCondition allOf => allOf.Conditions.All(child => EvaluateCondition(state, child, evaluating)),
-            AnyOfGameCondition anyOf => anyOf.Conditions.Any(child => EvaluateCondition(state, child, evaluating)),
-            NotGameCondition not => !EvaluateCondition(state, not.Condition, evaluating),
+            AllOfGameCondition allOf => allOf.Conditions.All(child => EvaluateCondition(state, child, evaluating, dialogueContext)),
+            AnyOfGameCondition anyOf => anyOf.Conditions.Any(child => EvaluateCondition(state, child, evaluating, dialogueContext)),
+            NotGameCondition not => !EvaluateCondition(state, not.Condition, evaluating, dialogueContext),
             CapabilityAvailableGameCondition capability => IsAvailable(state, capability.CapabilityId, evaluating),
             MilestoneCompletedGameCondition milestone => state.Progression.HasCompletedMilestone(milestone.MilestoneId),
             ProgramOwnedGameCondition program => state.Player.OwnsProgram(program.ProgramId),
-            // Discovery and dialogue state are introduced by the narrative runtime increment.
-            DiscoveryReadGameCondition or DialogueEntryCompletedGameCondition or DialogueChoiceRecordedGameCondition => false,
+            DialogueEntryCompletedGameCondition entry => state.DialogueHistory.IsEntryCompleted(entry.EntryId),
+            DialogueChoiceRecordedGameCondition choice =>
+                state.DialogueHistory.GetCommittedReplyIds(choice.EntryId)
+                    .Any(replyId => replyId.Equals(choice.ReplyId, StringComparison.Ordinal)) ||
+                (dialogueContext is not null &&
+                 dialogueContext.EntryId.Equals(choice.EntryId, StringComparison.Ordinal) &&
+                 dialogueContext.SelectedReplyIds.Contains(choice.ReplyId)),
+            // Discovery state is introduced by a later narrative runtime increment.
+            DiscoveryReadGameCondition => false,
             _ => false
         };
 }

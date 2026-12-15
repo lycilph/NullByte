@@ -7,8 +7,8 @@ using NullByte.Core.Scripting;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Settings;
-using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Shell;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive.Disposables;
@@ -197,6 +197,10 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     public bool CanSearch => !string.IsNullOrEmpty(FindText);
 
     public bool HasUnsavedDocuments => Documents.Any(document => document.IsDirty);
+
+    public event Action? NavigationRequested;
+
+    public event Action? ReturnRequested;
 
     public event Action? UndoRequested;
 
@@ -625,7 +629,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private Task RefreshExplorerAsync() => Explorer.RefreshAsync();
 
     [RelayCommand]
-    private void BackToWorkspace() => navigation.NavigateTo<WorkspaceViewModel>();
+    private void ReturnToPreviousPage() => ReturnRequested?.Invoke();
 
     [RelayCommand]
     private void OpenSettings() => navigation.NavigateTo<SettingsViewModel>();
@@ -1103,7 +1107,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         try
         {
             if (await OpenFileAsync(path, createIfMissing: true))
-                navigation.NavigateTo<EditorWorkspaceViewModel>();
+                NavigationRequested?.Invoke();
         }
         catch (Exception exception)
         {

@@ -24,7 +24,7 @@ public sealed class ProgramCatalogProviderTests
         Assert.Single(catalog.Find("nuke")!.GrantedCapabilityIds);
         Assert.Equal(22, catalog.Progression.Capabilities.Length);
         Assert.Empty(catalog.Progression.Systems);
-        Assert.Equal(8, catalog.Progression.Milestones.Length);
+        Assert.Equal(8, catalog.Progression.Milestones.Count(milestone => milestone.GrantedCapabilityIds.Length > 0));
         Assert.True(catalog.Progression.FindCapability("player.inspect")!.InitiallyAvailable);
         Assert.Contains(catalog.Progression.Milestones, milestone =>
             milestone.Id == "tutorial.status.used" && milestone.GrantedCapabilityIds.Contains("network.scan"));

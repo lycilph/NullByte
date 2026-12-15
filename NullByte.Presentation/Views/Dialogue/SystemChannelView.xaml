@@ -1,0 +1,336 @@
+<UserControl x:Class="NullByte.Views.Dialogue.SystemChannelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
+             xmlns:converters="clr-namespace:NullByte.Converters"
+             d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
+             mc:Ignorable="d">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding EscapeCommand}" />
+    </UserControl.InputBindings>
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converters:DialogueEntrySelectionConverter x:Key="DialogueEntrySelectionConverter" />
+        <Style x:Key="SystemEntryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                            </Trigger>
+                            <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                    <MultiBinding Converter="{StaticResource DialogueEntrySelectionConverter}">
+                                        <Binding Path="Id" />
+                                        <Binding Path="DataContext.SelectedEntry.Id"
+                                                 RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                    </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Background="{DynamicResource WindowBackgroundBrush}" ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Padding="28,20"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <DockPanel>
+                <TextBlock Text="SYSTEM"
+                           FontFamily="Consolas"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right"
+                           Text=" // SECURE CHANNEL"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" />
+                <ColumnDefinition Width="32" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel x:Name="EntriesPanel" Grid.Column="0">
+                <TextBlock Text="AVAILABLE CHANNELS"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           Foreground="{DynamicResource AccentBrush}"
+                           Margin="0,0,0,14" />
+                <ScrollViewer x:Name="EntriesScrollViewer" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="EntriesItemsControl" ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button
+                                        Style="{StaticResource SystemEntryButtonStyle}"
+                                        Command="{Binding DataContext.OpenEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                            <TextBlock Text="{Binding Category}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                                            <TextBlock Text="  /  PENDING"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource AccentBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPending}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="  /  COMPLETED"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <Border Grid.Column="1"
+                    Width="1"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource PanelBorderBrush}" />
+
+            <Grid Grid.Column="2">
+                <Grid Visibility="{Binding IsConversationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Width="640"
+                                    HorizontalAlignment="Center">
+                            <Grid Margin="0,0,0,24">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="280" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="INCOMING TRANSMISSION"
+                                               FontFamily="Consolas"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               Margin="0,0,0,12" />
+                                    <TextBlock Text="{Binding SelectedEntry.Title}"
+                                               FontFamily="Consolas"
+                                               FontSize="22"
+                                               Foreground="{DynamicResource PrimaryTextBrush}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding SelectedEntry.Category, StringFormat='CHANNEL / {0}'}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               Margin="0,10,0,0" />
+                                </StackPanel>
+                                <Border Grid.Column="1"
+                                        Height="190"
+                                        ClipToBounds="True"
+                                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                                        BorderThickness="1">
+                                    <Grid>
+                                        <Image Source="{Binding HeroImageUri}"
+                                               AutomationProperties.Name="{Binding HeroImageAltText}"
+                                               Stretch="UniformToFill"
+                                               SnapsToDevicePixels="True" />
+                                        <Border VerticalAlignment="Bottom"
+                                                Background="#CC07110D"
+                                                Padding="12,9">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding SelectedEntry.Act, StringFormat='ACT / {0}'}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#E8F4EA"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="PENDING QUERY"
+                                                           FontFamily="Consolas"
+                                                           FontSize="9"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           Margin="0,4,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding SelectedEntry.IsPending}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <Border Padding="24,22"
+                                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                                    BorderThickness="1"
+                                    Background="Transparent">
+                                <TextBlock Text="{Binding Conversation.Text}"
+                                           FontFamily="Consolas"
+                                           FontSize="15"
+                                           LineHeight="24"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Conversation.Additions}"
+                                          Margin="0,14,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource AccentBrush}"
+                                                BorderThickness="2,0,0,0"
+                                                Padding="16,8"
+                                                Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="13"
+                                                       LineHeight="21"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <ItemsControl ItemsSource="{Binding Conversation.Replies}"
+                                          Margin="0,22,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button
+                                                Style="{StaticResource SystemEntryButtonStyle}"
+                                                Command="{Binding DataContext.SelectReplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                HorizontalContentAlignment="Left"
+                                                Padding="16,12"
+                                                Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Text}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       FontFamily="Consolas"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Margin="0,14,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <StackPanel VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConversationVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="SYSTEM CHANNEL"
+                               FontFamily="Consolas"
+                               FontSize="24"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Select an available topic or transmission."
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               Margin="0,14,0,0"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2"
+                Padding="28,16"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="0,1,0,0">
+                <Button Content="RETURN"
+                        Command="{Binding ReturnCommand}"
+                        HorizontalAlignment="Left"
+                        MinWidth="112" />
+        </Border>
+    </Grid>
+</UserControl>

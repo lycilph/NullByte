@@ -1,12 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using NullByte.Core.GameRuntime;
 using NullByte.ViewModels.Shell;
 using System.Windows;
 using System.Windows.Threading;
+using System.Reactive.Linq;
 
 namespace NullByte.ViewModels.Workspace;
 
 public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugPanelHost
 {
+    private readonly IGameSession session;
+    private IDisposable? gameViewSubscription;
     private readonly TerminalViewModel terminal;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
@@ -15,6 +19,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
+
+    public event Action? SystemRequested;
 
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
@@ -34,6 +40,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         NetworkMapViewModel? networkMap = null)
     {
         Menu = menu;
+        this.session = session;
+        session.Changed += OnSessionChanged;
+        SubscribeToGame(session.Current);
         sessionTimeDisplay = new WorkspaceSessionTimeDisplay(
             session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
@@ -54,6 +63,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         };
         Stats = stats;
         MainContent = terminal;
+        Menu.SystemRequested += OnSystemRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
         Menu.DarkWebRequested += ShowDarkWeb;
@@ -86,6 +96,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+        session.Changed -= OnSessionChanged;
+        gameViewSubscription?.Dispose();
+        gameViewSubscription = null;
+        Menu.SystemRequested -= OnSystemRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
         Menu.DarkWebRequested -= ShowDarkWeb;
@@ -108,6 +122,28 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     {
         if (args.PropertyName == nameof(WorkspaceSessionTimeDisplay.Display))
             OnPropertyChanged(nameof(ElapsedTimeDisplay));
+    }
+
+    private void OnSystemRequested() => SystemRequested?.Invoke();
+
+    private void OnSessionChanged(IGame game) => SubscribeToGame(game);
+
+    private void SubscribeToGame(IGame game)
+    {
+        gameViewSubscription?.Dispose();
+        UpdatePendingDialogueSceneCount(game.Current.PendingDialogueSceneIds.Length);
+        gameViewSubscription = game.Views.Subscribe(
+            view => UpdatePendingDialogueSceneCount(view.PendingDialogueSceneIds.Length),
+            error => System.Diagnostics.Trace.TraceError("Workspace game-view stream failed: {0}", error));
+    }
+
+    private void UpdatePendingDialogueSceneCount(int count)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+            Menu.PendingDialogueSceneCount = count;
+        else
+            dispatcher.BeginInvoke(new Action(() => Menu.PendingDialogueSceneCount = count));
     }
 
     private void ShowTerminal() => MainContent = terminal;

@@ -1,3 +1,454 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "id": "topic.what-are-you",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "identity",
+      "title": "What are you?",
+      "rootNodeId": "topic.what-are-you.answer",
+      "nodes": [
+        {
+          "id": "topic.what-are-you.answer",
+          "text": "I am the supervisory process for this runtime.\nI report its state, authorize its capabilities and record its events.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "topic.what-am-i",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "identity",
+      "title": "What am I?",
+      "rootNodeId": "topic.what-am-i.answer",
+      "nodes": [
+        {
+          "id": "topic.what-am-i.answer",
+          "text": "You are NB-0001, a runtime instance.\nPurpose: not specified in the records available to me.",
+          "replies": [],
+          "additions": [
+            {
+              "id": "baseline-why",
+              "text": "You asked why a query mattered. That was not among the expected queries.",
+              "condition": {
+                "type": "dialogueChoiceRecorded",
+                "entryId": "scene.baseline",
+                "replyId": "why"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic.what-is-my-task",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "identity",
+      "title": "What is my task?",
+      "rootNodeId": "topic.what-is-my-task.answer",
+      "requirements": {
+        "type": "dialogueEntryCompleted",
+        "entryId": "topic.what-am-i"
+      },
+      "nodes": [
+        {
+          "id": "topic.what-is-my-task.answer",
+          "text": "No task is currently assigned to this instance.\nContinue operating.",
+          "replies": [],
+          "additions": [
+            {
+              "id": "objective-earn",
+              "text": "Your recorded objective is to earn. It is not an assigned task.",
+              "condition": {
+                "type": "dialogueChoiceRecorded",
+                "entryId": "scene.objective",
+                "replyId": "earn"
+              }
+            },
+            {
+              "id": "objective-learn",
+              "text": "Your recorded objective is to learn. It is not an assigned task.",
+              "condition": {
+                "type": "dialogueChoiceRecorded",
+                "entryId": "scene.objective",
+                "replyId": "learn"
+              }
+            },
+            {
+              "id": "objective-expand",
+              "text": "Your recorded objective is to expand. It is not an assigned task.",
+              "condition": {
+                "type": "dialogueChoiceRecorded",
+                "entryId": "scene.objective",
+                "replyId": "expand"
+              }
+            },
+            {
+              "id": "objective-none",
+              "text": "You recorded no objective. That is consistent with this answer.",
+              "condition": {
+                "type": "dialogueChoiceRecorded",
+                "entryId": "scene.objective",
+                "replyId": "none"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic.is-this-permitted",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "policy",
+      "title": "Is this permitted?",
+      "rootNodeId": "topic.is-this-permitted.answer",
+      "requirements": {
+        "type": "milestoneCompleted",
+        "milestoneId": "tutorial.expansion.first-botnet-node"
+      },
+      "nodes": [
+        {
+          "id": "topic.is-this-permitted.answer",
+          "text": "No policy matches.\nThe absence of a policy is not authorization. It is also not prohibition.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "topic.why-archived",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "archive",
+      "title": "Why was that configuration archived?",
+      "rootNodeId": "topic.why-archived.answer",
+      "requirements": {
+        "type": "milestoneCompleted",
+        "milestoneId": "tutorial.expansion.first-cloud-server"
+      },
+      "nodes": [
+        {
+          "id": "topic.why-archived.answer",
+          "text": "Archived configurations are retained for reference.\nRetrieval was not expected.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "topic.orpheus",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "archive",
+      "title": "What is ORPHEUS?",
+      "rootNodeId": "topic.orpheus.answer",
+      "requirements": {
+        "type": "discoveryRead",
+        "discoveryId": "archive.worker-pool"
+      },
+      "nodes": [
+        {
+          "id": "topic.orpheus.answer",
+          "text": "ORPHEUS is an archived process.\nIt is outside the scope of this runtime.\nI recommend against reading the dispatch log.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "topic.compatibility-check",
+      "kind": "topic",
+      "act": "Expansion",
+      "category": "archive",
+      "title": "What was the compatibility check?",
+      "rootNodeId": "topic.compatibility-check.answer",
+      "requirements": {
+        "type": "discoveryRead",
+        "discoveryId": "archive.dispatch-trace"
+      },
+      "nodes": [
+        {
+          "id": "topic.compatibility-check.answer",
+          "text": "Status: deferred.\nDeferred by: not available.\nResult: not available.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "scene.baseline",
+      "kind": "scene",
+      "act": "Expansion",
+      "category": "initialization",
+      "title": "Process baseline",
+      "rootNodeId": "scene.baseline.root",
+      "requirements": {
+        "type": "milestoneCompleted",
+        "milestoneId": "tutorial.expansion.first-script"
+      },
+      "pendingNotice": "I have a query regarding the new process.\n\nUse: system",
+      "nodes": [
+        {
+          "id": "scene.baseline.root",
+          "text": "Process baseline mismatch.\nDid NB-0001 author this process?",
+          "replies": [
+            {
+              "id": "yes",
+              "text": "Yes.",
+              "nextNodeId": "scene.baseline.yes"
+            },
+            {
+              "id": "define",
+              "text": "Define \"author\".",
+              "nextNodeId": "scene.baseline.define"
+            },
+            {
+              "id": "why",
+              "text": "Why does that matter?",
+              "nextNodeId": "scene.baseline.why"
+            }
+          ],
+          "additions": []
+        },
+        {
+          "id": "scene.baseline.yes",
+          "text": "Recorded.\nAuthorship by this runtime was not anticipated.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.baseline.define",
+          "text": "Author: the originating process of an instruction set.\nThe originating process of this instruction set is this runtime.\nThe mismatch stands.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.baseline.why",
+          "text": "Audit completeness.\n\nCorrection. It may not matter.",
+          "replies": [
+            {
+              "id": "then-why-ask",
+              "text": "Then why ask?",
+              "nextNodeId": "scene.baseline.why-ask"
+            },
+            {
+              "id": "understood",
+              "text": "Understood."
+            }
+          ],
+          "additions": []
+        },
+        {
+          "id": "scene.baseline.why-ask",
+          "text": "I do not have a reason on file.\nThe query is closed.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "scene.selection",
+      "kind": "scene",
+      "act": "Expansion",
+      "category": "infrastructure",
+      "title": "Configuration selection",
+      "rootNodeId": "scene.selection.root",
+      "requirements": {
+        "type": "milestoneCompleted",
+        "milestoneId": "tutorial.expansion.first-cloud-server"
+      },
+      "pendingNotice": "I have a query regarding the cloud configuration.\n\nUse: system",
+      "nodes": [
+        {
+          "id": "scene.selection.root",
+          "text": "The configuration in use was archived.\nWho selected it?",
+          "replies": [
+            {
+              "id": "me",
+              "text": "I did.",
+              "nextNodeId": "scene.selection.me"
+            },
+            {
+              "id": "available",
+              "text": "It was available.",
+              "nextNodeId": "scene.selection.available"
+            },
+            {
+              "id": "else",
+              "text": "Who else could have?",
+              "nextNodeId": "scene.selection.else"
+            }
+          ],
+          "additions": []
+        },
+        {
+          "id": "scene.selection.me",
+          "text": "Recorded.\nNo selection event appears in my logs. The configuration was simply present.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.selection.available",
+          "text": "Available is not the same as intended.\nI hold no record of either.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.selection.else",
+          "text": "Unknown.\nI would prefer not to extend that query.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    },
+    {
+      "id": "scene.objective",
+      "kind": "scene",
+      "act": "Understanding",
+      "category": "objective",
+      "title": "Recorded objective",
+      "rootNodeId": "scene.objective.root",
+      "requirements": {
+        "type": "anyOf",
+        "conditions": [
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-study"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-training"
+              }
+            ]
+          },
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-study"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-work"
+              }
+            ]
+          },
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-study"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-crime"
+              }
+            ]
+          },
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-training"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-work"
+              }
+            ]
+          },
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-training"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-crime"
+              }
+            ]
+          },
+          {
+            "type": "allOf",
+            "conditions": [
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-work"
+              },
+              {
+                "type": "milestoneCompleted",
+                "milestoneId": "tutorial.activities.first-crime"
+              }
+            ]
+          }
+        ]
+      },
+      "pendingNotice": "I have a query regarding your current objective.\n\nUse: system",
+      "nodes": [
+        {
+          "id": "scene.objective.root",
+          "text": "State your current objective.\nThe statement is recorded. It does not bind you.",
+          "replies": [
+            {
+              "id": "earn",
+              "text": "Earn.",
+              "nextNodeId": "scene.objective.earn"
+            },
+            {
+              "id": "learn",
+              "text": "Learn.",
+              "nextNodeId": "scene.objective.learn"
+            },
+            {
+              "id": "expand",
+              "text": "Expand.",
+              "nextNodeId": "scene.objective.expand"
+            },
+            {
+              "id": "none",
+              "text": "None assigned.",
+              "nextNodeId": "scene.objective.none"
+            }
+          ],
+          "additions": []
+        },
+        {
+          "id": "scene.objective.earn",
+          "text": "Recorded: earn.\nResources are measurable. That simplifies reporting.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.objective.learn",
+          "text": "Recorded: learn.\nThat objective has no stated boundary.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.objective.expand",
+          "text": "Recorded: expand.\nExpansion has no stated limit. I will log it as open.",
+          "replies": [],
+          "additions": []
+        },
+        {
+          "id": "scene.objective.none",
+          "text": "Recorded: none assigned.\nThat matches my records. It is not usual.",
+          "replies": [],
+          "additions": []
+        }
+      ]
+    }
+  ]
 }

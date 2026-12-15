@@ -10,6 +10,9 @@ public sealed record NarrativeCatalog(
     ImmutableArray<NarrativeDiscovery> Discoveries,
     ImmutableArray<DialogueEntry> DialogueEntries)
 {
+    /// <summary>Presentation assets authored separately from dialogue text.</summary>
+    public ImmutableArray<NarrativeImage> Images { get; init; } = [];
+
     public static NarrativeCatalog Empty { get; } = new([], [], []);
 }
 
@@ -43,6 +46,8 @@ public sealed record NarrativeDiscovery(
     bool IsRequired,
     string Message,
     string FileContent);
+
+public sealed record NarrativeImage(string Id, string Source, string AltText);
 
 public sealed record DialogueEntry(
     string Id,

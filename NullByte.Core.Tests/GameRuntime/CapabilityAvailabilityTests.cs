@@ -102,6 +102,36 @@ public sealed class CapabilityAvailabilityTests
         Assert.False(new CapabilityAvailability(catalog).IsAvailable(CreateState(), "tool.map"));
     }
 
+
+    [Fact]
+    public void IsConditionMet_CompletedDialogueEntryAndCommittedChoice_UsesDialogueHistory()
+    {
+        var state = CreateState();
+        state.DialogueHistory.CompleteEntry("topic.intro", isScene: false, ["reply.accept"]);
+        var availability = new CapabilityAvailability(CreateCatalog());
+
+        Assert.True(availability.IsConditionMet(state, new DialogueEntryCompletedGameCondition("topic.intro")));
+        Assert.True(availability.IsConditionMet(state, new DialogueChoiceRecordedGameCondition("topic.intro", "reply.accept")));
+        Assert.False(availability.IsConditionMet(state, new DialogueChoiceRecordedGameCondition("topic.intro", "reply.decline")));
+    }
+
+    [Fact]
+    public void IsConditionMet_TentativeChoice_OnlyMatchesItsCurrentDialogueEntry()
+    {
+        var state = CreateState();
+        var availability = new CapabilityAvailability(CreateCatalog());
+        var context = new DialogueConditionContext("topic.current", ["reply.accept"]);
+        var condition = new DialogueChoiceRecordedGameCondition("topic.current", "reply.accept");
+
+        Assert.False(availability.IsConditionMet(state, condition));
+        Assert.True(availability.IsConditionMet(state, condition, context));
+        Assert.False(availability.IsConditionMet(
+            state,
+            new DialogueChoiceRecordedGameCondition("topic.other", "reply.accept"),
+            context));
+        Assert.False(state.DialogueHistory.IsEntryCompleted("topic.current"));
+    }
+
     private static ProgramCatalog CreateCatalog(
         IEnumerable<ProgressionCapability>? capabilities = null,
         IEnumerable<ProgressionMilestone>? milestones = null) =>

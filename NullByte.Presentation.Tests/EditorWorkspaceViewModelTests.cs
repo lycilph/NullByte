@@ -1,8 +1,10 @@
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
+using NullByte.Presentation.Services;
 using NullByte.Scripting;
 using NullByte.ViewModels.Editor;
+using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -117,16 +119,67 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
-    public async Task TerminalEditRequest_OpensTabAndNavigatesToEditor()
+    public async Task TerminalEditRequest_OpensTabAndRequestsShellNavigation()
     {
         await using var harness = await CreateHarnessAsync();
+        var navigationRequests = 0;
+        harness.ViewModel.NavigationRequested += () => navigationRequests++;
         harness.TerminalSession.SubmitCommand("edit notes.txt");
-        for (var i = 0; i < 200 && harness.ViewModel.Documents.Count == 0; i++)
+        for (var i = 0; i < 200 && (harness.ViewModel.Documents.Count == 0 || navigationRequests == 0); i++)
             await Task.Yield();
 
         Assert.Single(harness.ViewModel.Documents);
         Assert.Equal("notes.txt", harness.ViewModel.ActiveDocument!.FileName);
-        Assert.Contains(typeof(EditorWorkspaceViewModel), harness.Navigation.NavigatedTo);
+        Assert.Equal(1, navigationRequests);
+    }
+
+    [Fact]
+    public async Task TemporaryEditorNavigation_ReturnsToExactOriginatingPageInstance()
+    {
+        await using var harness = await CreateHarnessAsync();
+        var origin = new TrackingDisposable();
+        harness.Navigation.NextViewModel = origin;
+        var shell = new ShellViewModel(
+            harness.Navigation,
+            new FakeSettingsStore(),
+            harness.Session,
+            new DebugViewModel(harness.Session, harness.Navigation),
+            harness.ViewModel);
+        var editorPage = new object();
+        harness.Navigation.NextViewModel = editorPage;
+
+        harness.TerminalSession.SubmitCommand("edit notes.txt");
+        await WaitForConditionAsync(() => ReferenceEquals(harness.Navigation.CurrentViewModel, editorPage));
+
+        Assert.False(origin.IsDisposed);
+
+        harness.ViewModel.ReturnToPreviousPageCommand.Execute(null);
+
+        Assert.Same(origin, harness.Navigation.CurrentViewModel);
+        Assert.Same(origin, shell.Current);
+        Assert.False(origin.IsDisposed);
+    }
+
+    [Fact]
+    public async Task TemporaryEditorNavigation_WhenDestinationIsAbandoned_DisposesOrigin()
+    {
+        await using var harness = await CreateHarnessAsync();
+        var origin = new TrackingDisposable();
+        harness.Navigation.NextViewModel = origin;
+        _ = new ShellViewModel(
+            harness.Navigation,
+            new FakeSettingsStore(),
+            harness.Session,
+            new DebugViewModel(harness.Session, harness.Navigation),
+            harness.ViewModel);
+        harness.Navigation.NextViewModel = new object();
+
+        harness.TerminalSession.SubmitCommand("edit notes.txt");
+        await WaitForConditionAsync(() => harness.Navigation.CurrentViewModel is not TrackingDisposable);
+
+        harness.Navigation.NavigateTo(new object());
+
+        Assert.True(origin.IsDisposed);
     }
 
     [Fact]
@@ -537,6 +590,20 @@ public sealed class EditorWorkspaceViewModelTests
             timeout.Token, TestContext.Current.CancellationToken);
         while (!condition())
             await Task.Delay(10, cancellation.Token);
+    }
+
+    private sealed class TrackingDisposable : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class FakeSettingsStore : ISettingsStore
+    {
+        public AppSettings Load() => new() { ShowStartupAnimation = false, GameSpeedMultiplier = 1 };
+
+        public void Save(AppSettings settings) { }
     }
 
     private static NullByte.Core.Scripting.ScriptProcessInfo RunningInfo(int pid, string filename) =>

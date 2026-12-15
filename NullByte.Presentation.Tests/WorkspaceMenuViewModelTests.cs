@@ -1,6 +1,5 @@
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Tests.Infrastructure;
-using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;
@@ -8,14 +7,27 @@ namespace NullByte.Presentation.Tests;
 public sealed class WorkspaceMenuViewModelTests
 {
     [Fact]
-    public void ShowEditorCommand_NavigatesToEditorWorkspace()
+    public void ShowEditorCommand_RaisesEditorRequested()
     {
-        var navigation = new FakeNavigationService();
-        var viewModel = new WorkspaceMenuViewModel(navigation);
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.EditorRequested += () => requestCount++;
 
         viewModel.ShowEditorCommand.Execute(null);
 
-        Assert.Contains(typeof(EditorWorkspaceViewModel), navigation.NavigatedTo);
+        Assert.Equal(1, requestCount);
+    }
+
+    [Fact]
+    public void ShowSystemCommand_RaisesSystemRequested()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+        var requestCount = 0;
+        viewModel.SystemRequested += () => requestCount++;
+
+        viewModel.ShowSystemCommand.Execute(null);
+
+        Assert.Equal(1, requestCount);
     }
 
     [Fact]

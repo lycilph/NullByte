@@ -7,6 +7,8 @@ using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
+using System.Collections.Immutable;
+using NullByte.Domain.Narrative;
 
 namespace NullByte.Core.Persistence.Restoration;
 
@@ -16,17 +18,18 @@ public sealed class GameSaveRestorer
     private readonly Dictionary<(string ContentId, string FromVersion), IGameSaveMigration> migrations;
     private readonly IActivityCatalogProvider activityCatalogProvider;
     private readonly IInitialNetworkProvider? networkProvider;
+    private readonly INarrativeCatalogProvider? narrativeCatalogProvider;
 
     /// <param name="migrations">
     /// Upgrades for saves written against older content versions. At most one migration may start
     /// from a given content version.
     /// </param>
     public GameSaveRestorer(IActivityCatalogProvider activityCatalogProvider)
-        : this([], activityCatalogProvider, null)
+        : this([], activityCatalogProvider, null, null)
     {
     }
 
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider, IInitialNetworkProvider? networkProvider = null)
+    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider, IInitialNetworkProvider? networkProvider = null, INarrativeCatalogProvider? narrativeCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(migrations);
         ArgumentNullException.ThrowIfNull(activityCatalogProvider);
@@ -34,6 +37,7 @@ public sealed class GameSaveRestorer
         this.migrations = [];
         this.activityCatalogProvider = activityCatalogProvider;
         this.networkProvider = networkProvider;
+        this.narrativeCatalogProvider = narrativeCatalogProvider;
         foreach (var migration in migrations)
         {
             ArgumentNullException.ThrowIfNull(migration);
@@ -66,6 +70,8 @@ public sealed class GameSaveRestorer
         {
             var activityCatalog = GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
             ValidateCollections(snapshot, activityCatalog);
+            var narrativeCatalog = narrativeCatalogProvider?.Load();
+            var dialogueHistory = CreateDialogueHistory(snapshot, narrativeCatalog);
             var network = new Network();
             var authoredServers = networkProvider?.Load().Servers.ToDictionary(server => server.Hostname, StringComparer.OrdinalIgnoreCase);
             foreach (var serverSnapshot in snapshot.Servers)
@@ -186,7 +192,7 @@ public sealed class GameSaveRestorer
                 snapshot.HasResolvedHackAttempt);
             var state = new GameState(
                 player, network, snapshot.GameCreatedAt, fileSystem, botnet, activityState,
-                employment, factions, augmentations, progression);
+                employment, factions, augmentations, progression, dialogueHistory);
             if (player.CurrentServerId is not null)
             {
                 var workingDirectory = VirtualPath.NormalizeDirectory(snapshot.PlayerWorkingDirectory);
@@ -280,6 +286,80 @@ public sealed class GameSaveRestorer
                 $"but the active content is '{expectedContentId}' version '{expectedContentVersion}'.");
     }
 
+    private static DialogueHistoryState CreateDialogueHistory(
+        GameSaveSnapshot snapshot,
+        NarrativeCatalog? narrativeCatalog)
+    {
+        DialogueHistoryState history;
+        try
+        {
+            history = new DialogueHistoryState(
+                snapshot.CompletedDialogueEntryIds,
+                snapshot.CommittedDialogueChoices.Select(choice =>
+                    new DialogueChoiceSet(choice.EntryId, choice.ReplyIds)),
+                snapshot.PendingDialogueSceneIds);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new GameSaveRestoreException("The save contains invalid dialogue history.", exception);
+        }
+
+        if (narrativeCatalog is null)
+            return history;
+
+        var entries = narrativeCatalog.DialogueEntries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
+        foreach (var entryId in history.CompletedEntryIds)
+        {
+            if (!entries.ContainsKey(entryId))
+                throw new GameSaveRestoreException($"The save references unknown completed dialogue entry '{entryId}'.");
+        }
+
+        foreach (var sceneId in history.PendingSceneIds)
+        {
+            if (!entries.TryGetValue(sceneId, out var entry) || entry.Kind != DialogueEntryKind.Scene)
+                throw new GameSaveRestoreException($"The save references unknown pending dialogue Scene '{sceneId}'.");
+        }
+
+        foreach (var choiceSet in history.CommittedChoices)
+        {
+            if (!entries.TryGetValue(choiceSet.EntryId, out var entry))
+                throw new GameSaveRestoreException($"The save contains choices for unknown dialogue entry '{choiceSet.EntryId}'.");
+            ValidateCommittedDialoguePath(entry, choiceSet.ReplyIds);
+        }
+
+        return history;
+    }
+
+    private static void ValidateCommittedDialoguePath(DialogueEntry entry, ImmutableArray<string> replyIds)
+    {
+        var nodes = entry.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        if (!nodes.TryGetValue(entry.RootNodeId, out var current))
+            throw new GameSaveRestoreException($"Dialogue entry '{entry.Id}' has no valid root node.");
+
+        for (var index = 0; index < replyIds.Length; index++)
+        {
+            var reply = current.Replies.FirstOrDefault(candidate => candidate.Id == replyIds[index]);
+            if (reply is null)
+                throw new GameSaveRestoreException($"The save contains an invalid committed reply path for dialogue entry '{entry.Id}'.");
+            if (reply.NextNodeId is null)
+            {
+                if (index != replyIds.Length - 1)
+                    throw new GameSaveRestoreException($"The save contains replies after a terminal choice for dialogue entry '{entry.Id}'.");
+                return;
+            }
+
+            if (!nodes.TryGetValue(reply.NextNodeId, out current!))
+                throw new GameSaveRestoreException($"Dialogue entry '{entry.Id}' references a missing node in a committed reply path.");
+        }
+
+        // A path may finish by reaching a leaf node rather than by selecting a reply
+        // whose NextNodeId is null. Keep this rule aligned with DialogueRuntime.TryResolve.
+        if (current.Replies.IsEmpty)
+            return;
+
+        throw new GameSaveRestoreException($"The saved reply path for dialogue entry '{entry.Id}' does not reach a terminal choice.");
+    }
+
     private void ValidateCollections(GameSaveSnapshot snapshot, ActivityCatalog activityCatalog)
     {
         if (snapshot.Servers.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid server collection.");
@@ -297,7 +377,7 @@ public sealed class GameSaveRestorer
         if (snapshot.CompanyReputation is null || snapshot.CompanyReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0)) throw new GameSaveRestoreException("The save contains invalid company reputation.");
         if (snapshot.Employment is null || snapshot.Employment.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Value.Career) || x.Value.Rank < 0)) throw new GameSaveRestoreException("The save contains invalid company employment.");
         if (snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault ||
-            snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault ||
+            snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault || snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || snapshot.CompletedDialogueEntryIds.IsDefault || snapshot.CommittedDialogueChoices.IsDefault || snapshot.PendingDialogueSceneIds.IsDefault ||
             snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || string.IsNullOrWhiteSpace(snapshot.ProgressionMode) ||
             snapshot.FactionReputation is null || snapshot.FactionFavor is null || snapshot.InstalledAugmentations is null ||
             snapshot.AugmentationInstallCount < 0)

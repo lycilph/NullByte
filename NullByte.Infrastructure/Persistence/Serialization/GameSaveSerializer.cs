@@ -1,4 +1,5 @@
 using NullByte.Core.Scripting;
+using NullByte.Core.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -55,9 +56,42 @@ public sealed class GameSaveSerializer
         }
     }
 
+    private static void ValidateDialogueHistory(GameSaveSnapshot snapshot)
+    {
+        var completedIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entryId in snapshot.CompletedDialogueEntryIds)
+        {
+            if (string.IsNullOrWhiteSpace(entryId) || !completedIds.Add(entryId))
+                throw new ArgumentException("The save snapshot contains invalid completed dialogue entry IDs.", nameof(snapshot));
+        }
+
+        var choiceEntryIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var choiceSet in snapshot.CommittedDialogueChoices)
+        {
+            if (choiceSet is null || string.IsNullOrWhiteSpace(choiceSet.EntryId) ||
+                !choiceEntryIds.Add(choiceSet.EntryId) || choiceSet.ReplyIds.IsDefault ||
+                !completedIds.Contains(choiceSet.EntryId))
+                throw new ArgumentException("The save snapshot contains invalid committed dialogue choices.", nameof(snapshot));
+
+            var replyIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var replyId in choiceSet.ReplyIds)
+            {
+                if (string.IsNullOrWhiteSpace(replyId) || !replyIds.Add(replyId))
+                    throw new ArgumentException("The save snapshot contains invalid committed dialogue reply IDs.", nameof(snapshot));
+            }
+        }
+
+        var pendingIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sceneId in snapshot.PendingDialogueSceneIds)
+        {
+            if (string.IsNullOrWhiteSpace(sceneId) || !pendingIds.Add(sceneId) || completedIds.Contains(sceneId))
+                throw new ArgumentException("The save snapshot contains invalid pending dialogue Scene IDs.", nameof(snapshot));
+        }
+    }
+
     private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
-        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
+        if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault || snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || snapshot.CompletedDialogueEntryIds.IsDefault || snapshot.CommittedDialogueChoices.IsDefault || snapshot.PendingDialogueSceneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
         ArgumentNullException.ThrowIfNull(snapshot.PlayerWorkingDirectory);
         if (!double.IsFinite(snapshot.BotnetTotalEarned) || snapshot.BotnetTotalEarned < 0)
@@ -74,6 +108,21 @@ public sealed class GameSaveSerializer
             snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
             (snapshot.ProgressionMode == "Freeplay" && snapshot.CompletedMilestoneIds.Length > 0))
             throw new ArgumentException("The save snapshot contains invalid progression milestone state.", nameof(snapshot));
+        ValidateDialogueHistory(snapshot);
+        var pendingDeliveryIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var delivery in snapshot.PendingNarrativeDeliveries)
+        {
+            if (delivery is null || string.IsNullOrWhiteSpace(delivery.Id) ||
+                string.IsNullOrWhiteSpace(delivery.ContentId) || string.IsNullOrWhiteSpace(delivery.Act) ||
+                string.IsNullOrWhiteSpace(delivery.Category) || string.IsNullOrWhiteSpace(delivery.Message) ||
+                !Enum.IsDefined(delivery.Scope) || delivery.Sequence < 1 ||
+                !pendingDeliveryIds.Add(delivery.Id))
+                throw new ArgumentException("The save snapshot contains invalid pending narrative deliveries.", nameof(snapshot));
+        }
+        if (snapshot.AcknowledgedNarrativeDeliveryIds.Any(string.IsNullOrWhiteSpace) ||
+            snapshot.AcknowledgedNarrativeDeliveryIds.Distinct(StringComparer.Ordinal).Count() != snapshot.AcknowledgedNarrativeDeliveryIds.Length ||
+            snapshot.AcknowledgedNarrativeDeliveryIds.Any(pendingDeliveryIds.Contains))
+            throw new ArgumentException("The save snapshot contains invalid narrative acknowledgement state.", nameof(snapshot));
         return new SaveGamePayloadDto
         {
             CreatedAt = snapshot.GameCreatedAt,
@@ -143,6 +192,24 @@ public sealed class GameSaveSerializer
             ProgressionRunId = snapshot.ProgressionRunId?.ToString("D"),
             CompletedMilestoneIds = snapshot.CompletedMilestoneIds.ToList(),
             HasResolvedHackAttempt = snapshot.HasResolvedHackAttempt,
+            CompletedDialogueEntryIds = snapshot.CompletedDialogueEntryIds.ToList(),
+            CommittedDialogueChoices = snapshot.CommittedDialogueChoices.Select(choice => new SaveGameDialogueChoiceSetDto
+            {
+                EntryId = choice.EntryId,
+                ReplyIds = choice.ReplyIds.ToList()
+            }).ToList(),
+            PendingDialogueSceneIds = snapshot.PendingDialogueSceneIds.ToList(),
+            PendingNarrativeDeliveries = snapshot.PendingNarrativeDeliveries.Select(delivery => new SaveGameNarrativeDeliveryDto
+            {
+                Id = delivery.Id,
+                ContentId = delivery.ContentId,
+                Act = delivery.Act,
+                Category = delivery.Category,
+                Message = delivery.Message,
+                Scope = delivery.Scope.ToString(),
+                Sequence = delivery.Sequence
+            }).ToList(),
+            AcknowledgedNarrativeDeliveryIds = snapshot.AcknowledgedNarrativeDeliveryIds.ToList(),
             ScriptProcesses = snapshot.ScriptProcesses.Select(process => new SaveGameScriptProcessDto
             {
                 HostServerId = process.HostServerId.ToString("D"),
@@ -226,6 +293,24 @@ public sealed class GameSaveSerializer
             ProgressionRunId = ParseProgressionRunId(payload.ProgressionRunId),
             CompletedMilestoneIds = payload.CompletedMilestoneIds.ToImmutableArray(),
             HasResolvedHackAttempt = payload.HasResolvedHackAttempt ?? true,
+            CompletedDialogueEntryIds = (payload.CompletedDialogueEntryIds ?? []).ToImmutableArray(),
+            CommittedDialogueChoices = (payload.CommittedDialogueChoices ?? []).Select(choice =>
+            {
+                ArgumentNullException.ThrowIfNull(choice);
+                return new GameSaveDialogueChoiceSetSnapshot(choice.EntryId, (choice.ReplyIds ?? []).ToImmutableArray());
+            }).ToImmutableArray(),
+            PendingDialogueSceneIds = (payload.PendingDialogueSceneIds ?? []).ToImmutableArray(),
+            PendingNarrativeDeliveries = (payload.PendingNarrativeDeliveries ?? []).Select(delivery =>
+            {
+                ArgumentNullException.ThrowIfNull(delivery);
+                if (!Enum.TryParse<NarrativeDeliveryScope>(delivery.Scope, ignoreCase: false, out var scope) ||
+                    !Enum.IsDefined(scope))
+                    throw new FormatException($"Narrative delivery '{delivery.Id}' has an unknown scope '{delivery.Scope}'.");
+                return new NarrativeDelivery(
+                    delivery.Id, delivery.ContentId, delivery.Act, delivery.Category,
+                    delivery.Message, scope, delivery.Sequence);
+            }).ToImmutableArray(),
+            AcknowledgedNarrativeDeliveryIds = (payload.AcknowledgedNarrativeDeliveryIds ?? []).ToImmutableArray(),
             ScriptProcesses = (payload.ScriptProcesses ?? []).Select(process =>
             {
                 ArgumentNullException.ThrowIfNull(process);

@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
 
@@ -36,7 +37,20 @@ public sealed class PrestigeCoordinatorTests
             FactionFavor = ImmutableDictionary<string, double>.Empty.Add("ghostline", 1),
             InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("neural-boost", 1),
             QueuedAugmentations = ["neural-boost"],
-            AugmentationInstallCount = 2
+            AugmentationInstallCount = 2,
+            CompletedDialogueEntryIds = ["topic.completed", "scene.completed"],
+            CommittedDialogueChoices =
+            [
+                new GameSaveDialogueChoiceSetSnapshot("topic.completed", ["reply.topic"]),
+                new GameSaveDialogueChoiceSetSnapshot("scene.completed", ["reply.scene"])
+            ],
+            PendingDialogueSceneIds = ["scene.pending"],
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:discovery:alpha", "discovery.alpha", "act-1", "discovery", "Permanent notice", NarrativeDeliveryScope.Permanent, 1),
+                new NarrativeDelivery("run:old:milestone.alpha", "event.alpha", "act-1", "progression", "Run notice", NarrativeDeliveryScope.Run, 2)
+            ],
+            AcknowledgedNarrativeDeliveryIds = ["permanent:event.previous", "run:old:event.previous"]
         };
         var baselineSnapshot = CreateSnapshot(homeId);
         var original = new SnapshotGame(currentSnapshot);
@@ -69,6 +83,11 @@ public sealed class PrestigeCoordinatorTests
         Assert.Equal(modified, preservedFile.Modified);
         Assert.Equal("/keep", Assert.Single(store.SavedSnapshot.Directories).Path);
         Assert.Equal<Guid?>(homeId, store.SavedSnapshot.CurrentServerId);
+        Assert.Equal(["topic.completed", "scene.completed"], store.SavedSnapshot.CompletedDialogueEntryIds);
+        Assert.Equal(2, store.SavedSnapshot.CommittedDialogueChoices.Length);
+        Assert.Empty(store.SavedSnapshot.PendingDialogueSceneIds);
+        Assert.Equal("permanent:discovery:alpha", Assert.Single(store.SavedSnapshot.PendingNarrativeDeliveries).Id);
+        Assert.Equal("permanent:event.previous", Assert.Single(store.SavedSnapshot.AcknowledgedNarrativeDeliveryIds));
         await session.DisposeAsync();
     }
 

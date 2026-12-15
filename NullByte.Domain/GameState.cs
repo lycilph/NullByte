@@ -2,6 +2,7 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Botnets;
 using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
+using NullByte.Domain.Narrative;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 
@@ -9,7 +10,7 @@ namespace NullByte.Domain;
 
 public sealed class GameState
 {
-    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, Employment? employment = null, FactionState? factions = null, AugmentationState? augmentations = null, GameProgressionState? progression = null)
+    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, Employment? employment = null, FactionState? factions = null, AugmentationState? augmentations = null, GameProgressionState? progression = null, DialogueHistoryState? dialogueHistory = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(network);
@@ -24,6 +25,7 @@ public sealed class GameState
         Factions = factions ?? new FactionState();
         Augmentations = augmentations ?? new AugmentationState();
         Progression = progression ?? new GameProgressionState();
+        DialogueHistory = dialogueHistory ?? new DialogueHistoryState();
         FileSystem.Changed += OnFileSystemChanged;
     }
 
@@ -37,6 +39,7 @@ public sealed class GameState
     public FactionState Factions { get; }
     public AugmentationState Augmentations { get; }
     public GameProgressionState Progression { get; }
+    public DialogueHistoryState DialogueHistory { get; }
 
     private void OnFileSystemChanged(FileChange change)
     {

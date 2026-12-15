@@ -118,6 +118,34 @@ public sealed class TerminalSessionTests
     }
 
     [Fact]
+    public async Task PendingDialogueSceneNotice_IsPresentedWithoutAcknowledgingScene()
+    {
+        var initialView = new GameDynamicView(
+            0,
+            0,
+            ImmutableDictionary<string, double>.Empty,
+            ImmutableDictionary<string, int>.Empty,
+            ImmutableArray<GameOperationView>.Empty)
+        {
+            PendingDialogueSceneIds = ["scene.first-contact"],
+            PendingDialogueSceneNotices =
+            [
+                new DialogueSceneNotice("scene.first-contact", "INCOMING TRANSMISSION  /  FIRST CONTACT")
+            ]
+        };
+        var game = new StubGame(initialView);
+        await using var gameSession = new GameSession(game);
+        using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
+
+        game.PublishView(game.Current);
+
+        Assert.Single(session.Output, entry =>
+            entry.Text == "INCOMING TRANSMISSION  /  FIRST CONTACT" &&
+            entry.Kind == TerminalOutputKind.Narrative);
+        Assert.Equal(0, game.AcknowledgementCount);
+    }
+
+    [Fact]
     public async Task PendingNarrativeDelivery_IsPresentedAndAcknowledged()
     {
         var delivery = new NarrativeDelivery(
@@ -149,6 +177,36 @@ public sealed class TerminalSessionTests
         Assert.Contains(session.Output, entry =>
             entry.Text == delivery.Message && entry.Kind == TerminalOutputKind.Narrative);
         Assert.Equal(1, game.AcknowledgementCount);
+    }
+
+    [Fact]
+    public async Task PendingDialogueSceneNoticeCausedByCommand_AppearsAfterCommandOutput()
+    {
+        var game = new StubGame();
+        await using var gameSession = new GameSession(game);
+        var dispatcher = new RecordingDispatcher
+        {
+            NextResult = TerminalResult.Continue(new TerminalOutputEntry("Hack completed."))
+        };
+        using var session = new TerminalSession(dispatcher, gameSession);
+        dispatcher.DuringDispatch = () => game.PublishView(game.Current with
+        {
+            PendingDialogueSceneIds = ["scene.unlocked"],
+            PendingDialogueSceneNotices =
+            [
+                new DialogueSceneNotice("scene.unlocked", "INCOMING TRANSMISSION  /  NEW OBJECTIVE")
+            ]
+        });
+
+        session.SubmitCommand("hack");
+
+        var transcript = session.Output;
+        var commandOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "Hack completed.");
+        var noticeIndex = transcript.ToList().FindIndex(entry =>
+            entry.Text == "INCOMING TRANSMISSION  /  NEW OBJECTIVE");
+
+        Assert.True(commandOutputIndex >= 0);
+        Assert.True(noticeIndex > commandOutputIndex);
     }
 
     [Fact]

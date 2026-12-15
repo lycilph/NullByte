@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -8,6 +9,7 @@ using NullByte.Domain.Files;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Simulation;
+using NullByte.Domain.Narrative;
 
 namespace NullByte.Core.Tests.GameRuntime;
 
@@ -62,14 +64,21 @@ public sealed class GameSaveSnapshotTests
         botnet.UpgradeNode(0, BotnetUpgradeKind.Ram);
         botnet.RecordEarnings(12.5);
 
-        var state = new GameState(player, network, createdAt, fileSystem, botnet);
+        var dialogueHistory = new DialogueHistoryState(
+            completedEntryIds: ["topic.saved"],
+            committedChoices: [new DialogueChoiceSet("topic.saved", ["reply.finish"])],
+            pendingSceneIds: ["scene.pending"]);
+        var state = new GameState(player, network, createdAt, fileSystem, botnet, dialogueHistory: dialogueHistory);
         var clockState = new GameClockRestoreState(
             TimeSpan.FromSeconds(10),
             TimeSpan.FromMilliseconds(25),
             200,
             2);
 
-        var snapshot = GameSaveSnapshotFactory.Create(state, clockState, 987654321UL);
+        var deliverySnapshot = new NarrativeDeliveryQueueSnapshot(
+            [new NarrativeDelivery("permanent:event.saved", "event.saved", "act-1", "system", "Saved notice", NarrativeDeliveryScope.Permanent, 1)],
+            ["permanent:event.acknowledged"]);
+        var snapshot = GameSaveSnapshotFactory.Create(state, clockState, 987654321UL, deliverySnapshot);
 
         Assert.Equal(createdAt, snapshot.GameCreatedAt);
         Assert.Equal(123.45m, snapshot.PlayerMoney);
@@ -107,6 +116,13 @@ public sealed class GameSaveSnapshotTests
         Assert.Equal(2, snapshot.SpeedMultiplier);
         Assert.Equal(987654321UL, snapshot.RandomState);
         Assert.False(snapshot.HasResolvedHackAttempt);
+        Assert.Equal(["topic.saved"], snapshot.CompletedDialogueEntryIds);
+        var capturedChoiceSet = Assert.Single(snapshot.CommittedDialogueChoices);
+        Assert.Equal("topic.saved", capturedChoiceSet.EntryId);
+        Assert.Equal(["reply.finish"], capturedChoiceSet.ReplyIds.ToArray());
+        Assert.Equal(["scene.pending"], snapshot.PendingDialogueSceneIds);
+        Assert.Equal("permanent:event.saved", Assert.Single(snapshot.PendingNarrativeDeliveries).Id);
+        Assert.Equal(["permanent:event.acknowledged"], snapshot.AcknowledgedNarrativeDeliveryIds);
     }
 
     [Fact]

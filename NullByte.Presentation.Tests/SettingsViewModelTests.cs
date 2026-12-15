@@ -411,5 +411,9 @@ public sealed class SettingsViewModelTests
         public void NavigateTo<TViewModel>() where TViewModel : class
         {
         }
+
+        public void NavigateTo(object viewModel)
+        {
+        }
     }
 }

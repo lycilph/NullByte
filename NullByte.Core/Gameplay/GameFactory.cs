@@ -169,6 +169,7 @@ public sealed class GameFactory : IGameFactory
         if (seedDiscoveryFiles)
             SeedDiscoveryFiles(state, narrativeCatalog);
         var capabilityAvailability = new CapabilityAvailability(programCatalog);
+        var dialogueRuntime = new DialogueRuntime(narrativeCatalog, capabilityAvailability);
         var narrativeDeliveryQueue = new NarrativeDeliveryQueue(state.Progression.RunId, narrativeDeliverySnapshot);
         var factionCatalog = FactionCatalogMapper.Map(progressionCatalog);
         var augmentationCatalog = AugmentationCatalogMapper.Map(progressionCatalog);
@@ -193,6 +194,8 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetActivityConfigurationQueryHandler(activityCatalog, activityFormulas, skills));
         queryHandlers.Register(new GetActivityStateQueryHandler(activityCatalog));
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
+        queryHandlers.Register(new GetDialogueEntriesQueryHandler(dialogueRuntime));
+        queryHandlers.Register(new GetDialogueConversationQueryHandler(dialogueRuntime));
 
         var handlers = new CommandHandlerRegistry();
         var formulas = new ServerOperationFormulas(balance, skills, augmentationModifiers);
@@ -230,6 +233,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new JoinFactionCommandHandler(factionCatalog));
         handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
         handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
+        handlers.Register(new CompleteDialogueEntryCommandHandler(dialogueRuntime));
 
         return new Game(
             state,
@@ -248,6 +252,7 @@ public sealed class GameFactory : IGameFactory
             progressionCatalog: programCatalog.Progression,
             factsProcessor: new CompositeFactsProcessor(
                 new ProgressionFactsProcessor(programCatalog.Progression),
+                new DialogueSceneEligibilityFactsProcessor(narrativeCatalog, capabilityAvailability),
                 new NarrativeFactsProcessor(narrativeCatalog, narrativeDeliveryQueue, capabilityAvailability),
                 new NarrativeDiscoveryFactsProcessor(narrativeCatalog, narrativeDeliveryQueue)),
             capabilityAvailability: capabilityAvailability,

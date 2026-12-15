@@ -132,7 +132,12 @@ public static class GameSaveSnapshotFactory
             CompletedMilestoneIds = state.Progression.CompletedMilestoneIds.ToImmutableArray(),
             HasResolvedHackAttempt = state.Progression.HasResolvedHackAttempt,
             PendingNarrativeDeliveries = narrativeDeliveries?.Pending ?? [],
-            AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? []
+            AcknowledgedNarrativeDeliveryIds = narrativeDeliveries?.AcknowledgedIds ?? [],
+            CompletedDialogueEntryIds = state.DialogueHistory.CompletedEntryIds,
+            CommittedDialogueChoices = state.DialogueHistory.CommittedChoices
+                .Select(choice => new GameSaveDialogueChoiceSetSnapshot(choice.EntryId, choice.ReplyIds))
+                .ToImmutableArray(),
+            PendingDialogueSceneIds = state.DialogueHistory.PendingSceneIds
         };
     }
 }

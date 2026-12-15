@@ -5,7 +5,7 @@ namespace NullByte.Infrastructure.Persistence.Migration;
 /// <summary>Advances versioned save documents to the current serialized format.</summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -22,6 +22,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (version == 7) { MigrateV7ToV8(document); version = 8; }
         if (version == 8) { MigrateV8ToV9(document); version = 9; }
         if (version == 9) { MigrateV9ToV10(document); version = 10; }
+        if (version == 10) { MigrateV10ToV11(document); version = 11; }
         if (version != CurrentVersion)
             throw new SaveFormatException($"Save format version {version} is not supported. The current version is {CurrentVersion}.");
         return document;
@@ -129,6 +130,19 @@ internal sealed class SaveFormatMigrationPipeline
         payload["progressionMode"] ??= "Freeplay";
         payload["completedMilestoneIds"] ??= new JsonArray();
         document["formatVersion"] = 10;
+    }
+
+    private static void MigrateV10ToV11(JsonObject document)
+    {
+        var payload = GetPayload(document);
+        // Dialogue history and delivery persistence were introduced in v11. Preserve any
+        // fields already present, but default older v10 saves to empty durable collections.
+        payload["completedDialogueEntryIds"] ??= new JsonArray();
+        payload["committedDialogueChoices"] ??= new JsonArray();
+        payload["pendingDialogueSceneIds"] ??= new JsonArray();
+        payload["pendingNarrativeDeliveries"] ??= new JsonArray();
+        payload["acknowledgedNarrativeDeliveryIds"] ??= new JsonArray();
+        document["formatVersion"] = 11;
     }
 
     private static JsonObject GetPayload(JsonObject document)
