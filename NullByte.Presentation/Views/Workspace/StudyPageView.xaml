@@ -11,7 +11,7 @@
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,8">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding PrimarySkill}" Style="{StaticResource SecondaryTextStyle}" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PrimarySkill}" Style="{StaticResource SecondaryTextStyle}" Margin="4,0,0,0"/>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource HeadingTextStyle}" />
                     </DockPanel>
                     <TextBlock Text="{Binding ExperienceText}" Margin="0,6,0,0" TextWrapping="Wrap" />
