@@ -4,11 +4,11 @@ using System.Collections.Immutable;
 namespace NullByte.Core.Terminal.Commands;
 
 internal sealed class FileSystemTerminalCommand(string name, string description, string usage, FileOperationKind operation, string[]? aliases = null)
-    : ICommand, ICommandCompleter
+    : IRoutine, IRoutineCompleter
 {
-    public CommandDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name), RequiredCapabilityId: GetRequiredCapabilityId(operation));
+    public RoutineDescriptor Descriptor { get; } = new(name, description, usage, Aliases: aliases, Arguments: ArgumentsFor(name), RequiredCapabilityId: GetRequiredCapabilityId(operation));
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (!HasValidArgumentCount(arguments.Count))
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {usage}", TerminalOutputKind.System));
@@ -84,7 +84,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
     };
 
     private async Task ReportAsync(
-        CommandContext context,
+        RoutineContext context,
         IReadOnlyList<string> arguments,
         IDisposable outputSequence)
     {
@@ -92,7 +92,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         try
         {
             var result = await context.Game.SubmitAsync(
-                new FileOperationCommand(operation, arguments.ToImmutableArray()), CommandContext.TerminalActor).ConfigureAwait(false);
+                new FileOperationCommand(operation, arguments.ToImmutableArray()), RoutineContext.TerminalActor).ConfigureAwait(false);
             if (!result.IsSuccess || result.Value is null)
             {
                 context.PublishOutput(new TerminalOutputEntry(result.Message ?? $"{name} failed.", TerminalOutputKind.System));
@@ -114,7 +114,7 @@ internal sealed class FileSystemTerminalCommand(string name, string description,
         _ => "files.manage"
     };
 
-    private static IReadOnlyList<CommandArgumentDescriptor>? ArgumentsFor(string name) => name switch
+    private static IReadOnlyList<RoutineArgumentDescriptor>? ArgumentsFor(string name) => name switch
     {
         "ls" => [new("directory", "Directory to list.", false)],
         "cd" => [new("directory", "Directory to enter; defaults to root.", false)],

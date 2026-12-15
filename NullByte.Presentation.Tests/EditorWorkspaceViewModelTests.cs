@@ -692,7 +692,7 @@ public sealed class EditorWorkspaceViewModelTests
         public ValueTask DisposeAsync() => Session.DisposeAsync();
     }
 
-    private sealed class EditDispatch : ICommandDispatcher
+    private sealed class EditDispatch : IRoutineDispatcher
     {
         public TerminalOperationProgress? ActiveOperation => null;
 

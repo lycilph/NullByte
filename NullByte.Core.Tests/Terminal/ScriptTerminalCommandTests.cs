@@ -98,7 +98,7 @@ public sealed class ScriptTerminalCommandTests
     [Fact]
     public void CreateDefault_RegistersScriptCommands()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new NoOpApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new NoOpApplicationLifetime());
 
         foreach (var name in new[] { "run", "mem", "free", "ps", "kill", "killall" })
             Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
@@ -122,8 +122,8 @@ public sealed class ScriptTerminalCommandTests
             state, handlers, AllowAllActorPolicy.Instance,
             queryHandlers: queries,
             activityCatalog: ActivityCatalog.Empty);
-        var registry = CommandRegistryFactory.CreateDefault(new NoOpApplicationLifetime(), launcher);
-        var dispatcher = new CommandDispatcher(game, registry);
+        var registry = RoutineRegistryFactory.CreateDefault(new NoOpApplicationLifetime(), launcher);
+        var dispatcher = new RoutineDispatcher(game, registry);
         return new Harness(game, dispatcher);
     }
 
@@ -132,14 +132,14 @@ public sealed class ScriptTerminalCommandTests
         private readonly Game game;
         private readonly Channel<string> output = Channel.CreateUnbounded<string>();
 
-        public Harness(Game game, CommandDispatcher dispatcher)
+        public Harness(Game game, RoutineDispatcher dispatcher)
         {
             this.game = game;
             Dispatcher = dispatcher;
             Dispatcher.OutputProduced += entry => output.Writer.TryWrite(entry.Text);
         }
 
-        public CommandDispatcher Dispatcher { get; }
+        public RoutineDispatcher Dispatcher { get; }
 
         public async Task<string> NextOutputAsync()
         {

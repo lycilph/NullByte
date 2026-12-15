@@ -117,13 +117,13 @@ Current Core code is organized around the terminal, game-runtime and persistence
 ### Terminal
 
 - `Terminal/ITerminalSession.cs` and `TerminalSession.cs` — terminal prompt/transcript ownership and submission coordination. The session listens directly to game location and working-directory events to update the prompt.
-- `Terminal/ICommandDispatcher.cs` and `Terminal/CommandDispatcher.cs` — terminal dispatch contract and game-aware command dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
+- `Terminal/IRoutineDispatcher.cs` and `Terminal/RoutineDispatcher.cs` — terminal dispatch contract and game-aware routine dispatcher. Gameplay commands use typed game requests; `exit` delegates application shutdown through `IApplicationLifetime`.
 - `Terminal/TerminalResult.cs` — terminal-specific dispatch result.
-- `Terminal/CommandDescriptor.cs`, `CommandArgumentDescriptor.cs`, `ICommand.cs`, `CommandContext.cs`, `CommandRegistry.cs` and `CommandRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
+- `Terminal/RoutineDescriptor.cs`, `RoutineArgumentDescriptor.cs`, `IRoutine.cs`, `RoutineContext.cs`, `RoutineRegistry.cs` and `RoutineRegistryFactory.cs` — command metadata, execution contract, application context, aliases, multi-word command paths, argument metadata and built-in registration, including `exit` (`quit`/`bye`).
 - `Terminal/Commands/FileSystemTerminalCommand.cs` — thin adapters and current-server path completion for the ten file commands (the nine M7.4 commands plus `copy`/`cp`).
 - `Terminal/Commands/EditTerminalCommand.cs` — returns an editor-open request in `TerminalResult`, with current-directory path completion.
 - `Terminal/CommandLineParser.cs`, `CommandLineParseResult.cs` and `CommandLineCompletionParseResult.cs` — shared shell-style tokenization for strict execution parsing and tolerant caret-prefix completion parsing, including replacement ranges.
-- `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `ICommandCompleter.cs` — command/alias/path and command-specific completion contracts/service.
+- `Terminal/CompletionService.cs`, `CompletionContext.cs`, `CompletionResult.cs`, `CommandSuggestion.cs` and `IRoutineCompleter.cs` — command/alias/path and command-specific completion contracts/service.
 - `Terminal/ServerHostnameCompleter.cs` — hostname suggestions loaded asynchronously through `GetNetworkOverviewQuery`, limited to discovered servers.
 - `Terminal/Commands/BuiltIn.cs` — built-in `help`, `clear`, `status`, `hack`, `grow`, `weaken`, `backdoor`, `cancel` and `exit` terminal commands.
 - `Terminal/Commands/Networking.cs` — `scan`, `analyze`, `connect` and `home` terminal commands. `connect` completion is limited to discovered adjacent servers.

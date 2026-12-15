@@ -7,11 +7,11 @@ namespace NullByte.Core.Terminal;
 /// using case-insensitive, whitespace-normalized command paths.
 /// Register all commands during composition, then seal the registry before dispatch begins.
 /// </summary>
-public sealed class CommandRegistry
+public sealed class RoutineRegistry
 {
-    private readonly Dictionary<string, ICommand> canonicalCommands =
+    private readonly Dictionary<string, IRoutine> canonicalCommands =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ICommand> commandsByName =
+    private readonly Dictionary<string, IRoutine> commandsByName =
         new(StringComparer.OrdinalIgnoreCase);
     private bool isSealed;
     private ImmutableHashSet<string>? availableCapabilityIds;
@@ -20,7 +20,7 @@ public sealed class CommandRegistry
     /// Gets the registered commands in deterministic canonical-name order.
     /// Aliases are not included.
     /// </summary>
-    public IReadOnlyList<ICommand> Commands
+    public IReadOnlyList<IRoutine> Commands
     {
         get
         {
@@ -44,7 +44,7 @@ public sealed class CommandRegistry
         Volatile.Write(ref availableCapabilityIds, available);
     }
 
-    public void Register(ICommand command)
+    public void Register(IRoutine command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -97,7 +97,7 @@ public sealed class CommandRegistry
     /// Resolves a canonical command name or alias. Whitespace is normalized
     /// and matching is case-insensitive.
     /// </summary>
-    public bool TryGetCommand(string name, out ICommand? command)
+    public bool TryGetCommand(string name, out IRoutine? command)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -118,7 +118,7 @@ public sealed class CommandRegistry
     /// </summary>
     public bool TryResolveCommand(
         IReadOnlyList<string> arguments,
-        out ICommand? command,
+        out IRoutine? command,
         out int consumedTokenCount)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -143,7 +143,7 @@ public sealed class CommandRegistry
 
     public void Seal() => isSealed = true;
 
-    private static bool IsAvailable(ICommand command, ImmutableHashSet<string>? available) =>
+    private static bool IsAvailable(IRoutine command, ImmutableHashSet<string>? available) =>
         command.Descriptor.RequiredCapabilityId is null ||
         available is null ||
         available.Contains(command.Descriptor.RequiredCapabilityId);
@@ -154,7 +154,7 @@ public sealed class CommandRegistry
             : string.Join(' ', path.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static void ValidateArguments(
-        IReadOnlyList<CommandArgumentDescriptor>? arguments,
+        IReadOnlyList<RoutineArgumentDescriptor>? arguments,
         string parameterName)
     {
         if (arguments is null)

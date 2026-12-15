@@ -144,7 +144,7 @@ public sealed class FileOperationCommandTests
         var (game, _, _) = CreateGame();
         await using (game)
         {
-            using var dispatcher = new CommandDispatcher(game, CommandRegistryFactory.CreateDefault(new NoOpApplicationLifetime()));
+            using var dispatcher = new RoutineDispatcher(game, RoutineRegistryFactory.CreateDefault(new NoOpApplicationLifetime()));
             var output = System.Threading.Channels.Channel.CreateUnbounded<string>();
             dispatcher.OutputProduced += entry => output.Writer.TryWrite(entry.Text);
 
@@ -165,7 +165,7 @@ public sealed class FileOperationCommandTests
         var (game, _, _) = CreateGame();
         await using (game)
         {
-            using var dispatcher = new CommandDispatcher(game, CommandRegistryFactory.CreateDefault(new NoOpApplicationLifetime()));
+            using var dispatcher = new RoutineDispatcher(game, RoutineRegistryFactory.CreateDefault(new NoOpApplicationLifetime()));
             var output = System.Threading.Channels.Channel.CreateUnbounded<string>();
             dispatcher.OutputProduced += entry => output.Writer.TryWrite(entry.Text);
 

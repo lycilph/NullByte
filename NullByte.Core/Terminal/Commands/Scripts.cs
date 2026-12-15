@@ -42,13 +42,13 @@ internal sealed class NullScriptLauncher : IScriptLauncher
 internal sealed class RunScript(
     IScriptLauncher launcher,
     string name = "run",
-    string usage = "run <filename> [-t <threads>] [args...]") : ICommand, ICommandCompleter
+    string usage = "run <filename> [-t <threads>] [args...]") : IRoutine, IRoutineCompleter
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new(name, "Run a script, optionally with several threads.", usage, RequiredCapabilityId: "scripts.execute",
             Arguments: [new("filename", "Script file to run.", true), new("[args...]", "Arguments passed to the script.", false)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (!ScriptCommandArguments.TryParse(arguments, allowScriptArgs: true, out var filename, out var threads, out var scriptArgs))
             return ScriptCommandArguments.UsageResult(usage);
@@ -62,7 +62,7 @@ internal sealed class RunScript(
         ScriptFileCompletion.GetAsync(context);
 
     private async Task ReportAsync(
-        CommandContext context,
+        RoutineContext context,
         string filename,
         int threads,
         IReadOnlyList<string> scriptArgs,
@@ -106,13 +106,13 @@ internal sealed class RunScript(
 
 internal sealed class ScriptMemory(
     IScriptLauncher launcher,
-    string usage = "mem <filename> [-t <threads>]") : ICommand, ICommandCompleter
+    string usage = "mem <filename> [-t <threads>]") : IRoutine, IRoutineCompleter
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("mem", "Displays the amount of RAM required to run a script.", usage, RequiredCapabilityId: "scripts.inspect",
             Arguments: [new("filename", "Script file to measure.", true)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (!ScriptCommandArguments.TryParse(arguments, allowScriptArgs: false, out var filename, out var threads, out _))
             return ScriptCommandArguments.UsageResult(usage);
@@ -124,7 +124,7 @@ internal sealed class ScriptMemory(
     public Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context) =>
         ScriptFileCompletion.GetAsync(context);
 
-    private async Task ReportAsync(CommandContext context, string filename, int threads)
+    private async Task ReportAsync(RoutineContext context, string filename, int threads)
     {
         try
         {
@@ -159,12 +159,12 @@ internal sealed class ScriptMemory(
     }
 }
 
-internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
+internal sealed class ScriptFree(IScriptLauncher launcher) : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("free", "Check the current server's memory (RAM) usage.", "free", RequiredCapabilityId: "scripts.inspect");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return ScriptCommandArguments.UsageResult("free");
@@ -173,7 +173,7 @@ internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
         return TerminalResult.Continue();
     }
 
-    private async Task ReportAsync(CommandContext context)
+    private async Task ReportAsync(RoutineContext context)
     {
         try
         {
@@ -199,12 +199,12 @@ internal sealed class ScriptFree(IScriptLauncher launcher) : ICommand
     }
 }
 
-internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
+internal sealed class ScriptPs(IScriptLauncher launcher) : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("ps", "Displays running scripts.", "ps", RequiredCapabilityId: "scripts.inspect");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return ScriptCommandArguments.UsageResult("ps");
@@ -213,7 +213,7 @@ internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
         return TerminalResult.Continue();
     }
 
-    private async Task ReportAsync(CommandContext context)
+    private async Task ReportAsync(RoutineContext context)
     {
         try
         {
@@ -251,13 +251,13 @@ internal sealed class ScriptPs(IScriptLauncher launcher) : ICommand
     }
 }
 
-internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
+internal sealed class ScriptKill(IScriptLauncher launcher) : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("kill", "Stops the specified script process.", "kill <pid>", RequiredCapabilityId: "scripts.control",
             Arguments: [new("pid", "Process id to stop.", true)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 1)
             return ScriptCommandArguments.UsageResult("kill <pid>");
@@ -274,12 +274,12 @@ internal sealed class ScriptKill(IScriptLauncher launcher) : ICommand
     }
 }
 
-internal sealed class ScriptKillAll(IScriptLauncher launcher) : ICommand
+internal sealed class ScriptKillAll(IScriptLauncher launcher) : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("killall", "Stops all running scripts.", "killall", RequiredCapabilityId: "scripts.control");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return ScriptCommandArguments.UsageResult("killall");
@@ -329,7 +329,7 @@ internal static class ScriptCommandArguments
         return true;
     }
 
-    public static async Task<(ServerDetailsView Details, string Directory)?> ResolveCurrentAsync(CommandContext context)
+    public static async Task<(ServerDetailsView Details, string Directory)?> ResolveCurrentAsync(RoutineContext context)
     {
         var profile = await context.Queries.QueryAsync(
             new GetPlayerProfileQuery()).ConfigureAwait(false);
@@ -341,7 +341,7 @@ internal static class ScriptCommandArguments
         return details is null ? null : (details, profile.CurrentDirectory);
     }
 
-    public static string? ResolveFilename(string currentDirectory, string typed, CommandContext context)
+    public static string? ResolveFilename(string currentDirectory, string typed, RoutineContext context)
     {
         if (PathResolver.TryResolveFile(currentDirectory, typed, out var resolved, out var error))
             return resolved;

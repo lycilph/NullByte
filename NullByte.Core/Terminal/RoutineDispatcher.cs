@@ -6,23 +6,23 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Parses terminal input and delegates execution to registered terminal commands.
 /// </summary>
-public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
+public sealed class RoutineDispatcher : IRoutineDispatcher, IDisposable
 {
     private readonly IGameSession session;
-    private readonly CommandRegistry registry;
+    private readonly RoutineRegistry registry;
     private readonly CommandLineParser parser = new();
     private readonly CompletionService completionService;
-    private readonly CommandContext commandContext;
+    private readonly RoutineContext commandContext;
     private IDisposable? gameViewSubscription;
     private TerminalOperationProgress? activeOperation;
     private int asyncOutputSequences;
 
-    public CommandDispatcher(IGame game, CommandRegistry registry)
+    public RoutineDispatcher(IGame game, RoutineRegistry registry)
         : this(new GameSession(game), registry)
     {
     }
 
-    public CommandDispatcher(IGameSession session, CommandRegistry registry)
+    public RoutineDispatcher(IGameSession session, RoutineRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(registry);
@@ -30,7 +30,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         this.session = session;
         this.registry = registry;
         completionService = new CompletionService(registry, parser);
-        commandContext = new CommandContext(session, Publish, SetActiveOperation, BeginAsyncOutput);
+        commandContext = new RoutineContext(session, Publish, SetActiveOperation, BeginAsyncOutput);
         session.Changed += OnSessionChanged;
         SubscribeToGame(session.Current);
     }
@@ -69,7 +69,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         {
             var result = await session.Current.SubmitAsync(
                 new CancelOwnedOperationsCommand(),
-                CommandContext.TerminalActor).ConfigureAwait(false);
+                RoutineContext.TerminalActor).ConfigureAwait(false);
             Publish(new TerminalOutputEntry(
                 result.IsSuccess
                     ? $"Canceled {result.Value} terminal-owned operation(s)."
@@ -122,7 +122,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
         return registeredCommand.Execute(commandContext, arguments);
     }
 
-    private ICommand? FindIncompleteCommandPath(IReadOnlyList<string> arguments)
+    private IRoutine? FindIncompleteCommandPath(IReadOnlyList<string> arguments)
     {
         foreach (var command in registry.Commands)
         {
@@ -209,14 +209,14 @@ public sealed class CommandDispatcher : ICommandDispatcher, IDisposable
 
     private void Publish(TerminalOutputEntry entry) => OutputProduced?.Invoke(entry);
 
-    private sealed class AsyncOutputScope(CommandDispatcher dispatcher) : IDisposable
+    private sealed class AsyncOutputScope(RoutineDispatcher dispatcher) : IDisposable
     {
-        private CommandDispatcher? owner = dispatcher;
+        private RoutineDispatcher? owner = dispatcher;
 
         public void Dispose() => Interlocked.Exchange(ref owner, null)?.EndAsyncOutput();
     }
 
-    private sealed class GameDynamicViewObserver(CommandDispatcher dispatcher) : IObserver<GameDynamicView>
+    private sealed class GameDynamicViewObserver(RoutineDispatcher dispatcher) : IObserver<GameDynamicView>
     {
         public void OnNext(GameDynamicView value) => dispatcher.OnGameDynamicViewChanged(value);
         public void OnError(Exception error) => dispatcher.SetActiveOperation(null);

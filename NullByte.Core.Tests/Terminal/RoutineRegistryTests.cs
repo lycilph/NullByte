@@ -1,15 +1,13 @@
 using NullByte.Core.Terminal;
-using CommandContext = NullByte.Core.Terminal.CommandContext;
-using TerminalCommand = NullByte.Core.Terminal.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class CommandRegistryTests
+public sealed class RoutineRegistryTests
 {
     [Fact]
     public void Register_CommandNameIsCaseInsensitive_ResolvesSameCommand()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand("status");
 
         registry.Register(command);
@@ -21,7 +19,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_DuplicateCommandName_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("status"));
 
         var exception = Assert.Throws<InvalidOperationException>(
@@ -33,7 +31,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_MultiWordCommandName_NormalizesWhitespace()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand("network scan");
 
         registry.Register(command);
@@ -45,7 +43,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_Alias_ResolvesToSameCommand()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand("network scan", aliases: ["scan", "net scan"]);
 
         registry.Register(command);
@@ -57,7 +55,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_AliasCollidingWithAnotherCommand_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network", aliases: ["net"]));
 
         var exception = Assert.Throws<InvalidOperationException>(
@@ -69,7 +67,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_AliasMatchingItsCanonicalName_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("status", aliases: ["STATUS"])));
@@ -78,7 +76,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void TryResolveCommand_MultipleMatchingPaths_UsesLongestMatch()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var network = new TestCommand("network");
         var scan = new TestCommand("network scan");
         registry.Register(network);
@@ -97,7 +95,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void TryResolveCommand_AliasPath_ResolvesAndReportsConsumedTokens()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand("network scan", aliases: ["net scan"]);
         registry.Register(command);
 
@@ -114,7 +112,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void TryResolveCommand_NoMatch_ReturnsFalseAndZeroConsumedTokens()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network scan"));
 
         var found = registry.TryResolveCommand(
@@ -130,7 +128,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void SetAvailableCapabilityIds_LockedCommandsAreHiddenFromLookupAndCompletion()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var publicCommand = new TestCommand("help");
         var lockedCommand = new TestCommand("nuke", requiredCapabilityId: "action.nuke");
         registry.Register(publicCommand);
@@ -152,7 +150,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_CommandNameContainsOnlyWhitespace_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("   ")));
@@ -161,7 +159,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_AfterRegistryIsSealed_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Seal();
 
         Assert.Throws<InvalidOperationException>(
@@ -171,7 +169,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Commands_RegisteredInDifferentOrder_ReturnsCanonicalCommandsSorted()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network", aliases: ["net"]));
         registry.Register(new TestCommand("help"));
         registry.Register(new TestCommand("hack"));
@@ -184,7 +182,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_MissingCommandMetadata_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
 
         Assert.Throws<ArgumentException>(
             () => registry.Register(new TestCommand("status", description: "")));
@@ -193,7 +191,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_RequiredCapabilityIdIsWhitespace_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
 
         Assert.Throws<ArgumentException>(() =>
             registry.Register(new TestCommand("nuke", requiredCapabilityId: " ")));
@@ -202,7 +200,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void SetAvailableCapabilityIds_WhitespaceIdentifier_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
 
         Assert.Throws<ArgumentException>(() => registry.SetAvailableCapabilityIds([" "]));
     }
@@ -210,7 +208,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_InvalidArgumentMetadata_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand(
             "connect",
             arguments:
@@ -225,7 +223,7 @@ public sealed class CommandRegistryTests
     [Fact]
     public void Register_ArgumentNameContainsWhitespace_Throws()
     {
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         var command = new TestCommand(
             "connect",
             arguments: [new("target host", "Target host", true)]);
@@ -237,14 +235,14 @@ public sealed class CommandRegistryTests
         string name,
         string description = "A test command",
         IReadOnlyList<string>? aliases = null,
-        IReadOnlyList<CommandArgumentDescriptor>? arguments = null,
-        string? requiredCapabilityId = null) : TerminalCommand
+        IReadOnlyList<RoutineArgumentDescriptor>? arguments = null,
+        string? requiredCapabilityId = null) : IRoutine
     {
-        public CommandDescriptor Descriptor { get; } =
+        public RoutineDescriptor Descriptor { get; } =
             new(name, description, name, aliases, arguments, requiredCapabilityId);
 
         public TerminalResult Execute(
-            CommandContext context,
+            RoutineContext context,
             IReadOnlyList<string> arguments) =>
             TerminalResult.Continue();
     }

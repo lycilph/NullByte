@@ -3,24 +3,24 @@ using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Terminal.Commands;
 
-internal sealed class OpenPortTerminalCommand(string name, string description, ServerPort port) : ICommand
+internal sealed class OpenPortTerminalCommand(string name, string description, ServerPort port) : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new(name, description, name, RequiredCapabilityId: "server.root-access");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry($"Usage: {name}", TerminalOutputKind.System));
 
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new OpenServerPortCommand(port.ToString()), CommandContext.TerminalActor), outputSequence);
+            new OpenServerPortCommand(port.ToString()), RoutineContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry($"Attempting to open {port} on the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportAsync(
-        CommandContext context,
+        RoutineContext context,
         Task<NullByte.Core.GameRuntime.Commands.CommandResult<PortOpeningResult>> operation,
         IDisposable outputSequence)
     {
@@ -41,24 +41,24 @@ internal sealed class OpenPortTerminalCommand(string name, string description, S
     }
 }
 
-internal sealed class Nuke : ICommand
+internal sealed class Nuke : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("nuke", "Gain root access after meeting the server's requirements.", "nuke", RequiredCapabilityId: "server.root-access");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(new TerminalOutputEntry("Usage: nuke", TerminalOutputKind.System));
 
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportAsync(context, context.Game.SubmitAsync(
-            new NukeCommand(), CommandContext.TerminalActor), outputSequence);
+            new NukeCommand(), RoutineContext.TerminalActor), outputSequence);
         return TerminalResult.Continue(new TerminalOutputEntry("Attempting to gain root access on the current server...", TerminalOutputKind.System));
     }
 
     private static async Task ReportAsync(
-        CommandContext context,
+        RoutineContext context,
         Task<NullByte.Core.GameRuntime.Commands.CommandResult<NukeResult>> operation,
         IDisposable outputSequence)
     {

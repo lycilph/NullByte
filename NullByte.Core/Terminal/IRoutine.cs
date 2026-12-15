@@ -3,11 +3,11 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Executes one registered terminal command using already-tokenized arguments.
 /// </summary>
-public interface ICommand
+public interface IRoutine
 {
-    CommandDescriptor Descriptor { get; }
+    RoutineDescriptor Descriptor { get; }
 
     TerminalResult Execute(
-        CommandContext context,
+        RoutineContext context,
         IReadOnlyList<string> arguments);
 }

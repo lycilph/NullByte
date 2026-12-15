@@ -1,14 +1,14 @@
 namespace NullByte.Core.Terminal.Commands;
 
 /// <summary>Requests that Presentation open a virtual file in the workspace editor.</summary>
-internal sealed class EditTerminalCommand : ICommand, ICommandCompleter
+internal sealed class EditTerminalCommand : IRoutine, IRoutineCompleter
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("edit", "Open a file in the workspace editor.", "edit <filename>",
             RequiredCapabilityId: "files.manage",
             Arguments: [new("filename", "Virtual file path to open.", true)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 1 || string.IsNullOrWhiteSpace(arguments[0]))
             return TerminalResult.Continue(

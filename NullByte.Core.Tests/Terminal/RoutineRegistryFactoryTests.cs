@@ -1,16 +1,14 @@
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
-using CommandContext = NullByte.Core.Terminal.CommandContext;
-using TerminalCommand = NullByte.Core.Terminal.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class CommandRegistryFactoryTests
+public sealed class RoutineRegistryFactoryTests
 {
     [Fact]
     public void CreateDefault_RegistersExitCommandAndQuitAlias()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.True(registry.TryGetCommand("exit", out var exitCommand));
         Assert.NotNull(exitCommand);
@@ -23,7 +21,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_RegistersCopyCommandAndCpAlias()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.True(registry.TryGetCommand("copy", out var copyCommand));
         Assert.NotNull(copyCommand);
@@ -37,7 +35,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_RegistersNetworkingCommandsAndOmitsNetworkListingCommand()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.True(registry.TryGetCommand("scan", out _));
         Assert.True(registry.TryGetCommand("analyze", out _));
@@ -50,7 +48,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_RegistersFileAndEditorCommands()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         foreach (var name in new[] { "ls", "cd", "pwd", "cat", "mkdir", "rmdir", "rm", "mv", "copy", "scp", "edit" })
             Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
@@ -59,7 +57,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_RegistersAllTimedServerActionCommands()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         foreach (var name in new[] { "hack", "grow", "weaken", "backdoor" })
             Assert.True(registry.TryGetCommand(name, out _), $"Expected command '{name}' to be registered.");
@@ -70,7 +68,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_SealsRegistry()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.Throws<InvalidOperationException>(
             () => registry.Register(new StubCommand()));
@@ -80,7 +78,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_AssignsLegacyProgressionRequirementsToNetworkAndServerCommands()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         Assert.Equal("network.analyze", GetRequiredCapability(registry, "analyze"));
         Assert.Equal("network.connect", GetRequiredCapability(registry, "connect"));
@@ -95,7 +93,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_ProgressionRequirementsFilterCommandsFromLookupAndHelp()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         registry.SetAvailableCapabilityIds([]);
 
@@ -117,7 +115,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_AssignsLegacyProgressionRequirementsToAllCommandGroups()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -169,7 +167,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_OnlyExposesStatusBeforeTheFirstStatusInspection()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
         registry.SetAvailableCapabilityIds(["player.inspect"]);
 
         var command = Assert.Single(registry.Commands);
@@ -182,7 +180,7 @@ public sealed class CommandRegistryFactoryTests
     [Fact]
     public void CreateDefault_ExposesCommandsAtEachLegacyProgressionStep()
     {
-        var registry = CommandRegistryFactory.CreateDefault(new StubApplicationLifetime());
+        var registry = RoutineRegistryFactory.CreateDefault(new StubApplicationLifetime());
 
         registry.SetAvailableCapabilityIds(["player.inspect", "host.controls", "network.scan", "player.profile"]);
         Assert.True(registry.TryGetCommand("help", out _));
@@ -222,7 +220,7 @@ public sealed class CommandRegistryFactoryTests
             Assert.True(registry.TryGetCommand(name, out _));
     }
 
-    private static string? GetRequiredCapability(CommandRegistry registry, string name)
+    private static string? GetRequiredCapability(RoutineRegistry registry, string name)
     {
         Assert.True(registry.TryGetCommand(name, out var command));
         return command!.Descriptor.RequiredCapabilityId;
@@ -235,13 +233,13 @@ public sealed class CommandRegistryFactoryTests
         }
     }
 
-    private sealed class StubCommand : TerminalCommand
+    private sealed class StubCommand : IRoutine
     {
-        public CommandDescriptor Descriptor { get; } =
+        public RoutineDescriptor Descriptor { get; } =
             new("test", "Test command.", "test");
 
         public TerminalResult Execute(
-            CommandContext context,
+            RoutineContext context,
             IReadOnlyList<string> arguments) =>
             TerminalResult.Continue();
     }

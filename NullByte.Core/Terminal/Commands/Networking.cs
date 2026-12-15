@@ -7,12 +7,12 @@ using GameplayScanCommand = NullByte.Core.Gameplay.ScanCommand;
 
 namespace NullByte.Core.Terminal.Commands;
 
-internal sealed class Scan : ICommand
+internal sealed class Scan : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("scan", "Discover servers directly connected to the current server.", "scan", RequiredCapabilityId: "network.scan");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(
@@ -21,7 +21,7 @@ internal sealed class Scan : ICommand
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportScanAsync(
             context,
-            context.Game.SubmitAsync(new GameplayScanCommand(), CommandContext.TerminalActor),
+            context.Game.SubmitAsync(new GameplayScanCommand(), RoutineContext.TerminalActor),
             outputSequence);
 
         return TerminalResult.Continue(
@@ -29,7 +29,7 @@ internal sealed class Scan : ICommand
     }
 
     private static async Task ReportScanAsync(
-        CommandContext context,
+        RoutineContext context,
         Task<CommandResult<ScanResult>> operation,
         IDisposable outputSequence)
     {
@@ -67,16 +67,16 @@ internal sealed class Scan : ICommand
     }
 }
 
-internal sealed class Analyze : ICommand, ICommandCompleter
+internal sealed class Analyze : IRoutine, IRoutineCompleter
 {
     private readonly ServerHostnameCompleter completer = new();
 
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("analyze", "Analyze a discovered server.", "analyze [hostname]",
             RequiredCapabilityId: "network.analyze",
             Arguments: [new("hostname", "Target server hostname; defaults to the current server.", false)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count > 1)
             return TerminalResult.Continue(
@@ -97,7 +97,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
         CompletionContext context) => completer.GetCompletionsAsync(context);
 
     private static async Task ReportAnalysisAsync(
-        CommandContext context,
+        RoutineContext context,
         IGame game,
         IGameQueries queries,
         string? requestedHostname,
@@ -121,7 +121,7 @@ internal sealed class Analyze : ICommand, ICommandCompleter
 
             var operation = game.SubmitAsync(
                 new GameplayAnalyzeCommand(requestedHostname),
-                CommandContext.TerminalActor);
+                RoutineContext.TerminalActor);
             var result = await operation.ConfigureAwait(false);
             context.SetActiveOperation(null);
 
@@ -157,14 +157,14 @@ internal sealed class Analyze : ICommand, ICommandCompleter
     }
 }
 
-internal sealed class Connect : ICommand, ICommandCompleter
+internal sealed class Connect : IRoutine, IRoutineCompleter
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("connect", "Connect to an adjacent discovered server.", "connect <hostname>",
             RequiredCapabilityId: "network.connect",
             Arguments: [new("hostname", "Adjacent discovered server hostname.", true)]);
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 1)
             return TerminalResult.Continue(
@@ -176,7 +176,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
             arguments[0],
             context.Game.SubmitAsync(
                 new GameplayConnectCommand(arguments[0]),
-                CommandContext.TerminalActor),
+                RoutineContext.TerminalActor),
             outputSequence);
 
         return TerminalResult.Continue(
@@ -212,7 +212,7 @@ internal sealed class Connect : ICommand, ICommandCompleter
     }
 
     private static async Task ReportConnectionAsync(
-        CommandContext context,
+        RoutineContext context,
         string hostname,
         Task<CommandResult<ConnectResult>> operation,
         IDisposable outputSequence)
@@ -236,12 +236,12 @@ internal sealed class Connect : ICommand, ICommandCompleter
     }
 }
 
-internal sealed class Home : ICommand
+internal sealed class Home : IRoutine
 {
-    public CommandDescriptor Descriptor { get; } =
+    public RoutineDescriptor Descriptor { get; } =
         new("home", "Return to the home server.", "home", RequiredCapabilityId: "network.connect");
 
-    public TerminalResult Execute(CommandContext context, IReadOnlyList<string> arguments)
+    public TerminalResult Execute(RoutineContext context, IReadOnlyList<string> arguments)
     {
         if (arguments.Count != 0)
             return TerminalResult.Continue(
@@ -250,7 +250,7 @@ internal sealed class Home : ICommand
         var outputSequence = context.BeginAsyncOutput();
         _ = ReportHomeAsync(
             context,
-            context.Game.SubmitAsync(new GameplayHomeCommand(), CommandContext.TerminalActor),
+            context.Game.SubmitAsync(new GameplayHomeCommand(), RoutineContext.TerminalActor),
             outputSequence);
 
         return TerminalResult.Continue(
@@ -258,7 +258,7 @@ internal sealed class Home : ICommand
     }
 
     private static async Task ReportHomeAsync(
-        CommandContext context,
+        RoutineContext context,
         Task<CommandResult<HomeResult>> operation,
         IDisposable outputSequence)
     {

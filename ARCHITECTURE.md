@@ -275,13 +275,13 @@ The terminal command framework is owned by Core and is separate from the gamepla
 
 The target command model has these responsibilities:
 
-- `CommandDescriptor` carries a canonical command name, description, usage and concise argument metadata. It may also declare aliases and a multi-word command path.
-- `ICommand` executes a command with already-tokenized arguments and a `CommandContext`.
-- `CommandContext` resolves the currently active `IGame` through `IGameSession`, exposes the terminal actor identity, and provides callbacks for asynchronous output and operation-progress updates.
-- `CommandRegistry` registers commands, resolves canonical names and aliases case-insensitively, supports multi-word paths, rejects duplicate or ambiguous registrations, and exposes deterministic metadata for help and completion. Registration is sealed after composition.
+- `RoutineDescriptor` carries a canonical command name, description, usage and concise argument metadata. It may also declare aliases and a multi-word command path.
+- `IRoutine` executes a command with already-tokenized arguments and a `RoutineContext`.
+- `RoutineContext` resolves the currently active `IGame` through `IGameSession`, exposes the terminal actor identity, and provides callbacks for asynchronous output and operation-progress updates.
+- `RoutineRegistry` registers routines, resolves canonical names and aliases case-insensitively, supports multi-word paths, rejects duplicate or ambiguous registrations, and exposes deterministic metadata for help and completion. Registration is sealed after composition.
 - Argument-specific validation remains with the command unless a repeated concrete use case justifies shared validation infrastructure.
 - `CommandLineParser` is the single tokenizer for execution and completion. It handles whitespace, single/double quotes, empty quoted arguments and escapes. Strict execution parsing rejects malformed quotes or trailing escapes without producing executable arguments.
-- Completion parsing accepts incomplete quotes/escapes and reports the active argument and caret-relative replacement range. `CompletionService` uses registry metadata for command/alias/path suggestions and delegates argument suggestions to optional `ICommandCompleter` implementations.
+- Completion parsing accepts incomplete quotes/escapes and reports the active argument and caret-relative replacement range. `CompletionService` uses registry metadata for command/alias/path suggestions and delegates argument suggestions to optional `IRoutineCompleter` implementations.
 - Completion providers issue narrow typed queries for discovered hostnames, adjacent servers and current-directory entries. They never block the WPF input thread or access mutable Domain entities.
 
 The dispatcher must invoke the shared parser; it must not independently split the input string. Help and command-name completion are derived from registered metadata, not separate hardcoded command lists.

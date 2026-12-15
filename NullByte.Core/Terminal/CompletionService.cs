@@ -5,11 +5,11 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public sealed class CompletionService
 {
-    private readonly CommandRegistry registry;
+    private readonly RoutineRegistry registry;
     private readonly CommandLineParser parser;
 
     public CompletionService(
-        CommandRegistry registry,
+        RoutineRegistry registry,
         CommandLineParser parser)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -22,7 +22,7 @@ public sealed class CompletionService
     public async Task<CompletionResult> CompleteAsync(
         string input,
         int cursorPosition,
-        CommandContext commandContext,
+        RoutineContext commandContext,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -42,7 +42,7 @@ public sealed class CompletionService
             precedingArguments,
             out var command,
             out var consumedTokenCount)
-            && command is ICommandCompleter completer)
+            && command is IRoutineCompleter completer)
         {
             var context = new CompletionContext(
                 precedingArguments.Skip(consumedTokenCount).ToArray(),

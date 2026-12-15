@@ -9,12 +9,12 @@ namespace NullByte.Core.Terminal;
 /// <summary>
 /// Creates the built-in terminal command registry.
 /// </summary>
-public static class CommandRegistryFactory
+public static class RoutineRegistryFactory
 {
-    public static CommandRegistry CreateDefault(IApplicationLifetime applicationLifetime, IScriptLauncher? scriptLauncher = null)
+    public static RoutineRegistry CreateDefault(IApplicationLifetime applicationLifetime, IScriptLauncher? scriptLauncher = null)
     {
         scriptLauncher ??= NullScriptLauncher.Instance;
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new Help(registry));
         registry.Register(new Exit(applicationLifetime));
         registry.Register(new Clear());

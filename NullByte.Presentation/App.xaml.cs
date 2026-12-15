@@ -244,10 +244,10 @@ public partial class App : Application
         services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton<IScriptProcessPersistence>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton(provider =>
-            CommandRegistryFactory.CreateDefault(
+            RoutineRegistryFactory.CreateDefault(
                 provider.GetRequiredService<IApplicationLifetime>(),
                 provider.GetRequiredService<IScriptLauncher>()));
-        services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
+        services.AddSingleton<IRoutineDispatcher, RoutineDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();

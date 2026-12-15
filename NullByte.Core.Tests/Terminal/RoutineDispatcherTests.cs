@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Terminal;
 using NullByte.Domain;
@@ -7,11 +8,10 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using System.Collections.Immutable;
-using ICommand = NullByte.Core.GameRuntime.Commands.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 
-public sealed class CommandDispatcherTests
+public sealed class RoutineDispatcherTests
 {
     [Fact]
     public async Task Dispatch_HelpCommand_ListsSupportedGameCommands()
@@ -107,7 +107,7 @@ public sealed class CommandDispatcherTests
         var original = CreateGame(playerMoney: 10);
         var replacement = CreateGame(playerMoney: 250);
         await using var session = new GameSession(original);
-        using var dispatcher = new CommandDispatcher(session, CreateRegistry());
+        using var dispatcher = new RoutineDispatcher(session, CreateRegistry());
 
         await session.ReplaceAsync(replacement);
 
@@ -313,9 +313,9 @@ public sealed class CommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new CommandDispatcher(
+        using var dispatcher = new RoutineDispatcher(
             game,
-            CommandRegistryFactory.CreateDefault(applicationLifetime));
+            RoutineRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("exit");
 
@@ -330,9 +330,9 @@ public sealed class CommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new CommandDispatcher(
+        using var dispatcher = new RoutineDispatcher(
             game,
-            CommandRegistryFactory.CreateDefault(applicationLifetime));
+            RoutineRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("quit");
 
@@ -345,9 +345,9 @@ public sealed class CommandDispatcherTests
     {
         await using var game = CreateGame();
         var applicationLifetime = new RecordingApplicationLifetime();
-        using var dispatcher = new CommandDispatcher(
+        using var dispatcher = new RoutineDispatcher(
             game,
-            CommandRegistryFactory.CreateDefault(applicationLifetime));
+            RoutineRegistryFactory.CreateDefault(applicationLifetime));
 
         var result = dispatcher.Dispatch("exit now");
 
@@ -366,11 +366,11 @@ public sealed class CommandDispatcherTests
         Assert.Contains(result.Output, entry => entry.Text.Contains("exit", StringComparison.Ordinal));
     }
 
-    private static CommandDispatcher CreateDispatcher(IGame game) =>
+    private static RoutineDispatcher CreateDispatcher(IGame game) =>
         new(game, CreateRegistry());
 
-    private static CommandRegistry CreateRegistry() =>
-        CommandRegistryFactory.CreateDefault(new RecordingApplicationLifetime());
+    private static RoutineRegistry CreateRegistry() =>
+        RoutineRegistryFactory.CreateDefault(new RecordingApplicationLifetime());
 
     private sealed class RecordingApplicationLifetime : IApplicationLifetime
     {

@@ -169,7 +169,7 @@ public sealed class StatsViewModelTests
         }
     }
 
-    private sealed class StubDispatcher : ICommandDispatcher
+    private sealed class StubDispatcher : IRoutineDispatcher
     {
         public TerminalOperationProgress? ActiveOperation => null;
 

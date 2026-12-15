@@ -1,6 +1,6 @@
 namespace NullByte.Core.Terminal;
 
-public interface ICommandDispatcher
+public interface IRoutineDispatcher
 {
     event Action<TerminalOutputEntry>? OutputProduced;
     event Action<TerminalOperationProgress?>? OperationProgressChanged;
