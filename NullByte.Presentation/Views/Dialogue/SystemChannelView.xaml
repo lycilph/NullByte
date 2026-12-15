@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Dialogue"
              xmlns:converters="clr-namespace:NullByte.Converters"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              d:DataContext="{d:DesignInstance Type=viewmodels:SystemChannelViewModel}"
              mc:Ignorable="d">
     <UserControl.InputBindings>
@@ -66,26 +67,50 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Padding="28,20"
+        <Border Padding="12,8"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,0,0,1">
-            <DockPanel>
-                <TextBlock Text="SYSTEM"
-                           FontFamily="Consolas"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource AccentBrush}"
-                           VerticalAlignment="Center" />
-                <TextBlock DockPanel.Dock="Right"
-                           Text=" // SECURE CHANNEL"
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding ReturnCommand}"
+                            ToolTip="Return to previous page"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FocusVisualStyle="{x:Null}">
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconLucide Kind="House"
+                                                      Width="15"
+                                                      Height="15"
+                                                      Foreground="{DynamicResource PrimaryTextBrush}"
+                                                      VerticalAlignment="Center" />
+                            <TextBlock Text="Back"
+                                       Margin="6,0,0,0"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="›"
+                               Margin="8,0"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="SYSTEM"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           Text="// SECURE CHANNEL"
                            FontFamily="Consolas"
                            FontSize="10"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            VerticalAlignment="Center" />
-            </DockPanel>
+            </Grid>
         </Border>
 
         <Grid x:Name="ContentGrid" Grid.Row="1" Margin="28,24">
@@ -323,14 +348,5 @@
             </Grid>
         </Grid>
 
-        <Border Grid.Row="2"
-                Padding="28,16"
-                BorderBrush="{DynamicResource PanelBorderBrush}"
-                BorderThickness="0,1,0,0">
-                <Button Content="RETURN"
-                        Command="{Binding ReturnCommand}"
-                        HorizontalAlignment="Left"
-                        MinWidth="112" />
-        </Border>
     </Grid>
 </UserControl>
