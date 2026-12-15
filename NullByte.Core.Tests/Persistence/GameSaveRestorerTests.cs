@@ -85,7 +85,7 @@ public sealed class GameSaveRestorerTests
     {
         var snapshot = CreateSnapshot() with { FactionJoined = ["missing-faction"] };
         var progressionCatalog = new ProgressionCatalog(
-            [new FactionCatalogEntry("ghostline", "Ghostline", "", new(1, [], 0m, ImmutableDictionary<string, int>.Empty, 0, ImmutableDictionary<string, double>.Empty), [], [])],
+            [new FactionDefinition("ghostline", "Ghostline", "", new(1, [], 0m, ImmutableDictionary<string, int>.Empty, 0, ImmutableDictionary<string, double>.Empty), [], [])],
             []);
         var restorer = new GameSaveRestorer(
             [], TestActivityCatalogProvider.Instance,
@@ -104,7 +104,7 @@ public sealed class GameSaveRestorerTests
         };
         var progressionCatalog = new ProgressionCatalog(
             [],
-            [new AugmentationCatalogEntry("neural-boost", "Neural Boost", "", [], 100m, 1, [], ImmutableDictionary<string, double>.Empty, false)]);
+            [new AugmentationDefinition("neural-boost", "Neural Boost", "", [], 100m, 1, [], ImmutableDictionary<string, double>.Empty, false)]);
         var restorer = new GameSaveRestorer(
             [], TestActivityCatalogProvider.Instance,
             progressionCatalogProvider: new StubProgressionCatalogProvider(progressionCatalog));

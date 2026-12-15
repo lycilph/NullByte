@@ -31,11 +31,11 @@ public sealed class ProgressionCatalogProvider : IProgressionCatalogProvider
             throw new InvalidDataException($"The progression content is invalid:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
 
         return new ProgressionCatalog(
-            factions.Factions.Select(faction => new FactionCatalogEntry(
+            factions.Factions.Select(faction => new NullByte.Core.Gameplay.FactionDefinition(
                 faction.Name,
                 faction.Name.Replace('-', ' '),
                 faction.Description,
-                new FactionRequirementsEntry(
+                new NullByte.Core.Gameplay.FactionRequirementsDefinition(
                     faction.Requirements.HackingLevel,
                     faction.Requirements.BackdooredServers,
                     faction.Requirements.Money,
@@ -44,7 +44,7 @@ public sealed class ProgressionCatalogProvider : IProgressionCatalogProvider
                     faction.Requirements.CompanyReputation),
                 faction.Enemies,
                 faction.Work)).ToArray(),
-            augmentations.Augmentations.Select(augmentation => new AugmentationCatalogEntry(
+            augmentations.Augmentations.Select(augmentation => new NullByte.Core.Gameplay.AugmentationDefinition(
                 augmentation.Name,
                 augmentation.Name.Replace('-', ' '),
                 augmentation.Description,

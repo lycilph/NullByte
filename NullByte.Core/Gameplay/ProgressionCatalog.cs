@@ -2,18 +2,18 @@ namespace NullByte.Core.Gameplay;
 
 /// <summary>Validated immutable progression content loaded from the authored content pack.</summary>
 public sealed record ProgressionCatalog(
-    IReadOnlyList<FactionCatalogEntry> Factions,
-    IReadOnlyList<AugmentationCatalogEntry> Augmentations);
+    IReadOnlyList<FactionDefinition> Factions,
+    IReadOnlyList<AugmentationDefinition> Augmentations);
 
-public sealed record FactionCatalogEntry(
+public sealed record FactionDefinition(
     string Id,
     string Name,
     string Description,
-    FactionRequirementsEntry Requirements,
+    FactionRequirementsDefinition Requirements,
     IReadOnlyList<string> Enemies,
     IReadOnlyList<string> WorkKinds);
 
-public sealed record FactionRequirementsEntry(
+public sealed record FactionRequirementsDefinition(
     int HackingLevel,
     IReadOnlyList<string> BackdooredServers,
     decimal Money,
@@ -21,7 +21,7 @@ public sealed record FactionRequirementsEntry(
     int InstalledAugmentations,
     IReadOnlyDictionary<string, double> CompanyReputation);
 
-public sealed record AugmentationCatalogEntry(
+public sealed record AugmentationDefinition(
     string Id,
     string Name,
     string Description,
