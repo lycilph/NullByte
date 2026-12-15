@@ -189,7 +189,7 @@ public sealed class SettingsViewModelTests
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         var coordinator = new FakeSaveCoordinator();
-        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var dialogs = new FakeUserDialogService { ModeSelectionResult = null };
         var viewModel = CreateViewModel(
             new FakeThemeService(AppTheme.Dark),
             store,
@@ -205,7 +205,7 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public async Task StartNewGame_WhenConfirmed_ResetsGameAndRefreshesSaveSlots()
+    public async Task StartNewGame_WhenTutorialSelected_ResetsGameAndRefreshesSaveSlots()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
@@ -222,6 +222,27 @@ public sealed class SettingsViewModelTests
         Assert.Equal(ProgressionMode.Tutorial, coordinator.StartedMode);
         Assert.Equal("Started a new Tutorial game.", viewModel.SaveStatusMessage);
         Assert.False(viewModel.IsSaveOperationInProgress);
+    }
+
+    [Fact]
+    public async Task StartNewGame_WhenFreeplaySelected_StartsFreeplayAndRefreshesSaveSlots()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var coordinator = new FakeSaveCoordinator();
+        var dialogs = new FakeUserDialogService { ModeSelectionResult = ProgressionMode.Freeplay };
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark),
+            store,
+            CreateSession(),
+            coordinator,
+            dialogs);
+
+        await viewModel.StartNewGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, coordinator.StartNewGameCount);
+        Assert.Equal(ProgressionMode.Freeplay, coordinator.StartedMode);
+        Assert.Equal("Started a new Freeplay game.", viewModel.SaveStatusMessage);
     }
 
     [Fact]
