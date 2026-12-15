@@ -70,7 +70,7 @@ public sealed class CapabilityActorPolicyTests
 
         var result = policy.Evaluate(
             Script,
-            new StartActivityCommand(NullByte.Domain.Activities.ActivityArea.Work, "pixelworks"),
+            new StartActivityCommand(ActivityArea.Work, "pixelworks"),
             state);
 
         Assert.False(result.IsAllowed);
