@@ -62,7 +62,7 @@ public sealed class ScriptRestrictedActorPolicyTests
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
             new FixedRandomSource(0.5));
-        await using var game = factory.CreateNewGame();
+        await using var game = factory.CreateNewGame(ProgressionMode.Freeplay);
         var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
 
         var rejected = await game.SubmitAsync(
