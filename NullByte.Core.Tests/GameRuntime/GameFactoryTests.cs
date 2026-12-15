@@ -311,7 +311,7 @@ public sealed class GameFactoryTests
     public async Task CreateNewGame_MatchingGameplayFact_CompletesMilestoneAndPublishesEvent()
     {
         var progression = new GameplayProgressionCatalog(
-            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", false, null)],
+            [new ProgressionCapability("network.scan", "Network scan", "Scan nearby servers.", true, null)],
             [],
             [
                 new ProgressionMilestone(
