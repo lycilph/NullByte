@@ -362,7 +362,9 @@ public sealed class ScriptSubApiTests
         player.DiscoverServer(other.Id);
         player.AddProgram("nuke");
         player.AddProgram("brutessh");
-        var granted = grantedCapabilities?.ToImmutableArray() ?? [];
+        var granted = grantedCapabilities is null
+            ? ImmutableArray<string>.Empty
+            : grantedCapabilities.ToImmutableArray();
         var state = new GameState(
             player, network, DateTimeOffset.UtcNow,
             progression: new GameProgressionState(
