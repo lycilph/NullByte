@@ -172,6 +172,112 @@ public sealed class SystemChannelViewModelTests
     }
 
     [Fact]
+    public async Task OpenEntry_WhileConversationLoadIsPending_RemainsExecutableAndAppliesNewerSelection()
+    {
+        var firstEntry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var secondEntry = new DialogueEntrySummary(
+            "topic.purpose", DialogueEntryKind.Topic, "act-1", "purpose",
+            "What is your purpose?", false, false);
+        var firstQueryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstQueryResponse = new TaskCompletionSource<DialogueConversationView?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondConversation = new DialogueConversationView(
+            secondEntry.Id, "root", "I maintain the system.", [], [], false);
+        var game = new FakeGame([firstEntry, secondEntry])
+        {
+            ConversationQuery = query =>
+            {
+                if (query.EntryId == firstEntry.Id)
+                {
+                    firstQueryStarted.SetResult();
+                    return firstQueryResponse.Task;
+                }
+
+                return Task.FromResult<DialogueConversationView?>(secondConversation);
+            }
+        };
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+
+        var firstExecution = viewModel.OpenEntryCommand.ExecuteAsync(firstEntry);
+        await PumpDispatcherUntilAsync(firstQueryStarted.Task, dispatcher);
+
+        Assert.True(viewModel.OpenEntryCommand.IsRunning);
+        Assert.True(viewModel.OpenEntryCommand.CanExecute(secondEntry));
+
+        var secondExecution = viewModel.OpenEntryCommand.ExecuteAsync(secondEntry);
+        await PumpDispatcherUntilAsync(secondExecution, dispatcher);
+
+        firstQueryResponse.SetResult(new DialogueConversationView(
+            firstEntry.Id, "root", "This older response must be ignored.", [], [], false));
+        await PumpDispatcherUntilAsync(firstExecution, dispatcher);
+
+        Assert.Equal(secondEntry.Id, viewModel.SelectedEntry?.Id);
+        Assert.Equal(secondConversation.Text, viewModel.Conversation?.Text);
+        Assert.Equal(0, game.CompletionCount);
+        Assert.False(viewModel.OpenEntryCommand.IsRunning);
+    }
+
+    [Fact]
+    public async Task SelectReply_WhileConversationLoadIsPending_RemainsExecutableAndAppliesNewerSelection()
+    {
+        var entry = new DialogueEntrySummary(
+            "topic.identity", DialogueEntryKind.Topic, "act-1", "identity",
+            "What are you?", false, false);
+        var yesReply = new DialogueReplyOption("yes", "Yes.", "answer-yes");
+        var noReply = new DialogueReplyOption("no", "No.", "answer-no");
+        var rootConversation = new DialogueConversationView(
+            entry.Id, "root", "Choose a response.", [yesReply, noReply], [], false);
+        var secondConversation = new DialogueConversationView(
+            entry.Id, "answer-no", "The newer response wins.", [], [], false);
+        var firstQueryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstQueryResponse = new TaskCompletionSource<DialogueConversationView?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var game = new FakeGame([entry])
+        {
+            ConversationQuery = query =>
+            {
+                if (query.SelectedReplyIds.IsEmpty)
+                    return Task.FromResult<DialogueConversationView?>(rootConversation);
+
+                if (query.SelectedReplyIds.Length == 1)
+                {
+                    firstQueryStarted.SetResult();
+                    return firstQueryResponse.Task;
+                }
+
+                return Task.FromResult<DialogueConversationView?>(secondConversation);
+            }
+        };
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
+        await viewModel.OpenEntryCommand.ExecuteAsync(entry);
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+
+        var firstExecution = viewModel.SelectReplyCommand.ExecuteAsync(yesReply);
+        await PumpDispatcherUntilAsync(firstQueryStarted.Task, dispatcher);
+
+        Assert.True(viewModel.SelectReplyCommand.IsRunning);
+        Assert.True(viewModel.SelectReplyCommand.CanExecute(noReply));
+
+        var secondExecution = viewModel.SelectReplyCommand.ExecuteAsync(noReply);
+        await PumpDispatcherUntilAsync(secondExecution, dispatcher);
+
+        firstQueryResponse.SetResult(new DialogueConversationView(
+            entry.Id, "answer-yes", "This older response must be ignored.", [], [], false));
+        await PumpDispatcherUntilAsync(firstExecution, dispatcher);
+
+        Assert.Equal(secondConversation.Text, viewModel.Conversation?.Text);
+        Assert.Equal(0, game.CompletionCount);
+        Assert.False(viewModel.SelectReplyCommand.IsRunning);
+    }
+
+    [Fact]
     public async Task Escape_WhenConversationIsOpen_ReturnsToEntryListWithoutCompletingIt()
     {
         var entry = new DialogueEntrySummary(
@@ -194,6 +300,20 @@ public sealed class SystemChannelViewModelTests
         Assert.Null(viewModel.SelectedEntry);
         Assert.Equal(0, game.CompletionCount);
         Assert.Single(viewModel.Entries);
+    }
+
+    [Fact]
+    public async Task Return_RequestsNavigationToOriginatingPage()
+    {
+        var game = new FakeGame([]);
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        var returnRequested = false;
+        viewModel.ReturnRequested += () => returnRequested = true;
+
+        viewModel.ReturnCommand.Execute(null);
+
+        Assert.True(returnRequested);
     }
 
     [Fact]

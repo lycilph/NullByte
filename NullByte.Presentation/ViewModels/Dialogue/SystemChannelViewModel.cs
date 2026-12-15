@@ -116,7 +116,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task OpenEntryAsync(DialogueEntrySummary? entry)
     {
         if (entry is null || Volatile.Read(ref disposed) != 0)
@@ -128,7 +128,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         await LoadConversationAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectReplyAsync(DialogueReplyOption? reply)
     {
         if (reply is null || SelectedEntry is null || Conversation is null || Conversation.IsComplete)

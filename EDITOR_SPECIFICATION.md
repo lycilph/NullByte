@@ -582,7 +582,12 @@ MVP statement above remains historical):
 2. **VFS change events — implemented.** `FileChangedEvent` is published from the Domain
    VFS `Changed` notifications, coalesced per path per tick. The editor auto-refreshes
    the Explorer for the browsed server and badges affected tabs "changed on disk"
-   (`IsChangedExternally`, cleared on reopen/save).
+   (`IsChangedExternally`, cleared on reopen/save; the tab tooltip explains the badge).
+   Because the editor's own saves (and create-on-open) publish the same notification,
+   a created/changed event is only badged when the on-disk content has actually
+   diverged from the tab's last opened/saved snapshot — the editor re-reads the file
+   and adopts its timestamp when the content matches, instead of trusting the event
+   alone. Deletions badge immediately.
 3. **Origin-server document references — implemented (revised model).** The Explorer
    only ever shows the connected server — there is no server picker. Every open
    document instead keeps a reference to the server it belongs to (its origin):
