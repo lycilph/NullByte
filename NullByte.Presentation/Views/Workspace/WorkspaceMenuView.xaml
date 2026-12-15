@@ -95,7 +95,9 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowBotnetCommand}"
-<Button.Style>
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -105,8 +107,6 @@
                         </Style.Triggers>
                     </Style>
                 </Button.Style>
-                    Style="{StaticResource NavigationButtonStyle}"
-                    Margin="0,4,0,0">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Network"
                                               Width="16"
@@ -117,7 +117,9 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowCloudServersCommand}"
-<Button.Style>
+                    Style="{StaticResource NavigationButtonStyle}"
+                    Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -127,15 +129,13 @@
                         </Style.Triggers>
                     </Style>
                 </Button.Style>
-                    Style="{StaticResource NavigationButtonStyle}"
-                    Margin="0,4,0,0">
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Cloud" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Cloud Servers" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowWorkCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -144,7 +144,7 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="BriefcaseBusiness"
                                               Width="16"
@@ -154,8 +154,8 @@
                     <TextBlock Text="Work" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowStudyCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowStudyCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -164,7 +164,7 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="GraduationCap"
                                               Width="16"
@@ -174,8 +174,8 @@
                     <TextBlock Text="Study" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowTrainingCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowTrainingCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -184,7 +184,7 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Dumbbell"
                                               Width="16"
@@ -194,8 +194,8 @@
                     <TextBlock Text="Training" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowCrimeCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowCrimeCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -204,7 +204,7 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Fingerprint"
                                               Width="16"
@@ -214,8 +214,8 @@
                     <TextBlock Text="Crime" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowFactionsCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowFactionsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -224,14 +224,14 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Users" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Factions" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowAugmentationsCommand}"
-<Button.Style>
+            <Button Command="{Binding ShowAugmentationsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
@@ -240,7 +240,7 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Button.Style> Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Dna" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Augmentations" VerticalAlignment="Center" />
