@@ -61,6 +61,44 @@ public sealed class GetJournalGuideQueryTests
     }
 
     [Fact]
+    public void Handle_TutorialMode_AssignsGrantingMilestoneNameAndPathOrder()
+    {
+        var handler = CreateHandler();
+        var state = CreateState(new GameProgressionState(
+            ProgressionMode.Tutorial,
+            completedMilestoneIds: ["tutorial.host-unlocked"]));
+
+        var entries = handler.Handle(new GetJournalGuideQuery(), state);
+
+        var status = Assert.Single(entries, entry => entry.Id == "journal.status");
+        Assert.Null(status.UnlockedByMilestoneName);
+        Assert.Equal(0, status.PathOrder);
+
+        var host = Assert.Single(entries, entry => entry.Id == "journal.host");
+        Assert.Equal("Host unlocked", host.UnlockedByMilestoneName);
+        Assert.True(host.PathOrder > status.PathOrder);
+    }
+
+    [Fact]
+    public void Handle_Freeplay_OrdersEntriesByGrantingMilestoneThenAuthoredOrder()
+    {
+        var handler = CreateHandler();
+        var state = CreateState(new GameProgressionState(ProgressionMode.Freeplay));
+
+        var entries = handler.Handle(new GetJournalGuideQuery(), state);
+
+        Assert.Equal(Enumerable.Range(0, entries.Length).ToArray(), entries.Select(entry => entry.PathOrder).ToArray());
+        Assert.Equal("journal.status", entries[0].Id);
+        Assert.True(entries.ToList().FindIndex(entry => entry.Id == "journal.host")
+            < entries.ToList().FindIndex(entry => entry.Id == "journal.scripts"));
+        Assert.True(entries.ToList().FindIndex(entry => entry.Id == "journal.scripts")
+            < entries.ToList().FindIndex(entry => entry.Id == "journal.processes"));
+        Assert.Equal(
+            "Scripts execute unlocked",
+            entries.Single(entry => entry.Id == "journal.scripts").UnlockedByMilestoneName);
+    }
+
+    [Fact]
     public void Handle_Freeplay_ReturnsAllAuthoredGuideEntries()
     {
         var handler = CreateHandler();

@@ -92,6 +92,9 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     public event Action<string>? EditorOpenRequested;
 
+    /// <summary>Raised when the player types <c>journal</c>; the workspace owns the centre-pane swap.</summary>
+    public event Action? JournalOpenRequested;
+
     public bool IsBusy => session.IsBusy;
 
     public bool HasCompletionSuggestions => CompletionSuggestions.Count > 0;
@@ -259,6 +262,17 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         var submittedCommand = CommandInput;
         AddCommandToHistory(submittedCommand);
         DismissCompletions();
+        if (string.Equals(submittedCommand.Trim(), "journal", StringComparison.OrdinalIgnoreCase))
+        {
+            // Presentation-local navigation, like opening a page: echo the command into the
+            // transcript (the view is about to be swapped away), then let the workspace show
+            // the journal in the centre pane. Nothing is submitted to the game command pipeline.
+            session.AppendOutput(new TerminalOutputEntry($"{Prompt}{submittedCommand}", TerminalOutputKind.Command));
+            CommandInput = string.Empty;
+            JournalOpenRequested?.Invoke();
+            return;
+        }
+
         session.SubmitCommand(submittedCommand);
         CommandInput = string.Empty;
     }

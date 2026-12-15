@@ -6,6 +6,82 @@
              xmlns:viewmodels="clr-namespace:NullByte.ViewModels.Workspace"
              d:DataContext="{d:DesignInstance Type=viewmodels:WorkspaceViewModel}"
              mc:Ignorable="d">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        <Style x:Key="CentreTabButtonStyle" TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style x:Key="TerminalTabTextStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTerminalTabActive}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="JournalTabTextStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsJournalTabActive}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Underline slots are always rendered (transparent when inactive) so tab
+             heights — and therefore the header text baseline — never change on switch. -->
+        <Style x:Key="TerminalTabUnderlineStyle" TargetType="Border">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTerminalTabActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="JournalTabUnderlineStyle" TargetType="Border">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsJournalTabActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="NewGuideDotStyle" TargetType="Border">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasNewJournalGuide}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard Name="NewGuideDotPulse">
+                            <Storyboard RepeatBehavior="Forever">
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35"
+                                                 Duration="0:0:0.8" AutoReverse="True" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="NewGuideDotPulse" />
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid Background="{DynamicResource WindowBackgroundBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
@@ -32,17 +108,29 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="●"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       FontSize="10"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <TextBlock Text="TERMINAL"
-                                       Foreground="{DynamicResource PrimaryTextBrush}"
-                                       FontFamily="Consolas"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                            <Button Command="{Binding ShowTerminalTabCommand}" Style="{StaticResource CentreTabButtonStyle}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="●"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   FontSize="10"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0" />
+                                        <TextBlock Text="TERMINAL" Style="{StaticResource TerminalTabTextStyle}" />
+                                    </StackPanel>
+                                    <Border Style="{StaticResource TerminalTabUnderlineStyle}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding ShowJournalTabCommand}" Style="{StaticResource CentreTabButtonStyle}"
+                                    Visibility="{Binding IsJournalTabVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="JOURNAL" Style="{StaticResource JournalTabTextStyle}" />
+                                        <Border Style="{StaticResource NewGuideDotStyle}" />
+                                    </StackPanel>
+                                    <Border Style="{StaticResource JournalTabUnderlineStyle}" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <TextBlock Text="LOCAL SESSION"

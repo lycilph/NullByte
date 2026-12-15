@@ -250,6 +250,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<StatsViewModel>();
         services.AddSingleton<TerminalViewModel>();
+        services.AddSingleton<JournalViewModel>();
         services.AddSingleton<DebugViewModel>();
         services.AddSingleton<EditorWorkspaceViewModel>();
 
