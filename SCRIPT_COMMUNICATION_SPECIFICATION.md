@@ -122,8 +122,10 @@ Facts that shape the design:
   clock advances them (`TimedOperation` requires duration > 0; paused ⇒ never completes). A queue read
   is *not* a game-time wait, so Core timed operations cannot express it (§5.1).
 - **Capability enforcement exists** for Core-routed ScriptApi calls (DECISIONS ##51, M8.2): the adapter
-  authorizes mapped queries/commands against the capability projection. Process-local host facilities
-  (`Print`, `Storage`, process RAM) sit outside that boundary today; §9.3 records the consequence for
+  authorizes mapped queries/commands against the capability projection. Direct process-launcher
+  operations are separately gated at the ScriptApi adapter boundary (`scripts.execute`, `scripts.inspect`
+  and `scripts.control`), because they bypass `IGame.SubmitAsync`. `Print` and `Storage` remain
+  process-local host facilities outside capability gating. Section 9.3 records the consequence for
   queues and §17 Q5 asks for explicit confirmation.
 - **No existing channel to build on.** Grep finds no publish/subscribe/topic mechanism in
   `NullByte.ScriptApi`. `nb.Files` writes go through Core `ServerFileCommand` into the Domain VFS
