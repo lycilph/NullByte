@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace NullByte.Content.Network;
 
 [DebuggerDisplay("{Hostname,nq} | RAM={MaximumRam,nq}GB | Home={IsHomeServer}")]
-public sealed record ServerContentDefinition
+public sealed record ServerDefinition
 {
     public string Hostname { get; init; } = string.Empty;
     public double MaximumMoney { get; init; }

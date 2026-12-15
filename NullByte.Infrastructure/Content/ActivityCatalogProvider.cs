@@ -48,22 +48,22 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
         }
 
         return new ActivityCatalogDefinition(
-            definition.Courses.Select(course => new ActivityCourseDefinition(
+            definition.Courses.Select(course => new NullByte.Core.Gameplay.ActivityCourseDefinition(
                 course.Name,
                 MapKind(course.Kind),
                 course.CostPerSecond,
                 ToImmutable(course.ExperiencePerSecond),
                 course.AllowedFacilityIds.ToImmutableArray())).ToImmutableArray(),
-            definition.Facilities.Select(facility => new ActivityFacilityDefinition(
+            definition.Facilities.Select(facility => new NullByte.Core.Gameplay.ActivityFacilityDefinition(
                 facility.Name,
                 MapKind(facility.Kind),
                 facility.ExperienceMultiplier,
                 facility.CostMultiplier)).ToImmutableArray(),
-            definition.Companies.Select(company => new ActivityCompanyDefinition(
+            definition.Companies.Select(company => new NullByte.Core.Gameplay.ActivityCompanyDefinition(
                 company.Name,
-                company.Careers.Select(career => new ActivityCareerDefinition(
+                company.Careers.Select(career => new NullByte.Core.Gameplay.ActivityCareerDefinition(
                     career.Name,
-                    career.Ranks.Select(rank => new ActivityRankDefinition(
+                    career.Ranks.Select(rank => new NullByte.Core.Gameplay.ActivityRankDefinition(
                         rank.Title,
                         rank.SalaryPerSecond,
                         rank.ReputationPerSecond,
@@ -72,7 +72,7 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
                         ToImmutable(rank.ExperiencePerSecond),
                         ToImmutable(rank.ReputationWeights),
                         rank.ReputationSkillFloor)).ToImmutableArray())).ToImmutableArray())).ToImmutableArray(),
-            definition.Crimes.Select(crime => new ActivityCrimeDefinition(
+            definition.Crimes.Select(crime => new NullByte.Core.Gameplay.ActivityCrimeDefinition(
                 crime.Name,
                 crime.DurationSeconds,
                 crime.Money,

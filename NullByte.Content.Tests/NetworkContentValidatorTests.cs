@@ -82,7 +82,7 @@ public sealed class NetworkContentValidatorTests
     {
         var network = NetworkContentFactory.CreateNetwork() with
         {
-            Connections = [new ConnectionContentDefinition { From = "home", To = "missing" }]
+            Connections = [new ConnectionDefinition { From = "home", To = "missing" }]
         };
 
         var errors = _validator.Validate(network);
@@ -95,7 +95,7 @@ public sealed class NetworkContentValidatorTests
     {
         var network = NetworkContentFactory.CreateNetwork() with
         {
-            Connections = [new ConnectionContentDefinition { From = "home", To = "home" }]
+            Connections = [new ConnectionDefinition { From = "home", To = "home" }]
         };
 
         var errors = _validator.Validate(network);
@@ -110,8 +110,8 @@ public sealed class NetworkContentValidatorTests
         {
             Connections =
             [
-                new ConnectionContentDefinition { From = "home", To = "n00dles" },
-                new ConnectionContentDefinition { From = "n00dles", To = "home" }
+                new ConnectionDefinition { From = "home", To = "n00dles" },
+                new ConnectionDefinition { From = "n00dles", To = "home" }
             ]
         };
 

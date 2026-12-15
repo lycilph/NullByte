@@ -1,6 +1,6 @@
 namespace NullByte.Content.Activities;
 
-public sealed record ActivityCrimeContentDefinition
+public sealed record ActivityCrimeDefinition
 {
     public string Name { get; init; } = string.Empty;
     public double DurationSeconds { get; init; }

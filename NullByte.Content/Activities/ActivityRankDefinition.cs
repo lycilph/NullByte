@@ -1,6 +1,6 @@
 namespace NullByte.Content.Activities;
 
-public sealed record ActivityRankContentDefinition
+public sealed record ActivityRankDefinition
 {
     public string Title { get; init; } = string.Empty;
     public double SalaryPerSecond { get; init; }

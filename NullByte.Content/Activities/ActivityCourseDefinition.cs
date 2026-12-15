@@ -1,6 +1,6 @@
 namespace NullByte.Content.Activities;
 
-public sealed record ActivityCourseContentDefinition
+public sealed record ActivityCourseDefinition
 {
     public string Name { get; init; } = string.Empty;
     public string Kind { get; init; } = string.Empty;
