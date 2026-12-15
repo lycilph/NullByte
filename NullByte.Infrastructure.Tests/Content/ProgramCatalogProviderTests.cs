@@ -22,9 +22,9 @@ public sealed class ProgramCatalogProviderTests
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Http, ProgramCatalog.GetOpensPort("httpworm"));
         Assert.Equal(NullByte.Domain.Networking.ServerPort.Sql, ProgramCatalog.GetOpensPort("sqlinject"));
         Assert.Single(catalog.Find("nuke")!.GrantedCapabilityIds);
-        Assert.Equal(22, catalog.Progression.Capabilities.Length);
+        Assert.Equal(39, catalog.Progression.Capabilities.Length);
         Assert.Empty(catalog.Progression.Systems);
-        Assert.Equal(8, catalog.Progression.Milestones.Count(milestone => milestone.GrantedCapabilityIds.Length > 0));
+        Assert.Equal(10, catalog.Progression.Milestones.Count(milestone => milestone.GrantedCapabilityIds.Length > 0));
         Assert.True(catalog.Progression.FindCapability("player.inspect")!.InitiallyAvailable);
         Assert.Contains(catalog.Progression.Milestones, milestone =>
             milestone.Id == "tutorial.status.used" && milestone.GrantedCapabilityIds.Contains("network.scan"));
@@ -36,6 +36,9 @@ public sealed class ProgramCatalogProviderTests
             milestone.Id == "tutorial.files.first-created" && milestone.GrantedCapabilityIds.Contains("scripts.execute"));
         Assert.Contains(catalog.Progression.Milestones, milestone =>
             milestone.Id == "tutorial.expansion.first-script" && milestone.GrantedCapabilityIds.Contains("scripts.inspect"));
+        Assert.Contains(catalog.Progression.Milestones, milestone => milestone.Id == "tutorial.expansion.first-script" && milestone.GrantedCapabilityIds.Contains("botnet.purchase"));
+        Assert.Contains(catalog.Progression.Milestones, milestone => milestone.Id == "tutorial.expansion.first-botnet-node" && milestone.GrantedCapabilityIds.Contains("cloud.purchase"));
+        Assert.Contains(catalog.Progression.Milestones, milestone => milestone.Id == "tutorial.expansion.first-backdoor" && milestone.GrantedCapabilityIds.Contains("factions.inspect"));
     }
 
     [Fact]
