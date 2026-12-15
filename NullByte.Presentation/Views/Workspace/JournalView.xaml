@@ -196,14 +196,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
-                    CornerRadius="4" Margin="39,16,0,0" Padding="12,9">
-                <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}">
-                    <Run FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}">Locked guides are hidden, not greyed out.</Run>
-                    <Run> Future entries do not appear at all until their capability unlocks — the path only ever shows guides for capabilities you have.</Run>
-                </TextBlock>
-            </Border>
-
         </StackPanel>
     </ScrollViewer>
 </UserControl>
