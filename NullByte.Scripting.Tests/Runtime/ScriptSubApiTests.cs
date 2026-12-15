@@ -118,7 +118,8 @@ public sealed class ScriptSubApiTests
         await using var game = CreateGame(
             new ManualTimeProvider(),
             ProgressionMode.Tutorial,
-            grantedCapabilities: ["network.inspect"]);
+            grantedCapabilities: ["network.inspect"],
+            discoverOtherServer: false);
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
@@ -358,7 +359,8 @@ public sealed class ScriptSubApiTests
         TimeProvider timeProvider,
         ProgressionMode progressionMode = ProgressionMode.Freeplay,
         bool includeScriptInspectionCapability = true,
-        IEnumerable<string>? grantedCapabilities = null)
+        IEnumerable<string>? grantedCapabilities = null,
+        bool discoverOtherServer = true)
     {
         var network = new Network();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -375,7 +377,8 @@ public sealed class ScriptSubApiTests
         network.Connect(foodnstuff.Id, other.Id);
 
         var player = new Player(1_000_000, foodnstuff.Id);
-        player.DiscoverServer(other.Id);
+        if (discoverOtherServer)
+            player.DiscoverServer(other.Id);
         player.AddProgram("nuke");
         player.AddProgram("brutessh");
         var granted = grantedCapabilities is null
