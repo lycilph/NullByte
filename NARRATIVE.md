@@ -1,6 +1,6 @@
 # Narrative and Progression
 
-**Status:** Design direction for the WPF rebuild. The Content project currently provides authored network/progression definitions, typed condition definitions and validation. Runtime milestone/capability evaluation, discovery tracking and narrative event delivery have not yet been implemented in Core.
+**Status:** Design direction and compatibility reference for the WPF rebuild. The M8.1–M8.4 runtime foundations are implemented across Domain/Core/Content/Infrastructure, including progression and capability evaluation, discovery tracking, narrative delivery, graph-based SYSTEM dialogue and versioned persistence. Some cross-surface capability integration remains, as do the M8.5 journal and remaining WPF integration; consult `M8_SPECIFICATION.md` for current milestone status.
 
 This document has two purposes:
 
@@ -35,6 +35,8 @@ NullByte.Content/
   narrative/
     events.json
     discoveries.json
+    dialogue.json
+    images.json
 ~~~
 
 Progression definitions are organized by concept. Narrative event definitions and discoveries are authored separately in `narrative/events.json` and `narrative/discoveries.json`; events are the authoritative source for narrative messages and their fact, act and milestone associations. Do not embed default events in code. If content references a narrative file that is missing, loading fails rather than silently falling back. Files are merged into a validated content set, and IDs are globally unique within that set. File order does not define progression order.
@@ -568,7 +570,7 @@ Scenes:
 
 The current authored SYSTEM channel contains the seven legacy Topics and three legacy Scenes. Topic availability is driven by completed dialogue, progression milestones and optional archive discoveries. The Scenes cover the first script baseline query, the first cloud configuration query and the player's recorded objective after any two of the supported activity milestones (study, training, work or successful crime).
 
-The authored image metadata is maintained separately in narrative/images.json. The catalog is currently empty because no approved dialogue artwork is present in the content assets. Image metadata requires a stable ID, a content-relative source path and alternative text; the loader rejects duplicate identifiers/sources and unsafe paths.
+The authored image metadata is maintained separately in `Content/narrative/images.json`, declared in the content manifest and loaded with the narrative catalog. The SYSTEM hero artwork is registered as `system-communication` and points to `Content/images/AI_agents_communicating.jpg`. Image metadata requires a stable ID, a content-relative source path and alternative text; the loader rejects duplicate identifiers/sources and unsafe paths. The WPF SYSTEM channel displays this artwork with an act/status overlay; it does not embed image metadata in dialogue entries.
 
 ## 14. Capability enforcement
 
