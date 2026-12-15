@@ -145,7 +145,7 @@ public sealed class SettingsViewModelTests
         {
             Slots = [new GameSaveSlotInfo("existing", DateTimeOffset.UtcNow, TimeSpan.Zero, false)]
         };
-        var dialogs = new FakeUserDialogService { NewGameModeResult = null };
+        var dialogs = new FakeUserDialogService { ModeSelectionResult = null };
         var viewModel = CreateViewModel(
             new FakeThemeService(AppTheme.Dark),
             store,
