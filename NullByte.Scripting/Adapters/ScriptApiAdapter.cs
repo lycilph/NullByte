@@ -190,6 +190,7 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<double> GetServerUsedRamAsync(string hostname = "")
     {
+        RequireCapability("scripts.inspect");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
         return launcher?.GetUsedRam(server.Hostname) ?? 0d;
     }
@@ -203,6 +204,7 @@ internal sealed class ScriptApiAdapter(
         if (string.IsNullOrWhiteSpace(filename))
             throw new ScriptApiException("invalid-argument", "A script filename is required.");
         ArgumentNullException.ThrowIfNull(args);
+        RequireCapability("scripts.execute");
         var launcher = RequireLauncher();
 
         var host = hostHostname ?? (await ResolveServerAsync("").ConfigureAwait(false)).Hostname;
@@ -221,6 +223,7 @@ internal sealed class ScriptApiAdapter(
         if (string.IsNullOrWhiteSpace(hostname))
             throw new ScriptApiException("server-not-found", "Exec requires a target hostname.");
 
+        RequireCapability("scripts.execute");
         var launcher = RequireLauncher();
         var result = await launcher.StartAsync(hostname.Trim(), filename, args, processThreads, cancellationToken)
             .ConfigureAwait(false);
@@ -230,6 +233,7 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<IReadOnlyList<ApiProcessInfo>> PsAsync(string hostname = "")
     {
+        RequireCapability("scripts.inspect");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
         return RequireLauncher().ProcessesRunning(server.Hostname)
             .Select(Map)
@@ -239,17 +243,20 @@ internal sealed class ScriptApiAdapter(
     public bool Kill(int pid)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        RequireCapability("scripts.control");
         return RequireLauncher().Kill(pid);
     }
 
     public int KillAll()
     {
         cancellationToken.ThrowIfCancellationRequested();
+        RequireCapability("scripts.control");
         return RequireLauncher().KillAll();
     }
 
     public async Task<bool> ScriptRunningAsync(string filename, string hostname = "")
     {
+        RequireCapability("scripts.inspect");
         if (string.IsNullOrWhiteSpace(filename))
             throw new ScriptApiException("invalid-argument", "A script filename is required.");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
@@ -258,6 +265,7 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<double> GetScriptRamAsync(string filename, string hostname = "")
     {
+        RequireCapability("scripts.inspect");
         if (string.IsNullOrWhiteSpace(filename))
             throw new ScriptApiException("invalid-argument", "A script filename is required.");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
@@ -293,6 +301,20 @@ internal sealed class ScriptApiAdapter(
         if (queries is null)
             throw new ScriptApiException("query-not-available", "This game runtime does not provide typed queries.");
 
+        var requiredCapability = query switch
+        {
+            GetPlayerProfileQuery or GetServerDetailsQuery or GetServerDetailsByHostnameQuery => "network.inspect",
+            GetNetworkOverviewQuery => "network.scan",
+            GetSkillProgressQuery => "player.profile",
+            GetBotnetStateQuery => "botnet.inspect",
+            GetCloudServersQuery => "cloud.inspect",
+            GetActivityConfigurationQuery or GetActivityStateQuery => "activities.manage",
+            GetFactionStateQuery => "factions.inspect",
+            GetAugmentationStateQuery => "augmentations.inspect",
+            _ => throw new ScriptApiException("query-not-authorized", "This script query is not authorized.")
+        };
+        RequireCapability(requiredCapability);
+
         var result = await queries.QueryAsync(query, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return result;
@@ -315,6 +337,17 @@ internal sealed class ScriptApiAdapter(
                     result.Message ?? failureMessage),
             _ => throw new InvalidOperationException("The command returned an unexpected result."),
         };
+    }
+
+    internal void RequireCapability(string capabilityId)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!game.Current.AvailableCapabilityIds.Contains(capabilityId, StringComparer.Ordinal))
+        {
+            throw new ScriptApiException(
+                "capability-not-available",
+                $"This action requires the '{capabilityId}' capability, which is not available yet.");
+        }
     }
 
     internal IScriptLauncher RequireLauncher() =>

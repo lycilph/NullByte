@@ -10,6 +10,7 @@ internal sealed class ScriptPlayerApiAdapter(ScriptApiAdapter core) : IScriptPla
         get
         {
             core.CancellationToken.ThrowIfCancellationRequested();
+            core.RequireCapability("player.profile");
             return core.Game.Current.PlayerMoney;
         }
     }

@@ -95,8 +95,18 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowBotnetCommand}"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    
                     Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenBotnet}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Network"
                                               Width="16"
@@ -107,14 +117,34 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowCloudServersCommand}"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    
                     Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenCloudServers}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Cloud" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Cloud Servers" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowWorkCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenWork}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="BriefcaseBusiness"
                                               Width="16"
@@ -124,7 +154,17 @@
                     <TextBlock Text="Work" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowStudyCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowStudyCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenStudy}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="GraduationCap"
                                               Width="16"
@@ -134,7 +174,17 @@
                     <TextBlock Text="Study" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowTrainingCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowTrainingCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenTraining}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Dumbbell"
                                               Width="16"
@@ -144,7 +194,17 @@
                     <TextBlock Text="Training" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowCrimeCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowCrimeCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenCrime}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Fingerprint"
                                               Width="16"
@@ -154,13 +214,33 @@
                     <TextBlock Text="Crime" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowFactionsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowFactionsCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenFactions}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Users" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Factions" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowAugmentationsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowAugmentationsCommand}"  Margin="0,4,0,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanOpenAugmentations}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <StackPanel Orientation="Horizontal">
                     <iconPacks:PackIconLucide Kind="Dna" Width="16" Height="16" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     <TextBlock Text="Augmentations" VerticalAlignment="Center" />

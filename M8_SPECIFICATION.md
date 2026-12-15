@@ -10,14 +10,14 @@
 
 | Slice | Status | Implemented on the feature branch |
 |---|---|---|
-| M8.1 — Facts and content foundations | In progress | Typed gameplay facts and producers, progression content models/provider, progression fact processing, and production composition of the progression processor. Authored dialogue loading and image catalog integration are implemented in M8.4.4. |
-| M8.2 — Progression and capabilities | In progress | Tutorial/Freeplay-aware capability derivation, grants from owned programs and completed milestones, unlock-condition evaluation, program purchase-condition evaluation, immutable capability projection, and terminal command filtering. The audited legacy sequence is now mapped for all currently implemented terminal commands: status only at new-game start; host controls and scan after status; analyze after scan; connect/home after analysis; NUKE and port-opening commands after first connection; server operations/backdoor after root access; filesystem commands after the first successful hack; script execution after first file creation; and script inspection/control after first script start. Program ownership and server requirements remain enforced by the gameplay handlers. Locked commands are hidden from help/completion and resolve as unknown commands. Shared condition evaluation remains strict in Freeplay; the Freeplay purchase exception is explicit. |
+| M8.1 — Facts and content foundations | Implemented with a save-migration registration gap | Typed gameplay facts and producers, progression content models/provider, progression fact processing, and production composition of the progression processor. Authored dialogue loading and image catalog integration are implemented in M8.4.4. `GameSaveRestorer` supports chained content migrations, but production WPF composition currently supplies no concrete `IGameSaveMigration`. |
+| M8.2 — Progression and capabilities | Implemented (runtime) | Tutorial/Freeplay-aware capability derivation, authored grants and unlock conditions, terminal command filtering, and a shared `CapabilityActorPolicy` composed with `ScriptRestrictedActorPolicy`. The policy enforces capability requirements for typed terminal, WPF and ScriptApi actions while preserving the existing script deny-list and unrestricted Freeplay behavior. ScriptApi read-only queries and direct process operations are authorized at the adapter boundary; unmapped queries are rejected. WPF workspace menu entries for Botnet, Cloud Servers, Work, Study, Training, Crime, Factions and Augmentations are hidden until their corresponding capabilities are available. The legacy capability map is restored for network inspection, botnet, cloud, activities, SYSTEM dialogue, factions and augmentations: botnet/activities/SYSTEM unlock after the first script; cloud after the first botnet node; factions/augmentations/prestige after the first backdoor. A Core-owned immutable journal-guide query now projects 15 capability-filtered guide entries, splitting script execution, process inspection and process control so the guide never advertises locked process commands. The WPF journal page remains M8.5. |
 | M8.3 — Narrative events, discoveries and delivery | Complete | Authored SYSTEM events for the supported network, access, file, script, infrastructure and activity facts; typed-fact matching and filters; file discovery seeding and one-time read recording; permanent discovery IDs; terminal transcript delivery after command output and typed acknowledgement; immutable-view projection; save/restore of pending and acknowledged deliveries. Production content loading, discovery persistence, file seeding, Freeplay suppression, transcript delivery and output ordering have regression coverage. |
 | M8.4 — Dialogue runtime and SYSTEM channel | Complete | Domain/Core dialogue runtime, Scene eligibility scheduling, immutable pending-scene projections, v11 dialogue-history persistence, narrative-delivery queue serialization, catalog validation and prestige retention are implemented. The seven legacy Topics and three Scenes are authored in `dialogue.json`; the separate `images.json` catalog is loaded and validated. M8.4.5 includes shell-level full-window navigation, runtime-backed entry list and conversation view, reply-path completion and replay, catalog-backed hero artwork, the reusable theme-aware Matrix rain surface, a centred 640px reading column, context-aware Escape navigation, and dispatcher-safe asynchronous conversation loading/completion. All seven Topics and three Scenes have been play-tested. Final Release CI passed formatting, build (0 warnings/errors), architecture checks and all 1,075 tests. |
-| M8.5 — Journal and remaining WPF integration | Not started | — |
+| M8.5 — Journal and remaining WPF integration | In progress | Core journal-guide query and capability-filtered immutable read model are implemented; WPF journal presentation and remaining page integration are outstanding. |
 | M8.6 — Persistence, prestige and hardening | Not started | — |
 
-The M8.2 implementation has regression coverage for capability grants, Freeplay availability, cyclic unlock conditions, purchase requirements, command visibility and locked-command dispatch. The 2026-12-14 Version0_8 audit found that the first implementation omitted the status milestone, first-connection root-access unlock, and the first-hack/file/script progression chain. These are now represented by typed facts and authored milestones. The terminal registry assigns a capability requirement to every currently registered command; the progression tests assert both the initial status-only surface and the command set exposed at each legacy milestone. WPF action and ScriptApi enforcement, and the capability-derived journal read model, remain to be verified/implemented.
+M8.2 retains regression coverage for capability grants, Freeplay availability, cyclic unlock conditions, purchase requirements, command visibility and locked-command dispatch. The Version0_8 audit informed the command and ScriptApi mappings and the journal entry content. `CapabilityActorPolicy` composes with the script deny-list at the central command boundary and rejects mapped commands if their capability definition is missing. ScriptApi queries and direct process operations are authorized at the adapter boundary because `IGameQueries` and the script launcher intentionally remain actor-neutral; an empty capability projection grants no access. The only current player-facing gameplay action outside those boundaries is prestige installation, which is explicitly gated by `prestige.install` in the Augmentations workspace. The journal query is implemented in Core; its WPF page and presentation integration remain M8.5 work.
 
 The user has accepted the M8.3 play-test and confirmed that the opening sequence now works as expected, including filesystem access after the first successful hack. The first resolved hack in a new Tutorial or Freeplay progression run is guaranteed to succeed regardless of its calculated chance. The guarantee is consumed only when a valid hack resolves, is not consumed by rejected or cancelled operations, and resets when a new progression run starts. Its state is persisted; saves that predate the field treat the guarantee as already consumed. The normal random roll is still consumed, preserving subsequent random-sequence behavior. Domain, Core and persistence regression tests cover these rules.
 
@@ -92,20 +92,18 @@ M8 must extend the current implementation rather than create a parallel runtime.
 
 ### 3.1 Existing foundations on master
 
-The following foundations already exist:
+The following foundations are implemented and form the M8 runtime baseline:
 
 | Area | Existing implementation | M8 treatment |
 |---|---|---|
-| Facts | `NullByte.Domain/Facts/IGameFact.cs`, `HackCompletedFact.cs` | Extend the typed vocabulary and preserve immutable fact payloads. |
-| Fact processing | `NullByte.Core/GameRuntime/Simulation/IFactsProcessor.cs` | Implement production processing and compose it in `GameFactory`. |
-| Fact buffering | `TickBuffer`, command and operation contexts | Retain ordered buffering and tick integration. |
-| Progression content | `NullByte.Content/Progression/*` | Extend and validate authored definitions. |
-| Conditions | `NullByte.Content/Conditions/*` | Extend the shared typed condition model and context validation. |
-| Progression runtime | `NullByte.Domain/Progression/ProgressionState.cs`, `ProgressionDefinitions.cs` | Add progression state without confusing it with faction/augmentation state. |
-| Program content | `Content/progression.json`, `ProgramCatalogProvider` | Replace temporary program-ID gates with capability-based requirements and authored grants. |
-| Persistence | `GameSaveSnapshot`, snapshot factory, restore pipeline and versioned Infrastructure serialization | Add durable M8 state using the existing save architecture. |
-
-The current production game does not yet compose a production `IFactsProcessor`. The current fact vocabulary is limited to `HackCompletedFact`. The progression content provider currently projects only program offers for M7; it does not yet expose milestone/capability evaluation to the runtime.
+| Facts | `NullByte.Domain/Facts/*` and typed gameplay fact producers | Typed vocabulary and producers cover the implemented network, server, filesystem, script, botnet, cloud and activity outcomes. |
+| Fact processing | `IFactsProcessor`, `CompositeFactsProcessor`, progression and narrative processors | Composed in production `GameFactory`; ordered processing remains on the game owner thread. |
+| Fact buffering | `TickBuffer`, command and operation contexts | Ordered buffering and tick integration are implemented. |
+| Progression content | `Content/progression.json`, Content models and `ProgramCatalogProvider` | Authored capabilities, milestones, grants, program grants and purchase conditions are loaded and validated. |
+| Conditions | `NullByte.Core/Conditions/*` and Content validation | Shared typed condition evaluation and context validation are implemented. |
+| Progression runtime | `GameProgressionState`, `CapabilityAvailability`, `ProgressionFactsProcessor` | Tutorial/Freeplay state, milestone completion and derived capabilities are implemented. |
+| Capability enforcement | `CapabilityActorPolicy`, terminal command descriptors, ScriptApi adapter | Terminal, typed WPF actions and ScriptApi actions/queries are protected by capability requirements. |
+| Persistence | `GameSaveSnapshot`, snapshot factory, restore pipeline and versioned Infrastructure serialization | Current save format persists run progression and narrative state. Production registration of chained content-version migrations remains outstanding. |
 
 ### 3.2 Legacy behavioural reference
 
@@ -126,7 +124,10 @@ The legacy coordinator, console renderer, terminal command classes, state contai
 
 ### 3.3 Known current gaps
 
-The current implementation has no production milestone/capability evaluator, narrative event catalog, narrative coordinator/processor, discovery tracking, narrative delivery queue, dialogue runtime, journal or narrative persistence state. The seven current capabilities and programs in `Content/progression.json` are an M7 foundation; milestones and systems are currently empty. Direct program-ID checks are temporary and must be removed where capability requirements supersede them.
+**M8.1 content-version migration registration — explicit remaining work:** `GameSaveRestorer` accepts `IGameSaveMigration` implementations and applies them as a chain keyed by `(ContentId, FromVersion)`. The production WPF composition in `NullByte.Presentation/App.xaml.cs` currently constructs it with an empty migration collection (`new GameSaveRestorer([], ...)`), so no save can be upgraded between content versions in the shipped application. When an authored content change requires a compatibility transformation, add a concrete migration for that content ID and source/target version, register it in the production composition, and keep each step deterministic and narrowly scoped. Registration must reject duplicate source-version steps and the chain must reach the active manifest's `contentVersion`; if no valid chain exists, restore must continue to fail with the existing content-identity mismatch rather than silently accepting or rewriting the save. Do not add a no-op migration merely to make version mismatches load. This is separate from Infrastructure save-format migrations (currently v11), which transform serialized DTO shape and are already registered through the serializer's versioned migration pipeline. The implementation follow-up should include tests proving production registration, a multi-step content-version upgrade, correct content-ID isolation, and rejection when a required step is missing.
+- The Core journal-guide query and capability-filtered immutable projection are implemented; the WPF journal page and its remaining presentation integration are M8.5.
+- The capability model intentionally covers authored, implemented gameplay. A future gameplay system must add its capability definitions, unlock grants and command/query mappings before it is exposed in Tutorial mode.
+- Prestige installation is not a typed gameplay command; its WPF entry point therefore checks `prestige.install` directly before invoking the save/session coordinator.
 
 ## 4. Design principles
 
@@ -762,10 +763,12 @@ Implementation is divided into independently reviewable slices. Each slice must 
 - Add typed fact records and emit them at authoritative completion points.
 - Complete content definitions for progression, events, discoveries and dialogue.
 - Add content validation, manifest references and deterministic versioned content migrations.
+- Implement concrete `IGameSaveMigration` steps only when a content-version change requires a save-data transformation, and register those steps in production WPF composition when available.
+- Verify migration registration and chained upgrades against the active manifest content identity; preserve fail-closed behaviour when a required migration is missing.
 - Map validated Content definitions into Core-owned immutable catalogs.
 - Compose providers and catalogs in the production factory.
 
-**Exit criteria:** facts are emitted with correct semantics; content loads/validates/maps; no Core/Domain dependency on Content.
+**Exit criteria:** facts are emitted with correct semantics; content loads/validates/maps; production registers every required content-version migration and rejects unsupported version transitions; no Core/Domain dependency on Content.
 
 ### M8.2 — Progression runtime and capability enforcement
 

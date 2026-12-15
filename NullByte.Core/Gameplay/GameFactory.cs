@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
@@ -201,6 +202,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
         queryHandlers.Register(new GetDialogueEntriesQueryHandler(dialogueRuntime));
         queryHandlers.Register(new GetDialogueConversationQueryHandler(dialogueRuntime));
+        queryHandlers.Register(new GetJournalGuideQueryHandler(capabilityAvailability));
 
         var handlers = new CommandHandlerRegistry();
         var formulas = new ServerOperationFormulas(balance, skills, augmentationModifiers);
@@ -243,7 +245,7 @@ public sealed class GameFactory : IGameFactory
         return new Game(
             state,
             handlers,
-            ScriptRestrictedActorPolicy.Instance,
+            new CapabilityActorPolicy(ScriptRestrictedActorPolicy.Instance, capabilityAvailability),
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),

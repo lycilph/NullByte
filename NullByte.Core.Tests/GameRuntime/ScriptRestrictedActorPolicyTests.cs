@@ -8,6 +8,7 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.GameRuntime;
@@ -61,8 +62,9 @@ public sealed class ScriptRestrictedActorPolicyTests
             new StubInitialNetworkProvider(),
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
-            new FixedRandomSource(0.5));
-        await using var game = factory.CreateNewGame();
+            new FixedRandomSource(0.5),
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
+        await using var game = factory.CreateNewGame(ProgressionMode.Freeplay);
         var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
 
         var rejected = await game.SubmitAsync(

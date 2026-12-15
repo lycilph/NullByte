@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.ViewModels.Shell;
 using System.Windows;
 using System.Windows.Threading;
@@ -131,19 +132,25 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private void SubscribeToGame(IGame game)
     {
         gameViewSubscription?.Dispose();
-        UpdatePendingDialogueSceneCount(game.Current.PendingDialogueSceneIds.Length);
+        UpdateMenuAvailability(game.Current);
         gameViewSubscription = game.Views.Subscribe(
-            view => UpdatePendingDialogueSceneCount(view.PendingDialogueSceneIds.Length),
+            UpdateMenuAvailability,
             error => System.Diagnostics.Trace.TraceError("Workspace game-view stream failed: {0}", error));
     }
 
-    private void UpdatePendingDialogueSceneCount(int count)
+    private void UpdateMenuAvailability(GameDynamicView view)
     {
+        void Update()
+        {
+            Menu.PendingDialogueSceneCount = view.PendingDialogueSceneIds.Length;
+            Menu.SetAvailableCapabilities(view.AvailableCapabilityIds);
+        }
+
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.CheckAccess())
-            Menu.PendingDialogueSceneCount = count;
+            Update();
         else
-            dispatcher.BeginInvoke(new Action(() => Menu.PendingDialogueSceneCount = count));
+            dispatcher.BeginInvoke(new Action(Update));
     }
 
     private void ShowTerminal() => MainContent = terminal;

@@ -9,6 +9,7 @@ using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
 using NullByte.Scripting.Tests.Infrastructure;
+using NullByte.ScriptApi;
 using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Tests.Runtime;
@@ -33,6 +34,42 @@ public sealed class ScriptSubApiTests
             """, output.Add, TestContext.Current.CancellationToken);
 
         Assert.Equal(["1000000", "level-ok", "skills-ok", "unknown-skill"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_QueryWithoutAvailableCapability_FailsClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.Botnet.NumberOfNodesAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_PlayerMoneyWithoutCapability_FailsClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("nb.Print(nb.Player.Money.ToString());", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_DirectProcessControlWithoutCapability_FailsClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("nb.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
     }
 
     [Fact]
@@ -192,7 +229,7 @@ public sealed class ScriptSubApiTests
             output);
     }
 
-    private static IGame CreateGame(TimeProvider timeProvider)
+    private static IGame CreateGame(TimeProvider timeProvider, ProgressionMode progressionMode = ProgressionMode.Freeplay)
     {
         var network = new Network();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -212,7 +249,9 @@ public sealed class ScriptSubApiTests
         player.DiscoverServer(other.Id);
         player.AddProgram("nuke");
         player.AddProgram("brutessh");
-        var state = new GameState(player, network, DateTimeOffset.UtcNow);
+        var state = new GameState(
+            player, network, DateTimeOffset.UtcNow,
+            progression: new GameProgressionState(progressionMode));
         state.FileSystem.WriteFile(foodnstuff.Id, "tools/a.cx", "file-body");
         state.FileSystem.WriteFile(other.Id, "copyme.cx", "copied-data");
         state.Botnet.AddNode();
@@ -260,16 +299,21 @@ public sealed class ScriptSubApiTests
         handlers.Register<WeakenCommand, WeakenResult>(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register<BackdoorCommand, BackdoorResult>(new BackdoorCommandHandler(formulas, mechanics));
         handlers.Register<SleepCommand, bool>(new SleepCommandHandler());
+        var progressionCatalog = new GameplayProgressionCatalog(
+            new[]
+            {
+                "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
+                "botnet.inspect", "cloud.inspect", "activities.manage", "factions.inspect",
+                "augmentations.inspect", "scripts.execute", "scripts.inspect", "scripts.control"
+            }.Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
+            [],
+            []);
         var programCatalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
             new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"])
-        ],
-        new GameplayProgressionCatalog(
-        [
-            new("action.nuke", "NUKE", "Gain root access.", false, null),
-            new("port.ssh", "SSH", "Open SSH ports.", false, null)
-        ], [], []));
+        ], progressionCatalog);
+        var capabilityAvailability = new CapabilityAvailability(programCatalog);
         handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills, programCatalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(programCatalog));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
@@ -307,7 +351,9 @@ public sealed class ScriptSubApiTests
                 timeProvider: timeProvider),
             simulation: new GameSimulation(botnetFormulas, balance, new FixedRandomSource().NextDouble, activityCatalog, modifiers),
             queryHandlers: queries,
-            activityCatalog: activityCatalog);
+            activityCatalog: activityCatalog,
+            progressionCatalog: progressionCatalog,
+            capabilityAvailability: capabilityAvailability);
     }
 
     private static ActivityCatalog CreateActivityCatalog()
