@@ -9,10 +9,14 @@ This document settles the naming vocabulary for each project/layer of the
 solution: what each kind of type, member, namespace and folder is called, what
 a name means where it appears, and which names collide across layers.
 
-**Status: audit complete (all seven projects, checkpoints 1–7 decided);
-implementation plan in §10.** Phase 1 produces this specification only.
-No code renames are made in phase 1. Phase 2 (renames) is a separate,
-per-project effort executed from §10 after the specification is approved.
+**Status: complete.** Phase 2 has been executed on `refactor/vocabulary`:
+the rename batches (§10.1–§10.7) and the §10.8 file-organisation splits are
+implemented and committed per project (see DECISIONS ##54). The §12
+documentation consolidation remains a separate docs-only batch (DOC-4) and
+is not part of this close-out. The per-section inventories below describe
+the pre-refactoring state at audit time (baseline `bef87837`); the
+glossaries and checkpoint decisions are the settled vocabulary now in
+effect.
 
 **Baseline refresh (2026-12-15, against `master` `bef87837`):** this
 specification was originally audited against an earlier `master`. The
