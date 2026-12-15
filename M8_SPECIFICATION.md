@@ -96,14 +96,14 @@ The following foundations already exist:
 
 | Area | Existing implementation | M8 treatment |
 |---|---|---|
-| Facts | `NullByte.Domain/Facts/IGameFact.cs`, `HackCompletedFact.cs` | Extend the typed vocabulary and preserve immutable fact payloads. |
-| Fact processing | `NullByte.Core/GameRuntime/Simulation/IFactsProcessor.cs` | Implement production processing and compose it in `GameFactory`. |
-| Fact buffering | `TickBuffer`, command and operation contexts | Retain ordered buffering and tick integration. |
-| Progression content | `NullByte.Content/Progression/*` | Extend and validate authored definitions. |
-| Conditions | `NullByte.Content/Conditions/*` | Extend the shared typed condition model and context validation. |
-| Progression runtime | `NullByte.Domain/Progression/ProgressionState.cs`, `ProgressionDefinitions.cs` | Add progression state without confusing it with faction/augmentation state. |
-| Program content | `Content/progression.json`, `ProgramCatalogProvider` | Replace temporary program-ID gates with capability-based requirements and authored grants. |
-| Persistence | `GameSaveSnapshot`, snapshot factory, restore pipeline and versioned Infrastructure serialization | Add durable M8 state using the existing save architecture. |
+| Facts | `NullByte.Core/Gameplay/GameFactVocabulary.cs` and Domain fact records | The typed vocabulary and producers now cover the supported gameplay outcomes; preserve immutable payload schemas and add producers only for newly supported outcomes. |
+| Fact processing | `IFactsProcessor` and the production progression fact processor | Processing is implemented and composed by `GameFactory`; retain deterministic ordering and owner-thread processing. |
+| Fact buffering | `TickBuffer`, command and operation contexts | Ordered buffering and tick integration are implemented; retain their ordering and completion semantics. |
+| Progression content | `NullByte.Content/Progression/*`, `ProgramCatalogProvider` and progression catalog mapping | Authored definitions, validation and Core-owned catalog mapping are implemented; add definitions through the established content pipeline. |
+| Conditions | `NullByte.Content/Conditions/*` and Core condition evaluation | The typed condition model, validation and runtime evaluation are implemented; preserve strict context validation and deterministic evaluation. |
+| Progression runtime | Domain progression state/definitions and Core capability derivation | Tutorial/Freeplay state, milestone processing and capability derivation are implemented; remaining enforcement/read-model gaps are listed in §3.3. |
+| Program content | `Content/progression.json`, `ProgramCatalogProvider` | Program definitions are mapped into Core catalogs and owned-program grants participate in capability derivation; retain handler-level program purchase/server requirements. |
+| Persistence | `GameSaveSnapshot`, snapshot factory, restore pipeline and versioned Infrastructure serialization | Progression and narrative state are included in the current snapshot/restore and save-format migration paths; production content-version migration registrations remain an open M8.1 item. |
 
 The production game now composes the typed gameplay fact vocabulary and production progression fact processor. Fact producers cover the supported network, access, file, script, infrastructure, botnet/cloud and activity outcomes, with payload-schema and emission regression tests. `ProgramCatalogProvider` maps authored progression/program content into Core-owned immutable catalogs; the separate `ProgressionCatalogProvider` supplies faction/augmentation content. `GameFactory` receives the required catalogs and processor through production composition. Core and Domain remain independent of Content, enforced by architecture tests. One M8.1 item remains unresolved: the restore pipeline supports explicit content-version migration steps, but production composition currently registers no concrete `IGameSaveMigration`. This is distinct from save-format migration, which has a versioned Infrastructure pipeline. Do not treat the presence of save-format migrations as evidence that content-version migrations are registered.
 
