@@ -303,10 +303,9 @@ internal sealed class ScriptApiAdapter(
             GetActivityConfigurationQuery or GetActivityStateQuery => "activities.manage",
             GetFactionStateQuery => "factions.inspect",
             GetAugmentationStateQuery => "augmentations.inspect",
-            _ => null
+            _ => throw new ScriptApiException("query-not-authorized", "This script query is not authorized.")
         };
-        if (requiredCapability is not null &&
-            !game.Current.AvailableCapabilityIds.IsDefaultOrEmpty &&
+        if (!game.Current.AvailableCapabilityIds.IsDefaultOrEmpty &&
             !game.Current.AvailableCapabilityIds.Contains(requiredCapability, StringComparer.Ordinal))
         {
             throw new ScriptApiException(
