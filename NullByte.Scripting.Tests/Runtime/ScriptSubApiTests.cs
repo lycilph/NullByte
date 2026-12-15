@@ -113,6 +113,21 @@ public sealed class ScriptSubApiTests
     }
 
     [Fact]
+    public async Task RunAsync_ScanWithoutNetworkScanCapability_FailsEvenWhenNoNeighborsAreKnown()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["network.inspect"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
     public async Task RunAsync_ActivityConfigurationReadsRequireTheirSpecificCapability()
     {
         await using var game = CreateGame(
@@ -292,7 +307,10 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_CrimeAsync_CompletesAfterGameTimeAndReportsOutcome()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var game = CreateGame(timeProvider);
+        await using var game = CreateGame(
+            timeProvider,
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["activities.crime"]);
         var host = new SourceScriptHost(game);
         var output = new List<string>();
 
