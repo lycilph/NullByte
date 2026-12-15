@@ -1,4 +1,4 @@
-using NullByte.Domain.Progression;
+using NullByte.Core.Persistence.Contracts;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,14 +14,14 @@ public partial class NewGameDialogView : UserControl
         MessageText.Text = message;
     }
 
-    public event Action<ProgressionMode?>? Completed;
+    public event Action<NewGameMode?>? Completed;
 
     private void OnLoaded(object sender, RoutedEventArgs e) => TutorialOption.Focus();
 
     private void OnStartClick(object sender, RoutedEventArgs e) =>
         Completed?.Invoke(FreeplayOption.IsChecked == true
-            ? ProgressionMode.Freeplay
-            : ProgressionMode.Tutorial);
+            ? NewGameMode.Freeplay
+            : NewGameMode.Tutorial);
 
     private void OnCancelClick(object sender, RoutedEventArgs e) =>
         Completed?.Invoke(null);
