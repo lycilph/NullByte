@@ -201,6 +201,7 @@ public sealed class GameFactory : IGameFactory
         queryHandlers.Register(new GetSkillProgressQueryHandler(skills));
         queryHandlers.Register(new GetDialogueEntriesQueryHandler(dialogueRuntime));
         queryHandlers.Register(new GetDialogueConversationQueryHandler(dialogueRuntime));
+        queryHandlers.Register(new GetJournalGuideQueryHandler(capabilityAvailability));
 
         var handlers = new CommandHandlerRegistry();
         var formulas = new ServerOperationFormulas(balance, skills, augmentationModifiers);
