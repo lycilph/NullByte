@@ -56,9 +56,9 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
         UpgradeCloudServerCommand or RenameCloudServerCommand => "cloud.manage",
         StartActivityCommand activity => activity.Kind switch
         {
-            ActivityArea.Study or Domain.Activities.ActivityArea.Training => "activities.learn",
-            Domain.Activities.ActivityArea.Work => "activities.work",
-            Domain.Activities.ActivityArea.Crime => "activities.crime",
+            ActivityArea.Study or ActivityArea.Training => "activities.learn",
+            ActivityArea.Work => "activities.work",
+            ActivityArea.Crime => "activities.crime",
             _ => "activities.manage"
         },
         StopActivityCommand or SetActivityModeCommand => "activities.manage",
