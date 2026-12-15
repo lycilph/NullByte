@@ -339,10 +339,15 @@ internal sealed class ScriptApiAdapter(
         };
     }
 
-    internal void RequireCapability(string capabilityId)
+    internal bool HasCapability(string capabilityId)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!game.Current.AvailableCapabilityIds.Contains(capabilityId, StringComparer.Ordinal))
+        return game.Current.AvailableCapabilityIds.Contains(capabilityId, StringComparer.Ordinal);
+    }
+
+    internal void RequireCapability(string capabilityId)
+    {
+        if (!HasCapability(capabilityId))
         {
             throw new ScriptApiException(
                 "capability-not-available",
