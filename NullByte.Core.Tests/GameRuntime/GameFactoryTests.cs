@@ -140,6 +140,7 @@ public sealed class GameFactoryTests
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             balanceProvider,
             TestActivityCatalogProvider.Instance,
+            runtimeOptions: null,
             programCatalogProvider: TestProgramCatalogProvider.Instance);
         Assert.Equal(1, balanceProvider.LoadCount);
         await using var game = factory.CreateNewGame();
