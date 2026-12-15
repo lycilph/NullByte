@@ -1,5 +1,5 @@
 using System.Windows.Controls;
-using NullByte.Presentation.Views.Startup;
+using NullByte.Views.Startup;
 
 namespace NullByte.Views.Dialogue;
 

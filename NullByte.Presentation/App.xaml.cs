@@ -24,7 +24,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace NullByte;
+namespace NullByte.Presentation;
 
 public partial class App : Application
 {
