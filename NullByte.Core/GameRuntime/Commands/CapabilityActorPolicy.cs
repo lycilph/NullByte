@@ -19,7 +19,7 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
             return existing;
 
         var capability = GetRequiredCapability(command);
-        if (capability is null || availability.IsAvailable(state, capability))
+        if (capability is null || !availability.IsDefined(capability) || availability.IsAvailable(state, capability))
             return ActorPolicyDecision.Allow();
 
         return ActorPolicyDecision.Reject(
