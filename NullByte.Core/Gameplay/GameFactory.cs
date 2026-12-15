@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
