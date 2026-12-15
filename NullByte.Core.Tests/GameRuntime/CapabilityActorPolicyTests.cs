@@ -80,7 +80,7 @@ public sealed class CapabilityActorPolicyTests
             ? [new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null)]
             : [];
         var progression = new GameplayProgressionCatalog(
-            capabilities,
+            capabilities.ToImmutableArray(),
             [],
             [new ProgressionMilestone(
                 "tutorial.scan-unlocked", "Scan unlocked", "The scan capability is granted.",
