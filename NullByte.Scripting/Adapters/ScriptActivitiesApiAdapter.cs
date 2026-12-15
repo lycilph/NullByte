@@ -75,7 +75,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         ActivityStateView state;
         do
         {
-            state = await core.QueryAsync(new GetActivityStateQuery()).ConfigureAwait(false);
+            state = await core.QueryAsync(new GetActivityStateQuery(), "activities.crime").ConfigureAwait(false);
             if (state.Lifecycle == "Active")
                 await Task.Delay(50, core.CancellationToken).ConfigureAwait(false);
         }
