@@ -19,6 +19,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private readonly List<string> commandHistory = [];
+    private readonly HashSet<TerminalOutputEntry> projectedOutputEntries = new(ReferenceEqualityComparer.Instance);
     private CompletionResult? completionResult;
     private string? completionSourceInput;
     private string? lastAppliedCompletionInput;
@@ -39,8 +40,6 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         OutputLines = new ObservableCollection<TerminalLineViewModel>();
-        foreach (var entry in session.Output)
-            ProjectOutput(entry);
         CompletionSuggestions = [];
 
         var outputAdded = Observable
@@ -56,7 +55,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
                 session.OutputCleared += handler;
                 return Disposable.Create(() => session.OutputCleared -= handler);
             })
-            .Select(_ => (Action)OutputLines.Clear);
+            .Select(_ => (Action)(() =>
+            {
+                OutputLines.Clear();
+                projectedOutputEntries.Clear();
+            }));
 
         var promptChanged = Observable
             .Create<Unit>(observer =>
@@ -83,6 +86,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
                     update => update(),
                     error => System.Diagnostics.Trace.TraceError(
                         "Terminal view model stream failed: {0}", error)));
+
+        // Subscribe before taking the snapshot so an output appended during construction
+        // is either in the snapshot or delivered by the event stream (or both).
+        foreach (var entry in session.Output)
+            ProjectOutput(entry);
     }
 
     public ObservableCollection<TerminalLineViewModel> OutputLines { get; }
@@ -428,6 +436,9 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
 
     private void ProjectOutput(TerminalOutputEntry entry)
     {
+        if (!projectedOutputEntries.Add(entry))
+            return;
+
         OutputLines.Add(ToViewModel(entry));
         if (entry.NarrativeDeliveryId is { } deliveryId)
             _ = AcknowledgeNarrativeDeliveryAsync(deliveryId);

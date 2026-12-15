@@ -9,12 +9,21 @@ public sealed class TerminalViewModelTests
     private sealed class RecordingTerminalSession(IReadOnlyList<TerminalOutputEntry> initialOutput) : ITerminalSession
     {
         public string Prompt => "guest@nullbyte $ ";
-        public IReadOnlyList<TerminalOutputEntry> Output => initialOutput;
+        public IReadOnlyList<TerminalOutputEntry> Output
+        {
+            get
+            {
+                DuringOutputRead?.Invoke();
+                return initialOutput;
+            }
+        }
+        public Action? DuringOutputRead { get; set; }
         public bool IsBusy => false;
         public TerminalOperationProgress? ActiveOperation => null;
         public List<string> AcknowledgedDeliveryIds { get; } = [];
 
-        public event Action<TerminalOutputEntry>? OutputAdded { add { } remove { } }
+        public event Action<TerminalOutputEntry>? OutputAdded;
+        public void RaiseOutput(TerminalOutputEntry entry) => OutputAdded?.Invoke(entry);
         public event Action? PromptChanged { add { } remove { } }
         public event Action<string>? EditorOpenRequested { add { } remove { } }
         public event Action? OutputCleared { add { } remove { } }
@@ -87,6 +96,23 @@ public sealed class TerminalViewModelTests
         ]);
 
         using var viewModel = new TerminalViewModel(session);
+
+        Assert.Equal("Incoming transmission", Assert.Single(viewModel.OutputLines).Text);
+        Assert.Equal("delivery-1", Assert.Single(session.AcknowledgedDeliveryIds));
+    }
+
+    [Fact]
+    public void Construct_OutputArrivesDuringInitialSnapshot_ProjectsItOnlyOnce()
+    {
+        var entry = new TerminalOutputEntry(
+            "Incoming transmission",
+            TerminalOutputKind.Narrative,
+            "delivery-1");
+        var session = new RecordingTerminalSession([entry]);
+        session.DuringOutputRead = () => session.RaiseOutput(entry);
+
+        using var viewModel = new TerminalViewModel(session);
+        FlushDispatcher();
 
         Assert.Equal("Incoming transmission", Assert.Single(viewModel.OutputLines).Text);
         Assert.Equal("delivery-1", Assert.Single(session.AcknowledgedDeliveryIds));
