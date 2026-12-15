@@ -197,6 +197,20 @@ public sealed class SystemChannelViewModelTests
     }
 
     [Fact]
+    public async Task Return_RequestsNavigationToOriginatingPage()
+    {
+        var game = new FakeGame([]);
+        await using var session = new GameSession(game);
+        using var viewModel = new SystemChannelViewModel(session);
+        var returnRequested = false;
+        viewModel.ReturnRequested += () => returnRequested = true;
+
+        viewModel.ReturnCommand.Execute(null);
+
+        Assert.True(returnRequested);
+    }
+
+    [Fact]
     public async Task Escape_WhenEntryListIsOpen_ReturnsToOriginatingPage()
     {
         var game = new FakeGame([]);
