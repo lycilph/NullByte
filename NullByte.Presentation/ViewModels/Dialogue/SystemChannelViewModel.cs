@@ -272,7 +272,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 if (IsCurrentConversationRequest(requestId, entry.Id))
                     StatusMessage = exception.Message;
@@ -307,7 +307,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
 
             if (!result.IsSuccess)
             {
-                await dispatcher.InvokeAsync(() =>
+                await InvokeOnDispatcherAsync(() =>
                 {
                     if (IsCurrentConversationRequest(requestId, entry.Id))
                         StatusMessage = result.Message ?? "The conversation could not be recorded.";
@@ -315,7 +315,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                 return;
             }
 
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 if (!IsCurrentConversationRequest(requestId, entry.Id))
                     return;
@@ -329,7 +329,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         }
         catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
         {
-            await dispatcher.InvokeAsync(() =>
+            await InvokeOnDispatcherAsync(() =>
             {
                 if (IsCurrentConversationRequest(requestId, entry.Id))
                     StatusMessage = exception.Message;
