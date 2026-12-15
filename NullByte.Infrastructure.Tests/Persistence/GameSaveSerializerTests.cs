@@ -95,7 +95,7 @@ public sealed class GameSaveSerializerTests
         var json = serializer.Serialize(snapshot);
         var restored = serializer.Deserialize(json);
 
-        Assert.Contains("\"formatVersion\": 11", json);
+        Assert.Contains("\"formatVersion\": 12", json);
         Assert.Contains("\"id\": \"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"", json);
         Assert.Equal(snapshot.GameCreatedAt, restored.GameCreatedAt);
         Assert.Equal(snapshot.PlayerMoney, restored.PlayerMoney);
@@ -170,6 +170,67 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(snapshot.Servers[1].SupportedPorts, restored.Servers[1].SupportedPorts);
         Assert.Equal(snapshot.Servers[1].OpenedPorts, restored.Servers[1].OpenedPorts);
         Assert.Equal(snapshot.Servers[1].RequiredPorts, restored.Servers[1].RequiredPorts);
+    }
+
+    [Fact]
+    public void Deserialize_V11TutorialSaveWithBackdoor_GrantsFirstBackdoorMilestone()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+            Servers = [new GameSaveServerSnapshot(homeId, "home", 0m, 100m, 1, 1, 8, true) { HasBackdoor = true }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["formatVersion"] = 11;
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Equal("Tutorial", restored.ProgressionMode);
+        Assert.Contains("tutorial.expansion.first-backdoor", restored.CompletedMilestoneIds);
+    }
+
+    [Fact]
+    public void Deserialize_PreM8SaveWithBackdoor_RemainsFreeplayWithoutTutorialMilestones()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            Servers = [new GameSaveServerSnapshot(homeId, "home", 0m, 100m, 1, 1, 8, true) { HasBackdoor = true }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["formatVersion"] = 8;
+        var payload = document["payload"]!.AsObject();
+        payload.Remove("progressionMode");
+        payload.Remove("progressionRunId");
+        payload.Remove("completedMilestoneIds");
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Equal("Freeplay", restored.ProgressionMode);
+        Assert.Null(restored.ProgressionRunId);
+        Assert.Empty(restored.CompletedMilestoneIds);
+    }
+
+    [Fact]
+    public void Deserialize_V11FreeplaySaveWithBackdoor_DoesNotCreateTutorialMilestones()
+    {
+        var homeId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            ProgressionMode = "Freeplay",
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+            CompletedMilestoneIds = [],
+            Servers = [new GameSaveServerSnapshot(homeId, "home", 0m, 100m, 1, 1, 8, true) { HasBackdoor = true }]
+        };
+        var document = JsonNode.Parse(serializer.Serialize(snapshot))!.AsObject();
+        document["formatVersion"] = 11;
+
+        var restored = serializer.Deserialize(document.ToJsonString());
+
+        Assert.Equal("Freeplay", restored.ProgressionMode);
+        Assert.Empty(restored.CompletedMilestoneIds);
     }
 
     [Fact]
@@ -532,7 +593,33 @@ public sealed class GameSaveSerializerTests
             [],
             [],
             "nullbyte.default",
-            "1.0.0");
+            "1.0.0")
+        {
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd")
+        };
+
+    [Fact]
+    public void Serialize_SnapshotWithDuplicatePendingDeliverySequences_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with
+        {
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery("permanent:event.first", "event.first", "act-1", "system", "First", NarrativeDeliveryScope.Permanent, 1),
+                new NarrativeDelivery("permanent:event.second", "event.second", "act-1", "system", "Second", NarrativeDeliveryScope.Permanent, 1)
+            ]
+        };
+
+        Assert.Throws<SaveFormatException>(() => serializer.Serialize(snapshot));
+    }
+
+    [Fact]
+    public void Serialize_SnapshotWithoutProgressionRunId_ThrowsSaveFormatException()
+    {
+        var snapshot = CreateMinimalSnapshot() with { ProgressionRunId = null };
+
+        Assert.Throws<SaveFormatException>(() => serializer.Serialize(snapshot));
+    }
 
     [Fact]
     public void Deserialize_CurrentFormatWithoutProgressionFields_ThrowsSaveFormatException()
@@ -615,6 +702,8 @@ public sealed class GameSaveSerializerTests
         Assert.Equal(3, snapshot.SpeedMultiplier);
         Assert.Equal("legacy.unknown", snapshot.ContentId);
         Assert.Equal("unknown", snapshot.ContentVersion);
+        Assert.Equal("Freeplay", snapshot.ProgressionMode);
+        Assert.Empty(snapshot.CompletedMilestoneIds);
         Assert.Empty(snapshot.PlayerSkillExperience);
         Assert.Empty(snapshot.Files);
         Assert.Empty(snapshot.Directories);
@@ -701,7 +790,7 @@ public sealed class GameSaveSerializerTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(12)]
+    [InlineData(13)]
     public void Deserialize_WhenFormatVersionIsUnsupported_ThrowsSaveFormatException(int version)
     {
         var json = $$"""

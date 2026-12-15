@@ -1,6 +1,6 @@
 # Narrative and Progression
 
-**Status:** Design direction and compatibility reference for the WPF rebuild. The M8.1–M8.4 runtime foundations are implemented across Domain/Core/Content/Infrastructure, including progression and capability evaluation, discovery tracking, narrative delivery, graph-based SYSTEM dialogue and versioned persistence. Some cross-surface capability integration remains, as do the M8.5 journal and remaining WPF integration; consult `M8_SPECIFICATION.md` for current milestone status.
+**Status:** Design direction and compatibility reference for the WPF rebuild. M8.1–M8.5 are implemented across Domain/Core/Content/Infrastructure/Presentation, including progression and capability evaluation, discovery tracking, durable narrative delivery, graph-based SYSTEM dialogue, the journal and terminal integration. M8.6 persistence/prestige hardening implementation is complete and awaiting runtime verification; consult `M8_SPECIFICATION.md` for current milestone status.
 
 This document has two purposes:
 
@@ -345,7 +345,7 @@ The following is the current implemented sequence.
 | First work | A job starts successfully | None | SYSTEM observes that a reputation record now exists outside this environment. |
 | First crime | An attempt at a crime **succeeds** | None | SYSTEM states the facts plainly. A failed attempt does not count. |
 | Two activity milestones | Any two of the four above | None | SYSTEM announces a pending query (scene `objective`). |
-| First backdoor installed | A backdoor is installed on a server | `factions.inspect`, `factions.manage`, `augmentations.inspect`, `augmentations.purchase`, `prestige.install` | SYSTEM notes that other parties have begun to reply. Factions, augmentations and `install` become available. Saves that already have a backdoor get this when migrated to version 12. |
+| First backdoor installed | A backdoor is installed on a server | `factions.inspect`, `factions.manage`, `augmentations.inspect`, `augmentations.purchase`, `prestige.install` | SYSTEM notes that other parties have begun to reply. Factions, augmentations and `install` become available. Tutorial saves that already have a backdoor get this milestone when migrated to save format version 12; pre-M8 saves remain Freeplay and do not receive Tutorial milestones. |
 
 Important distinctions:
 

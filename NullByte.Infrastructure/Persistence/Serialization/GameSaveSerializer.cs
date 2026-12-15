@@ -102,21 +102,22 @@ public sealed class GameSaveSerializer
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshot.ContentVersion);
         if (snapshot.ProgressionMode is not ("Tutorial" or "Freeplay"))
             throw new ArgumentException("Progression mode must be Tutorial or Freeplay.", nameof(snapshot));
-        if (snapshot.ProgressionRunId == Guid.Empty)
-            throw new ArgumentException("Progression run ID cannot be empty.", nameof(snapshot));
+        if (snapshot.ProgressionRunId is not { } runId || runId == Guid.Empty)
+            throw new ArgumentException("A current save snapshot requires a non-empty progression run ID.", nameof(snapshot));
         if (snapshot.CompletedMilestoneIds.Any(string.IsNullOrWhiteSpace) ||
             snapshot.CompletedMilestoneIds.Distinct(StringComparer.Ordinal).Count() != snapshot.CompletedMilestoneIds.Length ||
             (snapshot.ProgressionMode == "Freeplay" && snapshot.CompletedMilestoneIds.Length > 0))
             throw new ArgumentException("The save snapshot contains invalid progression milestone state.", nameof(snapshot));
         ValidateDialogueHistory(snapshot);
         var pendingDeliveryIds = new HashSet<string>(StringComparer.Ordinal);
+        var pendingDeliverySequences = new HashSet<long>();
         foreach (var delivery in snapshot.PendingNarrativeDeliveries)
         {
             if (delivery is null || string.IsNullOrWhiteSpace(delivery.Id) ||
                 string.IsNullOrWhiteSpace(delivery.ContentId) || string.IsNullOrWhiteSpace(delivery.Act) ||
                 string.IsNullOrWhiteSpace(delivery.Category) || string.IsNullOrWhiteSpace(delivery.Message) ||
                 !Enum.IsDefined(delivery.Scope) || delivery.Sequence < 1 ||
-                !pendingDeliveryIds.Add(delivery.Id))
+                !pendingDeliveryIds.Add(delivery.Id) || !pendingDeliverySequences.Add(delivery.Sequence))
                 throw new ArgumentException("The save snapshot contains invalid pending narrative deliveries.", nameof(snapshot));
         }
         if (snapshot.AcknowledgedNarrativeDeliveryIds.Any(string.IsNullOrWhiteSpace) ||

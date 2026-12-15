@@ -30,10 +30,13 @@ public sealed class NarrativeDeliveryQueue
         pending = [.. snapshot.Pending.OrderBy(item => item.Sequence)];
         pendingIds = new HashSet<string>(StringComparer.Ordinal);
         acknowledgedIds = new HashSet<string>(snapshot.AcknowledgedIds, StringComparer.Ordinal);
+        var sequences = new HashSet<long>();
 
         foreach (var delivery in pending)
         {
             ValidateDelivery(delivery);
+            if (!sequences.Add(delivery.Sequence))
+                throw new ArgumentException("The narrative delivery snapshot contains duplicate sequence numbers.", nameof(snapshot));
             if (!pendingIds.Add(delivery.Id) || acknowledgedIds.Contains(delivery.Id))
                 throw new ArgumentException("The narrative delivery snapshot contains duplicate or acknowledged pending IDs.", nameof(snapshot));
             if (delivery.Scope == NarrativeDeliveryScope.Run && !delivery.Id.StartsWith($"run:{runId:N}:", StringComparison.Ordinal))
@@ -41,8 +44,10 @@ public sealed class NarrativeDeliveryQueue
         }
 
         if (acknowledgedIds.Any(string.IsNullOrWhiteSpace) ||
-            acknowledgedIds.Count != snapshot.AcknowledgedIds.Length)
-            throw new ArgumentException("The narrative acknowledgement collection contains invalid or duplicate IDs.", nameof(snapshot));
+            acknowledgedIds.Count != snapshot.AcknowledgedIds.Length ||
+            acknowledgedIds.Any(id => id.StartsWith("run:", StringComparison.Ordinal) &&
+                !id.StartsWith($"run:{runId:N}:", StringComparison.Ordinal)))
+            throw new ArgumentException("The narrative acknowledgement collection contains invalid, duplicate or foreign-run IDs.", nameof(snapshot));
 
         nextSequence = pending.Count == 0 ? 1 : checked(pending.Max(item => item.Sequence) + 1);
     }

@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M7 and M9 are implemented; M8 is in progress on `feature/m8-facts-content`. Facts/content foundations, the audited terminal progression/capability sequence and M8.3 narrative events/discoveries/delivery are implemented; dialogue, journal/WPF integration, WPF/ScriptApi capability enforcement and remaining persistence/prestige hardening are pending. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M9 are implemented; M8.1–M8.6 are complete. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -342,27 +342,21 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
 ### M8 — Progression, facts and narrative runtime
-**Status: In progress on `feature/m8-facts-content`; M8.3 play-tested and accepted**
+**Status: M8.1–M8.6 complete**
 
-**Current implementation:** M8.1 facts/content foundations and M8.3 authored narrative events, discoveries and durable delivery are implemented. M8.2 provides Tutorial/Freeplay progression, capability derivation and the audited legacy unlock sequence for registered terminal commands. The first resolved hack in a new run is guaranteed to succeed; rejected commands and cancelled operations do not consume the guarantee, and the state is persisted. WPF/ScriptApi capability enforcement, dialogue, journal, and remaining persistence/prestige hardening are still pending. See `M8_SPECIFICATION.md` for details.
+**Implemented:** Typed facts and authored progression; Tutorial/Freeplay capability evaluation and enforcement across Terminal, WPF and ScriptApi; narrative events, discoveries and durable ordered delivery; graph-based dialogue and the shell-level SYSTEM channel; the Briefing Path journal and terminal notification integration. The first resolved hack guarantee and the supported Version0_8 progression mappings are covered by regression tests. See `M8_SPECIFICATION.md` for the full acceptance criteria and slice history.
 
-- Extend the typed fact vocabulary to cover additional completed gameplay outcomes.
-- Implement fact buffering and consequence evaluation in the tick phase.
-- Map validated authored progression definitions into Core-owned runtime representations.
-- Implement milestone completion and capability availability.
-- Add authored narrative events and discoveries in separate `narrative/events.json` and `narrative/discoveries.json` files, with no embedded default events; missing referenced files are load errors.
-- Load and validate narrative content through the shared typed Condition model and typed gameplay Facts, with explicit versioned content migrations.
-- Produce presentation-neutral delivery items and define acknowledgement/retry behavior.
-- Persist durable progression and discovery state, not transient fact notifications.
+**M8.6 completed and runtime-verified:**
+- Advance the save-format migration pipeline to v12 and migrate existing Tutorial saves with a backdoor to the first-backdoor milestone. Pre-M8 saves continue to migrate to unrestricted Freeplay.
+- Preserve the current Tutorial/Freeplay mode during prestige while resetting run-scoped progression and retaining the agreed permanent state.
+- Validate durable narrative queue ordering and duplicate sequence rejection across restoration.
+- Refresh augmentation offers when live seller-faction reputation crosses a requirement threshold, without querying the catalog on every simulation tick.
+- The user play-tested prestige and confirmed that augmentation availability updates correctly after the reputation threshold is reached.
+- GitHub Actions run [#49611384964](https://github.com/lycilph/NullByte/actions/runs/49611384964) passed restore, formatting, build and tests.
 
-**Acceptance criteria**
-- Facts are emitted only after successful state transitions.
-- Fact processing is ordered and deterministic.
-- Milestones/capabilities and narrative deliveries are covered by focused tests.
-- Content definitions remain outside Core/Domain compile-time dependencies.
-- Presentation delivery does not execute on the game thread.
+Content-version migrations remain distinct from serialized save-format migrations. No no-op content migration is registered while the authored content remains at its initial version; add a concrete, deterministic migration and production registration when a content-version change requires state transformation.
 
-**Outcome:** authored progression and narrative react consistently to gameplay.
+**Outcome:** one coherent progression, narrative and persistence lifecycle with explicit compatibility and prestige semantics.
 
 ### M9 — Scripting and extended gameplay
 **Status: Implemented on `integration/m9-scripting` (Slices 1–4; CI green, PR preparation). M8 is not a prerequisite (see DECISIONS ## 41–45).**

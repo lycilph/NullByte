@@ -17,7 +17,7 @@ public partial class ActiveActivityDialogView : UserControl
     public ActiveActivityDialogView()
     {
         InitializeComponent();
-        RootGrid.Children.Insert(0, new MatrixRainSurface());
+        RootGrid.Children.Insert(1, new MatrixRainSurface());
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e) => BackgroundButton.Focus();
