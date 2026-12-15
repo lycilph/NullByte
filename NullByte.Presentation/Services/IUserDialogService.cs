@@ -1,4 +1,4 @@
-using NullByte.Domain.Progression;
+using NullByte.Core.Persistence.Contracts;
 
 namespace NullByte.Presentation.Services;
 
