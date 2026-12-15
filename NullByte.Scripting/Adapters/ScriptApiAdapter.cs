@@ -306,6 +306,7 @@ internal sealed class ScriptApiAdapter(
             _ => null
         };
         if (requiredCapability is not null &&
+            !game.Current.AvailableCapabilityIds.IsDefaultOrEmpty &&
             !game.Current.AvailableCapabilityIds.Contains(requiredCapability, StringComparer.Ordinal))
         {
             throw new ScriptApiException(
