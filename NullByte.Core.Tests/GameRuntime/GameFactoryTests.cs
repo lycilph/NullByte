@@ -361,10 +361,9 @@ public sealed class GameFactoryTests
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             new BalanceConfig(),
-            TestActivityCatalogProvider.Instance,
-            newGameMode: ProgressionMode.Freeplay);
+            TestActivityCatalogProvider.Instance);
 
-        await using var game = factory.CreateNewGame();
+        await using var game = factory.CreateNewGame(ProgressionMode.Freeplay);
         var snapshot = await CaptureAsync(game);
 
         Assert.Equal("Freeplay", snapshot.ProgressionMode);
