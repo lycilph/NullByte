@@ -295,7 +295,8 @@ internal sealed class ScriptApiAdapter(
 
         var requiredCapability = query switch
         {
-            GetPlayerProfileQuery or GetServerDetailsQuery or GetServerDetailsByHostnameQuery or GetNetworkOverviewQuery => "network.inspect",
+            GetPlayerProfileQuery or GetServerDetailsQuery or GetServerDetailsByHostnameQuery => "network.inspect",
+            GetNetworkOverviewQuery => "network.scan",
             GetSkillProgressQuery => "player.profile",
             GetBotnetStateQuery => "botnet.inspect",
             GetCloudServersQuery => "cloud.inspect",
