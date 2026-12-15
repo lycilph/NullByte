@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;
+using NullByte.Core.Persistence.Contracts;
 using System.Collections.Immutable;
 using NullByte.Domain.Progression;
 
@@ -67,7 +68,7 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     public Task AutosaveAsync(CancellationToken cancellationToken = default) =>
         SaveToSlotAsync(GameSaveSlotNames.Autosave, cancellationToken);
 
-    public async Task StartNewGameAsync(ProgressionMode mode, CancellationToken cancellationToken = default)
+    public async Task StartNewGameAsync(NewGameMode mode, CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(mode))
             throw new ArgumentOutOfRangeException(nameof(mode));
@@ -76,7 +77,13 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
         IGame? replacement = null;
         try
         {
-            replacement = gameFactory.CreateNewGame(mode);
+            var progressionMode = mode switch
+            {
+                NewGameMode.Tutorial => ProgressionMode.Tutorial,
+                NewGameMode.Freeplay => ProgressionMode.Freeplay,
+                _ => throw new ArgumentOutOfRangeException(nameof(mode))
+            };
+            replacement = gameFactory.CreateNewGame(progressionMode);
             if (replacement is not IGameSaveSnapshotSource snapshotSource)
             {
                 throw new InvalidOperationException(
