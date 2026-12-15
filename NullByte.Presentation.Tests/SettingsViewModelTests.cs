@@ -241,7 +241,7 @@ public sealed class SettingsViewModelTests
         await viewModel.StartNewGameCommand.ExecuteAsync(null);
 
         Assert.Equal(1, coordinator.StartNewGameCount);
-        Assert.Equal(ProgressionMode.Freeplay, coordinator.StartedMode);
+        Assert.Equal(NewGameMode.Freeplay, coordinator.StartedMode);
         Assert.Equal("Started a new Freeplay game.", viewModel.SaveStatusMessage);
     }
 
@@ -380,7 +380,7 @@ public sealed class SettingsViewModelTests
     private sealed class FakeUserDialogService : IUserDialogService
     {
         public bool ConfirmationResult { get; init; } = true;
-        public ProgressionMode? ModeSelectionResult { get; init; } = ProgressionMode.Tutorial;
+        public NewGameMode? ModeSelectionResult { get; init; } = NewGameMode.Tutorial;
         public int ModeSelectionCount { get; private set; }
         public string? LastModeSelectionMessage { get; private set; }
         public int ConfirmationCount { get; private set; }
