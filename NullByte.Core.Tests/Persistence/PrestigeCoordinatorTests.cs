@@ -168,6 +168,8 @@ public sealed class PrestigeCoordinatorTests
     {
         public int NewGameCount { get; private set; }
 
+        public IGame CreateNewGame(NullByte.Domain.Progression.ProgressionMode mode) => CreateNewGame();
+
         public IGame CreateNewGame()
         {
             NewGameCount++;
