@@ -60,7 +60,11 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task ActivityCommands_EnforceOneActiveActivityAndExposeConfiguration()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var actor = new Actor(ActorKind.Ui, string.Empty);
@@ -87,7 +91,11 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartActivity_Work_PublishesConfigurationChangedEventAndLiveReputation()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
         var changed = new TaskCompletionSource<ActivityConfigurationChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -107,7 +115,11 @@ public sealed class GameFactoryTests
     [Fact]
     public async Task StartStudy_FreeCourseAtSummitUniversity_IsRejected()
     {
-        var factory = new GameFactory(new StaticInitialNetworkProvider(HomeOnlyNetwork()), new BalanceConfig(), TestActivityCatalogProvider.Instance);
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
 
@@ -126,7 +138,8 @@ public sealed class GameFactoryTests
         var factory = new GameFactory(
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             balanceProvider,
-            TestActivityCatalogProvider.Instance);
+            TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
         Assert.Equal(1, balanceProvider.LoadCount);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
@@ -455,6 +468,7 @@ public sealed class GameFactoryTests
             new StaticInitialNetworkProvider(definition),
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
+            programCatalogProvider: TestProgramCatalogProvider.Instance,
             narrativeCatalogProvider: new StaticNarrativeCatalogProvider(catalog));
 
         await using var game = factory.CreateNewGame();

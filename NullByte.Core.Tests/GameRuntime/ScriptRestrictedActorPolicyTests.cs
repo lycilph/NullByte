@@ -62,7 +62,8 @@ public sealed class ScriptRestrictedActorPolicyTests
             new StubInitialNetworkProvider(),
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
-            new FixedRandomSource(0.5));
+            new FixedRandomSource(0.5),
+            programCatalogProvider: TestProgramCatalogProvider.Instance);
         await using var game = factory.CreateNewGame(ProgressionMode.Freeplay);
         var queries = Assert.IsType<IGameQueries>(game, exactMatch: false);
 

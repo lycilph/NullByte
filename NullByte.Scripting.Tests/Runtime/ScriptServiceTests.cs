@@ -823,10 +823,15 @@ public sealed class ScriptServiceTests
             new("brutessh", "BruteSSH", "Open SSH.", 1_000m, ["port.ssh"])
         ],
         new GameplayProgressionCatalog(
-        [
-            new("action.nuke", "NUKE", "Gain root access.", false, null),
-            new("port.ssh", "SSH", "Open SSH ports.", false, null)
-        ], [], []));
+            new[]
+            {
+                "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
+                "scripts.execute", "scripts.inspect", "scripts.control", "botnet.inspect", "cloud.inspect",
+                "activities.manage", "factions.inspect", "augmentations.inspect"
+            }.Select(id => new ProgressionCapability(id, id, id, true, null)).ToImmutableArray(),
+            [],
+            []));
+        var capabilityAvailability = new CapabilityAvailability(catalog);
         handlers.Register<NukeCommand, NukeResult>(new NukeCommandHandler(skills, catalog));
         handlers.Register<OpenServerPortCommand, PortOpeningResult>(new OpenServerPortCommandHandler(catalog));
         handlers.Register<CancelOwnedOperationsCommand, int>(new CancelOwnedOperationsCommandHandler());
@@ -846,7 +851,9 @@ public sealed class ScriptServiceTests
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 timeProvider: timeProvider),
             queryHandlers: queries,
-            activityCatalog: ActivityCatalog.Empty);
+            activityCatalog: ActivityCatalog.Empty,
+            progressionCatalog: catalog.Progression,
+            capabilityAvailability: capabilityAvailability);
     }
 
     private sealed class FixedRandomSource : IRandomSource
