@@ -5,6 +5,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.IO;
 
@@ -14,6 +15,8 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
 {
     private readonly IGameSaveCoordinator saveCoordinator;
     private readonly IUserDialogService dialogs;
+    private ImmutableDictionary<string, double> lastFactionReputation =
+        ImmutableDictionary<string, double>.Empty.WithComparers(StringComparer.OrdinalIgnoreCase);
 
     public AugmentationsPageViewModel(
         IGameSession session,
@@ -51,6 +54,20 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
     protected override void OnViewChanged(GameDynamicView view)
     {
         base.OnViewChanged(view);
+
+        // Reputation changes continuously and intentionally do not publish configuration-change
+        // events. Refresh offers only when a seller's reputation crosses an offer's threshold.
+        var reputationThresholdCrossed = Augmentations.Any(augmentation =>
+        {
+            var previous = lastFactionReputation.GetValueOrDefault(augmentation.SellerFactionId);
+            var current = view.FactionReputation.GetValueOrDefault(augmentation.SellerFactionId);
+            return augmentation.IsReputationRequirementCrossed(previous, current);
+        });
+        lastFactionReputation = view.FactionReputation.WithComparers(StringComparer.OrdinalIgnoreCase);
+
+        if (reputationThresholdCrossed)
+            _ = RefreshAsync();
+
         OnPropertyChanged(nameof(CanInstallAugmentations));
     }
     [ObservableProperty] public partial string InstallPreviewText { get; set; } = "No installation pending";
@@ -176,6 +193,9 @@ public sealed class AugmentationItemViewModel : ObservableObject
     public int InstalledLevel { get; }
     public int QueuedCount { get; }
     public bool CanPurchase => Availability == AugmentationAvailability.Available;
+
+    public bool IsReputationRequirementCrossed(double previousReputation, double currentReputation) =>
+        previousReputation < ReputationRequired && currentReputation >= ReputationRequired;
     public string AvailabilityText => Availability switch
     {
         AugmentationAvailability.Available => "Available",
