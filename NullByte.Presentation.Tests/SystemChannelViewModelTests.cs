@@ -213,8 +213,7 @@ public sealed class SystemChannelViewModelTests
         public Func<GetDialogueConversationQuery, DialogueConversationView?> ConversationFactory { get; init; } =
             _ => null;
 
-        public Func<GetDialogueConversationQuery, Task<DialogueConversationView?>> ConversationQuery { get; init; } =
-            query => Task.FromResult(ConversationFactory(query));
+        public Func<GetDialogueConversationQuery, Task<DialogueConversationView?>>? ConversationQuery { get; init; }
 
         public int CompletionCount { get; private set; }
 
@@ -238,7 +237,8 @@ public sealed class SystemChannelViewModelTests
             {
                 GetDialogueEntriesQuery => Entries,
                 GetDialogueConversationQuery conversationQuery =>
-                    await ConversationQuery(conversationQuery).ConfigureAwait(false),
+                    await (ConversationQuery?.Invoke(conversationQuery)
+                        ?? Task.FromResult(ConversationFactory(conversationQuery))).ConfigureAwait(false),
                 _ => throw new NotSupportedException()
             };
 
