@@ -91,21 +91,19 @@ public sealed class BalanceConfigContentValidator
         foreach (var name in RequiredValues)
         {
             if (!definition.ContainsKey(name))
-                errors.Add(new BalanceContentValidationError(name, "Required balance value is missing."));
+                errors.Add(new BalanceContentValidationError("balance.value.required", name, "Required balance value is missing."));
         }
 
         foreach (var (name, value) in definition)
         {
             if (string.IsNullOrWhiteSpace(name))
-                errors.Add(new BalanceContentValidationError("balance", "Balance value names must not be empty."));
+                errors.Add(new BalanceContentValidationError("balance.value.name.required", "balance", "Balance value names must not be empty."));
             else if (!RequiredValues.Contains(name))
-                errors.Add(new BalanceContentValidationError(name, "Unknown balance value."));
+                errors.Add(new BalanceContentValidationError("balance.value.unknown", name, "Unknown balance value."));
             if (!double.IsFinite(value) || value < 0)
-                errors.Add(new BalanceContentValidationError(name, "Balance values must be finite and non-negative."));
+                errors.Add(new BalanceContentValidationError("value.nonNegative", name, "Balance values must be finite and non-negative."));
         }
 
         return errors;
     }
 }
-
-public sealed record BalanceContentValidationError(string Path, string Message);
