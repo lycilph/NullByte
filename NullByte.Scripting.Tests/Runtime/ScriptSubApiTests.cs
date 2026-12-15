@@ -110,7 +110,10 @@ public sealed class ScriptSubApiTests
     [Fact]
     public async Task RunAsync_SubApiMutationsWithoutCapabilities_AreRejectedByActorPolicy()
     {
-        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["botnet.inspect", "cloud.inspect"]);
         var host = new SourceScriptHost(game);
         var output = new List<string>();
 
@@ -119,13 +122,31 @@ public sealed class ScriptSubApiTests
             nb.Print(botnet.Code);
             var cloud = await nb.Cloud.PurchaseAsync("locked-cloud");
             nb.Print(cloud.Code);
-            var work = await nb.Activities.WorkAsync("pixelworks", "Software");
-            nb.Print(work.Code);
+            try { await nb.Activities.WorkAsync("pixelworks", "Software"); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["capability-not-available", "capability-not-available", "capability-not-available"],
             output);
+    }
+
+    [Fact]
+    public async Task RunAsync_FileMutationWithoutCapability_IsRejectedByActorPolicy()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["network.inspect"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync(
+                "await nb.Files.WriteAsync(\"denied.txt\", \"data\");",
+                _ => { },
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
     }
 
     [Fact]
