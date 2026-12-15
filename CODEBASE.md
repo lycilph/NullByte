@@ -174,9 +174,7 @@ The Core project contains the `GameRuntime` command pipeline, actor-policy contr
 ## Infrastructure and content
 
 Infrastructure owns external mechanics:
-- `Persistence/Serialization/` — current save DTOs, JSON serializer and format exceptions.
-- `Persistence/Migration/` — versioned save-format migration pipeline.
-- `Persistence/Storage/` — atomic file storage and named-slot storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
+- `Persistence/` — current save DTOs (`GameSaveDtos.cs`), JSON serializer and format exceptions, the versioned save-format migration pipeline, and atomic file storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
 - `Content/ContentManifestProvider.cs` — reads and caches the manifest identity and resolves generic content-file entries, rejecting rooted paths and paths outside the content directory.
 - `Content/NetworkContentProvider.cs`, `ActivityCatalogProvider.cs`, `BalanceConfigProvider.cs` and `NarrativeCatalogProvider.cs` — resolve filenames through the shared manifest provider, validate typed Content definitions and map them to Core-owned runtime catalogs without depending on Domain.
 

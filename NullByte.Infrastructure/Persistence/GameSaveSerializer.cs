@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace NullByte.Infrastructure.Persistence.Serialization;
+namespace NullByte.Infrastructure.Persistence;
 
 /// <summary>Serializes Core save snapshots using the current versioned JSON save format.</summary>
 public sealed class GameSaveSerializer

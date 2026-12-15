@@ -1,4 +1,4 @@
-namespace NullByte.Infrastructure.Persistence.Storage;
+namespace NullByte.Infrastructure.Persistence;
 
 /// <summary>
 /// Stores each save slot as an independent versioned JSON document.

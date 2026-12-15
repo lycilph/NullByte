@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace NullByte.Infrastructure.Persistence.Serialization;
+namespace NullByte.Infrastructure.Persistence;
 
 internal sealed class GameSaveEnvelopeDto
 {
