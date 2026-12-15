@@ -49,6 +49,18 @@ public sealed class ScriptSubApiTests
     }
 
     [Fact]
+    public async Task RunAsync_PlayerMoneyWithoutCapability_FailsClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("nb.Print(nb.Player.Money.ToString());", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
     public async Task RunAsync_DirectProcessControlWithoutCapability_FailsClosed()
     {
         await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
