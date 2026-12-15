@@ -213,6 +213,14 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
         return dispatcher.InvokeAsync(action).Task;
     }
 
+    private Task<T> InvokeOnDispatcherAsync<T>(Func<T> action)
+    {
+        if (dispatcher.CheckAccess())
+            return Task.FromResult(action());
+
+        return dispatcher.InvokeAsync(action).Task;
+    }
+
     private void OnSessionChanged(IGame game)
     {
         if (Volatile.Read(ref disposed) != 0)
@@ -241,7 +249,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
                 return;
 
-            var applied = await dispatcher.InvokeAsync(() =>
+            var applied = await InvokeOnDispatcherAsync(() =>
             {
                 if (!IsCurrentConversationRequest(requestId, entry.Id))
                     return false;
@@ -253,7 +261,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
                         ? "Conversation complete."
                         : "Awaiting response.";
                 return true;
-            }).Task.ConfigureAwait(false);
+            }).ConfigureAwait(false);
 
             if (!applied)
                 return;
