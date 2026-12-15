@@ -140,6 +140,7 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<IReadOnlyList<string>> ScanAsync(string hostname = "")
     {
+        RequireCapability("network.scan");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
         if (server.ConnectedDiscoveredServerIds.IsDefaultOrEmpty)
             return [];
