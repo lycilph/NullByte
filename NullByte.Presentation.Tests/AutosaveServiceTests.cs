@@ -1,3 +1,4 @@
+using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Services;
 using System.IO;
 
@@ -299,7 +300,7 @@ public sealed class AutosaveServiceTests
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task StartNewGameAsync(NullByte.Domain.Progression.ProgressionMode mode, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task StartNewGameAsync(NewGameMode mode, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task PrestigeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
