@@ -110,6 +110,91 @@
       "id": "action.nuke",
       "name": "NUKE operation",
       "description": "Program capability for attempting to gain root access."
+    },
+    {
+      "id": "network.inspect",
+      "name": "Inspect network",
+      "description": "Inspect discovered network information."
+    },
+    {
+      "id": "botnet.inspect",
+      "name": "Inspect botnet",
+      "description": "Inspect distributed botnet resources."
+    },
+    {
+      "id": "botnet.purchase",
+      "name": "Purchase botnet nodes",
+      "description": "Purchase additional botnet nodes."
+    },
+    {
+      "id": "botnet.upgrade",
+      "name": "Upgrade botnet",
+      "description": "Upgrade botnet node resources."
+    },
+    {
+      "id": "cloud.inspect",
+      "name": "Inspect cloud servers",
+      "description": "List and inspect owned cloud servers."
+    },
+    {
+      "id": "cloud.purchase",
+      "name": "Purchase cloud servers",
+      "description": "Purchase additional cloud servers."
+    },
+    {
+      "id": "cloud.manage",
+      "name": "Manage cloud servers",
+      "description": "Upgrade and rename cloud servers."
+    },
+    {
+      "id": "system.dialog",
+      "name": "SYSTEM channel",
+      "description": "Open and use the interactive SYSTEM channel."
+    },
+    {
+      "id": "factions.inspect",
+      "name": "Inspect factions",
+      "description": "Inspect available factions."
+    },
+    {
+      "id": "factions.manage",
+      "name": "Manage factions",
+      "description": "Join factions and interact with their services."
+    },
+    {
+      "id": "augmentations.inspect",
+      "name": "Inspect augmentations",
+      "description": "Inspect available augmentations."
+    },
+    {
+      "id": "augmentations.purchase",
+      "name": "Purchase augmentations",
+      "description": "Purchase augmentations using faction reputation."
+    },
+    {
+      "id": "prestige.install",
+      "name": "Install augmentations",
+      "description": "Install purchased augmentations and begin a new run."
+    },
+    {
+      "id": "activities.learn",
+      "name": "Learn activities",
+      "description": "Study and train to improve player skills."
+    },
+    {
+      "id": "activities.work",
+      "name": "Work",
+      "description": "Work for companies and careers."
+    },
+    {
+      "id": "activities.crime",
+      "name": "Crime",
+      "description": "Attempt criminal activities."
+    },
+    {
+      "id": "activities.manage",
+      "name": "Manage activities",
+      "description": "Start, stop and inspect activities."
     }
   ],
   "systems": [],
@@ -143,7 +228,8 @@
       "factId": "network.server-analyzed",
       "filters": [],
       "grantedCapabilityIds": [
-        "network.connect"
+        "network.connect",
+        "network.inspect"
       ]
     },
     {
@@ -203,7 +289,15 @@
       "filters": [],
       "grantedCapabilityIds": [
         "scripts.inspect",
-        "scripts.control"
+        "scripts.control",
+        "botnet.inspect",
+        "botnet.purchase",
+        "botnet.upgrade",
+        "activities.learn",
+        "activities.work",
+        "activities.crime",
+        "activities.manage",
+        "system.dialog"
       ]
     },
     {
@@ -212,7 +306,11 @@
       "description": "The player purchases the first botnet node.",
       "factId": "botnet.node-purchased",
       "filters": [],
-      "grantedCapabilityIds": []
+      "grantedCapabilityIds": [
+        "cloud.inspect",
+        "cloud.purchase",
+        "cloud.manage"
+      ]
     },
     {
       "id": "tutorial.expansion.first-cloud-server",
@@ -277,6 +375,20 @@
         }
       ],
       "grantedCapabilityIds": []
+    },
+    {
+      "id": "tutorial.expansion.first-backdoor",
+      "name": "First backdoor",
+      "description": "The player installs a backdoor on a rooted server.",
+      "factId": "server.backdoor-installed",
+      "filters": [],
+      "grantedCapabilityIds": [
+        "factions.inspect",
+        "factions.manage",
+        "augmentations.inspect",
+        "augmentations.purchase",
+        "prestige.install"
+      ]
     }
   ],
   "programs": [
