@@ -299,7 +299,7 @@ public sealed class AutosaveServiceTests
 
         public Task SaveAsync(string slotName, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task StartNewGameAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task StartNewGameAsync(NullByte.Domain.Progression.ProgressionMode mode, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task PrestigeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
