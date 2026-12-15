@@ -2,13 +2,13 @@ using System.Text.Json.Nodes;
 
 namespace NullByte.Infrastructure.Persistence.Serialization;
 
-internal sealed class SaveGameEnvelopeDto
+internal sealed class GameSaveEnvelopeDto
 {
     public required int FormatVersion { get; init; }
-    public required SaveGamePayloadDto Payload { get; init; }
+    public required GameSavePayloadDto Payload { get; init; }
 }
 
-internal sealed class SaveGamePayloadDto
+internal sealed class GameSavePayloadDto
 {
     public required DateTimeOffset CreatedAt { get; init; }
     public required decimal PlayerMoney { get; init; }
@@ -25,19 +25,19 @@ internal sealed class SaveGamePayloadDto
     /// </summary>
     public ulong? RandomState { get; init; }
 
-    public required List<SaveGameServerDto> Servers { get; init; }
-    public required List<SaveGameConnectionDto> Connections { get; init; }
+    public required List<GameSaveServerDto> Servers { get; init; }
+    public required List<GameSaveConnectionDto> Connections { get; init; }
     public Dictionary<string, double>? PlayerSkillExperience { get; init; }
-    public required List<SaveGameFileDto> Files { get; init; }
-    public required List<SaveGameDirectoryDto> Directories { get; init; }
+    public required List<GameSaveFileDto> Files { get; init; }
+    public required List<GameSaveDirectoryDto> Directories { get; init; }
     public required string PlayerWorkingDirectory { get; init; }
     public string? HomeServerId { get; init; }
     public string? CurrentServerId { get; init; }
     public List<string>? DiscoveredServerIds { get; init; }
-    public SaveGameBotnetDto? Botnet { get; init; }
-    public SaveGameActivityDto? Activity { get; init; }
+    public GameSaveBotnetDto? Botnet { get; init; }
+    public GameSaveActivityDto? Activity { get; init; }
     public Dictionary<string, double>? CompanyReputation { get; init; }
-    public Dictionary<string, SaveGameEmploymentDto>? Employment { get; init; }
+    public Dictionary<string, GameSaveEmploymentDto>? Employment { get; init; }
     public List<string>? PurchasedProgramIds { get; init; }
     public List<string>? FactionInvited { get; init; }
     public List<string>? FactionJoined { get; init; }
@@ -51,14 +51,14 @@ internal sealed class SaveGamePayloadDto
     public required List<string> CompletedMilestoneIds { get; init; }
     public bool? HasResolvedHackAttempt { get; init; }
     public List<string>? CompletedDialogueEntryIds { get; init; }
-    public List<SaveGameDialogueChoiceSetDto>? CommittedDialogueChoices { get; init; }
+    public List<GameSaveDialogueChoiceSetDto>? CommittedDialogueChoices { get; init; }
     public List<string>? PendingDialogueSceneIds { get; init; }
-    public List<SaveGameNarrativeDeliveryDto>? PendingNarrativeDeliveries { get; init; }
+    public List<GameSaveNarrativeDeliveryDto>? PendingNarrativeDeliveries { get; init; }
     public List<string>? AcknowledgedNarrativeDeliveryIds { get; init; }
-    public List<SaveGameScriptProcessDto>? ScriptProcesses { get; init; }
+    public List<GameSaveScriptProcessDto>? ScriptProcesses { get; init; }
 }
 
-internal sealed class SaveGameScriptProcessDto
+internal sealed class GameSaveScriptProcessDto
 {
     public required string HostServerId { get; init; }
     public required string Filename { get; init; }
@@ -90,7 +90,7 @@ internal sealed class SaveGameScriptProcessDto
     public Dictionary<string, JsonNode?>? Storage { get; init; }
 }
 
-internal sealed class SaveGameFileDto
+internal sealed class GameSaveFileDto
 {
     public required string ServerId { get; init; }
     public required string Path { get; init; }
@@ -99,13 +99,13 @@ internal sealed class SaveGameFileDto
     public required DateTimeOffset Modified { get; init; }
 }
 
-internal sealed class SaveGameDirectoryDto
+internal sealed class GameSaveDirectoryDto
 {
     public required string ServerId { get; init; }
     public required string Path { get; init; }
 }
 
-internal sealed class SaveGameServerDto
+internal sealed class GameSaveServerDto
 {
     public required string Id { get; init; }
     public required string Hostname { get; init; }
@@ -125,24 +125,24 @@ internal sealed class SaveGameServerDto
     public bool IsCloudServer { get; init; }
 }
 
-internal sealed class SaveGameConnectionDto
+internal sealed class GameSaveConnectionDto
 {
     public required string FirstServerId { get; init; }
     public required string SecondServerId { get; init; }
 }
 
-internal sealed class SaveGameBotnetDto { public double TotalEarned { get; init; } public List<SaveGameBotnetNodeDto> Nodes { get; init; } = []; }
-internal sealed class SaveGameBotnetNodeDto { public int Level { get; init; } public int Ram { get; init; } public int Cores { get; init; } }
-internal sealed class SaveGameActivityDto { public required string Kind { get; init; } public required string DefinitionId { get; init; } public string? FacilityId { get; init; } public string? CompanyId { get; init; } public string? CareerId { get; init; } public int RankIndex { get; init; } public bool Repeat { get; init; } public string Mode { get; init; } = "Background"; public double DurationSeconds { get; init; } public long ElapsedTicks { get; init; } public double CycleSeconds { get; init; } public double MoneyEarned { get; init; } public double ExperienceEarned { get; init; } public int Attempts { get; init; } public int Successes { get; init; } public string? FactionWorkKind { get; init; } public double FactionFavorAtStart { get; init; } }
-internal sealed class SaveGameEmploymentDto { public required string Career { get; init; } public int Rank { get; init; } }
+internal sealed class GameSaveBotnetDto { public double TotalEarned { get; init; } public List<GameSaveBotnetNodeDto> Nodes { get; init; } = []; }
+internal sealed class GameSaveBotnetNodeDto { public int Level { get; init; } public int Ram { get; init; } public int Cores { get; init; } }
+internal sealed class GameSaveActivityDto { public required string Kind { get; init; } public required string DefinitionId { get; init; } public string? FacilityId { get; init; } public string? CompanyId { get; init; } public string? CareerId { get; init; } public int RankIndex { get; init; } public bool Repeat { get; init; } public string Mode { get; init; } = "Background"; public double DurationSeconds { get; init; } public long ElapsedTicks { get; init; } public double CycleSeconds { get; init; } public double MoneyEarned { get; init; } public double ExperienceEarned { get; init; } public int Attempts { get; init; } public int Successes { get; init; } public string? FactionWorkKind { get; init; } public double FactionFavorAtStart { get; init; } }
+internal sealed class GameSaveEmploymentDto { public required string Career { get; init; } public int Rank { get; init; } }
 
-internal sealed class SaveGameDialogueChoiceSetDto
+internal sealed class GameSaveDialogueChoiceSetDto
 {
     public required string EntryId { get; init; }
     public List<string>? ReplyIds { get; init; }
 }
 
-internal sealed class SaveGameNarrativeDeliveryDto
+internal sealed class GameSaveNarrativeDeliveryDto
 {
     public required string Id { get; init; }
     public required string ContentId { get; init; }

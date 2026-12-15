@@ -22,7 +22,7 @@ public sealed class GameSaveSerializer
         ArgumentNullException.ThrowIfNull(snapshot);
         try
         {
-            var envelope = new SaveGameEnvelopeDto
+            var envelope = new GameSaveEnvelopeDto
             {
                 FormatVersion = SaveFormatMigrationPipeline.CurrentVersion,
                 Payload = ToDto(snapshot)
@@ -43,7 +43,7 @@ public sealed class GameSaveSerializer
             var document = JsonNode.Parse(json) as JsonObject
                 ?? throw new SaveFormatException("The save document must be a JSON object.");
             var migratedDocument = migrationPipeline.Migrate(document);
-            var envelope = migratedDocument.Deserialize<SaveGameEnvelopeDto>(SerializerOptions)
+            var envelope = migratedDocument.Deserialize<GameSaveEnvelopeDto>(SerializerOptions)
                 ?? throw new SaveFormatException("The save document is empty.");
             if (envelope.Payload is null)
                 throw new SaveFormatException("The save document is missing its payload.");
@@ -89,7 +89,7 @@ public sealed class GameSaveSerializer
         }
     }
 
-    private static SaveGamePayloadDto ToDto(GameSaveSnapshot snapshot)
+    private static GameSavePayloadDto ToDto(GameSaveSnapshot snapshot)
     {
         if (snapshot.Servers.IsDefault || snapshot.Connections.IsDefault || snapshot.Files.IsDefault || snapshot.Directories.IsDefault || snapshot.BotnetNodes.IsDefault || snapshot.PurchasedProgramIds.IsDefault || snapshot.FactionInvited.IsDefault || snapshot.FactionJoined.IsDefault || snapshot.QueuedAugmentations.IsDefault || snapshot.ScriptProcesses.IsDefault || snapshot.CompletedMilestoneIds.IsDefault || snapshot.PendingNarrativeDeliveries.IsDefault || snapshot.AcknowledgedNarrativeDeliveryIds.IsDefault || snapshot.CompletedDialogueEntryIds.IsDefault || snapshot.CommittedDialogueChoices.IsDefault || snapshot.PendingDialogueSceneIds.IsDefault || snapshot.Servers.Any(server => server.SupportedPorts.IsDefault || server.OpenedPorts.IsDefault))
             throw new ArgumentException("Save snapshot collections must be initialized.", nameof(snapshot));
@@ -124,7 +124,7 @@ public sealed class GameSaveSerializer
             snapshot.AcknowledgedNarrativeDeliveryIds.Distinct(StringComparer.Ordinal).Count() != snapshot.AcknowledgedNarrativeDeliveryIds.Length ||
             snapshot.AcknowledgedNarrativeDeliveryIds.Any(pendingDeliveryIds.Contains))
             throw new ArgumentException("The save snapshot contains invalid narrative acknowledgement state.", nameof(snapshot));
-        return new SaveGamePayloadDto
+        return new GameSavePayloadDto
         {
             CreatedAt = snapshot.GameCreatedAt,
             PlayerMoney = snapshot.PlayerMoney,
@@ -136,7 +136,7 @@ public sealed class GameSaveSerializer
             ContentVersion = snapshot.ContentVersion,
             PlayerSkillExperience = snapshot.PlayerSkillExperience.ToDictionary(),
             RandomState = snapshot.RandomState,
-            Servers = snapshot.Servers.Select(server => new SaveGameServerDto
+            Servers = snapshot.Servers.Select(server => new GameSaveServerDto
             {
                 Id = server.Id.ToString("D"),
                 Hostname = server.Hostname,
@@ -155,12 +155,12 @@ public sealed class GameSaveSerializer
                 RequiredPorts = server.RequiredPorts,
                 IsCloudServer = server.IsCloudServer
             }).ToList(),
-            Connections = snapshot.Connections.Select(connection => new SaveGameConnectionDto
+            Connections = snapshot.Connections.Select(connection => new GameSaveConnectionDto
             {
                 FirstServerId = connection.First.ToString("D"),
                 SecondServerId = connection.Second.ToString("D")
             }).ToList(),
-            Files = snapshot.Files.Select(file => new SaveGameFileDto
+            Files = snapshot.Files.Select(file => new GameSaveFileDto
             {
                 ServerId = file.ServerId.ToString("D"),
                 Path = file.Path,
@@ -168,7 +168,7 @@ public sealed class GameSaveSerializer
                 Created = file.Created,
                 Modified = file.Modified
             }).ToList(),
-            Directories = snapshot.Directories.Select(directory => new SaveGameDirectoryDto
+            Directories = snapshot.Directories.Select(directory => new GameSaveDirectoryDto
             {
                 ServerId = directory.ServerId.ToString("D"),
                 Path = directory.Path
@@ -177,10 +177,10 @@ public sealed class GameSaveSerializer
             HomeServerId = snapshot.HomeServerId?.ToString("D"),
             CurrentServerId = snapshot.CurrentServerId?.ToString("D"),
             DiscoveredServerIds = snapshot.DiscoveredServerIds.Select(id => id.ToString("D")).ToList(),
-            Botnet = new SaveGameBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new SaveGameBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() },
-            Activity = snapshot.Activity is { } activity ? new SaveGameActivityDto { Kind = activity.Kind, DefinitionId = activity.DefinitionId, FacilityId = activity.FacilityId, CompanyId = activity.CompanyId, CareerId = activity.CareerId, RankIndex = activity.RankIndex, Repeat = activity.Repeat, Mode = activity.Mode, DurationSeconds = activity.DurationSeconds, ElapsedTicks = activity.ElapsedTicks, CycleSeconds = activity.CycleSeconds, MoneyEarned = activity.MoneyEarned, ExperienceEarned = activity.ExperienceEarned, Attempts = activity.Attempts, Successes = activity.Successes, FactionWorkKind = activity.FactionWorkKind, FactionFavorAtStart = activity.FactionFavorAtStart } : null,
+            Botnet = new GameSaveBotnetDto { TotalEarned = snapshot.BotnetTotalEarned, Nodes = snapshot.BotnetNodes.Select(node => new GameSaveBotnetNodeDto { Level = node.Level, Ram = node.Ram, Cores = node.Cores }).ToList() },
+            Activity = snapshot.Activity is { } activity ? new GameSaveActivityDto { Kind = activity.Kind, DefinitionId = activity.DefinitionId, FacilityId = activity.FacilityId, CompanyId = activity.CompanyId, CareerId = activity.CareerId, RankIndex = activity.RankIndex, Repeat = activity.Repeat, Mode = activity.Mode, DurationSeconds = activity.DurationSeconds, ElapsedTicks = activity.ElapsedTicks, CycleSeconds = activity.CycleSeconds, MoneyEarned = activity.MoneyEarned, ExperienceEarned = activity.ExperienceEarned, Attempts = activity.Attempts, Successes = activity.Successes, FactionWorkKind = activity.FactionWorkKind, FactionFavorAtStart = activity.FactionFavorAtStart } : null,
             CompanyReputation = snapshot.CompanyReputation.ToDictionary(),
-            Employment = snapshot.Employment.ToDictionary(x => x.Key, x => new SaveGameEmploymentDto { Career = x.Value.Career, Rank = x.Value.Rank }),
+            Employment = snapshot.Employment.ToDictionary(x => x.Key, x => new GameSaveEmploymentDto { Career = x.Value.Career, Rank = x.Value.Rank }),
             PurchasedProgramIds = snapshot.PurchasedProgramIds.ToList(),
             FactionInvited = snapshot.FactionInvited.ToList(),
             FactionJoined = snapshot.FactionJoined.ToList(),
@@ -194,13 +194,13 @@ public sealed class GameSaveSerializer
             CompletedMilestoneIds = snapshot.CompletedMilestoneIds.ToList(),
             HasResolvedHackAttempt = snapshot.HasResolvedHackAttempt,
             CompletedDialogueEntryIds = snapshot.CompletedDialogueEntryIds.ToList(),
-            CommittedDialogueChoices = snapshot.CommittedDialogueChoices.Select(choice => new SaveGameDialogueChoiceSetDto
+            CommittedDialogueChoices = snapshot.CommittedDialogueChoices.Select(choice => new GameSaveDialogueChoiceSetDto
             {
                 EntryId = choice.EntryId,
                 ReplyIds = choice.ReplyIds.ToList()
             }).ToList(),
             PendingDialogueSceneIds = snapshot.PendingDialogueSceneIds.ToList(),
-            PendingNarrativeDeliveries = snapshot.PendingNarrativeDeliveries.Select(delivery => new SaveGameNarrativeDeliveryDto
+            PendingNarrativeDeliveries = snapshot.PendingNarrativeDeliveries.Select(delivery => new GameSaveNarrativeDeliveryDto
             {
                 Id = delivery.Id,
                 ContentId = delivery.ContentId,
@@ -211,7 +211,7 @@ public sealed class GameSaveSerializer
                 Sequence = delivery.Sequence
             }).ToList(),
             AcknowledgedNarrativeDeliveryIds = snapshot.AcknowledgedNarrativeDeliveryIds.ToList(),
-            ScriptProcesses = snapshot.ScriptProcesses.Select(process => new SaveGameScriptProcessDto
+            ScriptProcesses = snapshot.ScriptProcesses.Select(process => new GameSaveScriptProcessDto
             {
                 HostServerId = process.HostServerId.ToString("D"),
                 Filename = process.Filename,
@@ -226,7 +226,7 @@ public sealed class GameSaveSerializer
         };
     }
 
-    private static GameSaveSnapshot FromDto(SaveGamePayloadDto payload)
+    private static GameSaveSnapshot FromDto(GameSavePayloadDto payload)
     {
         ArgumentNullException.ThrowIfNull(payload.Servers);
         ArgumentNullException.ThrowIfNull(payload.Connections);
