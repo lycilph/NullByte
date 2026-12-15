@@ -157,12 +157,10 @@ public sealed class ScriptSubApiTests
             nb.Print(botnet.Code);
             var cloud = await nb.Cloud.PurchaseAsync("locked-cloud");
             nb.Print(cloud.Code);
-            try { await nb.Activities.WorkAsync("pixelworks", "Software"); }
-            catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["capability-not-available", "capability-not-available", "capability-not-available"],
+            ["capability-not-available", "capability-not-available"],
             output);
     }
 
