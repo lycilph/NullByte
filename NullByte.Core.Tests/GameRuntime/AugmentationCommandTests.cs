@@ -92,9 +92,9 @@ public sealed class AugmentationCommandTests
     [Fact]
     public async Task PurchaseAugmentationCommand_RepeatablePurchase_IncreasesPriceAndReputationRequirement()
     {
-        var repeatable = new AugmentationDefinition(
+        var repeatable = new Augmentation(
             "flux", "Flux", "Repeatable test augmentation", [], 100m, 10, [],
-            new Dictionary<AugmentationModifier, double> { [AugmentationModifier.HackingSkill] = 1.1 }, true);
+            new Dictionary<AugmentationEffectKind, double> { [AugmentationEffectKind.HackingSkill] = 1.1 }, true);
         var catalog = new AugmentationCatalog([repeatable]);
         var state = CreateState();
         JoinFaction(state, "lab", 1000);
@@ -112,10 +112,10 @@ public sealed class AugmentationCommandTests
         Assert.Equal(2, state.Augmentations.GetQueuedCount("flux"));
     }
 
-    private static AugmentationDefinition CreateAugmentation(
+    private static Augmentation CreateAugmentation(
         string id, decimal price, double reputation, IReadOnlyList<string>? prerequisites = null) =>
         new(id, id, "Test augmentation", ["lab"], price, reputation, prerequisites ?? [],
-            new Dictionary<AugmentationModifier, double> { [AugmentationModifier.HackingSkill] = 1.1 });
+            new Dictionary<AugmentationEffectKind, double> { [AugmentationEffectKind.HackingSkill] = 1.1 });
 
     private static GameState CreateState()
     {

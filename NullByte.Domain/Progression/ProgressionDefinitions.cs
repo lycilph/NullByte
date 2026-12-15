@@ -12,7 +12,7 @@ public sealed record FactionRequirements(
     int InstalledAugmentations = 0,
     IReadOnlyDictionary<string, double>? CompanyReputation = null);
 
-public sealed record FactionDefinition(
+public sealed record Faction(
     string Id,
     string Name,
     string Description,
@@ -22,15 +22,15 @@ public sealed record FactionDefinition(
 
 public sealed class FactionCatalog
 {
-    private readonly IReadOnlyDictionary<string, FactionDefinition> byId;
+    private readonly IReadOnlyDictionary<string, Faction> byId;
 
-    public FactionCatalog(IEnumerable<FactionDefinition> factions)
+    public FactionCatalog(IEnumerable<Faction> factions)
     {
         ArgumentNullException.ThrowIfNull(factions);
         var items = factions.ToArray();
         if (items.Any(x => string.IsNullOrWhiteSpace(x.Id) || string.IsNullOrWhiteSpace(x.Name) || string.IsNullOrWhiteSpace(x.Description)))
             throw new ArgumentException("Faction identity and descriptive fields are required.", nameof(factions));
-        var map = new Dictionary<string, FactionDefinition>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, Faction>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in items)
         {
             ArgumentNullException.ThrowIfNull(item.Requirements);
@@ -48,18 +48,18 @@ public sealed class FactionCatalog
                 throw new ArgumentException($"Faction '{item.Id}' references an invalid enemy.", nameof(factions));
         }
 
-        byId = new ReadOnlyDictionary<string, FactionDefinition>(map);
+        byId = new ReadOnlyDictionary<string, Faction>(map);
     }
 
-    public IReadOnlyCollection<FactionDefinition> Factions => byId.Values.ToArray();
+    public IReadOnlyCollection<Faction> Factions => byId.Values.ToArray();
     public static FactionCatalog Empty { get; } = new([]);
-    public bool TryGet(string id, out FactionDefinition? definition) => byId.TryGetValue(id, out definition);
-    public FactionDefinition Get(string id) => byId.TryGetValue(id, out var value)
+    public bool TryGet(string id, out Faction? definition) => byId.TryGetValue(id, out definition);
+    public Faction Get(string id) => byId.TryGetValue(id, out var value)
         ? value
         : throw new KeyNotFoundException($"Faction '{id}' was not found.");
 }
 
-public enum AugmentationModifier
+public enum AugmentationEffectKind
 {
     HackingSkill, HackingExperience, HackingChance, HackingSpeed, HackingMoney, HackingGrow,
     StrengthSkill, DefenseSkill, DexteritySkill, AgilitySkill, CharismaSkill,
@@ -67,7 +67,7 @@ public enum AugmentationModifier
     CrimeMoney, CrimeSuccess, JobSalary, JobReputation, FactionReputation, BotnetProduction, BotnetCost
 }
 
-public sealed record AugmentationDefinition(
+public sealed record Augmentation(
     string Id,
     string Name,
     string Description,
@@ -75,18 +75,18 @@ public sealed record AugmentationDefinition(
     decimal BasePrice,
     double BaseReputation,
     IReadOnlyList<string> Prerequisites,
-    IReadOnlyDictionary<AugmentationModifier, double> Effects,
+    IReadOnlyDictionary<AugmentationEffectKind, double> Effects,
     bool Repeatable = false);
 
 public sealed class AugmentationCatalog
 {
-    private readonly IReadOnlyDictionary<string, AugmentationDefinition> byId;
+    private readonly IReadOnlyDictionary<string, Augmentation> byId;
 
-    public AugmentationCatalog(IEnumerable<AugmentationDefinition> augmentations)
+    public AugmentationCatalog(IEnumerable<Augmentation> augmentations)
     {
         ArgumentNullException.ThrowIfNull(augmentations);
         var items = augmentations.ToArray();
-        var map = new Dictionary<string, AugmentationDefinition>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, Augmentation>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in items)
         {
             if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Description))
@@ -105,12 +105,12 @@ public sealed class AugmentationCatalog
                 throw new ArgumentException($"Augmentation '{item.Id}' references an invalid prerequisite.", nameof(augmentations));
         }
 
-        byId = new ReadOnlyDictionary<string, AugmentationDefinition>(map);
+        byId = new ReadOnlyDictionary<string, Augmentation>(map);
     }
 
-    public IReadOnlyCollection<AugmentationDefinition> Augmentations => byId.Values.ToArray();
-    public bool TryGet(string id, out AugmentationDefinition? definition) => byId.TryGetValue(id, out definition);
-    public AugmentationDefinition Get(string id) => byId.TryGetValue(id, out var value)
+    public IReadOnlyCollection<Augmentation> Augmentations => byId.Values.ToArray();
+    public bool TryGet(string id, out Augmentation? definition) => byId.TryGetValue(id, out definition);
+    public Augmentation Get(string id) => byId.TryGetValue(id, out var value)
         ? value
         : throw new KeyNotFoundException($"Augmentation '{id}' was not found.");
 }

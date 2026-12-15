@@ -25,20 +25,20 @@ public enum ActivityLifecycle
     Completed
 }
 
-public sealed record CourseDefinition(
+public sealed record Course(
     string Id,
     ActivityKind Kind,
     decimal CostPerSecond,
     ImmutableDictionary<SkillKind, double> ExperiencePerSecond,
     ImmutableArray<string> AllowedFacilityIds = default);
 
-public sealed record FacilityDefinition(
+public sealed record Facility(
     string Id,
     ActivityKind Kind,
     double ExperienceMultiplier,
     decimal CostMultiplier);
 
-public sealed record JobRankDefinition(
+public sealed record JobRank(
     string Title,
     double SalaryPerSecond,
     double ReputationPerSecond,
@@ -50,11 +50,11 @@ public sealed record JobRankDefinition(
     public double ReputationSkillFloor { get; init; }
 }
 
-public sealed record CareerDefinition(string Id, ImmutableArray<JobRankDefinition> Ranks);
+public sealed record Career(string Id, ImmutableArray<JobRank> Ranks);
 
-public sealed record CompanyDefinition(string Id, ImmutableArray<CareerDefinition> Careers);
+public sealed record Company(string Id, ImmutableArray<Career> Careers);
 
-public sealed record CrimeDefinition(
+public sealed record Crime(
     string Id,
     double DurationSeconds,
     decimal Reward,
@@ -66,10 +66,10 @@ public sealed record CrimeDefinition(
 public sealed class ActivityCatalog
 {
     public ActivityCatalog(
-        ImmutableArray<CourseDefinition> courses,
-        ImmutableArray<FacilityDefinition> facilities,
-        ImmutableArray<CompanyDefinition> companies,
-        ImmutableArray<CrimeDefinition> crimes)
+        ImmutableArray<Course> courses,
+        ImmutableArray<Facility> facilities,
+        ImmutableArray<Company> companies,
+        ImmutableArray<Crime> crimes)
     {
         if (courses.IsDefault || facilities.IsDefault || companies.IsDefault || crimes.IsDefault)
         {
@@ -82,10 +82,10 @@ public sealed class ActivityCatalog
         Crimes = crimes;
     }
 
-    public ImmutableArray<CourseDefinition> Courses { get; }
-    public ImmutableArray<FacilityDefinition> Facilities { get; }
-    public ImmutableArray<CompanyDefinition> Companies { get; }
-    public ImmutableArray<CrimeDefinition> Crimes { get; }
+    public ImmutableArray<Course> Courses { get; }
+    public ImmutableArray<Facility> Facilities { get; }
+    public ImmutableArray<Company> Companies { get; }
+    public ImmutableArray<Crime> Crimes { get; }
 
     /// <summary>An explicitly selected empty catalogue for tests and runtimes with no activity content.</summary>
     public static ActivityCatalog Empty { get; } = new([], [], [], []);
@@ -139,7 +139,7 @@ public sealed class ActivityState
     }
 }
 
-public sealed class Employment
+public sealed class EmploymentState
 {
     private readonly Dictionary<string, double> reputation = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (string Career, int Rank)> jobs = new(StringComparer.OrdinalIgnoreCase);

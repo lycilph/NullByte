@@ -227,12 +227,12 @@ public sealed class GameplayFactEmissionTests
         var balance = new BalanceConfig();
         var skills = new SkillFormulas(balance);
         var formulas = new ActivityFormulas(balance, skills);
-        var course = new CourseDefinition(
+        var course = new Course(
             "algorithms",
             ActivityKind.Study,
             0m,
             System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty);
-        var facility = new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1);
+        var facility = new Facility("rothman-university", ActivityKind.Study, 1, 1);
         var catalog = new ActivityCatalog([course], [facility], [], []);
         var processor = new RecordingFactsProcessor();
         var handlers = new CommandHandlerRegistry();

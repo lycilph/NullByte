@@ -107,7 +107,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
         .ToImmutableArray();
 
     private WorkCareerView? CreateCareer(
-        CareerDefinition career,
+        Career career,
         (string Career, int Rank)? held,
         NullByte.Domain.GameState state,
         double reputation)
@@ -158,7 +158,7 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
     }
 
     // Mirrors the simulation: free courses do not receive the facility experience multiplier.
-    private CourseOfferView CreateOffer(CourseDefinition course, FacilityDefinition facility)
+    private CourseOfferView CreateOffer(Course course, Facility facility)
     {
         var facilityFactor = course.CostPerSecond > 0 ? facility.ExperienceMultiplier : 1;
         return new CourseOfferView(

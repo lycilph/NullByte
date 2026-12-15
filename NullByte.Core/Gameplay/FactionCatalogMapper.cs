@@ -9,7 +9,7 @@ public static class FactionCatalogMapper
     {
         ArgumentNullException.ThrowIfNull(catalog);
         return new FactionCatalog(catalog.Factions.Select(faction =>
-            new FactionDefinition(
+            new Faction(
                 faction.Id,
                 faction.Name,
                 faction.Description,

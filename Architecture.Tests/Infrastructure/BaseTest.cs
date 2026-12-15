@@ -1,6 +1,7 @@
 using ArchUnitNET.Loader;
 using NullByte.Content;
 using NullByte.Core;
+using NullByte.Domain;
 using NullByte.Infrastructure;
 using NullByte.Presentation;
 using NullByte.ScriptApi;

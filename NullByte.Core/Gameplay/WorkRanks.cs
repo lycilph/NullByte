@@ -8,7 +8,7 @@ internal static class WorkRanks
 {
     /// <summary>Returns the highest rank whose reputation and skill requirements are met in order, or -1.</summary>
     public static int FindHighestQualified(
-        CareerDefinition career,
+        Career career,
         NullByte.Domain.GameState state,
         double reputation,
         SkillFormulas skills)
@@ -31,7 +31,7 @@ internal static class WorkRanks
 
     /// <summary>Returns the rank to work at: the highest qualified rank, or the held rank when it is higher.</summary>
     public static int Resolve(
-        CareerDefinition career,
+        Career career,
         (string Career, int Rank)? held,
         NullByte.Domain.GameState state,
         double reputation,

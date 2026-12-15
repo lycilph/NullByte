@@ -10,7 +10,7 @@ namespace NullByte.Domain;
 
 public sealed class GameState
 {
-    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, Employment? employment = null, FactionState? factions = null, AugmentationState? augmentations = null, GameProgressionState? progression = null, DialogueHistoryState? dialogueHistory = null)
+    public GameState(Player player, Network network, DateTimeOffset createdAt, VirtualFileSystem? fileSystem = null, Botnet? botnet = null, ActivityState? activities = null, EmploymentState? employment = null, FactionState? factions = null, AugmentationState? augmentations = null, GameProgressionState? progression = null, DialogueHistoryState? dialogueHistory = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(network);
@@ -21,7 +21,7 @@ public sealed class GameState
         FileSystem = fileSystem ?? new VirtualFileSystem();
         Botnet = botnet ?? new Botnet();
         Activities = activities ?? new ActivityState();
-        Employment = employment ?? new Employment();
+        Employment = employment ?? new EmploymentState();
         Factions = factions ?? new FactionState();
         Augmentations = augmentations ?? new AugmentationState();
         Progression = progression ?? new GameProgressionState();
@@ -35,7 +35,7 @@ public sealed class GameState
     public VirtualFileSystem FileSystem { get; }
     public Botnet Botnet { get; }
     public ActivityState Activities { get; }
-    public Employment Employment { get; }
+    public EmploymentState Employment { get; }
     public FactionState Factions { get; }
     public AugmentationState Augmentations { get; }
     public GameProgressionState Progression { get; }

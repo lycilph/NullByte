@@ -143,7 +143,7 @@ public sealed class StartActivityCommandHandler(ActivityCatalog catalog, SkillFo
         return CommandResult<string>.Success($"Started {activity.Kind}: {activity.DefinitionId}.");
     }
 
-    private int FindHighestQualifiedRank(CareerDefinition career, NullByte.Domain.GameState state, double reputation)
+    private int FindHighestQualifiedRank(Career career, NullByte.Domain.GameState state, double reputation)
     {
         var highest = -1;
         for (var index = 0; index < career.Ranks.Length; index++)

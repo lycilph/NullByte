@@ -26,7 +26,7 @@ public sealed class ActivityFormulas
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
     };
 
-    public double CrimeChance(CrimeDefinition crime, PlayerSkills playerSkills)
+    public double CrimeChance(Crime crime, PlayerSkills playerSkills)
     {
         ArgumentNullException.ThrowIfNull(crime);
         ArgumentNullException.ThrowIfNull(playerSkills);
@@ -46,10 +46,10 @@ public sealed class ActivityFormulas
         var weighted = crime.SuccessWeights.Sum(item =>
             item.Value * skills.CalculateLevel(item.Key, playerSkills.GetExperience(item.Key)));
         return Math.Clamp(weighted / (crime.Difficulty * balance.CrimeSkillDivisor)
-            * modifiers.Get(AugmentationModifier.CrimeSuccess), 0, 1);
+            * modifiers.Get(AugmentationEffectKind.CrimeSuccess), 0, 1);
     }
 
-    public double JobReputationPerSecond(JobRankDefinition rank, PlayerSkills playerSkills)
+    public double JobReputationPerSecond(JobRank rank, PlayerSkills playerSkills)
     {
         ArgumentNullException.ThrowIfNull(rank);
         ArgumentNullException.ThrowIfNull(playerSkills);
@@ -68,7 +68,7 @@ public sealed class ActivityFormulas
             item.Value * skills.CalculateLevel(item.Key, playerSkills.GetExperience(item.Key))) / totalWeight;
         var effectiveLevel = Math.Max(weightedLevel, rank.ReputationSkillFloor);
         return rank.ReputationPerSecond * effectiveLevel / balance.JobReputationSkillDivisor * balance.JobReputationMultiplier
-            * modifiers.Get(AugmentationModifier.JobReputation);
+            * modifiers.Get(AugmentationEffectKind.JobReputation);
     }
 
     public double CrimeExperienceFactor(bool succeeded, ActivityMode mode) =>
@@ -76,7 +76,7 @@ public sealed class ActivityFormulas
         (succeeded ? 1 : balance.CrimeFailureExperienceFactor);
 
     public double CrimeMoney(decimal reward, ActivityMode mode) =>
-        (double)reward * balance.CrimeMoneyMultiplier * modifiers.Get(AugmentationModifier.CrimeMoney) * RewardFactor(mode);
+        (double)reward * balance.CrimeMoneyMultiplier * modifiers.Get(AugmentationEffectKind.CrimeMoney) * RewardFactor(mode);
 
     public double ClassExperience(double rate, ActivityMode mode) =>
         rate * balance.ClassExperienceMultiplier * RewardFactor(mode);
@@ -88,7 +88,7 @@ public sealed class ActivityFormulas
         rate * balance.JobExperienceMultiplier * RewardFactor(mode);
 
     public double JobSalary(double rate, ActivityMode mode) =>
-        rate * balance.JobSalaryMultiplier * modifiers.Get(AugmentationModifier.JobSalary) * RewardFactor(mode);
+        rate * balance.JobSalaryMultiplier * modifiers.Get(AugmentationEffectKind.JobSalary) * RewardFactor(mode);
 
 
     private static readonly IReadOnlyDictionary<FactionWorkKind, IReadOnlyDictionary<SkillKind, double>> FactionWorkWeights =
@@ -141,7 +141,7 @@ public sealed class ActivityFormulas
             * workFactor
             * (1.0 + favor * balance.FavorReputationBonusPerPoint)
             * balance.FactionReputationMultiplier
-            * modifiers.Get(AugmentationModifier.FactionReputation)
+            * modifiers.Get(AugmentationEffectKind.FactionReputation)
             * reward;
         var experience = weights.ToDictionary(
             entry => entry.Key,

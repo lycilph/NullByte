@@ -8,7 +8,7 @@ public static class AugmentationCatalogMapper
     {
         ArgumentNullException.ThrowIfNull(catalog);
         return new AugmentationCatalog(catalog.Augmentations.Select(augmentation =>
-            new AugmentationDefinition(
+            new Augmentation(
                 augmentation.Id,
                 augmentation.Name,
                 augmentation.Description,
@@ -17,7 +17,7 @@ public static class AugmentationCatalogMapper
                 augmentation.BaseReputation,
                 augmentation.Prerequisites,
                 augmentation.Effects.ToDictionary(
-                    item => Enum.TryParse<AugmentationModifier>(item.Key, true, out var modifier) && Enum.IsDefined(modifier)
+                    item => Enum.TryParse<AugmentationEffectKind>(item.Key, true, out var modifier) && Enum.IsDefined(modifier)
                         ? modifier
                         : throw new InvalidOperationException($"Unknown augmentation modifier '{item.Key}'."),
                     item => item.Value),

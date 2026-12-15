@@ -50,7 +50,7 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
         return CommandResult<string>.Success($"Bought {augmentation.Name} for ${offer.Price:N0}. It takes effect when augmentations are installed.");
     }
 
-    private (string? FactionId, string? Code, string? Error) ResolveSeller(AugmentationDefinition augmentation, string? requestedFaction, GameState state)
+    private (string? FactionId, string? Code, string? Error) ResolveSeller(Augmentation augmentation, string? requestedFaction, GameState state)
     {
         if (!string.IsNullOrWhiteSpace(requestedFaction))
         {
@@ -69,7 +69,7 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
             : (seller, null, null);
     }
 
-    private AugmentationOfferView CreateOffer(AugmentationDefinition augmentation, string factionId, GameState state)
+    private AugmentationOfferView CreateOffer(Augmentation augmentation, string factionId, GameState state)
     {
         var ownedLevels = state.Augmentations.GetInstalledLevel(augmentation.Id) + state.Augmentations.GetQueuedCount(augmentation.Id);
         var repeatableFactor = augmentation.Repeatable ? Math.Pow(balance.RepeatableAugmentationCostGrowth, ownedLevels) : 1.0;
@@ -109,7 +109,7 @@ public sealed class PurchaseAugmentationCommandHandler(AugmentationCatalog catal
 
     private static bool HasOrQueued(string id, GameState state) =>
         state.Augmentations.IsInstalled(id) || state.Augmentations.GetQueuedCount(id) > 0;
-    private static bool IsSoldBy(AugmentationDefinition augmentation, string factionId) =>
+    private static bool IsSoldBy(Augmentation augmentation, string factionId) =>
         augmentation.Repeatable || augmentation.FactionIds.Contains(factionId, StringComparer.OrdinalIgnoreCase);
 
     public static IReadOnlyList<AugmentationOfferView> GetOffers(AugmentationCatalog catalog, BalanceConfig balance, GameState state)
