@@ -8,10 +8,6 @@ namespace NullByte.Core.GameRuntime.Queries;
 
 public sealed record GetActivityConfigurationQuery : IGameQuery<ActivityConfigurationView>;
 
-public sealed record GetActivityStateQuery : IGameQuery<ActivityStateView>;
-
-public sealed record GetSkillProgressQuery : IGameQuery<SkillProgressView>;
-
 /// <summary>A skill name paired with an amount; the unit (per second or per attempt) is defined by the owning view.</summary>
 public sealed record SkillValueView(string Skill, double Value);
 
@@ -59,28 +55,6 @@ public sealed record CrimeOptionView(
     double MoneyOnSuccess,
     double SuccessChance,
     ImmutableArray<SkillValueView> ExperienceOnSuccess);
-
-public sealed record ActivityStateView(
-    string Kind,
-    string DefinitionId,
-    string Mode,
-    TimeSpan Elapsed,
-    double Progress,
-    double MoneyEarned,
-    double ExperienceEarned,
-    int Attempts,
-    int Successes,
-    bool Repeat,
-    string? FacilityId,
-    string? CareerId,
-    int RankIndex,
-    string DisplayName,
-    string Lifecycle = "Active");
-
-public sealed record SkillProgressView(ImmutableArray<SkillThresholdView> Skills);
-
-/// <summary>The experience at which a skill reached its current level and at which it reaches the next one.</summary>
-public sealed record SkillThresholdView(string Skill, int Level, double ExperienceAtLevel, double ExperienceForNextLevel);
 
 internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catalog, ActivityFormulas formulas, SkillFormulas skills)
     : IGameQueryHandler<GetActivityConfigurationQuery, ActivityConfigurationView>
@@ -183,75 +157,4 @@ internal sealed class GetActivityConfigurationQueryHandler(ActivityCatalog catal
         .OrderBy(item => item.Key)
         .Select(item => new SkillValueView(item.Key.ToString(), convert(item.Value)))
         .ToImmutableArray();
-}
-
-internal sealed class GetActivityStateQueryHandler(ActivityCatalog catalog)
-    : IGameQueryHandler<GetActivityStateQuery, ActivityStateView>
-{
-    public ActivityStateView Handle(GetActivityStateQuery query, NullByte.Domain.GameState state)
-    {
-        var activity = state.Activities.Current ?? state.Activities.LastActivity;
-        if (activity is null)
-        {
-            return new ActivityStateView(
-                "Idle", "", "Background", TimeSpan.Zero, 0, 0, 0, 0, 0,
-                false, null, null, 0, "", "Stopped");
-        }
-
-        var progress = activity.DurationSeconds > 0
-            ? Math.Clamp(activity.CycleSeconds / activity.DurationSeconds, 0, 1)
-            : 0;
-        return new ActivityStateView(
-            activity.Kind.ToString(),
-            activity.DefinitionId,
-            activity.Mode.ToString(),
-            activity.Elapsed,
-            progress,
-            activity.MoneyEarned,
-            activity.ExperienceEarned,
-            activity.Attempts,
-            activity.Successes,
-            activity.Repeat,
-            activity.FacilityId,
-            activity.CareerId,
-            activity.RankIndex,
-            Describe(activity),
-            activity.Lifecycle.ToString());
-    }
-
-    private string Describe(Activity activity)
-    {
-        if (activity.Kind == ActivityKind.Work) return DescribeWork(activity);
-        var name = ActivityNames.Format(activity.DefinitionId);
-        return activity.FacilityId is null ? name : $"{name} at {ActivityNames.Format(activity.FacilityId)}";
-    }
-
-    private string DescribeWork(Activity activity)
-    {
-        var companyId = activity.CompanyId ?? activity.DefinitionId;
-        var company = ActivityNames.Format(companyId);
-        var career = catalog.Companies
-            .FirstOrDefault(definition => definition.Id.Equals(companyId, StringComparison.OrdinalIgnoreCase))
-            ?.Careers.FirstOrDefault(definition => definition.Id.Equals(activity.CareerId, StringComparison.OrdinalIgnoreCase));
-        return career is not null && activity.RankIndex >= 0 && activity.RankIndex < career.Ranks.Length
-            ? $"{company}, {career.Ranks[activity.RankIndex].Title}"
-            : company;
-    }
-}
-
-internal sealed class GetSkillProgressQueryHandler(SkillFormulas skills)
-    : IGameQueryHandler<GetSkillProgressQuery, SkillProgressView>
-{
-    public SkillProgressView Handle(GetSkillProgressQuery query, NullByte.Domain.GameState state) => new(
-        Enum.GetValues<SkillKind>()
-            .Select(kind =>
-            {
-                var level = skills.CalculateLevel(kind, state.Player.Skills.GetExperience(kind));
-                return new SkillThresholdView(
-                    kind.ToString(),
-                    level,
-                    skills.CalculateExperienceForLevel(kind, level),
-                    skills.CalculateExperienceForLevel(kind, level + 1));
-            })
-            .ToImmutableArray());
 }
