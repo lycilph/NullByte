@@ -64,9 +64,9 @@ public sealed class ScriptSubApiTests
     }
 
     [Fact]
-    public void UsedRamOrZero_WithoutScriptInspectionCapability_DoesNotExposeProcessRam()
+    public async Task UsedRamOrZero_WithoutScriptInspectionCapability_DoesNotExposeProcessRam()
     {
-        using var game = CreateGame(
+        await using var game = CreateGame(
             new ManualTimeProvider(),
             includeScriptInspectionCapability: false);
         var launcher = new FixedRamScriptLauncher(usedRam: 12.5);
