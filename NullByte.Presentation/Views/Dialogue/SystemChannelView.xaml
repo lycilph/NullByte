@@ -70,6 +70,7 @@
         </Grid.RowDefinitions>
 
         <Border Padding="12,8"
+                Background="{DynamicResource WindowBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="0,0,0,1">
             <Grid>
