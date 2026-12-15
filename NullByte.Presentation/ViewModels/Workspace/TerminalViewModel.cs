@@ -19,6 +19,7 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
     private readonly CompositeDisposable subscriptions = new();
     private readonly Dispatcher dispatcher;
     private readonly List<string> commandHistory = [];
+    private readonly HashSet<TerminalOutputEntry> projectedOutputEntries = new(ReferenceEqualityComparer.Instance);
     private CompletionResult? completionResult;
     private string? completionSourceInput;
     private string? lastAppliedCompletionInput;
@@ -38,15 +39,14 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         session.EditorOpenRequested += OnEditorOpenRequested;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
-        OutputLines = new ObservableCollection<TerminalLineViewModel>(
-            session.Output.Select(ToViewModel));
+        OutputLines = new ObservableCollection<TerminalLineViewModel>();
         CompletionSuggestions = [];
 
         var outputAdded = Observable
             .FromEvent<TerminalOutputEntry>(
                 handler => session.OutputAdded += handler,
                 handler => session.OutputAdded -= handler)
-            .Select(entry => (Action)(() => OutputLines.Add(ToViewModel(entry))));
+            .Select(entry => (Action)(() => ProjectOutput(entry)));
 
         var outputCleared = Observable
             .Create<Unit>(observer =>
@@ -55,7 +55,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
                 session.OutputCleared += handler;
                 return Disposable.Create(() => session.OutputCleared -= handler);
             })
-            .Select(_ => (Action)OutputLines.Clear);
+            .Select(_ => (Action)(() =>
+            {
+                OutputLines.Clear();
+                projectedOutputEntries.Clear();
+            }));
 
         var promptChanged = Observable
             .Create<Unit>(observer =>
@@ -82,6 +86,11 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
                     update => update(),
                     error => System.Diagnostics.Trace.TraceError(
                         "Terminal view model stream failed: {0}", error)));
+
+        // Subscribe before taking the snapshot so an output appended during construction
+        // is either in the snapshot or delivered by the event stream (or both).
+        foreach (var entry in session.Output)
+            ProjectOutput(entry);
     }
 
     public ObservableCollection<TerminalLineViewModel> OutputLines { get; }
@@ -425,6 +434,29 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         SubmitCommandCommand.NotifyCanExecuteChanged();
     }
 
+    private void ProjectOutput(TerminalOutputEntry entry)
+    {
+        if (!projectedOutputEntries.Add(entry))
+            return;
+
+        OutputLines.Add(ToViewModel(entry));
+        if (entry.NarrativeDeliveryId is { } deliveryId)
+            _ = AcknowledgeNarrativeDeliveryAsync(deliveryId);
+    }
+
+    private async Task AcknowledgeNarrativeDeliveryAsync(string deliveryId)
+    {
+        try
+        {
+            await session.AcknowledgeNarrativeDeliveryAsync(deliveryId).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not acknowledge projected narrative delivery '{0}': {1}", deliveryId, exception);
+        }
+    }
+
     private static TerminalLineViewModel ToViewModel(TerminalOutputEntry entry) =>
         new(entry.Text, entry.Kind switch
         {
@@ -433,10 +465,13 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             TerminalOutputKind.Command => TerminalLineKind.Command,
             TerminalOutputKind.Script => TerminalLineKind.Script,
             _ => TerminalLineKind.Output
-        });
+        }, entry.NarrativeDeliveryId);
 }
 
-public sealed record TerminalLineViewModel(string Text, TerminalLineKind Kind = TerminalLineKind.Output);
+public sealed record TerminalLineViewModel(
+    string Text,
+    TerminalLineKind Kind = TerminalLineKind.Output,
+    string? NarrativeDeliveryId = null);
 
 public sealed record TerminalCompletionSuggestionViewModel(string DisplayText, string? Description);
 

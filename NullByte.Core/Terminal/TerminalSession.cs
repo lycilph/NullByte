@@ -21,6 +21,7 @@ public sealed class TerminalSession : ITerminalSession
     private IDisposable? gameEventSubscription;
     private IDisposable? gameViewSubscription;
     private readonly HashSet<string> presentedNarrativeIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IGame> pendingNarrativeAcknowledgements = new(StringComparer.Ordinal);
     private readonly List<PendingNarrativePresentation> deferredNarrativeDeliveries = [];
     private readonly HashSet<string> presentedDialogueSceneIds = new(StringComparer.Ordinal);
     private readonly List<PendingDialogueNotice> deferredDialogueNotices = [];
@@ -212,6 +213,7 @@ public sealed class TerminalSession : ITerminalSession
         {
             presentedNarrativeIds.Clear();
             deferredNarrativeDeliveries.Clear();
+            pendingNarrativeAcknowledgements.Clear();
             presentedDialogueSceneIds.Clear();
             deferredDialogueNotices.Clear();
             isOperationCompletionPending = false;
@@ -317,26 +319,50 @@ public sealed class TerminalSession : ITerminalSession
 
     private void PresentNarrativeDelivery(IGame game, NarrativeDelivery delivery)
     {
-        if (!TryAppendOutput(new TerminalOutputEntry(delivery.Message, TerminalOutputKind.Narrative)))
+        lock (narrativeSync)
+            pendingNarrativeAcknowledgements[delivery.Id] = game;
+
+        if (!TryAppendOutput(new TerminalOutputEntry(
+            delivery.Message,
+            TerminalOutputKind.Narrative,
+            delivery.Id)))
         {
             lock (narrativeSync)
+            {
                 presentedNarrativeIds.Remove(delivery.Id);
-            return;
+                pendingNarrativeAcknowledgements.Remove(delivery.Id);
+            }
         }
-
-        _ = AcknowledgeNarrativeDeliveryAsync(game, delivery.Id);
     }
 
-    private async Task AcknowledgeNarrativeDeliveryAsync(IGame game, string deliveryId)
+    /// <summary>
+    /// Acknowledges a delivery only after the presentation layer has projected it
+    /// into its visible transcript collection.
+    /// </summary>
+    public async Task AcknowledgeNarrativeDeliveryAsync(string deliveryId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deliveryId);
+        IGame? game;
+        lock (narrativeSync)
+            pendingNarrativeAcknowledgements.TryGetValue(deliveryId, out game);
+
+        if (game is null)
+            return;
+
         try
         {
             await game.SubmitAsync(
                 new AcknowledgeNarrativeDeliveryCommand(deliveryId),
                 new Actor(ActorKind.System, "narrative-presentation")).ConfigureAwait(false);
+
+            lock (narrativeSync)
+                pendingNarrativeAcknowledgements.Remove(deliveryId);
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
+            lock (narrativeSync)
+                presentedNarrativeIds.Remove(deliveryId);
+
             System.Diagnostics.Trace.TraceError(
                 "Could not acknowledge narrative delivery '{0}': {1}", deliveryId, exception);
         }

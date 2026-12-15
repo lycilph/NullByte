@@ -169,13 +169,18 @@ public sealed class TerminalSessionTests
         await using var gameSession = new GameSession(game);
         using var session = new TerminalSession(new RecordingDispatcher(), gameSession);
 
+        var presentedEntry = Assert.Single(session.Output, entry =>
+            entry.Text == delivery.Message && entry.Kind == TerminalOutputKind.Narrative);
+
+        Assert.Equal(delivery.Id, presentedEntry.NarrativeDeliveryId);
+        Assert.Equal(0, game.AcknowledgementCount);
+
+        await session.AcknowledgeNarrativeDeliveryAsync(delivery.Id);
         var acknowledgedId = await game.NarrativeAcknowledged.Task.WaitAsync(
             TimeSpan.FromSeconds(5),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(delivery.Id, acknowledgedId);
-        Assert.Contains(session.Output, entry =>
-            entry.Text == delivery.Message && entry.Kind == TerminalOutputKind.Narrative);
         Assert.Equal(1, game.AcknowledgementCount);
     }
 
@@ -238,9 +243,6 @@ public sealed class TerminalSessionTests
         });
 
         session.SubmitCommand("scan");
-        await game.NarrativeAcknowledged.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            TestContext.Current.CancellationToken);
 
         var transcript = session.Output;
         var commandOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "Scan complete.");
@@ -248,6 +250,12 @@ public sealed class TerminalSessionTests
 
         Assert.True(commandOutputIndex >= 0);
         Assert.True(narrativeIndex > commandOutputIndex);
+        Assert.Equal(0, game.AcknowledgementCount);
+
+        await session.AcknowledgeNarrativeDeliveryAsync(delivery.Id);
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -286,9 +294,6 @@ public sealed class TerminalSessionTests
 
         dispatcher.Publish(new TerminalOutputEntry("  n00dles"));
         dispatcher.SetAsyncOutputPending(false);
-        await game.NarrativeAcknowledged.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            TestContext.Current.CancellationToken);
 
         var transcript = session.Output;
         var finalOutputIndex = transcript.ToList().FindIndex(entry => entry.Text == "  n00dles");
@@ -296,6 +301,12 @@ public sealed class TerminalSessionTests
 
         Assert.True(finalOutputIndex >= 0);
         Assert.True(narrativeIndex > finalOutputIndex);
+        Assert.Equal(0, game.AcknowledgementCount);
+
+        await session.AcknowledgeNarrativeDeliveryAsync(delivery.Id);
+        await game.NarrativeAcknowledged.Task.WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
     }
 
     private sealed class RecordingDispatcher : ICommandDispatcher

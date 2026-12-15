@@ -6,6 +6,42 @@ namespace NullByte.Presentation.Tests;
 
 public sealed class TerminalViewModelTests
 {
+    private sealed class RecordingTerminalSession(IReadOnlyList<TerminalOutputEntry> initialOutput) : ITerminalSession
+    {
+        public string Prompt => "guest@nullbyte $ ";
+        public IReadOnlyList<TerminalOutputEntry> Output
+        {
+            get
+            {
+                DuringOutputRead?.Invoke();
+                return initialOutput;
+            }
+        }
+        public Action? DuringOutputRead { get; set; }
+        public bool IsBusy => false;
+        public TerminalOperationProgress? ActiveOperation => null;
+        public List<string> AcknowledgedDeliveryIds { get; } = [];
+
+        public event Action<TerminalOutputEntry>? OutputAdded;
+        public void RaiseOutput(TerminalOutputEntry entry) => OutputAdded?.Invoke(entry);
+        public event Action? PromptChanged { add { } remove { } }
+        public event Action<string>? EditorOpenRequested { add { } remove { } }
+        public event Action? OutputCleared { add { } remove { } }
+        public event Action? OperationStateChanged { add { } remove { } }
+
+        public void SubmitCommand(string command) { }
+        public void CancelActiveOperation() { }
+        public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new CompletionResult(0, 0, []));
+        public void AppendOutput(TerminalOutputEntry entry) { }
+        public Task AcknowledgeNarrativeDeliveryAsync(string deliveryId)
+        {
+            AcknowledgedDeliveryIds.Add(deliveryId);
+            return Task.CompletedTask;
+        }
+        public void Dispose() { }
+    }
+
     private sealed class TestDispatcher : ICommandDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
@@ -46,6 +82,40 @@ public sealed class TerminalViewModelTests
                 _ => TerminalResult.Continue()
             };
         }
+    }
+
+    [Fact]
+    public void Construct_WithPendingNarrativeDelivery_ProjectsBeforeAcknowledging()
+    {
+        var session = new RecordingTerminalSession(
+        [
+            new TerminalOutputEntry(
+                "Incoming transmission",
+                TerminalOutputKind.Narrative,
+                "delivery-1")
+        ]);
+
+        using var viewModel = new TerminalViewModel(session);
+
+        Assert.Equal("Incoming transmission", Assert.Single(viewModel.OutputLines).Text);
+        Assert.Equal("delivery-1", Assert.Single(session.AcknowledgedDeliveryIds));
+    }
+
+    [Fact]
+    public void Construct_OutputArrivesDuringInitialSnapshot_ProjectsItOnlyOnce()
+    {
+        var entry = new TerminalOutputEntry(
+            "Incoming transmission",
+            TerminalOutputKind.Narrative,
+            "delivery-1");
+        var session = new RecordingTerminalSession([entry]);
+        session.DuringOutputRead = () => session.RaiseOutput(entry);
+
+        using var viewModel = new TerminalViewModel(session);
+        FlushDispatcher();
+
+        Assert.Equal("Incoming transmission", Assert.Single(viewModel.OutputLines).Text);
+        Assert.Equal("delivery-1", Assert.Single(session.AcknowledgedDeliveryIds));
     }
 
     [Fact]
