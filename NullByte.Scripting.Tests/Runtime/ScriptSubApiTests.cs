@@ -1,6 +1,8 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -8,8 +10,9 @@ using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
-using NullByte.Scripting.Tests.Infrastructure;
 using NullByte.ScriptApi;
+using NullByte.Scripting.Adapters;
+using NullByte.Scripting.Tests.Infrastructure;
 using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Tests.Runtime;
@@ -56,6 +59,126 @@ public sealed class ScriptSubApiTests
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
             host.RunAsync("nb.Print(nb.Player.Money.ToString());", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_CloudServerInfoWithoutScriptInspectionCapability_HidesUsedRam()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            includeScriptInspectionCapability: false,
+            grantedCapabilities: ["cloud.inspect", "cloud.purchase"]);
+        var purchase = await game.SubmitAsync(
+            new PurchaseCloudServerCommand("cloud-test", 8),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(CommandResultStatus.Succeeded, purchase.Status);
+
+        var launcher = new FixedRamScriptLauncher(usedRam: 12.5);
+        var adapter = new ScriptApiAdapter(
+            game,
+            game as IGameQueries,
+            new Actor(ActorKind.Script, "test-script"),
+            TestContext.Current.CancellationToken,
+            _ => { },
+            launcher: launcher);
+
+        var servers = await adapter.Cloud.GetServersAsync();
+
+        Assert.Equal(0, Assert.Single(servers).UsedRam);
+        Assert.Equal(0, launcher.UsedRamCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_SubApiReadsWithoutCapabilities_FailClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.Player.GetSkillsAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Files.ListAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Botnet.NumberOfNodesAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Cloud.GetServersAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Activities.GetStatusAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Factions.GetFactionsAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            try { await nb.Augmentations.GetInstalledAsync(); } catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Enumerable.Repeat("capability-not-available", 7), output);
+    }
+
+    [Fact]
+    public async Task RunAsync_ScanWithoutNetworkScanCapability_FailsEvenWhenNoNeighborsAreKnown()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["network.inspect"],
+            discoverOtherServer: false);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_ActivityConfigurationReadsRequireTheirSpecificCapability()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["activities.manage"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.Activities.GetCompaniesAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_SubApiMutationsWithoutCapabilities_AreRejectedByActorPolicy()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["botnet.inspect", "cloud.inspect"]);
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            var botnet = await nb.Botnet.PurchaseNodeAsync();
+            nb.Print(botnet.Code);
+            var cloud = await nb.Cloud.PurchaseAsync("locked-cloud");
+            nb.Print(cloud.Code);
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["capability-not-available", "capability-not-available"],
+            output);
+    }
+
+    [Fact]
+    public async Task RunAsync_FileMutationWithoutCapability_IsRejectedByActorPolicy()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["network.inspect"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync(
+                "await nb.Files.WriteAsync(\"denied.txt\", \"data\");",
+                _ => { },
+                TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
@@ -183,7 +306,10 @@ public sealed class ScriptSubApiTests
     public async Task RunAsync_CrimeAsync_CompletesAfterGameTimeAndReportsOutcome()
     {
         var timeProvider = new ManualTimeProvider();
-        await using var game = CreateGame(timeProvider);
+        await using var game = CreateGame(
+            timeProvider,
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["activities.crime"]);
         var host = new SourceScriptHost(game);
         var output = new List<string>();
 
@@ -229,7 +355,12 @@ public sealed class ScriptSubApiTests
             output);
     }
 
-    private static IGame CreateGame(TimeProvider timeProvider, ProgressionMode progressionMode = ProgressionMode.Freeplay)
+    private static IGame CreateGame(
+        TimeProvider timeProvider,
+        ProgressionMode progressionMode = ProgressionMode.Freeplay,
+        bool includeScriptInspectionCapability = true,
+        IEnumerable<string>? grantedCapabilities = null,
+        bool discoverOtherServer = true)
     {
         var network = new Network();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -246,12 +377,18 @@ public sealed class ScriptSubApiTests
         network.Connect(foodnstuff.Id, other.Id);
 
         var player = new Player(1_000_000, foodnstuff.Id);
-        player.DiscoverServer(other.Id);
+        if (discoverOtherServer)
+            player.DiscoverServer(other.Id);
         player.AddProgram("nuke");
         player.AddProgram("brutessh");
+        var granted = grantedCapabilities is null
+            ? ImmutableArray<string>.Empty
+            : grantedCapabilities.ToImmutableArray();
         var state = new GameState(
             player, network, DateTimeOffset.UtcNow,
-            progression: new GameProgressionState(progressionMode));
+            progression: new GameProgressionState(
+                progressionMode,
+                completedMilestoneIds: granted.IsEmpty ? [] : ["test.capabilities"]));
         state.FileSystem.WriteFile(foodnstuff.Id, "tools/a.cx", "file-body");
         state.FileSystem.WriteFile(other.Id, "copyme.cx", "copied-data");
         state.Botnet.AddNode();
@@ -303,11 +440,20 @@ public sealed class ScriptSubApiTests
             new[]
             {
                 "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
-                "botnet.inspect", "cloud.inspect", "activities.manage", "factions.inspect",
-                "augmentations.inspect", "scripts.execute", "scripts.inspect", "scripts.control"
-            }.Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
+                "files.navigation", "files.read", "files.manage",
+                "botnet.inspect", "botnet.purchase", "botnet.upgrade",
+                "cloud.inspect", "cloud.purchase", "cloud.manage",
+                "activities.manage", "activities.learn", "activities.work", "activities.crime",
+                "factions.inspect", "augmentations.inspect",
+                "scripts.execute", "scripts.control"
+            }.Concat(includeScriptInspectionCapability ? ["scripts.inspect"] : [])
+                .Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
             [],
-            []);
+            granted.IsEmpty
+                ? []
+                : [new ProgressionMilestone(
+                    "test.capabilities", "Test capabilities", "Test capability grants.",
+                    "test.capabilities", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty, granted)]);
         var programCatalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
@@ -345,7 +491,7 @@ public sealed class ScriptSubApiTests
         return new Game(
             state,
             handlers,
-            AllowAllActorPolicy.Instance,
+            new CapabilityActorPolicy(ScriptRestrictedActorPolicy.Instance, capabilityAvailability),
             options: new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 timeProvider: timeProvider),
@@ -390,6 +536,76 @@ public sealed class ScriptSubApiTests
                 new CrimeDefinition("shoplift", 1, 500m, 1, Xp(SkillKind.Hacking, 1),
                     ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1)),
             ]);
+    }
+
+    private sealed class FixedRamScriptLauncher(double usedRam) : IScriptLauncher
+    {
+        public int UsedRamCalls { get; private set; }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessStarted
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessCompleted
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo, Exception>? ProcessFailed
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessKilled
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessTerminated
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<int, string>? ProcessOutput
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<ScriptStartResult> StartAsync(
+            string hostname, string filename, IReadOnlyList<string> args, int threads,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ScriptRamResult> MeasureRamAsync(
+            string hostname, string filename, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public IReadOnlyList<NullByte.Core.Scripting.ScriptProcessInfo> ProcessesRunning(string hostname) => [];
+
+        public bool Kill(int pid) => false;
+
+        public int KillAll() => 0;
+
+        public bool ScriptRunning(string filename, string hostname) => false;
+
+        public Task<double> GetScriptRamAsync(
+            string filename, string hostname, CancellationToken cancellationToken = default) =>
+            Task.FromResult(0d);
+
+        public double GetUsedRam(string hostname) => usedRam;
+
+        public double GetUsedRam(Guid serverId)
+        {
+            UsedRamCalls++;
+            return usedRam;
+        }
     }
 
     private sealed class FixedRandomSource : IRandomSource

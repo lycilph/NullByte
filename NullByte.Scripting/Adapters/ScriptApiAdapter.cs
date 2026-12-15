@@ -140,6 +140,7 @@ internal sealed class ScriptApiAdapter(
 
     public async Task<IReadOnlyList<string>> ScanAsync(string hostname = "")
     {
+        RequireCapability("network.scan");
         var server = await ResolveServerAsync(hostname).ConfigureAwait(false);
         if (server.ConnectedDiscoveredServerIds.IsDefaultOrEmpty)
             return [];
@@ -295,13 +296,13 @@ internal sealed class ScriptApiAdapter(
                 $"Server '{effective}' does not exist or has not been discovered.");
     }
 
-    internal async Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query)
+    internal async Task<TResult> QueryAsync<TResult>(IGameQuery<TResult> query, string? capabilityOverride = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (queries is null)
             throw new ScriptApiException("query-not-available", "This game runtime does not provide typed queries.");
 
-        var requiredCapability = query switch
+        var requiredCapability = capabilityOverride ?? (query switch
         {
             GetPlayerProfileQuery or GetServerDetailsQuery or GetServerDetailsByHostnameQuery => "network.inspect",
             GetNetworkOverviewQuery => "network.scan",
@@ -312,7 +313,7 @@ internal sealed class ScriptApiAdapter(
             GetFactionStateQuery => "factions.inspect",
             GetAugmentationStateQuery => "augmentations.inspect",
             _ => throw new ScriptApiException("query-not-authorized", "This script query is not authorized.")
-        };
+        });
         RequireCapability(requiredCapability);
 
         var result = await queries.QueryAsync(query, cancellationToken).ConfigureAwait(false);
@@ -339,10 +340,15 @@ internal sealed class ScriptApiAdapter(
         };
     }
 
-    internal void RequireCapability(string capabilityId)
+    internal bool HasCapability(string capabilityId)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!game.Current.AvailableCapabilityIds.Contains(capabilityId, StringComparer.Ordinal))
+        return game.Current.AvailableCapabilityIds.Contains(capabilityId, StringComparer.Ordinal);
+    }
+
+    internal void RequireCapability(string capabilityId)
+    {
+        if (!HasCapability(capabilityId))
         {
             throw new ScriptApiException(
                 "capability-not-available",
