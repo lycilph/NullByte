@@ -153,13 +153,18 @@ public sealed class SystemChannelViewModelTests
         using var viewModel = new SystemChannelViewModel(session);
         await viewModel.RefreshEntriesCommand.ExecuteAsync(null);
 
-        var firstLoad = viewModel.OpenEntryCommand.ExecuteAsync(firstEntry);
-        await firstQueryStarted.Task;
-        await viewModel.OpenEntryCommand.ExecuteAsync(secondEntry);
+        var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        viewModel.SelectedEntry = firstEntry;
+        var firstLoad = viewModel.LoadConversationAsync();
+        await PumpDispatcherUntilAsync(firstQueryStarted.Task, dispatcher);
+
+        viewModel.SelectedEntry = secondEntry;
+        var secondLoad = viewModel.LoadConversationAsync();
+        await PumpDispatcherUntilAsync(secondLoad, dispatcher);
 
         firstQueryResponse.SetResult(new DialogueConversationView(
             firstEntry.Id, "root", "This older response must be ignored.", [], [], true));
-        await firstLoad;
+        await PumpDispatcherUntilAsync(firstLoad, dispatcher);
 
         Assert.Equal(secondEntry.Id, viewModel.SelectedEntry?.Id);
         Assert.Equal(secondConversation.Text, viewModel.Conversation?.Text);
@@ -204,6 +209,23 @@ public sealed class SystemChannelViewModelTests
         viewModel.EscapeCommand.Execute(null);
 
         Assert.True(returnRequested);
+    }
+
+    private static async Task PumpDispatcherUntilAsync(
+        Task task,
+        System.Windows.Threading.Dispatcher dispatcher)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var timedTask = task.WaitAsync(timeout.Token);
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        _ = timedTask.ContinueWith(
+            _ => dispatcher.BeginInvoke(() => frame.Continue = false),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        await timedTask;
     }
 
     private sealed class FakeGame(ImmutableArray<DialogueEntrySummary> entries) : IGame, IGameQueries
