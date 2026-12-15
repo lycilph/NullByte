@@ -193,7 +193,8 @@
                                         <iconPacks:PackIconLucide Kind="X" Width="12" Height="12"
                                                                   Foreground="{DynamicResource SecondaryTextBrush}" />
                                     </Button>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                ToolTip="{Binding ChangedExternallyToolTip}">
                                         <Border CornerRadius="3" Padding="3,0" Margin="0,0,6,0"
                                                 Background="{DynamicResource NavigationHoverBrush}">
                                             <Border.Style>
@@ -212,7 +213,7 @@
                                         <iconPacks:PackIconLucide Kind="TriangleAlert" Width="13" Height="13"
                                                                   Margin="6,0,0,0" VerticalAlignment="Center"
                                                                   Foreground="{DynamicResource WarningBrush}"
-                                                                  ToolTip="Changed on disk since it was opened">
+                                                                  ToolTip="{Binding ChangedExternallyToolTip}">
                                             <iconPacks:PackIconLucide.Style>
                                                 <Style TargetType="iconPacks:PackIconLucide">
                                                     <Setter Property="Visibility" Value="Collapsed" />

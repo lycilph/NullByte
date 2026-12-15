@@ -115,6 +115,39 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     public void MarkChangedExternally() => IsChangedExternally = true;
 
+    /// <summary>Tab tooltip explaining <see cref="IsChangedExternally"/>; null while the badge is hidden.</summary>
+    public string? ChangedExternallyToolTip => IsChangedExternally
+        ? "Changed on disk since it was opened — for example by the terminal or a running script.\n" +
+          "This tab shows an out-of-date copy. Reopen the file to load the new version (close this tab first;\n" +
+          "unsaved edits here will be lost), or use Save As to keep your version as a different file."
+        : null;
+
+    /// <summary>
+    /// Reconciles a file-change notification for this document with the file's current
+    /// on-disk state. The editor's own saves (and the create-on-open of a new file) raise
+    /// the same notification as genuine external changes, so the badge is only set when
+    /// the disk content has actually diverged from the snapshot this tab last
+    /// opened/saved. A null <paramref name="currentOnDisk"/> means the file no longer
+    /// exists (deleted, or its server is no longer readable). Returns true when the
+    /// badge is now set.
+    /// </summary>
+    public bool NoteFileChangedOnDisk(FileContentView? currentOnDisk)
+    {
+        if (currentOnDisk is null
+            || !string.Equals(currentOnDisk.Content, savedText, StringComparison.Ordinal))
+        {
+            MarkChangedExternally();
+            return true;
+        }
+
+        // Disk matches the last opened/saved snapshot (our own save, or an external
+        // rewrite with identical content): adopt its timestamp so the next save's
+        // expected-modified guard passes instead of failing spuriously.
+        OpenedModifiedAt = currentOnDisk.Modified;
+        IsChangedExternally = false;
+        return false;
+    }
+
     [ObservableProperty]
     public partial bool CanUndo { get; private set; }
 
@@ -542,6 +575,15 @@ public partial class EditorDocumentViewModel : ObservableObject
         if (OpenedModifiedAt is { } modified)
             ModifiedText = FormatModified(modified) + (value ? " · unsaved changes" : string.Empty);
     }
+
+    partial void OnOpenedModifiedAtChanged(DateTimeOffset? value)
+    {
+        if (value is { } modified)
+            ModifiedText = FormatModified(modified) + (IsDirty ? " · unsaved changes" : string.Empty);
+    }
+
+    partial void OnIsChangedExternallyChanged(bool value) =>
+        OnPropertyChanged(nameof(ChangedExternallyToolTip));
 
     private void RefreshDirtyState() => IsDirty = !string.Equals(Text, savedText, StringComparison.Ordinal);
 

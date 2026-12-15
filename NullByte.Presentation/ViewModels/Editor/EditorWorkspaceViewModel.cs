@@ -900,14 +900,55 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         if (fileChanged.ServerId == currentServerId)
             _ = Explorer.RefreshAsync();
 
+        if (fileChanged.IsDirectory)
+            return;
+
         foreach (var document in Documents)
         {
-            if (string.Equals(document.Path, fileChanged.Path, StringComparison.Ordinal)
-                && document.OriginServerGuid == fileChanged.ServerId)
+            // A document's identity includes the session it was opened from; a file
+            // change in a later session says nothing about an older session's tab.
+            if (!ReferenceEquals(document.OriginGame, session.Current)
+                || !string.Equals(document.Path, fileChanged.Path, StringComparison.Ordinal)
+                || document.OriginServerGuid != fileChanged.ServerId)
             {
-                document.MarkChangedExternally();
+                continue;
             }
+
+            if (string.Equals(fileChanged.Kind, "deleted", StringComparison.Ordinal))
+                document.MarkChangedExternally();
+            else
+                _ = VerifyFileChangedOnDiskAsync(document, fileChanged.ServerId);
         }
+    }
+
+    /// <summary>
+    /// Decides whether a created/changed notification for an open document is a genuine
+    /// external change. The editor's own saves publish the same notification as terminal
+    /// or script writes, so the current on-disk content is compared with the document's
+    /// last opened/saved snapshot instead of trusting the notification alone (which made
+    /// the tab badge appear after virtually every save, depending on event ordering).
+    /// </summary>
+    private async Task VerifyFileChangedOnDiskAsync(EditorDocumentViewModel document, Guid serverId)
+    {
+        var game = session.Current;
+        FileContentView? current;
+        try
+        {
+            current = await session.Queries.QueryAsync(new GetFileContentQuery(serverId, document.Path));
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            return;
+        }
+
+        if (Volatile.Read(ref isDisposed) != 0
+            || !ReferenceEquals(session.Current, game)
+            || !Documents.Contains(document))
+        {
+            return;
+        }
+
+        document.NoteFileChangedOnDisk(current);
     }
 
     private async Task RefreshServerInfoAsync()

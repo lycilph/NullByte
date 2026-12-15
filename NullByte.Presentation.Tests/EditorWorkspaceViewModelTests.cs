@@ -419,7 +419,64 @@ public sealed class EditorWorkspaceViewModelTests
         var document = harness.ViewModel.ActiveDocument!;
         await harness.ViewModel.ActivateAsync();
 
+        // A genuine external write: the on-disk content actually diverged.
+        harness.Game.AddFile("notes.txt", "changed externally");
         harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && !document.IsChangedExternally; i++)
+            await Task.Yield();
+
+        Assert.True(document.IsChangedExternally);
+        Assert.NotNull(document.ChangedExternallyToolTip);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_AfterOwnSave_DoesNotMarkTabChangedExternally()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        document.Text = "edited in the editor";
+        await harness.ViewModel.SaveActiveCommand.ExecuteAsync(null);
+        Assert.False(document.IsDirty);
+        var listingsBefore = harness.Game.ListingQueries.Count;
+
+        // The real runtime publishes this event for the editor's own save write.
+        harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && harness.Game.ListingQueries.Count == listingsBefore; i++)
+            await Task.Yield();
+
+        Assert.False(document.IsChangedExternally);
+        Assert.Null(document.ChangedExternallyToolTip);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_RewritingIdenticalContent_DoesNotMarkTabChangedExternally()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        var openedModifiedAt = document.OpenedModifiedAt;
+
+        harness.Game.AddFile("notes.txt", "plain notes");
+        harness.Game.EmitFileChanged("notes.txt");
+        for (var i = 0; i < 200 && document.OpenedModifiedAt == openedModifiedAt; i++)
+            await Task.Yield();
+
+        Assert.False(document.IsChangedExternally);
+        // The identical on-disk snapshot's timestamp is adopted, so the next save passes.
+        Assert.NotEqual(openedModifiedAt, document.OpenedModifiedAt);
+    }
+
+    [Fact]
+    public async Task FileChangedEvent_DeletedFile_MarksTabChangedExternally()
+    {
+        await using var harness = await CreateHarnessAsync();
+        Assert.True(await harness.ViewModel.OpenFileAsync("/notes.txt"));
+        var document = harness.ViewModel.ActiveDocument!;
+        await harness.ViewModel.ActivateAsync();
+
+        harness.Game.RemoveFile("notes.txt");
+        harness.Game.EmitFileChanged("notes.txt", kind: "deleted");
         for (var i = 0; i < 200 && !document.IsChangedExternally; i++)
             await Task.Yield();
 

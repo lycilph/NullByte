@@ -51,6 +51,9 @@ internal sealed class FakeEditorGame : IGame, IGameQueries
 
     public bool FileExists(string path) => files.ContainsKey(path);
 
+    /// <summary>Removes a file without raising an event; tests emit the event themselves.</summary>
+    public void RemoveFile(string path) => files.Remove(path);
+
     public string? ReadFile(string path) => files.TryGetValue(path, out var file) ? file.Content : null;
 
     public void AddFile(string path, string content)
