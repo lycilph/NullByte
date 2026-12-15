@@ -20,6 +20,28 @@ public partial class WorkspaceMenuViewModel : ObservableObject
     public event Action? SystemRequested;
     public event Action? EditorRequested;
     [ObservableProperty] public partial bool CanOpenNetworkMap { get; set; }
+    [ObservableProperty] public partial bool CanOpenBotnet { get; set; }
+    [ObservableProperty] public partial bool CanOpenCloudServers { get; set; }
+    [ObservableProperty] public partial bool CanOpenWork { get; set; }
+    [ObservableProperty] public partial bool CanOpenStudy { get; set; }
+    [ObservableProperty] public partial bool CanOpenTraining { get; set; }
+    [ObservableProperty] public partial bool CanOpenCrime { get; set; }
+    [ObservableProperty] public partial bool CanOpenFactions { get; set; }
+    [ObservableProperty] public partial bool CanOpenAugmentations { get; set; }
+
+    public void SetAvailableCapabilities(IEnumerable<string> capabilityIds)
+    {
+        ArgumentNullException.ThrowIfNull(capabilityIds);
+        var available = capabilityIds.ToHashSet(StringComparer.Ordinal);
+        CanOpenBotnet = available.Contains("botnet.inspect");
+        CanOpenCloudServers = available.Contains("cloud.inspect");
+        CanOpenWork = available.Contains("activities.work");
+        CanOpenStudy = available.Contains("activities.learn");
+        CanOpenTraining = available.Contains("activities.learn");
+        CanOpenCrime = available.Contains("activities.crime");
+        CanOpenFactions = available.Contains("factions.inspect");
+        CanOpenAugmentations = available.Contains("augmentations.inspect");
+    }
     [ObservableProperty] public partial int PendingDialogueSceneCount { get; set; }
     public event Action<string>? ActivityRequested;
 
