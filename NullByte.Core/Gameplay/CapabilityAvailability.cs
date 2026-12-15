@@ -16,6 +16,12 @@ public sealed class CapabilityAvailability
         this.catalog = catalog;
     }
 
+    public bool IsDefined(string capabilityId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(capabilityId);
+        return catalog.Progression.FindCapability(capabilityId) is not null;
+    }
+
     public bool IsAvailable(GameState state, string capabilityId)
     {
         ArgumentNullException.ThrowIfNull(state);
