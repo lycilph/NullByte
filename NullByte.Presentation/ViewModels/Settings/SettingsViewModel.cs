@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
-using NullByte.Domain.Progression;
+using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
