@@ -63,6 +63,21 @@ public sealed class CapabilityActorPolicyTests
     }
 
     [Fact]
+    public void Evaluate_ScriptActorWithoutCapability_RejectsMappedCommand()
+    {
+        var policy = CreatePolicy();
+        var state = CreateState();
+
+        var result = policy.Evaluate(
+            Script,
+            new StartActivityCommand(NullByte.Domain.Activities.ActivityArea.Work, "pixelworks"),
+            state);
+
+        Assert.False(result.IsAllowed);
+        Assert.Equal("capability-not-available", result.Code);
+    }
+
+    [Fact]
     public void Evaluate_ScriptActor_PreservesExistingScriptRestrictions()
     {
         var policy = CreatePolicy();
@@ -77,7 +92,10 @@ public sealed class CapabilityActorPolicyTests
     private static CapabilityActorPolicy CreatePolicy(bool includeScanCapability = true)
     {
         ProgressionCapability[] capabilities = includeScanCapability
-            ? [new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null)]
+            ? [
+                new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null),
+                new ProgressionCapability("activities.work", "Work", "Work at a company.", false, null)
+            ]
             : [];
         var progression = new GameplayProgressionCatalog(
             capabilities.ToImmutableArray(),
