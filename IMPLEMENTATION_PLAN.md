@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M7 and M9 are implemented; M8.1–M8.5 are complete and M8.6 persistence/prestige hardening is in progress on `feature/m8-6-persistence-prestige-hardening`. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M9 are implemented; M8.1–M8.6 are complete. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -342,16 +342,17 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
 ### M8 — Progression, facts and narrative runtime
-**Status: M8.1–M8.5 complete; M8.6 in progress on `feature/m8-6-persistence-prestige-hardening`**
+**Status: M8.1–M8.6 complete**
 
 **Implemented:** Typed facts and authored progression; Tutorial/Freeplay capability evaluation and enforcement across Terminal, WPF and ScriptApi; narrative events, discoveries and durable ordered delivery; graph-based dialogue and the shell-level SYSTEM channel; the Briefing Path journal and terminal notification integration. The first resolved hack guarantee and the supported Version0_8 progression mappings are covered by regression tests. See `M8_SPECIFICATION.md` for the full acceptance criteria and slice history.
 
-**M8.6 implementation complete; runtime verification pending:**
+**M8.6 completed and runtime-verified:**
 - Advance the save-format migration pipeline to v12 and migrate existing Tutorial saves with a backdoor to the first-backdoor milestone. Pre-M8 saves continue to migrate to unrestricted Freeplay.
 - Preserve the current Tutorial/Freeplay mode during prestige while resetting run-scoped progression and retaining the agreed permanent state.
 - Validate durable narrative queue ordering and duplicate sequence rejection across restoration.
-- GitHub Actions passed restore, formatting, build, architecture checks and all 1,135 tests. Runtime verification and the final M8 acceptance review remain.
-- Reconcile persistence, narrative and implementation documentation, then run full GitHub Actions validation.
+- Refresh augmentation offers when live seller-faction reputation crosses a requirement threshold, without querying the catalog on every simulation tick.
+- The user play-tested prestige and confirmed that augmentation availability updates correctly after the reputation threshold is reached.
+- GitHub Actions run [#49611384964](https://github.com/lycilph/NullByte/actions/runs/49611384964) passed restore, formatting, build and tests.
 
 Content-version migrations remain distinct from serialized save-format migrations. No no-op content migration is registered while the authored content remains at its initial version; add a concrete, deterministic migration and production registration when a content-version change requires state transformation.
 
