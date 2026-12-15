@@ -248,7 +248,7 @@
                                     <TextBlock Text="Start a new game"
                                                Style="{StaticResource HeadingTextStyle}"
                                                Margin="0,0,0,4" />
-                                    <TextBlock Text="Discard the current session and begin again from the initial game state. Your autosave will be replaced; manual saves are kept."
+                                    <TextBlock Text="Start a fresh run in Tutorial or Freeplay mode. Your current progress and autosave will be replaced; manual saves are kept."
                                                Style="{StaticResource SecondaryTextStyle}"
                                                TextWrapping="Wrap"
                                                Margin="0,0,0,12" />

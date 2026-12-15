@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
@@ -160,17 +161,16 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanStartNewGame))]
     private async Task StartNewGameAsync()
     {
-        if (!await dialogs.ConfirmAsync(
+        var mode = await dialogs.SelectNewGameModeAsync(
             "Start new game",
-            "Start a new game? Your current game progress and autosave will be replaced. Manual save slots will be kept."))
-        {
+            "Your current game progress and autosave will be replaced. Manual save slots will be kept.");
+        if (mode is null)
             return;
-        }
 
         await RunSaveOperationAsync(async () =>
         {
-            await saveCoordinator.StartNewGameAsync();
-            SaveStatusMessage = "Started a new game.";
+            await saveCoordinator.StartNewGameAsync(mode.Value);
+            SaveStatusMessage = $"Started a new {mode.Value} game.";
             SaveSlotName = string.Empty;
             SelectedSaveSlot = null;
             await RefreshSaveSlotsAsync();

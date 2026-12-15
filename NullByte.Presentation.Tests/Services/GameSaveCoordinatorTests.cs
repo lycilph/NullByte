@@ -201,6 +201,8 @@ public sealed class GameSaveCoordinatorTests
 
         public IGame CreateNewGame() => throw new NotSupportedException();
 
+        public IGame CreateNewGame(NullByte.Domain.Progression.ProgressionMode mode) => throw new NotSupportedException();
+
         public IGame CreateRestoredGame(RestoredGameState restoredGame)
         {
             if (CreateException is not null)

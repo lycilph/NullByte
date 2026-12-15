@@ -4,11 +4,36 @@ using NullByte.Core.Persistence.Capture;
 using NullByte.Core.Scripting;
 using NullByte.Core.Tests.Infrastructure;
 using System.Collections.Immutable;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Tests.Persistence;
 
 public sealed class GameSaveCoordinatorTests
 {
+    [Fact]
+    public async Task StartNewGameAsync_Freeplay_CreatesAndPersistsSelectedModeBeforeReplacingSession()
+    {
+        var original = new StubGame();
+        var replacement = new CapturingGame(CreateSnapshot() with { ProgressionMode = "Freeplay" });
+        var session = new GameSession(original);
+        var factory = new StubGameFactory { NewGame = replacement };
+        var store = new CapturingSaveSlotStore();
+        var coordinator = new GameSaveCoordinator(
+            session,
+            factory,
+            store,
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance),
+            TestContentIdentity.Provider);
+
+        await coordinator.StartNewGameAsync(NewGameMode.Freeplay, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProgressionMode.Freeplay, factory.NewGameMode);
+        Assert.Same(replacement, session.Current);
+        Assert.True(original.IsDisposed);
+        Assert.Equal("Freeplay", Assert.Single(store.Saved).Snapshot.ProgressionMode);
+        await session.DisposeAsync();
+    }
+
     [Fact]
     public async Task LoadAsync_MalformedSave_LeavesActiveSessionUntouched()
     {
@@ -366,11 +391,19 @@ public sealed class GameSaveCoordinatorTests
     private sealed class StubGameFactory : IGameFactory
     {
         public IGame? Replacement { get; init; }
+        public IGame? NewGame { get; init; }
+        public ProgressionMode? NewGameMode { get; private set; }
         public Exception? CreateException { get; init; }
         public Action? AfterCreate { get; init; }
         public int CreateRestoredGameCount { get; private set; }
 
         public IGame CreateNewGame() => throw new NotSupportedException();
+
+        public IGame CreateNewGame(ProgressionMode mode)
+        {
+            NewGameMode = mode;
+            return NewGame ?? throw new InvalidOperationException("No new game was configured.");
+        }
 
         public IGame CreateRestoredGame(RestoredGameState restoredGame)
         {

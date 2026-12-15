@@ -1,3 +1,5 @@
+using NullByte.Core.Persistence.Contracts;
+
 namespace NullByte.Presentation.Services;
 
 /// <summary>
@@ -9,6 +11,9 @@ public interface IUserDialogService
     /// Shows a confirmation dialog in the application shell.
     /// </summary>
     Task<bool> ConfirmAsync(string title, string message);
+
+    /// <summary>Shows the new-game mode selection dialog. Null indicates cancellation.</summary>
+    Task<NewGameMode?> SelectNewGameModeAsync(string title, string message);
 
     /// <summary>
     /// Shows an informational message in the application shell.
