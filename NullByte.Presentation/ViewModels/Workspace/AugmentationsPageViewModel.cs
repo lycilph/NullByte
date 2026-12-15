@@ -44,7 +44,7 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
         {
             var capabilities = Session.Current.Current.AvailableCapabilityIds;
             return PurchaseQueue.Count > 0 &&
-                   (capabilities.IsDefaultOrEmpty || capabilities.Contains("prestige.install", StringComparer.Ordinal));
+                   capabilities.Contains("prestige.install", StringComparer.Ordinal);
         }
     }
 
