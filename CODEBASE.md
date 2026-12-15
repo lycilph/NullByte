@@ -235,7 +235,7 @@ Relevant test locations:
 
 ## M7.6 — Botnet (implemented on feature branch)
 
-Botnet is a self-contained gameplay system. It does not read or write progression state, unlocks, milestones, narrative state, or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are explicitly deferred to M7.7.
+Botnet is a self-contained gameplay system and does not read or write progression or narrative state. It was introduced in M7.6 with an always-available menu entry; M8.2 subsequently gates that entry on the `botnet.inspect` capability (granted after the first script in Tutorial mode). Cloud Servers are explicitly deferred to M7.7.
 
 - Domain owns the botnet, ordered nodes, upgrade limits, formulas, and passive-income simulation.
 - Core exposes purchase and upgrade commands through the normal game command mailbox and publishes only botnet lifetime earnings in `GameDynamicView`. Botnet node count, production, node details and upgrade costs are queried through `GetBotnetStateQuery` on activation and after botnet commands; stable labels, descriptions and limits come from `GetBotnetConfigurationQuery`.
@@ -243,7 +243,7 @@ Botnet is a self-contained gameplay system. It does not read or write progressio
 - The legacy Version0_8 balance is retained: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64, cores 16.
 - Botnet purchases and earnings use the existing decimal player-money balance; formula values remain double for parity with the legacy formulas and are converted at the command/simulation boundary.
 - Save format v6 introduced persisted ordered node stats and lifetime earnings. Save format v7 extends it with activity progress and company employment/reputation; migrations preserve v6 botnet state.
-- Presentation provides a dedicated Botnet page within the existing workspace content area. It is not gated by progression.
+- Presentation provides a dedicated Botnet page within the existing workspace content area. Its menu entry is now capability-gated by M8.2.
 
 Out of scope: Cloud Servers, botnet scripting APIs, narrative content, progression integration, and a general-purpose progression/modifier framework.
 
@@ -260,7 +260,7 @@ The Augmentations workspace page exposes the full catalogue, including offers lo
 
 ## M7.7 — Cloud Servers (implemented)
 
-Cloud servers are ordinary `Server`s with `IsCloudServer` set. Domain owns `CloudServerFormulas` (tiers 8–256 GB, purchase and RAM-upgrade pricing from the authored balance values) and `Server.UpgradeRam`; `Network.RenameServer` provides rename-by-identity. Core owns `PurchaseCloudServerCommand`, `UpgradeCloudServerCommand` (next tier), `RenameCloudServerCommand` and `GetCloudServersQuery`, registered in `GameFactory`. Save format v9 persists `IsCloudServer` per server; the v8-to-v9 migration defaults existing servers to non-cloud. Presentation provides `CloudServersViewModel`/`CloudServersView` behind an always-visible "Cloud Servers" workspace menu entry. Out of scope: terminal commands, scripting APIs, network-map markers, capability gating and per-server used-RAM accounting.
+Cloud servers are ordinary `Server`s with `IsCloudServer` set. Domain owns `CloudServerFormulas` (tiers 8–256 GB, purchase and RAM-upgrade pricing from the authored balance values) and `Server.UpgradeRam`; `Network.RenameServer` provides rename-by-identity. Core owns `PurchaseCloudServerCommand`, `UpgradeCloudServerCommand` (next tier), `RenameCloudServerCommand` and `GetCloudServersQuery`, registered in `GameFactory`. Save format v9 persists `IsCloudServer` per server; the v8-to-v9 migration defaults existing servers to non-cloud. Presentation provides `CloudServersViewModel`/`CloudServersView`; M8.2 gates its workspace menu entry and typed actions using the authored `cloud.inspect`, `cloud.purchase` and `cloud.manage` capabilities. Legacy terminal commands, network-map markers and per-server used-RAM accounting remain out of scope.
 
 ### Autosave and application preferences
 
