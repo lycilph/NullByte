@@ -3,6 +3,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;
 using System.Collections.Immutable;
+using NullByte.Domain.Progression;
 
 namespace NullByte.Core.Persistence.Coordination;
 
@@ -66,14 +67,16 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
     public Task AutosaveAsync(CancellationToken cancellationToken = default) =>
         SaveToSlotAsync(GameSaveSlotNames.Autosave, cancellationToken);
 
-    public async Task StartNewGameAsync(CancellationToken cancellationToken = default)
+    public async Task StartNewGameAsync(ProgressionMode mode, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
         await operationLock.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         IGame? replacement = null;
         try
         {
-            replacement = gameFactory.CreateNewGame();
+            replacement = gameFactory.CreateNewGame(mode);
             if (replacement is not IGameSaveSnapshotSource snapshotSource)
             {
                 throw new InvalidOperationException(
