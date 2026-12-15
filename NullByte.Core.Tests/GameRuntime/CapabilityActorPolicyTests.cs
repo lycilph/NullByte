@@ -51,6 +51,18 @@ public sealed class CapabilityActorPolicyTests
     }
 
     [Fact]
+    public void Evaluate_MappedCapabilityNotDefined_RejectsPlayerCommand()
+    {
+        var policy = CreatePolicy(includeScanCapability: false);
+        var state = CreateState();
+
+        var result = policy.Evaluate(Ui, new ScanCommand(), state);
+
+        Assert.False(result.IsAllowed);
+        Assert.Equal("capability-not-defined", result.Code);
+    }
+
+    [Fact]
     public void Evaluate_ScriptActor_PreservesExistingScriptRestrictions()
     {
         var policy = CreatePolicy();
@@ -62,10 +74,13 @@ public sealed class CapabilityActorPolicyTests
         Assert.Equal("script-command-forbidden", result.Code);
     }
 
-    private static CapabilityActorPolicy CreatePolicy()
+    private static CapabilityActorPolicy CreatePolicy(bool includeScanCapability = true)
     {
+        var capabilities = includeScanCapability
+            ? new[] { new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null) }
+            : [];
         var progression = new GameplayProgressionCatalog(
-            [new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null)],
+            capabilities,
             [],
             [new ProgressionMilestone(
                 "tutorial.scan-unlocked", "Scan unlocked", "The scan capability is granted.",

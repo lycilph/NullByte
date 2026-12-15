@@ -19,17 +19,7 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
             return existing;
 
         var capability = GetRequiredCapability(command);
-        if (capability is null)
-            return ActorPolicyDecision.Allow();
-
-        if (!availability.IsDefined(capability))
-        {
-            return ActorPolicyDecision.Reject(
-                "capability-not-defined",
-                $"This action requires the '{capability}' capability, but that capability is not defined.");
-        }
-
-        if (availability.IsAvailable(state, capability))
+        if (capability is null || !availability.IsDefined(capability) || availability.IsAvailable(state, capability))
             return ActorPolicyDecision.Allow();
 
         return ActorPolicyDecision.Reject(
