@@ -10,7 +10,7 @@ public partial class SystemChannelView : UserControl
         InitializeComponent();
 
         var matrixRain = new MatrixRainSurface { Opacity = 0.22 };
-        Grid.SetRowSpan(matrixRain, 3);
+        Grid.SetRowSpan(matrixRain, 2);
         RootGrid.Children.Insert(0, matrixRain);
     }
 }
