@@ -1,0 +1,86 @@
+using NullByte.Core.Files;
+using NullByte.Core.Gameplay;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Domain;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
+using System.Collections.Immutable;
+
+namespace NullByte.Core.Tests.GameRuntime;
+
+public sealed class CapabilityActorPolicyTests
+{
+    private static readonly Actor Ui = new(ActorKind.Ui, string.Empty);
+    private static readonly Actor Script = new(ActorKind.Script, "script-1");
+
+    [Fact]
+    public void Evaluate_TutorialCapabilityNotGranted_RejectsPlayerCommand()
+    {
+        var policy = CreatePolicy();
+        var state = CreateState();
+
+        var result = policy.Evaluate(Ui, new ScanCommand(), state);
+
+        Assert.False(result.IsAllowed);
+        Assert.Equal("capability-not-available", result.Code);
+    }
+
+    [Fact]
+    public void Evaluate_TutorialCapabilityGrantedByMilestone_AllowsPlayerCommand()
+    {
+        var policy = CreatePolicy();
+        var state = CreateState(new GameProgressionState(
+            ProgressionMode.Tutorial,
+            completedMilestoneIds: ["tutorial.scan-unlocked"]));
+
+        var result = policy.Evaluate(Ui, new ScanCommand(), state);
+
+        Assert.True(result.IsAllowed);
+    }
+
+    [Fact]
+    public void Evaluate_Freeplay_AllowsKnownCapabilityWithoutMilestone()
+    {
+        var policy = CreatePolicy();
+        var state = CreateState(new GameProgressionState(ProgressionMode.Freeplay));
+
+        var result = policy.Evaluate(Ui, new ScanCommand(), state);
+
+        Assert.True(result.IsAllowed);
+    }
+
+    [Fact]
+    public void Evaluate_ScriptActor_PreservesExistingScriptRestrictions()
+    {
+        var policy = CreatePolicy();
+        var state = CreateState(new GameProgressionState(ProgressionMode.Freeplay));
+
+        var result = policy.Evaluate(Script, new AddPlayerMoneyCommand(1), state);
+
+        Assert.False(result.IsAllowed);
+        Assert.Equal("script-command-forbidden", result.Code);
+    }
+
+    private static CapabilityActorPolicy CreatePolicy()
+    {
+        var progression = new GameplayProgressionCatalog(
+            [new ProgressionCapability("network.scan", "Network scan", "Scan the network.", false, null)],
+            [],
+            [new ProgressionMilestone(
+                "tutorial.scan-unlocked", "Scan unlocked", "The scan capability is granted.",
+                "test.scan-unlocked", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty,
+                ["network.scan"])]);
+        return new CapabilityActorPolicy(
+            ScriptRestrictedActorPolicy.Instance,
+            new CapabilityAvailability(new ProgramCatalog([], progression)));
+    }
+
+    private static GameState CreateState(GameProgressionState? progression = null)
+    {
+        var network = new Network();
+        network.AddServer(new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true));
+        return new GameState(new Player(0), network, DateTimeOffset.UnixEpoch,
+            progression: progression ?? new GameProgressionState(ProgressionMode.Tutorial));
+    }
+}
