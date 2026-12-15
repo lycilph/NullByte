@@ -79,4 +79,45 @@ public sealed class WorkspaceMenuViewModelTests
         Assert.Equal(["Work", "Study", "Training", "Crime"], requested);
     }
 
+    [Fact]
+    public void SetAvailableCapabilities_HidesProgressionPagesWithoutTheirCapabilities()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+
+        viewModel.SetAvailableCapabilities([]);
+
+        Assert.False(viewModel.CanOpenBotnet);
+        Assert.False(viewModel.CanOpenCloudServers);
+        Assert.False(viewModel.CanOpenWork);
+        Assert.False(viewModel.CanOpenStudy);
+        Assert.False(viewModel.CanOpenTraining);
+        Assert.False(viewModel.CanOpenCrime);
+        Assert.False(viewModel.CanOpenFactions);
+        Assert.False(viewModel.CanOpenAugmentations);
+    }
+
+    [Fact]
+    public void SetAvailableCapabilities_ShowsOnlyPagesWithTheirCapabilities()
+    {
+        var viewModel = new WorkspaceMenuViewModel(new FakeNavigationService());
+
+        viewModel.SetAvailableCapabilities(
+        [
+            "botnet.inspect",
+            "activities.work",
+            "activities.learn",
+            "factions.inspect",
+            "augmentations.inspect"
+        ]);
+
+        Assert.True(viewModel.CanOpenBotnet);
+        Assert.False(viewModel.CanOpenCloudServers);
+        Assert.True(viewModel.CanOpenWork);
+        Assert.True(viewModel.CanOpenStudy);
+        Assert.True(viewModel.CanOpenTraining);
+        Assert.False(viewModel.CanOpenCrime);
+        Assert.True(viewModel.CanOpenFactions);
+        Assert.True(viewModel.CanOpenAugmentations);
+    }
+
 }
