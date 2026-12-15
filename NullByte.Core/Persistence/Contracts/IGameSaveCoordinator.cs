@@ -1,3 +1,5 @@
+using NullByte.Domain.Progression;
+
 namespace NullByte.Core.Persistence.Contracts;
 
 /// <summary>
@@ -9,7 +11,7 @@ public interface IGameSaveCoordinator
 
     Task AutosaveAsync(CancellationToken cancellationToken = default);
 
-    Task StartNewGameAsync(CancellationToken cancellationToken = default);
+    Task StartNewGameAsync(ProgressionMode mode, CancellationToken cancellationToken = default);
 
     /// <summary>Installs queued augmentations and starts a fresh run while retaining permanent progress.</summary>
     Task PrestigeAsync(CancellationToken cancellationToken = default);
