@@ -1,4 +1,5 @@
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
 using NullByte.Domain.Progression;
 using System.Collections.Immutable;
@@ -41,6 +42,96 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(3, node.Level);
         Assert.Equal(8, node.Ram);
         Assert.Equal(2, node.Cores);
+    }
+
+    [Fact]
+    public void Restore_UnknownCompletedMilestone_RejectsSaveAgainstProgressionCatalog()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            CompletedMilestoneIds = ["tutorial.missing"]
+        };
+        var programCatalog = new ProgramCatalog([], new GameplayProgressionCatalog(
+            [],
+            [],
+            [new ProgressionMilestone("tutorial.scan", "Scan", "", "network.scan", [], [])]));
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StubProgramCatalogProvider(programCatalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_UnknownPurchasedProgram_RejectsSaveAgainstProgramCatalog()
+    {
+        var snapshot = CreateSnapshot() with { PurchasedProgramIds = ["missing-program"] };
+        var programCatalog = new ProgramCatalog(
+            [new ProgramOffer("brutessh", "BruteSSH", "", 500m, [])],
+            GameplayProgressionCatalog.Empty);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            programCatalogProvider: new StubProgramCatalogProvider(programCatalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_UnknownFaction_RejectsSaveAgainstProgressionCatalog()
+    {
+        var snapshot = CreateSnapshot() with { FactionJoined = ["missing-faction"] };
+        var progressionCatalog = new ProgressionCatalog(
+            [new FactionCatalogEntry("ghostline", "Ghostline", "", new(1, [], 0m, ImmutableDictionary<string, int>.Empty, 0, ImmutableDictionary<string, double>.Empty), [], [])],
+            []);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            progressionCatalogProvider: new StubProgressionCatalogProvider(progressionCatalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_UnknownAugmentation_RejectsSaveAgainstProgressionCatalog()
+    {
+        var snapshot = CreateSnapshot() with
+        {
+            InstalledAugmentations = ImmutableDictionary<string, int>.Empty.Add("missing-augmentation", 1)
+        };
+        var progressionCatalog = new ProgressionCatalog(
+            [],
+            [new AugmentationCatalogEntry("neural-boost", "Neural Boost", "", [], 100m, 1, [], ImmutableDictionary<string, double>.Empty, false)]);
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            progressionCatalogProvider: new StubProgressionCatalogProvider(progressionCatalog));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
+    }
+
+    [Fact]
+    public void Restore_UnknownPendingNarrativeEvent_RejectsSaveAgainstNarrativeCatalog()
+    {
+        var runId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = runId,
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery($"run:{runId:N}:event.missing", "event.missing", "act-1", "system", "Missing", NarrativeDeliveryScope.Run, 1)
+            ]
+        };
+        var restorer = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(new NarrativeCatalog([], [], [])));
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            restorer.Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -87,6 +178,58 @@ public sealed class GameSaveRestorerTests
         Assert.Equal(runId, restored.State.Progression.RunId);
         Assert.Equal(["tutorial.connect", "tutorial.scan"], restored.State.Progression.CompletedMilestoneIds);
         Assert.False(restored.State.Progression.HasResolvedHackAttempt);
+    }
+
+    [Fact]
+    public void Restore_PendingNarrativeDeliveries_PreservesAcknowledgementsAndSequenceOrder()
+    {
+        var runId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = runId,
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery($"run:{runId:N}:event.second", "event.second", "act-1", "system", "Second", NarrativeDeliveryScope.Run, 2),
+                new NarrativeDelivery("permanent:event.first", "event.first", "act-1", "system", "First", NarrativeDeliveryScope.Permanent, 1)
+            ],
+            AcknowledgedNarrativeDeliveryIds = ["permanent:event.acknowledged"]
+        };
+
+        var narrativeCatalog = new NarrativeCatalog(
+        [
+            new NarrativeEvent("event.first", "act-1", "system", "fact.first", null, "First", NarrativeDeliveryScope.Permanent, [], null),
+            new NarrativeEvent("event.second", "act-1", "system", "fact.second", null, "Second", NarrativeDeliveryScope.Run, [], null)
+        ],
+        [],
+        []);
+        var restored = new GameSaveRestorer(
+            [], TestActivityCatalogProvider.Instance,
+            narrativeCatalogProvider: new StubNarrativeCatalogProvider(narrativeCatalog))
+            .Restore(snapshot, "nullbyte.default", "1.0.0");
+
+        var deliveries = Assert.IsType<NarrativeDeliveryQueueSnapshot>(restored.NarrativeDeliveries);
+        Assert.Equal(["First", "Second"], deliveries.Pending.Select(item => item.Message));
+        Assert.Equal("permanent:event.acknowledged", Assert.Single(deliveries.AcknowledgedIds));
+    }
+
+    [Fact]
+    public void Restore_DuplicatePendingNarrativeSequences_RejectsInvalidState()
+    {
+        var runId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        var snapshot = CreateSnapshot() with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = runId,
+            PendingNarrativeDeliveries =
+            [
+                new NarrativeDelivery($"run:{runId:N}:event.first", "event.first", "act-1", "system", "First", NarrativeDeliveryScope.Run, 1),
+                new NarrativeDelivery($"run:{runId:N}:event.second", "event.second", "act-1", "system", "Second", NarrativeDeliveryScope.Run, 1)
+            ]
+        };
+
+        Assert.Throws<GameSaveRestoreException>(() =>
+            new GameSaveRestorer(TestActivityCatalogProvider.Instance).Restore(snapshot, "nullbyte.default", "1.0.0"));
     }
 
     [Fact]
@@ -567,5 +710,15 @@ public sealed class GameSaveRestorerTests
     private sealed class StubNarrativeCatalogProvider(NarrativeCatalog catalog) : INarrativeCatalogProvider
     {
         public NarrativeCatalog Load() => catalog;
+    }
+
+    private sealed class StubProgramCatalogProvider(ProgramCatalog catalog) : IProgramCatalogProvider
+    {
+        public ProgramCatalog Load() => catalog;
+    }
+
+    private sealed class StubProgressionCatalogProvider(ProgressionCatalog catalog) : IProgressionCatalogProvider
+    {
+        public ProgressionCatalog Load() => catalog;
     }
 }

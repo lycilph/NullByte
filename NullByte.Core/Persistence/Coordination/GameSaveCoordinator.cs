@@ -134,9 +134,17 @@ public sealed class GameSaveCoordinator : IGameSaveCoordinator
             if (current.QueuedAugmentations.IsDefaultOrEmpty)
                 throw new InvalidOperationException("Purchase at least one augmentation before installing augmentations.");
 
-            // Build from a fresh authored game so money, skills, employment, network progress,
-            // activities and botnet state all return to their initial values.
-            baselineGame = gameFactory.CreateNewGame();
+            if (!Enum.TryParse<ProgressionMode>(current.ProgressionMode, ignoreCase: false, out var progressionMode) ||
+                !Enum.IsDefined(progressionMode))
+            {
+                throw new GameSaveRestoreException(
+                    $"The save contains an unknown progression mode '{current.ProgressionMode}'.");
+            }
+
+            // Build from a fresh authored game in the existing mode so money, skills,
+            // employment, network progress, activities and botnet state reset without
+            // changing a Freeplay run into Tutorial (or vice versa).
+            baselineGame = gameFactory.CreateNewGame(progressionMode);
             if (baselineGame is not IGameSaveSnapshotSource baselineSource)
                 throw new InvalidOperationException("The new game runtime does not support save snapshot capture.");
 

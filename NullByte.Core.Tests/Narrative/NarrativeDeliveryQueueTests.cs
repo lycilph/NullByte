@@ -69,6 +69,48 @@ public sealed class NarrativeDeliveryQueueTests
             new NarrativeDeliveryQueue(Guid.NewGuid(), queue.Capture()));
     }
 
+    [Fact]
+    public void Constructor_DuplicatePendingSequenceNumbers_Throws()
+    {
+        var runId = Guid.NewGuid();
+        var snapshot = new NarrativeDeliveryQueueSnapshot(
+        [
+            new NarrativeDelivery($"run:{runId:N}:event.first", "event.first", "act-1", "system", "First", NarrativeDeliveryScope.Run, 1),
+            new NarrativeDelivery($"run:{runId:N}:event.second", "event.second", "act-1", "system", "Second", NarrativeDeliveryScope.Run, 1)
+        ],
+        []);
+
+        Assert.Throws<ArgumentException>(() => new NarrativeDeliveryQueue(runId, snapshot));
+    }
+
+    [Fact]
+    public void Constructor_OutOfOrderPendingDeliveries_RestoresInSequenceOrder()
+    {
+        var runId = Guid.NewGuid();
+        var snapshot = new NarrativeDeliveryQueueSnapshot(
+        [
+            new NarrativeDelivery($"run:{runId:N}:event.second", "event.second", "act-1", "system", "Second", NarrativeDeliveryScope.Run, 2),
+            new NarrativeDelivery($"run:{runId:N}:event.first", "event.first", "act-1", "system", "First", NarrativeDeliveryScope.Run, 1)
+        ],
+        []);
+
+        var queue = new NarrativeDeliveryQueue(runId, snapshot);
+
+        Assert.Equal(["First", "Second"], queue.Pending.Select(item => item.Message));
+    }
+
+    [Fact]
+    public void Constructor_AcknowledgedRunDeliveryFromDifferentRun_Throws()
+    {
+        var runId = Guid.NewGuid();
+        var otherRunId = Guid.NewGuid();
+        var snapshot = new NarrativeDeliveryQueueSnapshot(
+            [],
+            [$"run:{otherRunId:N}:event.acknowledged"]);
+
+        Assert.Throws<ArgumentException>(() => new NarrativeDeliveryQueue(runId, snapshot));
+    }
+
     private static NarrativeEvent CreateEvent(
         NarrativeDeliveryScope scope = NarrativeDeliveryScope.Run,
         string id = "event.hack") =>

@@ -19,6 +19,8 @@ public sealed class GameSaveRestorer
     private readonly IActivityCatalogProvider activityCatalogProvider;
     private readonly IInitialNetworkProvider? networkProvider;
     private readonly INarrativeCatalogProvider? narrativeCatalogProvider;
+    private readonly IProgramCatalogProvider? programCatalogProvider;
+    private readonly IProgressionCatalogProvider? progressionCatalogProvider;
 
     /// <param name="migrations">
     /// Upgrades for saves written against older content versions. At most one migration may start
@@ -29,7 +31,13 @@ public sealed class GameSaveRestorer
     {
     }
 
-    public GameSaveRestorer(IEnumerable<IGameSaveMigration> migrations, IActivityCatalogProvider activityCatalogProvider, IInitialNetworkProvider? networkProvider = null, INarrativeCatalogProvider? narrativeCatalogProvider = null)
+    public GameSaveRestorer(
+        IEnumerable<IGameSaveMigration> migrations,
+        IActivityCatalogProvider activityCatalogProvider,
+        IInitialNetworkProvider? networkProvider = null,
+        INarrativeCatalogProvider? narrativeCatalogProvider = null,
+        IProgramCatalogProvider? programCatalogProvider = null,
+        IProgressionCatalogProvider? progressionCatalogProvider = null)
     {
         ArgumentNullException.ThrowIfNull(migrations);
         ArgumentNullException.ThrowIfNull(activityCatalogProvider);
@@ -38,6 +46,8 @@ public sealed class GameSaveRestorer
         this.activityCatalogProvider = activityCatalogProvider;
         this.networkProvider = networkProvider;
         this.narrativeCatalogProvider = narrativeCatalogProvider;
+        this.programCatalogProvider = programCatalogProvider;
+        this.progressionCatalogProvider = progressionCatalogProvider;
         foreach (var migration in migrations)
         {
             ArgumentNullException.ThrowIfNull(migration);
@@ -69,8 +79,11 @@ public sealed class GameSaveRestorer
         try
         {
             var activityCatalog = GameFactory.MapActivityCatalog(activityCatalogProvider.Load());
-            ValidateCollections(snapshot, activityCatalog);
+            var programCatalog = programCatalogProvider?.Load();
+            var progressionCatalog = progressionCatalogProvider?.Load();
+            ValidateCollections(snapshot, activityCatalog, programCatalog, progressionCatalog);
             var narrativeCatalog = narrativeCatalogProvider?.Load();
+            ValidateNarrativeDeliveries(snapshot, narrativeCatalog);
             var dialogueHistory = CreateDialogueHistory(snapshot, narrativeCatalog);
             var network = new Network();
             var authoredServers = networkProvider?.Load().Servers.ToDictionary(server => server.Hostname, StringComparer.OrdinalIgnoreCase);
@@ -330,6 +343,32 @@ public sealed class GameSaveRestorer
         return history;
     }
 
+    private static void ValidateNarrativeDeliveries(GameSaveSnapshot snapshot, NarrativeCatalog? narrativeCatalog)
+    {
+        if (narrativeCatalog is null)
+            return;
+
+        var events = narrativeCatalog.Events.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var discoveries = narrativeCatalog.Discoveries.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        foreach (var delivery in snapshot.PendingNarrativeDeliveries)
+        {
+            if (string.Equals(delivery.Category, "discovery", StringComparison.Ordinal))
+            {
+                if (delivery.Scope != NarrativeDeliveryScope.Permanent || !discoveries.ContainsKey(delivery.ContentId))
+                    throw new GameSaveRestoreException($"The save references unknown narrative discovery '{delivery.ContentId}'.");
+                continue;
+            }
+
+            if (!events.TryGetValue(delivery.ContentId, out var definition) ||
+                definition.DeliveryScope != delivery.Scope ||
+                !string.Equals(definition.Act, delivery.Act, StringComparison.Ordinal) ||
+                !string.Equals(definition.Category, delivery.Category, StringComparison.Ordinal))
+            {
+                throw new GameSaveRestoreException($"The save references unknown or incompatible narrative event '{delivery.ContentId}'.");
+            }
+        }
+    }
+
     private static void ValidateCommittedDialoguePath(DialogueEntry entry, ImmutableArray<string> replyIds)
     {
         var nodes = entry.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -360,7 +399,11 @@ public sealed class GameSaveRestorer
         throw new GameSaveRestoreException($"The saved reply path for dialogue entry '{entry.Id}' does not reach a terminal choice.");
     }
 
-    private void ValidateCollections(GameSaveSnapshot snapshot, ActivityCatalog activityCatalog)
+    private void ValidateCollections(
+        GameSaveSnapshot snapshot,
+        ActivityCatalog activityCatalog,
+        ProgramCatalog? programCatalog,
+        ProgressionCatalog? progressionCatalog)
     {
         if (snapshot.Servers.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid server collection.");
         if (snapshot.Connections.IsDefault) throw new GameSaveRestoreException("The save does not contain a valid connection collection.");
@@ -397,6 +440,36 @@ public sealed class GameSaveRestorer
             snapshot.FactionReputation.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0) ||
             snapshot.FactionFavor.Any(x => string.IsNullOrWhiteSpace(x.Key) || !double.IsFinite(x.Value) || x.Value < 0))
             throw new GameSaveRestoreException("The save contains invalid faction or augmentation data.");
+
+        if (programCatalog is not null)
+        {
+            foreach (var programId in snapshot.PurchasedProgramIds)
+            {
+                if (programCatalog.Find(programId) is null)
+                    throw new GameSaveRestoreException($"The save references unknown purchased program '{programId}'.");
+            }
+
+            foreach (var milestoneId in snapshot.CompletedMilestoneIds)
+            {
+                if (programCatalog.Progression.FindMilestone(milestoneId) is null)
+                    throw new GameSaveRestoreException($"The save references unknown completed milestone '{milestoneId}'.");
+            }
+        }
+
+        if (progressionCatalog is not null)
+        {
+            var factionIds = progressionCatalog.Factions.Select(faction => faction.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var augmentationIds = progressionCatalog.Augmentations.Select(augmentation => augmentation.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (snapshot.FactionInvited.Concat(snapshot.FactionJoined)
+                    .Concat(snapshot.FactionReputation.Keys).Concat(snapshot.FactionFavor.Keys)
+                    .Any(id => !factionIds.Contains(id)))
+                throw new GameSaveRestoreException("The save references a faction that is not present in the active content.");
+            if (snapshot.InstalledAugmentations.Keys.Concat(snapshot.QueuedAugmentations)
+                    .Any(id => !augmentationIds.Contains(id)))
+                throw new GameSaveRestoreException("The save references an augmentation that is not present in the active content.");
+        }
 
         foreach (var (companyId, job) in snapshot.Employment)
         {

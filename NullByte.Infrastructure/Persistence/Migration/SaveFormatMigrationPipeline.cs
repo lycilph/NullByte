@@ -5,7 +5,7 @@ namespace NullByte.Infrastructure.Persistence.Migration;
 /// <summary>Advances versioned save documents to the current serialized format.</summary>
 internal sealed class SaveFormatMigrationPipeline
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     public JsonObject Migrate(JsonObject document)
     {
@@ -23,6 +23,7 @@ internal sealed class SaveFormatMigrationPipeline
         if (version == 8) { MigrateV8ToV9(document); version = 9; }
         if (version == 9) { MigrateV9ToV10(document); version = 10; }
         if (version == 10) { MigrateV10ToV11(document); version = 11; }
+        if (version == 11) { MigrateV11ToV12(document); version = 12; }
         if (version != CurrentVersion)
             throw new SaveFormatException($"Save format version {version} is not supported. The current version is {CurrentVersion}.");
         return document;
@@ -143,6 +144,41 @@ internal sealed class SaveFormatMigrationPipeline
         payload["pendingNarrativeDeliveries"] ??= new JsonArray();
         payload["acknowledgedNarrativeDeliveryIds"] ??= new JsonArray();
         document["formatVersion"] = 11;
+    }
+
+    private static void MigrateV11ToV12(JsonObject document)
+    {
+        var payload = GetPayload(document);
+        if (payload["servers"] is not JsonArray servers)
+            throw new SaveFormatException("The save document does not contain a valid server collection.");
+
+        var hasBackdoor = false;
+        foreach (var node in servers)
+        {
+            if (node is not JsonObject server ||
+                server["hasBackdoor"] is not JsonValue backdoorNode ||
+                !backdoorNode.TryGetValue<bool>(out var serverHasBackdoor))
+            {
+                throw new SaveFormatException("The save document contains an invalid server entry.");
+            }
+
+            hasBackdoor |= serverHasBackdoor;
+        }
+
+        // A backdoor predating narrative progression already represents the first-backdoor
+        // milestone. Do not grant Tutorial milestones to established Freeplay saves.
+        if (string.Equals(payload["progressionMode"]?.GetValue<string>(), "Tutorial", StringComparison.Ordinal) &&
+            hasBackdoor)
+        {
+            if (payload["completedMilestoneIds"] is not JsonArray milestones)
+                throw new SaveFormatException("The save document does not contain a valid progression milestone collection.");
+
+            const string firstBackdoorMilestone = "tutorial.expansion.first-backdoor";
+            if (!milestones.Any(node => string.Equals(node?.GetValue<string>(), firstBackdoorMilestone, StringComparison.Ordinal)))
+                milestones.Add(firstBackdoorMilestone);
+        }
+
+        document["formatVersion"] = 12;
     }
 
     private static JsonObject GetPayload(JsonObject document)

@@ -2,6 +2,7 @@ using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Narrative;
 using NullByte.Core.Tests.Infrastructure;
+using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Persistence;
@@ -92,6 +93,72 @@ public sealed class PrestigeCoordinatorTests
     }
 
     [Fact]
+    public async Task PrestigeAsync_PreservesFreeplayModeAndResetsRunScopedProgress()
+    {
+        var homeId = Guid.NewGuid();
+        var currentSnapshot = CreateSnapshot(homeId) with
+        {
+            ProgressionMode = "Freeplay",
+            CompletedMilestoneIds = [],
+            QueuedAugmentations = ["neural-boost"]
+        };
+        var baselineSnapshot = CreateSnapshot(homeId) with
+        {
+            ProgressionMode = "Freeplay",
+            CompletedMilestoneIds = []
+        };
+        var original = new SnapshotGame(currentSnapshot);
+        var baseline = new SnapshotGame(baselineSnapshot);
+        var replacement = new SnapshotGame(baselineSnapshot);
+        var session = new GameSession(original);
+        var factory = new PrestigeGameFactory(baseline, replacement);
+        var store = new RecordingSaveStore();
+        var coordinator = CreateCoordinator(session, factory, store);
+
+        await coordinator.PrestigeAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProgressionMode.Freeplay, factory.RequestedMode);
+        Assert.Equal("Freeplay", store.SavedSnapshot!.ProgressionMode);
+        Assert.NotNull(store.SavedSnapshot.ProgressionRunId);
+        Assert.NotEqual(currentSnapshot.ProgressionRunId, store.SavedSnapshot.ProgressionRunId);
+        Assert.Empty(store.SavedSnapshot.CompletedMilestoneIds);
+        Assert.Same(replacement, session.Current);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task PrestigeAsync_PreservesTutorialModeAndStartsFreshProgressionRun()
+    {
+        var homeId = Guid.NewGuid();
+        var previousRunId = Guid.NewGuid();
+        var currentSnapshot = CreateSnapshot(homeId) with
+        {
+            ProgressionMode = "Tutorial",
+            ProgressionRunId = previousRunId,
+            CompletedMilestoneIds = ["tutorial.scan"],
+            QueuedAugmentations = ["neural-boost"]
+        };
+        var baselineSnapshot = CreateSnapshot(homeId);
+        var original = new SnapshotGame(currentSnapshot);
+        var baseline = new SnapshotGame(baselineSnapshot);
+        var replacement = new SnapshotGame(baselineSnapshot);
+        var session = new GameSession(original);
+        var factory = new PrestigeGameFactory(baseline, replacement);
+        var store = new RecordingSaveStore();
+        var coordinator = CreateCoordinator(session, factory, store);
+
+        await coordinator.PrestigeAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProgressionMode.Tutorial, factory.RequestedMode);
+        Assert.Equal("Tutorial", store.SavedSnapshot!.ProgressionMode);
+        Assert.NotNull(store.SavedSnapshot.ProgressionRunId);
+        Assert.NotEqual(previousRunId, store.SavedSnapshot.ProgressionRunId);
+        Assert.Empty(store.SavedSnapshot.CompletedMilestoneIds);
+        Assert.Same(replacement, session.Current);
+        await session.DisposeAsync();
+    }
+
+    [Fact]
     public async Task PrestigeAsync_WithoutQueuedAugmentations_LeavesCurrentSessionUntouched()
     {
         var original = new SnapshotGame(CreateSnapshot(Guid.NewGuid()));
@@ -160,6 +227,7 @@ public sealed class PrestigeCoordinatorTests
             HomeServerId = homeId,
             CurrentServerId = homeId,
             DiscoveredServerIds = [homeId],
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
             PlayerWorkingDirectory = "/"
         };
     }
@@ -167,8 +235,19 @@ public sealed class PrestigeCoordinatorTests
     private sealed class PrestigeGameFactory(SnapshotGame baseline, SnapshotGame replacement) : IGameFactory
     {
         public int NewGameCount { get; private set; }
+        public ProgressionMode? RequestedMode { get; private set; }
 
-        public IGame CreateNewGame(NullByte.Domain.Progression.ProgressionMode mode) => CreateNewGame();
+        public IGame CreateNewGame(ProgressionMode mode)
+        {
+            RequestedMode = mode;
+            baseline.SetSnapshot(baseline.Snapshot with
+            {
+                ProgressionMode = mode.ToString(),
+                ProgressionRunId = Guid.NewGuid(),
+                CompletedMilestoneIds = []
+            });
+            return CreateNewGame();
+        }
 
         public IGame CreateNewGame()
         {
@@ -204,6 +283,9 @@ public sealed class PrestigeCoordinatorTests
     private sealed class SnapshotGame(GameSaveSnapshot snapshot) : IGame, IGameSaveSnapshotSource
     {
         public bool IsDisposed { get; private set; }
+        public GameSaveSnapshot Snapshot { get; private set; } = snapshot;
+        public void SetSnapshot(GameSaveSnapshot value) => Snapshot = value;
+
         public GameDynamicView Current { get; } = new(
             0, 0, ImmutableDictionary<string, double>.Empty,
             ImmutableDictionary<string, int>.Empty, ImmutableArray<GameOperationView>.Empty);
@@ -213,7 +295,7 @@ public sealed class PrestigeCoordinatorTests
 
         public Task<GameSaveSnapshot> CaptureSaveSnapshotAsync(
             string contentId, string contentVersion, CancellationToken cancellationToken = default) =>
-            Task.FromResult(snapshot with { ContentId = contentId, ContentVersion = contentVersion });
+            Task.FromResult(Snapshot with { ContentId = contentId, ContentVersion = contentVersion });
 
         public Task<CommandResult<TResult>> SubmitAsync<TResult>(
             ICommand<TResult> command, Actor actor, CancellationToken cancellationToken = default) =>

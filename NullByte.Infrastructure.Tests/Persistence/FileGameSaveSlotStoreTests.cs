@@ -175,6 +175,9 @@ public sealed class FileGameSaveSlotStoreTests
                 new GameSaveServerSnapshot(remoteId, "remote", 100m, 500m, 2, 3, 16, false)),
             ImmutableArray.Create(new GameSaveConnectionSnapshot(homeId, remoteId)),
             "nullbyte.default",
-            "1.0.0");
+            "1.0.0")
+        {
+            ProgressionRunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd")
+        };
     }
 }
