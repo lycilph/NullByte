@@ -1,5 +1,5 @@
 using MahApps.Metro.Controls.Dialogs;
-using NullByte.Domain.Progression;
+using NullByte.Core.Persistence.Contracts;
 using NullByte.ViewModels.Shell;
 using NullByte.Views.Dialogs;
 using System.Windows;
@@ -14,7 +14,7 @@ public sealed class WpfUserDialogService(
     public Task<bool> ConfirmAsync(string title, string message) =>
         ShowCustomDialogAsync(title, message, SystemMessageDialogKind.Confirmation);
 
-    public async Task<ProgressionMode?> SelectNewGameModeAsync(string title, string message)
+    public async Task<NewGameMode?> SelectNewGameModeAsync(string title, string message)
     {
         var shellViewModel = shellViewModelFactory();
         var view = new NewGameDialogView(title, message);
@@ -34,10 +34,10 @@ public sealed class WpfUserDialogService(
             DialogMessageFontSize = 14,
             DialogButtonFontSize = 12
         };
-        var completion = new TaskCompletionSource<ProgressionMode?>(
+        var completion = new TaskCompletionSource<NewGameMode?>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        void OnCompleted(ProgressionMode? mode) => completion.TrySetResult(mode);
+        void OnCompleted(NewGameMode? mode) => completion.TrySetResult(mode);
 
         view.Completed += OnCompleted;
         var shown = false;
