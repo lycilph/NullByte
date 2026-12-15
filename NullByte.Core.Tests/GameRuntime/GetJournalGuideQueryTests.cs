@@ -41,10 +41,12 @@ public sealed class GetJournalGuideQueryTests
     {
         var capabilities = new[]
         {
-            new ProgressionCapability("player.inspect", "Inspect player", "Status.", true, null),
-            new ProgressionCapability("host.controls", "Host controls", "Controls.", false, null),
-            new ProgressionCapability("network.scan", "Network scan", "Scan.", false, null)
-        };
+            ("player.inspect", true), ("host.controls", false), ("network.scan", false),
+            ("network.analyze", false), ("network.connect", false), ("server.root-access", false),
+            ("server.operations", false), ("files.navigation", false), ("scripts.execute", false),
+            ("botnet.inspect", false), ("cloud.inspect", false), ("factions.inspect", false),
+            ("system.dialog", false)
+        }.Select(item => new ProgressionCapability(item.Item1, item.Item1, item.Item1, item.Item2, null));
         var milestones = new[]
         {
             new ProgressionMilestone(
