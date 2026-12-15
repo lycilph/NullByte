@@ -25,7 +25,7 @@ public sealed class GameSaveCoordinatorTests
             new GameSaveRestorer(TestActivityCatalogProvider.Instance),
             TestContentIdentity.Provider);
 
-        await coordinator.StartNewGameAsync(ProgressionMode.Freeplay, TestContext.Current.CancellationToken);
+        await coordinator.StartNewGameAsync(NewGameMode.Freeplay, TestContext.Current.CancellationToken);
 
         Assert.Equal(ProgressionMode.Freeplay, factory.NewGameMode);
         Assert.Same(replacement, session.Current);
