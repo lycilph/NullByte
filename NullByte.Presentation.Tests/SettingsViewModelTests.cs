@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Domain.Progression;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -144,7 +145,7 @@ public sealed class SettingsViewModelTests
         {
             Slots = [new GameSaveSlotInfo("existing", DateTimeOffset.UtcNow, TimeSpan.Zero, false)]
         };
-        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
+        var dialogs = new FakeUserDialogService { NewGameModeResult = null };
         var viewModel = CreateViewModel(
             new FakeThemeService(AppTheme.Dark),
             store,
@@ -183,7 +184,7 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public async Task StartNewGame_WhenConfirmationIsDeclined_DoesNotResetGame()
+    public async Task StartNewGame_WhenModeSelectionIsCancelled_DoesNotResetGame()
     {
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
@@ -199,8 +200,8 @@ public sealed class SettingsViewModelTests
         await viewModel.StartNewGameCommand.ExecuteAsync(null);
 
         Assert.Equal(0, coordinator.StartNewGameCount);
-        Assert.Equal("Start new game", dialogs.LastConfirmationTitle);
-        Assert.Contains("autosave will be replaced", dialogs.LastConfirmationMessage);
+        Assert.Equal(1, dialogs.ModeSelectionCount);
+        Assert.Contains("autosave will be replaced", dialogs.LastModeSelectionMessage);
     }
 
     [Fact]
@@ -218,7 +219,8 @@ public sealed class SettingsViewModelTests
         await viewModel.StartNewGameCommand.ExecuteAsync(null);
 
         Assert.Equal(1, coordinator.StartNewGameCount);
-        Assert.Equal("Started a new game.", viewModel.SaveStatusMessage);
+        Assert.Equal(ProgressionMode.Tutorial, coordinator.StartedMode);
+        Assert.Equal("Started a new Tutorial game.", viewModel.SaveStatusMessage);
         Assert.False(viewModel.IsSaveOperationInProgress);
     }
 
@@ -313,9 +315,12 @@ public sealed class SettingsViewModelTests
 
         public int StartNewGameCount { get; private set; }
 
-        public Task StartNewGameAsync(CancellationToken cancellationToken = default)
+        public ProgressionMode? StartedMode { get; private set; }
+
+        public Task StartNewGameAsync(ProgressionMode mode, CancellationToken cancellationToken = default)
         {
             StartNewGameCount++;
+            StartedMode = mode;
             return Task.CompletedTask;
         }
 
@@ -354,6 +359,9 @@ public sealed class SettingsViewModelTests
     private sealed class FakeUserDialogService : IUserDialogService
     {
         public bool ConfirmationResult { get; init; } = true;
+        public ProgressionMode? ModeSelectionResult { get; init; } = ProgressionMode.Tutorial;
+        public int ModeSelectionCount { get; private set; }
+        public string? LastModeSelectionMessage { get; private set; }
         public int ConfirmationCount { get; private set; }
         public string? LastConfirmationTitle { get; private set; }
         public string? LastConfirmationMessage { get; private set; }
@@ -366,6 +374,13 @@ public sealed class SettingsViewModelTests
             LastConfirmationTitle = title;
             LastConfirmationMessage = message;
             return Task.FromResult(ConfirmationResult);
+        }
+
+        public Task<ProgressionMode?> SelectNewGameModeAsync(string title, string message)
+        {
+            ModeSelectionCount++;
+            LastModeSelectionMessage = message;
+            return Task.FromResult(ModeSelectionResult);
         }
 
         public Task ShowInformationAsync(string title, string message) => Task.CompletedTask;
