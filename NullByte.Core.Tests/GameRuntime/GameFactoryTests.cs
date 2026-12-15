@@ -371,6 +371,21 @@ public sealed class GameFactoryTests
     }
 
     [Fact]
+    public async Task CreateNewGame_UsesConfiguredDefaultModeWhenNoModeIsSpecified()
+    {
+        var factory = new GameFactory(
+            new StaticInitialNetworkProvider(HomeOnlyNetwork()),
+            new BalanceConfig(),
+            TestActivityCatalogProvider.Instance,
+            newGameMode: ProgressionMode.Freeplay);
+
+        await using var game = factory.CreateNewGame();
+        var snapshot = await CaptureAsync(game);
+
+        Assert.Equal("Freeplay", snapshot.ProgressionMode);
+    }
+
+    [Fact]
     public async Task CreateNewGame_WithProgressionCatalogProvider_RetainsAuthoredDefinitions()
     {
         var expected = new GameplayProgressionCatalog(
