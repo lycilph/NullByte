@@ -64,6 +64,7 @@ public sealed class GameFactoryTests
             new StaticInitialNetworkProvider(HomeOnlyNetwork()),
             new BalanceConfig(),
             TestActivityCatalogProvider.Instance,
+            runtimeOptions: null,
             programCatalogProvider: TestProgramCatalogProvider.Instance);
         await using var game = factory.CreateNewGame();
         game.Clock.SetSpeedMultiplier(0);
