@@ -1,5 +1,5 @@
 using NullByte.Core.GameRuntime;
-using NullByte.Domain.Progression;
+using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Presentation.Tests.Infrastructure;
@@ -145,7 +145,7 @@ public sealed class SettingsViewModelTests
         {
             Slots = [new GameSaveSlotInfo("existing", DateTimeOffset.UtcNow, TimeSpan.Zero, false)]
         };
-        var dialogs = new FakeUserDialogService { ModeSelectionResult = null };
+        var dialogs = new FakeUserDialogService { ConfirmationResult = false };
         var viewModel = CreateViewModel(
             new FakeThemeService(AppTheme.Dark),
             store,
@@ -219,7 +219,7 @@ public sealed class SettingsViewModelTests
         await viewModel.StartNewGameCommand.ExecuteAsync(null);
 
         Assert.Equal(1, coordinator.StartNewGameCount);
-        Assert.Equal(ProgressionMode.Tutorial, coordinator.StartedMode);
+        Assert.Equal(NewGameMode.Tutorial, coordinator.StartedMode);
         Assert.Equal("Started a new Tutorial game.", viewModel.SaveStatusMessage);
         Assert.False(viewModel.IsSaveOperationInProgress);
     }
@@ -230,7 +230,7 @@ public sealed class SettingsViewModelTests
         using var directory = new TemporaryDirectory();
         var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
         var coordinator = new FakeSaveCoordinator();
-        var dialogs = new FakeUserDialogService { ModeSelectionResult = ProgressionMode.Freeplay };
+        var dialogs = new FakeUserDialogService { ModeSelectionResult = NewGameMode.Freeplay };
         var viewModel = CreateViewModel(
             new FakeThemeService(AppTheme.Dark),
             store,
@@ -336,9 +336,9 @@ public sealed class SettingsViewModelTests
 
         public int StartNewGameCount { get; private set; }
 
-        public ProgressionMode? StartedMode { get; private set; }
+        public NewGameMode? StartedMode { get; private set; }
 
-        public Task StartNewGameAsync(ProgressionMode mode, CancellationToken cancellationToken = default)
+        public Task StartNewGameAsync(NewGameMode mode, CancellationToken cancellationToken = default)
         {
             StartNewGameCount++;
             StartedMode = mode;
@@ -397,7 +397,7 @@ public sealed class SettingsViewModelTests
             return Task.FromResult(ConfirmationResult);
         }
 
-        public Task<ProgressionMode?> SelectNewGameModeAsync(string title, string message)
+        public Task<NewGameMode?> SelectNewGameModeAsync(string title, string message)
         {
             ModeSelectionCount++;
             LastModeSelectionMessage = message;
