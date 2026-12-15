@@ -64,24 +64,47 @@ public sealed class ScriptSubApiTests
     }
 
     [Fact]
-    public async Task UsedRamOrZero_WithoutScriptInspectionCapability_DoesNotExposeProcessRam()
+    public async Task RunAsync_CloudServerInfoWithoutScriptInspectionCapability_HidesUsedRam()
     {
         await using var game = CreateGame(
             new ManualTimeProvider(),
-            includeScriptInspectionCapability: false);
+            ProgressionMode.Tutorial,
+            includeScriptInspectionCapability: false,
+            grantedCapabilities: ["cloud.inspect", "cloud.purchase"]);
+        var purchase = await game.SubmitAsync(
+            new PurchaseCloudServerCommand("cloud-test", 8),
+            new Actor(ActorKind.Ui, string.Empty),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(CommandResultStatus.Succeeded, purchase.Status);
+
         var launcher = new FixedRamScriptLauncher(usedRam: 12.5);
         var adapter = new ScriptApiAdapter(
             game,
             game as IGameQueries,
             new Actor(ActorKind.Script, "test-script"),
-            CancellationToken.None,
+            TestContext.Current.CancellationToken,
             _ => { },
             launcher: launcher);
 
-        var usedRam = adapter.UsedRamOrZero(Guid.NewGuid());
+        var servers = await adapter.Cloud.GetServersAsync();
 
-        Assert.Equal(0, usedRam);
+        Assert.Equal(0, Assert.Single(servers).UsedRam);
         Assert.Equal(0, launcher.UsedRamCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_ActivityConfigurationReadsRequireTheirSpecificCapability()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["activities.manage"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.Activities.GetCompaniesAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
     }
 
     [Fact]
@@ -277,7 +300,8 @@ public sealed class ScriptSubApiTests
     private static IGame CreateGame(
         TimeProvider timeProvider,
         ProgressionMode progressionMode = ProgressionMode.Freeplay,
-        bool includeScriptInspectionCapability = true)
+        bool includeScriptInspectionCapability = true,
+        IEnumerable<string>? grantedCapabilities = null)
     {
         var network = new Network();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -297,9 +321,12 @@ public sealed class ScriptSubApiTests
         player.DiscoverServer(other.Id);
         player.AddProgram("nuke");
         player.AddProgram("brutessh");
+        var granted = grantedCapabilities?.ToImmutableArray() ?? [];
         var state = new GameState(
             player, network, DateTimeOffset.UtcNow,
-            progression: new GameProgressionState(progressionMode));
+            progression: new GameProgressionState(
+                progressionMode,
+                completedMilestoneIds: granted.IsEmpty ? [] : ["test.capabilities"]));
         state.FileSystem.WriteFile(foodnstuff.Id, "tools/a.cx", "file-body");
         state.FileSystem.WriteFile(other.Id, "copyme.cx", "copied-data");
         state.Botnet.AddNode();
@@ -360,7 +387,11 @@ public sealed class ScriptSubApiTests
             }.Concat(includeScriptInspectionCapability ? ["scripts.inspect"] : [])
                 .Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
             [],
-            []);
+            granted.IsEmpty
+                ? []
+                : [new ProgressionMilestone(
+                    "test.capabilities", "Test capabilities", "Test capability grants.",
+                    "test.capabilities", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty, granted)]);
         var programCatalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
