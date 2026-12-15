@@ -22,7 +22,7 @@ public sealed class WpfUserDialogService(
         {
             Content = view,
             Background = Brushes.Transparent,
-            DialogContentWidth = new GridLength(520),
+            DialogContentWidth = new GridLength(700),
             DialogContentMargin = new GridLength(1, GridUnitType.Star)
         };
         var settings = new MetroDialogSettings
