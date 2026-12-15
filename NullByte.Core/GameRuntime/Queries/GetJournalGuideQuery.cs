@@ -7,7 +7,20 @@ namespace NullByte.Core.GameRuntime.Queries;
 public sealed record GetJournalGuideQuery : IGameQuery<ImmutableArray<JournalGuideEntry>>;
 
 /// <summary>An immutable guide entry that explains an unlocked gameplay capability.</summary>
-public sealed record JournalGuideEntry(string Id, string Title, string Content);
+/// <param name="UnlockedByMilestoneName">
+/// Display name of the first milestone (in catalog order) granting the entry's capability,
+/// or <c>null</c> when no milestone grants it (initially available or condition/program granted).
+/// </param>
+/// <param name="PathOrder">
+/// Position of the entry on the progression path: entries are ordered by granting milestone
+/// index, then by authored entry order. The highest <c>PathOrder</c> is the newest guide.
+/// </param>
+public sealed record JournalGuideEntry(
+    string Id,
+    string Title,
+    string Content,
+    string? UnlockedByMilestoneName,
+    int PathOrder);
 
 internal sealed class GetJournalGuideQueryHandler(CapabilityAvailability availability)
     : IGameQueryHandler<GetJournalGuideQuery, ImmutableArray<JournalGuideEntry>>
@@ -34,9 +47,40 @@ internal sealed class GetJournalGuideQueryHandler(CapabilityAvailability availab
     public ImmutableArray<JournalGuideEntry> Handle(GetJournalGuideQuery query, NullByte.Domain.GameState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return Entries
-            .Where(entry => availability.IsAvailable(state, entry.Capability))
-            .Select(entry => new JournalGuideEntry(entry.Id, entry.Title, entry.Content))
-            .ToImmutableArray();
+
+        // Order every authored entry by its granting milestone (catalog order), then authored
+        // order, so PathOrder is a stable path position independent of which entries are unlocked.
+        var milestoneByCapability = new Dictionary<string, (int Index, ProgressionMilestone Milestone)>(StringComparer.Ordinal);
+        var milestones = availability.Milestones;
+        for (var index = 0; index < milestones.Length; index++)
+        {
+            foreach (var capabilityId in milestones[index].GrantedCapabilityIds)
+            {
+                milestoneByCapability.TryAdd(capabilityId, (index, milestones[index]));
+            }
+        }
+
+        var ordered = Entries
+            .Select((entry, authoredIndex) => (entry, authoredIndex))
+            .OrderBy(item => milestoneByCapability.TryGetValue(item.entry.Capability, out var grant) ? grant.Index : -1)
+            .ThenBy(item => item.authoredIndex)
+            .ToArray();
+
+        var result = new List<JournalGuideEntry>();
+        for (var pathOrder = 0; pathOrder < ordered.Length; pathOrder++)
+        {
+            var entry = ordered[pathOrder].entry;
+            if (!availability.IsAvailable(state, entry.Capability))
+            {
+                continue;
+            }
+
+            string? milestoneName = milestoneByCapability.TryGetValue(entry.Capability, out var grant)
+                ? grant.Milestone.Name
+                : null;
+            result.Add(new JournalGuideEntry(entry.Id, entry.Title, entry.Content, milestoneName, pathOrder));
+        }
+
+        return result.ToImmutableArray();
     }
 }

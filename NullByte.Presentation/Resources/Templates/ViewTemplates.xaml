@@ -25,6 +25,9 @@
     <DataTemplate DataType="{x:Type workspaceVm:TerminalViewModel}">
         <workspaceView:TerminalView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type workspaceVm:JournalViewModel}">
+        <workspaceView:JournalView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type editorVm:EditorWorkspaceViewModel}">
         <editorView:EditorWorkspaceView />
     </DataTemplate>

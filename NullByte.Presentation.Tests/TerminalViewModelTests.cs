@@ -33,14 +33,19 @@ public sealed class TerminalViewModelTests
 
         public Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default) => Task.FromResult(CompletionResult);
 
-        public TerminalResult Dispatch(string command) =>
-            command.Trim().ToLowerInvariant() switch
+        public List<string> DispatchedCommands { get; } = [];
+
+        public TerminalResult Dispatch(string command)
+        {
+            DispatchedCommands.Add(command);
+            return command.Trim().ToLowerInvariant() switch
             {
                 "help" => TerminalResult.Continue(
                     new TerminalOutputEntry("Available commands:", TerminalOutputKind.System)),
                 "clear" => TerminalResult.Clear(),
                 _ => TerminalResult.Continue()
             };
+        }
     }
 
     [Fact]
@@ -98,6 +103,22 @@ public sealed class TerminalViewModelTests
 
         Assert.False(viewModel.IsBusy);
         Assert.True(viewModel.SubmitCommandCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void SubmitCommand_JournalCommand_RaisesJournalOpenRequestedWithoutDispatching()
+    {
+        var dispatcher = new TestDispatcher();
+        var viewModel = new TerminalViewModel(new TerminalSession(dispatcher));
+        var raised = false;
+        viewModel.JournalOpenRequested += () => raised = true;
+        viewModel.CommandInput = "journal";
+
+        viewModel.SubmitCommandCommand.Execute(null);
+
+        Assert.True(raised);
+        Assert.Empty(dispatcher.DispatchedCommands);
+        Assert.Equal(string.Empty, viewModel.CommandInput);
     }
 
     [Fact]

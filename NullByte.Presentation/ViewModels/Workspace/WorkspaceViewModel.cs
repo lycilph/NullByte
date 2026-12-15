@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.ViewModels.Shell;
@@ -13,6 +14,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private readonly IGameSession session;
     private IDisposable? gameViewSubscription;
     private readonly TerminalViewModel terminal;
+    private readonly JournalViewModel journal;
+    private readonly bool ownsJournal;
     private readonly BotnetViewModel botnet;
     private readonly CloudServersViewModel cloudServers;
     private readonly DarkWebViewModel? darkWeb;
@@ -38,7 +41,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         IGameSession session,
         StatsViewModel stats,
         DarkWebViewModel? darkWeb = null,
-        NetworkMapViewModel? networkMap = null)
+        NetworkMapViewModel? networkMap = null,
+        JournalViewModel? journal = null)
     {
         Menu = menu;
         this.session = session;
@@ -48,6 +52,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
             session, Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher);
         sessionTimeDisplay.PropertyChanged += OnSessionTimeDisplayChanged;
         this.terminal = terminal;
+        ownsJournal = journal is null;
+        this.journal = journal ?? new JournalViewModel(session);
         this.botnet = botnet;
         this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
@@ -64,6 +70,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         };
         Stats = stats;
         MainContent = terminal;
+        terminal.JournalOpenRequested += ShowJournal;
+        this.journal.ReturnToTerminalRequested += ShowTerminal;
+        this.journal.PropertyChanged += OnJournalPropertyChanged;
         Menu.SystemRequested += OnSystemRequested;
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
@@ -94,12 +103,67 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     [ObservableProperty]
     public partial object MainContent { get; set; }
 
+    public bool IsTerminalTabActive => ReferenceEquals(MainContent, terminal);
+
+    public bool IsJournalTabActive => ReferenceEquals(MainContent, journal);
+
+    /// <summary>True while a guide newer than the last one seen awaits in the journal tab.</summary>
+    public bool HasNewJournalGuide => journal.HasNewGuide;
+
+    /// <summary>False until <c>host.controls</c> unlocks (first <c>status</c> in Tutorial); hides the journal tab.</summary>
+    public bool IsJournalTabVisible => journal.IsJournalAvailable;
+
+    partial void OnMainContentChanged(object value)
+    {
+        OnPropertyChanged(nameof(IsTerminalTabActive));
+        OnPropertyChanged(nameof(IsJournalTabActive));
+        journal.SetOpened(ReferenceEquals(value, journal));
+    }
+
+    private void OnJournalPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(JournalViewModel.HasNewGuide))
+            OnPropertyChanged(nameof(HasNewJournalGuide));
+
+        if (args.PropertyName == nameof(JournalViewModel.IsJournalAvailable))
+        {
+            OnPropertyChanged(nameof(IsJournalTabVisible));
+            if (!journal.IsJournalAvailable && IsJournalTabActive)
+                MainContent = terminal;
+        }
+    }
+
+    [RelayCommand]
+    private void ShowTerminalTab() => MainContent = terminal;
+
+    [RelayCommand]
+    private void ShowJournalTab()
+    {
+        if (journal.IsJournalAvailable)
+            MainContent = journal;
+    }
+
+    private void ShowJournal()
+    {
+        if (journal.IsJournalAvailable)
+            MainContent = journal;
+    }
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         session.Changed -= OnSessionChanged;
         gameViewSubscription?.Dispose();
         gameViewSubscription = null;
+        terminal.JournalOpenRequested -= ShowJournal;
+        journal.ReturnToTerminalRequested -= ShowTerminal;
+        journal.PropertyChanged -= OnJournalPropertyChanged;
+        // An injected journal is an app-lifetime singleton (like the terminal): it stays
+        // subscribed to session replacement across workspace navigation and resets itself
+        // per game. Disposing it here would freeze it on the first run's guides forever.
+        // Only a locally created fallback instance is owned (and disposed) by this workspace.
+        if (ownsJournal)
+            journal.Dispose();
         Menu.SystemRequested -= OnSystemRequested;
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;

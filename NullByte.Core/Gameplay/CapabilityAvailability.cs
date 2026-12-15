@@ -10,6 +10,9 @@ public sealed class CapabilityAvailability
 {
     private readonly ProgramCatalog catalog;
 
+    /// <summary>Authored milestones in catalog order; the index is the progression path position.</summary>
+    public ImmutableArray<ProgressionMilestone> Milestones => catalog.Progression.Milestones;
+
     public CapabilityAvailability(ProgramCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
