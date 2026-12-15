@@ -1,7 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
-using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -10,9 +10,9 @@ using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
-using NullByte.Scripting.Tests.Infrastructure;
-using NullByte.Scripting.Adapters;
 using NullByte.ScriptApi;
+using NullByte.Scripting.Adapters;
+using NullByte.Scripting.Tests.Infrastructure;
 using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Tests.Runtime;
