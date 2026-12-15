@@ -9,6 +9,7 @@ using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
 using NullByte.Scripting.Tests.Infrastructure;
+using NullByte.ScriptApi;
 using System.Collections.Immutable;
 
 namespace NullByte.Scripting.Tests.Runtime;
@@ -43,6 +44,18 @@ public sealed class ScriptSubApiTests
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
             host.RunAsync("await nb.Botnet.NumberOfNodesAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_DirectProcessControlWithoutCapability_FailsClosed()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("nb.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
