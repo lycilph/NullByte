@@ -2,7 +2,7 @@
 
 Comparison of the current WPF implementation (`master` at M9, `beacdc7`) against the preserved
 console reference branch `Version0_8`. This is a point-in-time M9 baseline snapshot, not a status report for
-`feature/m8-facts-content`; use `M8_SPECIFICATION.md` and `ROADMAP.md` for the current M8 implementation
+the M8 feature work; use `M8_SPECIFICATION.md` and `ROADMAP.md` for the current M8 implementation
 status. Verified by inventorying both trees (projects, content JSON entity counts, gameplay systems,
 scripting surface, terminal commands, persistence schema, tooling).
 

@@ -119,7 +119,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** one testable application API through which every actor can request state changes and observe consistent state.
 
 ### M2 — Tick processing, game clock and simulation
-**Status: Complete on `feature/m2-game-clock-simulation`**
+**Status: Complete**
 
 - [x] Establish the four-phase tick lifecycle, including an explicit consequence-evaluation extension point.
 - [x] Add monotonic game clock with stopped/running/paused states and SpeedMultiplier (default 1.0).
@@ -144,7 +144,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** deterministic, fair, fixed-step processing with pause and game-speed control.
 
 ### M3 — Timed operations and first gameplay vertical slice
-**Status: Complete on `feature/m3-timed-operations-gameplay`**
+**Status: Complete**
 
 - [x] Introduce in-memory world-managed timed-operation state and lifecycle. In-flight operation persistence is excluded from M5 and remains a separate future feature.
 - [x] Register operations through commands and advance them from fixed simulation steps.
@@ -170,7 +170,7 @@ Milestones are outcomes, not estimates. Each milestone is broken into small impl
 **Outcome:** first playable gameplay action using the new runtime architecture.
 
 ### M4 — Minimal scripting framework and architecture validation
-**Status: Complete on `feature/m4-roslyn-scripting`**
+**Status: Complete**
 
 Build the smallest executable C# scripting slice around the M3 hack operation. Roslyn compiles player-authored C# statements into an in-memory assembly; a generated async entry point runs the script against the narrow ScriptApi contract. The assembly is loaded into a collectible context and unloaded when execution finishes.
 
@@ -199,7 +199,7 @@ Build the smallest executable C# scripting slice around the M3 hack operation. R
 **Outcome:** a working terminal-and-C#-script vertical slice that proves both consumers share the same gameplay implementation.
 
 ### M5 — Persistence and restoration
-**Status: Complete on `feature/m5-persistence-reconciled`**
+**Status: Complete**
 
 - [x] Adapt Infrastructure versioned serialization and atomic storage to the new runtime snapshot.
 - [x] Persist the durable state currently modelled by the runtime (player money, servers, network connections, creation time and complete clock progress).

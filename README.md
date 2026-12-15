@@ -8,6 +8,7 @@ The current development line is a runnable WPF game with an owner-thread command
 
 | File | Purpose |
 |---|---|
+| `README.md` | Project overview, documentation index and build/run commands (this file) |
 | `NullByte Game Design Document.md` | Vision, pillars, scope and detailed game design |
 | `IMPLEMENTATION_PLAN.md` | Detailed implementation milestones, scope and acceptance criteria |
 | `ARCHITECTURE.md` | Target layering, responsibilities and architectural rules |
