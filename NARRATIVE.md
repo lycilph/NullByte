@@ -1,6 +1,6 @@
 # Narrative and Progression
 
-**Status:** Design direction and compatibility reference for the WPF rebuild. The M8.1–M8.4 runtime foundations are implemented in Domain/Core/Content/Infrastructure, including progression and capability evaluation, discovery tracking, narrative delivery, graph-based SYSTEM dialogue and versioned persistence. The M8.4.5 WPF SYSTEM channel is implemented and play-tested. M8.5 journal and remaining WPF integration are still outstanding; consult `M8_SPECIFICATION.md` for current milestone status.
+**Status:** Design direction and compatibility reference for the WPF rebuild. The M8.1–M8.4 runtime foundations are implemented across Domain/Core/Content/Infrastructure, including progression and capability evaluation, discovery tracking, narrative delivery, graph-based SYSTEM dialogue and versioned persistence. Some cross-surface capability integration remains, as do the M8.5 journal and remaining WPF integration; consult `M8_SPECIFICATION.md` for current milestone status.
 
 This document has two purposes:
 
