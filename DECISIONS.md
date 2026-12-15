@@ -442,3 +442,12 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** A string of early random failures can prevent the tutorial's first-hack milestone from unlocking filesystem access, obscuring the progression path before the player has had a chance to learn it.
 
 **Consequences:** New games receive one guaranteed resolved success; subsequent hacks use the normal chance calculation. The guarantee is a run-scoped progression rule rather than a special case for a particular server.
+
+
+## 47. Capability enforcement is composed at command and ScriptApi boundaries
+
+**Decision:** Production games compose `CapabilityActorPolicy` around `ScriptRestrictedActorPolicy`. The capability policy maps typed gameplay commands to stable capability IDs and evaluates them against the authoritative `GameState` before handlers run. It applies to Terminal, WPF and Script actors, preserves the existing script-only deny-list, and leaves System actors unrestricted for internal work. Freeplay remains unrestricted for every authored capability. Explicit test/runtime compositions without authored capability definitions remain usable without silently inventing unlocks. ScriptApi read-only queries are authorized in `ScriptApiAdapter`, because `IGameQueries` remains actor-neutral; unmapped ScriptApi query types are rejected. The prestige installation flow is not a typed gameplay command, so the Augmentations WPF page gates it directly on `prestige.install`.
+
+**Rationale:** Capability checks belong at the application authorization boundary, not in gameplay handlers. This keeps command handlers reusable while ensuring every player-facing actor is subject to the same progression rules. The query adapter is the narrowest boundary for script reads without changing the general query contract or all presentation query callers.
+
+**Consequences:** Capability definitions and unlock grants must be authored before a new gameplay surface is exposed in Tutorial mode. The Core journal-guide query projects the legacy 13-entry guide from the same capability availability source; WPF journal presentation remains M8.5. Freeplay and tests without progression content do not acquire accidental locks.
