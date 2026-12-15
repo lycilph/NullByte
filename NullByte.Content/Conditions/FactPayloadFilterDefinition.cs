@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace NullByte.Content.Facts;
+namespace NullByte.Content.Conditions;
 
 /// <summary>A typed comparison against one declared field in a fact payload.</summary>
 public sealed record FactPayloadFilterDefinition

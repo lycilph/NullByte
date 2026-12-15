@@ -1,5 +1,4 @@
 using NullByte.Content.Conditions;
-using NullByte.Content.Facts;
 
 namespace NullByte.Content.Narrative;
 

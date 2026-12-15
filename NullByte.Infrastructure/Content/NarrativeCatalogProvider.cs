@@ -1,4 +1,4 @@
-using NullByte.Content.Facts;
+using NullByte.Content.Conditions;
 using NullByte.Content.Narrative;
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;

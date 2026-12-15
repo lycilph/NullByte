@@ -1,4 +1,4 @@
-using NullByte.Content.Facts;
+using NullByte.Content.Conditions;
 using System.Diagnostics;
 
 namespace NullByte.Content.Progression;

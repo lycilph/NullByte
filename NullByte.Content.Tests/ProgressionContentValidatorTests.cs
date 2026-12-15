@@ -1,5 +1,4 @@
 using NullByte.Content.Conditions;
-using NullByte.Content.Facts;
 using System.Text.Json;
 using NullByte.Content.Progression;
 using NullByte.Content.Tests.Infrastructure;
