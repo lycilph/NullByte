@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace NullByte.Core.Facts;
+namespace NullByte.Core.Conditions;
 
 public enum FactPayloadFilterOperator
 {

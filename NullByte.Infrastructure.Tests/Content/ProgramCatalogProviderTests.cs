@@ -1,6 +1,5 @@
 using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Conditions;
-using NullByte.Core.Facts;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 

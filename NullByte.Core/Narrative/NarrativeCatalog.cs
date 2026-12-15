@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using NullByte.Core.Conditions;
-using NullByte.Core.Facts;
 
 namespace NullByte.Core.Narrative;
 

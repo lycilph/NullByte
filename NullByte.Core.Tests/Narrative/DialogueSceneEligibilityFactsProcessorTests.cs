@@ -1,5 +1,4 @@
 using NullByte.Core.Conditions;
-using NullByte.Core.Facts;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Simulation;
 using NullByte.Core.Gameplay;

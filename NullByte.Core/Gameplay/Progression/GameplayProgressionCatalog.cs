@@ -1,5 +1,4 @@
 using NullByte.Core.Conditions;
-using NullByte.Core.Facts;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay.Progression;

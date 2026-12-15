@@ -460,7 +460,7 @@ public sealed class ScriptSubApiTests
                 ? []
                 : [new ProgressionMilestone(
                     "test.capabilities", "Test capabilities", "Test capability grants.",
-                    "test.capabilities", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty, granted)]);
+                    "test.capabilities", ImmutableArray<NullByte.Core.Conditions.FactPayloadFilter>.Empty, granted)]);
         var programCatalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),

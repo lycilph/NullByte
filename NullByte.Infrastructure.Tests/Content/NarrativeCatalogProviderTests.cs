@@ -1,5 +1,5 @@
 using NullByte.Core.Narrative;
-using NullByte.Core.Facts;
+using NullByte.Core.Conditions;
 using NullByte.Infrastructure.Content;
 using NullByte.Infrastructure.Tests.Infrastructure;
 

@@ -6,7 +6,7 @@ using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
-using NullByte.Core.Facts;
+using NullByte.Core.Conditions;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.GameRuntime;

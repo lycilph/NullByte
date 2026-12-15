@@ -106,7 +106,7 @@ public sealed class CapabilityActorPolicyTests
             [],
             [new ProgressionMilestone(
                 "tutorial.scan-unlocked", "Scan unlocked", "The scan capability is granted.",
-                "test.scan-unlocked", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty,
+                "test.scan-unlocked", ImmutableArray<NullByte.Core.Conditions.FactPayloadFilter>.Empty,
                 ["network.scan"])]);
         return new CapabilityActorPolicy(
             ScriptRestrictedActorPolicy.Instance,

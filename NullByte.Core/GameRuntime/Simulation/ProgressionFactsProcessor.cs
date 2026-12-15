@@ -1,4 +1,4 @@
-using NullByte.Core.Facts;
+using NullByte.Core.Conditions;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain;
