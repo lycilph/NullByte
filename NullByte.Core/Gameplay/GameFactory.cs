@@ -97,8 +97,13 @@ public sealed class GameFactory : IGameFactory
         this.newGameMode = newGameMode;
     }
 
-    public IGame CreateNewGame()
+    public IGame CreateNewGame() => CreateNewGame(newGameMode);
+
+    public IGame CreateNewGame(ProgressionMode mode)
     {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+
         var definition = networkProvider.Load();
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(definition.Servers);
@@ -141,7 +146,7 @@ public sealed class GameFactory : IGameFactory
             new Player(1000, homeServer.Id),
             network,
             runtimeOptions.TimeProvider.GetUtcNow(),
-            progression: new GameProgressionState(newGameMode));
+            progression: new GameProgressionState(mode));
         return CreateGame(state, seedDiscoveryFiles: true);
     }
 
