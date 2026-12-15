@@ -38,15 +38,16 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         session.EditorOpenRequested += OnEditorOpenRequested;
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
-        OutputLines = new ObservableCollection<TerminalLineViewModel>(
-            session.Output.Select(ToViewModel));
+        OutputLines = new ObservableCollection<TerminalLineViewModel>();
+        foreach (var entry in session.Output)
+            ProjectOutput(entry);
         CompletionSuggestions = [];
 
         var outputAdded = Observable
             .FromEvent<TerminalOutputEntry>(
                 handler => session.OutputAdded += handler,
                 handler => session.OutputAdded -= handler)
-            .Select(entry => (Action)(() => OutputLines.Add(ToViewModel(entry))));
+            .Select(entry => (Action)(() => ProjectOutput(entry)));
 
         var outputCleared = Observable
             .Create<Unit>(observer =>
@@ -425,6 +426,26 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
         SubmitCommandCommand.NotifyCanExecuteChanged();
     }
 
+    private void ProjectOutput(TerminalOutputEntry entry)
+    {
+        OutputLines.Add(ToViewModel(entry));
+        if (entry.NarrativeDeliveryId is { } deliveryId)
+            _ = AcknowledgeNarrativeDeliveryAsync(deliveryId);
+    }
+
+    private async Task AcknowledgeNarrativeDeliveryAsync(string deliveryId)
+    {
+        try
+        {
+            await session.AcknowledgeNarrativeDeliveryAsync(deliveryId).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not acknowledge projected narrative delivery '{0}': {1}", deliveryId, exception);
+        }
+    }
+
     private static TerminalLineViewModel ToViewModel(TerminalOutputEntry entry) =>
         new(entry.Text, entry.Kind switch
         {
@@ -433,10 +454,13 @@ public partial class TerminalViewModel : ObservableObject, IDisposable
             TerminalOutputKind.Command => TerminalLineKind.Command,
             TerminalOutputKind.Script => TerminalLineKind.Script,
             _ => TerminalLineKind.Output
-        });
+        }, entry.NarrativeDeliveryId);
 }
 
-public sealed record TerminalLineViewModel(string Text, TerminalLineKind Kind = TerminalLineKind.Output);
+public sealed record TerminalLineViewModel(
+    string Text,
+    TerminalLineKind Kind = TerminalLineKind.Output,
+    string? NarrativeDeliveryId = null);
 
 public sealed record TerminalCompletionSuggestionViewModel(string DisplayText, string? Description);
 

@@ -15,4 +15,5 @@ public interface ITerminalSession : IDisposable
     void CancelActiveOperation();
     Task<CompletionResult> CompleteAsync(string input, int cursorPosition, CancellationToken cancellationToken = default);
     void AppendOutput(TerminalOutputEntry entry);
+    Task AcknowledgeNarrativeDeliveryAsync(string deliveryId);
 }
