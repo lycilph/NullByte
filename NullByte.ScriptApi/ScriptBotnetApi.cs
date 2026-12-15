@@ -9,7 +9,7 @@ public interface IScriptBotnetApi
 
     /// <summary>Purchases a new botnet node. Failure (for example insufficient funds) is reported in the result, not thrown.</summary>
     [RamCost(0.5)]
-    Task<ScriptBotnetPurchaseResult> PurchaseNodeAsync();
+    Task<ScriptBotnetActionResult> PurchaseNodeAsync();
 
     /// <summary>Gets the stats (level, RAM, cores and production) of a botnet node. Throws <see cref="ScriptApiException"/> (<c>index-out-of-range</c>) for a missing node.</summary>
     [RamCost(0.5)]
@@ -33,24 +33,24 @@ public interface IScriptBotnetApi
 
     /// <summary>Upgrades a node's level.</summary>
     [RamCost(0.5)]
-    Task<ScriptBotnetPurchaseResult> UpgradeLevelAsync(int nodeIndex);
+    Task<ScriptBotnetActionResult> UpgradeLevelAsync(int nodeIndex);
 
     /// <summary>Doubles a node's RAM.</summary>
     [RamCost(0.5)]
-    Task<ScriptBotnetPurchaseResult> UpgradeRamAsync(int nodeIndex);
+    Task<ScriptBotnetActionResult> UpgradeRamAsync(int nodeIndex);
 
     /// <summary>Adds one core to a node.</summary>
     [RamCost(0.5)]
-    Task<ScriptBotnetPurchaseResult> UpgradeCoreAsync(int nodeIndex);
+    Task<ScriptBotnetActionResult> UpgradeCoreAsync(int nodeIndex);
 }
 
 /// <summary>Stats of one botnet node.</summary>
 public sealed record ScriptBotnetNodeInfo(int Level, int Ram, int Cores, double ProductionPerSecond);
 
 /// <summary>Outcome of a botnet purchase or upgrade. Code is the stable rejection code when Succeeded is false.</summary>
-public sealed record ScriptBotnetPurchaseResult(
+public sealed record ScriptBotnetActionResult(
     bool Succeeded,
-    string? FailureMessage,
+    string? Message,
     decimal Cost,
     int NodeIndex,
     string Code = "");

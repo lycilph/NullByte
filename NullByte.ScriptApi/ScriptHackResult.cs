@@ -7,4 +7,4 @@ public sealed record ScriptHackResult(
     bool Succeeded,
     decimal MoneyTransferred,
     double SecurityAfter,
-    string TargetHostname = "");
+    string Hostname = "");

@@ -4,21 +4,21 @@ namespace NullByte.ScriptApi;
 public sealed record ScriptGrowResult(
     decimal MoneyGrown,
     double SecurityAfter,
-    string TargetHostname = "");
+    string Hostname = "");
 
 /// <summary>Immutable script-facing result of a completed weaken operation.</summary>
 public sealed record ScriptWeakenResult(
     double SecurityReduced,
     double SecurityAfter,
-    string TargetHostname = "");
+    string Hostname = "");
 
 /// <summary>Immutable script-facing result of a completed backdoor installation.</summary>
 public sealed record ScriptBackdoorResult(
-    string TargetHostname = "");
+    string Hostname = "");
 
 /// <summary>Immutable script-facing result of a successful NUKE (root access granted).</summary>
 public sealed record ScriptNukeResult(
-    string TargetHostname = "");
+    string Hostname = "");
 
 /// <summary>Immutable script-facing result of opening a server port.</summary>
 public sealed record ScriptOpenPortResult(

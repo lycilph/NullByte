@@ -799,7 +799,7 @@ public sealed class ScriptServiceTests
             """);
         state.FileSystem.WriteFile(other.Id, "remote.cx", """
             var result = await nb.HackAsync();
-            nb.Print(result.TargetHostname);
+            nb.Print(result.Hostname);
             """);
         state.FileSystem.WriteFile(victim.Id, "hello.cx", """
             nb.Print("victim hello");
