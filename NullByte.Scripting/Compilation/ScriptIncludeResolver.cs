@@ -1,9 +1,9 @@
 namespace NullByte.Scripting.Compilation;
 
-internal sealed record ResolvedSource(string Path, string Source, IReadOnlyList<IncludeDirective> Directives);
+internal sealed record ResolvedSource(string Path, string Source, IReadOnlyList<ScriptIncludeDirective> Directives);
 
 /// <summary>The root script and everything it includes: dependencies first, each file once.</summary>
-internal sealed record IncludeGraph(
+internal sealed record ScriptIncludeGraph(
     ResolvedSource Root,
     IReadOnlyList<ResolvedSource> Includes,
     IReadOnlyList<ScriptDiagnostic> Diagnostics)
@@ -16,11 +16,11 @@ internal sealed record IncludeGraph(
 /// through an asynchronous provider (the scripting service reads them from
 /// the virtual file system through Core queries).
 /// </summary>
-internal sealed class IncludeResolver(Func<string, Task<string?>> readSource)
+internal sealed class ScriptIncludeResolver(Func<string, Task<string?>> readSource)
 {
     public const int MaxDepth = 8;
 
-    public async Task<IncludeGraph> ResolveAsync(string rootPath, string rootSource, CancellationToken cancellationToken = default)
+    public async Task<ScriptIncludeGraph> ResolveAsync(string rootPath, string rootSource, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(rootPath);
         ArgumentNullException.ThrowIfNull(rootSource);
@@ -32,10 +32,10 @@ internal sealed class IncludeResolver(Func<string, Task<string?>> readSource)
 
         var directives = await VisitAsync(rootPath, rootSource, stack, visited, includes, diagnostics, cancellationToken)
             .ConfigureAwait(false);
-        return new IncludeGraph(new ResolvedSource(rootPath, rootSource, directives), includes, diagnostics);
+        return new ScriptIncludeGraph(new ResolvedSource(rootPath, rootSource, directives), includes, diagnostics);
     }
 
-    private async Task<IReadOnlyList<IncludeDirective>> VisitAsync(
+    private async Task<IReadOnlyList<ScriptIncludeDirective>> VisitAsync(
         string path,
         string source,
         List<string> stack,
@@ -44,7 +44,7 @@ internal sealed class IncludeResolver(Func<string, Task<string?>> readSource)
         List<ScriptDiagnostic> diagnostics,
         CancellationToken cancellationToken)
     {
-        var directives = IncludeScanner.Scan(source, path, diagnostics);
+        var directives = ScriptIncludeScanner.Scan(source, path, diagnostics);
 
         foreach (var directive in directives)
         {
