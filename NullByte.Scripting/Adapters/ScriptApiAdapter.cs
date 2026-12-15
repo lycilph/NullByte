@@ -293,6 +293,25 @@ internal sealed class ScriptApiAdapter(
         if (queries is null)
             throw new ScriptApiException("query-not-available", "This game runtime does not provide typed queries.");
 
+        var requiredCapability = query switch
+        {
+            GetPlayerProfileQuery or GetServerDetailsQuery or GetServerDetailsByHostnameQuery or GetNetworkOverviewQuery => "network.inspect",
+            GetSkillProgressQuery => "player.profile",
+            GetBotnetStateQuery => "botnet.inspect",
+            GetCloudServersQuery => "cloud.inspect",
+            GetActivityConfigurationQuery or GetActivityStateQuery => "activities.manage",
+            GetFactionStateQuery => "factions.inspect",
+            GetAugmentationStateQuery => "augmentations.inspect",
+            _ => null
+        };
+        if (requiredCapability is not null &&
+            !game.Current.AvailableCapabilityIds.Contains(requiredCapability, StringComparer.Ordinal))
+        {
+            throw new ScriptApiException(
+                "capability-not-available",
+                $"This query requires the '{requiredCapability}' capability, which is not available yet.");
+        }
+
         var result = await queries.QueryAsync(query, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return result;
