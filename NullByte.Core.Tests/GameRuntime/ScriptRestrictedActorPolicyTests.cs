@@ -8,6 +8,7 @@ using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
+using NullByte.Domain.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.GameRuntime;
