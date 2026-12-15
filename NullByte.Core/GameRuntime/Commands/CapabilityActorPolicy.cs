@@ -2,6 +2,7 @@ using NullByte.Core.Files;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
+using NullByte.Domain.Activities;
 
 namespace NullByte.Core.GameRuntime.Commands;
 
@@ -55,7 +56,7 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
         UpgradeCloudServerCommand or RenameCloudServerCommand => "cloud.manage",
         StartActivityCommand activity => activity.Kind switch
         {
-            Domain.Activities.ActivityArea.Study or Domain.Activities.ActivityArea.Training => "activities.learn",
+            ActivityArea.Study or Domain.Activities.ActivityArea.Training => "activities.learn",
             Domain.Activities.ActivityArea.Work => "activities.work",
             Domain.Activities.ActivityArea.Crime => "activities.crime",
             _ => "activities.manage"
