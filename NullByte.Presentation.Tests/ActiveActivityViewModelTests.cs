@@ -7,6 +7,7 @@ using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Reactive.Subjects;
 using System.Windows.Threading;
 

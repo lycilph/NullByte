@@ -1,6 +1,7 @@
 using MahApps.Metro.Controls.Dialogs;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 using NullByte.Views.Dialogs;
 using System.Windows;
 using System.Windows.Data;

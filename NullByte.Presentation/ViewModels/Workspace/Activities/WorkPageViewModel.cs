@@ -5,10 +5,9 @@ using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
-using NullByte.Presentation.ViewModels.Workspace.Activities;
 using System.Collections.ObjectModel;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.ViewModels.Workspace.Activities;
 
 /// <summary>Work page: companies on the left, the rank the player can work at in each career on the right.</summary>
 public sealed partial class WorkPageViewModel(IGameSession session) : ActivityPageViewModelBase(session)

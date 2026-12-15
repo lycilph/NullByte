@@ -11,7 +11,7 @@ using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.ViewModels.Workspace.Activities;
 
 /// <summary>
 /// The focused-activity dialog projection: the running activity while it is in

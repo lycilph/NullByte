@@ -5,6 +5,7 @@ using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.IO;

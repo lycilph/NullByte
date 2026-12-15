@@ -5,10 +5,9 @@ using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
-using NullByte.Presentation.ViewModels.Workspace.Activities;
 using System.Collections.ObjectModel;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.ViewModels.Workspace.Activities;
 
 /// <summary>Shared behaviour of the Study and Training pages: pick a facility, see what each course costs and awards there.</summary>
 public abstract partial class CoursePageViewModel : ActivityPageViewModelBase

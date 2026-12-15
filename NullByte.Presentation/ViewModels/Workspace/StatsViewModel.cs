@@ -7,6 +7,7 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Core.Terminal;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Disposables;

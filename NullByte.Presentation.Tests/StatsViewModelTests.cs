@@ -14,6 +14,7 @@ using NullByte.Domain.Gameplay;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 
 namespace NullByte.Presentation.Tests;
 

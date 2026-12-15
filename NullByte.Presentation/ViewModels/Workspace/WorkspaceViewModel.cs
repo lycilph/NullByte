@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.ViewModels.Shell;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Windows;
 using System.Windows.Threading;
 using System.Reactive.Linq;

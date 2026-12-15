@@ -1,11 +1,12 @@
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Windows.Controls;
 
-namespace NullByte.Views.Workspace;
+namespace NullByte.Views.Workspace.Activities;
 
-public partial class WorkPageView : UserControl
+public partial class CrimePageView : UserControl
 {
-    public WorkPageView()
+    public CrimePageView()
     {
         InitializeComponent();
         Loaded += (_, _) => (DataContext as ActivityPageViewModelBase)?.Activate();
