@@ -1,4 +1,5 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Domain.Networking;
 
 namespace NullByte.Core.Terminal.Commands;

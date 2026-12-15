@@ -1,5 +1,5 @@
 using NullByte.Content.Activities;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using System.Collections.Immutable;
 using System.Text.Json;
 
@@ -48,22 +48,22 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
         }
 
         return new ActivityCatalogDefinition(
-            definition.Courses.Select(course => new NullByte.Core.Gameplay.ActivityCourseDefinition(
+            definition.Courses.Select(course => new NullByte.Core.Gameplay.Catalogs.ActivityCourseDefinition(
                 course.Name,
                 MapKind(course.Kind),
                 course.CostPerSecond,
                 ToImmutable(course.ExperiencePerSecond),
                 course.AllowedFacilityIds.ToImmutableArray())).ToImmutableArray(),
-            definition.Facilities.Select(facility => new NullByte.Core.Gameplay.ActivityFacilityDefinition(
+            definition.Facilities.Select(facility => new NullByte.Core.Gameplay.Catalogs.ActivityFacilityDefinition(
                 facility.Name,
                 MapKind(facility.Kind),
                 facility.ExperienceMultiplier,
                 facility.CostMultiplier)).ToImmutableArray(),
-            definition.Companies.Select(company => new NullByte.Core.Gameplay.ActivityCompanyDefinition(
+            definition.Companies.Select(company => new NullByte.Core.Gameplay.Catalogs.ActivityCompanyDefinition(
                 company.Name,
-                company.Careers.Select(career => new NullByte.Core.Gameplay.ActivityCareerDefinition(
+                company.Careers.Select(career => new NullByte.Core.Gameplay.Catalogs.ActivityCareerDefinition(
                     career.Name,
-                    career.Ranks.Select(rank => new NullByte.Core.Gameplay.ActivityRankDefinition(
+                    career.Ranks.Select(rank => new NullByte.Core.Gameplay.Catalogs.ActivityRankDefinition(
                         rank.Title,
                         rank.SalaryPerSecond,
                         rank.ReputationPerSecond,
@@ -72,7 +72,7 @@ public sealed class ActivityCatalogProvider : IActivityCatalogProvider
                         ToImmutable(rank.ExperiencePerSecond),
                         ToImmutable(rank.ReputationWeights),
                         rank.ReputationSkillFloor)).ToImmutableArray())).ToImmutableArray())).ToImmutableArray(),
-            definition.Crimes.Select(crime => new NullByte.Core.Gameplay.ActivityCrimeDefinition(
+            definition.Crimes.Select(crime => new NullByte.Core.Gameplay.Catalogs.ActivityCrimeDefinition(
                 crime.Name,
                 crime.DurationSeconds,
                 crime.Money,

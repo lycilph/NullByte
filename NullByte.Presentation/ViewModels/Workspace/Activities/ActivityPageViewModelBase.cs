@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;

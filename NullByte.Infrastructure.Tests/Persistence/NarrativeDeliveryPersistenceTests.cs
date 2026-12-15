@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Narrative;
 using NullByte.Core.Persistence.Model;
 using NullByte.Core.Persistence.Restoration;

@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Scripting;
 using NullByte.Core.Narrative;

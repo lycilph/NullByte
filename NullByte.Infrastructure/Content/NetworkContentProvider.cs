@@ -1,5 +1,5 @@
 using NullByte.Content.Network;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using System.Text.Json;
 
 namespace NullByte.Infrastructure.Content;

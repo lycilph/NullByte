@@ -1,4 +1,7 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.Lifecycle;

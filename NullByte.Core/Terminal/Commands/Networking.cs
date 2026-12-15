@@ -1,9 +1,10 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Networking;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
-using GameplayAnalyzeCommand = NullByte.Core.Gameplay.AnalyzeCommand;
-using GameplayConnectCommand = NullByte.Core.Gameplay.ConnectCommand;
-using GameplayHomeCommand = NullByte.Core.Gameplay.HomeCommand;
-using GameplayScanCommand = NullByte.Core.Gameplay.ScanCommand;
+using GameplayAnalyzeCommand = NullByte.Core.Gameplay.ServerActions.AnalyzeCommand;
+using GameplayConnectCommand = NullByte.Core.Gameplay.Networking.ConnectCommand;
+using GameplayHomeCommand = NullByte.Core.Gameplay.Networking.HomeCommand;
+using GameplayScanCommand = NullByte.Core.Gameplay.Networking.ScanCommand;
 
 namespace NullByte.Core.Terminal.Commands;
 

@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.ScriptApi;
 

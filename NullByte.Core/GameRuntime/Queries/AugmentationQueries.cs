@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Progression;
 using System.Collections.Immutable;

@@ -1,4 +1,5 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;

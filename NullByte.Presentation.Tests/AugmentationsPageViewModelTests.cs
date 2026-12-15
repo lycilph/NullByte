@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.ViewModels.Workspace;
 
 namespace NullByte.Presentation.Tests;

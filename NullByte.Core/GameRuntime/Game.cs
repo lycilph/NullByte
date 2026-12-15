@@ -1,4 +1,8 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;

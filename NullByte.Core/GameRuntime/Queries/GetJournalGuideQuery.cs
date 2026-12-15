@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 
 namespace NullByte.Core.GameRuntime.Queries;
 

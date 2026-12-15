@@ -1,7 +1,9 @@
-using System.Collections.Immutable;
 using NullByte.Core.Conditions;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain;
 using NullByte.Domain.Progression;
+using System.Collections.Immutable;
 
 namespace NullByte.Core.Gameplay;
 

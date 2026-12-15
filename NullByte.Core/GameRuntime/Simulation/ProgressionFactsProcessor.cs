@@ -1,6 +1,6 @@
 using NullByte.Core.Facts;
 using NullByte.Core.GameRuntime.Events;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain;
 using NullByte.Domain.Facts;
 using NullByte.Domain.Progression;

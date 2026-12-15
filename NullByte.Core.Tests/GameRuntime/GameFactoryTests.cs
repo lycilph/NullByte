@@ -1,4 +1,9 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Networking;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
 using NullByte.Core.Facts;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;

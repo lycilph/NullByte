@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.Lifecycle;
-using GameplayHackCommand = NullByte.Core.Gameplay.HackCommand;
+using GameplayHackCommand = NullByte.Core.Gameplay.ServerActions.HackCommand;
 
 namespace NullByte.Core.Terminal.Commands;
 
