@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -37,7 +38,21 @@ public sealed partial class AugmentationsPageViewModel : ActivityPageViewModelBa
 
     public string QueueText => PurchaseQueue.Count == 0 ? "No augmentations queued" : string.Join(Environment.NewLine, PurchaseQueue);
     public string InstalledText => InstalledAugmentations.Count == 0 ? "No augmentations installed" : string.Join(Environment.NewLine, InstalledAugmentations);
-    public bool CanInstallAugmentations => PurchaseQueue.Count > 0;
+    public bool CanInstallAugmentations
+    {
+        get
+        {
+            var capabilities = Session.Current.Current.AvailableCapabilityIds;
+            return PurchaseQueue.Count > 0 &&
+                   (capabilities.IsDefaultOrEmpty || capabilities.Contains("prestige.install", StringComparer.Ordinal));
+        }
+    }
+
+    protected override void OnViewChanged(GameDynamicView view)
+    {
+        base.OnViewChanged(view);
+        OnPropertyChanged(nameof(CanInstallAugmentations));
+    }
     [ObservableProperty] public partial string InstallPreviewText { get; set; } = "No installation pending";
     [ObservableProperty] public partial string FavorPreviewText { get; set; } = "No faction favor will be gained";
 
