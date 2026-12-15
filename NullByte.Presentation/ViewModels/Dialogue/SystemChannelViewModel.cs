@@ -224,7 +224,7 @@ public sealed partial class SystemChannelViewModel : ObservableObject, IDisposab
             _ = dispatcher.BeginInvoke(new Action(() => _ = RefreshEntriesAsync()));
     }
 
-    private async Task LoadConversationAsync()
+    internal async Task LoadConversationAsync()
     {
         if (SelectedEntry is not { } entry || Volatile.Read(ref disposed) != 0)
             return;
