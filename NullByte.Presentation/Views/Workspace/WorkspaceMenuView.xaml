@@ -95,7 +95,7 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowBotnetCommand}"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    
                     Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
@@ -117,7 +117,7 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding ShowCloudServersCommand}"
-                    Style="{StaticResource NavigationButtonStyle}"
+                    
                     Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
@@ -134,7 +134,7 @@
                     <TextBlock Text="Cloud Servers" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowWorkCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowWorkCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -154,7 +154,7 @@
                     <TextBlock Text="Work" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowStudyCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowStudyCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -174,7 +174,7 @@
                     <TextBlock Text="Study" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowTrainingCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowTrainingCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -194,7 +194,7 @@
                     <TextBlock Text="Training" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowCrimeCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowCrimeCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -214,7 +214,7 @@
                     <TextBlock Text="Crime" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowFactionsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowFactionsCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -230,7 +230,7 @@
                     <TextBlock Text="Factions" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-            <Button Command="{Binding ShowAugmentationsCommand}" Style="{StaticResource NavigationButtonStyle}" Margin="0,4,0,0">
+            <Button Command="{Binding ShowAugmentationsCommand}"  Margin="0,4,0,0">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />
