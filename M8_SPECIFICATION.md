@@ -124,7 +124,7 @@ The legacy coordinator, console renderer, terminal command classes, state contai
 
 ### 3.3 Known current gaps
 
-- Production `GameSaveRestorer` supports explicit chained `IGameSaveMigration` implementations, but the production WPF composition currently registers an empty migration collection. Save-format migrations (currently format v11) are separate and remain implemented.
+**M8.1 content-version migration registration — explicit remaining work:** `GameSaveRestorer` accepts `IGameSaveMigration` implementations and applies them as a chain keyed by `(ContentId, FromVersion)`. The production WPF composition in `NullByte.Presentation/App.xaml.cs` currently constructs it with an empty migration collection (`new GameSaveRestorer([], ...)`), so no save can be upgraded between content versions in the shipped application. When an authored content change requires a compatibility transformation, add a concrete migration for that content ID and source/target version, register it in the production composition, and keep each step deterministic and narrowly scoped. Registration must reject duplicate source-version steps and the chain must reach the active manifest's `contentVersion`; if no valid chain exists, restore must continue to fail with the existing content-identity mismatch rather than silently accepting or rewriting the save. Do not add a no-op migration merely to make version mismatches load. This is separate from Infrastructure save-format migrations (currently v11), which transform serialized DTO shape and are already registered through the serializer's versioned migration pipeline. The implementation follow-up should include tests proving production registration, a multi-step content-version upgrade, correct content-ID isolation, and rejection when a required step is missing.
 - The Core journal-guide query and capability-filtered immutable projection are implemented; the WPF journal page and its remaining presentation integration are M8.5.
 - The capability model intentionally covers authored, implemented gameplay. A future gameplay system must add its capability definitions, unlock grants and command/query mappings before it is exposed in Tutorial mode.
 - Prestige installation is not a typed gameplay command; its WPF entry point therefore checks `prestige.install` directly before invoking the save/session coordinator.
@@ -763,10 +763,12 @@ Implementation is divided into independently reviewable slices. Each slice must 
 - Add typed fact records and emit them at authoritative completion points.
 - Complete content definitions for progression, events, discoveries and dialogue.
 - Add content validation, manifest references and deterministic versioned content migrations.
+- Implement concrete `IGameSaveMigration` steps only when a content-version change requires a save-data transformation, and register those steps in production WPF composition when available.
+- Verify migration registration and chained upgrades against the active manifest content identity; preserve fail-closed behaviour when a required migration is missing.
 - Map validated Content definitions into Core-owned immutable catalogs.
 - Compose providers and catalogs in the production factory.
 
-**Exit criteria:** facts are emitted with correct semantics; content loads/validates/maps; no Core/Domain dependency on Content.
+**Exit criteria:** facts are emitted with correct semantics; content loads/validates/maps; production registers every required content-version migration and rejects unsupported version transitions; no Core/Domain dependency on Content.
 
 ### M8.2 — Progression runtime and capability enforcement
 
