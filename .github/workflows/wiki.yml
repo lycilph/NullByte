@@ -36,6 +36,8 @@ jobs:
             "NullByte Game Design Document.md"
             "README.md"
             "ROADMAP.md"
+            "WPF_CONVENTIONS.md"
+            "REFACTORING_SPECIFICATION.md"
           )
 
           for doc in "${docs[@]}"; do

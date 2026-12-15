@@ -6,6 +6,8 @@ bar, guarded close. Phase 2: RAM pill/panel, save-then-run/stop, per-document
 Problems + Output bottom panel with splitter/collapse. Phase 3: final help text,
 shortcut audit, Dark+Light theme verification, layout/icon polish.)
 
+**Historical record:** Phases 0–3 are implemented; `ARCHITECTURE.md` is the live description of the editor. This specification is retained as the design record.
+
 **Revision note (v0.5, 2026-12-13):** Unsaved-buffer RAM measurement approved. Script Memory now analyses the active document's in-memory source, including unsaved edits; debounced edits, immediate activation/save/run refreshes, per-document diagnostics, and stale-result protection are normative (§8.3, §10, §15). The scripting boundary must accept source text while resolving `#include` files from the document's origin-server VFS. This supersedes the saved-file-only rule in v0.4.
 
 **Revision note (v0.4, 2026-12-12):** Spec approved for implementation. Routing

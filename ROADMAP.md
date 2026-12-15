@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M7 and M9 are implemented; M8 is in progress on `feature/m8-facts-content`. M8.1 foundations and M8.3 authored events, discoveries and durable narrative delivery are implemented; M8.2 progression and terminal capability enforcement are implemented for the current command surface, with WPF/ScriptApi enforcement still pending. M8.4 dialogue, M8.5 journal/WPF integration and M8.6 remaining persistence, prestige and hardening work are outstanding. See `M8_SPECIFICATION.md` for the detailed implementation status. Command/simulation/consequence rollback is not provided and remains a documented limitation.
+**Current implementation status:** M1–M9 are implemented, including the complete M8 progression, facts and narrative runtime (M8.1–M8.6: capability enforcement, journal and persistence/prestige hardening). See `M8_SPECIFICATION.md` for the M8 design record and `IMPLEMENTATION_PLAN.md` for milestone scope and acceptance criteria. Command/simulation/consequence rollback is not provided and remains a documented limitation.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
