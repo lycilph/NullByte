@@ -405,20 +405,12 @@ Implemented in Slices 1–4 above: ScriptApi extension, `Actor.Script(id)` runti
 
 ## 8. Development and test conventions
 
-- Test names use `MethodName_StateUnderTest_ExpectedBehavior`.
-- Every test project has a project-local `Infrastructure/` folder for reusable setup.
-- Prefer deterministic tests with controlled time; avoid wall-clock sleeps.
-- Put tests at the layer that owns the behavior and add integration tests for cross-layer guarantees.
-- Preserve existing WPF, Domain, Content and Infrastructure tests while updating stale runtime assumptions.
-- Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and `DECISIONS.md` whenever implementation changes the agreed boundaries or status.
-
-See `DEVELOPMENT.md` for build, formatting and workflow commands.
-
+Build, formatting, workflow and test conventions (including test naming and the test-project `Infrastructure/` rule) are canonical in `DEVELOPMENT.md`.
 
 ## Authored activity content pipeline
 
-Activity definitions are authored in the file named by the `activities` entry in `Content/manifest.json` (currently `Content/activities.json`), alongside `Content/network.json`. The manifest is the source of the activity file path; Infrastructure resolves that path rather than hard-coding the filename. The WPF application and Infrastructure tests copy the manifest and referenced content files to the output `Content/` directory. `NullByte.Content.Activities` owns the strongly typed authored definitions and their validation; Infrastructure loads and validates the JSON and maps it to the Core-owned `IActivityCatalogProvider` DTO contract. Core's `GameFactory` requires this provider and maps the validated definitions into the Domain runtime catalogue. There is no embedded-resource loader or built-in `ActivityCatalog.Default` fallback; game creation, simulation and save restoration require an explicitly supplied catalogue. Course definitions can restrict their eligible facilities through `allowedFacilityIds`; the free `computer-science` course is restricted to `rothman-university`, and the restriction is enforced in both activity selection and command/restoration validation. Faction content remains outside M7.8.
+The authored activity pipeline (manifest resolution, typed Content definitions and validation, Infrastructure mapping to Core DTOs, no built-in catalogue fallback) is described in [CODEBASE.md](CODEBASE.md); milestone scope is in §6 (M7.8).
 
 ## Authored balance configuration
 
-Balance tuning is authored in `Content/balance.json`, referenced by the `balance` entry in `Content/manifest.json`. Infrastructure deserializes and validates the content-owned balance definition and returns a Core-owned immutable DTO through `IBalanceConfigProvider`, without depending on Domain. `GameFactory` maps the DTO to Domain `BalanceConfig`. The WPF composition root supplies the provider to `GameFactory`, which loads one configuration for the application content set and shares it with every formula and simulation component created for a game. Balance remains separate from application settings and save snapshots; changes are content changes and must advance the existing manifest `contentVersion`. Runtime reload, alternative balance profiles and mod tooling are deferred.
+Authored balance configuration (manifest resolution, validation, Core DTO mapping, shared immutable configuration) is described in [CODEBASE.md](CODEBASE.md); milestone scope is in §6.
