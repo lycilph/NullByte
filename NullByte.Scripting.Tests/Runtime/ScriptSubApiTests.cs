@@ -1,6 +1,8 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -9,6 +11,7 @@ using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
 using NullByte.Domain.Simulation;
 using NullByte.Scripting.Tests.Infrastructure;
+using NullByte.Scripting.Adapters;
 using NullByte.ScriptApi;
 using System.Collections.Immutable;
 
@@ -58,6 +61,48 @@ public sealed class ScriptSubApiTests
             host.RunAsync("nb.Print(nb.Player.Money.ToString());", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public void UsedRamOrZero_WithoutScriptInspectionCapability_DoesNotExposeProcessRam()
+    {
+        using var game = CreateGame(
+            new ManualTimeProvider(),
+            includeScriptInspectionCapability: false);
+        var launcher = new FixedRamScriptLauncher(usedRam: 12.5);
+        var adapter = new ScriptApiAdapter(
+            game,
+            game as IGameQueries,
+            new Actor(ActorKind.Script, "test-script"),
+            CancellationToken.None,
+            _ => { },
+            launcher: launcher);
+
+        var usedRam = adapter.UsedRamOrZero(Guid.NewGuid());
+
+        Assert.Equal(0, usedRam);
+        Assert.Equal(0, launcher.UsedRamCalls);
+    }
+
+    [Fact]
+    public async Task RunAsync_SubApiMutationsWithoutCapabilities_AreRejectedByActorPolicy()
+    {
+        await using var game = CreateGame(new ManualTimeProvider(), ProgressionMode.Tutorial);
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            var botnet = await nb.Botnet.PurchaseNodeAsync();
+            nb.Print(botnet.Code);
+            var cloud = await nb.Cloud.PurchaseAsync("locked-cloud");
+            nb.Print(cloud.Code);
+            var work = await nb.Activities.WorkAsync("pixelworks", "Software");
+            nb.Print(work.Code);
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["capability-not-available", "capability-not-available", "capability-not-available"],
+            output);
     }
 
     [Fact]
@@ -229,7 +274,10 @@ public sealed class ScriptSubApiTests
             output);
     }
 
-    private static IGame CreateGame(TimeProvider timeProvider, ProgressionMode progressionMode = ProgressionMode.Freeplay)
+    private static IGame CreateGame(
+        TimeProvider timeProvider,
+        ProgressionMode progressionMode = ProgressionMode.Freeplay,
+        bool includeScriptInspectionCapability = true)
     {
         var network = new Network();
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8, true);
@@ -303,9 +351,14 @@ public sealed class ScriptSubApiTests
             new[]
             {
                 "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
-                "botnet.inspect", "cloud.inspect", "activities.manage", "factions.inspect",
-                "augmentations.inspect", "scripts.execute", "scripts.inspect", "scripts.control"
-            }.Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
+                "files.navigation", "files.read", "files.manage",
+                "botnet.inspect", "botnet.purchase", "botnet.upgrade",
+                "cloud.inspect", "cloud.purchase", "cloud.manage",
+                "activities.manage", "activities.learn", "activities.work", "activities.crime",
+                "factions.inspect", "augmentations.inspect",
+                "scripts.execute", "scripts.control"
+            }.Concat(includeScriptInspectionCapability ? ["scripts.inspect"] : [])
+                .Select(id => new ProgressionCapability(id, id, id, false, null)).ToImmutableArray(),
             [],
             []);
         var programCatalog = new ProgramCatalog(
@@ -345,7 +398,7 @@ public sealed class ScriptSubApiTests
         return new Game(
             state,
             handlers,
-            AllowAllActorPolicy.Instance,
+            new CapabilityActorPolicy(ScriptRestrictedActorPolicy.Instance, capabilityAvailability),
             options: new GameRuntimeOptions(
                 fixedStepDuration: TimeSpan.FromMilliseconds(10),
                 timeProvider: timeProvider),
@@ -390,6 +443,76 @@ public sealed class ScriptSubApiTests
                 new CrimeDefinition("shoplift", 1, 500m, 1, Xp(SkillKind.Hacking, 1),
                     ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1)),
             ]);
+    }
+
+    private sealed class FixedRamScriptLauncher(double usedRam) : IScriptLauncher
+    {
+        public int UsedRamCalls { get; private set; }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessStarted
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessCompleted
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo, Exception>? ProcessFailed
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessKilled
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<NullByte.Core.Scripting.ScriptProcessInfo>? ProcessTerminated
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<int, string>? ProcessOutput
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<ScriptStartResult> StartAsync(
+            string hostname, string filename, IReadOnlyList<string> args, int threads,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ScriptRamResult> MeasureRamAsync(
+            string hostname, string filename, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public IReadOnlyList<NullByte.Core.Scripting.ScriptProcessInfo> ProcessesRunning(string hostname) => [];
+
+        public bool Kill(int pid) => false;
+
+        public int KillAll() => 0;
+
+        public bool ScriptRunning(string filename, string hostname) => false;
+
+        public Task<double> GetScriptRamAsync(
+            string filename, string hostname, CancellationToken cancellationToken = default) =>
+            Task.FromResult(0d);
+
+        public double GetUsedRam(string hostname) => usedRam;
+
+        public double GetUsedRam(Guid serverId)
+        {
+            UsedRamCalls++;
+            return usedRam;
+        }
     }
 
     private sealed class FixedRandomSource : IRandomSource
