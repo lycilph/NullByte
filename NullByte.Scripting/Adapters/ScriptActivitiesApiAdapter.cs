@@ -11,7 +11,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
         if (string.IsNullOrWhiteSpace(company))
             return new ScriptActivityActionResult(false, "A company name is required.", "invalid-argument");
 
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.work").ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name);
         if (found is null)
             return new ScriptActivityActionResult(false, $"Unknown company: '{company}'.", "activity-definition-not-found");
@@ -47,7 +47,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
                 "A crime name is required.", "invalid-argument");
         }
 
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.crime").ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Crime, crime, item => item.Id, item => item.Name);
         if (found is null)
         {
@@ -153,7 +153,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
     public async Task<double> GetCrimeChanceAsync(string crime)
     {
         crime = ScriptNameMatching.RequireName(crime, "crime");
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.crime").ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Crime, crime, item => item.Id, item => item.Name)
             ?? throw new ScriptApiException("activity-definition-not-found", $"Unknown crime: '{crime}'.");
         return found.SuccessChance;
@@ -162,7 +162,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
     public async Task<double> GetReputationAsync(string company)
     {
         company = ScriptNameMatching.RequireName(company, "company");
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.work").ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name)
             ?? throw new ScriptApiException("activity-definition-not-found", $"Unknown company: '{company}'.");
         return found.Reputation;
@@ -171,7 +171,7 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
     public async Task<ScriptJobInfo?> GetJobAsync(string company)
     {
         company = ScriptNameMatching.RequireName(company, "company");
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.work").ConfigureAwait(false);
         var found = ScriptNameMatching.Find(config.Work, company, item => item.Id, item => item.Name);
         if (found is null)
             throw new ScriptApiException("activity-definition-not-found", $"Unknown company: '{company}'.");
@@ -183,26 +183,26 @@ internal sealed class ScriptActivitiesApiAdapter(ScriptApiAdapter core) : IScrip
     }
 
     public async Task<IReadOnlyList<string>> GetCrimesAsync() =>
-        (await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false))
+        (await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.crime").ConfigureAwait(false))
             .Crime.Select(crime => crime.Id).ToArray();
 
     public async Task<IReadOnlyList<string>> GetCoursesAsync()
     {
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.learn").ConfigureAwait(false);
         return config.Study.Courses.Select(course => course.Id)
             .Concat(config.Training.Courses.Select(course => course.Id))
             .ToArray();
     }
 
     public async Task<IReadOnlyList<string>> GetCompaniesAsync() =>
-        (await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false))
+        (await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.work").ConfigureAwait(false))
             .Work.Select(company => company.Id).ToArray();
 
     private async Task<ScriptActivityActionResult> StartCourseAsync(
         bool isTraining, string courseName, string facilityName, string courseLabel, string facilityLabel)
     {
         courseName = ScriptNameMatching.RequireName(courseName, "courseName");
-        var config = await core.QueryAsync(new GetActivityConfigurationQuery()).ConfigureAwait(false);
+        var config = await core.QueryAsync(new GetActivityConfigurationQuery(), "activities.learn").ConfigureAwait(false);
         var area = isTraining ? config.Training : config.Study;
         var course = ScriptNameMatching.Find(area.Courses, courseName, item => item.Id, item => item.Name);
         if (course is null)
