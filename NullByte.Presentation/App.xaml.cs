@@ -265,10 +265,10 @@ public partial class App : Application
         services.AddTransient<SystemChannelViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddSingleton<BotnetViewModel>();
-        services.AddSingleton<CloudServersViewModel>();
-        services.AddTransient<DarkWebViewModel>();
-        services.AddTransient<NetworkMapViewModel>();
+        services.AddSingleton<BotnetPageViewModel>();
+        services.AddSingleton<CloudServersPageViewModel>();
+        services.AddTransient<DarkWebPageViewModel>();
+        services.AddTransient<NetworkMapPageViewModel>();
         services.AddTransient<ActiveActivityViewModel>();
         services.AddTransient<WorkPageViewModel>();
         services.AddTransient<StudyPageViewModel>();

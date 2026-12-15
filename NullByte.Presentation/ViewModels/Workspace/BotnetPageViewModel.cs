@@ -12,7 +12,7 @@ using System.Windows.Threading;
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>Presentation model for the independent botnet management page.</summary>
-public sealed partial class BotnetViewModel : ObservableObject, IDisposable
+public sealed partial class BotnetPageViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
@@ -24,7 +24,7 @@ public sealed partial class BotnetViewModel : ObservableObject, IDisposable
     private bool isActive;
     private int disposed;
 
-    public BotnetViewModel(IGameSession session)
+    public BotnetPageViewModel(IGameSession session)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;

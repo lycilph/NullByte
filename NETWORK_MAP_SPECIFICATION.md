@@ -8,8 +8,8 @@ Scripting, or Infrastructure changes are proposed.
 ## 1. Background
 
 The current Network Map page
-(`NullByte.Presentation/Views/Workspace/NetworkMapView.xaml` with
-`NullByte.Presentation/ViewModels/Workspace/NetworkMapViewModel.cs`) is a
+(`NullByte.Presentation/Views/Workspace/NetworkMapPageView.xaml` with
+`NullByte.Presentation/ViewModels/Workspace/NetworkMapPageViewModel.cs`) is a
 scrollable `Canvas` of fixed 220px cards, BFS-layered from the home server,
 joined by straight centre-to-centre lines. Each card shows hostname, current
 location, and `Root access: True/False`, `Backdoor: True/False`, and port
@@ -120,7 +120,7 @@ toggle is per-visit in v1 (§13).
 
 ## 6. Shared state
 
-A single `NetworkMapViewModel` owns all presentation state; the two views
+A single `NetworkMapPageViewModel` owns all presentation state; the two views
 are alternate presentations of it. The existing lifecycle is preserved
 verbatim: `Activate()`/`Deactivate()` gating, `PlayerLocationChangedEvent`
 and discovered-count subscriptions, refresh coalescing, dispatcher
@@ -287,11 +287,11 @@ the graph are real `Button`s rather than inert borders.
 
 ## 12. Implementation outline
 
-Presentation-only; constructor signature `NetworkMapViewModel(IGameSession)`
+Presentation-only; constructor signature `NetworkMapPageViewModel(IGameSession)`
 unchanged, so `App.xaml.cs` registration and `ViewTemplates.xaml` need no
 edits.
 
-- **`NetworkMapViewModel.cs`** (~largest change): node/connection models
+- **`NetworkMapPageViewModel.cs`** (~largest change): node/connection models
   become observable classes (`Id`, split port counts + pip flags,
   hops/path/neighbour derivations, `IsSelected`/`IsDimmed`/`IsNew`,
   connection `FromId`/`ToId`/`IsPath` + bezier control points or built
@@ -300,18 +300,18 @@ edits.
   the toggle command, `SelectServer`, hop/path computation, barycentre
   layout with stable ranks, and current-BFS path derivation. Activation
   gating, subscriptions, disposal, and refresh coalescing untouched.
-- **`NetworkMapView.xaml`**: toolbar with toggle; contextual sub-toolbars;
+- **`NetworkMapPageView.xaml`**: toolbar with toggle; contextual sub-toolbars;
   graph surface (clipped viewport hosting a transformed world `Grid`:
   legend overlay, node `Button` template, edge `Path`s, minimap) and list
   surface (`ListBox` with `SelectableRowStyle` + local focus fix) as
   alternate main-surface templates; one shared inspector. Single-use
   templates stay in the view's own resources per `WPF_CONVENTIONS.md`;
   theme brushes via `DynamicResource` only.
-- **`NetworkMapView.xaml.cs`**: genuine view behaviour only — pan capture
+- **`NetworkMapPageView.xaml.cs`**: genuine view behaviour only — pan capture
   and drag-vs-click suppression (4px threshold), Ctrl+wheel zoom-at-cursor
   and FIT/centre math against actual size, minimap viewport sync,
   search-focus/`/` handling, `ScrollIntoView` for reveal-on-select.
-- **Tests** (`NullByte.Presentation.Tests/NetworkMapViewModelTests.cs`;
+- **Tests** (`NullByte.Presentation.Tests/NetworkMapPageViewModelTests.cs`;
   the existing three tests must pass, updated for any
   `Servers → VisibleServers` rename): deterministic barycentre ordering;
   isolated servers land in the tray, not a layer; hops/path/unreachable

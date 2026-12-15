@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 
-public sealed class DarkWebViewModelTests
+public sealed class DarkWebPageViewModelTests
 {
     [Fact]
     public void SortByPrice_ProgramsHaveDifferentPricesAndEqualPrices_OrdersByPriceThenName()
@@ -31,7 +31,7 @@ public sealed class DarkWebViewModelTests
     {
         var game = new FakeGame();
         await using var session = new GameSession(game);
-        using var viewModel = new DarkWebViewModel(session);
+        using var viewModel = new DarkWebPageViewModel(session);
 
         Assert.Equal(0, game.CatalogQueryCount);
         Assert.Empty(viewModel.Programs);
@@ -43,7 +43,7 @@ public sealed class DarkWebViewModelTests
         var game = new FakeGame();
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new DarkWebViewModel(session);
+        using var viewModel = new DarkWebPageViewModel(session);
 
         viewModel.Activate();
         PumpDispatcher(dispatcher);

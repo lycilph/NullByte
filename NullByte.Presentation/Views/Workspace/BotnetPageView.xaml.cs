@@ -3,9 +3,9 @@ using System.Windows.Controls;
 
 namespace NullByte.Views.Workspace;
 
-public partial class CloudServersView : UserControl
+public partial class BotnetPageView : UserControl
 {
-    public CloudServersView()
+    public BotnetPageView()
     {
         InitializeComponent();
         Loaded += OnLoaded;
@@ -14,13 +14,13 @@ public partial class CloudServersView : UserControl
 
     private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
     {
-        if (DataContext is CloudServersViewModel viewModel)
+        if (DataContext is BotnetPageViewModel viewModel)
             viewModel.Activate();
     }
 
     private void OnUnloaded(object sender, System.Windows.RoutedEventArgs e)
     {
-        if (DataContext is CloudServersViewModel viewModel)
+        if (DataContext is BotnetPageViewModel viewModel)
             viewModel.Deactivate();
     }
 }

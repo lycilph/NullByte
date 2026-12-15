@@ -16,7 +16,7 @@ namespace NullByte.ViewModels.Workspace;
 /// Presentation model for the Dark Web page. Follows the published game view while
 /// visible (see <see cref="Activate"/>); no queries run until the page is shown.
 /// </summary>
-public partial class DarkWebViewModel : ObservableObject, IDisposable
+public partial class DarkWebPageViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
@@ -27,7 +27,7 @@ public partial class DarkWebViewModel : ObservableObject, IDisposable
     private int refreshRequested;
     private int disposed;
 
-    public DarkWebViewModel(IGameSession session)
+    public DarkWebPageViewModel(IGameSession session)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;

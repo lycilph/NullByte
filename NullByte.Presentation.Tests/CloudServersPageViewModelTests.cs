@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 
-public sealed class CloudServersViewModelTests
+public sealed class CloudServersPageViewModelTests
 {
     [Fact]
     public async Task Activate_WithUnchangedRamTiers_KeepsFirstTierSelected()
@@ -16,7 +16,7 @@ public sealed class CloudServersViewModelTests
         var game = new FakeGame([8, 16, 32, 64, 128, 256]);
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new CloudServersViewModel(session);
+        using var viewModel = new CloudServersPageViewModel(session);
         var collectionActions = new List<NotifyCollectionChangedAction>();
         viewModel.RamTiers.CollectionChanged += (_, args) => collectionActions.Add(args.Action);
 
@@ -37,7 +37,7 @@ public sealed class CloudServersViewModelTests
         var game = new FakeGame([16, 32, 64]);
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new CloudServersViewModel(session);
+        using var viewModel = new CloudServersPageViewModel(session);
 
         viewModel.Activate();
         PumpDispatcher(dispatcher);
@@ -53,7 +53,7 @@ public sealed class CloudServersViewModelTests
         var game = new FakeGame([4, 8, 16]);
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new CloudServersViewModel(session);
+        using var viewModel = new CloudServersPageViewModel(session);
         var changedProperties = new List<string?>();
         ((INotifyPropertyChanged)viewModel).PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
 
@@ -62,7 +62,7 @@ public sealed class CloudServersViewModelTests
         PumpDispatcher(dispatcher);
 
         Assert.Equal(8, viewModel.SelectedRamTier);
-        Assert.Contains(nameof(CloudServersViewModel.SelectedRamTier), changedProperties);
+        Assert.Contains(nameof(CloudServersPageViewModel.SelectedRamTier), changedProperties);
     }
 
 
@@ -77,7 +77,7 @@ public sealed class CloudServersViewModelTests
             new CloudServerView(secondServerId, "beta", 8, 16, 100m));
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new CloudServersViewModel(session);
+        using var viewModel = new CloudServersPageViewModel(session);
 
         viewModel.Activate();
         PumpDispatcher(dispatcher);

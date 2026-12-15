@@ -15,7 +15,7 @@ namespace NullByte.ViewModels.Workspace;
 /// visible (see <see cref="Activate"/>); the lightweight availability check used
 /// for the workspace menu entry point queries the program catalog only.
 /// </summary>
-public partial class NetworkMapViewModel : ObservableObject, IDisposable
+public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 {
     private const double LayerSpacing = 300;
     private const double NodeSpacing = 180;
@@ -32,7 +32,7 @@ public partial class NetworkMapViewModel : ObservableObject, IDisposable
     private int refreshRequested;
     private int disposed;
 
-    public NetworkMapViewModel(IGameSession session)
+    public NetworkMapPageViewModel(IGameSession session)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;

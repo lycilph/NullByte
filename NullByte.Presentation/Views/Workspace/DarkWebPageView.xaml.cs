@@ -4,9 +4,9 @@ using System.Windows.Controls;
 
 namespace NullByte.Views.Workspace;
 
-public partial class NetworkMapView : UserControl
+public partial class DarkWebPageView : UserControl
 {
-    public NetworkMapView()
+    public DarkWebPageView()
     {
         InitializeComponent();
         Loaded += OnLoaded;
@@ -15,13 +15,13 @@ public partial class NetworkMapView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is NetworkMapViewModel viewModel)
+        if (DataContext is DarkWebPageViewModel viewModel)
             viewModel.Activate();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is NetworkMapViewModel viewModel)
+        if (DataContext is DarkWebPageViewModel viewModel)
             viewModel.Deactivate();
     }
 }

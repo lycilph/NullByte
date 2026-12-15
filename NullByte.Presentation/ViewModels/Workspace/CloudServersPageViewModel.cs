@@ -12,7 +12,7 @@ using System.Windows.Threading;
 namespace NullByte.ViewModels.Workspace;
 
 /// <summary>Presentation model for the player-owned cloud server management page.</summary>
-public sealed partial class CloudServersViewModel : ObservableObject, IDisposable
+public sealed partial class CloudServersPageViewModel : ObservableObject, IDisposable
 {
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
@@ -22,7 +22,7 @@ public sealed partial class CloudServersViewModel : ObservableObject, IDisposabl
     private bool isActive;
     private int disposed;
 
-    public CloudServersViewModel(IGameSession session)
+    public CloudServersPageViewModel(IGameSession session)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;

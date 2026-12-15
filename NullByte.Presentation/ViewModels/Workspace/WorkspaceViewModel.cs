@@ -16,10 +16,10 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private readonly TerminalViewModel terminal;
     private readonly JournalViewModel journal;
     private readonly bool ownsJournal;
-    private readonly BotnetViewModel botnet;
-    private readonly CloudServersViewModel cloudServers;
-    private readonly DarkWebViewModel? darkWeb;
-    private readonly NetworkMapViewModel? networkMap;
+    private readonly BotnetPageViewModel botnet;
+    private readonly CloudServersPageViewModel cloudServers;
+    private readonly DarkWebPageViewModel? darkWeb;
+    private readonly NetworkMapPageViewModel? networkMap;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
@@ -29,8 +29,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
-        BotnetViewModel botnet,
-        CloudServersViewModel cloudServers,
+        BotnetPageViewModel botnet,
+        CloudServersPageViewModel cloudServers,
         ActiveActivityViewModel activeActivity,
         WorkPageViewModel workPage,
         StudyPageViewModel studyPage,
@@ -40,8 +40,8 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         AugmentationsPageViewModel augmentationsPage,
         IGameSession session,
         StatsViewModel stats,
-        DarkWebViewModel? darkWeb = null,
-        NetworkMapViewModel? networkMap = null,
+        DarkWebPageViewModel? darkWeb = null,
+        NetworkMapPageViewModel? networkMap = null,
         JournalViewModel? journal = null)
     {
         Menu = menu;

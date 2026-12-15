@@ -7,14 +7,14 @@ using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
 
-public sealed class NetworkMapViewModelTests
+public sealed class NetworkMapPageViewModelTests
 {
     [Fact]
     public async Task Constructor_WithoutActivation_DoesNotQueryTheGame()
     {
         var game = new FakeGame();
         await using var session = new GameSession(game);
-        using var viewModel = new NetworkMapViewModel(session);
+        using var viewModel = new NetworkMapPageViewModel(session);
 
         Assert.Equal(0, game.TotalQueryCount);
         Assert.Empty(viewModel.Servers);
@@ -26,7 +26,7 @@ public sealed class NetworkMapViewModelTests
         var game = new FakeGame();
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new NetworkMapViewModel(session);
+        using var viewModel = new NetworkMapPageViewModel(session);
 
         var refresh = viewModel.RefreshAvailabilityAsync();
         PumpDispatcher(dispatcher);
@@ -45,7 +45,7 @@ public sealed class NetworkMapViewModelTests
         var game = new FakeGame();
         await using var session = new GameSession(game);
         var dispatcher = Dispatcher.CurrentDispatcher;
-        using var viewModel = new NetworkMapViewModel(session);
+        using var viewModel = new NetworkMapPageViewModel(session);
 
         viewModel.Activate();
         PumpDispatcher(dispatcher);
