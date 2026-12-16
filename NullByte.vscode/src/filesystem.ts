@@ -34,7 +34,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         modifiedAt: file.modifiedAt, size: Buffer.byteLength(file.content, "utf8"),
       });
     } catch (error) {
-      if (!(error instanceof ProtocolError) || error.code !== "file-not-found") throw error;
+      if (!(error instanceof vscode.FileSystemError) || error.code !== "FileNotFound") throw error;
       const listing = await this.listRemoteDirectory(uri);
       if (listing) return this.directoryStat();
       throw vscode.FileSystemError.FileNotFound(uri);
