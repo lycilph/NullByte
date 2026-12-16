@@ -377,7 +377,19 @@ The detailed implementation and test history belongs in the source map and commi
 
 **Outcome:** the runtime is supported by an independent authoring and integration workflow.
 
-## 7. Development and test conventions
+## 7. Outstanding work and technical debt
+
+Individual follow-up tasks are tracked in GitHub Issues. This section is the roadmap-level index of known cross-milestone work; the linked issues are the authoritative task records.
+
+### Save compatibility and migrations
+
+- [ ] [#264 — Wire production content-version migration registration](https://github.com/lycilph/NullByte/issues/264). Deferred until an authored content-version change requires a state transformation. Add concrete deterministic migrations and production registration at that point; do not register a no-op migration. Content-version migrations remain separate from serialized save-format migrations.
+- [ ] [#146 — Reset save game version to 1 (and discard migrations - and tests)](https://github.com/lycilph/NullByte/issues/146). Save-format migration cleanup/reset; this is separate from content-version migration.
+- [ ] [#113 — Ids in save game file](https://github.com/lycilph/NullByte/issues/113). Follow-up around persisted content identity/version metadata and scripting API versioning.
+
+Do not duplicate the detailed task descriptions here. Update the issue when work is completed, then update this index if the item is no longer outstanding.
+
+## 8. Development and test conventions
 
 Build, formatting, workflow and test conventions (including test naming and the test-project `Infrastructure/` rule) are canonical in `DEVELOPMENT.md`.
 
