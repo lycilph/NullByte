@@ -1,6 +1,6 @@
 # Code Completion and Shared Language Services — Specification
 
-**Status:** Approved for implementation; Phase 2 implementation is complete and awaiting manual WPF play-test. Phase 1 and the current Phase 2 revision both pass full CI.  
+**Status:** Phase 1 and Phase 2 complete. Automated validation and manual WPF play-test passed.  
 **Implementation branch:** `feature/editor-code-completion`  
 **Last reviewed:** 2026-12-16
 
@@ -147,7 +147,7 @@ Exit criteria:
 
 ### Phase 2 — Built-in AvalonEdit integration
 
-**Status: Implementation complete; automated validation passed, manual WPF play-test pending.**
+**Status: Complete. Automated validation and manual WPF play-test passed.**
 
 Deliverables:
 
@@ -264,7 +264,15 @@ Append dated notes here when a phase changes status, a material design decision 
 - Added cancellation for superseded requests and checks for active document, source version, caret, and game-session identity before showing results.
 - Added a view-model test verifying that completion uses the origin server and unsaved contents of other open include buffers.
 - Follow-up UI refinement: explicitly theme the completion popup and its list items from the editor palette, refresh the styling on theme changes, disable horizontal scrolling, and allow the popup to size to its content up to a maximum width.
-- Automated build/test validation and manual WPF play-test remain outstanding for this Phase 2 revision.
+- Automated build/test validation and manual WPF play-test passed. The popup was verified in the dark theme, including filtering, acceptance, include snapshots, multi-tab behavior and stale-request handling.
 
 
 - **CI update:** Full GitHub Actions validation passed on the Phase 2 implementation commit (run 5483, 2026-12-16). Formatting, build and test stages are green. No merge to `master` has been made.
+
+
+### 2026-12-16 — Phase 2 validation complete
+
+- User completed the WPF play-test successfully, including the previously listed completion, include-file, multi-tab, cancellation and popup interaction scenarios.
+- Follow-up popup refinement applies the editor palette to the completion window and list items, refreshes styling on theme changes, disables horizontal scrolling and sizes the popup to its content with a maximum width.
+- GitHub Actions push run 5493 and pull-request run 5494 both passed formatting, build and tests.
+- Phase 2 is complete. No changes have been merged to `master`.
