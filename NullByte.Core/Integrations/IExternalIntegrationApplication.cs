@@ -12,6 +12,10 @@ namespace NullByte.Core.Integrations;
 /// </summary>
 public interface IExternalIntegrationApplication
 {
+    Task<ExternalIntegrationServerList> ListServersAsync(
+        Actor actor,
+        CancellationToken cancellationToken = default);
+
     Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
         Actor actor,
         CancellationToken cancellationToken = default);
@@ -91,3 +95,9 @@ public sealed record ExternalIntegrationWorkspace(
     string CurrentDirectory,
     double RamGb,
     bool HasRootAccess);
+
+/// <summary>Discovered game servers available to an external editor.</summary>
+public sealed record ExternalIntegrationServer(Guid ServerId, string Hostname, bool IsCurrent);
+
+/// <summary>The servers visible to the current player.</summary>
+public sealed record ExternalIntegrationServerList(IReadOnlyList<ExternalIntegrationServer> Servers);
