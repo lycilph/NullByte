@@ -28,7 +28,7 @@
       },
       {
         "command": "nullbyte.openWorkspace",
-        "title": "NullByte: Open Game Workspace"
+        "title": "NullByte: Open Workspace"
       },
       {
         "command": "nullbyte.showOutput",
