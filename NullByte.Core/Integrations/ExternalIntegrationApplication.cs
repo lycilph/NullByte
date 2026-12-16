@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Core.Scripting;
@@ -28,6 +29,67 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         this.session = session;
         this.languageService = languageService;
         this.sourceSnapshotProvider = sourceSnapshotProvider;
+    }
+
+    public IDisposable SubscribeToEvents(Action<GameEvent> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return new SessionEventSubscription(session, handler);
+    }
+
+    private sealed class SessionEventSubscription : IObserver<GameEvent>, IDisposable
+    {
+        private readonly object sync = new();
+        private readonly IGameSession session;
+        private readonly Action<GameEvent> handler;
+        private IDisposable? subscription;
+        private bool disposed;
+
+        public SessionEventSubscription(IGameSession session, Action<GameEvent> handler)
+        {
+            this.session = session;
+            this.handler = handler;
+            session.Changed += OnSessionChanged;
+            Subscribe(session.Current);
+        }
+
+        public void OnNext(GameEvent value)
+        {
+            lock (sync)
+            {
+                if (disposed) return;
+                handler(value);
+            }
+        }
+
+        public void OnError(Exception error) =>
+            System.Diagnostics.Trace.TraceError("External integration game-event stream failed: {0}", error);
+
+        public void OnCompleted() { }
+
+        private void OnSessionChanged(IGame game)
+        {
+            lock (sync)
+            {
+                if (disposed) return;
+                subscription?.Dispose();
+                Subscribe(game);
+            }
+        }
+
+        private void Subscribe(IGame game) => subscription = game.Events.Subscribe(this);
+
+        public void Dispose()
+        {
+            lock (sync)
+            {
+                if (disposed) return;
+                disposed = true;
+                session.Changed -= OnSessionChanged;
+                subscription?.Dispose();
+                subscription = null;
+            }
+        }
     }
 
     public async Task<ExternalIntegrationServerList> ListServersAsync(
