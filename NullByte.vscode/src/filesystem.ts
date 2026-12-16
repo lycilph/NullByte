@@ -245,7 +245,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         ? this.serversByHostname.get(hostname.toLocaleLowerCase("en-US"))
         : undefined;
       return server
-        ? { server, gamePath: uri.path.replace(/^\\/+/, "") }
+        ? { server, gamePath: uri.path.replace(/^\/+/, "") }
         : undefined;
     }
 
