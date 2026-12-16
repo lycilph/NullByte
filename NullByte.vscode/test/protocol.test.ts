@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRequest, parseResponse, ProtocolError } from "./protocol";
+import { createRequest, parseResponse, ProtocolError } from "../src/protocol";
 
 test("createRequest_WithoutParams_OmitsParams", () => {
   assert.deepEqual(createRequest("request-1", "ping"), {
