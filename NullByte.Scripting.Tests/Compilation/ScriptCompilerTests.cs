@@ -15,7 +15,7 @@ public sealed class ScriptCompilerTests
         Assert.Equal(1.6 + 1.7, result.RamCost, precision: 6);
         Assert.Equal(result.RamCost, result.RamBreakdown.Sum(component => component.CostGb), precision: 6);
         Assert.Equal(new RamCostComponent("Base script cost", 1.6), result.RamBreakdown[0]);
-        Assert.Contains(new RamCostComponent("HackAsync()", 1.7), result.RamBreakdown);
+        Assert.Contains(new RamCostComponent("Server.HackAsync()", 1.7), result.RamBreakdown);
     }
 
     [Fact]
