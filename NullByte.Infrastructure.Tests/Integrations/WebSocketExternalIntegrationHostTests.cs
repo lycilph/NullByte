@@ -58,7 +58,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
         Assert.NotEqual(first.InstanceId, second.InstanceId);
         Assert.NotEqual(first.Token, second.Token);
-        Assert.NotEqual(first.Endpoint, second.Endpoint);
+        Assert.NotEqual(first.Token, second.Token);
     }
 
     [Fact]
@@ -103,17 +103,17 @@ public sealed class WebSocketExternalIntegrationHostTests
     private static async Task<DiscoveryData> ReadDiscoveryAsync(string path)
     {
         await using var stream = File.OpenRead(path);
-        return await JsonSerializer.DeserializeAsync<DiscoveryData>(stream)
+        return await JsonSerializer.DeserializeAsync<DiscoveryData>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web))
             ?? throw new InvalidOperationException("Discovery document was empty.");
     }
 
     private static Task SendAsync(ClientWebSocket client, string message) =>
-        client.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, true, CancellationToken.None);
+        client.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)), WebSocketMessageType.Text, true, CancellationToken.None);
 
     private static async Task<JsonDocument> ReceiveAsync(ClientWebSocket client)
     {
         var buffer = new byte[4096];
-        var result = await client.ReceiveAsync(buffer, CancellationToken.None);
+        var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
         return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
     }
 

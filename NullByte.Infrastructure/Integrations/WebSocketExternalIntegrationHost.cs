@@ -27,6 +27,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private CancellationTokenSource? lifetime;
     private Task? acceptLoop;
     private WebSocket? activeSocket;
+    private int hasActiveClient;
     private string? instanceId;
     private string? credential;
     private int disposed;
@@ -254,7 +255,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             return;
         }
 
-        var acceptedSocket = await TryReserveClientAsync(context, cancellationToken).ConfigureAwait(false);
+        var acceptedSocket = await TryReserveClientAsync(context).ConfigureAwait(false);
         if (acceptedSocket is null)
             return;
 
@@ -274,14 +275,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         finally
         {
             Interlocked.CompareExchange(ref activeSocket, null, acceptedSocket);
+            Volatile.Write(ref hasActiveClient, 0);
         }
     }
 
-    private async Task<WebSocket?> TryReserveClientAsync(
-        HttpListenerContext context,
-        CancellationToken cancellationToken)
+    private async Task<WebSocket?> TryReserveClientAsync(HttpListenerContext context)
     {
-        if (Interlocked.CompareExchange(ref activeSocket, BusySocket.Instance, null) is not null)
+        if (Interlocked.CompareExchange(ref hasActiveClient, 1, 0) != 0)
         {
             context.Response.StatusCode = (int)HttpStatusCode.Conflict;
             context.Response.Close();
@@ -296,7 +296,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
         catch
         {
-            Interlocked.CompareExchange(ref activeSocket, null, BusySocket.Instance);
+            Volatile.Write(ref hasActiveClient, 0);
             throw;
         }
     }
@@ -310,7 +310,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             WebSocketReceiveResult received;
             do
             {
-                received = await socket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
+                received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
                 if (received.MessageType == WebSocketMessageType.Close)
                     return;
 
@@ -403,7 +403,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private static async Task SendEnvelopeAsync(WebSocket socket, object envelope, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(envelope, JsonOptions);
-        await socket.SendAsync(json, WebSocketMessageType.Text, endOfMessage: true, cancellationToken)
+        await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, endOfMessage: true, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -513,19 +513,4 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
     }
 
-    private sealed class BusySocket : WebSocket
-    {
-        public static BusySocket Instance { get; } = new();
-
-        public override WebSocketCloseStatus? CloseStatus => null;
-        public override string? CloseStatusDescription => null;
-        public override WebSocketState State => WebSocketState.Connecting;
-        public override string? SubProtocol => null;
-        public override void Abort() { }
-        public override Task CloseAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => Task.CompletedTask;
-        public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => Task.CompletedTask;
-        public override void Dispose() { }
-        public override Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
 }
