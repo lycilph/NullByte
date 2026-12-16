@@ -5,16 +5,35 @@
   "version": "0.1.0",
   "publisher": "nullbyte",
   "license": "UNLICENSED",
-  "engines": { "vscode": "^1.96.0" },
-  "categories": ["Programming Languages", "Other"],
-  "activationEvents": ["onStartupFinished"],
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "nullbyte.connect", "title": "NullByte: Connect" },
-      { "command": "nullbyte.disconnect", "title": "NullByte: Disconnect" },
-      { "command": "nullbyte.openWorkspace", "title": "NullByte: Open Game Workspace" },
-      { "command": "nullbyte.showOutput", "title": "NullByte: Show Output" }
+      {
+        "command": "nullbyte.connect",
+        "title": "NullByte: Connect"
+      },
+      {
+        "command": "nullbyte.disconnect",
+        "title": "NullByte: Disconnect"
+      },
+      {
+        "command": "nullbyte.openWorkspace",
+        "title": "NullByte: Open Game Workspace"
+      },
+      {
+        "command": "nullbyte.showOutput",
+        "title": "NullByte: Show Output"
+      }
     ],
     "configuration": {
       "title": "NullByte",
@@ -51,5 +70,8 @@
     "@types/ws": "^8.5.13",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
