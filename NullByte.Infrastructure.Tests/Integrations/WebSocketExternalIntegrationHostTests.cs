@@ -125,6 +125,27 @@ public sealed class WebSocketExternalIntegrationHostTests
             secondClient.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken));
     }
 
+
+    [Fact]
+    public async Task WebSocket_WhenProtocolMajorIsUnsupported_RejectsInitialization()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        await SendAsync(client, """{"requestId":"init-bad","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":2,"minor":0}}}""");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("init-bad", response.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("protocol-version-unsupported", response.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task WebSocket_WhenAuthenticated_InitializesProtocolAndRespondsToPing()
     {
@@ -138,7 +159,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
         await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
 
-        await SendAsync(client, """{"requestId":"init-1","method":"initialize","params":{}}""");
+        await SendAsync(client, """{"requestId":"init-1","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
         using var initialize = await ReceiveAsync(client);
         Assert.Equal("init-1", initialize.RootElement.GetProperty("requestId").GetString());
         Assert.Equal("nullbyte.external", initialize.RootElement.GetProperty("result").GetProperty("protocolId").GetString());

@@ -424,9 +424,10 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         return client.GetStream().WriteAsync(response, cancellationToken).AsTask();
     }
 
-    private async Task ProcessClientAsync(WebSocket socket, CancellationToken cancellationToken)
+    private async Task ProcessClientAsync(WebSocket socket, Actor actor, CancellationToken cancellationToken)
     {
         var buffer = new byte[8192];
+        var initialized = false;
         while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
         {
             using var message = new MemoryStream();
@@ -436,98 +437,116 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
                 if (received.MessageType == WebSocketMessageType.Close)
                     return;
-
                 if (received.MessageType != WebSocketMessageType.Text)
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", cancellationToken)
-                        .ConfigureAwait(false);
+                    await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", cancellationToken).ConfigureAwait(false);
                     return;
                 }
-
                 if (message.Length + received.Count > MaximumMessageBytes)
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", cancellationToken)
-                        .ConfigureAwait(false);
+                    await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", cancellationToken).ConfigureAwait(false);
                     return;
                 }
-
                 message.Write(buffer, 0, received.Count);
-            }
-            while (!received.EndOfMessage);
-
-            await ProcessMessageAsync(socket, message.ToArray(), cancellationToken).ConfigureAwait(false);
+            } while (!received.EndOfMessage);
+            initialized = await ProcessMessageAsync(socket, actor, message.ToArray(), initialized, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async Task ProcessMessageAsync(WebSocket socket, byte[] payload, CancellationToken cancellationToken)
+    private async Task<bool> ProcessMessageAsync(WebSocket socket, Actor actor, byte[] payload, bool initialized, CancellationToken cancellationToken)
     {
-        JsonElement requestId = default;
+        object? requestId = null;
         try
         {
             using var document = JsonDocument.Parse(payload);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
                 throw new JsonException("A request must be a JSON object.");
-
-            if (root.TryGetProperty("requestId", out var id))
-                requestId = id.Clone();
-
-            if (!root.TryGetProperty("method", out var methodElement) ||
-                methodElement.ValueKind != JsonValueKind.String)
+            if (!root.TryGetProperty("requestId", out var id))
+                return initialized;
+            requestId = id.Clone();
+            if (!root.TryGetProperty("method", out var methodElement) || methodElement.ValueKind != JsonValueKind.String)
             {
-                await SendErrorAsync(socket, requestId, "invalid-request", "The request method is required.", cancellationToken)
-                    .ConfigureAwait(false);
-                return;
+                await SendErrorAsync(socket, requestId, "invalid-request", "The request method is required.", cancellationToken).ConfigureAwait(false);
+                return initialized;
             }
-
-            var method = methodElement.GetString();
+            var method = methodElement.GetString()!;
+            var parameters = root.TryGetProperty("params", out var suppliedParameters) ? suppliedParameters : default;
             if (method == "initialize")
             {
-                await SendResultAsync(socket, requestId, new
+                if (!TryReadProtocolVersion(parameters, out var protocolId, out var major, out var minor))
                 {
-                    protocolId = ProtocolId,
-                    protocolVersion = new { major = ProtocolMajor, minor = ProtocolMinor },
-                    gameInstanceId = instanceId
-                }, cancellationToken).ConfigureAwait(false);
+                    await SendErrorAsync(socket, requestId, "invalid-params", "Initialize requires protocolId and protocolVersion.major/minor.", cancellationToken).ConfigureAwait(false);
+                    return false;
+                }
+                if (!string.Equals(protocolId, ProtocolId, StringComparison.Ordinal))
+                {
+                    await SendErrorAsync(socket, requestId, "protocol-mismatch", $"Expected protocol '{ProtocolId}'.", cancellationToken).ConfigureAwait(false);
+                    return false;
+                }
+                if (major != ProtocolMajor)
+                {
+                    await SendErrorAsync(socket, requestId, "protocol-version-unsupported", $"Protocol major version {major} is not supported.", cancellationToken).ConfigureAwait(false);
+                    return false;
+                }
+                await SendResultAsync(socket, requestId, new { protocolId = ProtocolId, protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) }, gameInstanceId = instanceId }, cancellationToken).ConfigureAwait(false);
+                return true;
             }
-            else if (method == "ping")
+            if (!initialized)
             {
-                await SendResultAsync(socket, requestId, new { status = "ok" }, cancellationToken)
-                    .ConfigureAwait(false);
+                await SendErrorAsync(socket, requestId, "not-initialized", "Initialize protocol compatibility before sending requests.", cancellationToken).ConfigureAwait(false);
+                return false;
             }
+            if (method == "ping")
+            {
+                await SendResultAsync(socket, requestId, new { status = "ok" }, cancellationToken).ConfigureAwait(false);
+                return true;
+            }
+            if (protocolHandler is null)
+            {
+                await SendErrorAsync(socket, requestId, "integration-unavailable", "The external integration application services are not configured.", cancellationToken).ConfigureAwait(false);
+                return true;
+            }
+            var result = await protocolHandler.HandleAsync(method, parameters, actor, cancellationToken).ConfigureAwait(false);
+            if (result.IsSuccess)
+                await SendResultAsync(socket, requestId, result.Value, cancellationToken).ConfigureAwait(false);
             else
-            {
-                await SendErrorAsync(socket, requestId, "method-not-found", $"Unknown method '{method}'.", cancellationToken)
-                    .ConfigureAwait(false);
-            }
+                await SendErrorAsync(socket, requestId, result.ErrorCode ?? "operation-failed", result.ErrorMessage ?? "The integration request failed.", cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (JsonException)
         {
-            await SendErrorAsync(socket, requestId, "invalid-json", "The request contains invalid JSON.", cancellationToken)
-                .ConfigureAwait(false);
+            await SendErrorAsync(socket, requestId, "invalid-json", "The request contains invalid JSON.", cancellationToken).ConfigureAwait(false);
+            return initialized;
         }
     }
 
-    private static Task SendResultAsync(
-        WebSocket socket,
-        JsonElement requestId,
-        object result,
-        CancellationToken cancellationToken) =>
+    private static bool TryReadProtocolVersion(JsonElement parameters, out string? protocolId, out int major, out int minor)
+    {
+        protocolId = null;
+        major = 0;
+        minor = 0;
+        if (parameters.ValueKind != JsonValueKind.Object ||
+            !parameters.TryGetProperty("protocolId", out var protocolElement) || protocolElement.ValueKind != JsonValueKind.String ||
+            !parameters.TryGetProperty("protocolVersion", out var versionElement) || versionElement.ValueKind != JsonValueKind.Object ||
+            !versionElement.TryGetProperty("major", out var majorElement) || !majorElement.TryGetInt32(out major) ||
+            !versionElement.TryGetProperty("minor", out var minorElement) || !minorElement.TryGetInt32(out minor) ||
+            major < 1 || minor < 0)
+            return false;
+        protocolId = protocolElement.GetString();
+        return !string.IsNullOrWhiteSpace(protocolId);
+    }
+
+    private static Task SendResultAsync(WebSocket socket, object? requestId, object? result, CancellationToken cancellationToken) =>
         SendEnvelopeAsync(socket, new { requestId, result }, cancellationToken);
 
-    private static Task SendErrorAsync(
-        WebSocket socket,
-        JsonElement requestId,
-        string code,
-        string message,
-        CancellationToken cancellationToken) =>
+    private static Task SendErrorAsync(WebSocket socket, object? requestId, string code, string message, CancellationToken cancellationToken) =>
         SendEnvelopeAsync(socket, new { requestId, error = new { code, message } }, cancellationToken);
 
     private static async Task SendEnvelopeAsync(WebSocket socket, object envelope, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(envelope, JsonOptions);
-        await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, endOfMessage: true, cancellationToken)
-            .ConfigureAwait(false);
+        await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
     }
 
     private bool IsAuthorized(string authorizationHeader)

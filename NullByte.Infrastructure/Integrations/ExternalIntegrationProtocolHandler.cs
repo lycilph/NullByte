@@ -1,0 +1,245 @@
+using System.Text.Json;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.Integrations;
+using NullByte.Core.Scripting;
+
+namespace NullByte.Infrastructure.Integrations;
+
+/// <summary>Maps the versioned JSON protocol to transport-independent Core use cases.</summary>
+internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApplication application)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<ExternalIntegrationProtocolResult> HandleAsync(
+        string method,
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return method switch
+            {
+                "workspace.get" => await GetWorkspaceAsync(actor, cancellationToken).ConfigureAwait(false),
+                "files.list" => await ListFilesAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "files.read" => await ReadFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "files.write" => await WriteFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.completion" => await GetCompletionsAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.hover" => await GetHoverAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.signatureHelp" => await GetSignatureHelpAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.definition" => await GetDefinitionAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                _ => ExternalIntegrationProtocolResult.Error(
+                    "method-not-found",
+                    $"Unknown method '{method}'.")
+            };
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            return ExternalIntegrationProtocolResult.Error("unauthorized", exception.Message);
+        }
+        catch (ArgumentException exception)
+        {
+            return ExternalIntegrationProtocolResult.Error("invalid-params", exception.Message);
+        }
+        catch (JsonException exception)
+        {
+            return ExternalIntegrationProtocolResult.Error("invalid-params", exception.Message);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return ExternalIntegrationProtocolResult.Error("operation-failed", exception.Message);
+        }
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetWorkspaceAsync(
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var workspace = await application.GetWorkspaceAsync(actor, cancellationToken).ConfigureAwait(false);
+        return workspace is null
+            ? ExternalIntegrationProtocolResult.Error("player-not-connected", "The player is not connected to a server.")
+            : ExternalIntegrationProtocolResult.Success(workspace);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> ListFilesAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<DirectoryParameters>(parameters);
+        var listing = await application.ListDirectoryAsync(
+            actor, request.ServerId, request.Directory ?? string.Empty, cancellationToken).ConfigureAwait(false);
+        return listing is null
+            ? ExternalIntegrationProtocolResult.Error("directory-not-found", "The requested directory does not exist or is not accessible.")
+            : ExternalIntegrationProtocolResult.Success(listing);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> ReadFileAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<FileParameters>(parameters);
+        var file = await application.ReadFileAsync(
+            actor, request.ServerId, request.Path ?? string.Empty, cancellationToken).ConfigureAwait(false);
+        return file is null
+            ? ExternalIntegrationProtocolResult.Error("file-not-found", "The requested file does not exist or is not accessible.")
+            : ExternalIntegrationProtocolResult.Success(file);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> WriteFileAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<WriteFileParameters>(parameters);
+        if (request.Content is null)
+            return ExternalIntegrationProtocolResult.Error("invalid-params", "File content is required.");
+
+        var result = await application.WriteFileAsync(
+            actor,
+            request.ServerId,
+            request.Path ?? string.Empty,
+            request.Content,
+            request.ExpectedModifiedAt,
+            request.MustNotExist,
+            cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded
+            ? ExternalIntegrationProtocolResult.Success(result.File)
+            : ExternalIntegrationProtocolResult.Error(
+                result.Code ?? "file-write-failed",
+                result.Message ?? "The file could not be saved.");
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetCompletionsAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, triggerKind, triggerCharacter) = MapLanguageParameters(request);
+        var result = await application.GetCompletionsAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.CaretOffset, request.DocumentVersion, triggerKind, triggerCharacter,
+            openDocuments, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetHoverAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, _, _) = MapLanguageParameters(request);
+        var result = await application.GetHoverAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.CaretOffset, request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetSignatureHelpAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, _, _) = MapLanguageParameters(request);
+        var result = await application.GetSignatureHelpAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.CaretOffset, request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetDefinitionAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, _, _) = MapLanguageParameters(request);
+        var result = await application.GetDefinitionAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.CaretOffset, request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
+    }
+
+    private static (IReadOnlyList<ScriptSourceFile> OpenDocuments, ScriptCompletionTriggerKind TriggerKind, char? TriggerCharacter)
+        MapLanguageParameters(LanguageParameters request)
+    {
+        var openDocuments = (request.OpenDocuments ?? [])
+            .Select(document => new ScriptSourceFile(
+                Required(document.Path, "openDocuments.path"),
+                Required(document.SourceText, "openDocuments.sourceText")))
+            .ToArray();
+
+        var triggerKind = ScriptCompletionTriggerKind.Invoke;
+        if (!string.IsNullOrWhiteSpace(request.TriggerKind) &&
+            !Enum.TryParse(request.TriggerKind, ignoreCase: true, out triggerKind))
+        {
+            throw new ArgumentException("The completion trigger kind is not supported.");
+        }
+
+        char? triggerCharacter = null;
+        if (!string.IsNullOrEmpty(request.TriggerCharacter))
+        {
+            if (request.TriggerCharacter.Length != 1)
+                throw new ArgumentException("The completion trigger character must contain exactly one character.");
+            triggerCharacter = request.TriggerCharacter[0];
+        }
+
+        return (openDocuments, triggerKind, triggerCharacter);
+    }
+
+    private static T Deserialize<T>(JsonElement parameters)
+    {
+        if (parameters.ValueKind != JsonValueKind.Object)
+            throw new JsonException("The method parameters must be a JSON object.");
+
+        return parameters.Deserialize<T>(JsonOptions)
+            ?? throw new JsonException("The method parameters are missing or invalid.");
+    }
+
+    private static string Required(string? value, string name) =>
+        !string.IsNullOrWhiteSpace(value)
+            ? value
+            : throw new ArgumentException($"The '{name}' parameter is required.");
+
+    private sealed record DirectoryParameters(Guid ServerId, string? Directory);
+    private sealed record FileParameters(Guid ServerId, string? Path);
+    private sealed record WriteFileParameters(
+        Guid ServerId,
+        string? Path,
+        string? Content,
+        DateTimeOffset? ExpectedModifiedAt,
+        bool MustNotExist);
+    private sealed record LanguageParameters(
+        Guid ServerId,
+        string? DocumentId,
+        string? FileName,
+        string? SourceText,
+        int CaretOffset,
+        long DocumentVersion,
+        string? TriggerKind,
+        string? TriggerCharacter,
+        List<SourceFileParameters>? OpenDocuments);
+    private sealed record SourceFileParameters(string? Path, string? SourceText);
+}
+
+internal sealed record ExternalIntegrationProtocolResult(
+    bool IsSuccess,
+    object? Value,
+    string? ErrorCode,
+    string? ErrorMessage)
+{
+    public static ExternalIntegrationProtocolResult Success(object? value) =>
+        new(true, value, null, null);
+
+    public static ExternalIntegrationProtocolResult Error(string code, string message) =>
+        new(false, null, code, message);
+}
