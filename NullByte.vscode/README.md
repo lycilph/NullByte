@@ -18,7 +18,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 
 ## Connection lifecycle
 
-The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.0. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
+The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.1. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
 
@@ -33,10 +33,10 @@ The token is never written to the output channel. The extension does not accept 
 
 - Workspace discovery and connection status.
 - One **NullByte** workspace root containing a folder for every server discovered by the player. Server folders display only their hostname and contain that server's virtual files.
-- File editing with optimistic-concurrency saves.
+- File editing with optimistic-concurrency saves and game-pushed create/change/delete notifications.
 - C# completion, hover, signature help and go-to-definition through the game's language service.
 
-Script execution and compiler diagnostics are intentionally not advertised until the game-side protocol exposes those capabilities.
+Script execution and compiler diagnostics are not yet exposed by the rewritten protocol. RAM-cost and CodeLens actions are also not yet restored.
 
 ## Security and boundaries
 
