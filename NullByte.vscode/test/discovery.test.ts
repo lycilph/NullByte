@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseDiscoveryDocument } from "./discovery";
+import { parseDiscoveryDocument } from "../src/discovery";
 
 const validDiscovery = {
   protocolId: "nullbyte.external",
