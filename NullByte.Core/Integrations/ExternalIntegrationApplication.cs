@@ -1,0 +1,241 @@
+using NullByte.Core.Files;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.Scripting;
+
+namespace NullByte.Core.Integrations;
+
+/// <summary>
+/// Implements the external-editor use cases on top of existing game queries,
+/// commands and scripting language services.
+/// </summary>
+public sealed class ExternalIntegrationApplication : IExternalIntegrationApplication
+{
+    private readonly IGameSession session;
+    private readonly IScriptLanguageService languageService;
+    private readonly IScriptSourceSnapshotProvider sourceSnapshotProvider;
+
+    public ExternalIntegrationApplication(
+        IGameSession session,
+        IScriptLanguageService languageService,
+        IScriptSourceSnapshotProvider sourceSnapshotProvider)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(languageService);
+        ArgumentNullException.ThrowIfNull(sourceSnapshotProvider);
+
+        this.session = session;
+        this.languageService = languageService;
+        this.sourceSnapshotProvider = sourceSnapshotProvider;
+    }
+
+    public async Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
+        Actor actor,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        var profile = await session.Queries.QueryAsync(new GetPlayerProfileQuery(), cancellationToken)
+            .ConfigureAwait(false);
+        if (profile.CurrentServerId is not { } serverId)
+            return null;
+
+        var server = await session.Queries.QueryAsync(new GetServerDetailsQuery(serverId), cancellationToken)
+            .ConfigureAwait(false);
+        return server is null
+            ? null
+            : new ExternalIntegrationWorkspace(
+                server.Id,
+                server.Hostname,
+                profile.CurrentDirectory,
+                server.RamGb,
+                server.HasRootAccess);
+    }
+
+    public Task<DirectoryListingView?> ListDirectoryAsync(
+        Actor actor,
+        Guid serverId,
+        string directory,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        ArgumentNullException.ThrowIfNull(directory);
+        return session.Queries.QueryAsync(
+            new GetDirectoryListingQuery(serverId, directory),
+            cancellationToken);
+    }
+
+    public Task<FileContentView?> ReadFileAsync(
+        Actor actor,
+        Guid serverId,
+        string path,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return session.Queries.QueryAsync(
+            new GetFileContentQuery(serverId, path),
+            cancellationToken);
+    }
+
+    public async Task<ExternalIntegrationFileWriteResult> WriteFileAsync(
+        Actor actor,
+        Guid serverId,
+        string path,
+        string content,
+        DateTimeOffset? expectedModifiedAt,
+        bool mustNotExist,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(content);
+        if (serverId == Guid.Empty)
+            throw new ArgumentException("A valid server ID is required.", nameof(serverId));
+        if (mustNotExist && expectedModifiedAt is not null)
+            throw new ArgumentException("A create-only write cannot include an expected modification timestamp.");
+        if (!mustNotExist && expectedModifiedAt is null)
+            throw new ArgumentException("An expected modification timestamp is required when overwriting a file.");
+
+        var result = await session.Current.SubmitAsync(
+            new EditorFileCommand(
+                EditorFileOperation.Write,
+                path,
+                content,
+                ExpectedServerId: serverId.ToString(),
+                ExpectedModifiedAt: expectedModifiedAt,
+                TargetServerId: serverId,
+                MustNotExist: mustNotExist),
+            actor,
+            cancellationToken).ConfigureAwait(false);
+
+        return new ExternalIntegrationFileWriteResult(
+            result.IsSuccess,
+            result.Code,
+            result.Message,
+            result.Value);
+    }
+
+    public async Task<ScriptCompletionResult> GetCompletionsAsync(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        int caretOffset,
+        long documentVersion,
+        ScriptCompletionTriggerKind triggerKind,
+        char? triggerCharacter,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureLanguageRequest(actor, serverId, documentId, fileName, sourceText, openDocuments);
+        var request = await CreateLanguageRequestAsync(
+            serverId, documentId, fileName, sourceText, caretOffset, documentVersion,
+            openDocuments, cancellationToken).ConfigureAwait(false);
+        request = request with { TriggerKind = triggerKind, TriggerCharacter = triggerCharacter };
+        return await languageService.GetCompletionsAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptHoverResult?> GetHoverAsync(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        int caretOffset,
+        long documentVersion,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureLanguageRequest(actor, serverId, documentId, fileName, sourceText, openDocuments);
+        var request = await CreateLanguageRequestAsync(
+            serverId, documentId, fileName, sourceText, caretOffset, documentVersion,
+            openDocuments, cancellationToken).ConfigureAwait(false);
+        return await languageService.GetHoverAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        int caretOffset,
+        long documentVersion,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureLanguageRequest(actor, serverId, documentId, fileName, sourceText, openDocuments);
+        var request = await CreateLanguageRequestAsync(
+            serverId, documentId, fileName, sourceText, caretOffset, documentVersion,
+            openDocuments, cancellationToken).ConfigureAwait(false);
+        return await languageService.GetSignatureHelpAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptDefinitionResult?> GetDefinitionAsync(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        int caretOffset,
+        long documentVersion,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureLanguageRequest(actor, serverId, documentId, fileName, sourceText, openDocuments);
+        var request = await CreateLanguageRequestAsync(
+            serverId, documentId, fileName, sourceText, caretOffset, documentVersion,
+            openDocuments, cancellationToken).ConfigureAwait(false);
+        return await languageService.GetDefinitionAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ScriptLanguageRequest> CreateLanguageRequestAsync(
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        int caretOffset,
+        long documentVersion,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken)
+    {
+        var includedFiles = await sourceSnapshotProvider.GetIncludedSourcesAsync(
+            serverId,
+            fileName,
+            sourceText,
+            openDocuments,
+            cancellationToken).ConfigureAwait(false);
+        return new ScriptLanguageRequest(
+            documentId,
+            fileName,
+            sourceText,
+            caretOffset,
+            documentVersion,
+            includedFiles);
+    }
+
+    private static void EnsureLanguageRequest(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        IReadOnlyList<ScriptSourceFile> openDocuments)
+    {
+        EnsureIntegrationActor(actor);
+        if (serverId == Guid.Empty)
+            throw new ArgumentException("A valid server ID is required.", nameof(serverId));
+        ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentNullException.ThrowIfNull(sourceText);
+        ArgumentNullException.ThrowIfNull(openDocuments);
+    }
+
+    private static void EnsureIntegrationActor(Actor actor)
+    {
+        if (actor.Kind != ActorKind.Integration || string.IsNullOrWhiteSpace(actor.Id))
+            throw new UnauthorizedAccessException("External integration operations require an integration actor.");
+    }
+}

@@ -222,6 +222,7 @@ public partial class App : Application
             builder.AddDebug();
         });
 
+        services.AddSingleton<IExternalIntegrationApplication, ExternalIntegrationApplication>();
         services.AddSingleton<IExternalIntegrationHost, WebSocketExternalIntegrationHost>();
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer(
