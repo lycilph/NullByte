@@ -21,11 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
     (state, detail) => {
       updateStatus(status, state, detail);
       if (state === "connected") {
-        for (const folder of vscode.workspace.workspaceFolders ?? []) {
-          if (folder.uri.scheme !== "nullbyte") continue;
-          output.appendLine(`[${new Date().toLocaleTimeString()}] Refreshing NullByte Explorer workspace '${folder.name}'.`);
-          fileSystem?.refresh(folder.uri);
-        }
+        void fileSystem?.refreshAll();
       }
     },
     message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`),
