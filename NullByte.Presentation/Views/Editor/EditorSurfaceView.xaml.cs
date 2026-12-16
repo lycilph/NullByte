@@ -65,8 +65,8 @@ public partial class EditorSurfaceView : UserControl
         Editor.TextArea.TextEntering += OnEditorTextEntering;
         Editor.TextArea.TextEntered += OnEditorTextEntered;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
-        Editor.TextArea.MouseHover += OnEditorMouseHover;
-        Editor.TextArea.MouseHoverStopped += OnEditorMouseHoverStopped;
+        Editor.TextArea.TextView.MouseHover += OnEditorMouseHover;
+        Editor.TextArea.TextView.MouseHoverStopped += OnEditorMouseHoverStopped;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
         FindTextBox.PreviewKeyDown += OnFindPanelKeyDown;
         ReplaceTextBox.PreviewKeyDown += OnFindPanelKeyDown;
