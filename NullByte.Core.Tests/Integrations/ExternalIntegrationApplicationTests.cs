@@ -2,7 +2,7 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Sessions;
-using NullByte.Core.Gameplay.Activities;
+using NullByte.Domain.Activities;
 using NullByte.Core.Integrations;
 using NullByte.Core.Scripting;
 using NullByte.Domain;
