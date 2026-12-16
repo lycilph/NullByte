@@ -18,6 +18,7 @@ A key requirement is that the integration has its own runtime lifecycle: it can 
 
 - Define a documented, versioned JSON protocol over WebSocket.
 - Keep protocol contracts independent of WPF and mutable Domain state.
+- Represent external integration requests with a distinct `Integration` actor kind, without coupling actor identity to VS Code.
 - Host the integration in the application process, with transport and runtime adapters outside Core.
 - Allow the integration to be started, stopped and restarted independently while playing.
 - Support a VS Code editing workflow for game-hosted script files.
@@ -63,6 +64,12 @@ Responsibilities:
 - **VS Code extension:** owns VS Code commands, editor integration, document synchronization, language-client UX, diagnostics presentation and connection/reconnection UX.
 
 No mutable Domain object crosses the integration boundary. All data crossing it is an explicit immutable DTO or protocol value.
+
+### 4.1 Actor identity
+
+External requests must execute under a distinct `Integration` actor kind, added alongside the existing `Terminal`, `Ui`, `Script` and `System` kinds. The actor kind describes the source of the action, not the specific client application: do not introduce a VS-Code-specific actor kind. The actor identifier should identify the integration client or session so actions can be attributed and audited.
+
+The `Integration` actor must be subject to explicit actor policies. It must not inherit UI permissions implicitly or bypass existing authorization, capability, RAM, path-validation or process-ownership rules. When an integration request launches a script, the launched process continues to execute under the `Script` actor kind; the initiating integration identity should be retained as attribution where the existing process model supports it. The integration host's own lifecycle management is an application/system responsibility and must not be confused with a client-originated `Integration` action.
 
 ## 5. Transport and local discovery
 
@@ -158,7 +165,7 @@ Writes must carry an expected modification identity/timestamp (or an explicit cr
 
 All incoming paths are validated by the application layer. The protocol must not permit arbitrary host filesystem access. Authentication protects local clients from accidental/unauthorized access; it is not a substitute for validating every operation.
 
-Script execution is subject to existing actor policy, RAM, capability, process ownership and game-state rules. The integration must not bypass these policies.
+Script execution is subject to existing actor policy, RAM, capability, process ownership and game-state rules. The integration must not bypass these policies. Requests initiated by the external client use the `Integration` actor kind and are authorized explicitly under that identity. A script launched by such a request still runs as a `Script` actor; the initiating integration may be retained as process attribution, but must not replace the script's execution identity.
 
 ## 10. Testing and acceptance
 
@@ -183,6 +190,7 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 - Completion, hover and diagnostics request/response mapping.
 - Script run, compilation rejection, process identity and disconnect behavior.
 - Ensure all stateful operations still pass through Core/Scripting ownership and policy.
+- Integration-originated operations carry the `Integration` actor kind and are subject to explicit policies; launched scripts retain `Script` execution identity.
 
 ### Extension tests
 
