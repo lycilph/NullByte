@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.Integrations;
 
 namespace NullByte.Infrastructure.Integrations;
@@ -490,32 +491,52 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     {
         var buffer = new byte[8192];
         var initialized = false;
-        while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+        using var sendLock = new SemaphoreSlim(1, 1);
+        IDisposable? eventSubscription = null;
+        try
         {
-            using var message = new MemoryStream();
-            WebSocketReceiveResult received;
-            do
+            while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
             {
-                received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
-                if (received.MessageType == WebSocketMessageType.Close)
-                    return;
-                if (received.MessageType != WebSocketMessageType.Text)
+                using var message = new MemoryStream();
+                WebSocketReceiveResult received;
+                do
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", cancellationToken).ConfigureAwait(false);
-                    return;
-                }
-                if (message.Length + received.Count > MaximumMessageBytes)
+                    received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
+                    if (received.MessageType == WebSocketMessageType.Close)
+                        return;
+                    if (received.MessageType != WebSocketMessageType.Text)
+                    {
+                        await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", cancellationToken).ConfigureAwait(false);
+                        return;
+                    }
+                    if (message.Length + received.Count > MaximumMessageBytes)
+                    {
+                        await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", cancellationToken).ConfigureAwait(false);
+                        return;
+                    }
+                    message.Write(buffer, 0, received.Count);
+                } while (!received.EndOfMessage);
+
+                var wasInitialized = initialized;
+                initialized = await ProcessMessageAsync(
+                    socket, actor, message.ToArray(), initialized, sendLock, cancellationToken).ConfigureAwait(false);
+                if (!wasInitialized && initialized && protocolHandler is not null)
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", cancellationToken).ConfigureAwait(false);
-                    return;
+                    eventSubscription = protocolHandler.SubscribeToEvents(gameEvent =>
+                    {
+                        if (gameEvent is FileChangedEvent changed)
+                            _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
+                    });
                 }
-                message.Write(buffer, 0, received.Count);
-            } while (!received.EndOfMessage);
-            initialized = await ProcessMessageAsync(socket, actor, message.ToArray(), initialized, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            eventSubscription?.Dispose();
         }
     }
 
-    private async Task<bool> ProcessMessageAsync(WebSocket socket, Actor actor, byte[] payload, bool initialized, CancellationToken cancellationToken)
+    private async Task<bool> ProcessMessageAsync(WebSocket socket, Actor actor, byte[] payload, bool initialized, SemaphoreSlim sendLock, CancellationToken cancellationToken)
     {
         object? requestId = null;
         try
@@ -529,7 +550,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             requestId = id.Clone();
             if (!root.TryGetProperty("method", out var methodElement) || methodElement.ValueKind != JsonValueKind.String)
             {
-                await SendErrorAsync(socket, requestId, "invalid-request", "The request method is required.", cancellationToken).ConfigureAwait(false);
+                await SendErrorAsync(socket, requestId, "invalid-request", "The request method is required.", sendLock, cancellationToken).ConfigureAwait(false);
                 return initialized;
             }
             var method = methodElement.GetString()!;
@@ -538,17 +559,17 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             {
                 if (!TryReadProtocolVersion(parameters, out var protocolId, out var major, out var minor))
                 {
-                    await SendErrorAsync(socket, requestId, "invalid-params", "Initialize requires protocolId and protocolVersion.major/minor.", cancellationToken).ConfigureAwait(false);
+                    await SendErrorAsync(socket, requestId, "invalid-params", "Initialize requires protocolId and protocolVersion.major/minor.", sendLock, cancellationToken).ConfigureAwait(false);
                     return false;
                 }
                 if (!string.Equals(protocolId, ProtocolId, StringComparison.Ordinal))
                 {
-                    await SendErrorAsync(socket, requestId, "protocol-mismatch", $"Expected protocol '{ProtocolId}'.", cancellationToken).ConfigureAwait(false);
+                    await SendErrorAsync(socket, requestId, "protocol-mismatch", $"Expected protocol '{ProtocolId}'.", sendLock, cancellationToken).ConfigureAwait(false);
                     return false;
                 }
                 if (major != ProtocolMajor)
                 {
-                    await SendErrorAsync(socket, requestId, "protocol-version-unsupported", $"Protocol major version {major} is not supported.", cancellationToken).ConfigureAwait(false);
+                    await SendErrorAsync(socket, requestId, "protocol-version-unsupported", $"Protocol major version {major} is not supported.", sendLock, cancellationToken).ConfigureAwait(false);
                     return false;
                 }
                 ExternalIntegrationInitialization initialization = protocolHandler is null
@@ -565,34 +586,34 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                         gameReady = initialization.GameReady,
                         capabilities = initialization.Capabilities
                     },
-                    cancellationToken).ConfigureAwait(false);
+                    sendLock, cancellationToken).ConfigureAwait(false);
                 return true;
             }
             if (!initialized)
             {
-                await SendErrorAsync(socket, requestId, "not-initialized", "Initialize protocol compatibility before sending requests.", cancellationToken).ConfigureAwait(false);
+                await SendErrorAsync(socket, requestId, "not-initialized", "Initialize protocol compatibility before sending requests.", sendLock, cancellationToken).ConfigureAwait(false);
                 return false;
             }
             if (method == "ping")
             {
-                await SendResultAsync(socket, requestId, new { status = "ok" }, cancellationToken).ConfigureAwait(false);
+                await SendResultAsync(socket, requestId, new { status = "ok" }, sendLock, cancellationToken).ConfigureAwait(false);
                 return true;
             }
             if (protocolHandler is null)
             {
-                await SendErrorAsync(socket, requestId, "integration-unavailable", "The external integration application services are not configured.", cancellationToken).ConfigureAwait(false);
+                await SendErrorAsync(socket, requestId, "integration-unavailable", "The external integration application services are not configured.", sendLock, cancellationToken).ConfigureAwait(false);
                 return true;
             }
             var result = await protocolHandler.HandleAsync(method, parameters, actor, cancellationToken).ConfigureAwait(false);
             if (result.IsSuccess)
-                await SendResultAsync(socket, requestId, result.Value, cancellationToken).ConfigureAwait(false);
+                await SendResultAsync(socket, requestId, result.Value, sendLock, cancellationToken).ConfigureAwait(false);
             else
-                await SendErrorAsync(socket, requestId, result.ErrorCode ?? "operation-failed", result.ErrorMessage ?? "The integration request failed.", cancellationToken).ConfigureAwait(false);
+                await SendErrorAsync(socket, requestId, result.ErrorCode ?? "operation-failed", result.ErrorMessage ?? "The integration request failed.", sendLock, cancellationToken).ConfigureAwait(false);
             return true;
         }
         catch (JsonException)
         {
-            await SendErrorAsync(socket, requestId, "invalid-json", "The request contains invalid JSON.", cancellationToken).ConfigureAwait(false);
+            await SendErrorAsync(socket, requestId, "invalid-json", "The request contains invalid JSON.", sendLock, cancellationToken).ConfigureAwait(false);
             return initialized;
         }
     }
@@ -613,16 +634,55 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         return !string.IsNullOrWhiteSpace(protocolId);
     }
 
-    private static Task SendResultAsync(WebSocket socket, object? requestId, object? result, CancellationToken cancellationToken) =>
-        SendEnvelopeAsync(socket, new { requestId, result }, cancellationToken);
+    private static Task SendResultAsync(
+        WebSocket socket, object? requestId, object? result, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
+        SendEnvelopeAsync(socket, new { requestId, result }, sendLock, cancellationToken);
 
-    private static Task SendErrorAsync(WebSocket socket, object? requestId, string code, string message, CancellationToken cancellationToken) =>
-        SendEnvelopeAsync(socket, new { requestId, error = new { code, message } }, cancellationToken);
+    private static Task SendErrorAsync(
+        WebSocket socket, object? requestId, string code, string message, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
+        SendEnvelopeAsync(socket, new { requestId, error = new { code, message } }, sendLock, cancellationToken);
 
-    private static async Task SendEnvelopeAsync(WebSocket socket, object envelope, CancellationToken cancellationToken)
+    private static async Task SendFileChangedNotificationAsync(
+        WebSocket socket,
+        SemaphoreSlim sendLock,
+        FileChangedEvent changed,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendEnvelopeAsync(socket, new
+            {
+                method = "files.changed",
+                @params = new
+                {
+                    sequence = changed.Sequence,
+                    serverId = changed.ServerId,
+                    hostname = changed.Hostname,
+                    path = changed.Path,
+                    kind = changed.Kind,
+                    isDirectory = changed.IsDirectory
+                }
+            }, sendLock, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        {
+            // A disconnect or integration stop ends the connection-scoped notification stream.
+        }
+    }
+
+    private static async Task SendEnvelopeAsync(
+        WebSocket socket, object envelope, SemaphoreSlim sendLock, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(envelope, JsonOptions);
-        await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+        await sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            sendLock.Release();
+        }
     }
 
     private bool IsAuthorized(string authorizationHeader)
