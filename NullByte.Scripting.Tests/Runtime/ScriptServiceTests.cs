@@ -742,30 +742,30 @@ public sealed class ScriptServiceTests
             await nb.SleepAsync(TimeSpan.FromMinutes(10));
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "hack.cx", """
-            await nb.HackAsync();
+            await nb.Server.HackAsync();
             nb.Print("hack done");
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "child.cx", """
             nb.Print("child ran");
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "parent.cx", """
-            var pid = await nb.RunAsync("child.cx");
+            var pid = await nb.Process.RunAsync("child.cx");
             nb.Print(pid > 0 ? "parent-ok" : "parent-fail");
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "supervisor.cx", """
-            var pid = await nb.RunAsync("hack.cx");
+            var pid = await nb.Process.RunAsync("hack.cx");
             nb.Print(pid > 0 ? "spawned" : "spawn-failed");
             await nb.SleepAsync(TimeSpan.FromMinutes(10));
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "spawner.cx", """
-            var pid = await nb.RunAsync("hack.cx");
+            var pid = await nb.Process.RunAsync("hack.cx");
             nb.Print(pid > 0 ? "spawned" : "spawn-failed");
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "fire-and-forget.cx", """
             async Task Later()
             {
                 await Task.Delay(50);
-                await nb.HackAsync();
+                await nb.Server.HackAsync();
             }
             _ = Later();
             """);
@@ -777,28 +777,28 @@ public sealed class ScriptServiceTests
             nb.Print(Lib.Value());
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "big.cx", """
-            await nb.HackAsync();
-            await nb.GrowAsync();
-            await nb.WeakenAsync();
-            await nb.BackdoorAsync();
+            await nb.Server.HackAsync();
+            await nb.Server.GrowAsync();
+            await nb.Server.WeakenAsync();
+            await nb.Server.BackdoorAsync();
             await nb.SleepAsync(TimeSpan.FromSeconds(1));
-            await nb.ScanAsync();
-            await nb.GetServerMoneyAvailableAsync();
-            await nb.GetServerMaxMoneyAsync();
-            await nb.GetServerSecurityLevelAsync();
-            await nb.GetServerMinSecurityLevelAsync();
-            await nb.GetServerRequiredHackingLevelAsync();
-            await nb.GetServerNumPortsRequiredAsync();
-            await nb.GetServerPortsAsync();
-            await nb.GetServerMaxRamAsync();
-            await nb.GetServerUsedRamAsync();
-            await nb.HasRootAccessAsync();
-            await nb.NukeAsync();
-            await nb.OpenPortAsync("ssh");
+            await nb.Network.ScanAsync();
+            await nb.Server.GetServerMoneyAvailableAsync();
+            await nb.Server.GetServerMaxMoneyAsync();
+            await nb.Server.GetServerSecurityLevelAsync();
+            await nb.Server.GetServerMinSecurityLevelAsync();
+            await nb.Server.GetServerRequiredHackingLevelAsync();
+            await nb.Server.GetServerNumPortsRequiredAsync();
+            await nb.Server.GetServerPortsAsync();
+            await nb.Server.GetServerMaxRamAsync();
+            await nb.Server.GetServerUsedRamAsync();
+            await nb.Server.HasRootAccessAsync();
+            await nb.Server.NukeAsync();
+            await nb.Server.OpenPortAsync("ssh");
             nb.Print("big");
             """);
         state.FileSystem.WriteFile(other.Id, "remote.cx", """
-            var result = await nb.HackAsync();
+            var result = await nb.Server.HackAsync();
             nb.Print(result.Hostname);
             """);
         state.FileSystem.WriteFile(victim.Id, "hello.cx", """
