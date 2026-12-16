@@ -91,7 +91,9 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     const type = kind === "created" ? vscode.FileChangeType.Created
       : kind === "deleted" ? vscode.FileChangeType.Deleted
         : vscode.FileChangeType.Changed;
-    if (type === vscode.FileChangeType.Deleted) this.metadata.delete(uri.toString());
+    // VS Code checks stat metadata after a file-change event. Invalidate the cached
+    // mtime/size for every change so it sees the new version and rereads clean documents.
+    this.metadata.delete(uri.toString());
 
     const changedUris = new Map<string, vscode.Uri>();
     changedUris.set(uri.toString(), uri);
@@ -108,7 +110,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
     const changes: vscode.FileChangeEvent[] = [];
     for (const changedUri of changedUris.values()) {
-      if (type === vscode.FileChangeType.Deleted) this.metadata.delete(changedUri.toString());
+      this.metadata.delete(changedUri.toString());
       changes.push({ type, uri: changedUri });
       const parentPath = changedUri.path.slice(0, changedUri.path.lastIndexOf("/")) || `/${hostname}`;
       const parent = vscode.Uri.from({
