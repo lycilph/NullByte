@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRequest, parseResponse, ProtocolError } from "../src/protocol";
+import { createRequest, parseResponse, parseServerMessage, ProtocolError } from "../src/protocol";
 
 test("createRequest_WithoutParams_OmitsParams", () => {
   assert.deepEqual(createRequest("request-1", "ping"), {
@@ -34,4 +34,12 @@ test("parseResponse_WhenError_ReturnsStructuredError", () => {
 test("parseResponse_WhenMalformed_ThrowsProtocolError", () => {
   assert.throws(() => parseResponse("not-json"), ProtocolError);
   assert.throws(() => parseResponse('{"result":true}'), ProtocolError);
+});
+
+
+test("parseServerMessage_WhenFileChangeNotification_ReturnsNotification", () => {
+  assert.deepEqual(parseServerMessage('{"method":"files.changed","params":{"path":"scripts/main.cs"}}'), {
+    method: "files.changed",
+    params: { path: "scripts/main.cs" },
+  });
 });
