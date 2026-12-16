@@ -123,7 +123,7 @@ The protocol schema and examples are maintained as source documentation in the r
 
 The integration host is an independently controllable runtime service inside the running game process. Its lifecycle is distinct from the game lifecycle.
 
-- The default startup state (running or stopped) is a separate product/configuration decision. Regardless of that default, starting and stopping the integration must be available while the game is being played; neither operation may require a game restart.
+- The integration starts in the stopped state by default and is not started automatically with the game. The user can start, stop and restart it from Settings while playing; none of these operations may require a game restart.
 - The application exposes explicit start, stop and restart operations. These operations are safe to invoke repeatedly: starting an already-running host and stopping an already-stopped host must have defined, idempotent behavior.
 - Starting binds the loopback endpoint, creates fresh authentication credentials, publishes discovery data and makes the service available for client sessions.
 - Stopping prevents new connections, closes the active client session, cancels in-flight connection-scoped requests/subscriptions, stops the listener and removes discovery data. The game itself continues running.

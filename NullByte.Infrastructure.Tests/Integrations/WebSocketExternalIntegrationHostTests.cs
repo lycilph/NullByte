@@ -28,6 +28,31 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task StartAsync_WhenAnotherHostOwnsDiscoveryLock_RejectsSecondHost()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var firstHost = new WebSocketExternalIntegrationHost(discoveryPath);
+        await using var secondHost = new WebSocketExternalIntegrationHost(discoveryPath);
+
+        await firstHost.StartAsync(TestContext.Current.CancellationToken);
+        var firstDiscovery = await ReadDiscoveryAsync(discoveryPath);
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            secondHost.StartAsync(TestContext.Current.CancellationToken));
+
+        var discoveryWhileLocked = await ReadDiscoveryAsync(discoveryPath);
+        Assert.Equal(firstDiscovery.InstanceId, discoveryWhileLocked.InstanceId);
+        Assert.Equal(IntegrationHostState.Running, firstHost.Status.State);
+        Assert.Equal(IntegrationHostState.Faulted, secondHost.Status.State);
+
+        await firstHost.StopAsync(TestContext.Current.CancellationToken);
+        await secondHost.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(IntegrationHostState.Running, secondHost.Status.State);
+    }
+
+    [Fact]
     public async Task StartAsync_WhenAlreadyRunning_IsIdempotent()
     {
         using var directory = new TemporaryDirectory();

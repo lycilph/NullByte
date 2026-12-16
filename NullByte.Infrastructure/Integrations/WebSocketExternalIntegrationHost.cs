@@ -24,6 +24,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
     private readonly SemaphoreSlim lifecycleLock = new(1, 1);
     private readonly string discoveryPath;
+    private FileStream? discoveryLock;
     private IntegrationHostStatus status = IntegrationHostStatus.Stopped;
     private TcpListener? listener;
     private TcpClient? activeClient;
@@ -114,10 +115,25 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         SetStatus(new IntegrationHostStatus(IntegrationHostState.Starting));
         TcpListener? newListener = null;
         CancellationTokenSource? newLifetime = null;
+        FileStream? newDiscoveryLock = null;
         var newInstanceId = Guid.NewGuid().ToString("N");
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            var discoveryDirectory = Path.GetDirectoryName(discoveryPath)
+                ?? throw new InvalidOperationException("The discovery path must have a parent directory.");
+            Directory.CreateDirectory(discoveryDirectory);
+            if (!OperatingSystem.IsWindows())
+                Directory.SetUnixFileMode(discoveryDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            newDiscoveryLock = new FileStream(
+                $"{discoveryPath}.lock",
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                FileShare.None);
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode($"{discoveryPath}.lock", UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
             newListener = new TcpListener(IPAddress.Loopback, 0);
             newListener.Start();
@@ -129,6 +145,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 .ConfigureAwait(false);
 
             newLifetime = new CancellationTokenSource();
+            discoveryLock = newDiscoveryLock;
+            newDiscoveryLock = null;
             listener = newListener;
             lifetime = newLifetime;
             instanceId = newInstanceId;
@@ -140,6 +158,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         {
             newLifetime?.Cancel();
             newLifetime?.Dispose();
+            newDiscoveryLock?.Dispose();
             newListener?.Stop();
             await DeleteDiscoveryIfOwnedAsync(newInstanceId).ConfigureAwait(false);
             listener = null;
@@ -159,6 +178,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
         SetStatus(new IntegrationHostStatus(IntegrationHostState.Stopping, Status.Endpoint));
         var stoppingInstanceId = instanceId;
+        var stoppingDiscoveryLock = discoveryLock;
         var stoppingLifetime = lifetime;
         var stoppingListener = listener;
         var stoppingAcceptLoop = acceptLoop;
@@ -203,6 +223,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             await sessionCompletion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         await DeleteDiscoveryIfOwnedAsync(stoppingInstanceId).ConfigureAwait(false);
+        stoppingDiscoveryLock?.Dispose();
+        discoveryLock = null;
         stoppingLifetime?.Dispose();
         listener = null;
         activeClient = null;
@@ -528,6 +550,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         var directory = Path.GetDirectoryName(discoveryPath)
             ?? throw new InvalidOperationException("The discovery path must have a parent directory.");
         Directory.CreateDirectory(directory);
+        if (!OperatingSystem.IsWindows())
+            Directory.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
         var processStartTime = System.Diagnostics.Process.GetCurrentProcess().StartTime
             .ToUniversalTime()
@@ -545,6 +569,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         var temporaryPath = $"{discoveryPath}.{Guid.NewGuid():N}.tmp";
 
         await File.WriteAllTextAsync(temporaryPath, json, cancellationToken).ConfigureAwait(false);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(temporaryPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         try
         {
             File.Move(temporaryPath, discoveryPath, overwrite: true);

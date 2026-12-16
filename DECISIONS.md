@@ -501,3 +501,12 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** External clients are a distinct trust boundary from the in-game UI, terminal and player scripts. A dedicated actor kind enables explicit authorization and auditing while remaining reusable by future integrations.
 
 **Consequences:** New integration command surfaces must be explicitly added to the integration policy and tested; they must not inherit UI permissions by default. Existing actor-kind numeric values remain unchanged by appending the new kind.
+
+
+## 58. External integration starts stopped and is controlled at runtime
+
+**Decision:** The external integration host starts in the stopped state by default. It is not automatically started with the game. Users start, stop and restart it from the in-game Settings screen while the game session remains active.
+
+**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
+
+**Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
