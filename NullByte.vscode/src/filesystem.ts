@@ -93,13 +93,39 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         : vscode.FileChangeType.Changed;
     if (type === vscode.FileChangeType.Deleted) this.metadata.delete(uri.toString());
 
-    const changes: vscode.FileChangeEvent[] = [{ type, uri }];
+    const changedUris = new Map<string, vscode.Uri>();
+    changedUris.set(uri.toString(), uri);
+
+    // A document opened before the multi-server workspace migration can retain
+    // its previous URI (server ID as authority). Notify that exact URI too.
+    for (const document of vscode.workspace.textDocuments) {
+      if (document.uri.scheme !== "nullbyte" ||
+          this.getServerId(document.uri) !== params.serverId ||
+          this.getGamePath(document.uri) !== gamePath) continue;
+      changedUris.set(document.uri.toString(), document.uri);
+      this.log(`Matched open document URI '${document.uri.toString()}'.`);
+    }
+
+    const changes: vscode.FileChangeEvent[] = [];
+    for (const changedUri of changedUris.values()) {
+      if (type === vscode.FileChangeType.Deleted) this.metadata.delete(changedUri.toString());
+      changes.push({ type, uri: changedUri });
+      const parentPath = changedUri.path.slice(0, changedUri.path.lastIndexOf("/")) || `/${hostname}`;
+      const parent = vscode.Uri.from({
+        scheme: "nullbyte",
+        authority: changedUri.authority,
+        path: parentPath,
+      });
+      changes.push({ type: vscode.FileChangeType.Changed, uri: parent });
+    }
+
+    this.log(`Game event: ${kind} ${params.isDirectory === true ? "directory" : "file"} '${hostname}:${gamePath}', notifying ${changedUris.size} URI(s).`);
+    this.emitter.fire(changes);
+
     const parentPath = uri.path.slice(0, uri.path.lastIndexOf("/")) || `/${hostname}`;
     const parent = vscode.Uri.from({ scheme: "nullbyte", path: parentPath });
     changes.push({ type: vscode.FileChangeType.Changed, uri: parent });
 
-    this.log(`Game event: ${kind} ${params.isDirectory === true ? "directory" : "file"} '${hostname}:${gamePath}'.`);
-    this.emitter.fire(changes);
   }
 
   async refreshAll(): Promise<void> {
