@@ -5,6 +5,8 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.ViewModels.Workspace;
 using System.Reactive.Subjects;
+using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace NullByte.Presentation.Tests;
@@ -450,6 +452,255 @@ public sealed class NetworkMapPageViewModelTests
         Assert.True(Node(viewModel, "archive-zero").IsDimmed);
     }
 
+    [Fact]
+    public async Task Activate_LayersServersByDistanceFromHome()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        Assert.True(Node(viewModel, "home").X < Node(viewModel, "n00dles").X);
+        Assert.True(Node(viewModel, "n00dles").X < Node(viewModel, "foodnstuff").X);
+        Assert.True(Node(viewModel, "foodnstuff").X < Node(viewModel, "meridian-bank").X);
+        Assert.Equal(0, Node(viewModel, "home").LayerIndex);
+        Assert.Equal(1, Node(viewModel, "n00dles").LayerIndex);
+        Assert.Equal(2, Node(viewModel, "foodnstuff").LayerIndex);
+        Assert.Equal(3, Node(viewModel, "meridian-bank").LayerIndex);
+    }
+
+    [Fact]
+    public async Task Layout_UnreachableServer_GoesToTrayBelowLayers()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        var archive = Node(viewModel, "archive-zero");
+        Assert.True(archive.IsInTray);
+        Assert.True(archive.Y > Node(viewModel, "meridian-bank").Y);
+        Assert.True(Assert.Single(viewModel.Decorators).IsVisible);
+    }
+
+    [Fact]
+    public async Task Layout_TrayServers_LinkToEachOther()
+    {
+        var game = new FakeGame();
+        game.AddServer("archive-two", ["archive-zero"]);
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+
+        Assert.True(Node(viewModel, "archive-two").IsInTray);
+        var pair = new HashSet<Guid> { Node(viewModel, "archive-zero").Id, Node(viewModel, "archive-two").Id };
+        Assert.Contains(viewModel.Connections, connection =>
+            pair.SetEquals([connection.FromId, connection.ToId]));
+    }
+
+    [Fact]
+    public async Task Layout_IdenticalSecondLoad_ProducesSamePositions()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+        var before = viewModel.AllServers.ToDictionary(node => node.Hostname, node => (node.X, node.Y));
+
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+
+        Assert.Equal(before, viewModel.AllServers.ToDictionary(node => node.Hostname, node => (node.X, node.Y)));
+    }
+
+    [Fact]
+    public async Task Layout_NewServer_DoesNotReorderExistingLayerMembers()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+        var before = viewModel.AllServers
+            .Where(node => node.LayerIndex == 2)
+            .OrderBy(node => node.Y)
+            .Select(node => node.Hostname)
+            .ToArray();
+
+        game.AddServer("newhost", ["foodnstuff"]);
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+
+        var after = viewModel.AllServers
+            .Where(node => node.LayerIndex == 2)
+            .OrderBy(node => node.Y)
+            .Select(node => node.Hostname)
+            .ToArray();
+        Assert.Equal(before, after);
+        Assert.True(Node(viewModel, "newhost").X > Node(viewModel, "foodnstuff").X);
+    }
+
+    [Fact]
+    public async Task Decorator_HiddenWhenAllServersReachableFromHome()
+    {
+        var game = new FakeGame();
+        game.SetServers(game.ServersData.Select(server => server.Hostname == "archive-zero"
+            ? server with { ConnectedDiscoveredServerIds = ImmutableArray.Create(game.IdFor("sigma-cosmetics")) }
+            : server));
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+
+        Assert.False(Node(viewModel, "archive-zero").IsInTray);
+        Assert.False(Assert.Single(viewModel.Decorators).IsVisible);
+    }
+
+    [Fact]
+    public async Task Camera_FirstLoadRequestsFitWithoutTouching()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        Assert.True(viewModel.FitRequest >= 1);
+        Assert.False(viewModel.IsCameraTouched);
+        Assert.False(viewModel.ShowNewHosts);
+    }
+
+    [Fact]
+    public async Task Camera_ManualViewportChange_MarksTouchedAndDefersFitOnDiscovery()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+        var fitBefore = viewModel.FitRequest;
+
+        viewModel.ViewportZoom = 0.5;
+        Assert.True(viewModel.IsCameraTouched);
+
+        game.AddServer("newhost", ["sigma-cosmetics"]);
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+
+        Assert.Equal(fitBefore, viewModel.FitRequest);
+        Assert.Equal(1, viewModel.NewHostCount);
+        Assert.True(viewModel.ShowNewHosts);
+    }
+
+    [Fact]
+    public async Task Camera_UntouchedDiscovery_RefitsAutomatically()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+        var fitBefore = viewModel.FitRequest;
+
+        game.AddServer("newhost", ["sigma-cosmetics"]);
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+
+        Assert.True(viewModel.FitRequest > fitBefore);
+        Assert.Equal(0, viewModel.NewHostCount);
+    }
+
+    [Fact]
+    public async Task Camera_RequestFit_ResetsTouchedAndPendingHosts()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+        viewModel.ViewportLocation = new Point(50, 50);
+        game.AddServer("newhost", ["sigma-cosmetics"]);
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+        var fitBefore = viewModel.FitRequest;
+
+        viewModel.RequestFitCommand.Execute(null);
+
+        Assert.False(viewModel.IsCameraTouched);
+        Assert.Equal(0, viewModel.NewHostCount);
+        Assert.True(viewModel.FitRequest > fitBefore);
+    }
+
+    [Fact]
+    public async Task Camera_ProgrammaticMove_DoesNotMarkTouched()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        viewModel.BeginCameraMove();
+        viewModel.ViewportLocation = new Point(25, 40);
+        viewModel.ViewportZoom = 0.75;
+        viewModel.EndCameraMove();
+
+        Assert.False(viewModel.IsCameraTouched);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_RightFromCurrent_SelectsNextLayerNeighbour()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Right);
+
+        Assert.True(moved);
+        Assert.Equal("foodnstuff", viewModel.SelectedServer?.Hostname);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_LeftFromNextLayer_ReturnsToCurrent()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+        Select(viewModel, "foodnstuff");
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Left);
+
+        Assert.True(moved);
+        Assert.Equal("n00dles", viewModel.SelectedServer?.Hostname);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_DownFromCurrent_SelectsNeighbourBelow()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Down);
+
+        Assert.True(moved);
+        Assert.Equal("joesguns", viewModel.SelectedServer?.Hostname);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_UpFromCurrent_SelectsNeighbourAbove()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Up);
+
+        Assert.True(moved);
+        Assert.Equal("foodnstuff", viewModel.SelectedServer?.Hostname);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_WithoutNeighbourInDirection_KeepsSelection()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+        Select(viewModel, "home");
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Down);
+
+        Assert.False(moved);
+        Assert.Equal("home", viewModel.SelectedServer?.Hostname);
+    }
+
+    [Fact]
+    public async Task TrySelectNeighbourByKeyboard_WithFocusedReference_UsesFocusedNodeAsOrigin()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+        viewModel.ClearSelectionCommand.Execute(null);
+
+        var moved = viewModel.TrySelectNeighbourByKeyboard(Key.Right, Node(viewModel, "n00dles"));
+
+        Assert.True(moved);
+        Assert.Equal("foodnstuff", viewModel.SelectedServer?.Hostname);
+    }
+
     private static NetworkMapNodeViewModel Node(NetworkMapPageViewModel viewModel, string hostname) =>
         viewModel.AllServers.Single(node => node.Hostname == hostname);
 
@@ -532,7 +783,7 @@ public sealed class NetworkMapPageViewModelTests
 
         public List<NetworkServerSummaryView> ServersData { get; private set; }
 
-        public List<(ICommand Command, Actor Actor)> SubmittedCommands { get; } = [];
+        public List<(NullByte.Core.GameRuntime.Commands.ICommand Command, Actor Actor)> SubmittedCommands { get; } = [];
 
         public Func<ConnectCommand, CommandResult<ConnectResult>>? ConnectResponder { get; set; }
 
@@ -575,6 +826,8 @@ public sealed class NetworkMapPageViewModelTests
             ServersData.Add(Server(hostname, links));
             RefreshCurrentView();
         }
+
+        public Guid IdFor(string hostname) => IdOf(hostname);
 
         private void RefreshCurrentView() => currentView = new(
             0, ServersData.Count,

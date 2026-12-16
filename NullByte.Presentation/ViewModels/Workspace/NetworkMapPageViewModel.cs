@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nodify.Interactivity;
 using NullByte.Core.Gameplay.Networking;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
@@ -9,6 +10,7 @@ using NullByte.Core.GameRuntime.Views;
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace NullByte.ViewModels.Workspace;
@@ -28,18 +30,23 @@ public enum NetworkMapSortMode
 /// Presentation model for the Network Map page. Loads its topology only while
 /// visible (see <see cref="Activate"/>); the lightweight availability check used
 /// for the workspace menu entry point queries the program catalog only.
-/// All derived data (hops, shortest paths, neighbours, Connect eligibility) is
-/// computed here from the immutable DTOs; Core remains the authority.
+/// All derived data (hops, shortest paths, neighbours, Connect eligibility,
+/// layered layout and camera state) is computed here from the immutable DTOs;
+/// Core remains the authority. The graph surface is a read-only Nodify editor:
+/// this view model owns node locations and the editor gestures, the view owns
+/// only pointer capture and focus movement.
 /// </summary>
 public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 {
     private const double LayerSpacing = 300;
-    private const double NodeSpacing = 180;
-    private const double NodeCenterX = 110;
-    private const double NodeCenterY = 65;
+    private const double LayerPitchY = 150;
+    private const double TrayPitchX = 214;
+    private const double TrayPitchY = 92;
+    private const double WorldTop = 70;
 
     private readonly IGameSession session;
     private readonly Dispatcher dispatcher;
+    private readonly NetworkMapTrayDecoratorViewModel trayDecorator = new();
     private IDisposable? gameSubscription;
     private IGame? subscribedGame;
     private volatile bool isActive;
@@ -48,13 +55,18 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     private int refreshRequested;
     private int disposed;
     private bool selectionInitialized;
+    private bool suppressCameraTouch;
+    private bool worldLoaded;
     private HashSet<Guid> knownServerIds = [];
+    private Dictionary<Guid, int> stableRanks = [];
+    private Dictionary<Guid, NetworkMapNodeViewModel> nodesById = [];
     private NetworkMapNodeViewModel? currentServerNode;
 
     public NetworkMapPageViewModel(IGameSession session)
     {
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+        Decorators.Add(trayDecorator);
         session.Changed += OnSessionChanged;
     }
 
@@ -65,6 +77,12 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     public ObservableCollection<NetworkMapNodeViewModel> VisibleServers { get; } = [];
 
     public ObservableCollection<NetworkMapConnectionViewModel> Connections { get; } = [];
+
+    /// <summary>Single tray decorator outlining the unreachable-server tray in the graph.</summary>
+    public ObservableCollection<NetworkMapTrayDecoratorViewModel> Decorators { get; } = [];
+
+    /// <summary>Read-only editor gestures: navigation only, no node/connection editing.</summary>
+    public EditorGestures Gestures { get; } = CreateReadOnlyGestures();
 
     [ObservableProperty]
     public partial string Status { get; set; } = "Network topology unavailable.";
@@ -135,11 +153,54 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool ShowInspectorPlaceholder { get; set; } = true;
 
+    // Camera state, two-way bound to the editor viewport by the view. Manual
+    // movement (any change not made inside Begin/EndCameraMove) ends auto-fit.
+
+    [ObservableProperty]
+    public partial Point ViewportLocation { get; set; }
+
+    [ObservableProperty]
+    public partial double ViewportZoom { get; set; } = 1.0;
+
+    [ObservableProperty]
+    public partial bool IsCameraTouched { get; set; }
+
+    [ObservableProperty]
+    public partial int NewHostCount { get; set; }
+
+    public bool ShowNewHosts => NewHostCount > 0;
+
+    /// <summary>Incremented to ask the view to fit the whole world (FIT).</summary>
+    [ObservableProperty]
+    public partial int FitRequest { get; set; }
+
+    /// <summary>Incremented to ask the view to centre on <see cref="CentrePoint"/>.</summary>
+    [ObservableProperty]
+    public partial int CentreRequest { get; set; }
+
+    [ObservableProperty]
+    public partial Point CentrePoint { get; set; }
+
+    [ObservableProperty]
+    public partial int ZoomInRequest { get; set; }
+
+    [ObservableProperty]
+    public partial int ZoomOutRequest { get; set; }
+
+    /// <summary>Marks subsequent viewport changes as programmatic (view-initiated fit/centre/zoom).</summary>
+    public void BeginCameraMove() => suppressCameraTouch = true;
+
+    public void EndCameraMove() => suppressCameraTouch = false;
+
     public void Activate()
     {
         if (Volatile.Read(ref disposed) != 0 || isActive) return;
         isActive = true;
         selectionInitialized = false;
+        suppressCameraTouch = false;
+        worldLoaded = false;
+        IsCameraTouched = false;
+        NewHostCount = 0;
         SubscribeToGame(session.Current);
     }
 
@@ -277,6 +338,28 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         FilterPortsReady = false;
     }
 
+    [RelayCommand]
+    private void RequestFit()
+    {
+        IsCameraTouched = false;
+        NewHostCount = 0;
+        FitRequest++;
+    }
+
+    [RelayCommand]
+    private void CentreOnCurrent()
+    {
+        if (currentServerNode is not { } current) return;
+        CentrePoint = new Point(current.X + current.NodeWidth / 2, current.Y + current.NodeHeight / 2);
+        CentreRequest++;
+    }
+
+    [RelayCommand]
+    private void ZoomIn() => ZoomInRequest++;
+
+    [RelayCommand]
+    private void ZoomOut() => ZoomOutRequest++;
+
     /// <summary>
     /// Submits the existing Connect command for the selected server. Presentation
     /// eligibility is only a UX hint; Core re-validates authoritatively and its
@@ -306,6 +389,47 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Graph keyboard navigation: moves the selection to the best adjacent
+    /// server in the given direction (nearest layer/position first).
+    /// Returns false when no neighbour lies that way.
+    /// </summary>
+    public bool TrySelectNeighbourByKeyboard(Key direction, NetworkMapNodeViewModel? reference = null)
+    {
+        var origin = reference ?? SelectedServer ?? currentServerNode;
+        if (origin is null) return false;
+
+        var candidates = direction switch
+        {
+            Key.Right => origin.Neighbours
+                .Where(candidate => candidate.X > origin.X + 1)
+                .OrderBy(candidate => candidate.X)
+                .ThenBy(candidate => Math.Abs(candidate.Y - origin.Y))
+                .ThenBy(candidate => candidate.Hostname, StringComparer.OrdinalIgnoreCase),
+            Key.Left => origin.Neighbours
+                .Where(candidate => candidate.X < origin.X - 1)
+                .OrderByDescending(candidate => candidate.X)
+                .ThenBy(candidate => Math.Abs(candidate.Y - origin.Y))
+                .ThenBy(candidate => candidate.Hostname, StringComparer.OrdinalIgnoreCase),
+            Key.Down => origin.Neighbours
+                .Where(candidate => candidate.Y > origin.Y + 1)
+                .OrderBy(candidate => candidate.Y)
+                .ThenBy(candidate => Math.Abs(candidate.X - origin.X))
+                .ThenBy(candidate => candidate.Hostname, StringComparer.OrdinalIgnoreCase),
+            Key.Up => origin.Neighbours
+                .Where(candidate => candidate.Y < origin.Y - 1)
+                .OrderByDescending(candidate => candidate.Y)
+                .ThenBy(candidate => Math.Abs(candidate.X - origin.X))
+                .ThenBy(candidate => candidate.Hostname, StringComparer.OrdinalIgnoreCase),
+            _ => Enumerable.Empty<NetworkMapNodeViewModel>(),
+        };
+
+        var target = candidates.FirstOrDefault();
+        if (target is null) return false;
+        SelectServerCommand.Execute(target);
+        return true;
+    }
+
     partial void OnSelectedServerChanged(NetworkMapNodeViewModel? value) => RefreshSelectionState();
 
     partial void OnSearchTextChanged(string value)
@@ -329,6 +453,18 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     }
 
     partial void OnIsListViewChanged(bool value) => UpdateShowInspectorPlaceholder();
+
+    partial void OnViewportLocationChanged(Point value)
+    {
+        if (worldLoaded && !suppressCameraTouch) IsCameraTouched = true;
+    }
+
+    partial void OnViewportZoomChanged(double value)
+    {
+        if (worldLoaded && !suppressCameraTouch) IsCameraTouched = true;
+    }
+
+    partial void OnNewHostCountChanged(int value) => OnPropertyChanged(nameof(ShowNewHosts));
 
     private async Task LoadMapAsync()
     {
@@ -381,11 +517,14 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     private void ClearLoadedState()
     {
         currentServerNode = null;
+        nodesById = [];
         AllServers.Clear();
         VisibleServers.Clear();
         Connections.Clear();
+        trayDecorator.IsVisible = false;
         SelectedServer = null;
         knownServerIds = [];
+        worldLoaded = false;
         HasServers = false;
         HasVisibleServers = false;
         CountsText = string.Empty;
@@ -395,6 +534,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     private void ApplyLoadedMap(NetworkOverviewView map, PlayerProfileView profile)
     {
+        var wasLoaded = worldLoaded;
         var servers = map.DiscoveredServers;
         var byId = servers.ToDictionary(server => server.Id);
         var adjacency = BuildAdjacency(servers, byId);
@@ -405,15 +545,17 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 : servers[0].Id);
         var (distances, predecessors) = BreadthFirst(adjacency, servers.ToDictionary(server => server.Id, server => server.Hostname), currentId);
 
-        var positions = CalculatePositions(map, profile.HomeServerId);
+        var homeId = profile.HomeServerId is { } home && byId.ContainsKey(home) ? home : servers[0].Id;
+        var layout = ComputeLayout(servers, adjacency, homeId);
+
         var previousSelectedId = SelectedServer?.Id;
         var isFirstLoad = knownServerIds.Count == 0;
 
-        var nodesById = new Dictionary<Guid, NetworkMapNodeViewModel>();
+        var newNodesById = new Dictionary<Guid, NetworkMapNodeViewModel>();
         var nodes = new List<NetworkMapNodeViewModel>(servers.Length);
         foreach (var server in servers)
         {
-            var position = positions[server.Id];
+            var position = layout.Positions[server.Id];
             var node = new NetworkMapNodeViewModel(
                 server.Id,
                 server.Hostname,
@@ -426,23 +568,25 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 server.RequiredPortCount,
                 distances.TryGetValue(server.Id, out var hopCount) ? hopCount : (int?)null)
             {
+                LayerIndex = layout.LayerById[server.Id],
                 IsNew = !isFirstLoad && !knownServerIds.Contains(server.Id),
             };
-            nodesById[server.Id] = node;
+            newNodesById[server.Id] = node;
             nodes.Add(node);
         }
 
         foreach (var node in nodes)
         {
             node.Neighbours = adjacency[node.Id]
-                .Select(id => nodesById[id])
+                .Select(id => newNodesById[id])
                 .OrderBy(neighbour => neighbour.Hostname, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            node.PathFromCurrent = BuildPath(nodesById, predecessors, distances, currentId, node.Id);
+            node.PathFromCurrent = BuildPath(newNodesById, predecessors, distances, currentId, node.Id);
         }
 
-        currentServerNode = nodesById[currentId];
-        knownServerIds = nodesById.Keys.ToHashSet();
+        currentServerNode = newNodesById[currentId];
+        nodesById = newNodesById;
+        knownServerIds = newNodesById.Keys.ToHashSet();
 
         AllServers.Clear();
         foreach (var node in nodes) AllServers.Add(node);
@@ -453,28 +597,33 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
             foreach (var neighbourId in adjacency[node.Id])
             {
                 if (node.Id.CompareTo(neighbourId) >= 0) continue;
-                var neighbour = nodesById[neighbourId];
+                var neighbour = newNodesById[neighbourId];
+                // Orient the bezier from the left/upper node to the right/lower one.
+                var (source, target) = CompareForEdge(node, neighbour) <= 0 ? (node, neighbour) : (neighbour, node);
                 Connections.Add(new NetworkMapConnectionViewModel
                 {
                     FromId = node.Id,
                     ToId = neighbourId,
-                    X1 = node.X + NodeCenterX,
-                    Y1 = node.Y + NodeCenterY,
-                    X2 = neighbour.X + NodeCenterX,
-                    Y2 = neighbour.Y + NodeCenterY,
+                    Source = source.OutputConnector,
+                    Target = target.InputConnector,
                 });
             }
         }
 
-        CanvasWidth = positions.Values.Max(position => position.X) + 300;
-        CanvasHeight = Math.Max(300, positions.Values.Max(position => position.Y) + 200);
+        trayDecorator.Location = new Point(layout.TrayBounds.X, layout.TrayBounds.Y);
+        trayDecorator.Width = layout.TrayBounds.Width;
+        trayDecorator.Height = layout.TrayBounds.Height;
+        trayDecorator.IsVisible = layout.TrayBounds.Width > 0;
+
+        CanvasWidth = layout.Positions.Values.Max(position => position.X) + 300;
+        CanvasHeight = Math.Max(300, layout.Positions.Values.Max(position => position.Y) + 200);
         HasServers = true;
         CountsText = $"{nodes.Count} discovered · {nodes.Count(node => node.HasRootAccess)} rooted · {nodes.Count(node => node.HasBackdoor)} backdoored";
 
         // Re-resolve the selection by Id; on the first load of an activation
         // (or if the selected server vanished) fall back to the current server.
         var resolved = previousSelectedId is { } previousId
-            ? nodesById.GetValueOrDefault(previousId)
+            ? newNodesById.GetValueOrDefault(previousId)
             : null;
         if (resolved is null && (!selectionInitialized || previousSelectedId is not null))
             resolved = currentServerNode;
@@ -482,6 +631,17 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         SelectedServer = resolved;
 
         RebuildVisibleServers();
+
+        // Auto-fit only while untouched, and only when the world is new or grew;
+        // otherwise leave the camera exactly where the player left it.
+        var newNodeCount = nodes.Count(node => node.IsNew);
+        if (!wasLoaded || newNodeCount > 0)
+        {
+            if (!IsCameraTouched) FitRequest++;
+            else NewHostCount += newNodeCount;
+        }
+        worldLoaded = true;
+
         Status = $"{map.DiscoveredServerCount} discovered servers. Current location is highlighted.";
     }
 
@@ -570,6 +730,17 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
             var searchDimmed = hasSearch && !node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase);
             var selectionDimmed = pathIds is not null && !pathIds.Contains(node.Id);
             node.IsDimmed = searchDimmed || selectionDimmed;
+        }
+
+        foreach (var connection in Connections)
+        {
+            var from = nodesById.GetValueOrDefault(connection.FromId);
+            var to = nodesById.GetValueOrDefault(connection.ToId);
+            var searchDimmed = hasSearch && from is not null && to is not null
+                && !from.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase)
+                && !to.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase);
+            var selectionDimmed = pathIds is not null && !connection.IsPath;
+            connection.IsDimmed = searchDimmed || selectionDimmed;
         }
     }
 
@@ -753,46 +924,183 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         return path.ToArray();
     }
 
-    private static Dictionary<Guid, (double X, double Y)> CalculatePositions(
-        NetworkOverviewView map,
-        Guid? homeServerId)
+    private static int CompareForEdge(NetworkMapNodeViewModel left, NetworkMapNodeViewModel right)
     {
-        var servers = map.DiscoveredServers.ToDictionary(server => server.Id);
-        var depths = new Dictionary<Guid, int>();
-        var rootId = homeServerId is { } home && servers.ContainsKey(home)
-            ? home
-            : map.DiscoveredServers[0].Id;
+        var layerCompare = LayerSortKey(left).CompareTo(LayerSortKey(right));
+        if (layerCompare != 0) return layerCompare;
+        var yCompare = left.Y.CompareTo(right.Y);
+        if (yCompare != 0) return yCompare;
+        return string.Compare(left.Hostname, right.Hostname, StringComparison.OrdinalIgnoreCase);
+    }
 
-        var queue = new Queue<Guid>();
-        depths[rootId] = 0;
-        queue.Enqueue(rootId);
+    private static int LayerSortKey(NetworkMapNodeViewModel node) =>
+        node.LayerIndex < 0 ? int.MaxValue : node.LayerIndex;
 
-        while (queue.TryDequeue(out var currentId))
+    private sealed record LayoutResult(
+        Dictionary<Guid, (double X, double Y)> Positions,
+        Dictionary<Guid, int> LayerById,
+        Rect TrayBounds);
+
+    /// <summary>
+    /// Layered layout: BFS depth from home is the horizontal layer, ordering
+    /// within a layer is refined by barycentre sweeps starting from the ranks
+    /// retained across refreshes (so an unchanged topology never reshuffles),
+    /// and servers with no path from home go to a tray below the layers.
+    /// </summary>
+    private LayoutResult ComputeLayout(
+        IReadOnlyList<NetworkServerSummaryView> servers,
+        Dictionary<Guid, HashSet<Guid>> adjacency,
+        Guid homeId)
+    {
+        var hostnames = servers.ToDictionary(server => server.Id, server => server.Hostname);
+        var (depths, _) = BreadthFirst(adjacency, hostnames, homeId);
+
+        var layers = depths
+            .GroupBy(pair => pair.Value)
+            .OrderBy(group => group.Key)
+            .Select(group => group.Select(pair => pair.Key).ToList())
+            .ToList();
+        var maxDepth = layers.Count - 1;
+        var maxLayerCount = layers.Count == 0 ? 0 : layers.Max(layer => layer.Count);
+
+        // Initial order: previously ranked servers keep their relative order;
+        // new servers append by hostname and are placed by the sweeps below.
+        foreach (var layer in layers)
         {
-            var current = servers[currentId];
-            foreach (var connectedId in current.ConnectedDiscoveredServerIds)
-            {
-                if (depths.ContainsKey(connectedId) || !servers.ContainsKey(connectedId))
-                    continue;
+            var known = layer
+                .Where(id => stableRanks.ContainsKey(id))
+                .OrderBy(id => stableRanks[id])
+                .ThenBy(id => hostnames[id], StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var unknown = layer
+                .Where(id => !stableRanks.ContainsKey(id))
+                .OrderBy(id => hostnames[id], StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            layer.Clear();
+            layer.AddRange(known);
+            layer.AddRange(unknown);
+        }
 
-                depths[connectedId] = depths[currentId] + 1;
-                queue.Enqueue(connectedId);
+        for (var round = 0; round < 2; round++)
+        {
+            for (var layerIndex = 1; layerIndex < layers.Count; layerIndex++)
+                ReorderByBarycentre(layers[layerIndex], layers[layerIndex - 1], adjacency, hostnames);
+            for (var layerIndex = layers.Count - 2; layerIndex >= 0; layerIndex--)
+                ReorderByBarycentre(layers[layerIndex], layers[layerIndex + 1], adjacency, hostnames);
+        }
+
+        var positions = new Dictionary<Guid, (double X, double Y)>();
+        var layerById = new Dictionary<Guid, int>();
+        for (var layerIndex = 0; layerIndex < layers.Count; layerIndex++)
+        {
+            var layer = layers[layerIndex];
+            var startY = WorldTop + (maxLayerCount - layer.Count) * LayerPitchY / 2.0;
+            for (var index = 0; index < layer.Count; index++)
+            {
+                var id = layer[index];
+                positions[id] = (80 + layerIndex * LayerSpacing, startY + index * LayerPitchY);
+                layerById[id] = layerIndex;
+                stableRanks[id] = index;
             }
         }
 
-        var nextDepth = depths.Values.DefaultIfEmpty(-1).Max() + 1;
-        foreach (var server in map.DiscoveredServers.Where(server => !depths.ContainsKey(server.Id)))
-            depths[server.Id] = nextDepth;
-
-        var positions = new Dictionary<Guid, (double X, double Y)>();
-        foreach (var layer in map.DiscoveredServers.GroupBy(server => depths[server.Id]).OrderBy(layer => layer.Key))
+        var trayIds = servers
+            .Where(server => !depths.ContainsKey(server.Id))
+            .OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase)
+            .Select(server => server.Id)
+            .ToList();
+        var trayBounds = new Rect();
+        if (trayIds.Count > 0)
         {
-            var orderedServers = layer.OrderBy(server => server.Hostname, StringComparer.OrdinalIgnoreCase).ToArray();
-            for (var index = 0; index < orderedServers.Length; index++)
-                positions[orderedServers[index].Id] = (80 + layer.Key * LayerSpacing, 70 + index * NodeSpacing);
+            var layerAreaWidth = Math.Max(800, (maxDepth + 1) * LayerSpacing);
+            var columns = Math.Max(1, (int)(layerAreaWidth / TrayPitchX));
+            var rows = (int)Math.Ceiling(trayIds.Count / (double)columns);
+            var trayX = 64;
+            var trayY = WorldTop + maxLayerCount * LayerPitchY + 40;
+            trayBounds = new Rect(trayX, trayY, columns * TrayPitchX + 32, 40 + rows * TrayPitchY + 16);
+
+            for (var index = 0; index < trayIds.Count; index++)
+            {
+                var column = index % columns;
+                var row = index / columns;
+                positions[trayIds[index]] = (trayX + 16 + column * TrayPitchX, trayY + 36 + row * TrayPitchY);
+                layerById[trayIds[index]] = -1;
+            }
         }
 
-        return positions;
+        return new LayoutResult(positions, layerById, trayBounds);
+    }
+
+    private static void ReorderByBarycentre(
+        List<Guid> layer,
+        List<Guid> referenceLayer,
+        Dictionary<Guid, HashSet<Guid>> adjacency,
+        IReadOnlyDictionary<Guid, string> hostnames)
+    {
+        if (layer.Count < 2) return;
+
+        var referenceIndex = referenceLayer
+            .Select((id, index) => (id, index))
+            .ToDictionary(pair => pair.id, pair => pair.index);
+        var currentIndex = layer
+            .Select((id, index) => (id, index))
+            .ToDictionary(pair => pair.id, pair => pair.index);
+
+        var keys = new Dictionary<Guid, double>();
+        foreach (var id in layer)
+        {
+            var neighbourIndices = adjacency[id]
+                .Where(referenceIndex.ContainsKey)
+                .Select(id2 => referenceIndex[id2])
+                .OrderBy(index => index)
+                .ToList();
+            keys[id] = neighbourIndices.Count == 0
+                ? currentIndex[id]
+                : neighbourIndices.Count % 2 == 1
+                    ? neighbourIndices[neighbourIndices.Count / 2]
+                    : (neighbourIndices[neighbourIndices.Count / 2 - 1] + neighbourIndices[neighbourIndices.Count / 2]) / 2.0;
+        }
+
+        layer.Sort((a, b) =>
+        {
+            var byKey = keys[a].CompareTo(keys[b]);
+            if (byKey != 0) return byKey;
+            var byCurrent = currentIndex[a].CompareTo(currentIndex[b]);
+            if (byCurrent != 0) return byCurrent;
+            return string.Compare(hostnames[a], hostnames[b], StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    /// <summary>
+    /// Read-only gesture set for the graph editor: panning (right/middle/Space)
+    /// and Ctrl+wheel zoom remain, every editing action is unbound, and
+    /// selection/keyboard semantics stay in the view model via the view.
+    /// </summary>
+    private static EditorGestures CreateReadOnlyGestures()
+    {
+        var gestures = new EditorGestures();
+        gestures.Editor.Selection.Unbind();
+        gestures.Editor.SelectAll.Unbind();
+        gestures.Editor.Cutting.Unbind();
+        gestures.Editor.PushItems.Unbind();
+        gestures.Editor.Keyboard.NavigateSelection.Unbind();
+        gestures.Editor.Keyboard.ToggleSelected.Unbind();
+        gestures.Editor.Keyboard.DragSelection.Unbind();
+        gestures.Editor.Keyboard.DeselectAll.Unbind();
+        gestures.Editor.Keyboard.Pan.Unbind();
+        gestures.ItemContainer.Selection.Unbind();
+        gestures.ItemContainer.Drag.Unbind();
+        gestures.Connection.Disconnect.Unbind();
+        gestures.Connection.Split.Unbind();
+        gestures.Connection.Selection.Unbind();
+        gestures.Connector.Connect.Unbind();
+        gestures.Connector.Disconnect.Unbind();
+        gestures.Editor.Pan.Value = new AnyGesture(
+            new Nodify.Interactivity.MouseGesture(MouseAction.RightClick),
+            new Nodify.Interactivity.MouseGesture(MouseAction.MiddleClick),
+            new Nodify.Interactivity.MouseGesture(MouseAction.LeftClick, Key.Space));
+        gestures.Editor.ZoomModifierKey = ModifierKeys.Control;
+        return gestures;
     }
 }
 
@@ -803,6 +1111,9 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 /// </summary>
 public partial class NetworkMapNodeViewModel : ObservableObject
 {
+    private const double NodeWidthValue = 190;
+    private const double NodeHeightValue = 78;
+
     public NetworkMapNodeViewModel(
         Guid id,
         string hostname,
@@ -866,6 +1177,23 @@ public partial class NetworkMapNodeViewModel : ObservableObject
     /// <summary>Hops from the current server over discovered links; null when unreachable.</summary>
     public int? HopsFromCurrent { get; }
 
+    /// <summary>BFS layer from home; -1 when the server is unreachable from home (tray).</summary>
+    public int LayerIndex { get; init; } = -1;
+
+    public bool IsInTray => LayerIndex < 0;
+
+    public Point LocationPoint => new(X, Y);
+
+    public double NodeWidth => NodeWidthValue;
+
+    public double NodeHeight => NodeHeightValue;
+
+    /// <summary>Left-edge anchor for incoming bezier edges (invisible in the node template).</summary>
+    public NetworkMapConnectorViewModel InputConnector { get; } = new();
+
+    /// <summary>Right-edge anchor for outgoing bezier edges (invisible in the node template).</summary>
+    public NetworkMapConnectorViewModel OutputConnector { get; } = new();
+
     public IReadOnlyList<NetworkMapNodeViewModel> Neighbours { get; internal set; } = [];
 
     /// <summary>Shortest path current → this server (inclusive); empty when unreachable.</summary>
@@ -910,21 +1238,45 @@ public partial class NetworkMapNodeViewModel : ObservableObject
     public partial bool IsNew { get; set; }
 }
 
+/// <summary>Anchor holder for one node edge point; the connector element reports its centre here.</summary>
+public partial class NetworkMapConnectorViewModel : ObservableObject
+{
+    [ObservableProperty]
+    public partial Point Anchor { get; set; }
+
+    public bool IsConnected => true;
+}
+
 public partial class NetworkMapConnectionViewModel : ObservableObject
 {
     public required Guid FromId { get; init; }
 
     public required Guid ToId { get; init; }
 
-    public required double X1 { get; init; }
+    public required NetworkMapConnectorViewModel Source { get; init; }
 
-    public required double Y1 { get; init; }
-
-    public required double X2 { get; init; }
-
-    public required double Y2 { get; init; }
+    public required NetworkMapConnectorViewModel Target { get; init; }
 
     /// <summary>True when this link lies on the shortest path from the current server to the selection.</summary>
     [ObservableProperty]
     public partial bool IsPath { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDimmed { get; set; }
+}
+
+/// <summary>Dashed tray outline in graph coordinates; hidden when every server is reachable from home.</summary>
+public partial class NetworkMapTrayDecoratorViewModel : ObservableObject
+{
+    [ObservableProperty]
+    public partial Point Location { get; set; }
+
+    [ObservableProperty]
+    public partial double Width { get; set; }
+
+    [ObservableProperty]
+    public partial double Height { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; }
 }
