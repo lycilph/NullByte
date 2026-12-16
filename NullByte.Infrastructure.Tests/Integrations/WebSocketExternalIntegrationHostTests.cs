@@ -124,7 +124,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         using var client = new TcpClient();
         await client.ConnectAsync(System.Net.IPAddress.Loopback, endpoint.Port, TestContext.Current.CancellationToken);
         await client.GetStream().WriteAsync(
-            Encoding.ASCII.GetBytes("GET / HTTP/1.1\\r\\n"),
+            Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\n"),
             TestContext.Current.CancellationToken);
 
         await host.StopAsync(TestContext.Current.CancellationToken);
