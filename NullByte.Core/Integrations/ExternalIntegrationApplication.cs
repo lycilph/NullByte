@@ -30,6 +30,19 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         this.sourceSnapshotProvider = sourceSnapshotProvider;
     }
 
+    public async Task<ExternalIntegrationServerList> ListServersAsync(
+        Actor actor,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        var overview = await session.Queries.QueryAsync(
+            new GetNetworkOverviewQuery(), cancellationToken).ConfigureAwait(false);
+        return new ExternalIntegrationServerList(
+            overview.DiscoveredServers
+                .Select(server => new ExternalIntegrationServer(server.Id, server.Hostname, server.IsCurrent))
+                .ToArray());
+    }
+
     public async Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
         Actor actor,
         CancellationToken cancellationToken = default)
