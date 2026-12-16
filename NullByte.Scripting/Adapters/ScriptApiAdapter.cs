@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.ServerActions;
+using NullByte.Core.Gameplay.Networking;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
@@ -146,6 +147,18 @@ internal sealed class ScriptApiAdapter(
             result.Port.ToLowerInvariant(),
             result.OpenedPorts,
             result.RequiredPorts);
+    }
+
+    public async Task<ScriptConnectResult> ConnectAsync(string hostname)
+    {
+        if (string.IsNullOrWhiteSpace(hostname))
+            throw new ScriptApiException("invalid-target", "A server hostname is required.");
+
+        RequireCapability("network.connect");
+        var result = await SubmitAsync(
+            new ConnectCommand(hostname.Trim()),
+            "The connect command could not be completed.").ConfigureAwait(false);
+        return new ScriptConnectResult(result.Hostname);
     }
 
     public async Task<IReadOnlyList<string>> ScanAsync(string hostname = "")
