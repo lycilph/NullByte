@@ -307,9 +307,17 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
     const segments = uri.path.split("/").filter(Boolean);
     if (segments.length === 0) return undefined;
-    const server = this.serversByHostname.get(segments[0].toLocaleLowerCase("en-US"));
+
+    // Version 0.8 used nullbyte:/NullByte/{hostname}/{path}.
+    // Keep already-open documents from that layout working after migration.
+    const legacyRoot = segments[0].toLocaleLowerCase("en-US") === "nullbyte";
+    const hostnameIndex = legacyRoot ? 1 : 0;
+    if (segments.length <= hostnameIndex) return undefined;
+
+    const server = this.serversByHostname.get(
+      segments[hostnameIndex].toLocaleLowerCase("en-US"));
     if (!server) return undefined;
-    return { server, gamePath: segments.slice(1).join("/") };
+    return { server, gamePath: segments.slice(hostnameIndex + 1).join("/") };
   }
 
   private updateServers(servers: IntegrationServer[]): void {
