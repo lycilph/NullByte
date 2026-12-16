@@ -23,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
     requestTimeout,
   );
 
-  const fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(message));
+  const fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`));
   context.subscriptions.push(
     output,
     status,
