@@ -54,21 +54,8 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       try {
-        const workspace = await client.request<{
-          serverId: string;
-          hostname: string;
-          currentDirectory: string;
-        }>("workspace.get");
-        const uri = vscode.Uri.from({ scheme: "nullbyte", authority: workspace.serverId, path: "/" });
-        const exists = vscode.workspace.workspaceFolders?.some(folder => folder.uri.toString() === uri.toString());
-        if (!exists) {
-          const added = vscode.workspace.updateWorkspaceFolders(
-            vscode.workspace.workspaceFolders?.length ?? 0,
-            0,
-            { uri, name: `NullByte: ${workspace.hostname}` },
-          );
-          if (!added) vscode.window.showErrorMessage("VS Code could not add the NullByte workspace folder.");
-        }
+        fileSystem?.ensureWorkspaceFolder();
+        await fileSystem?.refreshAll();
       } catch (error) {
         vscode.window.showErrorMessage(`Could not open the NullByte workspace: ${error instanceof Error ? error.message : String(error)}`);
       }
