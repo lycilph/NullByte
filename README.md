@@ -21,7 +21,6 @@ These are product-level principles, not a specification of current implementatio
 
 | File | Purpose |
 |---|---|
-| `README.md` | Project overview, game concept, documentation index and build/run commands |
 | `ARCHITECTURE.md` | Current architectural boundaries, runtime contracts and design rules |
 | `WPF_CONVENTIONS.md` | WPF view, view-model, XAML resource and template organization |
 | `CODEBASE.md` | Current repository map and where to look first |
@@ -30,15 +29,27 @@ These are product-level principles, not a specification of current implementatio
 | `ROADMAP.md` | Single source for milestone status, scope and acceptance criteria |
 | `NARRATIVE.md` | Narrative direction, setting and authored story reference |
 | `AGENTS.md` | Agent guidance and essential project workflow rules |
-| `M8_SPECIFICATION.md` | Historical design record: implemented M8 progression/facts/narrative runtime |
-| `EDITOR_SPECIFICATION.md` | Historical design record: implemented built-in editor |
-| `REFACTORING_SPECIFICATION.md` | Historical design record: completed vocabulary refactoring |
-| `LEGACY_GAP_ANALYSIS.md` | Historical M9-baseline comparison with Version0_8; not maintained |
+
+## Specifications
+
+### Current
+
+| File | Purpose |
+|---|---|
 | `SCRIPT_OUTPUT_SPECIFICATION.md` | Living specification for script-output semantics |
 | `NETWORK_MAP_SPECIFICATION.md` | Living proposal for the network-map redesign |
 | `SCRIPT_COMMUNICATION_SPECIFICATION.md` | Living draft for inter-script communication; decisions remain subject to review |
 
-Specifications labelled historical are retained for traceability and rationale; they are not maintained as descriptions of current behavior. For current behavior, consult the implementation, tests and living documentation.
+### Historical
+
+| File | Purpose |
+|---|---|
+| `M8_SPECIFICATION.md` | Historical design record: implemented M8 progression/facts/narrative runtime |
+| `EDITOR_SPECIFICATION.md` | Historical design record: implemented built-in editor |
+| `REFACTORING_SPECIFICATION.md` | Historical design record: completed vocabulary refactoring |
+| `LEGACY_GAP_ANALYSIS.md` | Historical M9-baseline comparison with Version0_8; not maintained |
+
+Historical specifications are retained for traceability and rationale; they are not maintained as descriptions of current behavior. For current behavior, consult the implementation, tests and living documentation.
 
 ## Build and run
 
