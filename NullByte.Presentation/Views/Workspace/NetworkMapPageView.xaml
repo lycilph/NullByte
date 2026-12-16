@@ -856,7 +856,7 @@
                                                             </Ellipse.Style>
                                                         </Ellipse>
                                                     </Button>
-                                                    <TextBlock Text="{Binding Source.Hostname}" FontSize="9" Margin="12,-3,0,0">
+                                                    <TextBlock Text="{Binding Source.Hostname}" FontSize="9" Margin="16,-3,0,0">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
