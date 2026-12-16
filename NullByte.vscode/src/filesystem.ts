@@ -116,7 +116,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
     this.ensureNamespace(uri);
-    if (uri.path === "/" || uri.path === "") return this.directoryStat();
+    if ((uri.path === "/" || uri.path === "") && !uri.authority) return this.directoryStat();
 
     const resolved = this.resolveServerPath(uri);
     if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
@@ -139,7 +139,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   async readDirectory(uri: vscode.Uri): Promise<[string, vscode.FileType][]> {
     this.ensureNamespace(uri);
-    if (uri.path === "/" || uri.path === "") {
+    if ((uri.path === "/" || uri.path === "") && !uri.authority) {
       this.log("Listing discovered game servers.");
       try {
         const result = await this.request<ServerListResult>("servers.list", {});
@@ -238,6 +238,17 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   private resolveServerPath(uri: vscode.Uri): ServerPath | undefined {
     this.ensureNamespace(uri);
+    if (uri.authority) {
+      // Keep already-open documents from the previous single-server URI layout usable.
+      const hostname = this.hostnamesById.get(uri.authority);
+      const server = hostname
+        ? this.serversByHostname.get(hostname.toLocaleLowerCase("en-US"))
+        : undefined;
+      return server
+        ? { server, gamePath: uri.path.replace(/^\\/+/, "") }
+        : undefined;
+    }
+
     const segments = uri.path.split("/").filter(Boolean);
     if (segments.length === 0) return undefined;
     const server = this.serversByHostname.get(segments[0].toLocaleLowerCase("en-US"));
@@ -269,7 +280,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   private ensureNamespace(uri: vscode.Uri): void {
-    if (uri.scheme !== "nullbyte" || uri.authority) {
+    if (uri.scheme !== "nullbyte") {
       throw vscode.FileSystemError.Unavailable("This is not a NullByte game workspace URI.");
     }
   }
