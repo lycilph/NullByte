@@ -199,15 +199,15 @@ Deliverables:
 - [ ] Identify the external editor host's document lifecycle and request/response protocol.
 - [ ] Define transport mapping for the existing neutral contract; do not place transport concerns in Core or the Roslyn service.
 - [ ] Supply unsaved document text, document version and consistent origin-server include snapshots.
-- [ ] Implement completion requests/responses in the external editor adapter.
-- [ ] Add protocol/host integration tests and verify parity with builtin completion for equivalent source snapshots.
+- [ ] Implement the external editor adapter for all language-service operations available in the shared contract: completion, Quick Info, signature help and go-to-definition.
+- [ ] Add protocol/host integration tests and verify parity with the built-in editor for equivalent source snapshots, including unsaved buffers and included-file definitions.
 - [ ] Update the external editor documentation and this specification with the actual protocol and limitations.
 
 Exit criteria:
 
-- The external editor uses the same language-service implementation as the builtin editor.
-- Unsaved buffers and include snapshots behave consistently.
-- The editor-specific UI is the only layer that differs.
+- The external editor uses the same language-service implementation as the built-in editor for completion, Quick Info, signature help and definition lookup.
+- Unsaved buffers and include snapshots behave consistently, including navigation into included files.
+- The editor-specific UI and transport adapter are the only layers that differ.
 - Integration tests and full validation pass.
 
 ## 7. Testing strategy
