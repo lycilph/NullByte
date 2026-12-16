@@ -213,7 +213,12 @@ public sealed class WebSocketExternalIntegrationHostTests
 
         await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
         using var initialize = await ReceiveAsync(client);
-        Assert.Equal("nullbyte.external", initialize.RootElement.GetProperty("result").GetProperty("protocolId").GetString());
+        var initialization = initialize.RootElement.GetProperty("result");
+        Assert.Equal("nullbyte.external", initialization.GetProperty("protocolId").GetString());
+        Assert.True(initialization.GetProperty("gameReady").GetBoolean());
+        Assert.Contains(
+            "files.read",
+            initialization.GetProperty("capabilities").EnumerateArray().Select(value => value.GetString()));
 
         var serverId = Guid.NewGuid();
         await SendAsync(client, "{\"requestId\":\"read-1\",\"method\":\"files.read\",\"params\":{\"serverId\":\"" + serverId + "\",\"path\":\"scripts/main.cs\"}}");
@@ -265,7 +270,8 @@ public sealed class WebSocketExternalIntegrationHostTests
         public Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
             Actor actor,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<ExternalIntegrationWorkspace?>(null);
+            Task.FromResult<ExternalIntegrationWorkspace?>(
+                new ExternalIntegrationWorkspace(Guid.NewGuid(), "home", "/", 8, HasRootAccess: true));
 
         public Task<CommandResult<DirectoryListingView>> ListDirectoryAsync(
             Actor actor,
