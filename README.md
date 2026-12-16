@@ -13,7 +13,7 @@ The enduring design principles are:
 1. **Scripting is central to progression.** Better programs and automation, rather than faster clicking, drive long-term progress.
 2. **Manual and scripted actions share gameplay rules.** Scripts automate the same underlying actions available through the game's manual interfaces.
 3. **Simulation has clear ownership.** Mutable game state is owned by the game runtime; external consumers use commands and immutable published views.
-4. **Build capability progressively.** The game should introduce complexity and automation over time without preventing future gameplay systems from fitting into the design.
+4. **Build capability progressively.** The player should be introduced to complexity and automation over time without preventing future gameplay systems from fitting into the design.
 
 These are product-level principles, not a specification of current implementation details. Current behavior is defined by the implementation, tests, and living documentation below.
 
@@ -39,6 +39,7 @@ These are product-level principles, not a specification of current implementatio
 | `SCRIPT_OUTPUT_SPECIFICATION.md` | Living specification for script-output semantics |
 | `NETWORK_MAP_SPECIFICATION.md` | Living proposal for the network-map redesign |
 | `SCRIPT_COMMUNICATION_SPECIFICATION.md` | Living draft for inter-script communication; decisions remain subject to review |
+| `CODE_COMPLETION_SPECIFICATION.md` | Living specification and implementation phases for shared Roslyn code completion across builtin and future external editors |
 
 ### Historical
 

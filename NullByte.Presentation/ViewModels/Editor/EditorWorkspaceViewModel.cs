@@ -47,6 +47,8 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     private readonly INavigationService navigation;
     private readonly TerminalViewModel terminal;
     private readonly IScriptLauncher launcher;
+    private readonly IScriptLanguageService languageService;
+    private readonly IScriptSourceSnapshotProvider sourceSnapshotProvider;
     private readonly CompositeDisposable subscriptions = [];
     private readonly Dictionary<string, HashSet<int>> runningByKey = [];
     private double? runServerTotalGb;
@@ -66,13 +68,17 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         IGameSession session,
         INavigationService navigation,
         TerminalViewModel terminal,
-        IScriptLauncher launcher)
+        IScriptLauncher launcher,
+        IScriptLanguageService languageService,
+        IScriptSourceSnapshotProvider sourceSnapshotProvider)
     {
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.session = session ?? throw new ArgumentNullException(nameof(session));
         this.navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
         this.terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
         this.launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+        this.languageService = languageService ?? throw new ArgumentNullException(nameof(languageService));
+        this.sourceSnapshotProvider = sourceSnapshotProvider ?? throw new ArgumentNullException(nameof(sourceSnapshotProvider));
         dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         Explorer = new ExplorerViewModel(session);
@@ -227,6 +233,65 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
 
     /// <summary>Appends one line to the editor Output log (spec §8.4).</summary>
     public void AppendOutput(string line) => OutputLines.Add(line);
+
+    /// <summary>
+    /// Requests completion for one exact editor buffer. Included sources are
+    /// captured from the document's origin server, with other open buffers taking
+    /// precedence over disk contents.
+    /// </summary>
+    public bool IsCompletionContextCurrent(EditorDocumentViewModel document) =>
+        ReferenceEquals(document.OriginGame, session.Current);
+
+    public async Task<ScriptCompletionResult> GetCompletionsAsync(
+        EditorDocumentViewModel document,
+        int caretOffset,
+        ScriptCompletionTriggerKind triggerKind,
+        char? triggerCharacter,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var documentId = document.LanguageDocumentId;
+        var version = document.TextVersion;
+        var sourceText = document.Text;
+        var fileName = document.Path;
+        var offset = Math.Clamp(caretOffset, 0, sourceText.Length);
+
+        if (!Documents.Contains(document)
+            || !document.IsScript
+            || document.OriginServerGuid is not { } originServerId
+            || !ReferenceEquals(document.OriginGame, session.Current))
+        {
+            return new ScriptCompletionResult(documentId, version, offset, []);
+        }
+
+        var openDocuments = Documents
+            .Where(other => !ReferenceEquals(other, document)
+                && other.IsScript
+                && other.OriginServerGuid == originServerId)
+            .Select(other => new ScriptSourceFile(other.Path, other.Text))
+            .ToArray();
+
+        var includedFiles = await sourceSnapshotProvider.GetIncludedSourcesAsync(
+            originServerId,
+            fileName,
+            sourceText,
+            openDocuments,
+            cancellationToken).ConfigureAwait(false);
+
+        var request = new ScriptLanguageRequest(
+            documentId,
+            fileName,
+            sourceText,
+            offset,
+            version,
+            includedFiles)
+        {
+            TriggerKind = triggerKind,
+            TriggerCharacter = triggerCharacter,
+        };
+
+        return await languageService.GetCompletionsAsync(request, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Adjusts the bottom-panel height from a splitter drag (delta in pixels, clamped).</summary>
     public void AdjustBottomPanelHeight(double delta)

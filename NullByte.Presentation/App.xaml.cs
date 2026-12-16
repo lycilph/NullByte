@@ -12,6 +12,7 @@ using NullByte.Infrastructure.Content;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Scripting.Runtime;
+using NullByte.Scripting.LanguageService;
 using NullByte.ViewModels.Editor;
 using NullByte.ViewModels.Settings;
 using NullByte.ViewModels.Shell;
@@ -81,6 +82,8 @@ public partial class App : Application
 
         shell.Loaded += (_, _) => themeService.Apply(settings.Theme);
         shell.Show();
+
+        _ = WarmUpLanguageServiceAsync(services.GetRequiredService<IScriptLanguageService>());
 
         if (autosaveRestoreError is not null)
         {
@@ -158,6 +161,21 @@ public partial class App : Application
                 // Let the current Closing event unwind before initiating the final close.
                 await window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(window.Close));
             }
+        }
+    }
+
+    private static async Task WarmUpLanguageServiceAsync(IScriptLanguageService languageService)
+    {
+        if (languageService is not ScriptLanguageService roslyn)
+            return;
+
+        try
+        {
+            await roslyn.WarmUpAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Roslyn language-service warm-up failed: {0}", exception);
         }
     }
 
@@ -243,6 +261,8 @@ public partial class App : Application
             provider.GetRequiredService<INarrativeCatalogProvider>()));
         services.AddSingleton<IGameSession>(provider => new GameSession(provider.GetRequiredService<IGameFactory>().CreateNewGame()));
         services.AddSingleton(provider => new ScriptService(provider.GetRequiredService<IGameSession>()));
+        services.AddSingleton<IScriptLanguageService, ScriptLanguageService>();
+        services.AddSingleton<IScriptSourceSnapshotProvider, ScriptSourceSnapshotProvider>();
         services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton<IScriptProcessPersistence>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton(provider =>

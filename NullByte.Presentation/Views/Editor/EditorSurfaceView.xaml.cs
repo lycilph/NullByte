@@ -1,7 +1,10 @@
 using ControlzEx.Theming;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
+using NullByte.Core.Scripting;
 using NullByte.ViewModels.Editor;
 using System.ComponentModel;
 using System.Windows;
@@ -48,6 +51,8 @@ public partial class EditorSurfaceView : UserControl
     private EditorWorkspaceViewModel? observedViewModel;
     private EditorDocumentViewModel? currentDocument;
     private bool isSwitchingDocument;
+    private CompletionWindow? completionWindow;
+    private CancellationTokenSource? completionRequestCancellation;
 
     public EditorSurfaceView()
     {
@@ -55,6 +60,8 @@ public partial class EditorSurfaceView : UserControl
 
         Editor.Options.HighlightCurrentLine = true;
         Editor.TextChanged += OnEditorTextChanged;
+        Editor.TextArea.TextEntering += OnEditorTextEntering;
+        Editor.TextArea.TextEntered += OnEditorTextEntered;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
         FindTextBox.PreviewKeyDown += OnFindPanelKeyDown;
@@ -76,6 +83,8 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
         DetachViewModel();
     }
@@ -106,6 +115,8 @@ public partial class EditorSurfaceView : UserControl
 
     private void DetachViewModel()
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
         if (observedViewModel is null)
             return;
 
@@ -142,6 +153,8 @@ public partial class EditorSurfaceView : UserControl
 
     private void SwitchToActiveDocument()
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
         var next = observedViewModel?.ActiveDocument;
         if (ReferenceEquals(next, currentDocument))
             return;
@@ -260,6 +273,7 @@ public partial class EditorSurfaceView : UserControl
         if (isSwitchingDocument || currentDocument is null)
             return;
 
+        CancelCompletionRequest();
         var text = Editor.Text;
         if (!string.Equals(currentDocument.Text, text, StringComparison.Ordinal))
             currentDocument.Text = text;
@@ -271,7 +285,10 @@ public partial class EditorSurfaceView : UserControl
     private void OnCaretPositionChanged(object? sender, EventArgs e)
     {
         if (!isSwitchingDocument && currentDocument is not null)
+        {
+            CancelCompletionRequest();
             UpdateCaret(currentDocument);
+        }
     }
 
     private void UpdateCaret(EditorDocumentViewModel document)
@@ -479,6 +496,16 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Space
+            && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+            && currentDocument?.IsScript == true
+            && completionWindow is null)
+        {
+            e.Handled = true;
+            _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Invoke, null);
+            return;
+        }
+
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             return;
 
@@ -515,6 +542,208 @@ public partial class EditorSurfaceView : UserControl
             e.Handled = true;
             if (observedViewModel?.CloseActiveDocumentCommand.CanExecute(null) == true)
                 observedViewModel.CloseActiveDocumentCommand.Execute(null);
+        }
+    }
+
+    private void OnEditorTextEntering(object? sender, TextCompositionEventArgs e)
+    {
+        if (e.Text.Length > 0
+            && completionWindow is not null
+            && !char.IsLetterOrDigit(e.Text[0])
+            && e.Text[0] != '_')
+        {
+            // Let AvalonEdit commit the selected item before inserting punctuation.
+            // Roslyn can include a commit character in the returned text changes.
+            if (completionWindow.CompletionList.SelectedItem is ScriptCompletionData selected
+                && selected.IncludesCommitCharacter)
+            {
+                e.Handled = true;
+            }
+
+            completionWindow.CompletionList.RequestInsertion(e);
+        }
+    }
+
+    private void OnEditorTextEntered(object? sender, TextCompositionEventArgs e)
+    {
+        if (e.Text == "." && currentDocument?.IsScript == true)
+            _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Insertion, '.');
+    }
+
+    private async Task RequestCompletionAsync(
+        ScriptCompletionTriggerKind triggerKind,
+        char? triggerCharacter)
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+
+        CancelCompletionRequest();
+        var cancellation = new CancellationTokenSource();
+        completionRequestCancellation = cancellation;
+        var documentId = document.LanguageDocumentId;
+        var documentVersion = document.TextVersion;
+        var caretOffset = Editor.CaretOffset;
+
+        try
+        {
+            var result = await viewModel.GetCompletionsAsync(
+                document,
+                caretOffset,
+                triggerKind,
+                triggerCharacter,
+                cancellation.Token).ConfigureAwait(false);
+
+            if (cancellation.IsCancellationRequested)
+                return;
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (cancellation.IsCancellationRequested
+                    || !ReferenceEquals(currentDocument, document)
+                    || !viewModel.IsCompletionContextCurrent(document)
+                    || document.LanguageDocumentId != documentId
+                    || document.TextVersion != documentVersion
+                    || Editor.CaretOffset != caretOffset
+                    || result.DocumentId != documentId
+                    || result.DocumentVersion != documentVersion
+                    || result.CaretOffset != caretOffset)
+                {
+                    return;
+                }
+
+                ShowCompletionWindow(result);
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script completion request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(completionRequestCancellation, cancellation))
+                completionRequestCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void ShowCompletionWindow(ScriptCompletionResult result)
+    {
+        CloseCompletionWindow();
+        if (result.Items.Count == 0)
+            return;
+
+        var primaryChange = result.Items[0].Changes[0];
+        var startOffset = Math.Clamp(primaryChange.Start, 0, Editor.Document.TextLength);
+        var endOffset = Math.Clamp(
+            primaryChange.Start + primaryChange.Length,
+            startOffset,
+            Editor.Document.TextLength);
+        var window = new CompletionWindow(Editor.TextArea)
+        {
+            StartOffset = startOffset,
+            EndOffset = endOffset,
+        };
+
+        foreach (var item in result.Items)
+            window.CompletionList.CompletionData.Add(new ScriptCompletionData(item));
+
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(completionWindow, window))
+                completionWindow = null;
+        };
+
+        completionWindow = window;
+        window.Show();
+    }
+
+    private void CancelCompletionRequest()
+    {
+        var cancellation = Interlocked.Exchange(ref completionRequestCancellation, null);
+        if (cancellation is null)
+            return;
+
+        try
+        {
+            cancellation.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The request completed between the exchange and cancellation.
+        }
+    }
+
+    private void CloseCompletionWindow()
+    {
+        var window = completionWindow;
+        completionWindow = null;
+        window?.Close();
+    }
+
+    private sealed class ScriptCompletionData(ScriptCompletionItem item) : ICompletionData
+    {
+        public ImageSource Image => null!;
+
+        public string Text => item.DisplayText;
+
+        public object Content => item.DisplayText;
+
+        public object Description => item.Detail ?? item.Documentation ?? null!;
+
+        public double Priority => 0;
+
+        public bool IncludesCommitCharacter => item.IncludesCommitCharacter;
+
+        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
+        {
+            var document = textArea.Document;
+            if (item.Changes.Count == 0)
+            {
+                document.Replace(completionSegment, Text);
+                return;
+            }
+
+            var primary = item.Changes[0];
+            var filterDelta = completionSegment.Length - primary.Length;
+            var additionalChanges = item.Changes.Skip(1).ToArray();
+            var edits = additionalChanges
+                .Select(change => (
+                    Offset: change.Start >= primary.Start + primary.Length
+                        ? change.Start + filterDelta
+                        : change.Start,
+                    Length: change.Length,
+                    NewText: change.NewText))
+                .Append((Offset: completionSegment.Offset, Length: completionSegment.Length, NewText: primary.NewText))
+                .OrderByDescending(change => change.Offset)
+                .ToArray();
+
+            using (document.RunUpdate())
+            {
+                foreach (var edit in edits)
+                {
+                    if (edit.Offset < 0 || edit.Length < 0 || edit.Offset + edit.Length > document.TextLength)
+                        continue;
+
+                    document.Replace(edit.Offset, edit.Length, edit.NewText);
+                }
+            }
+
+            var caretOffset = item.NewCaretOffset;
+            foreach (var additional in additionalChanges)
+            {
+                var isBeforePrimary = additional.Start < primary.Start;
+                var isBeforeCaretAfterPrimary = additional.Start >= primary.Start + primary.Length
+                    && additional.Start < item.NewCaretOffset;
+                if (isBeforePrimary || isBeforeCaretAfterPrimary)
+                    caretOffset += additional.NewText.Length - additional.Length;
+            }
+
+            textArea.Caret.Offset = Math.Clamp(caretOffset, 0, document.TextLength);
         }
     }
 

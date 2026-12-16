@@ -1,0 +1,269 @@
+# Code Completion and Shared Language Services — Specification
+
+**Status:** Approved for implementation; Phase 2 implementation is complete and awaiting manual WPF play-test. Phase 1 and the current Phase 2 revision both pass full CI.  
+**Implementation branch:** `feature/editor-code-completion`  
+**Last reviewed:** 2026-12-16
+
+This is a living specification. Update its phase status, decisions, implementation notes and acceptance evidence as work progresses. Do not leave completed phases marked in progress, and record scope changes here before or alongside implementing them.
+
+Related documents: `EDITOR_SPECIFICATION.md` (historical built-in editor design), `ARCHITECTURE.md`, `CODEBASE.md`, `DEVELOPMENT.md`, and `ROADMAP.md`.
+
+## 1. Purpose
+
+Add C# code completion to the built-in AvalonEdit editor while establishing reusable language-service infrastructure for a future external editor integration.
+
+The language intelligence must be independent of the editor UI and transport. AvalonEdit is one client; a future external editor host is another. Both must consume the same language-service contract and receive equivalent results for the same source snapshot and compilation context.
+
+## 2. Goals
+
+1. Provide useful C# completion in the built-in editor.
+2. Reuse Roslyn and the current NullByte scripting compilation rules.
+3. Keep Roslyn and editor-specific types out of the shared request/response contract.
+4. Support unsaved source buffers and multi-document editing.
+5. Resolve `#include` dependencies against a consistent snapshot from the document's origin server.
+6. Make requests asynchronous, cancellable and safe against stale responses.
+7. Design the contract so an external editor can call it without referencing WPF, AvalonEdit or Roslyn.
+8. Leave a documented path to hover, signature help and go-to-definition.
+
+## 3. Non-goals for the initial delivery
+
+- Implementing an external editor client or transport.
+- Replacing AvalonEdit.
+- Adding a new scripting language.
+- Debugging, execution or changes to script security policy.
+- Automatically accepting or rewriting code beyond the selected completion item's defined insertion.
+- Delivering hover, signature help or go-to-definition in the initial completion phase (the contract should accommodate them).
+
+## 4. Architectural design
+
+### 4.1 Responsibilities
+
+**Shared contracts (Core scripting boundary)**
+
+Define editor-neutral request and response types. Requests identify the document, source text, caret offset and the include/source context needed to reproduce the compilation environment. Responses contain plain data suitable for both in-process presentation and later serialization.
+
+The contract must not expose Roslyn objects, WPF types, AvalonEdit types, workspace objects or transport-specific types.
+
+**Roslyn implementation (NullByte.Scripting)**
+
+Implement language intelligence using the same effective C# environment as script compilation: language version, metadata references, default imports/usings, generated script wrapper, ScriptApi surface, include semantics and applicable source mapping.
+
+Refactor shared compilation-environment construction rather than maintaining a second, subtly different set of references or wrapper rules. Completion must not execute or emit player code.
+
+**Builtin editor adapter (NullByte.Presentation)**
+
+Translate AvalonEdit document/caret events into language-service requests, display results through AvalonEdit's completion UI, and apply the chosen neutral completion item. It owns popup presentation and editor interaction, not C# semantics.
+
+**Future external editor adapter**
+
+Translate the external editor's document state into the same request contract and map neutral results to that editor's UI/protocol. The language service must not read the game VFS itself or depend on a particular transport.
+
+### 4.2 Shared contracts
+
+Implemented names and shapes in `NullByte.Core.Scripting`:
+
+- `IScriptLanguageService`: asynchronous completion entry point; later operations can be added without exposing Roslyn or editor dependencies.
+- `ScriptLanguageRequest`: document identity, virtual file name, current source text, caret offset, document version, included-file snapshot and trigger kind/character (invoke or insertion).
+- `ScriptSourceFile`: one immutable virtual path/source pair from the document's origin-server snapshot.
+- `ScriptCompletionResult`: echoes document identity, version and caret offset for stale-response rejection.
+- `ScriptCompletionItem`: display text, kind, sort text, neutral text changes (primary replacement first), resulting caret offset, commit-character behavior, optional detail/documentation and optional RAM-cost metadata.
+- `ScriptTextChange`: replacement range and new text expressed in offsets in the player's primary source buffer.
+
+The request carries the included files as an immutable snapshot list rather than a live source-provider callback. This is intentionally transport-neutral: the game-facing adapter must capture the required files through the game-thread/query boundary before invoking Roslyn; an external adapter can send the same snapshot over its protocol. The service itself never reads the VFS.
+
+The request must carry enough context to avoid relying on whichever editor tab or server happens to be active when the request is processed. Include resolution is based on the document's origin server and a consistent snapshot. The service must not reach into the game runtime or VFS from a background Roslyn operation.
+
+The contract accepts cancellation tokens. Results are attributable to the source/document version and caret position that produced them; clients discard results for stale state.
+
+### 4.3 Compilation environment parity
+
+Completion must reflect what the game can compile and what its security rules permit. Reuse the current compiler's language version, references, default usings, wrapper and include model. Avoid suggestions that are knowingly unavailable or prohibited by the actual script environment.
+
+Syntax errors and incomplete source are normal while editing; completion should still provide useful results where Roslyn can recover a syntax/semantic context. Do not run the full emit/security/RAM pipeline on every keystroke. Reuse the relevant parse/compilation inputs and semantic model work without executing scripts.
+
+### 4.4 Lifetime and performance
+
+- Reuse stable metadata references and Roslyn composition/workspace infrastructure where appropriate.
+- Avoid rebuilding the full workspace/project from scratch for every keystroke.
+- Keep document/project state isolated across tabs and source snapshots.
+- Support cancellation of superseded requests.
+- Debounce automatic completion modestly; explicit invocation should not wait for the automatic debounce.
+- Reject stale responses when the document version, caret position or active document no longer matches.
+- Warm up expensive one-time language-service initialization asynchronously; startup must not block on it.
+- Measure responsiveness with representative scripts and includes before tuning caching complexity.
+
+The exact Roslyn workspace strategy is an implementation decision to validate against the current package versions and compilation model. Do not assume a particular legacy implementation can be copied unchanged.
+
+## 5. Initial editor behaviour
+
+| Interaction | Expected behaviour |
+|---|---|
+| Type `.` | Request automatic member completion |
+| Continue typing | Filter the current completion list |
+| Ctrl+Space | Explicitly request completion |
+| Enter / Tab | Accept the selected item according to AvalonEdit conventions |
+| Escape | Dismiss the popup |
+| Move caret or switch document | Dismiss or refresh; never apply stale results |
+| No useful results | Do not leave an empty/stale popup open |
+
+Completion must work on unsaved buffers. It must not save the document, change its dirty state, or run the script.
+
+Acceptance/insertion behaviour must be tested for replacement spans, existing text after the caret, punctuation/commit characters, and caret placement after insertion. Do not assume that inserting only the display label is correct for every completion kind.
+
+## 6. Implementation phases and status
+
+Each phase must update this section as work progresses. A phase is complete only when its deliverables, tests and relevant documentation updates are complete and reviewed. Run the full validation commands required by `DEVELOPMENT.md` at the agreed integration points; do not use `[skip ci]`.
+
+### Phase 0 — Specification and baseline
+
+**Status: Complete (2026-12-16).**
+
+- [x] Record the approved architecture and four-phase delivery plan in this living specification.
+- [x] Add this specification to the README's current specifications index.
+- [x] Create the feature branch `feature/editor-code-completion` from `master`.
+- [x] Record the legacy implementation as a reference, not as code to copy wholesale.
+- [x] Verify the current compiler and legacy language-service details against source; record required adaptations below.
+
+### Phase 1 — Shared language-service infrastructure
+
+**Status: Complete. Full CI passed on 2026-12-16.**
+
+Deliverables:
+
+- [x] Define neutral Core contracts and DTOs for completion, including source/document identity, caret offset, version/correlation, trigger kind/character, commit behavior and include snapshot context.
+- [x] Refactor compiler-environment construction so compilation and language intelligence share the same parse options, references, imports/usings, wrapper and include semantics.
+- [x] Implement the Roslyn-backed language service in `NullByte.Scripting`.
+- [x] Add matching Roslyn Workspaces/Features dependencies at compatible versions only where required by the chosen implementation.
+- [x] Support incomplete source and unsaved buffers without emitting or executing code.
+- [x] Add unit tests for ScriptApi completion, included-file completion, incomplete syntax, insertion trigger, cancellation and editor request/snapshot wiring. Full CI passed.
+- [x] Document service registration/lifetime and architecture boundaries in `ARCHITECTURE.md` and `CODEBASE.md`.
+
+Exit criteria:
+
+- The language service can be exercised in tests without WPF or AvalonEdit.
+- Equivalent requests produce equivalent results regardless of which editor client submits them.
+- No editor-specific or Roslyn-specific types leak through the shared contract.
+- Full build, tests, formatting and architecture checks pass.
+
+### Phase 2 — Built-in AvalonEdit integration
+
+**Status: Implementation complete; automated validation passed, manual WPF play-test pending.**
+
+Deliverables:
+
+- [x] Add a Presentation adapter that maps AvalonEdit document/caret state to the shared contract.
+- [x] Display completion results using AvalonEdit's `CompletionWindow` and `ICompletionData`.
+- [x] Implement automatic completion after `.` and explicit Ctrl+Space.
+- [x] Implement filtering, selection, Enter/Tab acceptance, punctuation commit, dismissal and source-buffer text edits with caret restoration.
+- [x] Handle multiple tabs, unsaved buffers, document switches, edits during requests and stale document/version/caret/session responses.
+- [ ] Keep completion presentation/theme consistent with the built-in editor after manual visual review.
+- [ ] Add focused manual verification in the running WPF application; automated view-model request/snapshot wiring coverage is green.
+- [x] Keep current implementation details in `ARCHITECTURE.md` and `CODEBASE.md`; `EDITOR_SPECIFICATION.md` remains a historical design record.
+
+Exit criteria:
+
+- Completion works in the built-in editor for the current script API and normal C# language constructs.
+- No stale popup can overwrite a newer document/caret state.
+- Completion does not save or execute the document.
+- Full validation and manual acceptance checks pass.
+
+### Phase 3 — Additional language features
+
+**Status: Not started; deferred until completion is stable.**
+
+Deliverables (separately scoped and prioritized):
+
+- [ ] Hover / Quick Info with API and XML documentation.
+- [ ] Signature help for method and constructor calls.
+- [ ] Go to definition, including included source files where supported.
+- [ ] Reuse the same neutral contracts and Roslyn context; do not create editor-specific semantic implementations.
+- [ ] Add focused tests and update living architecture/codebase documentation.
+
+Exit criteria:
+
+- Each delivered feature works through the shared service and at least the builtin adapter.
+- Unsupported or unresolved locations fail gracefully.
+- Tests and full validation pass.
+
+### Phase 4 — External editor integration
+
+**Status: Not started; depends on the external editor host/protocol being ready.**
+
+Deliverables:
+
+- [ ] Identify the external editor host's document lifecycle and request/response protocol.
+- [ ] Define transport mapping for the existing neutral contract; do not place transport concerns in Core or the Roslyn service.
+- [ ] Supply unsaved document text, document version and consistent origin-server include snapshots.
+- [ ] Implement completion requests/responses in the external editor adapter.
+- [ ] Add protocol/host integration tests and verify parity with builtin completion for equivalent source snapshots.
+- [ ] Update the external editor documentation and this specification with the actual protocol and limitations.
+
+Exit criteria:
+
+- The external editor uses the same language-service implementation as the builtin editor.
+- Unsaved buffers and include snapshots behave consistently.
+- The editor-specific UI is the only layer that differs.
+- Integration tests and full validation pass.
+
+## 7. Testing strategy
+
+Tests should follow repository conventions: `MethodName_StateUnderTest_ExpectedBehavior`, project-local `Infrastructure/`, deterministic fakes, and `TestContext.Current.CancellationToken` for cancellation-token tests.
+
+Cover at least:
+
+- Known ScriptApi members and ordinary C# symbols are suggested.
+- Suggestions are consistent with the compiler's references, imports and wrapper context.
+- Forbidden/unavailable APIs are not presented as valid NullByte script capabilities where the semantic/security model can determine that.
+- Incomplete expressions and syntax errors do not crash completion.
+- Included types/members are visible when the include snapshot resolves.
+- Missing/invalid includes fail gracefully and do not read another server's files.
+- Unsaved source is used; no VFS write or script execution occurs.
+- Cancellation and out-of-order completion requests cannot surface stale results.
+- Different documents/tabs do not share source accidentally.
+- Completion insertion replaces the intended text and leaves the caret correctly positioned.
+- External adapter parity can later be tested using the same request fixture and expected neutral response.
+
+## 8. Implementation log and decisions
+
+Append dated notes here when a phase changes status, a material design decision is made, or an implementation constraint changes the plan. Keep this concise; detailed current architecture belongs in `ARCHITECTURE.md`.
+
+### 2026-12-16 — Approval and initial baseline
+
+- User approved the shared Roslyn language-service approach and requested that the phases be documented and maintained during implementation.
+- The built-in editor uses AvalonEdit 6.3.1.120.
+- Current `NullByte.Scripting` references `Microsoft.CodeAnalysis.CSharp` 5.12.0; the preserved legacy project used `Microsoft.CodeAnalysis.CSharp.Features` 5.12.0, which is the first package to evaluate for current completion APIs.
+- The preserved `Version0_8` branch contains a `ScriptLanguageService` reference implementation covering completion, Quick Info, signature help, definition, XML documentation, RAM metadata and warm-up. It depends on compiler helpers and include types that have since changed; port behaviour, not implementation wholesale.
+- Current compilation constructs its Roslyn references and generated wrapper inside `ScriptCompiler`. The current include resolver accepts an async reader, so the new language-service request will adapt its immutable included-file list to that resolver rather than read the VFS.
+- Current `ScriptService` already demonstrates the required boundary: query source files before dispatching Roslyn compilation to the thread pool. The language-service caller must similarly provide a captured source snapshot.
+
+### 2026-12-16 — Core contract added
+
+- Added `NullByte.Core/Scripting/IScriptLanguageService.cs` with editor-neutral request/result/item DTOs and a completion interface.
+- Requests carry a document ID, virtual filename, unsaved source text, caret offset, monotonically increasing document version and included-file snapshot.
+- Results echo document ID/version/caret offset. Completion edits are represented as source-buffer text changes, not Roslyn `TextChange` objects.
+- This is the first Phase 1 deliverable. No Roslyn implementation or editor integration has been added yet.
+
+
+### 2026-12-16 — Phase 1 implementation
+
+- Extracted `ScriptCompilationEnvironment` from `ScriptCompiler`; both compilation and completion now use the same parse options, references and compilation options.
+- Extracted `ScriptSourceGenerator` and switched the compiler to use it. It emits the player wrapper and maps source spans/positions back to the original buffer.
+- Added the Roslyn-backed `ScriptLanguageService` using an `AdhocWorkspace`, a shared project and the `Microsoft.CodeAnalysis.CSharp.Features` 5.12.0 package. Each request uses its own immutable solution snapshot with included files as additional documents.
+- Added completion request correlation, trigger kind/character and commit-character metadata. The first neutral text change is the primary replacement; remaining changes are additional source edits.
+- Registered the service in Presentation and added asynchronous warm-up after the shell is shown.
+- Added tests for `nb.` API members, a member from an included source file, and incomplete member access. The initial CI run passed formatting, build and tests before the trigger/commit DTO refinement; the latest revision is being revalidated.
+- Updated `ARCHITECTURE.md` and `CODEBASE.md` to describe the shared service boundary and current implementation.
+
+
+### 2026-12-16 — Phase 2 implementation
+
+- Added `IScriptSourceSnapshotProvider` to Core and `ScriptSourceSnapshotProvider` to Scripting. It resolves recursive includes through typed game queries and prefers open same-server editor buffers over disk contents.
+- Added stable language-document identity and source version tracking to editor documents. Path changes also increment the version because they change include resolution context.
+- Added `EditorWorkspaceViewModel.GetCompletionsAsync`, which captures the active buffer, version, path and same-origin open buffers before awaiting source capture and Roslyn.
+- Added AvalonEdit integration in `EditorSurfaceView`: automatic completion after `.`, Ctrl+Space, popup filtering, Enter/Tab acceptance, punctuation commit, Escape dismissal, and application of neutral text edits.
+- Added cancellation for superseded requests and checks for active document, source version, caret, and game-session identity before showing results.
+- Added a view-model test verifying that completion uses the origin server and unsaved contents of other open include buffers.
+- Automated build/test validation and manual WPF play-test remain outstanding for this Phase 2 revision.
+
+
+- **CI update:** Full GitHub Actions validation passed on the Phase 2 implementation commit (run 5483, 2026-12-16). Formatting, build and test stages are green. No merge to `master` has been made.

@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Presentation.Tests.Infrastructure;
 using NullByte.Presentation.Services;
@@ -502,6 +503,36 @@ public sealed class EditorWorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task GetCompletionsAsync_UsesOriginServerAndOpenBufferSnapshots()
+    {
+        await using var harness = await CreateHarnessAsync();
+        harness.Game.AddFile("scripts/util.cs", "public static class Util { }");
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
+        var activeDocument = harness.ViewModel.ActiveDocument!;
+        Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/util.cs"));
+        var includeDocument = harness.ViewModel.ActiveDocument!;
+        includeDocument.Text = "public static class Util { public static string Name { get; } }";
+        harness.ViewModel.ActiveDocument = activeDocument;
+
+        activeDocument.Text = "#include \"scripts/util.cs\"\nawait nb.";
+        var result = await harness.ViewModel.GetCompletionsAsync(
+            activeDocument,
+            activeDocument.Text.Length,
+            ScriptCompletionTriggerKind.Insertion,
+            '.',
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(activeDocument.LanguageDocumentId, result.DocumentId);
+        Assert.Equal(activeDocument.TextVersion, result.DocumentVersion);
+        Assert.Equal(activeDocument.LanguageDocumentId, harness.LanguageService.LastRequest!.DocumentId);
+        Assert.Equal(ScriptCompletionTriggerKind.Insertion, harness.LanguageService.LastRequest.TriggerKind);
+        Assert.Equal('.', harness.LanguageService.LastRequest.TriggerCharacter);
+        Assert.Contains(
+            harness.SourceSnapshots.LastOpenDocuments,
+            file => file.Path == "scripts/util.cs" && file.SourceText == includeDocument.Text);
+    }
+
+    [Fact]
     public async Task RunOrStop_WhenStartedProcessAlreadyFinished_ShowsRunNotStop()
     {
         await using var harness = await CreateHarnessAsync();
@@ -675,9 +706,13 @@ public sealed class EditorWorkspaceViewModelTests
         var terminalSession = new TerminalSession(new EditDispatch());
         var terminal = new TerminalViewModel(terminalSession);
         var launcher = new FakeScriptLauncher();
-        var viewModel = new EditorWorkspaceViewModel(dialogs, session, navigation, terminal, launcher);
+        var languageService = new FakeScriptLanguageService();
+        var sourceSnapshots = new FakeScriptSourceSnapshotProvider();
+        var viewModel = new EditorWorkspaceViewModel(
+            dialogs, session, navigation, terminal, launcher, languageService, sourceSnapshots);
         await Task.CompletedTask;
-        return new Harness(game, session, dialogs, navigation, terminalSession, launcher, viewModel);
+        return new Harness(
+            game, session, dialogs, navigation, terminalSession, launcher, languageService, sourceSnapshots, viewModel);
     }
 
     private sealed record Harness(
@@ -687,9 +722,41 @@ public sealed class EditorWorkspaceViewModelTests
         FakeNavigationService Navigation,
         TerminalSession TerminalSession,
         FakeScriptLauncher Launcher,
+        FakeScriptLanguageService LanguageService,
+        FakeScriptSourceSnapshotProvider SourceSnapshots,
         EditorWorkspaceViewModel ViewModel) : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => Session.DisposeAsync();
+    }
+
+    private sealed class FakeScriptLanguageService : IScriptLanguageService
+    {
+        public ScriptLanguageRequest? LastRequest { get; private set; }
+
+        public Task<ScriptCompletionResult> GetCompletionsAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            LastRequest = request;
+            return Task.FromResult(new ScriptCompletionResult(
+                request.DocumentId, request.DocumentVersion, request.CaretOffset, []));
+        }
+    }
+
+    private sealed class FakeScriptSourceSnapshotProvider : IScriptSourceSnapshotProvider
+    {
+        public IReadOnlyList<ScriptSourceFile> LastOpenDocuments { get; private set; } = [];
+
+        public Task<IReadOnlyList<ScriptSourceFile>> GetIncludedSourcesAsync(
+            Guid originServerId,
+            string fileName,
+            string sourceText,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default)
+        {
+            LastOpenDocuments = openDocuments;
+            return Task.FromResult<IReadOnlyList<ScriptSourceFile>>([]);
+        }
     }
 
     private sealed class EditDispatch : IRoutineDispatcher
