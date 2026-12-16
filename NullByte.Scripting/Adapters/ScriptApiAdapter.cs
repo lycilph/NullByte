@@ -38,6 +38,9 @@ internal sealed class ScriptApiAdapter(
     private IScriptActivitiesApi? activities;
     private IScriptFactionsApi? factions;
     private IScriptAugmentationsApi? augmentations;
+    private IScriptServerApi? server;
+    private IScriptNetworkApi? network;
+    private IScriptProcessApi? process;
 
     public IScriptPlayerApi Player => player ??= new ScriptPlayerApiAdapter(this);
 
@@ -52,6 +55,12 @@ internal sealed class ScriptApiAdapter(
     public IScriptFactionsApi Factions => factions ??= new ScriptFactionsApiAdapter(this);
 
     public IScriptAugmentationsApi Augmentations => augmentations ??= new ScriptAugmentationsApiAdapter(this);
+
+    public IScriptServerApi Server => server ??= new ScriptServerApiAdapter(this);
+
+    public IScriptNetworkApi Network => network ??= new ScriptNetworkApiAdapter(this);
+
+    public IScriptProcessApi Process => process ??= new ScriptProcessApiAdapter(this);
 
     public IDictionary<string, object?> Storage => storageDictionary;
 
