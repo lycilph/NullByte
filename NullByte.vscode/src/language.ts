@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { IntegrationController } from "./connection";
+import { GameFileSystemProvider } from "./filesystem";
 
 interface LanguageRequest {
   serverId: string;
@@ -14,13 +15,14 @@ interface LanguageRequest {
 export function registerLanguageFeatures(
   context: vscode.ExtensionContext,
   connection: IntegrationController,
+  fileSystem: GameFileSystemProvider,
 ): void {
   const selector: vscode.DocumentSelector = { scheme: "nullbyte", language: "csharp" };
 
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(selector, {
       async provideCompletionItems(document, position, _token, completionContext) {
-        const request = createLanguageRequest(document, position, connection);
+        const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return [];
         const triggerKind = completionContext.triggerKind === vscode.CompletionTriggerKind.TriggerCharacter
           ? "Insertion"
@@ -67,7 +69,7 @@ export function registerLanguageFeatures(
     }, ".", "(", ","),
     vscode.languages.registerHoverProvider(selector, {
       async provideHover(document, position) {
-        const request = createLanguageRequest(document, position, connection);
+        const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
           signature: string;
@@ -84,7 +86,7 @@ export function registerLanguageFeatures(
     }),
     vscode.languages.registerSignatureHelpProvider(selector, {
       async provideSignatureHelp(document, position) {
-        const request = createLanguageRequest(document, position, connection);
+        const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
           signatures: {
@@ -113,7 +115,7 @@ export function registerLanguageFeatures(
     }),
     vscode.languages.registerDefinitionProvider(selector, {
       async provideDefinition(document, position) {
-        const request = createLanguageRequest(document, position, connection);
+        const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
           file?: string | null;
@@ -121,13 +123,13 @@ export function registerLanguageFeatures(
           column: number;
         } | null>("language.definition", request.params);
         if (!result) return undefined;
-        const path = result.file ?? document.uri.path;
+        const hostname = fileSystem.getServerHostname(request.params.serverId);
+        if (!hostname) return undefined;
+        const path = (result.file ?? request.params.fileName).replace(/^\\//, "");
         const uri = vscode.Uri.from({
           scheme: "nullbyte",
-          authority: document.uri.authority,
-          path: path.startsWith("/") ? path : `/${path}`,
+          path: `/${hostname}/${path}`,
         });
-        return new vscode.Location(uri, new vscode.Position(Math.max(0, result.line - 1), Math.max(0, result.column - 1)));
       },
     }),
   );
@@ -137,18 +139,26 @@ function createLanguageRequest(
   document: vscode.TextDocument,
   position: vscode.Position,
   connection: IntegrationController,
+  fileSystem: GameFileSystemProvider,
 ): { client: NonNullable<IntegrationController["activeClient"]>; params: LanguageRequest } | undefined {
   const client = connection.activeClient;
   if (!client?.isOpen) return undefined;
+  const serverId = fileSystem.getServerId(document.uri);
+  const fileName = fileSystem.getGamePath(document.uri);
+  if (!serverId || !fileName) return undefined;
+
   const openDocuments = vscode.workspace.textDocuments
-    .filter(candidate => candidate.uri.scheme === "nullbyte" && candidate.uri.authority === document.uri.authority)
-    .map(candidate => ({ path: candidate.uri.path.replace(/^\//, ""), sourceText: candidate.getText() }));
+    .filter(candidate => candidate.uri.scheme === "nullbyte" && fileSystem.getServerId(candidate.uri) === serverId)
+    .flatMap(candidate => {
+      const path = fileSystem.getGamePath(candidate.uri);
+      return path ? [{ path, sourceText: candidate.getText() }] : [];
+    });
   return {
     client,
     params: {
-      serverId: document.uri.authority,
+      serverId,
       documentId: document.uri.toString(),
-      fileName: document.uri.path.replace(/^\//, ""),
+      fileName,
       sourceText: document.getText(),
       caretOffset: document.offsetAt(position),
       documentVersion: document.version,
