@@ -16,12 +16,12 @@ public sealed class WebSocketExternalIntegrationHostTests
         var discoveryPath = directory.GetFilePath("integration.json");
         await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
 
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
         Assert.True(File.Exists(discoveryPath));
 
-        await host.StopAsync();
+        await host.StopAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(IntegrationHostState.Stopped, host.Status.State);
         Assert.False(File.Exists(discoveryPath));
@@ -33,10 +33,10 @@ public sealed class WebSocketExternalIntegrationHostTests
         using var directory = new TemporaryDirectory();
         await using var host = new WebSocketExternalIntegrationHost(directory.GetFilePath("integration.json"));
 
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
         var endpoint = host.Status.Endpoint;
 
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
         Assert.Equal(endpoint, host.Status.Endpoint);
@@ -49,10 +49,10 @@ public sealed class WebSocketExternalIntegrationHostTests
         var discoveryPath = directory.GetFilePath("integration.json");
         await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
 
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
         var first = await ReadDiscoveryAsync(discoveryPath);
 
-        await host.RestartAsync();
+        await host.RestartAsync(TestContext.Current.CancellationToken);
         var second = await ReadDiscoveryAsync(discoveryPath);
 
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
@@ -67,12 +67,12 @@ public sealed class WebSocketExternalIntegrationHostTests
         using var directory = new TemporaryDirectory();
         var discoveryPath = directory.GetFilePath("integration.json");
         await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
 
         var discovery = await ReadDiscoveryAsync(discoveryPath);
         using var client = new ClientWebSocket();
         client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
-        await client.ConnectAsync(new Uri(discovery.Endpoint), CancellationToken.None);
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
 
         await SendAsync(client, """{"requestId":"init-1","method":"initialize","params":{}}""");
         using var initialize = await ReceiveAsync(client);
@@ -91,13 +91,13 @@ public sealed class WebSocketExternalIntegrationHostTests
         using var directory = new TemporaryDirectory();
         var discoveryPath = directory.GetFilePath("integration.json");
         await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
-        await host.StartAsync();
+        await host.StartAsync(TestContext.Current.CancellationToken);
 
         var discovery = await ReadDiscoveryAsync(discoveryPath);
         using var client = new ClientWebSocket();
         client.Options.SetRequestHeader("Authorization", "Bearer invalid");
         await Assert.ThrowsAnyAsync<WebSocketException>(() =>
-            client.ConnectAsync(new Uri(discovery.Endpoint), CancellationToken.None));
+            client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken));
     }
 
     private static async Task<DiscoveryData> ReadDiscoveryAsync(string path)
@@ -108,12 +108,12 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     private static Task SendAsync(ClientWebSocket client, string message) =>
-        client.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)), WebSocketMessageType.Text, true, CancellationToken.None);
+        client.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)), WebSocketMessageType.Text, true, TestContext.Current.CancellationToken);
 
     private static async Task<JsonDocument> ReceiveAsync(ClientWebSocket client)
     {
         var buffer = new byte[4096];
-        var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+        var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), TestContext.Current.CancellationToken);
         return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
     }
 
