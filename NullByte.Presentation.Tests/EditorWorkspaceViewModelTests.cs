@@ -741,6 +741,21 @@ public sealed class EditorWorkspaceViewModelTests
             return Task.FromResult(new ScriptCompletionResult(
                 request.DocumentId, request.DocumentVersion, request.CaretOffset, []));
         }
+
+        public Task<ScriptHoverResult?> GetHoverAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptHoverResult?>(null);
+
+        public Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptSignatureHelp?>(null);
+
+        public Task<ScriptDefinitionResult?> GetDefinitionAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptDefinitionResult?>(null);
     }
 
     private sealed class FakeScriptSourceSnapshotProvider : IScriptSourceSnapshotProvider
