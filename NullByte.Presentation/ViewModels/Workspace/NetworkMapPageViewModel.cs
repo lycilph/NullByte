@@ -1148,9 +1148,8 @@ public partial class NetworkMapNodeViewModel : ObservableObject
         PortsText = $"{openedPortCount}/{requiredPortCount} ports";
         PipsText = requiredPortCount == 0
             ? string.Empty
-            : string.Concat(
-                Enumerable.Repeat("●", Math.Min(openedPortCount, requiredPortCount)),
-                Enumerable.Repeat("○", Math.Max(0, requiredPortCount - openedPortCount)));
+            : string.Concat(Enumerable.Repeat("●", Math.Min(openedPortCount, requiredPortCount))
+                .Concat(Enumerable.Repeat("○", Math.Max(0, requiredPortCount - openedPortCount))));
         HopsDisplay = hopsFromCurrent?.ToString() ?? "—";
         AutomationName =
             $"{hostname}{(isCurrent ? ", current server" : string.Empty)}, " +

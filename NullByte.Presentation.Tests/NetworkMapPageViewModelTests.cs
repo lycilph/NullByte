@@ -104,6 +104,10 @@ public sealed class NetworkMapPageViewModelTests
         Assert.Equal(0, Node(viewModel, "n00dles").HopsFromCurrent);
         Assert.False(Node(viewModel, "datavault").IsPortsReady);
         Assert.True(Node(viewModel, "home").IsPortsReady);
+        Assert.Equal("●○○", Node(viewModel, "foodnstuff").PipsText);
+        Assert.Equal("1/3", Node(viewModel, "foodnstuff").PortsDisplay);
+        Assert.Equal(string.Empty, Node(viewModel, "datavault").PipsText);
+        Assert.Equal("—", Node(viewModel, "datavault").PortsDisplay);
     }
 
     [Fact]
