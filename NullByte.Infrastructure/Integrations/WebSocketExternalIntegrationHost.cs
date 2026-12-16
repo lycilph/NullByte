@@ -9,8 +9,8 @@ using NullByte.Core.Integrations;
 namespace NullByte.Infrastructure.Integrations;
 
 /// <summary>
-/// Hosts the first version of the local external-integration transport. The listener is bound
-/// exclusively to IPv4 loopback and is independently started/stopped during a game session.
+/// Hosts the local external-integration WebSocket transport. The TCP listener binds directly
+/// to loopback, avoiding HTTP URL reservations and allowing ordinary users to start it at runtime.
 /// </summary>
 public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 {
@@ -18,18 +18,21 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private const int ProtocolMajor = 1;
     private const int ProtocolMinor = 0;
     private const int MaximumMessageBytes = 1024 * 1024;
+    private const int MaximumHandshakeBytes = 16 * 1024;
+    private const string WebSocketGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly SemaphoreSlim lifecycleLock = new(1, 1);
     private readonly string discoveryPath;
     private IntegrationHostStatus status = IntegrationHostStatus.Stopped;
-    private HttpListener? listener;
+    private TcpListener? listener;
+    private TcpClient? activeClient;
+    private WebSocket? activeSocket;
     private CancellationTokenSource? lifetime;
     private Task? acceptLoop;
-    private WebSocket? activeSocket;
-    private int hasActiveClient;
     private string? instanceId;
     private string? credential;
+    private int hasActiveClient;
     private int disposed;
 
     public WebSocketExternalIntegrationHost()
@@ -108,20 +111,18 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private async Task StartCoreAsync(CancellationToken cancellationToken)
     {
         SetStatus(new IntegrationHostStatus(IntegrationHostState.Starting));
-        HttpListener? newListener = null;
+        TcpListener? newListener = null;
         CancellationTokenSource? newLifetime = null;
+        var newInstanceId = Guid.NewGuid().ToString("N");
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var port = GetAvailableLoopbackPort();
-            var endpoint = new Uri($"ws://127.0.0.1:{port}/");
-            var newInstanceId = Guid.NewGuid().ToString("N");
-            var newCredential = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-
-            newListener = new HttpListener();
-            newListener.Prefixes.Add($"http://127.0.0.1:{port}/");
+            newListener = new TcpListener(IPAddress.Loopback, 0);
             newListener.Start();
+            var port = ((IPEndPoint)newListener.LocalEndpoint).Port;
+            var endpoint = new Uri($"ws://127.0.0.1:{port}/");
+            var newCredential = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
             await WriteDiscoveryAsync(endpoint, newInstanceId, newCredential, cancellationToken)
                 .ConfigureAwait(false);
@@ -138,8 +139,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         {
             newLifetime?.Cancel();
             newLifetime?.Dispose();
-            newListener?.Close();
-            await DeleteDiscoveryIfOwnedAsync(instanceId).ConfigureAwait(false);
+            newListener?.Stop();
+            await DeleteDiscoveryIfOwnedAsync(newInstanceId).ConfigureAwait(false);
             listener = null;
             lifetime = null;
             acceptLoop = null;
@@ -161,18 +162,20 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         var stoppingListener = listener;
         var stoppingAcceptLoop = acceptLoop;
         var socket = activeSocket;
+        var client = activeClient;
 
         stoppingLifetime?.Cancel();
         try
         {
             socket?.Abort();
+            client?.Dispose();
         }
         catch (ObjectDisposedException)
         {
             // The connection completed concurrently with shutdown.
         }
 
-        stoppingListener?.Close();
+        stoppingListener?.Stop();
 
         if (stoppingAcceptLoop is not null)
         {
@@ -180,13 +183,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             {
                 await stoppingAcceptLoop.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (HttpListenerException)
+            catch (SocketException) when (stoppingLifetime?.IsCancellationRequested == true)
             {
-                // Closing the listener is the expected way to interrupt GetContextAsync.
+                // Stopping the listener interrupts AcceptTcpClientAsync.
             }
-            catch (ObjectDisposedException)
+            catch (ObjectDisposedException) when (stoppingLifetime?.IsCancellationRequested == true)
             {
-                // Listener was already closed.
+                // Listener was already stopped.
             }
             catch (OperationCanceledException) when (stoppingLifetime?.IsCancellationRequested == true)
             {
@@ -197,28 +200,30 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         await DeleteDiscoveryIfOwnedAsync(stoppingInstanceId).ConfigureAwait(false);
         stoppingLifetime?.Dispose();
         listener = null;
+        activeClient = null;
+        activeSocket = null;
         lifetime = null;
         acceptLoop = null;
-        activeSocket = null;
         instanceId = null;
         credential = null;
+        Volatile.Write(ref hasActiveClient, 0);
         SetStatus(IntegrationHostStatus.Stopped);
     }
 
-    private async Task AcceptLoopAsync(HttpListener httpListener, CancellationToken cancellationToken)
+    private async Task AcceptLoopAsync(TcpListener tcpListener, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            HttpListenerContext context;
+            TcpClient client;
             try
             {
-                context = await httpListener.GetContextAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+                client = await tcpListener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
-            catch (HttpListenerException) when (cancellationToken.IsCancellationRequested)
+            catch (SocketException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -227,78 +232,164 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 break;
             }
 
-            _ = HandleConnectionAsync(context, cancellationToken);
+            _ = HandleConnectionAsync(client, cancellationToken);
         }
     }
 
-    private async Task HandleConnectionAsync(HttpListenerContext context, CancellationToken cancellationToken)
+    private async Task HandleConnectionAsync(TcpClient client, CancellationToken cancellationToken)
     {
-        if (!context.Request.IsWebSocketRequest)
+        using (client)
         {
-            context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
-            context.Response.Close();
-            return;
-        }
+            var remoteAddress = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+            if (remoteAddress is null || !IPAddress.IsLoopback(remoteAddress))
+            {
+                await WriteHttpResponseAsync(client, 403, "Forbidden", cancellationToken).ConfigureAwait(false);
+                return;
+            }
 
-        var remoteAddress = context.Request.RemoteEndPoint?.Address;
-        if (remoteAddress is null || !IPAddress.IsLoopback(remoteAddress))
-        {
-            context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
-            context.Response.Close();
-            return;
-        }
+            var stream = client.GetStream();
+            string requestText;
+            try
+            {
+                requestText = await ReadHandshakeAsync(stream, cancellationToken).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                return;
+            }
 
-        if (!IsAuthorized(context.Request.Headers[HttpRequestHeader.Authorization]))
-        {
-            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-            context.Response.Close();
-            return;
-        }
+            var request = ParseHandshake(requestText);
+            if (request is null || request.Path != "/" ||
+                !request.Headers.TryGetValue("Upgrade", out var upgrade) ||
+                !string.Equals(upgrade, "websocket", StringComparison.OrdinalIgnoreCase) ||
+                !request.Headers.TryGetValue("Connection", out var connection) ||
+                !connection.Split(',').Any(value => string.Equals(value.Trim(), "upgrade", StringComparison.OrdinalIgnoreCase)) ||
+                !request.Headers.TryGetValue("Sec-WebSocket-Version", out var version) ||
+                version != "13" ||
+                !request.Headers.TryGetValue("Sec-WebSocket-Key", out var webSocketKey))
+            {
+                await WriteHttpResponseAsync(client, 400, "Bad Request", cancellationToken).ConfigureAwait(false);
+                return;
+            }
 
-        var acceptedSocket = await TryReserveClientAsync(context).ConfigureAwait(false);
-        if (acceptedSocket is null)
-            return;
+            if (!request.Headers.TryGetValue("Authorization", out var authorization) || !IsAuthorized(authorization))
+            {
+                await WriteHttpResponseAsync(client, 401, "Unauthorized", cancellationToken).ConfigureAwait(false);
+                return;
+            }
 
-        try
-        {
-            await using var socketLifetime = new AsyncSocketLifetime(acceptedSocket);
-            await ProcessClientAsync(acceptedSocket, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Integration stop closes the session; it does not affect game-owned processes.
-        }
-        catch (WebSocketException)
-        {
-            // A client disconnect is an ordinary session end.
-        }
-        finally
-        {
-            Interlocked.CompareExchange(ref activeSocket, null, acceptedSocket);
-            Volatile.Write(ref hasActiveClient, 0);
+            if (Interlocked.CompareExchange(ref hasActiveClient, 1, 0) != 0)
+            {
+                await WriteHttpResponseAsync(client, 409, "Conflict", cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            try
+            {
+                var accept = Convert.ToBase64String(
+                    SHA1.HashData(Encoding.ASCII.GetBytes(webSocketKey + WebSocketGuid)));
+                var response = Encoding.ASCII.GetBytes(
+                    "HTTP/1.1 101 Switching Protocols\r\n" +
+                    "Upgrade: websocket\r\n" +
+                    "Connection: Upgrade\r\n" +
+                    $"Sec-WebSocket-Accept: {accept}\r\n\r\n");
+                await stream.WriteAsync(response, cancellationToken).ConfigureAwait(false);
+                activeClient = client;
+                var socket = WebSocket.CreateFromStream(
+                    stream,
+                    isServer: true,
+                    subProtocol: null,
+                    keepAliveInterval: TimeSpan.FromSeconds(30));
+                activeSocket = socket;
+                try
+                {
+                    await ProcessClientAsync(socket, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    Interlocked.CompareExchange(ref activeSocket, null, socket);
+                    Interlocked.CompareExchange(ref activeClient, null, client);
+                    socket.Dispose();
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Integration stop closes the session; it does not affect game-owned processes.
+            }
+            catch (WebSocketException)
+            {
+                // A client disconnect is an ordinary session end.
+            }
+            catch (IOException)
+            {
+                // The client may close while the handshake response is being written.
+            }
+            finally
+            {
+                Volatile.Write(ref hasActiveClient, 0);
+            }
         }
     }
 
-    private async Task<WebSocket?> TryReserveClientAsync(HttpListenerContext context)
+    private static async Task<string> ReadHandshakeAsync(NetworkStream stream, CancellationToken cancellationToken)
     {
-        if (Interlocked.CompareExchange(ref hasActiveClient, 1, 0) != 0)
+        using var buffer = new MemoryStream();
+        var oneByte = new byte[1];
+        while (buffer.Length < MaximumHandshakeBytes)
         {
-            context.Response.StatusCode = (int)HttpStatusCode.Conflict;
-            context.Response.Close();
+            var read = await stream.ReadAsync(oneByte, cancellationToken).ConfigureAwait(false);
+            if (read == 0)
+                throw new IOException("Client closed before completing the WebSocket handshake.");
+
+            buffer.WriteByte(oneByte[0]);
+            var length = buffer.Length;
+            if (length >= 4)
+            {
+                var bytes = buffer.GetBuffer();
+                if (bytes[length - 4] == 13 && bytes[length - 3] == 10 &&
+                    bytes[length - 2] == 13 && bytes[length - 1] == 10)
+                {
+                    return Encoding.ASCII.GetString(bytes, 0, checked((int)length));
+                }
+            }
+        }
+
+        throw new IOException("WebSocket handshake headers exceeded the configured limit.");
+    }
+
+    private static HandshakeRequest? ParseHandshake(string requestText)
+    {
+        var lines = requestText.Split("\r\n", StringSplitOptions.None);
+        if (lines.Length < 2)
             return null;
+
+        var requestLine = lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (requestLine.Length != 3 || requestLine[0] != "GET" || requestLine[2] != "HTTP/1.1")
+            return null;
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines.Skip(1))
+        {
+            if (line.Length == 0)
+                break;
+            var separator = line.IndexOf(':');
+            if (separator <= 0)
+                return null;
+            headers[line[..separator].Trim()] = line[(separator + 1)..].Trim();
         }
 
-        try
-        {
-            var accepted = await context.AcceptWebSocketAsync(subProtocol: null).ConfigureAwait(false);
-            Interlocked.Exchange(ref activeSocket, accepted.WebSocket);
-            return accepted.WebSocket;
-        }
-        catch
-        {
-            Volatile.Write(ref hasActiveClient, 0);
-            throw;
-        }
+        return new HandshakeRequest(requestLine[1], headers);
+    }
+
+    private static Task WriteHttpResponseAsync(
+        TcpClient client,
+        int statusCode,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        var response = Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 {statusCode} {reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+        return client.GetStream().WriteAsync(response, cancellationToken).AsTask();
     }
 
     private async Task ProcessClientAsync(WebSocket socket, CancellationToken cancellationToken)
@@ -407,10 +498,9 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             .ConfigureAwait(false);
     }
 
-    private bool IsAuthorized(string? authorizationHeader)
+    private bool IsAuthorized(string authorizationHeader)
     {
         if (credential is null ||
-            authorizationHeader is null ||
             !authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
             return false;
@@ -481,18 +571,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
     }
 
-    private static int GetAvailableLoopbackPort()
-    {
-        using var socket = new TcpListener(IPAddress.Loopback, 0);
-        socket.Start();
-        return ((IPEndPoint)socket.LocalEndpoint).Port;
-    }
-
     private void SetStatus(IntegrationHostStatus next)
     {
         Volatile.Write(ref status, next);
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private sealed record HandshakeRequest(string Path, IReadOnlyDictionary<string, string> Headers);
 
     private sealed record DiscoveryDocument(
         string ProtocolId,
@@ -503,14 +588,4 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         string InstanceId,
         int ProcessId,
         string ProcessStartTime);
-
-    private sealed class AsyncSocketLifetime(WebSocket socket) : IAsyncDisposable
-    {
-        public ValueTask DisposeAsync()
-        {
-            socket.Dispose();
-            return ValueTask.CompletedTask;
-        }
-    }
-
 }
