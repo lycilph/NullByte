@@ -127,6 +127,7 @@ The initial method surface is:
 | --- | --- |
 | `ping` | Verify that the initialized session is responsive. |
 | `workspace.get` | Return the player's current server and working directory. |
+| `servers.list` | List every server discovered by the player, including its stable ID, hostname and current-server flag. |
 | `files.list` | List one directory on a discovered server. |
 | `files.read` | Read a file on a discovered server. |
 | `files.write` | Save a file using an expected modification timestamp or create-only expectation. |
@@ -179,7 +180,7 @@ The server must not hold game-owner-thread work while a client is disconnected.
 The first rewritten extension will support these workflows, subject to the detailed method contracts defined during implementation:
 
 1. **Connect to the running game** — discover, authenticate, negotiate protocol and show connection state.
-2. **Browse game files** — expose the connected/discovered server's script files as a VS Code workspace/tree, without exposing raw filesystem internals.
+2. **Browse game files** — expose one `NullByte` virtual workspace root containing a folder for every server discovered by the player. Each server folder is labelled only with its hostname and exposes that server's script files, without exposing raw filesystem internals. The current server is identified by protocol metadata, not by changing its folder name.
 3. **Open and edit scripts** — read files through Core file operations and save with optimistic concurrency checks so external changes are not silently overwritten.
 4. **Language intelligence** — provide completion and hover information from NullByte's scripting language services. Diagnostics are published to VS Code with source locations and severity. Additional language features are included only where the existing language service supports them cleanly.
 5. **Run scripts** — invoke the game-owned script process lifecycle, with explicit script path and arguments. Unsaved content must be saved before execution. Return process identity and structured compilation/start errors. Running processes remain owned by the game and follow the existing process lifecycle rules.
