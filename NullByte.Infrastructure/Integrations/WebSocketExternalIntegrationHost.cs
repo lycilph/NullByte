@@ -491,7 +491,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     {
         var buffer = new byte[8192];
         var initialized = false;
-        using var sendLock = new SemaphoreSlim(1, 1);
+        var sendLock = new SemaphoreSlim(1, 1);
         IDisposable? eventSubscription = null;
         try
         {
