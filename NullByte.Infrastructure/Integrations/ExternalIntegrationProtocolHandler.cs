@@ -17,6 +17,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "files.list",
         "files.read",
         "files.write",
+        "files.changed",
         "language.completion",
         "language.hover",
         "language.signatureHelp",
