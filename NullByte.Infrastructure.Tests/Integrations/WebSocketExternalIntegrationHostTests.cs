@@ -250,7 +250,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         using var client = new ClientWebSocket();
         client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
         await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
-        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":1}}}""");
         using var initialize = await ReceiveAsync(client);
 
         var serverId = Guid.NewGuid();
