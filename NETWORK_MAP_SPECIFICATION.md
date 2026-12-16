@@ -1,3 +1,5 @@
+> **Historical record — implemented and not maintained.** This file preserves design rationale and acceptance history; consult `ARCHITECTURE.md`, `CODEBASE.md` and the implementation for current behavior.
+
 # Network Map — Combined Tactical Graph / Recon List Specification
 
 **Status:** Implemented (see §16 for the implementation record and amendments)
