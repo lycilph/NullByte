@@ -1,6 +1,7 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Domain.Activities;
@@ -91,6 +92,36 @@ public sealed class ExternalIntegrationApplicationTests
 
         Assert.True(write.IsSuccess, write.Message);
         Assert.Equal("updated content", write.Value!.Content);
+    }
+
+    [Fact]
+    public async Task SubscribeToEvents_WhenGameFileChanges_ForwardsFileChangedEvent()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+        var changed = new TaskCompletionSource<FileChangedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = application.SubscribeToEvents(gameEvent =>
+        {
+            if (gameEvent is FileChangedEvent fileChanged)
+                changed.TrySetResult(fileChanged);
+        });
+
+        var read = await application.ReadFileAsync(
+            Integration, home.Id.Value, "scripts/main.cs", TestContext.Current.CancellationToken);
+        Assert.True(read.IsSuccess, read.Message);
+
+        var write = await application.WriteFileAsync(
+            Integration, home.Id.Value, "scripts/main.cs", "changed",
+            read.Value!.ModifiedAt, mustNotExist: false,
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(write.IsSuccess, write.Message);
+
+        var notification = await changed.Task.WaitAsync(
+            TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+        Assert.Equal(home.Id.Value, notification.ServerId);
+        Assert.Equal("scripts/main.cs", notification.Path);
+        Assert.Equal("changed", notification.Kind);
+        Assert.False(notification.IsDirectory);
     }
 
     [Fact]
