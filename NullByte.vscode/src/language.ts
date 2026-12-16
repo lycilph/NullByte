@@ -125,7 +125,7 @@ export function registerLanguageFeatures(
         if (!result) return undefined;
         const hostname = fileSystem.getServerHostname(request.params.serverId);
         if (!hostname) return undefined;
-        const path = (result.file ?? request.params.fileName).replace(/^\\//, "");
+        const path = (result.file ?? request.params.fileName).replace(/^\//, "");
         const uri = vscode.Uri.from({
           scheme: "nullbyte",
           path: `/${hostname}/${path}`,
