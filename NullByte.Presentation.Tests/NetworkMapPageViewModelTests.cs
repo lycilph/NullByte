@@ -784,6 +784,35 @@ public sealed class NetworkMapPageViewModelTests
         Assert.False(viewModel.SearchNoMatch);
     }
 
+    [Fact]
+    public async Task ZoomCommands_MarkCameraTouched()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        viewModel.ZoomInCommand.Execute(null);
+        Assert.True(viewModel.IsCameraTouched);
+
+        await using var loadedAgain = LoadedMap.Load(new FakeGame());
+        loadedAgain.ViewModel.ZoomOutCommand.Execute(null);
+        Assert.True(loadedAgain.ViewModel.IsCameraTouched);
+    }
+
+    [Fact]
+    public async Task SearchNoMatch_InListView_StaysFalse()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+        viewModel.SearchText = "zzz-no-match";
+        Assert.True(viewModel.SearchNoMatch);
+
+        viewModel.ShowListCommand.Execute(null);
+        Assert.False(viewModel.SearchNoMatch);
+
+        viewModel.ShowGraphCommand.Execute(null);
+        Assert.True(viewModel.SearchNoMatch);
+    }
+
     private static NetworkMapNodeViewModel Node(NetworkMapPageViewModel viewModel, string hostname) =>
         viewModel.AllServers.Single(node => node.Hostname == hostname);
 

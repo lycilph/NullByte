@@ -103,12 +103,6 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsUnlocked { get; set; }
 
-    [ObservableProperty]
-    public partial double CanvasWidth { get; set; } = 500;
-
-    [ObservableProperty]
-    public partial double CanvasHeight { get; set; } = 300;
-
     /// <summary>False = Tactical Graph, true = Recon List. Per-visit only; not persisted.</summary>
     [ObservableProperty]
     public partial bool IsListView { get; set; }
@@ -166,6 +160,17 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool ShowInspectorPlaceholder { get; set; } = true;
 
+    /// <summary>Unlocked but nothing discovered yet (zero-discovered overlay).</summary>
+    [ObservableProperty]
+    public partial bool ShowZeroDiscoveredState { get; set; }
+
+    /// <summary>Servers exist but search/filters exclude all of them (list zero-match overlay).</summary>
+    [ObservableProperty]
+    public partial bool ShowZeroMatchState { get; set; }
+
+    /// <summary>Inspector mini-map width; the single source for the XAML canvas and the scale maths.</summary>
+    public double MiniMapWidth => 268;
+
     // Camera state, two-way bound to the editor viewport by the view. Manual
     // movement (any change not made inside Begin/EndCameraMove) ends auto-fit.
 
@@ -193,6 +198,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial Point CentrePoint { get; set; }
+
+    /// <summary>The server the view should focus after applying a centre request.</summary>
+    [ObservableProperty]
+    public partial NetworkMapNodeViewModel? CentreNode { get; set; }
 
     [ObservableProperty]
     public partial int ZoomInRequest { get; set; }
@@ -375,15 +384,24 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     /// <summary>Asks the view to centre the graph camera on a server (search-to-locate).</summary>
     public void CentreOnNode(NetworkMapNodeViewModel node)
     {
+        CentreNode = node;
         CentrePoint = new Point(node.X + node.NodeWidth / 2, node.Y + node.NodeHeight / 2);
         CentreRequest++;
     }
 
     [RelayCommand]
-    private void ZoomIn() => ZoomInRequest++;
+    private void ZoomIn()
+    {
+        IsCameraTouched = true;
+        ZoomInRequest++;
+    }
 
     [RelayCommand]
-    private void ZoomOut() => ZoomOutRequest++;
+    private void ZoomOut()
+    {
+        IsCameraTouched = true;
+        ZoomOutRequest++;
+    }
 
     /// <summary>
     /// Submits the existing Connect command for the selected server. Presentation
@@ -481,6 +499,21 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     {
         UpdateShowInspectorPlaceholder();
         UpdateSelectionStatus();
+        UpdateSearchNoMatch();
+    }
+
+    partial void OnIsUnlockedChanged(bool value) => UpdateZeroDiscoveredState();
+
+    partial void OnHasServersChanged(bool value) => UpdateZeroDiscoveredState();
+
+    private void UpdateZeroDiscoveredState() => ShowZeroDiscoveredState = IsUnlocked && !HasServers;
+
+    private void UpdateSearchNoMatch()
+    {
+        var query = SearchText?.Trim() ?? string.Empty;
+        // In the list the zero-match overlay already explains the state.
+        SearchNoMatch = query.Length > 0 && !IsListView
+            && !AllServers.Any(node => node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
     }
 
     partial void OnViewportLocationChanged(Point value)
@@ -525,8 +558,6 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 if (map.DiscoveredServers.IsDefaultOrEmpty)
                 {
                     ClearLoadedState();
-                    CanvasWidth = 500;
-                    CanvasHeight = 300;
                     Status = "No servers have been discovered — use `scan` from a connected server.";
                     return;
                 }
@@ -559,6 +590,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         worldLoaded = false;
         HasServers = false;
         HasVisibleServers = false;
+        ShowZeroMatchState = false;
         CountsText = string.Empty;
         VisibleCountText = string.Empty;
         RefreshSelectionState();
@@ -647,8 +679,6 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         trayDecorator.Height = layout.TrayBounds.Height;
         trayDecorator.IsVisible = layout.TrayBounds.Width > 0;
 
-        CanvasWidth = layout.Positions.Values.Max(position => position.X) + 300;
-        CanvasHeight = Math.Max(300, layout.Positions.Values.Max(position => position.Y) + 200);
         HasServers = true;
         CountsText = $"{nodes.Count} discovered · {nodes.Count(node => node.HasRootAccess)} rooted · {nodes.Count(node => node.HasBackdoor)} backdoored";
 
@@ -718,9 +748,9 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         foreach (var node in filtered) VisibleServers.Add(node);
 
         HasVisibleServers = VisibleServers.Count > 0;
+        ShowZeroMatchState = HasServers && !HasVisibleServers;
         VisibleCountText = $"Showing {VisibleServers.Count} of {AllServers.Count}";
-        SearchNoMatch = query.Length > 0
-            && !AllServers.Any(node => node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
+        UpdateSearchNoMatch();
         UpdateShowInspectorPlaceholder();
     }
 
@@ -731,7 +761,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     /// </summary>
     private void BuildMiniMap(IReadOnlyList<NetworkMapNodeViewModel> nodes)
     {
-        const double targetWidth = 268;
+        var targetWidth = MiniMapWidth;
         const double targetHeight = 180;
         const double margin = 10;
 
@@ -1223,7 +1253,6 @@ public partial class NetworkMapNodeViewModel : ObservableObject
 
         PortPips = [.. Enumerable.Range(0, requiredPortCount).Select(index => index < openedPortCount)];
         PortsDisplay = requiredPortCount == 0 ? "—" : $"{openedPortCount}/{requiredPortCount}";
-        PortsText = $"{openedPortCount}/{requiredPortCount} ports";
         PipsText = requiredPortCount == 0
             ? string.Empty
             : string.Concat(Enumerable.Repeat("●", Math.Min(openedPortCount, requiredPortCount))
@@ -1288,8 +1317,6 @@ public partial class NetworkMapNodeViewModel : ObservableObject
     public bool IsPortsReady => RequiredPortCount > 0 && OpenedPortCount >= RequiredPortCount;
 
     public string PortsDisplay { get; }
-
-    public string PortsText { get; }
 
     public string PipsText { get; }
 

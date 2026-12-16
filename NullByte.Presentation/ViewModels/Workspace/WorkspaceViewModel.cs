@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Workspace.Activities;
@@ -20,7 +21,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private readonly BotnetPageViewModel botnet;
     private readonly CloudServersPageViewModel cloudServers;
     private readonly DarkWebPageViewModel? darkWeb;
-    private readonly NetworkMapPageViewModel? networkMap;
     private readonly IReadOnlyDictionary<string, ActivityPageViewModelBase> activities;
     private readonly WorkspaceSessionTimeDisplay sessionTimeDisplay;
     private int disposed;
@@ -45,7 +45,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         IGameSession session,
         StatsViewModel stats,
         DarkWebPageViewModel? darkWeb = null,
-        NetworkMapPageViewModel? networkMap = null,
         JournalViewModel? journal = null)
     {
         Menu = menu;
@@ -61,7 +60,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         this.botnet = botnet;
         this.cloudServers = cloudServers;
         this.darkWeb = darkWeb;
-        this.networkMap = networkMap;
         ActiveActivity = activeActivity;
         activities = new Dictionary<string, ActivityPageViewModelBase>(StringComparer.Ordinal)
         {
@@ -180,7 +178,6 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         if (activities["Augmentations"] is AugmentationsPageViewModel augmentationsPage)
             augmentationsPage.InstallationCompleted -= ShowTerminal;
         darkWeb?.Dispose();
-        networkMap?.Dispose();
         sessionTimeDisplay.PropertyChanged -= OnSessionTimeDisplayChanged;
         sessionTimeDisplay.Dispose();
         foreach (var page in activities.Values) page.Dispose();
@@ -230,7 +227,26 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
     private void OnNetworkMapRequested() => NetworkMapRequested?.Invoke();
     private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();
-    private async Task RefreshMapAvailabilityAsync() { if (networkMap is not null) await networkMap.RefreshAvailabilityAsync(); Menu.CanOpenNetworkMap = networkMap?.IsUnlocked == true; }
+    // The map page itself is a transient shell page; the workspace only needs
+    // the ownership answer for the menu entry, queried directly here.
+    private async Task RefreshMapAvailabilityAsync()
+    {
+        if (session.Current is not IGameQueries queries)
+        {
+            Menu.CanOpenNetworkMap = false;
+            return;
+        }
+
+        try
+        {
+            var catalog = await queries.QueryAsync(new GetProgramCatalogQuery());
+            Menu.CanOpenNetworkMap = catalog.Any(program => program.Id == "network-map" && program.IsOwned);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+        {
+            System.Diagnostics.Trace.TraceError("Could not check network map availability: {0}", exception);
+        }
+    }
     private void ShowActivity(string kind)
     {
         if (activities.TryGetValue(kind, out var page)) MainContent = page;
