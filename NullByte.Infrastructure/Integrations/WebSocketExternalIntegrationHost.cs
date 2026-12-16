@@ -125,7 +125,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 ?? throw new InvalidOperationException("The discovery path must have a parent directory.");
             Directory.CreateDirectory(discoveryDirectory);
             if (!OperatingSystem.IsWindows())
-                Directory.SetUnixFileMode(discoveryDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                File.SetUnixFileMode(discoveryDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
             newDiscoveryLock = new FileStream(
                 $"{discoveryPath}.lock",
@@ -159,6 +159,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             newLifetime?.Cancel();
             newLifetime?.Dispose();
             newDiscoveryLock?.Dispose();
+            discoveryLock?.Dispose();
+            discoveryLock = null;
             newListener?.Stop();
             await DeleteDiscoveryIfOwnedAsync(newInstanceId).ConfigureAwait(false);
             listener = null;
@@ -551,7 +553,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             ?? throw new InvalidOperationException("The discovery path must have a parent directory.");
         Directory.CreateDirectory(directory);
         if (!OperatingSystem.IsWindows())
-            Directory.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
         var processStartTime = System.Diagnostics.Process.GetCurrentProcess().StartTime
             .ToUniversalTime()
