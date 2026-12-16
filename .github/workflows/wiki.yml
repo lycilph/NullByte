@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Publish the maintained project guides and active specifications.
+          # Publish maintained guides, current specifications and historical records.
           # Root-level files are authoritative; wiki/ is generated during this workflow.
           docs=(
             "ARCHITECTURE.md"
@@ -39,11 +39,17 @@ jobs:
             "NETWORK_MAP_SPECIFICATION.md"
             "SCRIPT_OUTPUT_SPECIFICATION.md"
             "SCRIPT_COMMUNICATION_SPECIFICATION.md"
+            "M8_SPECIFICATION.md"
+            "EDITOR_SPECIFICATION.md"
+            "REFACTORING_SPECIFICATION.md"
+            "LEGACY_GAP_ANALYSIS.md"
           )
 
           for doc in "${docs[@]}"; do
             cp "$doc" "wiki/$doc"
           done
+
+          cp "_Sidebar.md" "wiki/_Sidebar.md"
 
       - name: Publish documentation to Wiki
         uses: Andrew-Chen-Wang/github-wiki-action@v5
