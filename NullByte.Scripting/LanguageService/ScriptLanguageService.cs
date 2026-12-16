@@ -75,7 +75,7 @@ public sealed partial class ScriptLanguageService : IScriptLanguageService, IDis
                         "warmup-hover", "warmup.cs", "nb.Player.Skills.Hacking.Level", 31, 0, []),
                     cancellationToken).ConfigureAwait(false);
                 await GetSignatureHelpAsync(
-                    new ScriptLanguageRequest("warmup-signature", "warmup.cs", "nb.Hack(", 8, 0, []),
+                    new ScriptLanguageRequest("warmup-signature", "warmup.cs", "nb.HackAsync(", 12, 0, []),
                     cancellationToken).ConfigureAwait(false);
             },
             cancellationToken);
