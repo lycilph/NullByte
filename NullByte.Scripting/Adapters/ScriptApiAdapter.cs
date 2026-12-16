@@ -15,7 +15,7 @@ namespace NullByte.Scripting.Adapters;
 /// the game pinned at run start, as <c>Actor.Script(id)</c>. A launched
 /// process additionally carries its host server (the default target), its
 /// launch thread count (the minimum threads for timed server actions) and a
-/// script launcher for <c>nb.Run/Ps/Kill</c> calls.
+/// script launcher for <c>nb.Process</c> calls.
 /// </summary>
 internal sealed class ScriptApiAdapter(
     IGame game,
