@@ -7,6 +7,7 @@ let controller: IntegrationController | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("NullByte");
+  const log = (message: string): void => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   status.command = "nullbyte.connect";
   status.tooltip = "NullByte external integration";
@@ -24,19 +25,27 @@ export function activate(context: vscode.ExtensionContext): void {
         void fileSystem?.refreshAll();
       }
     },
-    message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`),
+    log,
     pollInterval,
     requestTimeout,
   );
 
-  fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`));
+  fileSystem = new GameFileSystemProvider(controller, log);
   controller.onNotification((method, params) => fileSystem?.handleNotification(method, params));
   context.subscriptions.push(
     output,
     status,
     vscode.workspace.registerFileSystemProvider("nullbyte", fileSystem, { isCaseSensitive: true }),
+    vscode.workspace.onDidOpenTextDocument(document => {
+      void applyGameScriptLanguage(document, log);
+    }),
   );
   registerLanguageFeatures(context, controller, fileSystem);
+
+  // Documents can already be open when the extension activates (for example after reload).
+  for (const document of vscode.workspace.textDocuments) {
+    void applyGameScriptLanguage(document, log);
+  }
 
   context.subscriptions.push(
     vscode.commands.registerCommand("nullbyte.connect", async () => {
@@ -70,6 +79,23 @@ export function activate(context: vscode.ExtensionContext): void {
 export function deactivate(): void {
   controller?.stop();
   controller = undefined;
+}
+
+async function applyGameScriptLanguage(
+  document: vscode.TextDocument,
+  log: (message: string) => void,
+): Promise<void> {
+  if (document.uri.scheme !== "nullbyte" || !document.uri.path.toLocaleLowerCase("en-US").endsWith(".cx")) {
+    return;
+  }
+  if (document.languageId === "csharp") return;
+
+  try {
+    await vscode.languages.setTextDocumentLanguage(document, "csharp");
+    log(`Set C# language mode for '${document.uri.toString()}'.`);
+  } catch (error) {
+    log(`Could not set C# language mode for '${document.uri.toString()}': ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 function updateStatus(
