@@ -111,7 +111,7 @@ A client begins each connection with an `initialize` request. It negotiates the 
 }
 ```
 
-A successful response returns the negotiated protocol version and game instance identifier. A protocol identifier or major-version mismatch returns a structured error and does not initialize the session. A newer client minor version negotiates down to the highest minor version supported by the server.
+A successful response returns the negotiated protocol version, game instance identifier, a `gameReady` boolean and a `capabilities` array. `gameReady` is true when the active game exposes a connected player workspace; it is false when no workspace is currently available. `capabilities` lists the protocol methods supported by this host (it describes integration features, not progression unlocks in the game). A protocol identifier or major-version mismatch returns a structured error and does not initialize the session. A newer client minor version negotiates down to the highest minor version supported by the server.
 
 After initialization, each request envelope contains:
 
