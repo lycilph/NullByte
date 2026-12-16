@@ -15,7 +15,7 @@ namespace NullByte.Scripting.LanguageService;
 /// unsaved primary buffer and an immutable include snapshot; this service
 /// never accesses the game runtime or virtual file system.
 /// </summary>
-public sealed class ScriptLanguageService : IScriptLanguageService, IDisposable
+public sealed partial class ScriptLanguageService : IScriptLanguageService, IDisposable
 {
     private const string ScriptDocumentName = "NullByte.Script.g.cs";
 
