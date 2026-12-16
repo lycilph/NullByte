@@ -208,13 +208,13 @@ See `WPF_CONVENTIONS.md` for view, view-model, namespace and resource convention
 
 ## Shared script language service
 
-- `NullByte.Core/Scripting/IScriptLanguageService.cs` — editor-neutral completion contract and DTOs: source/document identity, caret/version, trigger kind/character, included-source snapshot, neutral text changes and commit behavior.
+- `NullByte.Core/Scripting/IScriptLanguageService.cs` — editor-neutral language-intelligence contract and DTOs: source/document identity, caret/version, included-source snapshot, completion edits, Quick Info, signature/parameter help and definition locations.
 - `NullByte.Scripting/Compilation/ScriptCompilationEnvironment.cs` — shared Roslyn parse/compilation options and metadata references used by both compilation and language intelligence.
 - `NullByte.Scripting/Compilation/ScriptSourceGenerator.cs` — common player-script wrapper generation with mappings between generated Roslyn positions and the original source buffer.
-- `NullByte.Scripting/LanguageService/ScriptLanguageService.cs` — Roslyn Workspaces/Features completion implementation. It works only from the request's unsaved source and included-file snapshot; it does not read the VFS or execute scripts.
+- `NullByte.Scripting/LanguageService/ScriptLanguageService.cs` and `ScriptLanguageIntelligence.cs` — Roslyn Workspaces/Features completion, Quick Info, signature-help and definition implementation. It works only from the request's unsaved source and included-file snapshot; it does not read the VFS or execute scripts.
 - `NullByte.Scripting/LanguageService/ScriptSourceSnapshotProvider.cs` — resolves recursive `#include` dependencies through typed Core queries; same-server open editor buffers override disk contents.
-- `NullByte.Presentation/App.xaml.cs` — singleton registration and asynchronous warm-up. `EditorWorkspaceViewModel` supplies the exact buffer/version and origin-server include snapshot; `EditorSurfaceView` adapts requests and results to AvalonEdit's `CompletionWindow`/ `ICompletionData`.
-- `NullByte.Scripting.Tests/LanguageService/ScriptLanguageServiceTests.cs` — ScriptApi member completion, included-file completion and incomplete-expression coverage.
+- `NullByte.Presentation/App.xaml.cs` — singleton registration and asynchronous warm-up. `EditorWorkspaceViewModel` supplies the exact buffer/version and origin-server include snapshot to all language requests; `EditorSurfaceView` adapts completion to AvalonEdit and presents Quick Info/signature help tooltips plus F12 go-to-definition.
+- `NullByte.Scripting.Tests/LanguageService/ScriptLanguageServiceTests.cs` — ScriptApi completion, included-file completion, incomplete-expression, Quick Info, signature-help and included-file definition coverage.
 
 ## Tests and development
 
