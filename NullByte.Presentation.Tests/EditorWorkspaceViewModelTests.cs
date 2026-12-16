@@ -203,7 +203,7 @@ public sealed class EditorWorkspaceViewModelTests
     public async Task OpenFileAsync_WhenCxScriptOpened_MeasuresRamOnActivation()
     {
         await using var harness = await CreateHarnessAsync();
-        harness.Game.AddFile("tool.cx", "await nb.HackAsync();");
+        harness.Game.AddFile("tool.cx", "await nb.Server.HackAsync();");
 
         Assert.True(await harness.ViewModel.OpenFileAsync("/tool.cx"));
         for (var i = 0; i < 200 && harness.Launcher.MeasureCalls.Count == 0; i++)
@@ -291,12 +291,12 @@ public sealed class EditorWorkspaceViewModelTests
     {
         await using var harness = await CreateHarnessAsync();
         Assert.True(await harness.ViewModel.OpenFileAsync("/scripts/init.cs"));
-        harness.ViewModel.ActiveDocument!.Text = "await nb.HackAsync(); // edited";
+        harness.ViewModel.ActiveDocument!.Text = "await nb.Server.HackAsync(); // edited";
         harness.Launcher.StartResult = NullByte.Core.Scripting.ScriptStartResult.Success(7);
 
         await harness.ViewModel.RunOrStopCommand.ExecuteAsync(null);
 
-        Assert.Equal("await nb.HackAsync(); // edited", harness.Game.ReadFile("scripts/init.cs"));
+        Assert.Equal("await nb.Server.HackAsync(); // edited", harness.Game.ReadFile("scripts/init.cs"));
         Assert.Contains(("home", "scripts/init.cs", 1, ""), harness.Launcher.StartCalls);
         Assert.Equal("Stop Script", harness.ViewModel.RunStopText);
         Assert.Contains(harness.ViewModel.OutputLines, line => line.Contains("PID 7"));
@@ -656,7 +656,7 @@ public sealed class EditorWorkspaceViewModelTests
 
         var staleMeasurement = new TaskCompletionSource<NullByte.Core.Scripting.ScriptRamResult>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        harness.Launcher.MeasureBufferAsyncHandler = source => source == "await nb.HackAsync();"
+        harness.Launcher.MeasureBufferAsyncHandler = source => source == "await nb.Server.HackAsync();"
             ? staleMeasurement.Task
             : Task.FromResult(NullByte.Core.Scripting.ScriptRamResult.Success(2.4));
 
