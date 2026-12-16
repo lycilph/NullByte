@@ -14,6 +14,10 @@
               Foreground="{DynamicResource PrimaryTextBrush}"
               SelectedItemChanged="OnSelectedItemChanged">
         <TreeView.Resources>
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40564B" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F1FFF4" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#35483F" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#E3EEE6" />
             <HierarchicalDataTemplate DataType="{x:Type editorVm:ExplorerNodeViewModel}"
                                       ItemsSource="{Binding Children}">
                 <StackPanel Orientation="Horizontal" Margin="0,2">
