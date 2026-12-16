@@ -18,7 +18,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 {
     private const string ProtocolId = "nullbyte.external";
     private const int ProtocolMajor = 1;
-    private const int ProtocolMinor = 0;
+    private const int ProtocolMinor = 1;
     private const int MaximumMessageBytes = 1024 * 1024;
     private const int MaximumHandshakeBytes = 16 * 1024;
     private const int MaximumConcurrentConnections = 8;
