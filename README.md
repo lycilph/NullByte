@@ -39,7 +39,7 @@ These are product-level principles, not a specification of current implementatio
 | `SCRIPT_OUTPUT_SPECIFICATION.md` | Living specification for script-output semantics |
 | `NETWORK_MAP_SPECIFICATION.md` | Living proposal for the network-map redesign |
 | `SCRIPT_COMMUNICATION_SPECIFICATION.md` | Living draft for inter-script communication; decisions remain subject to review |
-| `CODE_COMPLETION_SPECIFICATION.md` | Living specification and implementation phases for shared Roslyn code completion across builtin and future external editors |
+| `CODE_COMPLETION_SPECIFICATION.md` | Living specification and implementation phases for shared Roslyn language intelligence across the built-in and future external editors |
 
 ### Historical
 
