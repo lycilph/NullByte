@@ -95,9 +95,41 @@
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="Margin" Value="0,0,6,6" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.8" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -451,7 +483,7 @@
                                                     </Border>
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,5,0">
+                                                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -465,7 +497,7 @@
                                                         <TextBlock Text="ROOT" FontSize="9" FontWeight="Bold"
                                                                    Foreground="{DynamicResource WindowBackgroundBrush}" />
                                                     </Border>
-                                                    <TextBlock Text="no root" FontSize="10" VerticalAlignment="Center">
+                                                    <TextBlock Text="no root" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
                                                                 <Style.Triggers>
@@ -476,7 +508,7 @@
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <Border Background="{DynamicResource WarningBrush}" CornerRadius="3" Padding="5,1" Margin="4,0,5,0">
+                                                    <Border Background="{DynamicResource WarningBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -501,7 +533,7 @@
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -868,7 +900,7 @@
                         <TextBlock Text="{Binding InspectorServer.Hostname, StringFormat='&gt; {0}'}"
                                    FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,6,0">
+                            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -881,7 +913,7 @@
                                 </Border.Style>
                                 <TextBlock Text="ROOT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                             </Border>
-                            <TextBlock Text="no root" VerticalAlignment="Center" Margin="0,0,6,0">
+                            <TextBlock Text="no root" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
                                         <Style.Triggers>
@@ -892,7 +924,7 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1">
+                            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -905,7 +937,7 @@
                                 </Border.Style>
                                 <TextBlock Text="BACKDOOR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" />
                             </Border>
-                            <TextBlock Text="no backdoor" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <TextBlock Text="no backdoor" VerticalAlignment="Center">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
                                         <Style.Triggers>
