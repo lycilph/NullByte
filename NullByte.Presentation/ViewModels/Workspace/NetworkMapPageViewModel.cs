@@ -609,7 +609,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 : servers[0].Id);
         var (distances, predecessors) = BreadthFirst(adjacency, servers.ToDictionary(server => server.Id, server => server.Hostname), currentId);
 
-        var homeId = profile.HomeServerId is { } home && byId.ContainsKey(home) ? home : servers[0].Id;
+        var authoredHomeId = profile.HomeServerId is { } authoredHome && byId.ContainsKey(authoredHome)
+            ? authoredHome
+            : (Guid?)null;
+        var homeId = authoredHomeId ?? servers[0].Id;
         var layout = ComputeLayout(servers, adjacency, homeId);
 
         var previousSelectedId = SelectedServer?.Id;
@@ -626,6 +629,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 position.X,
                 position.Y,
                 server.Id == currentId,
+                authoredHomeId == server.Id,
                 server.HasRootAccess,
                 server.HasBackdoor,
                 server.OpenedPortCount,
@@ -916,9 +920,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                     ? $"1 hop from {currentName}"
                     : $"{inspector.HopsFromCurrent} hops from {currentName}";
         var view = IsListView ? "Recon List" : "Tactical Graph";
-        SelectionStatus = SelectedServer is null
-            ? $"{inspector.Hostname} (current) · {where} · {view}"
-            : $"{inspector.Hostname} selected · {where} · {view}";
+        var label = SelectedServer is null
+            ? $"{inspector.Hostname} (current)"
+            : $"{inspector.Hostname} selected";
+        SelectionStatus = $"{label} · {where}{(inspector.IsHome ? " · home" : string.Empty)} · {view}";
     }
 
     private void UpdateShowInspectorPlaceholder() =>
@@ -1234,6 +1239,7 @@ public partial class NetworkMapNodeViewModel : ObservableObject
         double x,
         double y,
         bool isCurrent,
+        bool isHome,
         bool hasRootAccess,
         bool hasBackdoor,
         int openedPortCount,
@@ -1245,6 +1251,7 @@ public partial class NetworkMapNodeViewModel : ObservableObject
         X = x;
         Y = y;
         IsCurrent = isCurrent;
+        IsHome = isHome;
         HasRootAccess = hasRootAccess;
         HasBackdoor = hasBackdoor;
         OpenedPortCount = openedPortCount;
@@ -1259,7 +1266,7 @@ public partial class NetworkMapNodeViewModel : ObservableObject
                 .Concat(Enumerable.Repeat("○", Math.Max(0, requiredPortCount - openedPortCount))));
         HopsDisplay = hopsFromCurrent?.ToString() ?? "—";
         AutomationName =
-            $"{hostname}{(isCurrent ? ", current server" : string.Empty)}, " +
+            $"{hostname}{(isCurrent ? ", current server" : string.Empty)}{(isHome ? ", home server" : string.Empty)}, " +
             $"{(hasRootAccess ? "root access" : "no root")}, " +
             $"{(hasBackdoor ? "backdoor" : "no backdoor")}, " +
             $"{openedPortCount} of {requiredPortCount} ports, " +
@@ -1277,6 +1284,9 @@ public partial class NetworkMapNodeViewModel : ObservableObject
     public double Y { get; }
 
     public bool IsCurrent { get; }
+
+    /// <summary>True only for the authored home server, when it has been discovered.</summary>
+    public bool IsHome { get; }
 
     public bool HasRootAccess { get; }
 

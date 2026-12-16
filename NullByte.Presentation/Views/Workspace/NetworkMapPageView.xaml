@@ -381,12 +381,24 @@
                                                                    Foreground="{DynamicResource AccentBrush}" Margin="6,1,0,0"
                                                                    Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
-                                                    <Border Grid.Column="1" Background="{DynamicResource AccentBrush}"
-                                                            CornerRadius="8" Padding="6,1" VerticalAlignment="Center"
-                                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Text="● YOU" FontSize="9" FontWeight="Bold"
-                                                                   Foreground="{DynamicResource WindowBackgroundBrush}" />
-                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                                                                CornerRadius="8" Padding="6,1" Margin="0,0,6,0"
+                                                                Visibility="{Binding IsHome, Converter={StaticResource BoolToVisibility}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <iconPacks:PackIconLucide Kind="House" Width="11" Height="11"
+                                                                                          Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="HOME" FontSize="9" FontWeight="Bold"
+                                                                           Foreground="{DynamicResource PrimaryTextBrush}" Margin="3,0,0,0" VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Background="{DynamicResource AccentBrush}"
+                                                                CornerRadius="8" Padding="6,1"
+                                                                Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Text="● YOU" FontSize="9" FontWeight="Bold"
+                                                                       Foreground="{DynamicResource WindowBackgroundBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                                     <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,8,0"
@@ -480,6 +492,10 @@
                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                                 <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsHome}" Value="True">
+                                                <Setter Property="Stroke" Value="{DynamicResource PrimaryTextBrush}" />
+                                                <Setter Property="StrokeThickness" Value="8" />
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                 <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
                                                 <Setter Property="StrokeThickness" Value="8" />
@@ -546,6 +562,9 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="House" Width="14" Height="14" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                              Foreground="{DynamicResource PrimaryTextBrush}"
+                                                              Visibility="{Binding IsHome, Converter={StaticResource BoolToVisibility}}" />
                                     <TextBlock Text="{Binding Hostname}" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -631,8 +650,15 @@
                     <StackPanel Visibility="{Binding ShowInspectorPlaceholder, Converter={StaticResource InverseBoolToVisibility}}">
                         <TextBlock Text="INSPECTOR" FontSize="10" FontWeight="SemiBold"
                                    Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
-                        <TextBlock Text="{Binding InspectorServer.Hostname, StringFormat='&gt; {0}'}"
-                                   FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <iconPacks:PackIconLucide Kind="House" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                      Foreground="{DynamicResource PrimaryTextBrush}"
+                                                      Visibility="{Binding InspectorServer.IsHome, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding InspectorServer.Hostname}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="Home server" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Style="{StaticResource SecondaryTextStyle}"
+                                       Visibility="{Binding InspectorServer.IsHome, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0"
                                     Visibility="{Binding InspectorServer.HasRootAccess, Converter={StaticResource BoolToVisibility}}">
@@ -816,6 +842,10 @@
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Source.IsCurrent}" Value="True">
                                                                             <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Source.IsHome}" Value="True">
+                                                                            <Setter Property="Stroke" Value="{DynamicResource PrimaryTextBrush}" />
+                                                                            <Setter Property="StrokeThickness" Value="2" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Source.IsSelected}" Value="True">
                                                                             <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />

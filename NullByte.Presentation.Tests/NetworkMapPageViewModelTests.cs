@@ -813,6 +813,28 @@ public sealed class NetworkMapPageViewModelTests
         Assert.True(viewModel.SearchNoMatch);
     }
 
+    [Fact]
+    public async Task Activate_MarksAuthoredHomeServer()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        Assert.True(Node(viewModel, "home").IsHome);
+        Assert.False(Node(viewModel, "n00dles").IsHome);
+        Assert.Contains("home server", Node(viewModel, "home").AutomationName);
+        Assert.DoesNotContain("home server", Node(viewModel, "n00dles").AutomationName);
+    }
+
+    [Fact]
+    public async Task Activate_WhenHomeServerNotDiscovered_MarksNoServerAsHome()
+    {
+        var game = new FakeGame();
+        game.SetServers(game.ServersData.Where(server => server.Hostname != "home"));
+        await using var loaded = LoadedMap.Load(game);
+
+        Assert.All(loaded.ViewModel.AllServers, node => Assert.False(node.IsHome));
+    }
+
     private static NetworkMapNodeViewModel Node(NetworkMapPageViewModel viewModel, string hostname) =>
         viewModel.AllServers.Single(node => node.Hostname == hostname);
 
