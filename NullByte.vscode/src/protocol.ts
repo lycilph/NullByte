@@ -1,5 +1,5 @@
 export const protocolId = "nullbyte.external";
-export const protocolVersion = { major: 1, minor: 0 } as const;
+export const protocolVersion = { major: 1, minor: 1 } as const;
 
 export interface RequestEnvelope {
   requestId: string;
