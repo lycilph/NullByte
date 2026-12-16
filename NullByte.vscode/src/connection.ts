@@ -157,6 +157,7 @@ export class IntegrationController {
   private running = false;
   private client?: ExternalIntegrationClient;
   private currentInstanceId?: string;
+  private notificationHandler?: (method: string, params: unknown) => void;
 
   constructor(
     private readonly onState: (state: ConnectionState, detail?: string) => void,
@@ -167,6 +168,11 @@ export class IntegrationController {
 
   get connected(): boolean { return this.client?.isOpen === true; }
   get activeClient(): ExternalIntegrationClient | undefined { return this.client; }
+
+  onNotification(handler: (method: string, params: unknown) => void): void {
+    this.notificationHandler = handler;
+    this.client?.onNotification(handler);
+  }
 
   start(): void {
     if (this.running) return;
@@ -216,6 +222,7 @@ export class IntegrationController {
           break;
         }
         this.client = client;
+        if (this.notificationHandler) client.onNotification(this.notificationHandler);
         this.currentInstanceId = discovery.instanceId;
         retryDelay = 1000;
         this.onState("connected", client.discovery.instanceId);
