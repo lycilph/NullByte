@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.Integrations;
 using NullByte.Core.Scripting;
 
@@ -21,6 +22,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "language.signatureHelp",
         "language.definition"
     ];
+
+    public IDisposable SubscribeToEvents(Action<GameEvent> handler) => application.SubscribeToEvents(handler);
 
     public async Task<ExternalIntegrationInitialization> GetInitializationInfoAsync(
         Actor actor,
