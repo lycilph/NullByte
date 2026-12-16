@@ -35,7 +35,7 @@ export function activate(context: vscode.ExtensionContext): void {
     status,
     vscode.workspace.registerFileSystemProvider("nullbyte", fileSystem, { isCaseSensitive: true }),
   );
-  registerLanguageFeatures(context, controller);
+  registerLanguageFeatures(context, controller, fileSystem);
 
   context.subscriptions.push(
     vscode.commands.registerCommand("nullbyte.connect", async () => {
