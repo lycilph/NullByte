@@ -517,10 +517,12 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                     message.Write(buffer, 0, received.Count);
                 } while (!received.EndOfMessage);
 
+                var payload = message.ToArray();
+                var requestedMinor = ReadRequestedProtocolMinor(payload);
                 var wasInitialized = initialized;
                 initialized = await ProcessMessageAsync(
-                    socket, actor, message.ToArray(), initialized, sendLock, cancellationToken).ConfigureAwait(false);
-                if (!wasInitialized && initialized && protocolHandler is not null)
+                    socket, actor, payload, initialized, sendLock, cancellationToken).ConfigureAwait(false);
+                if (!wasInitialized && initialized && requestedMinor >= 1 && protocolHandler is not null)
                 {
                     eventSubscription = protocolHandler.SubscribeToEvents(
                         gameEvent =>
@@ -618,6 +620,29 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             await SendErrorAsync(socket, requestId, "invalid-json", "The request contains invalid JSON.", sendLock, cancellationToken).ConfigureAwait(false);
             return initialized;
         }
+    }
+
+    private static int ReadRequestedProtocolMinor(byte[] payload)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("method", out var method) && method.GetString() == "initialize" &&
+                root.TryGetProperty("params", out var parameters) &&
+                parameters.TryGetProperty("protocolVersion", out var version) &&
+                version.TryGetProperty("minor", out var minor) && minor.TryGetInt32(out var value))
+            {
+                return value;
+            }
+        }
+        catch (JsonException)
+        {
+            // The normal request handler reports malformed JSON to the client.
+        }
+
+        return 0;
     }
 
     private static bool TryReadProtocolVersion(JsonElement parameters, out string? protocolId, out int major, out int minor)
