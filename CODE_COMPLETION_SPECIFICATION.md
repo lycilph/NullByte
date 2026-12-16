@@ -1,6 +1,6 @@
 # Code Completion and Shared Language Services — Specification
 
-**Status:** Phases 1 and 2 complete. Phase 3 implementation is in progress; automated validation and WPF play-test are pending.  
+**Status:** Phases 1, 2 and 3 complete. Phase 4 is not started and depends on the external editor host/protocol.  
 **Implementation branch:** `feature/editor-code-completion`  
 **Last reviewed:** 2026-12-16
 
@@ -169,7 +169,7 @@ Exit criteria:
 
 ### Phase 3 — Additional language features
 
-**Status: In progress.** The neutral contracts, Roslyn service operations and built-in editor entry points are implemented; automated validation and manual WPF acceptance remain outstanding.
+**Status: Complete. Full CI and manual WPF play-test passed (2026-12-16).**
 
 Deliverables:
 
@@ -180,8 +180,8 @@ Deliverables:
 - [x] Expose snapshot-based operations through the editor workspace view model, preserving origin-server include snapshots.
 - [x] Add built-in editor interactions: mouse-hover Quick Info, signature help after `(` and `,`, and F12 navigation.
 - [x] Add service tests for API Quick Info, method signature help and included-file definition lookup.
-- [ ] Run full formatting, build, test and architecture validation successfully.
-- [ ] Complete manual WPF play-test for hover, overload/parameter updates, same-file navigation and included-file navigation.
+- [x] Run full formatting, build, test and architecture validation successfully (push run 5541 and PR run 5542; 1,212 tests passed, 0 failed).
+- [x] Complete manual WPF play-test for hover, overload/parameter updates, same-file navigation and included-file navigation.
 
 Exit criteria:
 
@@ -292,3 +292,10 @@ Append dated notes here when a phase changes status, a material design decision 
 - Exposed the new operations through EditorWorkspaceViewModel using the same origin-server include snapshot strategy as completion.
 - Added built-in editor interactions: mouse-hover Quick Info, signature help after opening a call or typing an argument separator, and F12 go-to-definition. Definition navigation opens included files against the originating server.
 - Added service tests for API Quick Info, method signature help and included-file definition lookup. CI and WPF acceptance are pending; Phase 3 remains in progress.
+
+
+### 2026-12-16 — Phase 3 validation complete
+
+- User confirmed that all Phase 3 WPF scenarios work as expected: Quick Info on hover, signature help with active-parameter updates, F12 navigation within the current script, and navigation to declarations in included files.
+- GitHub Actions push run 5541 and pull-request run 5542 both passed formatting, build, architecture checks and all 1,212 tests (0 failures).
+- Marked Phase 3 complete. Phase 4 remains deferred until the external editor host/protocol is ready. PR #271 remains open; no merge to `master` has been made.
