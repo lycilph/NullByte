@@ -827,6 +827,8 @@ public partial class EditorSurfaceView : UserControl
         Editor.TextArea.TextView.CurrentLineBackground = GetBrush("EditorCurrentLineBrush");
         Editor.TextArea.TextView.CurrentLineBorder = new Pen(GetBrush("EditorCurrentLineBrush"), 1);
         Editor.TextArea.TextView.Redraw();
+        if (completionWindow is not null)
+            ConfigureCompletionWindow(completionWindow);
     }
 
     private static SolidColorBrush GetBrush(string resourceKey) =>
