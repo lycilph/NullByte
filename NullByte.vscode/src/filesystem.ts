@@ -4,12 +4,19 @@ import { ProtocolError } from "./protocol";
 
 interface FileResult { serverId: string; hostname: string; path: string; content: string; modifiedAt: string; }
 interface DirectoryResult { serverId: string; directory: string; entries: { name: string; isDirectory: boolean }[]; }
+interface IntegrationServer { serverId: string; hostname: string; isCurrent: boolean; }
+interface ServerListResult { servers: IntegrationServer[]; }
 interface CachedFile { modifiedAt: string; size: number; }
+interface ServerPath { server: IntegrationServer; gamePath: string; }
+
+const rootUri = vscode.Uri.from({ scheme: "nullbyte", path: "/" });
 
 export class GameFileSystemProvider implements vscode.FileSystemProvider {
   private readonly emitter = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   readonly onDidChangeFile = this.emitter.event;
   private readonly metadata = new Map<string, CachedFile>();
+  private readonly serversByHostname = new Map<string, IntegrationServer>();
+  private readonly hostnamesById = new Map<string, string>();
 
   constructor(
     private readonly connection: IntegrationController,
@@ -18,9 +25,55 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   watch(): vscode.Disposable { return new vscode.Disposable(() => undefined); }
 
+  ensureWorkspaceFolder(): void {
+    this.migrateLegacyWorkspaceFolder();
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    if (folders.some(folder => folder.uri.scheme === "nullbyte" &&
+        !folder.uri.authority && folder.uri.path === "/")) return;
+
+    const added = vscode.workspace.updateWorkspaceFolders(
+      folders.length,
+      0,
+      { uri: rootUri, name: "NullByte" },
+    );
+    if (!added) throw new Error("VS Code could not add the NullByte workspace folder.");
+  }
+
+  private migrateLegacyWorkspaceFolder(): void {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const index = folders.findIndex(folder => folder.uri.scheme === "nullbyte");
+    if (index < 0) return;
+
+    const current = folders[index];
+    if (!current.uri.authority && current.uri.path === "/" && current.name === "NullByte") return;
+
+    // Replace the previous single-server workspace root with the new shared namespace.
+    const replaced = vscode.workspace.updateWorkspaceFolders(
+      index,
+      1,
+      { uri: rootUri, name: "NullByte" },
+    );
+    if (replaced) this.log("Migrated the previous single-server workspace to the NullByte server namespace.");
+  }
+
+  getServerId(uri: vscode.Uri): string | undefined {
+    return this.resolveServerPath(uri)?.server.serverId;
+  }
+
+  getServerHostname(serverId: string): string | undefined {
+    return this.hostnamesById.get(serverId);
+  }
+
+  getGamePath(uri: vscode.Uri): string | undefined {
+    const resolved = this.resolveServerPath(uri);
+    return resolved?.gamePath;
+  }
+
   async refreshAll(): Promise<void> {
+    this.migrateLegacyWorkspaceFolder();
     const folders = (vscode.workspace.workspaceFolders ?? [])
-      .filter(folder => folder.uri.scheme === "nullbyte");
+      .filter(folder => folder.uri.scheme === "nullbyte" &&
+        !folder.uri.authority && folder.uri.path === "/");
     if (folders.length === 0) return;
 
     const changes = new Map<string, vscode.FileChangeEvent>();
@@ -29,22 +82,19 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     };
 
     for (const folder of folders) {
-      this.log(`Refreshing NullByte Explorer workspace '${folder.name}'.`);
+      this.log(`Refreshing NullByte Explorer namespace '${folder.name}'.`);
       try {
-        // Enumerate the root only after the connection is ready. This primes VS Code's
-        // virtual filesystem and tells us which child directories also need refreshing.
         const entries = await this.readDirectory(folder.uri);
         addChanged(folder.uri);
 
-        for (const [name, type] of entries) {
+        for (const [hostname, type] of entries) {
           if (type === vscode.FileType.Directory) {
-            addChanged(vscode.Uri.joinPath(folder.uri, name));
+            addChanged(vscode.Uri.joinPath(folder.uri, hostname));
           }
         }
 
         for (const document of vscode.workspace.textDocuments) {
-          if (document.uri.scheme === "nullbyte" &&
-              document.uri.authority === folder.uri.authority) {
+          if (document.uri.scheme === "nullbyte" && this.getServerId(document.uri)) {
             addChanged(document.uri);
           }
         }
@@ -58,8 +108,6 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     this.log(`Refreshing VS Code Explorer (${changes.size} resources).`);
 
     try {
-      // VS Code does not reliably re-enumerate a directory whose initial load failed
-      // merely because its FileSystemProvider emitted a Changed event.
       await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
     } catch (error) {
       this.log(`VS Code Explorer refresh command failed: ${errorMessage(error)}`);
@@ -67,8 +115,14 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
-    this.ensureServer(uri);
+    this.ensureNamespace(uri);
     if (uri.path === "/" || uri.path === "") return this.directoryStat();
+
+    const segments = uri.path.split("/").filter(Boolean);
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
+    if (resolved.gamePath === "") return this.directoryStat();
+
     const cached = this.metadata.get(uri.toString());
     if (cached) return this.fileStat(cached);
     try {
@@ -85,19 +139,38 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   async readDirectory(uri: vscode.Uri): Promise<[string, vscode.FileType][]> {
-    const directory = uri.path.replace(/^\//, "");
-    this.log(`Listing game directory '${directory || "/"}' (server ${uri.authority}).`);
+    this.ensureNamespace(uri);
+    if (uri.path === "/" || uri.path === "") {
+      this.log("Listing discovered game servers.");
+      try {
+        const result = await this.request<ServerListResult>("servers.list", {});
+        this.updateServers(result.servers);
+        const entries = result.servers.map(server =>
+          [server.hostname, vscode.FileType.Directory] as [string, vscode.FileType]);
+        const names = entries.map(([name]) => name).join(", ") || "(no discovered servers)";
+        this.log(`Server listing returned ${entries.length} entr${entries.length === 1 ? "y" : "ies"}: ${names}`);
+        return entries;
+      } catch (error) {
+        this.log(`Server listing failed: ${errorMessage(error)}`);
+        throw error;
+      }
+    }
+
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
+    const directory = resolved.gamePath;
+    this.log(`Listing game directory '${directory || "/"}' on ${resolved.server.hostname} (${resolved.server.serverId}).`);
     try {
-      const listing = await this.listRemoteDirectory(uri);
+      const listing = await this.listRemoteDirectory(resolved.server.serverId, directory);
       const entries = listing.entries.map(entry => [
         entry.name,
         entry.isDirectory ? vscode.FileType.Directory : vscode.FileType.File,
       ] as [string, vscode.FileType]);
       const names = entries.map(([name]) => name).join(", ") || "(empty)";
-      this.log(`Directory '${directory || "/"}' returned ${entries.length} entr${entries.length === 1 ? "y" : "ies"}: ${names}`);
+      this.log(`Directory '${resolved.server.hostname}:${directory ? `/${directory}` : "/"}' returned ${entries.length} entr${entries.length === 1 ? "y" : "ies"}: ${names}`);
       return entries;
     } catch (error) {
-      this.log(`Directory listing failed for '${directory || "/"}': ${errorMessage(error)}`);
+      this.log(`Directory listing failed for '${resolved.server.hostname}:${directory || "/"}': ${errorMessage(error)}`);
       if (error instanceof ProtocolError && error.code === "directory-not-found") {
         throw vscode.FileSystemError.FileNotFound(uri);
       }
@@ -112,7 +185,8 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   async writeFile(uri: vscode.Uri, content: Uint8Array, options: { create: boolean; overwrite: boolean }): Promise<void> {
-    this.ensureServer(uri);
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved || !resolved.gamePath) throw vscode.FileSystemError.FileNotFound(uri);
     const key = uri.toString();
     let cached = this.metadata.get(key);
     if (!cached) {
@@ -129,12 +203,14 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     if (!mustNotExist && !options.overwrite) throw vscode.FileSystemError.FileExists(uri);
 
     const result = await this.request<FileResult>("files.write", {
-      serverId: uri.authority, path: uri.path.replace(/^\//, ""),
+      serverId: resolved.server.serverId,
+      path: resolved.gamePath,
       content: Buffer.from(content).toString("utf8"),
-      expectedModifiedAt: cached?.modifiedAt ?? null, mustNotExist,
+      expectedModifiedAt: cached?.modifiedAt ?? null,
+      mustNotExist,
     });
     this.metadata.set(key, { modifiedAt: result.modifiedAt, size: Buffer.byteLength(result.content, "utf8") });
-    this.log(`Saved game file '${uri.path}'.`);
+    this.log(`Saved game file '${resolved.server.hostname}:${resolved.gamePath}'.`);
     this.emitter.fire([{ type: vscode.FileChangeType.Changed, uri }]);
   }
 
@@ -143,15 +219,40 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   rename(): void { throw vscode.FileSystemError.NoPermissions("Renaming game files is not supported by this integration."); }
 
   private async readRemoteFile(uri: vscode.Uri): Promise<FileResult> {
-    this.ensureServer(uri);
-    return this.request<FileResult>("files.read", { serverId: uri.authority, path: uri.path.replace(/^\//, "") });
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved || !resolved.gamePath) throw vscode.FileSystemError.FileNotFound(uri);
+    return this.request<FileResult>("files.read", {
+      serverId: resolved.server.serverId,
+      path: resolved.gamePath,
+    });
   }
 
   private async listRemoteDirectory(uri: vscode.Uri): Promise<DirectoryResult> {
-    this.ensureServer(uri);
-    return this.request<DirectoryResult>("files.list", {
-      serverId: uri.authority, directory: uri.path.replace(/^\//, ""),
-    });
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
+    return this.listRemoteDirectory(resolved.server.serverId, resolved.gamePath);
+  }
+
+  private async listRemoteDirectory(serverId: string, directory: string): Promise<DirectoryResult> {
+    return this.request<DirectoryResult>("files.list", { serverId, directory });
+  }
+
+  private resolveServerPath(uri: vscode.Uri): ServerPath | undefined {
+    this.ensureNamespace(uri);
+    const segments = uri.path.split("/").filter(Boolean);
+    if (segments.length === 0) return undefined;
+    const server = this.serversByHostname.get(segments[0].toLocaleLowerCase("en-US"));
+    if (!server) return undefined;
+    return { server, gamePath: segments.slice(1).join("/") };
+  }
+
+  private updateServers(servers: IntegrationServer[]): void {
+    this.serversByHostname.clear();
+    this.hostnamesById.clear();
+    for (const server of servers) {
+      this.serversByHostname.set(server.hostname.toLocaleLowerCase("en-US"), server);
+      this.hostnamesById.set(server.serverId, server.hostname);
+    }
   }
 
   private async request<T>(method: string, params: unknown): Promise<T> {
@@ -168,13 +269,17 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     }
   }
 
-  private ensureServer(uri: vscode.Uri): void {
-    if (!uri.authority || uri.scheme !== "nullbyte") throw vscode.FileSystemError.Unavailable("This is not a NullByte game file.");
+  private ensureNamespace(uri: vscode.Uri): void {
+    if (uri.scheme !== "nullbyte" || uri.authority) {
+      throw vscode.FileSystemError.Unavailable("This is not a NullByte game workspace URI.");
+    }
   }
+
   private directoryStat(): vscode.FileStat {
     const now = Date.now();
     return { type: vscode.FileType.Directory, ctime: now, mtime: now, size: 0 };
   }
+
   private fileStat(file: CachedFile): vscode.FileStat {
     const modified = Date.parse(file.modifiedAt);
     const time = Number.isFinite(modified) ? modified : Date.now();
