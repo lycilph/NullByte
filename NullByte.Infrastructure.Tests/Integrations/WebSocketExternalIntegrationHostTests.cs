@@ -238,6 +238,35 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenGamePublishesFileChange_SendsNotificationToInitializedClient()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
+        using var initialize = await ReceiveAsync(client);
+
+        var serverId = Guid.NewGuid();
+        application.Publish(new FileChangedEvent(12, serverId, "home", "scripts/main.cs", "changed", false));
+
+        using var notification = await ReceiveAsync(client);
+        Assert.Equal("files.changed", notification.RootElement.GetProperty("method").GetString());
+        var parameters = notification.RootElement.GetProperty("params");
+        Assert.Equal(12, parameters.GetProperty("sequence").GetInt64());
+        Assert.Equal(serverId, parameters.GetProperty("serverId").GetGuid());
+        Assert.Equal("scripts/main.cs", parameters.GetProperty("path").GetString());
+        Assert.Equal("changed", parameters.GetProperty("kind").GetString());
+        Assert.False(parameters.GetProperty("isDirectory").GetBoolean());
+    }
+
+    [Fact]
     public async Task WebSocket_WhenCredentialIsInvalid_RejectsConnection()
     {
         using var directory = new TemporaryDirectory();
