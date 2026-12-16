@@ -4,6 +4,7 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.Integrations;
 
 namespace NullByte.Infrastructure.Integrations;
@@ -24,6 +25,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
     private readonly SemaphoreSlim lifecycleLock = new(1, 1);
     private readonly string discoveryPath;
+    private readonly ExternalIntegrationProtocolHandler? protocolHandler;
     private FileStream? discoveryLock;
     private IntegrationHostStatus status = IntegrationHostStatus.Stopped;
     private TcpListener? listener;
@@ -37,20 +39,26 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private int hasActiveClient;
     private int disposed;
 
-    public WebSocketExternalIntegrationHost()
-        : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NullByte",
-            "integration.json"))
+    public WebSocketExternalIntegrationHost(IExternalIntegrationApplication application)
+        : this(GetDefaultDiscoveryPath(), application)
     {
     }
 
     /// <summary>Allows tests to isolate discovery data in a temporary directory.</summary>
     public WebSocketExternalIntegrationHost(string discoveryPath)
+        : this(discoveryPath, application: null)
+    {
+    }
+
+    public WebSocketExternalIntegrationHost(string discoveryPath, IExternalIntegrationApplication? application)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(discoveryPath);
         this.discoveryPath = Path.GetFullPath(discoveryPath);
+        protocolHandler = application is null ? null : new ExternalIntegrationProtocolHandler(application);
     }
+
+    private static string GetDefaultDiscoveryPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NullByte", "integration.json");
 
     public IntegrationHostStatus Status => Volatile.Read(ref status);
 
@@ -333,7 +341,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 activeSocket = socket;
                 try
                 {
-                    await ProcessClientAsync(socket, cancellationToken).ConfigureAwait(false);
+                    var actor = new Actor(ActorKind.Integration, $"session-{Guid.NewGuid():N}");
+                    await ProcessClientAsync(socket, actor, cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
