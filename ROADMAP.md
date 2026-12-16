@@ -329,7 +329,7 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 
 **Implementation reference**
 
-The completed implementation is mapped in `CODEBASE.md`; historical commit and review details remain in GitHub.
+The completed implementation is mapped in `CODEBASE.md`; historical commit and review details remain in GitHub. The purchase-gated network map page was later redesigned as a combined tactical graph / recon list full-window page (see `NETWORK_MAP_SPECIFICATION.md`).
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 

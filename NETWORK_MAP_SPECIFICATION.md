@@ -1,7 +1,7 @@
 # Network Map — Combined Tactical Graph / Recon List Specification
 
-**Status:** Proposal (not implemented)
-**Branch:** `docs/network-map-ac-spec`
+**Status:** Implemented (see §16 for the implementation record and amendments)
+**Branch:** `feature/network-map-tactical-recon`
 **Scope:** `NullByte.Presentation` only. No Core, Domain, Content, ScriptApi,
 Scripting, or Infrastructure changes are proposed.
 
@@ -355,11 +355,14 @@ inspector first, graph evolution second, minimap/path animation last.
 
 1. Persist the last-used view mode (app setting) or always open in Graph?
    Proposed v1: always Graph; revisit with usage.
+   **Resolved: always Graph in v1; the toggle is per-visit.**
 2. Default sort/filter state on open (proposed: Distance sort, no filters,
    current server selected).
+   **Resolved: Distance sort, no filters, current server selected on open.**
 3. Tray-internal links: discovered-to-discovered links among unreachable
    servers are drawn inside the tray in the mockups — confirm this is the
    desired tray behaviour in tests.
+   **Resolved: tray-internal links are drawn inside the tray.**
 
 ## 14. Acceptance criteria
 
@@ -397,3 +400,29 @@ inspector first, graph evolution second, minimap/path animation last.
 - **Two separate pages/VMs** — rejected: duplicated lifecycle, search, and
   selection state, and toggling navigation would lose context, which is
   the main benefit of the combined design.
+
+## 16. Implementation record
+
+Implemented as a **full-window shell page** (the Editor/System dialogue
+temporary-page pattern with the shared Editor-style top bar and Back
+navigation to the suspended workspace), rather than embedded in the
+workspace content area as §5 sketches. Amendments to the proposal above:
+
+- **Graph surface uses the Nodify library** (pinned 7.3.0, Presentation
+  only) in its documented read-only gesture mode: pan, Ctrl+wheel
+  zoom-at-cursor, FIT/YOU camera operations and the built-in minimap come
+  from the editor; layout (barycentre layers, stable ranks, tray), keyboard
+  adjacency traversal and camera auto-fit policy stay in the view model.
+  Bezier edges attach to invisible left/right connectors on custom node
+  templates; Nodify colour keys are mapped into the NullByte Dark/Light
+  theme dictionaries so theme switching covers the graph.
+- Nodes are real `Button`s hosted by Nodify item containers (dragging and
+  connector editing unbound), satisfying §7's keyboard-focusable nodes.
+- Arrow-key selection uses graph adjacency computed in the view model
+  (Nodify's spatial keyboard navigation is unbound); Enter connects when
+  eligible, Escape clears, F centres on the current server.
+- Connect eligibility follows Core exactly (§9): a discovered backdoored
+  server is connectable from anywhere, including when no path from the
+  current server exists (the HTML mockup disabled that case).
+- Search-to-locate: Enter in the search box selects the first match and
+  centres it in the graph; a no-match hint appears beside the search box.
