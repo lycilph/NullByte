@@ -72,6 +72,6 @@ The WPF project targets Windows. Core and Domain are plain .NET projects and mus
 
 ## External integration
 
-The TypeScript extension lives outside the .NET solution and is validated by `.github/workflows/vscode-extension.yml`. It reads the per-start discovery document from the current user's local application-data directory, authenticates to the loopback WebSocket host, negotiates `nullbyte.external` protocol version 1.0, and reconnects when the game integration is stopped or restarted.
+The TypeScript extension lives outside the .NET solution and is validated by `.github/workflows/vscode-extension.yml`. It reads the per-start discovery document from the current user's local application-data directory, authenticates to the loopback WebSocket host, negotiates `nullbyte.external` protocol version 1.1, and reconnects when the game integration is stopped or restarted.
 
-The extension registers a `nullbyte:` virtual filesystem for a connected game server. File writes use the game's expected modification timestamp/create-only contract. C# completion, hover, signature help and definition requests are delegated to the game's language service. Script execution and compiler diagnostics remain out of scope until the game-side protocol exposes those methods.
+The extension registers a `nullbyte:` virtual filesystem for a connected game server. File writes use the game's expected modification timestamp/create-only contract. Game `FileChangedEvent` values are forwarded as `files.changed` notifications so the Explorer updates without reopening files. C# completion, hover, signature help and definition requests are delegated to the game's language service. Script execution, compiler diagnostics and RAM-cost/CodeLens actions remain outstanding.
