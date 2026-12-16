@@ -37,7 +37,7 @@ mockup disagree, the spec wins; the mockup is a layout/appearance reference, not
 functional one (see §3 for the deliberate differences).
 
 Related documents: `ARCHITECTURE.md` (editor/VFS sections), `CODEBASE.md` (Core files and
-WPF presentation sections), `WPF_CONVENTIONS.md`, `IMPLEMENTATION_PLAN.md` §M7.5,
+WPF presentation sections), `WPF_CONVENTIONS.md`, `ROADMAP.md` §6 (M7.5),
 `DECISIONS.md`. Treat the implementation as authoritative where older documents differ.
 
 ---

@@ -25,7 +25,7 @@ If no feature, fix, or PR is named, ask what to work on before doing anything el
 
 - Read `AGENTS.md`, then only the smallest relevant sections of the docs it
   links (`ARCHITECTURE.md`, `CODEBASE.md`, `DEVELOPMENT.md`,
-  `WPF_CONVENTIONS.md`, `IMPLEMENTATION_PLAN.md`, `ROADMAP.md`,
+  `WPF_CONVENTIONS.md`, `ROADMAP.md`,
   `DECISIONS.md`, game/narrative docs when relevant). Do not read every
   document for every task.
 - Find the relevant code and tests with search/exploration. Note the owning

@@ -35,7 +35,7 @@ M8.4.4 ports the supported Version0_8 SYSTEM dialogue into authored content: sev
 
 M8.4.5 presentation and interaction is complete. The SYSTEM page reuses the existing `MatrixRainSurface`; its glyph colour follows the active `AccentBrush` in Light and Dark themes, with restrained opacity behind the content. The conversation reading column is constrained to 640px and centred, and the supplied hero artwork retains its original colours with an act/status overlay. The shell owns temporary full-window navigation shared by SYSTEM and Editor: the exact originating page instance is retained and restored on Back/Escape, while abandoned destinations dispose transient origins correctly. Escape from a conversation abandons the uncommitted path and returns to the entry list; Escape from the entry list returns to the originating shell page. Conversation requests use monotonically increasing request IDs and capture their reply paths so stale asynchronous responses cannot replace a newer selection or complete it with the wrong choices. Dispatcher callbacks execute inline when already on the UI thread and marshal only when necessary, avoiding a WPF dispatcher deadlock. Tests cover overlapping queries, completion, replay, abandonment, selection and navigation lifecycle. The user has play-tested all seven Topics and three Scenes and confirmed that they work.
 
-**Related documents:** `NARRATIVE.md` (story, tone and legacy narrative reference), `DECISIONS.md` (active architecture decisions), `IMPLEMENTATION_PLAN.md` (milestone sequencing), `LEGACY_GAP_ANALYSIS.md` (master/Version0_8 comparison), and the current persistence and content documentation.
+**Related documents:** `NARRATIVE.md` (story, tone and legacy narrative reference), `DECISIONS.md` (active architecture decisions), `ROADMAP.md` (milestone sequencing), `LEGACY_GAP_ANALYSIS.md` (master/Version0_8 comparison), and the current persistence and content documentation.
 
 This document is the M8 specification. It describes the intended new implementation, not a requirement to reproduce the legacy class structure or console presentation. Where the legacy implementation is used as a behavioural reference, that is stated explicitly.
 
@@ -827,7 +827,7 @@ Implementation is divided into independently reviewable slices. Each slice must 
 - Preserve the active Tutorial/Freeplay mode through prestige, create a fresh run identity, clear completed run milestones and pending Scenes, and retain only the agreed permanent state.
 - Validate unique pending-delivery sequence numbers at serialization and restoration, restore pending items in sequence order, and verify at-least-once delivery across save/load and interruption boundaries.
 - Complete any remaining edge cases found in the final M8 acceptance review and run the final end-to-end, architecture and regression validation.
-- Update `NARRATIVE.md`, `IMPLEMENTATION_PLAN.md`, `DECISIONS.md` and other affected documentation; do not manually update the generated `wiki` directory.
+- Update `NARRATIVE.md`, `ROADMAP.md`, `DECISIONS.md` and other affected documentation; do not manually update the generated `wiki` directory.
 
 **Exit criteria:** save/load/prestige preserve the defined state boundaries; pre-M8 saves remain unrestricted; delivery recovery is ordered and at-least-once; all CI checks pass; documentation reflects implemented behaviour.
 

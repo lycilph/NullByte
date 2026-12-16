@@ -440,7 +440,7 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
   no persistence, separate read-side port, sequence-cursor reader model.
 - `ARCHITECTURE.md`: scripting section (typed output, log store, `tail`).
 - `CODEBASE.md`: ScriptApi method list, terminal script commands, editor Output note.
-- `IMPLEMENTATION_PLAN.md` / `ROADMAP.md`: M9 note for the output split.
+- `ROADMAP.md`: M9 note for the output split.
 - Game Design Document §4.6: define `Print` (process log) vs `Tprint` (terminal) semantics.
 - `EDITOR_SPECIFICATION.md`: Output panel now also receives tracked processes' `Print` lines.
 - `NullByte.ScriptApi` XML docs (§4) and the `RunAsync` doc correction.

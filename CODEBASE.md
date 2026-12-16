@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document maps the repository as it exists on the current WPF development line. It is a navigation aid, not a claim that planned runtime components already exist. For target design see `ARCHITECTURE.md`; for implementation scope see `IMPLEMENTATION_PLAN.md`.
+This document maps the repository as it exists on the current WPF development line. It is a navigation aid, not a claim that planned runtime components already exist. For target design see `ARCHITECTURE.md`; for milestone scope and acceptance criteria see `ROADMAP.md`.
 
 ## Current repository structure
 
@@ -228,7 +228,7 @@ Relevant test locations:
 - WPF layout or behavior: inspect the relevant view, view model and presentation tests.
 - Domain behavior: inspect the owning Domain type and its Domain.Tests.
 - Persistence/content loading: inspect the Core contract, Infrastructure implementation and Infrastructure.Tests.
-- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. The current runtime implementation is the source of truth; `Version0_8` is a behavioral reference only.
+- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `ROADMAP.md` before changing code. The current runtime implementation is the source of truth; `Version0_8` is a behavioral reference only.
 
 
 ## M7.6 — Botnet (implemented)

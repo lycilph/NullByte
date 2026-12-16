@@ -1,6 +1,6 @@
 # NullByte Development Guide
 
-`ARCHITECTURE.md` describes project boundaries and the agreed game-runtime design; `WPF_CONVENTIONS.md` documents presentation organization; `IMPLEMENTATION_PLAN.md` defines the new runtime milestones. This guide covers the current toolchain and workflow.
+`ARCHITECTURE.md` describes project boundaries and the agreed game-runtime design; `WPF_CONVENTIONS.md` documents presentation organization; `ROADMAP.md` defines the runtime milestones, scope and acceptance criteria. This guide covers the current toolchain and workflow.
 
 ## Current baseline
 
@@ -152,7 +152,7 @@ Every test project must have an `Infrastructure/` folder for reusable test setup
 ## Before changing code
 
 1. Identify whether the change belongs to the WPF shell, an existing foundation or a planned runtime milestone.
-2. Read the relevant sections of `ARCHITECTURE.md`, `CODEBASE.md` and `IMPLEMENTATION_PLAN.md`.
+2. Read the relevant sections of `ARCHITECTURE.md`, `CODEBASE.md` and `ROADMAP.md`.
 3. Inspect the smallest relevant set of source files and tests.
 4. Agree on design and acceptance criteria before substantial architectural or player-visible changes.
 

@@ -22,13 +22,12 @@ These are product-level principles, not a specification of current implementatio
 | File | Purpose |
 |---|---|
 | `README.md` | Project overview, game concept, documentation index and build/run commands |
-| `IMPLEMENTATION_PLAN.md` | Milestone scope and acceptance criteria |
 | `ARCHITECTURE.md` | Current architectural boundaries, runtime contracts and design rules |
 | `WPF_CONVENTIONS.md` | WPF view, view-model, XAML resource and template organization |
 | `CODEBASE.md` | Current repository map and where to look first |
 | `DECISIONS.md` | Architectural decisions and their rationale, including historical context |
 | `DEVELOPMENT.md` | Build/test commands, conventions, diagnostics and development workflow |
-| `ROADMAP.md` | Current status of implementation milestones |
+| `ROADMAP.md` | Single source for milestone status, scope and acceptance criteria |
 | `NARRATIVE.md` | Narrative direction, setting and authored story reference |
 | `AGENTS.md` | Agent guidance and essential project workflow rules |
 | `M8_SPECIFICATION.md` | Historical design record: implemented M8 progression/facts/narrative runtime |

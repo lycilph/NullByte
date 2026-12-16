@@ -4,7 +4,7 @@
 
 NullByte is being rebuilt as a WPF game. The previous console implementation on `Version0_8` is a behavioural reference, not a runtime dependency.
 
-This document records the architecture's invariants, contracts and boundaries: project responsibilities and dependencies, the Domain model and ownership rules, the game application contract (owner-thread pipeline, immutable views, queries), the fixed-step game loop, timed operations, the facts/progression/narrative boundary, persistence, the terminal command framework, and consumer boundaries. It does not recount milestone history or feature implementation: current milestone status is in [ROADMAP.md](ROADMAP.md), scope and acceptance criteria are in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), implementation narration and the source map are in [CODEBASE.md](CODEBASE.md), and dated rationale is in [DECISIONS.md](DECISIONS.md).
+This document records the architecture's invariants, contracts and boundaries: project responsibilities and dependencies, the Domain model and ownership rules, the game application contract (owner-thread pipeline, immutable views, queries), the fixed-step game loop, timed operations, the facts/progression/narrative boundary, persistence, the terminal command framework, and consumer boundaries. It does not recount milestone history or feature implementation: milestone status, scope and acceptance criteria are in [ROADMAP.md](ROADMAP.md), and the source map is in [CODEBASE.md](CODEBASE.md), and dated rationale is in [DECISIONS.md](DECISIONS.md).
 
 Known limitation: transactional rollback for partially mutating failed commands, simulation steps or fact processing is not provided.
 
