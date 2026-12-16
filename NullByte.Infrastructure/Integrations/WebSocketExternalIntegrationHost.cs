@@ -20,10 +20,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private const int ProtocolMinor = 0;
     private const int MaximumMessageBytes = 1024 * 1024;
     private const int MaximumHandshakeBytes = 16 * 1024;
+    private const int MaximumConcurrentConnections = 8;
+    private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(5);
     private const string WebSocketGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly SemaphoreSlim lifecycleLock = new(1, 1);
+    private readonly SemaphoreSlim connectionSlots = new(MaximumConcurrentConnections, MaximumConcurrentConnections);
     private readonly string discoveryPath;
     private readonly ExternalIntegrationProtocolHandler? protocolHandler;
     private FileStream? discoveryLock;
@@ -268,7 +271,35 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 break;
             }
 
-            _ = HandleConnectionAsync(client, cancellationToken);
+            if (!connectionSlots.Wait(0))
+            {
+                await WriteHttpResponseAsync(client, 503, "Service Unavailable", cancellationToken).ConfigureAwait(false);
+                client.Dispose();
+                continue;
+            }
+
+            _ = HandleConnectionSafelyAsync(client, cancellationToken);
+        }
+    }
+
+    private async Task HandleConnectionSafelyAsync(TcpClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await HandleConnectionAsync(client, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Host shutdown cancels pending handshakes and active sessions.
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("External integration connection failed: {0}", exception);
+            client.Dispose();
+        }
+        finally
+        {
+            connectionSlots.Release();
         }
     }
 
@@ -285,12 +316,19 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
             var stream = client.GetStream();
             string requestText;
+            using var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            handshakeTimeout.CancelAfter(HandshakeTimeout);
             try
             {
-                requestText = await ReadHandshakeAsync(stream, cancellationToken).ConfigureAwait(false);
+                requestText = await ReadHandshakeAsync(stream, handshakeTimeout.Token).ConfigureAwait(false);
             }
             catch (IOException)
             {
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                // A slow or abandoned handshake must not occupy a connection slot indefinitely.
                 return;
             }
 
