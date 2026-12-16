@@ -1,6 +1,6 @@
 # NullByte Roadmap
 
-**Status:** M1–M9 are implemented; M10 is planned. Transactional rollback for partially mutating failed handlers, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
+**Status:** M1–M9 are implemented; M10–M12 are planned. Transactional rollback for partially mutating failed handlers, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
 
 This is the single maintained source for milestone status, scope and acceptance criteria. It covers the new WPF game-runtime development line; the previous console implementation on `Version0_8` remains a behavioral reference, not a dependency. `ARCHITECTURE.md` describes current contracts and boundaries, while `CODEBASE.md` maps the implementation.
 
@@ -31,9 +31,11 @@ The table is the at-a-glance progress view; the detailed sections below are auth
 | M7 | Gameplay feature port | Complete |
 | M8 | Progression, facts and narrative runtime (M8.1–M8.6) | Complete |
 | M9 | Scripting and extended gameplay | Complete |
-| M10 | Content tooling and external integrations | Planned |
+| M10 | Content authoring tooling | Planned |
+| M11 | External integrations | Planned |
+| M12 | Packaging and release readiness | Planned |
 
-M1–M9 are implemented. M10 is the next planned milestone; its scope may be refined before implementation begins. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M10 runtime sequence.
+M1–M9 are implemented. M10–M12 are the next planned milestones. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M12 runtime sequence.
 - Review architecture and acceptance criteria before substantial implementation.
 
 ## 3. Existing foundations to retain
@@ -86,7 +88,7 @@ Timed gameplay actions remain pending until their world-managed operation comple
 
 ## 6. Milestones, scope and acceptance criteria
 
-Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M10 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
+Milestones are outcomes, not estimates. Each milestone is broken into small implementation steps before coding. M1–M12 are the new runtime sequence; previous milestone labels from earlier WPF work are historical and do not define this sequence.
 
 ### M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -362,20 +364,60 @@ The detailed implementation and test history belongs in the source map and commi
 
 **Outcome:** scripts and extended gameplay use the same authoritative runtime.
 
-### M10 — Content tooling and external integrations
+### M10 — Content authoring tooling
 **Status: Planned**
 
-- Rebuild the ContentEditor against Content definitions and validation, without coupling it to live Domain state.
-- Add authoring support for network, progression and narrative content.
-- Reconnect VS Code only through a newly designed application-level protocol.
-- Complete packaging, diagnostics and release readiness for the new WPF game.
+Provide an independent workflow for creating, editing and validating the game's authored content.
+
+- Rebuild the ContentEditor against the current Content definitions and validation pipeline, without coupling it to live Domain state.
+- Add authoring support for network content.
+- Add authoring support for progression content.
+- Add authoring support for narrative content.
+- Ensure authored content can be consumed directly by the game.
 
 **Acceptance criteria**
-- Content tooling edits and validates authored data independently of a running game.
-- External integrations use documented application contracts.
-- Build, tests, save compatibility and packaging are verified.
+- Content can be edited and validated without running the game.
+- The editor uses the same content definitions and validation rules as the runtime pipeline.
+- Invalid content produces actionable diagnostics.
+- Authored content can be consumed by the game without manual conversion.
 
-**Outcome:** the runtime is supported by an independent authoring and integration workflow.
+**Outcome:** content creators have an independent, validated authoring workflow.
+
+### M11 — External integrations
+**Status: Planned**
+
+Provide a supported application-level integration boundary for external development tools.
+
+- Design a new application-level protocol for external integrations.
+- Document its contracts, lifecycle, compatibility and versioning.
+- Reconnect the VS Code extension through the new protocol.
+- Validate the integration independently of the WPF presentation layer.
+
+**Acceptance criteria**
+- External integrations use documented, versionable application contracts.
+- The VS Code extension connects through the new protocol and supports its agreed workflows.
+- Protocol behavior and integration lifecycle are covered by automated tests.
+- Integration contracts do not expose mutable Domain state or depend on WPF presentation types.
+
+**Outcome:** external tools can interact with the game through a documented and maintainable contract.
+
+### M12 — Packaging and release readiness
+**Status: Planned**
+
+Prepare the WPF game for distribution and operation outside the development environment.
+
+- Complete application packaging and distribution workflow.
+- Establish diagnostics suitable for distributed builds and support.
+- Verify save compatibility and upgrade behavior for packaged releases.
+- Validate the complete build, test and packaging workflow.
+
+**Acceptance criteria**
+- The application can be packaged and launched independently of the development environment.
+- Distributed builds provide sufficient diagnostics to investigate startup and runtime failures.
+- Save compatibility and upgrade behavior are verified for release artifacts.
+- CI builds, tests and produces the expected package artifacts reproducibly.
+
+**Outcome:** the game can be distributed and operated with a verified release workflow.
 
 ## 7. Outstanding work and technical debt
 
