@@ -104,7 +104,7 @@
 
         <!-- Nodify graph surface styles (read-only editor; layout lives in the view model). -->
         <Style x:Key="NetworkMapItemContainerStyle" TargetType="nodify:ItemContainer">
-            <Setter Property="Location" Value="{Binding LocationPoint}" />
+            <Setter Property="Location" Value="{Binding LocationPoint, Mode=OneWay}" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
             <Setter Property="IsDraggable" Value="False" />
             <Setter Property="Focusable" Value="False" />
@@ -552,9 +552,9 @@
                                 AutomationProperties.Name="Graph minimap">
                     <nodify:Minimap.ItemContainerStyle>
                         <Style TargetType="nodify:MinimapItem">
-                            <Setter Property="Location" Value="{Binding LocationPoint}" />
-                            <Setter Property="Width" Value="{Binding NodeWidth}" />
-                            <Setter Property="Height" Value="{Binding NodeHeight}" />
+                            <Setter Property="Location" Value="{Binding LocationPoint, Mode=OneWay}" />
+                            <Setter Property="Width" Value="{Binding NodeWidth, Mode=OneWay}" />
+                            <Setter Property="Height" Value="{Binding NodeHeight, Mode=OneWay}" />
                         </Style>
                     </nodify:Minimap.ItemContainerStyle>
                     <nodify:Minimap.ItemTemplate>
