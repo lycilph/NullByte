@@ -130,7 +130,22 @@ public sealed class ScriptSubApiTests
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
-            host.RunAsync("await nb.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
+            host.RunAsync("await nb.Network.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("capability-not-available", exception.Code);
+    }
+
+    [Fact]
+    public async Task RunAsync_ConnectWithoutNetworkConnectCapability_IsRejected()
+    {
+        await using var game = CreateGame(
+            new ManualTimeProvider(),
+            ProgressionMode.Tutorial,
+            grantedCapabilities: ["network.inspect", "network.scan"]);
+        var host = new SourceScriptHost(game);
+
+        var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
+            host.RunAsync("await nb.Network.ConnectAsync(\"other\");", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
@@ -197,7 +212,7 @@ public sealed class ScriptSubApiTests
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
-            host.RunAsync("nb.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
+            host.RunAsync("nb.Process.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
@@ -446,7 +461,7 @@ public sealed class ScriptSubApiTests
         var progressionCatalog = new GameplayProgressionCatalog(
             new[]
             {
-                "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
+                "action.nuke", "port.ssh", "network.inspect", "network.scan", "network.connect", "player.profile",
                 "files.navigation", "files.read", "files.manage",
                 "botnet.inspect", "botnet.purchase", "botnet.upgrade",
                 "cloud.inspect", "cloud.purchase", "cloud.manage",

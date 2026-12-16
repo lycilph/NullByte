@@ -114,7 +114,7 @@ public sealed partial class ScriptLanguageServiceTests : IDisposable
     [Fact]
     public async Task GetSignatureHelpAsync_InsideApiCall_ReturnsParameters()
     {
-        const string source = "nb.HackAsync(";
+        const string source = "nb.Server.HackAsync(";
         var request = new ScriptLanguageRequest("signature", "main.cs", source, source.Length, 1, []);
 
         var result = await service.GetSignatureHelpAsync(request, TestContext.Current.CancellationToken);

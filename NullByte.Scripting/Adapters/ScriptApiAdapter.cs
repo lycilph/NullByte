@@ -1,5 +1,6 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.ServerActions;
+using NullByte.Core.Gameplay.Networking;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
@@ -15,7 +16,7 @@ namespace NullByte.Scripting.Adapters;
 /// the game pinned at run start, as <c>Actor.Script(id)</c>. A launched
 /// process additionally carries its host server (the default target), its
 /// launch thread count (the minimum threads for timed server actions) and a
-/// script launcher for <c>nb.Run/Ps/Kill</c> calls.
+/// script launcher for <c>nb.Process</c> calls.
 /// </summary>
 internal sealed class ScriptApiAdapter(
     IGame game,
@@ -38,6 +39,9 @@ internal sealed class ScriptApiAdapter(
     private IScriptActivitiesApi? activities;
     private IScriptFactionsApi? factions;
     private IScriptAugmentationsApi? augmentations;
+    private IScriptServerApi? server;
+    private IScriptNetworkApi? network;
+    private IScriptProcessApi? process;
 
     public IScriptPlayerApi Player => player ??= new ScriptPlayerApiAdapter(this);
 
@@ -52,6 +56,12 @@ internal sealed class ScriptApiAdapter(
     public IScriptFactionsApi Factions => factions ??= new ScriptFactionsApiAdapter(this);
 
     public IScriptAugmentationsApi Augmentations => augmentations ??= new ScriptAugmentationsApiAdapter(this);
+
+    public IScriptServerApi Server => server ??= new ScriptServerApiAdapter(this);
+
+    public IScriptNetworkApi Network => network ??= new ScriptNetworkApiAdapter(this);
+
+    public IScriptProcessApi Process => process ??= new ScriptProcessApiAdapter(this);
 
     public IDictionary<string, object?> Storage => storageDictionary;
 
@@ -137,6 +147,18 @@ internal sealed class ScriptApiAdapter(
             result.Port.ToLowerInvariant(),
             result.OpenedPorts,
             result.RequiredPorts);
+    }
+
+    public async Task<ScriptConnectResult> ConnectAsync(string hostname)
+    {
+        if (string.IsNullOrWhiteSpace(hostname))
+            throw new ScriptApiException("invalid-target", "A server hostname is required.");
+
+        RequireCapability("network.connect");
+        var result = await SubmitAsync(
+            new ConnectCommand(hostname.Trim()),
+            "The connect command could not be completed.").ConfigureAwait(false);
+        return new ScriptConnectResult(result.Hostname);
     }
 
     public async Task<IReadOnlyList<string>> ScanAsync(string hostname = "")

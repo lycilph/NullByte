@@ -9,22 +9,22 @@ public sealed class ScriptCompilerTests
     [Fact]
     public async Task CompileAsync_HackOnlyScript_RamCostIsBasePlusHack()
     {
-        var result = await CompileAsync("""await nb.HackAsync("target");""");
+        var result = await CompileAsync("""await nb.Server.HackAsync("target");""");
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString())));
         Assert.Equal(1.6 + 1.7, result.RamCost, precision: 6);
         Assert.Equal(result.RamCost, result.RamBreakdown.Sum(component => component.CostGb), precision: 6);
         Assert.Equal(new RamCostComponent("Base script cost", 1.6), result.RamBreakdown[0]);
-        Assert.Contains(new RamCostComponent("HackAsync()", 1.7), result.RamBreakdown);
+        Assert.Contains(new RamCostComponent("Server.HackAsync()", 1.7), result.RamBreakdown);
     }
 
     [Fact]
     public async Task CompileAsync_ScriptCallingDistinctMethodsRepeatedly_CountsEachMethodOnce()
     {
         var result = await CompileAsync("""
-            await nb.HackAsync("target");
-            await nb.HackAsync("target");
-            await nb.GrowAsync("target");
+            await nb.Server.HackAsync("target");
+            await nb.Server.HackAsync("target");
+            await nb.Server.GrowAsync("target");
             nb.Print("done");
             nb.Print("done again");
             """);
@@ -38,7 +38,7 @@ public sealed class ScriptCompilerTests
     public async Task CompileAsync_MethodGroupAlias_CountsApiMethodRamCost()
     {
         var result = await CompileAsync("""
-            Func<string, int, Task<ScriptHackResult>> hack = nb.HackAsync;
+            Func<string, int, Task<ScriptHackResult>> hack = nb.Server.HackAsync;
             _ = hack("target", 1);
             """);
 

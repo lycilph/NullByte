@@ -85,7 +85,7 @@ public sealed class EditorDocumentViewModelTests
     {
         var viewModel = CreateViewModel();
 
-        viewModel.SetDocument("tool.cx", "await nb.HackAsync();");
+        viewModel.SetDocument("tool.cx", "await nb.Server.HackAsync();");
 
         Assert.True(viewModel.IsScript);
         Assert.Equal("C#", viewModel.LanguageName);
@@ -114,7 +114,7 @@ public sealed class EditorDocumentViewModelTests
 
         Assert.True(opened);
         Assert.Equal("scripts/init.cs", game.LastQueriedPath);
-        Assert.Equal("await nb.HackAsync();", viewModel.Text);
+        Assert.Equal("await nb.Server.HackAsync();", viewModel.Text);
         Assert.True(viewModel.IsScript);
     }
 
