@@ -59,6 +59,9 @@ internal sealed class ScriptNetworkApiAdapter(ScriptApiAdapter core) : IScriptNe
 {
     public Task<IReadOnlyList<string>> ScanAsync(string hostname = "") =>
         core.ScanAsync(hostname);
+
+    public Task<ScriptConnectResult> ConnectAsync(string hostname) =>
+        core.ConnectAsync(hostname);
 }
 
 /// <summary>Delegates process management to the shared Core adapter.</summary>
