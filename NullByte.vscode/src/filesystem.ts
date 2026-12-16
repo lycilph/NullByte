@@ -118,7 +118,6 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     this.ensureNamespace(uri);
     if (uri.path === "/" || uri.path === "") return this.directoryStat();
 
-    const segments = uri.path.split("/").filter(Boolean);
     const resolved = this.resolveServerPath(uri);
     if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
     if (resolved.gamePath === "") return this.directoryStat();
@@ -161,7 +160,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     const directory = resolved.gamePath;
     this.log(`Listing game directory '${directory || "/"}' on ${resolved.server.hostname} (${resolved.server.serverId}).`);
     try {
-      const listing = await this.listRemoteDirectory(resolved.server.serverId, directory);
+      const listing = await this.listServerDirectory(resolved.server.serverId, directory);
       const entries = listing.entries.map(entry => [
         entry.name,
         entry.isDirectory ? vscode.FileType.Directory : vscode.FileType.File,
@@ -230,10 +229,10 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   private async listRemoteDirectory(uri: vscode.Uri): Promise<DirectoryResult> {
     const resolved = this.resolveServerPath(uri);
     if (!resolved) throw vscode.FileSystemError.FileNotFound(uri);
-    return this.listRemoteDirectory(resolved.server.serverId, resolved.gamePath);
+    return this.listServerDirectory(resolved.server.serverId, resolved.gamePath);
   }
 
-  private async listRemoteDirectory(serverId: string, directory: string): Promise<DirectoryResult> {
+  private async listServerDirectory(serverId: string, directory: string): Promise<DirectoryResult> {
     return this.request<DirectoryResult>("files.list", { serverId, directory });
   }
 
