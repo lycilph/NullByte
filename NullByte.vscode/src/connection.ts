@@ -13,6 +13,7 @@ export class ExternalIntegrationClient {
   private readonly pending = new Map<string, PendingRequest>();
   private socket?: WebSocket;
   private notificationHandler?: (method: string, params: unknown) => void;
+  private readonly pendingNotifications: { method: string; params: unknown }[] = [];
   private closedResolve!: () => void;
   readonly closed = new Promise<void>(resolve => { this.closedResolve = resolve; });
 
