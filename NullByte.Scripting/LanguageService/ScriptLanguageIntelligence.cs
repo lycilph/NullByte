@@ -100,7 +100,7 @@ public sealed partial class ScriptLanguageService
         };
         var candidates = methods
             .Where(method => model.IsAccessible(prepared.GeneratedPosition, method))
-            .Distinct(SymbolEqualityComparer.Default)
+            .Distinct<IMethodSymbol>(SymbolEqualityComparer.Default)
             .OrderBy(method => method.Parameters.Length)
             .ToArray();
         if (candidates.Length == 0)
