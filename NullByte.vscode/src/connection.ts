@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import { randomUUID } from "node:crypto";
 import { DiscoveryDocument, readDiscoveryDocument } from "./discovery";
-import { createRequest, parseResponse, protocolId, protocolVersion, ProtocolError } from "./protocol";
+import { createRequest, parseServerMessage, protocolId, protocolVersion, ProtocolError } from "./protocol";
 
 interface PendingRequest {
   resolve(value: unknown): void;
@@ -12,6 +12,7 @@ interface PendingRequest {
 export class ExternalIntegrationClient {
   private readonly pending = new Map<string, PendingRequest>();
   private socket?: WebSocket;
+  private notificationHandler?: (method: string, params: unknown) => void;
   private closedResolve!: () => void;
   readonly closed = new Promise<void>(resolve => { this.closedResolve = resolve; });
 
@@ -41,6 +42,10 @@ export class ExternalIntegrationClient {
   }
 
   get isOpen(): boolean { return this.socket?.readyState === WebSocket.OPEN; }
+
+  onNotification(handler: (method: string, params: unknown) => void): void {
+    this.notificationHandler = handler;
+  }
 
   async request<T>(method: string, params?: unknown): Promise<T> {
     const socket = this.socket;
@@ -106,10 +111,14 @@ export class ExternalIntegrationClient {
   private handleMessage(message: string): void {
     let response;
     try {
-      response = parseResponse(message);
+      response = parseServerMessage(message);
     } catch (error) {
       this.failAll(error instanceof Error ? error : new Error(String(error)));
       this.close();
+      return;
+    }
+    if ("method" in response) {
+      this.notificationHandler?.(response.method, response.params);
       return;
     }
     const pending = this.pending.get(response.requestId);
