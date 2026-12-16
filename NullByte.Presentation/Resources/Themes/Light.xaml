@@ -29,4 +29,55 @@
     <SolidColorBrush x:Key="EditorMethodBrush" Color="#795E26" />
     <SolidColorBrush x:Key="WarningBrush" Color="#9A6700" />
     <SolidColorBrush x:Key="DangerBrush" Color="#CF222E" />
+
+    <!-- Nodify (network map graph) colour keys, mapped to the palette above. -->
+    <Color x:Key="NodifyEditor.BackgroundColor">#F3F7F4</Color>
+    <Color x:Key="NodifyEditor.CuttingLineColor">#CF222E</Color>
+    <Color x:Key="NodifyEditor.ForegroundColor">#17251C</Color>
+    <Color x:Key="NodifyEditor.PushedAreaColor">#607568</Color>
+    <Color x:Key="NodifyEditor.SelectionRectangleColor">#168A45</Color>
+    <Color x:Key="ItemContainer.BorderColor">Transparent</Color>
+    <Color x:Key="ItemContainer.SelectedColor">Transparent</Color>
+    <Color x:Key="Node.BackgroundColor">#FFFFFF</Color>
+    <Color x:Key="Node.BorderColor">Transparent</Color>
+    <Color x:Key="Node.ContentColor">#FFFFFF</Color>
+    <Color x:Key="Node.FooterColor">#F3F7F4</Color>
+    <Color x:Key="Node.ForegroundColor">#17251C</Color>
+    <Color x:Key="Node.HeaderColor">#F3F7F4</Color>
+    <Color x:Key="Node.HeaderForegroundColor">#17251C</Color>
+    <Color x:Key="GroupingNode.BackgroundColor">#E5F0E8</Color>
+    <Color x:Key="GroupingNode.BorderColor">Transparent</Color>
+    <Color x:Key="GroupingNode.ForegroundColor">#17251C</Color>
+    <Color x:Key="GroupingNode.HeaderColor">#FFFFFF</Color>
+    <Color x:Key="KnotNode.BackgroundColor">Transparent</Color>
+    <Color x:Key="KnotNode.BorderColor">Transparent</Color>
+    <Color x:Key="KnotNode.ForegroundColor">#168A45</Color>
+    <Color x:Key="StateNode.BackgroundColor">#FFFFFF</Color>
+    <Color x:Key="StateNode.BorderColor">#C9D8CE</Color>
+    <Color x:Key="StateNode.ForegroundColor">#17251C</Color>
+    <Color x:Key="StateNode.HighlightColor">#607568</Color>
+    <Color x:Key="Connector.BackgroundColor">Transparent</Color>
+    <Color x:Key="Connector.BorderColor">Transparent</Color>
+    <Color x:Key="Connector.ForegroundColor">#168A45</Color>
+    <Color x:Key="NodeInput.BackgroundColor">Transparent</Color>
+    <Color x:Key="NodeInput.BorderColor">Transparent</Color>
+    <Color x:Key="NodeInput.ForegroundColor">#168A45</Color>
+    <Color x:Key="NodeOutput.BackgroundColor">Transparent</Color>
+    <Color x:Key="NodeOutput.BorderColor">Transparent</Color>
+    <Color x:Key="NodeOutput.ForegroundColor">#168A45</Color>
+    <Color x:Key="Connection.StrokeColor">#C9D8CE</Color>
+    <Color x:Key="LineConnection.StrokeColor">#C9D8CE</Color>
+    <Color x:Key="CircuitConnection.StrokeColor">#C9D8CE</Color>
+    <Color x:Key="StepConnection.StrokeColor">#C9D8CE</Color>
+    <Color x:Key="PendingConnection.BackgroundColor">#FFFFFF</Color>
+    <Color x:Key="PendingConnection.BorderColor">#C9D8CE</Color>
+    <Color x:Key="PendingConnection.ForegroundColor">#17251C</Color>
+    <Color x:Key="PendingConnection.StrokeColor">#168A45</Color>
+    <Color x:Key="HotKey.BackgroundColor">#17251C</Color>
+    <Color x:Key="HotKey.BorderColor">#C9D8CE</Color>
+    <Color x:Key="HotKey.ForegroundColor">#F3F7F4</Color>
+    <Color x:Key="Minimap.BackgroundColor">#FFFFFF</Color>
+    <Color x:Key="Minimap.ViewportBackgroundColor">#33122A18</Color>
+    <Color x:Key="Minimap.ViewportStrokeColor">#168A45</Color>
+    <Color x:Key="MinimapItem.BackgroundColor">#168A45</Color>
 </ResourceDictionary>
