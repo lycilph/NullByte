@@ -130,6 +130,7 @@ export function registerLanguageFeatures(
           scheme: "nullbyte",
           path: `/${hostname}/${path}`,
         });
+        return new vscode.Location(uri, new vscode.Position(Math.max(0, result.line - 1), Math.max(0, result.column - 1)));
       },
     }),
   );
