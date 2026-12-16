@@ -697,10 +697,12 @@ public partial class EditorSurfaceView : UserControl
         if (viewModel is null || document is null || !document.IsScript)
             return;
         var version = document.TextVersion;
+        var caret = Editor.CaretOffset;
         try
         {
-            var result = await viewModel.GetDefinitionAsync(document, Editor.CaretOffset);
-            if (result is null || !ReferenceEquals(currentDocument, document) || document.TextVersion != version)
+            var result = await viewModel.GetDefinitionAsync(document, caret);
+            if (result is null || !ReferenceEquals(currentDocument, document)
+                || document.TextVersion != version || Editor.CaretOffset != caret)
                 return;
             if (result.File is null)
             {
