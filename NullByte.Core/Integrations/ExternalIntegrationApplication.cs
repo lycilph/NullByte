@@ -32,10 +32,10 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         this.sourceSnapshotProvider = sourceSnapshotProvider;
     }
 
-    public IDisposable SubscribeToEvents(Action<GameEvent> handler)
+    public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        return new SessionEventSubscription(session, handler);
+        return new SessionEventSubscription(session, handler, onSessionChanged);
     }
 
     private sealed class SessionEventSubscription : IObserver<GameEvent>, IDisposable
@@ -43,14 +43,16 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         private readonly object sync = new();
         private readonly IGameSession session;
         private readonly Action<GameEvent> handler;
+        private readonly Action? onSessionChanged;
         private IDisposable? subscription;
         private IGame? subscribedGame;
         private bool disposed;
 
-        public SessionEventSubscription(IGameSession session, Action<GameEvent> handler)
+        public SessionEventSubscription(IGameSession session, Action<GameEvent> handler, Action? onSessionChanged)
         {
             this.session = session;
             this.handler = handler;
+            this.onSessionChanged = onSessionChanged;
             session.Changed += OnSessionChanged;
             Subscribe(session.Current);
         }
@@ -75,6 +77,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
             {
                 if (disposed) return;
                 Subscribe(game);
+                onSessionChanged?.Invoke();
             }
         }
 
