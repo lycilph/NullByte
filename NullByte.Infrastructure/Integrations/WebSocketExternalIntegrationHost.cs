@@ -273,8 +273,23 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
             if (!connectionSlots.Wait(0))
             {
-                await WriteHttpResponseAsync(client, 503, "Service Unavailable", cancellationToken).ConfigureAwait(false);
-                client.Dispose();
+                try
+                {
+                    await WriteHttpResponseAsync(client, 503, "Service Unavailable", cancellationToken).ConfigureAwait(false);
+                }
+                catch (IOException)
+                {
+                    // The client may close while the busy response is being written.
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    // Host shutdown may interrupt the busy response.
+                }
+                finally
+                {
+                    client.Dispose();
+                }
+
                 continue;
             }
 
