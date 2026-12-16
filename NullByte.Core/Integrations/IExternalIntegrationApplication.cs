@@ -14,7 +14,7 @@ namespace NullByte.Core.Integrations;
 public interface IExternalIntegrationApplication
 {
     /// <summary>Subscribes to events from the active game, following game-session replacement.</summary>
-    IDisposable SubscribeToEvents(Action<GameEvent> handler);
+    IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null);
 
     Task<ExternalIntegrationServerList> ListServersAsync(
         Actor actor,
