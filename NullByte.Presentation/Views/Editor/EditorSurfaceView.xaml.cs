@@ -123,7 +123,7 @@ public partial class EditorSurfaceView : UserControl
         CancelCompletionRequest();
         CloseCompletionWindow();
         CancelLanguageIntelligenceRequest();
-        if (observedViewModel is null;
+        if (observedViewModel is null)
             return;
 
         observedViewModel.Documents.CollectionChanged -= OnDocumentsChanged;
