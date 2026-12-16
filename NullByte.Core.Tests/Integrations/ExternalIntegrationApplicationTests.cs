@@ -1,6 +1,7 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Sessions;
 using NullByte.Domain.Activities;
 using NullByte.Core.Integrations;
@@ -159,10 +160,13 @@ public sealed class ExternalIntegrationApplicationTests
         commands.Register(new EditorFileCommandHandler());
         commands.Register(new EditorDirectoryCommandHandler());
 
+        var queries = new GameQueryHandlerRegistry();
+        queries.Register(new GetNetworkOverviewQueryHandler());
         var game = new Game(
             state,
             commands,
             AllowAllActorPolicy.Instance,
+            queryHandlers: queries,
             activityCatalog: ActivityCatalog.Empty);
         return new GameSession(game);
     }
