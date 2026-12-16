@@ -664,9 +664,9 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 }
             }, sendLock, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception exception)
         {
-            // A disconnect or integration stop ends the connection-scoped notification stream.
+            System.Diagnostics.Trace.TraceWarning("Could not send an external integration file-change notification: {0}", exception);
         }
     }
 
