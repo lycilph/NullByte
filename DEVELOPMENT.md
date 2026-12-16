@@ -15,7 +15,7 @@ The .NET solution contains:
 - `NullByte.Infrastructure` — persistence and content-loading adapters.
 - `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime foundation milestones M1–M6 are complete. M7 ports legacy gameplay into the new Domain/Core runtime and is complete, including M7.7 Cloud Servers and M7.9 Factions and Faction Work ahead of the M8 narrative/progression runtime. See CODEBASE.md for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The new game runtime milestones M1–M9 are complete; M10 is planned. See `ROADMAP.md` for status and `CODEBASE.md` for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 
@@ -81,13 +81,9 @@ See the bridge's [installation guide](https://github.com/lycilph/LocalBuildBridg
 
 Supported operations are `build`, `test` and `build-and-test`; the normal full verification request uses `build-and-test` with `Release` configuration. The bridge's worktrees are separate from your regular checkout, so the build does not switch branches or modify your current working tree.
 
-### Skipping GitHub Actions for local-only commits
+### GitHub Actions validation
 
-When a commit is intended to be validated through LocalBuildBridge rather than GitHub Actions, you can include `[skip ci]` in its **commit message**. GitHub Actions recognizes this marker and skips workflows triggered by the corresponding `push` and `pull_request` events. The marker must be present when the commit is created; adding it to a PR title or description has no effect.
-
-This is optional. Use it only when you intend to run the relevant validation locally through LocalBuildBridge. Do not use it for ordinary commits that should receive the normal GitHub Actions validation.
-
-**Important:** GitHub may leave required status checks pending when workflows are skipped. If those checks are required for merging, the PR can be blocked. Avoid using `[skip ci]` on commits that need to pass required GitHub Actions checks.
+Use normal GitHub Actions validation for commits and pull requests. Do not add `[skip ci]` to commits: required checks must run normally for review and merge.
 
 ### Security and troubleshooting
 
@@ -183,3 +179,29 @@ The repository implementation is authoritative. Documentation describes intent a
 7. Update documentation if needed.
 
 Use feature branches for discrete changes. Never merge to `master` without explicit user approval.
+
+## Game-loop health diagnostics
+
+The runtime health diagnostic summarizes whether the fixed-step simulation is keeping up with elapsed game time.
+
+| Metric | Meaning |
+|---|---|
+| Steps | Fixed steps simulated versus steps that fell due. Due steps count game time that arrived, scaled by game speed. |
+| Step time | Average and maximum cost of a step, including publication, measured against the 50 ms step budget. |
+| Busy % | Share of real time the game loop was working rather than waiting. |
+| Saturated iterations | Iterations that reached the per-iteration step cap while a step was still due. |
+| Discarded game time | Game time dropped at the backlog limit. |
+| Mailbox peak | Highest observed queue depth against mailbox capacity. |
+
+Example:
+
+```text
+Game loop health: Healthy. Steps 100/100, step time avg 1.20 ms / max 4.80 ms (budget 50 ms), busy 3%, saturated iterations 0, discarded game time 0 ms, mailbox peak 1/256, window 5001 ms
+```
+
+Health states:
+
+- **Overloaded:** game time was discarded; the simulation could not keep up.
+- **Behind:** all elapsed game time was simulated, but the step cap was reached or the loop was busy at least 80% of the time.
+- **Healthy:** neither of the above conditions applies.
+- **Idle:** the clock was paused or at speed 0, so no simulation work was due.

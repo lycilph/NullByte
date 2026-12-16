@@ -8,7 +8,7 @@ NullByte is being rebuilt as a Windows WPF incremental hacking game.
 
 - The current development line is the WPF application in `NullByte.Presentation`.
 - The old console implementation is preserved on the `Version0_8` reference/release branch. Use it only to understand legacy behavior; do not copy its architecture into the new implementation.
-- M1–M9 are implemented. See `ROADMAP.md` for milestone status and `M8_SPECIFICATION.md` for the M8 design record.
+- M1–M9 are implemented. See `ROADMAP.md` for milestone status and the historical specification headers for retained design records.
 - Treat the repository implementation as authoritative when it differs from stale documentation or historical code.
 
 Before making a change, consult the relevant sections of:
@@ -17,7 +17,7 @@ Before making a change, consult the relevant sections of:
 - `DEVELOPMENT.md` — build, test, formatting and workflow conventions.
 - `WPF_CONVENTIONS.md` — WPF views, view models, resources, dialogs and navigation.
 - `IMPLEMENTATION_PLAN.md`, `ROADMAP.md` and `DECISIONS.md` — milestone scope, status and recorded decisions.
-- `NullByte Game Design Document.md` and `NARRATIVE.md` — game and narrative intent when relevant.
+- `README.md` and `NARRATIVE.md` — game-design principles and narrative intent when relevant.
 
 Do not read every document for every task. Start with the smallest relevant set, then inspect the implementation and tests.
 

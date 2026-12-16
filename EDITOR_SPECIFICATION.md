@@ -1,3 +1,5 @@
+> **Historical record — implemented and not maintained.** Phases 0–3 and approved follow-on work are complete. This file preserves design rationale and acceptance history; consult `ARCHITECTURE.md`, `CODEBASE.md` and the implementation for current behavior.
+
 # NullByte Built-in Editor — Specification
 
 **Status:** Approved v0.5 — **Phases 0–3 implemented; unsaved-buffer RAM measurement approved for consolidation**

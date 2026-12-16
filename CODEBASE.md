@@ -77,7 +77,7 @@ The solution's `src/` and `Test/` folders, where present, are virtual solution f
 | `NullByte.Content` | Authored network, activity and progression definitions, conditions and validation |
 | `NullByte.ScriptApi` | Script-facing `IScriptApi` contract and immutable result DTOs |
 | `NullByte.Scripting` | Roslyn compilation, generated entry point, collectible assembly loading, execution lifecycle and Core adapter |
-| `NullByte.Infrastructure` | Versioned save serializer/storage (format v9) and validated authored network/activity providers |
+| `NullByte.Infrastructure` | Versioned save serializer/storage (format v12) and validated authored content providers |
 | `NullByte.Core.Tests` | GameRuntime contracts, concurrency, FIFO, owner-thread, cancellation, clock and simulation-loop tests |
 | `NullByte.Domain.Tests` | Domain invariants and state-transition tests |
 | `NullByte.Content.Tests` | Content validation tests |
@@ -228,7 +228,7 @@ Relevant test locations:
 - WPF layout or behavior: inspect the relevant view, view model and presentation tests.
 - Domain behavior: inspect the owning Domain type and its Domain.Tests.
 - Persistence/content loading: inspect the Core contract, Infrastructure implementation and Infrastructure.Tests.
-- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. Do not assume the previous game-session/threading implementation exists in this branch.
+- New game runtime work: read `ARCHITECTURE.md` and the relevant milestone in `IMPLEMENTATION_PLAN.md` before changing code. The current runtime implementation is the source of truth; `Version0_8` is a behavioral reference only.
 
 
 ## M7.6 — Botnet (implemented)

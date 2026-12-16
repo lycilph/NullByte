@@ -2,7 +2,7 @@
 
 This roadmap tracks the new WPF runtime architecture. The previous console game's milestones belong to `Version0_8` and are not the current sequence.
 
-`IMPLEMENTATION_PLAN.md` is authoritative for architecture, detailed scope and acceptance criteria. The M1–M10 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
+`IMPLEMENTATION_PLAN.md` is authoritative for milestone scope and acceptance criteria. `ARCHITECTURE.md` describes current architecture. The M1–M10 sequence below starts the new game-runtime work; earlier WPF shell/domain/content milestones are completed foundations, not part of this new numbering.
 
 ## Existing foundations
 
@@ -19,7 +19,7 @@ This roadmap tracks the new WPF runtime architecture. The previous console game'
 
 </details>
 
-**Current implementation status:** M1–M9 are implemented, including the complete M8 progression, facts and narrative runtime (M8.1–M8.6: capability enforcement, journal and persistence/prestige hardening). See `M8_SPECIFICATION.md` for the M8 design record and `IMPLEMENTATION_PLAN.md` for milestone scope and acceptance criteria. Command/simulation/consequence rollback is not provided and remains a documented limitation.
+**Current implementation status:** M1–M9 are implemented, including the complete M8 progression, facts and narrative runtime (M8.1–M8.6: capability enforcement, journal and persistence/prestige hardening). See `IMPLEMENTATION_PLAN.md` for milestone scope and acceptance criteria. Transactional rollback for partially mutating failed commands, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
 
 ## M1 — Game runtime contract and command pipeline
 **Status: Complete**
@@ -71,6 +71,9 @@ Scope and acceptance criteria: `IMPLEMENTATION_PLAN.md` §6 (M7).
 ### M7.5 — AvalonEdit workspace and virtual file integration
 **Status: Complete**
 
+### M7.6 — Botnet
+**Status: Complete**
+
 ### M7.7 — Cloud Servers
 **Status: Complete**
 
@@ -83,7 +86,7 @@ Scope and acceptance criteria: `IMPLEMENTATION_PLAN.md` §6 (M7).
 ## M8 — Progression, facts and narrative runtime
 **Status: Complete**
 
-Scope and acceptance criteria: `IMPLEMENTATION_PLAN.md` §6 (M8); design record: `M8_SPECIFICATION.md`.
+Scope and acceptance criteria: `IMPLEMENTATION_PLAN.md` §6 (M8). The historical design record is retained in `M8_SPECIFICATION.md`.
 
 ## M9 — Scripting and extended gameplay
 **Status: Complete**

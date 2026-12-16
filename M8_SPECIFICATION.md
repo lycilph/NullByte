@@ -1,10 +1,12 @@
+> **Historical record — implemented.** M8.1–M8.6 are complete. This document preserves the approved design and implementation acceptance record; it is not maintained as a description of current behavior. Consult `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md` and the implementation for the current system.
+
 # M8 — Progression, Facts and Narrative Runtime
 
 **Status:** Approved specification — implementation complete; final runtime verification accepted  
 **Date:** 2026-12-15  
 **Scope:** Complete progression, facts and narrative runtime for the WPF implementation
 
-**Revision note (v1.1):** Records M8.6 completion and runtime verification. M8.5 narrative deliveries are acknowledged only after terminal projection. M8.6 adds save-format v12 migration for existing Tutorial saves with a backdoor, preserves Tutorial/Freeplay mode through prestige, hardens narrative delivery ordering, and refreshes augmentation availability when live faction reputation crosses an offer threshold. The specification remains normative; progress notes describe implementation and do not narrow the agreed M8 scope.
+**Revision note (v1.1):** Records M8.6 completion and runtime verification. M8.5 narrative deliveries are acknowledged only after terminal projection. M8.6 adds save-format v12 migration for existing Tutorial saves with a backdoor, preserves Tutorial/Freeplay mode through prestige, hardens narrative delivery ordering, and refreshes augmentation availability when live faction reputation crosses an offer threshold. This document is retained as a historical design and acceptance record, not as a maintained specification of current behavior.
 
 ### Implementation status — 2026-12-15
 

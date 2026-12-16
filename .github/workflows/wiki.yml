@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Keep this list aligned with the documentation pages published to the Wiki.
+          # Publish the maintained project guides and active specifications.
           # Root-level files are authoritative; wiki/ is generated during this workflow.
           docs=(
             "ARCHITECTURE.md"
@@ -33,11 +33,12 @@ jobs:
             "DECISIONS.md"
             "DEVELOPMENT.md"
             "NARRATIVE.md"
-            "NullByte Game Design Document.md"
             "README.md"
             "ROADMAP.md"
             "WPF_CONVENTIONS.md"
-            "REFACTORING_SPECIFICATION.md"
+            "NETWORK_MAP_SPECIFICATION.md"
+            "SCRIPT_OUTPUT_SPECIFICATION.md"
+            "SCRIPT_COMMUNICATION_SPECIFICATION.md"
           )
 
           for doc in "${docs[@]}"; do

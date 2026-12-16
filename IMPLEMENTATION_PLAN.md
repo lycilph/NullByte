@@ -1,6 +1,6 @@
 # NullByte Implementation Plan
 
-**Status:** M1–M9 are implemented; M8.1–M8.6 are complete. See `M8_SPECIFICATION.md` for the detailed slice status. Transactional rollback for partially mutating failed handlers remains a documented limitation.
+**Status:** M1–M9 are implemented; M10 is planned. Transactional rollback for partially mutating failed handlers, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
 
 This plan describes the fresh WPF game-runtime foundation. The previous console implementation on `Version0_8` remains a reference, not a dependency. The existing WPF shell, Domain model, Content model, ScriptApi boundary and Infrastructure persistence are retained where they fit the agreed architecture.
 
@@ -284,14 +284,9 @@ The new command-object, parser and per-command-completer design remains authorit
 - Additional gameplay command families and their completion providers.
 - Command chaining, pipes, shell scripting and a general-purpose shell language.
 
-**Implementation steps**
+**Implementation reference**
 
-1. **M6.1 — Command contracts and registration:** complete. Descriptor/registry support aliases, multi-word paths and concise argument metadata, with focused resolution and ambiguity tests.
-2. **M6.2 — Tokenizer and parser:** complete. The dispatcher uses the shared strict parser; completion uses the same tokenization rules in tolerant mode.
-3. **M6.3 — Completion infrastructure:** complete. Command/alias/path matching and command-specific completion are supported.
-4. **M6.4 — Command migration:** complete at the M6 baseline. `help`, `clear`, `status`, `network`, `hack` and `cancel` were migrated; M7.1 later removes `network` and adds the navigation commands.
-5. **M6.5 — WPF completion integration:** complete. WPF delegates completion to Core, opens and cycles the suggestion list with Tab/Shift+Tab without applying a multi-match suggestion, applies only an explicitly selected suggestion, and dismisses suggestions when input changes or Escape is pressed.
-6. **M6.6 — Terminal input polish and command history:** complete. Enter and double-click apply the highlighted suggestion; Escape dismisses the list without changing the input. Accepted suggestions add a trailing separator, unique suggestions are auto-accepted, keyboard selection stays visible, and session-only Up/Down history restores the unfinished draft and suppresses consecutive duplicates. The registered `exit` command (aliases `quit` and `bye`) requests shutdown through the application-lifecycle abstraction.
+The completed implementation is mapped in `CODEBASE.md`; historical commit and review details remain in GitHub.
 
 **Outcome:** terminal functionality runs through an extensible, testable command system with consistent parsing, metadata-driven help, contextual Tab completion, session-only command history and a clean application-shutdown request.
 
@@ -319,65 +314,39 @@ Port the gameplay systems from the legacy `Version0_8` branch into the new WPF r
 - The old implementation is used to verify observable gameplay behaviour, not copied as an architectural dependency.
 - Each feature slice has focused Domain/Core/terminal tests and updates authoritative documentation.
 
-**Implementation steps**
-1. **M7.1 — Player network state and navigation:** complete. Add discovery/current/home state, explicit home-server authoring, `scan`, timed `analyze`, `connect` and `home`. Remove the terminal `network` listing command; the network map returns later as a Program.
-2. **M7.2 — Server actions:** complete. Add shared Domain balance/skill/server-operation formulas and Hack/Grow/Weaken/Backdoor mechanics; persist all six skill experience values; integrate timed terminal actions and direct connections to backdoored servers. Analyze uses a fixed two-second duration; manual actions use one thread.
-3. **M7.3 — Programs and network map:** complete. Add authored M7 program definitions and mock capability IDs in Content, a Core-owned immutable catalog projection, temporary ownership state, Dark Web purchases, five port-opening terminal programs, purchasable NUKE/root-access operation, a purchase-gated WPF discovered-network map, and save-format v8 persistence/migration. The temporary unlock checks are deliberately isolated for replacement by the M8 capability system.
-4. **M7.4 — Virtual file system and file commands:** complete. Add the per-server virtual file system, working-directory behavior, the nine file commands and save-format v5 migration. This slice excludes `edit`, script execution/management, scripting runtime changes, capabilities, progression and narrative integration.
-5. **M7.5 — AvalonEdit workspace and virtual file integration:** complete. Integrate AvalonEdit as a general-purpose WPF editor with theme-aware C# highlighting, document lifecycle, undo/redo and search/replace. Add typed Core read/write commands over the existing Domain VFS, with unsaved-change prompts and protections against saving an opened document into a different game session or server. Presentation must not access Domain state or the VFS directly.
-6. **M7.6 — Botnet:** complete. Port botnet management and passive-income mechanics.
-   - Keep botnet self-contained: it does not read or write progression state, unlocks, milestones, narrative state or narrative events. Its menu entry is always available, including before the first node is purchased. Cloud Servers are deferred to M7.7.
-   - Keep ownership in the intended layers: Domain owns the botnet, ordered nodes, upgrade limits, formulas and passive-income simulation; Core exposes purchase and upgrade commands through the normal game command mailbox.
-   - Publish only botnet lifetime earnings in `GameDynamicView`. Read node count, production, node details and upgrade costs through `GetBotnetStateQuery` on activation and after botnet commands. Read stable labels, descriptions and limits through `GetBotnetConfigurationQuery`.
-   - Calculate passive income from simulation elapsed time; do not introduce an independent timer.
-   - Preserve the legacy `Version0_8` balance: 1.5 base money/second, 1,000 first-node cost, 1.85 node cost growth, initial upgrade costs 500 / 30,000 / 500,000, and caps of level 200, RAM 64 and cores 16.
-   - Use the existing decimal player-money balance for purchases and earnings. Keep formula values as double for parity with legacy formulas and convert at the command/simulation boundary.
-   - Persist ordered node stats and lifetime earnings in save format v6. Migrate v5 and earlier saves to an empty botnet; restoring a save must not award income. M7.8 advances the current save format to v7.
-   - Present botnet management on a dedicated page within the existing workspace content area; do not gate it behind progression.
-   - Keep Cloud Servers, botnet scripting APIs, narrative content, progression integration and a general-purpose progression/modifier framework out of scope.
-7. **M7.7 — Cloud Servers:** complete. Player-owned cloud servers are ordinary Domain `Server`s flagged `IsCloudServer`: purchased (max 5, $100,000 base doubling per owned server) at RAM tiers 8–256 GB with summed intermediate upgrade costs, rooted, discovered and connected to the home server; RAM upgrades step to the next tier and renames preserve identity and connections. Domain owns `CloudServerFormulas` and the authored balance values; Core purchase/upgrade/rename commands and `GetCloudServersQuery` run on the owner thread; the workspace menu has an always-available Cloud Servers page (no progression gating, matching the Botnet page). Save format v9 persists the cloud flag (v8 and older migrate to non-cloud); prestige installation resets cloud servers with the rest of the network state. Terminal commands, scripting APIs, network-map markers, capability gating and script RAM allocation remain deferred (M8/M9), as in the Botnet slice.
-8. **M7.8 — Work, Study, Training and Crime:** complete. Authored definitions are mapped into immutable Domain concepts; Core commands and queries use the bounded owner-thread mailbox; the existing fixed-step simulation advances courses, company work and individual crime attempts using the persisted random sequence. One global activity can run focused or in the background (80% rewards), companies retain reputation/employment, crimes repeat by default or stop after one attempt, and save format v7 restores active progress in background mode. The Work, Study, Training and Crime workspace entries share live activity status and expose costs, requirements, rewards and crime chance. Faction work and faction state are excluded.
-9. **M7.9 — Factions and Faction Work:** implemented. The faction and augmentation catalogues are authored and validated; faction invitations, membership and enemy restrictions are implemented; Hacking, Field and Security faction work awards reputation and skill experience; the Factions and Augmentations workspace pages expose membership, work and augmentation purchases. Augmentation purchasing checks faction reputation, prerequisites and money, supports ordered/repeatable purchases with legacy pricing growth, and persists the queue alongside faction and installed-augmentation state. Installed augmentation effects are combined multiplicatively into an immutable modifier snapshot and applied across skill, server-operation, activity and botnet formulas. Prestige installation starts a fresh runtime, installs the queue, converts run reputation into discrete permanent favor using authored thresholds, and preserves installed augmentations, purchased programs and home-server files/directories. Money, skills, employment, faction membership/invitations/reputation, botnet and network progress reset to the authored new-game state. The operation saves the replacement autosave before swapping sessions. Narrative integration and general-purpose progression/capability frameworks remain in M8.
+**Implementation reference**
+
+The completed implementation is mapped in `CODEBASE.md`; historical commit and review details remain in GitHub.
 
 **Outcome:** the legacy gameplay loop is available through the new Domain/Core runtime without reintroducing the old console architecture.
 
 ### M8 — Progression, facts and narrative runtime
 **Status: M8.1–M8.6 complete**
 
-**Implemented:** Typed facts and authored progression; Tutorial/Freeplay capability evaluation and enforcement across Terminal, WPF and ScriptApi; narrative events, discoveries and durable ordered delivery; graph-based dialogue and the shell-level SYSTEM channel; the Briefing Path journal and terminal notification integration. The first resolved hack guarantee and the supported Version0_8 progression mappings are covered by regression tests. See `M8_SPECIFICATION.md` for the full acceptance criteria and slice history.
-
-**M8.6 completed and runtime-verified:**
-- Advance the save-format migration pipeline to v12 and migrate existing Tutorial saves with a backdoor to the first-backdoor milestone. Pre-M8 saves continue to migrate to unrestricted Freeplay.
-- Preserve the current Tutorial/Freeplay mode during prestige while resetting run-scoped progression and retaining the agreed permanent state.
-- Validate durable narrative queue ordering and duplicate sequence rejection across restoration.
-- Refresh augmentation offers when live seller-faction reputation crosses a requirement threshold, without querying the catalog on every simulation tick.
-- The user play-tested prestige and confirmed that augmentation availability updates correctly after the reputation threshold is reached.
-- GitHub Actions run [#49611384964](https://github.com/lycilph/NullByte/actions/runs/49611384964) passed restore, formatting, build and tests.
+**Implemented:** Typed facts, authored progression, Tutorial/Freeplay capability enforcement, narrative delivery and discoveries, graph-based dialogue, the SYSTEM channel, the Briefing Path journal, and persistence/prestige hardening. The first resolved hack guarantee and supported Version0_8 mappings have regression coverage. The detailed slice history and runtime verification are retained in the historical `M8_SPECIFICATION.md`.
 
 Content-version migrations remain distinct from serialized save-format migrations. No no-op content migration is registered while the authored content remains at its initial version; add a concrete, deterministic migration and production registration when a content-version change requires state transformation.
 
 **Outcome:** one coherent progression, narrative and persistence lifecycle with explicit compatibility and prestige semantics.
 
 ### M9 — Scripting and extended gameplay
-**Status: Implemented on `integration/m9-scripting` (Slices 1–4; CI green, PR preparation). M8 is not a prerequisite (see DECISIONS ## 41–45).**
+**Status: Complete.**
 
-**Slice 1 (implemented):** `Hack/Grow/Weaken/Backdoor/Nuke/OpenServerPortCommand` accept an optional hostname resolved by `ServerTargetResolver` (explicit hostnames must be discovered; missing targets the current server, so terminal behaviour is unchanged) and hack/grow/weaken accept thread counts validated in-handler and passed to the already thread-aware Domain mechanics. `SleepCommand` is a no-op timed operation. `GetServerDetailsByHostnameQuery` mirrors the by-id query and `ServerDetailsView` carries port names/required ports. Port names cross Core as strings (command, result, view), matching the save representation. ScriptApi gains the server-action verbs, inspectors, `ScanAsync`, `SleepAsync`, `Print(object?)` and `[RamCost]`; the Scripting adapter routes them through `Actor.Script(id)` commands/queries and maps results to `ScriptApiException` codes. The compiler runs the ported security analyzer (NB1007 banned access, NB1008 blocking waits, NB1009 non-cooperative loops) and RAM analyzer (1.6 base + distinct-method costs, calculated but not enforced/allocated in this slice) with structured diagnostics. Tests: `ServerActionTargetingTests` (Core), extended `ScriptHostTests` and new `ScriptCompilerTests` (Scripting).
+M9 completes the player scripting runtime and its integration with the shared game API:
 
-**Slice 2 (implemented):** `ScriptService`/`ScriptProcessManager` in Scripting launch background processes from virtual files: the host server must be discovered and rooted, the static RAM cost × threads must fit the host's free RAM (reserved in-memory by running processes, released on exit/kill; `GetServerUsedRamAsync` and `free` report it), filename/args/threads/PID are held per process, output and started/completed/failed notifications flow through the Core `IScriptLauncher` port events, and Presentation forwards output/failures into the terminal transcript. An empty script hostname now defaults to the process host server (showcase runs keep the current-server default); launch threads are the minimum for timed actions. `#include` libraries resolve through Core file queries with cycle/depth/missing/library-shape diagnostics (NB1001–NB1006) and count fully in RAM/security analysis. Terminal `run [-t n] [args...]`, `mem`, `free`, `ps`, `kill` and `killall` live in Core against `IScriptLauncher` (null implementation when no scripting host is composed), resolving the current server/hostname and working-directory-relative paths via queries. Scripts gain `RunAsync` (same host), `ExecAsync` (named host), `PsAsync`, `Kill`, `KillAll`, `ScriptRunningAsync` and `GetScriptRamAsync` (0 when unmeasurable/unavailable-launcher cases throw `script-launch-not-available`). Session replacement cancels all processes; processes are not saved or restored. Tests: `ScriptServiceTests` and include cases in `ScriptCompilerTests` (Scripting), `ScriptTerminalCommandTests` (Core, stub launcher).
+- ScriptApi exposes player, server-action, filesystem, botnet, cloud, activity, faction and augmentation operations through typed Core queries and commands.
+- Scripts run as managed background processes with host-server RAM reservations, process identity, lifecycle notifications, output delivery, cancellation and terminal management commands.
+- Script compilation validates host access, blocking operations, cooperative loops and RAM cost. Includes are resolved through the virtual filesystem and included in analysis.
+- Script actor policy is enforced centrally. Running processes restart from persisted launch records after load; execution state is not serialized.
 
-**Slice 3 (implemented, 3a+3b):** Sub-API adapters over existing queries/commands. 3a: `Player` (money from the dynamic view, skills from `GetSkillProgressQuery` + dynamic XP), `Files` (list/read/write/delete/move/copy via the new targeted `ServerFileCommand` in Core — explicit discovered server, root-relative paths, structured codes; missing files read as null/false), `Botnet` (state query + purchase/upgrade commands, failures reported in the result), `Cloud` (servers query + purchase/next-tier upgrade/rename commands resolved by hostname; used RAM from the launcher). 3b: `Activities` (configuration/state/skills queries + start/stop commands; background mode always; cheapest eligible facility default; `CrimeAsync` polls state to resolution with XP deltas from the dynamic view), read-only `Factions` and `Augmentations` (state queries; `RankCount`/`Enemies` view fields added). Tests: `ServerFileCommandTests` (Core), `ScriptSubApiTests` (Scripting, full-catalog harness).
-
-**Slice 4 (implemented):** `ScriptRestrictedActorPolicy` is composed by `GameFactory` for production games: script actors are rejected (`script-command-forbidden`) for `AddPlayerMoneyCommand`, `PurchaseProgramCommand`, `PurchaseAugmentationCommand`, `JoinFactionCommand`, `StartFactionWorkCommand`, `EvaluateFactionInvitationsCommand`, `FileOperationCommand` and `EditorFileCommand`; all other actors/commands pass through. Tests: `ScriptRestrictedActorPolicyTests` (unit + pipeline integration proving no handler runs and money is unchanged for scripts, while UI still works). Deferred/documented limitations: no rate limiting or capability rules (M8), no forced CPU interruption or execution-time budget (cooperative cancellation + compiler loop check only), RAM reservations are session-local; running processes are saved as launch records and started anew on load (DECISIONS ## 48).
-
-Implemented in Slices 1–4 above: ScriptApi extension, `Actor.Script(id)` runtime integration, script lifetime/operation cancellation semantics, Domain-free script boundary, coherent tested slices, and assembly-separation-as-boundary. Remaining (not in M9 as implemented): capability enforcement (M8), rate limits and execution-time budgets beyond cooperative cancellation and RAM reservation.
+The detailed implementation and test history belongs in the source map and commit history, not in this milestone plan. Remaining limitations (including the absence of rate limiting and forced CPU interruption) are documented in the relevant architecture and decision records.
 
 **Acceptance criteria**
-- Scripts can query published state and submit commands through the same game pipeline.
+- Scripts query published state and submit commands through the same game pipeline.
 - Actor policy is enforced consistently with terminal and UI submissions.
-- Stopping a script cancels all its active operations and prevents further script execution.
-- Individually canceling an operation cancels only that operation; the script can catch the cancellation and continue.
-- Script and manual operations share the same completion/effect semantics.
-- CPU-bound or runaway scripts cannot silently monopolize the game loop.
+- Stopping a script cancels its active operations and prevents further execution.
+- Individually canceling an operation affects only that operation; the script can handle cancellation and continue.
+- Script and manual operations share completion and effect semantics.
 - Script failures are contained and observable without corrupting game state.
 
 **Outcome:** scripts and extended gameplay use the same authoritative runtime.
@@ -397,20 +366,10 @@ Implemented in Slices 1–4 above: ScriptApi extension, `Actor.Script(id)` runti
 
 **Outcome:** the runtime is supported by an independent authoring and integration workflow.
 
-## 7. Observable stream implementation constraint
-
-- Core exposes `IGame.Views` and `IGame.Events` as standard .NET observables while retaining separate channel-based delivery implementations.
-- Snapshot delivery is bounded and coalescing; event delivery is ordered and unbounded. Both capture subscribers at publication, do not replay, isolate observer exceptions and run callbacks away from the game owner thread.
-- `NullByte.Presentation` references `System.Reactive` for consumer-side composition and UI scheduling. This is an intentional learning objective; Core remains Rx-free and retains its explicit channel semantics.
-
-## 8. Development and test conventions
+## 7. Development and test conventions
 
 Build, formatting, workflow and test conventions (including test naming and the test-project `Infrastructure/` rule) are canonical in `DEVELOPMENT.md`.
 
-## Authored activity content pipeline
+## Authored content
 
-The authored activity pipeline (manifest resolution, typed Content definitions and validation, Infrastructure mapping to Core DTOs, no built-in catalogue fallback) is described in [CODEBASE.md](CODEBASE.md); milestone scope is in §6 (M7.8).
-
-## Authored balance configuration
-
-Authored balance configuration (manifest resolution, validation, Core DTO mapping, shared immutable configuration) is described in [CODEBASE.md](CODEBASE.md); milestone scope is in §6.
+The manifest-driven activity and balance content pipelines are described in [CODEBASE.md](CODEBASE.md); milestone scope and acceptance criteria remain in §6.
