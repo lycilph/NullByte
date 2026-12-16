@@ -59,6 +59,26 @@ public sealed record ScriptCompletionResult(
     int CaretOffset,
     IReadOnlyList<ScriptCompletionItem> Items);
 
+/// <summary>Quick Info for the symbol under the caret.</summary>
+public sealed record ScriptHoverResult(string Signature, string? Documentation, double? RamCost);
+
+/// <summary>One parameter in a method signature.</summary>
+public sealed record ScriptParameterHelp(string Label, string? Documentation);
+
+/// <summary>One callable overload.</summary>
+public sealed record ScriptSignature(
+    string Label,
+    string? Documentation,
+    double? RamCost,
+    int ActiveParameter,
+    IReadOnlyList<ScriptParameterHelp> Parameters);
+
+/// <summary>Signatures available at the current call site.</summary>
+public sealed record ScriptSignatureHelp(IReadOnlyList<ScriptSignature> Signatures, int ActiveSignature);
+
+/// <summary>A source location for a symbol; a null file identifies the active script.</summary>
+public sealed record ScriptDefinitionResult(string? File, int Line, int Column);
+
 /// <summary>
 /// Editor-neutral language intelligence for NullByte C# scripts. Implementations
 /// must be safe for concurrent calls and must not read the game VFS directly.
@@ -66,6 +86,18 @@ public sealed record ScriptCompletionResult(
 public interface IScriptLanguageService
 {
     Task<ScriptCompletionResult> GetCompletionsAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ScriptHoverResult?> GetHoverAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ScriptDefinitionResult?> GetDefinitionAsync(
         ScriptLanguageRequest request,
         CancellationToken cancellationToken = default);
 }
