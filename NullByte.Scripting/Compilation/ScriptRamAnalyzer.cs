@@ -9,7 +9,7 @@ namespace NullByte.Scripting.Compilation;
 /// Computes a script's static RAM cost: a base cost plus the
 /// <see cref="RamCostAttribute"/> cost of every distinct ScriptApi method or
 /// property used anywhere in the analyzed trees. Both invocations and
-/// method-group references (for example aliasing <c>nb.HackAsync</c> into a
+/// method-group references (for example aliasing <c>nb.Server.HackAsync</c> into a
 /// delegate, then calling the delegate) count, and overloads of one API
 /// function count once (keyed by containing type + member name).
 /// </summary>
@@ -56,9 +56,13 @@ internal static class ScriptRamAnalyzer
     private static string LabelFor(ISymbol symbol)
     {
         var containing = symbol.ContainingType?.Name;
-        return containing is null or "IScriptApi"
-            ? $"{symbol.Name}()"
-            : $"{containing}.{symbol.Name}()";
+        if (containing is null or "IScriptApi")
+            return $"{symbol.Name}()";
+
+        if (containing is "IScriptServerApi" or "IScriptNetworkApi" or "IScriptProcessApi")
+            return $"{containing["IScript".Length..^"Api".Length]}.{symbol.Name}()";
+
+        return $"{containing}.{symbol.Name}()";
     }
 
     private static double GetRamCost(ISymbol method)
