@@ -62,7 +62,7 @@ Translate the external editor's document state into the same request contract an
 
 Implemented names and shapes in `NullByte.Core.Scripting`:
 
-- `IScriptLanguageService`: asynchronous completion entry point; later operations can be added without exposing Roslyn or editor dependencies.
+- `IScriptLanguageService`: asynchronous completion, Quick Info, signature-help and definition entry points without exposing Roslyn or editor dependencies.
 - `ScriptLanguageRequest`: document identity, virtual file name, current source text, caret offset, document version, included-file snapshot and trigger kind/character (invoke or insertion).
 - `ScriptSourceFile`: one immutable virtual path/source pair from the document's origin-server snapshot.
 - `ScriptCompletionResult`: echoes document identity, version and caret offset for stale-response rejection.
@@ -73,7 +73,7 @@ The request carries the included files as an immutable snapshot list rather than
 
 The request must carry enough context to avoid relying on whichever editor tab or server happens to be active when the request is processed. Include resolution is based on the document's origin server and a consistent snapshot. The service must not reach into the game runtime or VFS from a background Roslyn operation.
 
-The contract accepts cancellation tokens. Results are attributable to the source/document version and caret position that produced them; clients discard results for stale state.
+The contract accepts cancellation tokens. Completion results echo document/version/caret correlation; semantic results are computed only from the supplied immutable request snapshot. Clients discard results for stale state.
 
 ### 4.3 Compilation environment parity
 
@@ -156,8 +156,8 @@ Deliverables:
 - [x] Implement automatic completion after `.` and explicit Ctrl+Space.
 - [x] Implement filtering, selection, Enter/Tab acceptance, punctuation commit, dismissal and source-buffer text edits with caret restoration.
 - [x] Handle multiple tabs, unsaved buffers, document switches, edits during requests and stale document/version/caret/session responses.
-- [ ] Keep completion presentation/theme consistent with the built-in editor after manual visual review.
-- [ ] Add focused manual verification in the running WPF application; automated view-model request/snapshot wiring coverage is green.
+- [x] Keep completion presentation/theme consistent with the built-in editor after manual visual review.
+- [x] Complete manual verification in the running WPF application; automated view-model request/snapshot wiring coverage is green.
 - [x] Keep current implementation details in `ARCHITECTURE.md` and `CODEBASE.md`; `EDITOR_SPECIFICATION.md` remains a historical design record.
 
 Exit criteria:
@@ -169,21 +169,26 @@ Exit criteria:
 
 ### Phase 3 — Additional language features
 
-**Status: Not started; deferred until completion is stable.**
+**Status: In progress.** The neutral contracts, Roslyn service operations and built-in editor entry points are implemented; automated validation and manual WPF acceptance remain outstanding.
 
-Deliverables (separately scoped and prioritized):
+Deliverables:
 
-- [ ] Hover / Quick Info with API and XML documentation.
-- [ ] Signature help for method and constructor calls.
-- [ ] Go to definition, including included source files where supported.
-- [ ] Reuse the same neutral contracts and Roslyn context; do not create editor-specific semantic implementations.
-- [ ] Add focused tests and update living architecture/codebase documentation.
+- [x] Add editor-neutral contracts for Quick Info, signature help and source-definition locations.
+- [x] Implement hover / Quick Info using Roslyn symbol information, XML documentation and RAM-cost metadata.
+- [x] Implement signature help for method and constructor calls, including overload selection, active parameter and parameter documentation.
+- [x] Implement go to definition for the active script and included source files, mapping generated wrapper locations to original source locations.
+- [x] Expose snapshot-based operations through the editor workspace view model, preserving origin-server include snapshots.
+- [x] Add built-in editor interactions: mouse-hover Quick Info, signature help after `(` and `,`, and F12 navigation.
+- [x] Add service tests for API Quick Info, method signature help and included-file definition lookup.
+- [ ] Run full formatting, build, test and architecture validation successfully.
+- [ ] Complete manual WPF play-test for hover, overload/parameter updates, same-file navigation and included-file navigation.
 
 Exit criteria:
 
-- Each delivered feature works through the shared service and at least the builtin adapter.
+- Each delivered feature works through the shared service and the built-in adapter.
 - Unsupported or unresolved locations fail gracefully.
 - Tests and full validation pass.
+- Manual WPF acceptance confirms the interaction and presentation.
 
 ### Phase 4 — External editor integration
 
@@ -221,6 +226,8 @@ Cover at least:
 - Cancellation and out-of-order completion requests cannot surface stale results.
 - Different documents/tabs do not share source accidentally.
 - Completion insertion replaces the intended text and leaves the caret correctly positioned.
+- Quick Info, signature help and definition lookup return useful results for API members, overloads and included-source declarations.
+- Definition lookup returns a root-script location or a virtual included-file path, and unresolved/framework-only symbols return no location.
 - External adapter parity can later be tested using the same request fixture and expected neutral response.
 
 ## 8. Implementation log and decisions
