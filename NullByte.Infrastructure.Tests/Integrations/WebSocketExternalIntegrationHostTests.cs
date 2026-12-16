@@ -10,7 +10,7 @@ namespace NullByte.Infrastructure.Tests.Integrations;
 public sealed class WebSocketExternalIntegrationHostTests
 {
     [Fact]
-    public async Task StartStopAsync_WhenStartedWhileRunningGameServices_AffectsOnlyIntegrationHost()
+    public async Task StartStopAsync_WhenHostIsRunning_StopsAndRemovesDiscoveryDocument()
     {
         using var directory = new TemporaryDirectory();
         var discoveryPath = directory.GetFilePath("integration.json");
@@ -58,7 +58,44 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
         Assert.NotEqual(first.InstanceId, second.InstanceId);
         Assert.NotEqual(first.Token, second.Token);
-        Assert.NotEqual(first.Token, second.Token);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenClientIsConnected_ClosesSessionAndRemovesDiscovery()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        await host.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(WebSocketState.Open, client.State);
+        Assert.False(File.Exists(discoveryPath));
+    }
+
+    [Fact]
+    public async Task WebSocket_WhenAnotherClientIsConnected_RejectsAdditionalSession()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var firstClient = new ClientWebSocket();
+        firstClient.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await firstClient.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        using var secondClient = new ClientWebSocket();
+        secondClient.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await Assert.ThrowsAnyAsync<WebSocketException>(() =>
+            secondClient.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken));
     }
 
     [Fact]
