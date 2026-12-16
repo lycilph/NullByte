@@ -101,13 +101,13 @@ public sealed partial class ScriptLanguageServiceTests : IDisposable
     [Fact]
     public async Task GetHoverAsync_OnScriptApiMember_ReturnsQuickInfo()
     {
-        const string source = "nb.Player.Skills.Hacking.Level";
+        const string source = "nb.Player.GetSkillsAsync";
         var request = new ScriptLanguageRequest("hover", "main.cs", source, source.Length - 2, 1, []);
 
         var result = await service.GetHoverAsync(request, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
-        Assert.Contains("Level", result.Signature, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("GetSkillsAsync", result.Signature, StringComparison.Ordinal);
     }
 
     [Fact]
