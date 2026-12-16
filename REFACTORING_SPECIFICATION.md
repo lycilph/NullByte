@@ -1,3 +1,5 @@
+> **Historical record — implemented.** The vocabulary refactoring is complete. This document preserves the original scope and rationale; it is not maintained as a description of current naming or repository structure. Consult `CODEBASE.md` and the implementation for current names.
+
 # NullByte Refactoring Specification
 
 Naming vocabulary (§3–§9), file organisation (rule 6) and folder/namespace
@@ -11,9 +13,7 @@ a name means where it appears, and which names collide across layers.
 
 **Status: complete.** Phase 2 has been executed on `refactor/vocabulary`:
 the rename batches (§10.1–§10.7) and the §10.8 file-organisation splits are
-implemented and committed per project (see DECISIONS ##54). The §12
-documentation consolidation remains a separate docs-only batch (DOC-4) and
-is not part of this close-out. The per-section inventories below describe
+implemented and committed per project (see DECISIONS ##54). The documentation-consolidation proposal from the original draft has been superseded; this historical record does not prescribe the current documentation structure. The per-section inventories below describe
 the pre-refactoring state at audit time (baseline `bef87837`); the
 glossaries and checkpoint decisions are the settled vocabulary now in
 effect.
@@ -1021,78 +1021,3 @@ noted.
   and `GameRuntime/` trees, Presentation's `Views`/`ViewModels` split
   and `Resources/` layout. Test projects follow their production
   project's moves mechanically (`*.Tests` mirrors production folders).
-
-## 12. Documentation consolidation
-
-The root holds 19 Markdown files on `master` (~90k words by whitespace
-count; 20 including this specification). (2026-12-15 update: two new
-specifications landed on `master` since the original audit —
-`NETWORK_MAP_SPECIFICATION.md` and
-`SCRIPT_COMMUNICATION_SPECIFICATION.md` — and are in the `NullByte.slnx`
-Specs folder alongside EDITOR/M8/SCRIPT_OUTPUT; a merge of this branch
-must retain this document's own Specs entry next to them.) Audit
-finding: the main
-risk is not volume but **the same fact maintained in 2–4 places**
-(architecture invariants + feature narration, milestone prose, M8 design,
-build/test conventions), plus accreted tail sections and two files that
-contain two documents. `wiki/` is generated (8-file curated subset copied
-by `.github/workflows/wiki.yml` on push to `master`) — never edited by
-hand; changes go to the root files and the workflow's list.
-
-### 12.1 Per-file findings and dispositions
-
-| File | Finding | Disposition |
-|---|---|---|
-| `ARCHITECTURE.md` | Invariants/contracts mixed with feature narration (M7.x/M9 slice-by-slice) and a ~600-word opening paragraph recounting M1→M9 history; tail sections duplicate CODEBASE. (2026-12-15 update: capability/journal narration added since the audit — `CapabilityActorPolicy` composition, ScriptApi adapter gate, journal query — mostly accurate, but adds to the narration load) | Shrink to invariants, contracts, boundaries, rationale. Feature narration lives in CODEBASE only; history belongs in DECISIONS/ROADMAP |
-| `CODEBASE.md` | The map — but its tail (M7.6–M7.9, autosave, balance) duplicates ARCHITECTURE's tail. (2026-12-15 update: journal/capability entries added at the map head, but the M7.9 tail still says the WPF journal page is “outstanding” — now stale) | Becomes the *single* home for feature narration (receives what ARCHITECTURE sheds); its own duplicated-with-ARCH text deduplicated |
-| `IMPLEMENTATION_PLAN.md` | All 10 milestone headings shared with ROADMAP; accreted appendix sections (activity pipeline, balance) duplicate ARCH/CODEBASE tails. (2026-12-15 update: header and M8 section now record M1–M9 implemented, M8.1–M8.6 complete) | Canonical for scope + acceptance criteria per milestone; drop duplicated status prose to ROADMAP, drop/point the accreted appendices |
-| `ROADMAP.md` | Milestone prose duplicated from the plan. (2026-12-15 update: its status line is now demonstrably stale — still “M8 in progress… WPF/ScriptApi enforcement still pending” while M8_SPECIFICATION/IMPLEMENTATION_PLAN record M8 complete; prime evidence for the status-only disposition) | Status only: milestone, status, link into IMPLEMENTATION_PLAN. Duplicated prose deleted |
-| `NARRATIVE.md` | **Two documents in one file** (still true after the M8 merge): runtime design (§§1–6) + story bible (§§1–10), under two H1s; design half overlaps M8_SPECIFICATION. (2026-12-15 update: status line now records M8.1–M8.5 implemented, M8.6 “awaiting runtime verification” — itself slightly behind M8_SPECIFICATION v1.1’s “complete”) | Split in the docs batch: story bible stays; design half replaced by a pointer to M8_SPECIFICATION (DOC-1, unblocked) |
-| `M8_SPECIFICATION.md` | Approved specification, **implementation complete** (v1.1, 2026-12-15: M8.1–M8.6 complete/runtime-verified, save format v12); overlaps NARRATIVE design half, ARCHITECTURE facts section, plan M8 section | **Canonical M8 design** (DOC-1); its slice-status table was the status source during implementation — ARCHITECTURE/plan mentions become pointers; with implementation complete it becomes the historical design record |
-| `AGENTS.md` ↔ `DEVELOPMENT.md` | Build/test/format commands, test naming, test-`Infrastructure/` rule, branch workflow stated in both. (2026-12-15 update: AGENTS’ milestone line is stale — “M8.6 … in progress on `feature/m8-6-…`” vs M8 complete on `master`) | DEVELOPMENT canonical for commands/conventions; AGENTS keeps always-load-critical rules + pointers only; milestone status should live in ROADMAP/M8_SPECIFICATION, not AGENTS |
-| `NullByte Game Design Document.md` | Vision/mechanics strong; §4 technical architecture is console-era (e.g. §4.4) and §5 milestones duplicate ROADMAP/PLAN | Keep design content; replace §4/§5 with pointers to ARCHITECTURE/ROADMAP |
-| `EDITOR_SPECIFICATION.md` | 666+ lines, phases implemented (status header exists — “Phases 0–3 implemented” — but no “historical” label; changed-on-disk badge behaviour updated in place since the audit); restated in summary by ARCHITECTURE + CODEBASE | Add “implemented — historical” header; ARCHITECTURE summary remains the live description |
-| `SCRIPT_OUTPUT_SPECIFICATION.md` | Planned-spec shape (current state → new semantics → deferred); Draft v0.4, still unimplemented | Keep as-is until implemented, then same treatment as EDITOR_SPEC |
-| `NETWORK_MAP_SPECIFICATION.md` | **New since the audit (2026-12-15):** proposal (not implemented), Presentation-only redesign of `NetworkMapView`; in the slnx Specs folder, absent from README index and wiki list | Same planned-spec treatment as SCRIPT_OUTPUT_SPEC; add to README index in the docs batch |
-| `SCRIPT_COMMUNICATION_SPECIFICATION.md` | **New since the audit (2026-12-15):** Draft v0.1 for review — proposed `nb.Queues` inter-script FIFO queues (Scripting-owned registry, ephemeral persistence); would add player-visible ScriptApi vocabulary (§5) if accepted; in the slnx Specs folder, absent from README index and wiki list | Keep as-is until decided/implemented; if accepted, §5 gains a `Queues` sub-API entry and R/S decisions need a checkpoint |
-| `README.md` | Index lists 9 docs and misses the rest (`M8_SPECIFICATION.md`, `EDITOR_SPECIFICATION.md`, `SCRIPT_OUTPUT_SPECIFICATION.md`, `LEGACY_GAP_ANALYSIS.md`, plus since the audit `NETWORK_MAP_SPECIFICATION.md`, `SCRIPT_COMMUNICATION_SPECIFICATION.md` and this specification); status paragraph still stuck at M7.1/M7.2 era | Refresh index (all root docs except the two ad-hoc files below) + status |
-| `LEGACY_GAP_ANALYSIS.md` | Point-in-time `master` vs `Version0_8` snapshot; decays as gaps close. (2026-12-15 update: a header identifying the M9 `beacdc7` snapshot baseline now exists, but TL;DR bucket (1) — “the entire M8 narrative/progression runtime” missing — is now false) | Fold still-open items into ROADMAP when M10 reaches them, then retire the file |
-| `MiscInfo.md` | 21-line fragment (health-monitor log format) | **Keep as-is** — owner's ad-hoc file (DOC-3) |
-| `AIPromptsTemplate.md` | 19-line template the feature-workflow skill distils | **Keep as-is** — owner's ad-hoc file (DOC-3) |
-| `wiki/` (generated) | 8-file subset; omits `WPF_CONVENTIONS.md`, this specification | Add both to the `wiki.yml` list (DOC-2) |
-
-### 12.2 Decisions
-
-- **DOC-1 — Narrative/M8 canonicalisation: deferral lifted (updated
-  2026-12-15 after merging `master`; refreshed again the same day
-  against `master` `bef87837`).** Originally deferred while
-  `M8_SPECIFICATION.md` was still being worked on, with the trigger
-  “specification stabilises / implementation starts”. That trigger has
-  fired and gone further: the specification is approved and the
-  implementation is **complete** (v1.1: M8.1–M8.6 complete/runtime-
-  verified, including the journal (M8.5) and persistence/prestige
-  hardening (M8.6) that were pending at the original audit).
-  **Decision: `M8_SPECIFICATION.md` is the canonical M8 design** (now
-  also a completed historical record). In the docs batch (§12.1):
-  `NARRATIVE.md`'s design half is replaced by a pointer to it (story
-  bible unchanged), ARCHITECTURE keeps only its boundary paragraph,
-  IMPLEMENTATION_PLAN's M8 section defers to it for design and keeps
-  scope/acceptance only. ROADMAP/AGENTS status lines must be corrected
-  in the same batch (§12.1).
-- **DOC-2 — core-docs dedup + small bundle approved.** ARCHITECTURE /
-  CODEBASE / IMPLEMENTATION_PLAN / ROADMAP per §12.1 (one home per fact:
-  plan = scope/criteria, roadmap = status, architecture = invariants,
-  codebase = map); GDD §4/§5 → pointers; EDITOR_SPEC historical header;
-  LEGACY_GAP date/status header (fold-in later); README refresh;
-  `wiki.yml` gains `WPF_CONVENTIONS.md` + `REFACTORING_SPECIFICATION.md`.
-- **DOC-3 — ad-hoc files exempt.** `MiscInfo.md` and
-  `AIPromptsTemplate.md` are the owner's personal working files: kept
-  as-is, excluded from the README index requirement and from any
-  consolidation. Renaming/moving them is out of scope.
-- **DOC-4 — execution.** One docs-only batch (own branch
-  `docs/consolidation`, §10.10 item 4), after the code batches settle
-  terminology — so the batch renames new vocabulary correctly the first
-  time instead of being redone. Verification: every internal `*.md`
-  link/mention resolves (`grep` for moved headings/files), `wiki.yml`
-  list matches the intended subset, README index complete.
-

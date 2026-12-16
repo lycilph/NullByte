@@ -8,7 +8,7 @@ NullByte is being rebuilt as a Windows WPF incremental hacking game.
 
 - The current development line is the WPF application in `NullByte.Presentation`.
 - The old console implementation is preserved on the `Version0_8` reference/release branch. Use it only to understand legacy behavior; do not copy its architecture into the new implementation.
-- M1–M9 are implemented. See `ROADMAP.md` for milestone status and `M8_SPECIFICATION.md` for the M8 design record.
+- M1–M9 are implemented. See `ROADMAP.md` for milestone status and the historical specification headers for retained design records.
 - Treat the repository implementation as authoritative when it differs from stale documentation or historical code.
 
 Before making a change, consult the relevant sections of:
@@ -16,8 +16,8 @@ Before making a change, consult the relevant sections of:
 - `CODEBASE.md` — current source map and likely implementation locations.
 - `DEVELOPMENT.md` — build, test, formatting and workflow conventions.
 - `WPF_CONVENTIONS.md` — WPF views, view models, resources, dialogs and navigation.
-- `IMPLEMENTATION_PLAN.md`, `ROADMAP.md` and `DECISIONS.md` — milestone scope, status and recorded decisions.
-- `NullByte Game Design Document.md` and `NARRATIVE.md` — game and narrative intent when relevant.
+- `ROADMAP.md` and `DECISIONS.md` — milestone scope, status, acceptance criteria and recorded decisions.
+- `README.md` and `NARRATIVE.md` — game-design principles and narrative intent when relevant.
 
 Do not read every document for every task. Start with the smallest relevant set, then inspect the implementation and tests.
 
@@ -132,7 +132,7 @@ The separately maintained `NullByte.vscode/` extension is not part of the .NET s
 
 - Root-level Markdown files are the documentation source of truth.
 - `wiki/` is generated output. Do not edit it manually; update the root-level source and let the wiki workflow publish the copy.
-- Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md`, `DECISIONS.md` or `IMPLEMENTATION_PLAN.md` when a change materially affects architecture, source structure, decisions or milestone status.
+- Update `ARCHITECTURE.md`, `CODEBASE.md`, `ROADMAP.md`, `DECISIONS.md` or `ROADMAP.md` when a change materially affects architecture, source structure, decisions or milestone status.
 - Keep documentation factual: distinguish implemented behavior from planned work and known limitations.
 
 ## Working process

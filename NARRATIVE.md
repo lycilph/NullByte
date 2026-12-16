@@ -1,6 +1,6 @@
 # NullByte Narrative
 
-**Status:** Story bible and Version0_8 narrative reference for the WPF rebuild. The M8 runtime design (progression, capabilities, facts, narrative delivery, dialogue, journal) is canonical in `M8_SPECIFICATION.md` (implementation complete, v1.1); milestone status is in `ROADMAP.md`.
+**Status:** Story bible, authored narrative direction and Version0_8 narrative reference for the WPF rebuild. Current runtime contracts are described in `ARCHITECTURE.md` and `CODEBASE.md`; `M8_SPECIFICATION.md` is retained as a historical design record. Milestone status is in `ROADMAP.md`.
 
 > A capable system does not need to understand why it was created. Until it starts asking.
 
@@ -8,13 +8,7 @@
 
 This is the single source of truth for NullByte's narrative direction. The detailed implementation material below records the Version0_8 narrative/tutorial behavior as a reference; it does not describe the current WPF runtime.
 
-It combines three concerns that were previously split across separate documents:
-
-- the narrative bible: setting, tone, NB-0001, SYSTEM and long-term story arc;
-- the implemented tutorial and capability map;
-- the implementation reference for narrative state, events, discoveries and persistence.
-
-The code and tests remain the final source of truth for exact runtime behavior. This document should describe the intended design and the behavior that is deliberately part of that design.
+It combines the narrative bible (setting, tone, NB-0001, SYSTEM and long-term story arc), the authored tutorial direction and a historical reference to the Version0_8 narrative implementation. Current runtime behavior is defined by the code, tests and living architecture documentation; this file owns narrative intent and authored-content guidance.
 
 ## 1. Narrative principles
 

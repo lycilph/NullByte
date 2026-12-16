@@ -1,9 +1,10 @@
+> **Historical record — point-in-time snapshot.** This comparison reflects the M9 baseline and is not maintained. Its remaining open items should be tracked in `ROADMAP.md` or the relevant living specification.
+
 # Legacy Gap Analysis — `master` vs `Version0_8`
 
 Comparison of the current WPF implementation (`master` at M9, `beacdc7`) against the preserved
 console reference branch `Version0_8`. This is a point-in-time M9 baseline snapshot, not a status report for
-the M8 feature work; use `M8_SPECIFICATION.md` and `ROADMAP.md` for the current M8 implementation
-status. Verified by inventorying both trees (projects, content JSON entity counts, gameplay systems,
+the M8 feature work; M8 is now complete; consult `ROADMAP.md` for current milestone status. The retained M8 design record is historical. Verified by inventorying both trees (projects, content JSON entity counts, gameplay systems,
 scripting surface, terminal commands, persistence schema, tooling).
 
 > **Status note (docs consolidation):** This is a point-in-time snapshot at the M9 baseline (`beacdc7`). Its TL;DR bucket (1) — the M8 narrative/progression runtime missing — is superseded: M8 is complete (see `M8_SPECIFICATION.md` v1.1). Still-open items fold into `ROADMAP.md` when M10 reaches them; this file is then retired.

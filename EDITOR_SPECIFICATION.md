@@ -1,3 +1,5 @@
+> **Historical record — implemented and not maintained.** Phases 0–3 and approved follow-on work are complete. This file preserves design rationale and acceptance history; consult `ARCHITECTURE.md`, `CODEBASE.md` and the implementation for current behavior.
+
 # NullByte Built-in Editor — Specification
 
 **Status:** Approved v0.5 — **Phases 0–3 implemented; unsaved-buffer RAM measurement approved for consolidation**
@@ -35,7 +37,7 @@ mockup disagree, the spec wins; the mockup is a layout/appearance reference, not
 functional one (see §3 for the deliberate differences).
 
 Related documents: `ARCHITECTURE.md` (editor/VFS sections), `CODEBASE.md` (Core files and
-WPF presentation sections), `WPF_CONVENTIONS.md`, `IMPLEMENTATION_PLAN.md` §M7.5,
+WPF presentation sections), `WPF_CONVENTIONS.md`, `ROADMAP.md` §6 (M7.5),
 `DECISIONS.md`. Treat the implementation as authoritative where older documents differ.
 
 ---

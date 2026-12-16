@@ -12,10 +12,7 @@ Decisions already taken (2026-12-13): all three viewing surfaces are in scope; r
 and bounded; `TPrint` is terminal-only and is **not** recorded in the process log; the method is named
 `TPrint` (PascalCase, consistent with the rest of `IScriptApi`).
 
-Related documents: `ARCHITECTURE.md` (scripting sections), `CODEBASE.md` (ScriptApi, terminal commands,
-editor), `EDITOR_SPECIFICATION.md` (Output panel), `DECISIONS.md` ## 41–49 (scripting), the Game Design
-Document §4.6 (API table already lists `Print`, `Tprint` under Output). Treat the implementation as
-authoritative where older documents differ.
+Related documents: `ARCHITECTURE.md` (scripting boundary), `CODEBASE.md` (ScriptApi, terminal commands and editor), `EDITOR_SPECIFICATION.md` (historical Output-panel design), and `DECISIONS.md` ## 41–49 (scripting). The implemented `IScriptApi` contract and `Version0_8` reference branch are the sources to consult when verifying existing API names; this proposal does not rely on the retired Game Design Document.
 
 ---
 
@@ -123,8 +120,7 @@ transcript's own behaviour is unchanged.
   `ScriptRunner` and `ScriptRamAnalyzer` only reference the interface and `[RamCost]` metadata.
   Implementation checklist: (a) confirm by compiling that no test double implements `IScriptApi`;
   (b) check whether the editor's completion/signature-help data is reflected from `IScriptApi` or
-  maintained by hand, and add `TPrint` where it is maintained by hand; (c) correct the GDD §4.6 spelling
-  `Tprint` to `TPrint` (§15).
+  maintained by hand, and add `TPrint` where it is maintained by hand; (c) update any remaining API documentation references to use the canonical `TPrint` spelling (§15).
 
 ## 5. Core contract (`NullByte.Core/Scripting`)
 
@@ -372,7 +368,7 @@ registrations (and `NullScriptProcessLogs` where scripting is not composed).
 ## 12. Alternatives considered
 
 - **Keep `Print` → terminal, add a separate log method instead** — rejected: the requested semantics are
-  the Bitburner/GDD model (`Print` = script log, `TPrint` = terminal).
+  the Bitburner-inspired model (`Print` = script log, `TPrint` = terminal).
 - **Two events** (`ProcessLogOutput` + `ProcessOutput`) instead of one typed event — rejected: a single
   typed record keeps append-then-publish ordering in one place and avoids a permanent dual API.
 - **Persist logs in the save** — rejected: logs are execution state (never persisted, DECISIONS ## 48;
@@ -444,7 +440,7 @@ Test names follow `MethodName_StateUnderTest_ExpectedBehavior`; reusable setup s
   no persistence, separate read-side port, sequence-cursor reader model.
 - `ARCHITECTURE.md`: scripting section (typed output, log store, `tail`).
 - `CODEBASE.md`: ScriptApi method list, terminal script commands, editor Output note.
-- `IMPLEMENTATION_PLAN.md` / `ROADMAP.md`: M9 note for the output split.
+- `ROADMAP.md`: M9 note for the output split.
 - Game Design Document §4.6: define `Print` (process log) vs `Tprint` (terminal) semantics.
 - `EDITOR_SPECIFICATION.md`: Output panel now also receives tracked processes' `Print` lines.
 - `NullByte.ScriptApi` XML docs (§4) and the `RunAsync` doc correction.
