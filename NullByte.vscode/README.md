@@ -26,13 +26,13 @@ The token is never written to the output channel. The extension does not accept 
 
 - **NullByte: Connect** — resume discovery and connection attempts.
 - **NullByte: Disconnect** — stop this extension's connection attempts.
-- **NullByte: Open Game Workspace** — add the connected game server as a virtual workspace folder.
+- **NullByte: Open Game Workspace** — add the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
 
 ## Current support
 
 - Workspace discovery and connection status.
-- Read-only directory browsing and virtual files on the connected game server.
+- Directory browsing and virtual files for every server discovered by the player, grouped under one **NullByte** workspace folder.
 - File editing with optimistic-concurrency saves.
 - C# completion, hover, signature help and go-to-definition through the game's language service.
 
