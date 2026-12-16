@@ -122,9 +122,6 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     this.log(`Game event: ${kind} ${params.isDirectory === true ? "directory" : "file"} '${hostname}:${gamePath}', notifying ${changedUris.size} URI(s).`);
     this.emitter.fire(changes);
 
-    const parentPath = uri.path.slice(0, uri.path.lastIndexOf("/")) || `/${hostname}`;
-    const parent = vscode.Uri.from({ scheme: "nullbyte", path: parentPath });
-    changes.push({ type: vscode.FileChangeType.Changed, uri: parent });
 
   }
 
