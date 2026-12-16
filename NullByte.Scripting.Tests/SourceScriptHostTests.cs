@@ -64,7 +64,7 @@ public sealed class SourceScriptHostTests
 
         await session.ReplaceAsync(replacement);
         await host.RunAsync(
-            "await nb.HackAsync();",
+            "await nb.Server.HackAsync();",
             _ => { },
             TestContext.Current.CancellationToken);
 
@@ -142,7 +142,7 @@ public sealed class SourceScriptHostTests
 
         var execution = host.RunAsync("""
             nb.Print("starting");
-            var result = await nb.HackAsync();
+            var result = await nb.Server.HackAsync();
             nb.Print(result.Succeeded ? "hack complete" : "hack failed");
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -165,7 +165,7 @@ public sealed class SourceScriptHostTests
 
         var execution = host.RunAsync(
             """
-            await nb.HackAsync();
+            await nb.Server.HackAsync();
             nb.Print("should not be printed");
             """,
             _ => { },
@@ -189,7 +189,7 @@ public sealed class SourceScriptHostTests
 
         await host.RunAsync(
             """
-            _ = nb.HackAsync();
+            _ = nb.Server.HackAsync();
             await Task.Delay(50);
             nb.Print("done");
             """,
@@ -212,7 +212,7 @@ public sealed class SourceScriptHostTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => host.RunAsync(
                 """
-                _ = nb.HackAsync();
+                _ = nb.Server.HackAsync();
                 await Task.Delay(50);
                 throw new InvalidOperationException("boom");
                 """,
@@ -229,7 +229,7 @@ public sealed class SourceScriptHostTests
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(
-            () => host.RunAsync("await nb.HackAsync();", _ => { }, TestContext.Current.CancellationToken));
+            () => host.RunAsync("await nb.Server.HackAsync();", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("not-connected", exception.Code);
     }
@@ -243,7 +243,7 @@ public sealed class SourceScriptHostTests
 
         await host.RunAsync(
             """
-            try { await nb.HackAsync(); }
+            try { await nb.Server.HackAsync(); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             nb.Print("continued");
             """,
@@ -263,11 +263,11 @@ public sealed class SourceScriptHostTests
         var secondOutput = new SynchronizedOutput();
 
         var first = host.RunAsync(
-            "await nb.HackAsync(); nb.Print(\"first\");",
+            "await nb.Server.HackAsync(); nb.Print(\"first\");",
             firstOutput.Add,
             TestContext.Current.CancellationToken);
         var second = host.RunAsync(
-            "await nb.HackAsync(); nb.Print(\"second\");",
+            "await nb.Server.HackAsync(); nb.Print(\"second\");",
             secondOutput.Add,
             TestContext.Current.CancellationToken);
 
@@ -288,11 +288,11 @@ public sealed class SourceScriptHostTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         var canceled = host.RunAsync(
-            "await nb.HackAsync();",
+            "await nb.Server.HackAsync();",
             _ => { },
             cancellation.Token);
         var survivor = host.RunAsync(
-            "await nb.HackAsync();",
+            "await nb.Server.HackAsync();",
             _ => { },
             TestContext.Current.CancellationToken);
 
@@ -340,11 +340,11 @@ public sealed class SourceScriptHostTests
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
-            var grow = await nb.GrowAsync();
+            var grow = await nb.Server.GrowAsync();
             nb.Print(grow.MoneyGrown > 0 ? "grew" : "no-grow");
-            var weaken = await nb.WeakenAsync();
+            var weaken = await nb.Server.WeakenAsync();
             nb.Print(weaken.SecurityReduced > 0 ? "weakened" : "no-weaken");
-            var backdoor = await nb.BackdoorAsync();
+            var backdoor = await nb.Server.BackdoorAsync();
             nb.Print(backdoor.Hostname);
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -371,7 +371,7 @@ public sealed class SourceScriptHostTests
         var output = new SynchronizedOutput();
 
         var execution = host.RunAsync("""
-            var result = await nb.HackAsync("other", threads: 2);
+            var result = await nb.Server.HackAsync("other", threads: 2);
             nb.Print(result.Hostname);
             nb.Print(result.Succeeded ? "succeeded" : "failed");
             """, output.Add, TestContext.Current.CancellationToken);
@@ -393,7 +393,7 @@ public sealed class SourceScriptHostTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            try { await nb.HackAsync("no-such-server"); }
+            try { await nb.Server.HackAsync("no-such-server"); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -408,7 +408,7 @@ public sealed class SourceScriptHostTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            try { await nb.HackAsync("secret"); }
+            try { await nb.Server.HackAsync("secret"); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -423,7 +423,7 @@ public sealed class SourceScriptHostTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            try { await nb.HackAsync(threads: 0); }
+            try { await nb.Server.HackAsync(threads: 0); }
             catch (ScriptApiException exception) { nb.Print(exception.Code); }
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -438,14 +438,14 @@ public sealed class SourceScriptHostTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            nb.Print(await nb.HasRootAccessAsync("other") ? "root" : "no-root");
-            nb.Print(await nb.GetServerRequiredHackingLevelAsync("other"));
-            nb.Print(await nb.GetServerMaxRamAsync("other"));
-            nb.Print((await nb.GetServerMoneyAvailableAsync("other")).ToString());
-            var ports = await nb.GetServerPortsAsync("other");
+            nb.Print(await nb.Server.HasRootAccessAsync("other") ? "root" : "no-root");
+            nb.Print(await nb.Server.GetServerRequiredHackingLevelAsync("other"));
+            nb.Print(await nb.Server.GetServerMaxRamAsync("other"));
+            nb.Print((await nb.Server.GetServerMoneyAvailableAsync("other")).ToString());
+            var ports = await nb.Server.GetServerPortsAsync("other");
             nb.Print(ports[0].Port);
             nb.Print(ports[0].IsOpen ? "open" : "closed");
-            var neighbours = await nb.ScanAsync("foodnstuff");
+            var neighbours = await nb.Network.ScanAsync("foodnstuff");
             nb.Print(neighbours.Contains("other") ? "scanned" : "not-scanned");
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -460,11 +460,11 @@ public sealed class SourceScriptHostTests
         var output = new List<string>();
 
         await host.RunAsync("""
-            var opened = await nb.OpenPortAsync("ssh", "victim");
+            var opened = await nb.Server.OpenPortAsync("ssh", "victim");
             nb.Print(opened.Port);
-            var nuked = await nb.NukeAsync("victim");
+            var nuked = await nb.Server.NukeAsync("victim");
             nb.Print(nuked.Hostname);
-            nb.Print(await nb.HasRootAccessAsync("victim") ? "rooted" : "not-rooted");
+            nb.Print(await nb.Server.HasRootAccessAsync("victim") ? "rooted" : "not-rooted");
             """, output.Add, TestContext.Current.CancellationToken);
 
         Assert.Equal(["ssh", "victim", "rooted"], output);
