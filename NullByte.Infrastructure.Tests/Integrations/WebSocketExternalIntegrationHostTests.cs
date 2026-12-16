@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -107,6 +108,28 @@ public sealed class WebSocketExternalIntegrationHostTests
         var receiveBuffer = new byte[1];
         await Assert.ThrowsAnyAsync<WebSocketException>(() =>
             client.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(discoveryPath));
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenClientHandshakeIsIncomplete_CancelsPendingConnection()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        var endpoint = new Uri(discovery.Endpoint);
+        using var client = new TcpClient();
+        await client.ConnectAsync(System.Net.IPAddress.Loopback, endpoint.Port, TestContext.Current.CancellationToken);
+        await client.GetStream().WriteAsync(
+            Encoding.ASCII.GetBytes("GET / HTTP/1.1\\r\\n"),
+            TestContext.Current.CancellationToken);
+
+        await host.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(IntegrationHostState.Stopped, host.Status.State);
         Assert.False(File.Exists(discoveryPath));
     }
 
