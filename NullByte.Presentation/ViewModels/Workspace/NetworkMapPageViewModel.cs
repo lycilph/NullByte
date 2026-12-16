@@ -81,6 +81,19 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     /// <summary>Single tray decorator outlining the unreachable-server tray in the graph.</summary>
     public ObservableCollection<NetworkMapTrayDecoratorViewModel> Decorators { get; } = [];
 
+    /// <summary>Scaled home-anchored layout for the inspector mini-map (list view).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<NetworkMapMiniMapNodeViewModel> MiniMapNodes { get; set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<NetworkMapMiniMapEdgeViewModel> MiniMapEdges { get; set; } = [];
+
+    [ObservableProperty]
+    public partial double MiniMapHeight { get; set; } = 176;
+
+    [ObservableProperty]
+    public partial bool SearchNoMatch { get; set; }
+
     /// <summary>Read-only editor gestures: navigation only, no node/connection editing.</summary>
     public EditorGestures Gestures { get; } = CreateReadOnlyGestures();
 
@@ -356,7 +369,13 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
     private void CentreOnCurrent()
     {
         if (currentServerNode is not { } current) return;
-        CentrePoint = new Point(current.X + current.NodeWidth / 2, current.Y + current.NodeHeight / 2);
+        CentreOnNode(current);
+    }
+
+    /// <summary>Asks the view to centre the graph camera on a server (search-to-locate).</summary>
+    public void CentreOnNode(NetworkMapNodeViewModel node)
+    {
+        CentrePoint = new Point(node.X + node.NodeWidth / 2, node.Y + node.NodeHeight / 2);
         CentreRequest++;
     }
 
@@ -458,7 +477,11 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         RebuildVisibleServers();
     }
 
-    partial void OnIsListViewChanged(bool value) => UpdateShowInspectorPlaceholder();
+    partial void OnIsListViewChanged(bool value)
+    {
+        UpdateShowInspectorPlaceholder();
+        UpdateSelectionStatus();
+    }
 
     partial void OnViewportLocationChanged(Point value)
     {
@@ -528,6 +551,9 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         VisibleServers.Clear();
         Connections.Clear();
         trayDecorator.IsVisible = false;
+        MiniMapNodes = [];
+        MiniMapEdges = [];
+        SearchNoMatch = false;
         SelectedServer = null;
         knownServerIds = [];
         worldLoaded = false;
@@ -637,6 +663,7 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         SelectedServer = resolved;
 
         RebuildVisibleServers();
+        BuildMiniMap(nodes);
 
         // Auto-fit only while untouched, and only when the world is new or grew;
         // otherwise leave the camera exactly where the player left it.
@@ -692,7 +719,57 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
 
         HasVisibleServers = VisibleServers.Count > 0;
         VisibleCountText = $"Showing {VisibleServers.Count} of {AllServers.Count}";
+        SearchNoMatch = query.Length > 0
+            && !AllServers.Any(node => node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
         UpdateShowInspectorPlaceholder();
+    }
+
+    /// <summary>
+    /// Scales the home-anchored graph layout into the inspector mini-map box.
+    /// The layout is anchored at home (not the current server) so the inset
+    /// stays geographically stable while travelling.
+    /// </summary>
+    private void BuildMiniMap(IReadOnlyList<NetworkMapNodeViewModel> nodes)
+    {
+        const double targetWidth = 268;
+        const double targetHeight = 180;
+        const double margin = 10;
+
+        var minX = nodes.Min(node => node.X);
+        var minY = nodes.Min(node => node.Y);
+        var worldWidth = Math.Max(1, nodes.Max(node => node.X + node.NodeWidth) - minX);
+        var worldHeight = Math.Max(1, nodes.Max(node => node.Y + node.NodeHeight) - minY);
+        var scale = Math.Min((targetWidth - margin * 2) / worldWidth, (targetHeight - margin * 2) / worldHeight);
+        MiniMapHeight = worldHeight * scale + margin * 2;
+
+        Point CentreOf(NetworkMapNodeViewModel node) => new(
+            margin + (node.X + node.NodeWidth / 2 - minX) * scale,
+            margin + (node.Y + node.NodeHeight / 2 - minY) * scale);
+
+        MiniMapNodes = nodes.Select(node =>
+        {
+            var centre = CentreOf(node);
+            return new NetworkMapMiniMapNodeViewModel
+            {
+                Source = node,
+                DotLeft = centre.X - 5,
+                DotTop = centre.Y - 5,
+            };
+        }).ToArray();
+
+        MiniMapEdges = Connections.Select(connection =>
+        {
+            var from = CentreOf(nodesById[connection.FromId]);
+            var to = CentreOf(nodesById[connection.ToId]);
+            return new NetworkMapMiniMapEdgeViewModel
+            {
+                Connection = connection,
+                X1 = from.X,
+                Y1 = from.Y,
+                X2 = to.X,
+                Y2 = to.Y,
+            };
+        }).ToArray();
     }
 
     private void RefreshSelectionState()
@@ -808,9 +885,10 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
                 : inspector.HopsFromCurrent == 1
                     ? $"1 hop from {currentName}"
                     : $"{inspector.HopsFromCurrent} hops from {currentName}";
+        var view = IsListView ? "Recon List" : "Tactical Graph";
         SelectionStatus = SelectedServer is null
-            ? $"{inspector.Hostname} (current) · {where}"
-            : $"{inspector.Hostname} selected · {where}";
+            ? $"{inspector.Hostname} (current) · {where} · {view}"
+            : $"{inspector.Hostname} selected · {where} · {view}";
     }
 
     private void UpdateShowInspectorPlaceholder() =>
@@ -1241,6 +1319,30 @@ public partial class NetworkMapNodeViewModel : ObservableObject
     /// <summary>True for servers first seen on the latest refresh, until selected or refreshed again.</summary>
     [ObservableProperty]
     public partial bool IsNew { get; set; }
+}
+
+/// <summary>One dot in the inspector mini-map, positioned in mini-map coordinates.</summary>
+public sealed class NetworkMapMiniMapNodeViewModel
+{
+    public required NetworkMapNodeViewModel Source { get; init; }
+
+    public required double DotLeft { get; init; }
+
+    public required double DotTop { get; init; }
+}
+
+/// <summary>One scaled edge in the inspector mini-map.</summary>
+public sealed class NetworkMapMiniMapEdgeViewModel
+{
+    public required NetworkMapConnectionViewModel Connection { get; init; }
+
+    public required double X1 { get; init; }
+
+    public required double Y1 { get; init; }
+
+    public required double X2 { get; init; }
+
+    public required double Y2 { get; init; }
 }
 
 /// <summary>Anchor holder for one node edge point; the connector element reports its centre here.</summary>

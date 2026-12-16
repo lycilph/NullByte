@@ -137,6 +137,23 @@ public partial class NetworkMapPageView : UserControl
             ServerList.Focus();
             e.Handled = true;
         }
+        else if (e.Key == Key.Enter)
+        {
+            // Search-to-locate: select the first match; in the graph also centre on it.
+            var query = viewModel.SearchText.Trim();
+            if (query.Length > 0)
+            {
+                var match = viewModel.AllServers.FirstOrDefault(node =>
+                    node.Hostname.Contains(query, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    viewModel.SelectServerCommand.Execute(match);
+                    if (!viewModel.IsListView)
+                        viewModel.CentreOnNode(match);
+                }
+            }
+            e.Handled = true;
+        }
     }
 
     private void OnServerListSelectionChanged(object sender, SelectionChangedEventArgs e)

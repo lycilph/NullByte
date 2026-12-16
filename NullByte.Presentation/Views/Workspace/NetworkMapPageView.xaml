@@ -263,6 +263,19 @@
                      HorizontalAlignment="Left" Width="260"
                      AutomationProperties.Name="Search hosts"
                      KeyDown="OnSearchKeyDown" />
+            <TextBlock Grid.Column="1" Text="No hosts match"
+                       VerticalAlignment="Center" Margin="268,0,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SearchNoMatch}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button Tag="Graph"
                         Style="{StaticResource ViewToggleButtonStyle}"
@@ -1072,6 +1085,112 @@
                                 HorizontalAlignment="Stretch" Margin="0,12,0,0" Padding="0,6" />
                         <TextBlock Text="{Binding ConnectReason}" Style="{StaticResource SecondaryTextStyle}"
                                    TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                        <!-- Inspector mini-map (list view only; home-anchored so it stays stable while travelling) -->
+                        <Border Margin="0,14,0,0" BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="10">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsListView}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <TextBlock Text="MINI-MAP · HOME-ANCHORED" FontSize="10" FontWeight="SemiBold"
+                                           Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
+                                <Canvas Width="268" Height="{Binding MiniMapHeight}">
+                                    <ItemsControl ItemsSource="{Binding MiniMapEdges}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <Canvas />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Line X1="{Binding X1}" Y1="{Binding Y1}" X2="{Binding X2}" Y2="{Binding Y2}">
+                                                    <Line.Style>
+                                                        <Style TargetType="Line">
+                                                            <Setter Property="Stroke" Value="{DynamicResource PanelBorderBrush}" />
+                                                            <Setter Property="StrokeThickness" Value="1.5" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Connection.IsDimmed}" Value="True">
+                                                                    <Setter Property="Opacity" Value="0.35" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Connection.IsPath}" Value="True">
+                                                                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                                    <Setter Property="StrokeThickness" Value="2.5" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Line.Style>
+                                                </Line>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding MiniMapNodes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <Canvas />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding DotLeft, Mode=OneWay}" />
+                                                <Setter Property="Canvas.Top" Value="{Binding DotTop, Mode=OneWay}" />
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Button Style="{StaticResource NetworkMapNodeButtonStyle}"
+                                                            Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding Source}"
+                                                            AutomationProperties.Name="{Binding Source.AutomationName}"
+                                                            ToolTip="{Binding Source.Hostname}">
+                                                        <Ellipse Width="10" Height="10"
+                                                                 Fill="{DynamicResource PanelBorderBrush}"
+                                                                 Stroke="{DynamicResource SecondaryTextBrush}" StrokeThickness="1">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Source.IsCurrent}" Value="True">
+                                                                            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Source.IsSelected}" Value="True">
+                                                                            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                                            <Setter Property="StrokeThickness" Value="2" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Source.Hostname}" FontSize="9" Margin="12,-3,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Source.IsCurrent}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Source.IsSelected}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Canvas>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <TextBlock Text="Select a server to inspect it."

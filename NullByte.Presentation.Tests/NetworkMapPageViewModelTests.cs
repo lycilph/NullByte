@@ -719,6 +719,71 @@ public sealed class NetworkMapPageViewModelTests
         Assert.Equal("foodnstuff", viewModel.SelectedServer?.Hostname);
     }
 
+    [Fact]
+    public async Task MiniMap_AfterLoad_ContainsEveryServerWithinBounds()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        Assert.Equal(8, viewModel.MiniMapNodes.Count);
+        Assert.Equal(viewModel.Connections.Count, viewModel.MiniMapEdges.Count);
+        Assert.All(viewModel.MiniMapNodes, mini =>
+        {
+            Assert.True(mini.DotLeft >= 0);
+            Assert.True(mini.DotTop >= 0);
+            Assert.True(mini.DotTop <= viewModel.MiniMapHeight);
+        });
+
+        var trayDot = viewModel.MiniMapNodes.Single(mini => mini.Source.Hostname == "archive-zero");
+        var meridianDot = viewModel.MiniMapNodes.Single(mini => mini.Source.Hostname == "meridian-bank");
+        Assert.True(trayDot.DotTop > meridianDot.DotTop);
+    }
+
+    [Fact]
+    public async Task MiniMap_AfterLocationChange_KeepsEveryServer()
+    {
+        var game = new FakeGame();
+        await using var loaded = LoadedMap.Load(game);
+        var viewModel = loaded.ViewModel;
+
+        game.SetCurrentServer("joesguns");
+        game.PublishLocationChanged();
+        LoadedMap.Pump(loaded.Dispatcher);
+
+        Assert.Equal(8, viewModel.MiniMapNodes.Count);
+        Assert.Equal(viewModel.Connections.Count, viewModel.MiniMapEdges.Count);
+    }
+
+    [Fact]
+    public async Task CentreOnNode_SetsCentrePointAndIncrementsRequest()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+        var food = Node(viewModel, "foodnstuff");
+        var before = viewModel.CentreRequest;
+
+        viewModel.CentreOnNode(food);
+
+        Assert.Equal(before + 1, viewModel.CentreRequest);
+        Assert.Equal(new Point(food.X + food.NodeWidth / 2, food.Y + food.NodeHeight / 2), viewModel.CentrePoint);
+    }
+
+    [Fact]
+    public async Task SearchNoMatch_TracksWhetherAnyServerMatches()
+    {
+        await using var loaded = LoadedMap.Load(new FakeGame());
+        var viewModel = loaded.ViewModel;
+
+        viewModel.SearchText = "zzz-no-match";
+        Assert.True(viewModel.SearchNoMatch);
+
+        viewModel.SearchText = "home";
+        Assert.False(viewModel.SearchNoMatch);
+
+        viewModel.SearchText = string.Empty;
+        Assert.False(viewModel.SearchNoMatch);
+    }
+
     private static NetworkMapNodeViewModel Node(NetworkMapPageViewModel viewModel, string hostname) =>
         viewModel.AllServers.Single(node => node.Hostname == hostname);
 
