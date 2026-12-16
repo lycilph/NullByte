@@ -1,71 +1,406 @@
 <UserControl x:Class="NullByte.Views.Workspace.NetworkMapPageView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:NetworkMapPageViewModel}"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- View toggle: active segment is filled; Tag distinguishes Graph from List. -->
+        <Style x:Key="ViewToggleButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Highlight"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.8" />
+                            </Trigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding DataContext.IsListView, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
+                                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="List" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding DataContext.IsListView, RelativeSource={RelativeSource TemplatedParent}}" Value="False" />
+                                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="Graph" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </MultiDataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Based on SelectableRowStyle; adds a visible keyboard-focus border (the shared style sets FocusVisualStyle=null). -->
+        <Style x:Key="NetworkMapRowStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SelectableRowStyle}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row"
+                                Background="{DynamicResource WindowBackgroundBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Row" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InspectorChipStyle" TargetType="Button">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,20,20,16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Grid.Row="0" Margin="20,20,20,12">
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
             <TextBlock Text="NETWORK MAP" Style="{StaticResource HeadingTextStyle}" />
-            <TextBlock Text="Discovered infrastructure and visible connections."
-                       Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <TextBlock Text="Discovered infrastructure and visible connections."
+                           Style="{StaticResource SecondaryTextStyle}" />
+                <TextBlock Text="{Binding CountsText}"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           Margin="12,0,0,0" />
+            </StackPanel>
         </StackPanel>
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" Margin="20,0,20,20">
-                <ItemsControl ItemsSource="{Binding Connections}" Panel.ZIndex="0">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <Canvas />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+
+        <!-- Shared toolbar: search + view toggle -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Search hosts (Ctrl+F)"
+                       Style="{StaticResource SecondaryTextStyle}"
+                       VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="SearchBox" Grid.Column="1"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     VerticalContentAlignment="Center"
+                     HorizontalAlignment="Left" Width="260"
+                     AutomationProperties.Name="Search hosts"
+                     KeyDown="OnSearchKeyDown" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Content="⊞ Tactical Graph [G]" Tag="Graph"
+                        Style="{StaticResource ViewToggleButtonStyle}"
+                        Command="{Binding ShowGraphCommand}"
+                        AutomationProperties.Name="Tactical Graph view" />
+                <Button Content="☰ Recon List [L]" Tag="List"
+                        Style="{StaticResource ViewToggleButtonStyle}"
+                        Command="{Binding ShowListCommand}"
+                        Margin="6,0,0,0"
+                        AutomationProperties.Name="Recon List view" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Contextual sub-toolbars -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,10">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsListView}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock Text="Click a node to select it. Pan/zoom arrive with the tactical graph update; use the Recon List for searching and sorting."
+                       Style="{StaticResource SecondaryTextStyle}" />
+        </StackPanel>
+        <StackPanel Grid.Row="2" Margin="0,0,0,10" Orientation="Horizontal">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsListView}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <ToggleButton Content="Reachable" IsChecked="{Binding FilterReachable}" Margin="0,0,6,0"
+                          AutomationProperties.Name="Filter reachable from current server" />
+            <ToggleButton Content="Root" IsChecked="{Binding FilterRoot}" Margin="0,0,6,0"
+                          AutomationProperties.Name="Filter rooted servers" />
+            <ToggleButton Content="Backdoor" IsChecked="{Binding FilterBackdoor}" Margin="0,0,6,0"
+                          AutomationProperties.Name="Filter backdoored servers" />
+            <ToggleButton Content="Ports-ready" IsChecked="{Binding FilterPortsReady}" Margin="0,0,12,0"
+                          AutomationProperties.Name="Filter ports-ready servers" />
+            <TextBlock Text="Sort" Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <ComboBox SelectedIndex="{Binding SortIndex}" Width="170"
+                      AutomationProperties.Name="Sort servers">
+                <ComboBoxItem Content="Distance from you" />
+                <ComboBoxItem Content="Name" />
+                <ComboBoxItem Content="Root first" />
+                <ComboBoxItem Content="Backdoor first" />
+                <ComboBoxItem Content="Ports-ready first" />
+                <ComboBoxItem Content="Most neighbours" />
+            </ComboBox>
+            <TextBlock Text="{Binding VisibleCountText}" Style="{StaticResource SecondaryTextStyle}"
+                       VerticalAlignment="Center" Margin="12,0,6,0" />
+            <Button Content="Clear all" Command="{Binding ClearAllFiltersCommand}" Padding="8,2" />
+        </StackPanel>
+
+        <!-- Main row: active surface + shared inspector -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="320" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Graph surface (interim canvas; replaced by the Nodify editor in Stage 2) -->
+            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsListView}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+                <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" Margin="0,0,0,8">
+                    <ItemsControl ItemsSource="{Binding Connections}" Panel.ZIndex="0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Line X1="{Binding X1}" Y1="{Binding Y1}"
+                                      X2="{Binding X2}" Y2="{Binding Y2}">
+                                    <Line.Style>
+                                        <Style TargetType="Line">
+                                            <Setter Property="Stroke" Value="{DynamicResource PanelBorderBrush}" />
+                                            <Setter Property="StrokeThickness" Value="2" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPath}" Value="True">
+                                                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="StrokeThickness" Value="3" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Line.Style>
+                                </Line>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding AllServers}" Panel.ZIndex="1">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource CardButtonStyle}"
+                                        Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding AutomationName}">
+                                    <Border Width="220" Padding="14">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource PanelBorderStyle}">
+                                                <Setter Property="BorderThickness" Value="1" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                        <Setter Property="BorderThickness" Value="2" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.35" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BorderThickness" Value="3" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Hostname}" FontWeight="SemiBold" />
+                                                <TextBlock Text="NEW" FontSize="9" FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentBrush}" Margin="6,1,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsNew}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Text="CURRENT LOCATION"
+                                                       Foreground="{DynamicResource AccentBrush}"
+                                                       FontSize="10" FontWeight="SemiBold" Margin="0,5,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding HasRootAccess, StringFormat='Root access: {0}'}" Margin="0,6,0,0" />
+                                            <TextBlock Text="{Binding HasBackdoor, StringFormat='Backdoor: {0}'}" />
+                                            <TextBlock Text="{Binding PortsText, StringFormat='Ports: {0}'}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Recon List surface -->
+            <Grid Grid.Column="0">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsListView}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Margin="8,2,8,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="50" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="1" Text="HOST" FontSize="10" FontWeight="SemiBold" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Grid.Column="2" Text="ROOT" FontSize="10" FontWeight="SemiBold" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Grid.Column="3" Text="DOOR" FontSize="10" FontWeight="SemiBold" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Grid.Column="4" Text="PORTS" FontSize="10" FontWeight="SemiBold" Style="{StaticResource SecondaryTextStyle}" />
+                    <TextBlock Grid.Column="5" Text="HOPS" FontSize="10" FontWeight="SemiBold" Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Right" />
+                </Grid>
+                <ListBox x:Name="ServerList" Grid.Row="1"
+                         ItemsSource="{Binding VisibleServers}"
+                         SelectedItem="{Binding SelectedServer, Mode=OneWay}"
+                         ItemContainerStyle="{StaticResource NetworkMapRowStyle}"
+                         Background="Transparent" BorderThickness="0"
+                         SelectionChanged="OnServerListSelectionChanged"
+                         KeyDown="OnServerListKeyDown">
+                    <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Line X1="{Binding X1}"
-                                  Y1="{Binding Y1}"
-                                  X2="{Binding X2}"
-                                  Y2="{Binding Y2}"
-                                  Stroke="{DynamicResource PanelBorderBrush}"
-                                  StrokeThickness="2" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <ItemsControl ItemsSource="{Binding Servers}" Panel.ZIndex="1">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <Canvas />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemContainerStyle>
-                        <Style TargetType="ContentPresenter">
-                            <Setter Property="Canvas.Left" Value="{Binding X}" />
-                            <Setter Property="Canvas.Top" Value="{Binding Y}" />
-                        </Style>
-                    </ItemsControl.ItemContainerStyle>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Width="220" Padding="14">
-                                <Border.Style>
-                                    <Style TargetType="Border" BasedOn="{StaticResource PanelBorderStyle}">
-                                        <Setter Property="BorderThickness" Value="1" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="BorderThickness" Value="2" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Hostname}" FontWeight="SemiBold" />
-                                    <TextBlock Text="CURRENT LOCATION"
-                                               Foreground="{DynamicResource AccentBrush}"
-                                               FontSize="10"
-                                               FontWeight="SemiBold"
-                                               Margin="0,5,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="60" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="50" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" FontWeight="Bold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="Text" Value="&gt;" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Hostname}" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                                            CornerRadius="3" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsCurrent}" Value="True">
@@ -73,21 +408,372 @@
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="HERE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                    </Border>
+                                    <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                                            CornerRadius="3" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HopsFromCurrent}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Style="{StaticResource SecondaryTextStyle}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="ROOT" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Column="2" Text="—">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Column="3" Text="BD" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Column="3" Text="—">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding PipsText}" />
+                                    <TextBlock Text="{Binding PortsDisplay}" Margin="6,0,0,0" />
+                                    <TextBlock Text="R" FontWeight="Bold" Margin="6,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPortsReady}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBlock Text="{Binding HasRootAccess, StringFormat='Root access: {0}'}" Margin="0,6,0,0" />
-                                    <TextBlock Text="{Binding HasBackdoor, StringFormat='Backdoor: {0}'}" />
-                                    <TextBlock Text="{Binding Ports, StringFormat='Ports: {0}'}" />
                                 </StackPanel>
-                            </Border>
+                                <TextBlock Grid.Column="5" Text="{Binding HopsDisplay}" FontWeight="SemiBold"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Zero-match overlay (list view only; graph still shows the full topology) -->
+                <Border Grid.Row="1" Background="{DynamicResource WindowBackgroundBrush}" Padding="20">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasServers}" Value="True" />
+                                        <Condition Binding="{Binding HasVisibleServers}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel HorizontalAlignment="Left">
+                        <TextBlock Text="No hosts match the current search and filters." Margin="0,0,0,8" />
+                        <Button Content="Clear all" Command="{Binding ClearAllFiltersCommand}"
+                                HorizontalAlignment="Left" Padding="10,4" />
+                    </StackPanel>
+                </Border>
             </Grid>
-        </ScrollViewer>
-        <TextBlock Grid.Row="2"
-                   Text="{Binding Status}"
-                   Style="{StaticResource SecondaryTextStyle}"
-                   Margin="20,0,20,16" />
+
+            <!-- Locked overlay -->
+            <Border Grid.Column="0" Background="{DynamicResource WindowBackgroundBrush}" Padding="20"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUnlocked}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" />
+            </Border>
+
+            <!-- Zero-discovered overlay -->
+            <Border Grid.Column="0" Background="{DynamicResource WindowBackgroundBrush}" Padding="20"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsUnlocked}" Value="True" />
+                                    <Condition Binding="{Binding HasServers}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="No servers have been discovered — use `scan` from a connected server."
+                           Style="{StaticResource SecondaryTextStyle}" />
+            </Border>
+
+            <!-- Shared inspector -->
+            <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}" Margin="12,0,0,0">
+                <Grid>
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowInspectorPlaceholder}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="INSPECTOR" FontSize="10" FontWeight="SemiBold"
+                                   Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding InspectorServer.Hostname, StringFormat='&gt; {0}'}"
+                                   FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,6,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InspectorServer.HasRootAccess}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="ROOT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                            </Border>
+                            <TextBlock Text="no root" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InspectorServer.HasRootAccess}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InspectorServer.HasBackdoor}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="BACKDOOR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" />
+                            </Border>
+                            <TextBlock Text="no backdoor" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InspectorServer.HasBackdoor}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding InspectorServer.StatusText}" Margin="0,0,0,10" />
+
+                        <Grid Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Ports" Style="{StaticResource SecondaryTextStyle}" />
+                            <StackPanel Grid.Column="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding InspectorServer.PortsDisplay}" FontWeight="SemiBold" />
+                                    <TextBlock Text="ports ready" Margin="8,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding InspectorServer.IsPortsReady}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="not ready" Margin="8,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding InspectorServer.IsPortsReady}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding InspectorServer.PortPips}" Margin="0,4,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="18" Height="10" CornerRadius="2" Margin="0,0,3,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource PanelBorderBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,8,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="From you" Style="{StaticResource SecondaryTextStyle}" />
+                            <TextBlock Grid.Column="1" Text="{Binding InspectorServer.HopsText}" FontWeight="SemiBold" />
+                        </Grid>
+
+                        <TextBlock Text="Path — click a hop to select it:" Style="{StaticResource SecondaryTextStyle}" Margin="0,10,0,4" />
+                        <ItemsControl ItemsSource="{Binding InspectorServer.PathFromCurrent}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Hostname}"
+                                            Style="{StaticResource InspectorChipStyle}"
+                                            Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="No discovered path from the current server."
+                                   Margin="0,0,0,4">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding InspectorServer.HopsFromCurrent}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <TextBlock Text="Neighbours — click to jump:" Style="{StaticResource SecondaryTextStyle}" Margin="0,8,0,4" />
+                        <ItemsControl ItemsSource="{Binding InspectorServer.Neighbours}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Hostname}"
+                                            Style="{StaticResource InspectorChipStyle}"
+                                            Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Content="Connect" Command="{Binding ConnectToSelectedCommand}"
+                                IsEnabled="{Binding CanConnect}"
+                                HorizontalAlignment="Stretch" Margin="0,12,0,0" Padding="0,6" />
+                        <TextBlock Text="{Binding ConnectReason}" Style="{StaticResource SecondaryTextStyle}"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <TextBlock Text="Select a server to inspect it."
+                               VerticalAlignment="Top">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowInspectorPlaceholder}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer/status -->
+        <Grid Grid.Row="4" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding SelectionStatus}" Style="{StaticResource SecondaryTextStyle}" />
+            <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" />
+        </Grid>
     </Grid>
 </UserControl>
