@@ -16,6 +16,21 @@ public sealed class ExternalIntegrationApplicationTests
     private static readonly Actor Integration = new(ActorKind.Integration, "vscode-session-test");
 
     [Fact]
+    public async Task ListServersAsync_WhenMultipleServersAreDiscovered_ReturnsAllDiscoveredServers()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var result = await application.ListServersAsync(
+            Integration,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, result.Servers.Count);
+        Assert.Contains(result.Servers, server => server.ServerId == home.Id.Value && server.IsCurrent);
+        Assert.Contains(result.Servers, server => server.Hostname == "remote" && !server.IsCurrent);
+    }
+
+    [Fact]
     public async Task ListDirectoryAsync_WhenDirectoryExists_UsesIntegrationActorCommand()
     {
         await using var session = CreateSession(out var home);
@@ -131,9 +146,13 @@ public sealed class ExternalIntegrationApplicationTests
     private static IGameSession CreateSession(out Server home)
     {
         home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
+        var remote = new Server(new ServerId(Guid.NewGuid()), "remote", 0, 0, 1, 1, 8);
         var network = new Network();
         network.AddServer(home);
-        var state = new GameState(new Player(0, home.Id), network, DateTimeOffset.UnixEpoch);
+        network.AddServer(remote);
+        var player = new Player(0, home.Id);
+        player.DiscoverServer(remote.Id);
+        var state = new GameState(player, network, DateTimeOffset.UnixEpoch);
         state.FileSystem.WriteFile(home.Id, "scripts/main.cs", "initial content");
 
         var commands = new CommandHandlerRegistry();
