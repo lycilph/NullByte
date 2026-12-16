@@ -161,6 +161,7 @@ public partial class EditorSurfaceView : UserControl
     {
         CancelCompletionRequest();
         CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
         var next = observedViewModel?.ActiveDocument;
         if (ReferenceEquals(next, currentDocument))
             return;
@@ -583,7 +584,7 @@ public partial class EditorSurfaceView : UserControl
     {
         if (e.Text == "." && currentDocument?.IsScript == true)
             _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Insertion, '.');
-        else if (e.Text is "(" or "," && currentDocument?.IsScript == true)
+        else if ((e.Text is "(" or ",") && currentDocument?.IsScript == true)
             _ = RequestSignatureHelpAsync();
     }
 
