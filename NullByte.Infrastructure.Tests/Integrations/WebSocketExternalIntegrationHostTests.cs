@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 using NullByte.Core.Integrations;
@@ -270,6 +271,17 @@ public sealed class WebSocketExternalIntegrationHostTests
 
     private sealed class FakeExternalIntegrationApplication : IExternalIntegrationApplication
     {
+        public event Action<GameEvent>? GameEventPublished;
+
+        public IDisposable SubscribeToEvents(Action<GameEvent> handler)
+        {
+            void Forward(GameEvent gameEvent) => handler(gameEvent);
+            GameEventPublished += Forward;
+            return new CallbackDisposable(() => GameEventPublished -= Forward);
+        }
+
+        public void Publish(GameEvent gameEvent) => GameEventPublished?.Invoke(gameEvent);
+
         public Actor? LastActor { get; private set; }
 
         public Task<ExternalIntegrationServerList> ListServersAsync(
@@ -361,6 +373,12 @@ public sealed class WebSocketExternalIntegrationHostTests
             IReadOnlyList<ScriptSourceFile> openDocuments,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<ScriptDefinitionResult?>(null);
+    }
+
+    private sealed class CallbackDisposable(Action dispose) : IDisposable
+    {
+        private Action? callback = dispose;
+        public void Dispose() => Interlocked.Exchange(ref callback, null)?.Invoke();
     }
 
     private sealed record DiscoveryData(
