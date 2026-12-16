@@ -22,12 +22,12 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── Terminal/                terminal session, dispatcher and command framework
 │   ├── Lifecycle/               application-lifetime abstraction
 │   ├── Persistence/             save contracts, models, capture, restoration and coordination
-│   ├── Integrations/            external-editor application operations and host lifecycle contracts
 │   │   ├── Contracts/            save-store and coordinator ports
 │   │   ├── Model/                durable save snapshot and slot metadata
 │   │   ├── Capture/              runtime snapshot capture contract and projection factory
 │   │   ├── Restoration/          reconstruction of a fresh runtime state
 │   │   └── Coordination/         save/load workflow orchestration
+│   ├── Integrations/            external-editor application operations and host lifecycle contracts
 │   ├── GameRuntime/             game owner and focused runtime subsystems
 │   │   ├── Commands/             command contracts, actors and policy
 │   │   ├── Sessions/             active runtime ownership and replacement
