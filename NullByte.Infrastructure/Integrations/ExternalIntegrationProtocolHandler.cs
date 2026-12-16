@@ -12,6 +12,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
     private static readonly string[] SupportedCapabilities =
     [
         "workspace.get",
+        "servers.list",
         "files.list",
         "files.read",
         "files.write",
@@ -40,6 +41,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             return method switch
             {
                 "workspace.get" => await GetWorkspaceAsync(actor, cancellationToken).ConfigureAwait(false),
+                "servers.list" => await ListServersAsync(actor, cancellationToken).ConfigureAwait(false),
                 "files.list" => await ListFilesAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "files.read" => await ReadFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "files.write" => await WriteFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
@@ -68,6 +70,14 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         {
             return ExternalIntegrationProtocolResult.Error("operation-failed", exception.Message);
         }
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> ListServersAsync(
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var servers = await application.ListServersAsync(actor, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(servers);
     }
 
     private async Task<ExternalIntegrationProtocolResult> GetWorkspaceAsync(
