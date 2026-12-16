@@ -652,6 +652,8 @@ public partial class EditorSurfaceView : UserControl
         foreach (var item in result.Items)
             window.CompletionList.CompletionData.Add(new ScriptCompletionData(item));
 
+        ConfigureCompletionWindow(window);
+
         window.Closed += (_, _) =>
         {
             if (ReferenceEquals(completionWindow, window))
@@ -660,6 +662,74 @@ public partial class EditorSurfaceView : UserControl
 
         completionWindow = window;
         window.Show();
+    }
+
+    private void ConfigureCompletionWindow(CompletionWindow window)
+    {
+        window.Background = GetBrush("PanelBackgroundBrush");
+        window.Foreground = GetBrush("EditorForegroundBrush");
+        window.BorderBrush = GetBrush("EditorBorderBrush");
+        window.BorderThickness = new Thickness(1);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.MinWidth = 240;
+        window.MaxWidth = 640;
+
+        var completionList = window.CompletionList;
+        completionList.Background = GetBrush("PanelBackgroundBrush");
+        completionList.Foreground = GetBrush("EditorForegroundBrush");
+
+        // CompletionList hosts its own ListBox. Style that control explicitly because
+        // AvalonEdit's default item template does not inherit the window's theme brushes.
+        completionList.ApplyTemplate();
+        var listBox = FindVisualChild<ListBox>(completionList);
+        if (listBox is null)
+            return;
+
+        listBox.Background = GetBrush("PanelBackgroundBrush");
+        listBox.Foreground = GetBrush("EditorForegroundBrush");
+        listBox.BorderThickness = new Thickness(0);
+        ScrollViewer.SetHorizontalScrollBarVisibility(listBox, ScrollBarVisibility.Disabled);
+
+        var itemStyle = new Style(typeof(ListBoxItem))
+        {
+            BasedOn = Application.Current.TryFindResource(typeof(ListBoxItem)) as Style
+        };
+        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, GetBrush("EditorForegroundBrush")));
+        itemStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(5, 2, 8, 2)));
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsMouseOverProperty,
+            Value = true,
+            Setters = { new Setter(Control.BackgroundProperty, GetBrush("NavigationHoverBrush")) }
+        });
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsSelectedProperty,
+            Value = true,
+            Setters =
+            {
+                new Setter(Control.BackgroundProperty, GetBrush("EditorSelectionBrush")),
+                new Setter(Control.ForegroundProperty, GetBrush("EditorSelectionForegroundBrush"))
+            }
+        });
+        listBox.ItemContainerStyle = itemStyle;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                return match;
+
+            var descendant = FindVisualChild<T>(child);
+            if (descendant is not null)
+                return descendant;
+        }
+
+        return null;
     }
 
     private void CancelCompletionRequest()
