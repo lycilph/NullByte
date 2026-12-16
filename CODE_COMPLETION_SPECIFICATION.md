@@ -1,6 +1,6 @@
 # Code Completion and Shared Language Services — Specification
 
-**Status:** Phase 1 and Phase 2 complete. Automated validation and manual WPF play-test passed.  
+**Status:** Phases 1 and 2 complete. Phase 3 implementation is in progress; automated validation and WPF play-test are pending.  
 **Implementation branch:** `feature/editor-code-completion`  
 **Last reviewed:** 2026-12-16
 
@@ -276,3 +276,12 @@ Append dated notes here when a phase changes status, a material design decision 
 - Follow-up popup refinement applies the editor palette to the completion window and list items, refreshes styling on theme changes, disables horizontal scrolling and sizes the popup to its content with a maximum width.
 - GitHub Actions push run 5493 and pull-request run 5494 both passed formatting, build and tests.
 - Phase 2 is complete. No changes have been merged to `master`.
+
+
+### 2026-12-16 — Phase 3 implementation started
+
+- Extended the Core language-service contract with neutral Quick Info, signature-help and definition result DTOs.
+- Added Roslyn implementations using QuickInfoService, symbol lookup, XML documentation and source locations. Included-file definition results retain their virtual path; root-script locations map through the generated wrapper's line directives.
+- Exposed the new operations through EditorWorkspaceViewModel using the same origin-server include snapshot strategy as completion.
+- Added built-in editor interactions: mouse-hover Quick Info, signature help after opening a call or typing an argument separator, and F12 go-to-definition. Definition navigation opens included files against the originating server.
+- Added service tests for API Quick Info, method signature help and included-file definition lookup. CI and WPF acceptance are pending; Phase 3 remains in progress.
