@@ -487,7 +487,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     /// Opens (or activates) the tab for a virtual file path on the connected server.
     /// The document keeps that server as its origin for later saves (spec §11.3).
     /// </summary>
-    public async Task<bool> OpenFileAsync(string path, bool createIfMissing = false)
+    public async Task<bool> OpenFileAsync(string path, bool createIfMissing = false, Guid? targetServerId = null)
     {
         if (session is null || string.IsNullOrWhiteSpace(path))
             return false;
@@ -496,7 +496,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         string? canonical = path.StartsWith('/') ? path[1..] : null;
         if (canonical is not null)
         {
-            var existing = FindOpenDocument(canonical, currentServerId);
+            var existing = FindOpenDocument(canonical, targetServerId ?? currentServerId);
             if (existing is not null)
             {
                 ActiveDocument = existing;
@@ -505,7 +505,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         }
 
         var document = new EditorDocumentViewModel(dialogs, session);
-        if (!await document.OpenAsync(path, createIfMissing))
+        if (!await document.OpenAsync(path, createIfMissing, targetServerId))
             return false;
 
         // The open may have canonicalised differently than the fast path guessed;
