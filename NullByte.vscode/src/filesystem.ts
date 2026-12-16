@@ -80,7 +80,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
       return;
     }
 
-    const gamePath = params.path.replace(/^\\/+/, "");
+    const gamePath = params.path.replace(/^\/+/, "");
     const uri = vscode.Uri.from({ scheme: "nullbyte", path: `/${hostname}/${gamePath}` });
     const kind = typeof params.kind === "string" ? params.kind.toLowerCase() : "changed";
     const type = kind === "created" ? vscode.FileChangeType.Created
