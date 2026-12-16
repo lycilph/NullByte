@@ -388,7 +388,7 @@ Provide an independent workflow for creating, editing and validating the game's 
 
 Provide a supported application-level integration boundary for external development tools.
 
-**Implementation progress:** The approved protocol specification, restricted integration actor, Core application operations, loopback WebSocket host, runtime start/stop/restart controls and initial automated tests are implemented on the current feature branch. Host hardening and review are underway. The clean VS Code rewrite and script execution workflow remain outstanding.
+**Implementation progress:** The approved protocol specification, restricted integration actor, Core application operations, loopback WebSocket host, runtime start/stop/restart controls and initial automated tests are implemented. The clean TypeScript VS Code extension now has discovery/authentication, reconnect lifecycle, virtual game filesystem, optimistic-concurrency saves and the protocol's current C# language providers, with its own cross-platform CI workflow. Script execution, diagnostics and further integration hardening remain outstanding.
 
 - Design a new application-level protocol for external integrations.
 - Document its contracts, lifecycle, compatibility and versioning.

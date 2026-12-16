@@ -1,0 +1,43 @@
+# NullByte for Visual Studio Code
+
+A clean TypeScript implementation of the NullByte external-editor client. It connects to a running game through the versioned, loopback-only `nullbyte.external` WebSocket protocol. The extension does not compile or execute scripts itself.
+
+## Development
+
+Requirements: Node.js 20+, npm and Visual Studio Code 1.96+.
+
+```powershell
+cd NullByte.vscode
+npm install
+npm test
+npm run compile
+code .
+```
+
+Press F5 to launch an Extension Development Host after opening this folder in VS Code.
+
+## Connection lifecycle
+
+The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.0. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
+
+The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
+
+## Commands
+
+- **NullByte: Connect** — resume discovery and connection attempts.
+- **NullByte: Disconnect** — stop this extension's connection attempts.
+- **NullByte: Open Game Workspace** — add the connected game server as a virtual workspace folder.
+- **NullByte: Show Output** — open the NullByte output channel.
+
+## Current support
+
+- Workspace discovery and connection status.
+- Read-only directory browsing and virtual files on the connected game server.
+- File editing with optimistic-concurrency saves.
+- C# completion, hover, signature help and go-to-definition through the game's language service.
+
+Script execution and compiler diagnostics are intentionally not advertised until the game-side protocol exposes those capabilities.
+
+## Security and boundaries
+
+The extension only uses the discovery document published by the local game. It does not expose a configurable network endpoint, write to arbitrary host paths, or run a local script compiler. Game file operations and language services remain owned by NullByte.

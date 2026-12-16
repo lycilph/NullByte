@@ -265,14 +265,14 @@ NullByte.vscode/
   README.md
 ```
 
-Tests remain in the owning .NET test projects, with a dedicated extension test suite under `NullByte.vscode/test`.
+Protocol and host tests remain in the owning .NET test projects. The standalone TypeScript extension keeps protocol/discovery unit tests beside its source under `NullByte.vscode/src` and is validated by its own GitHub Actions workflow.
 
 ## 12. Implementation sequence
 
 - **M11.1 — Protocol and architecture:** finalize this specification, message schemas, runtime lifecycle and security decisions.
 - **M11.2 — Host and protocol:** implement Core contracts, Infrastructure host/transport/discovery and automated .NET tests, including independently controllable start/stop/restart.
-- **M11.3 — VS Code rewrite:** create the extension project and implement connection, file provider, editing, language features and diagnostics, including reconnect after runtime start.
+- **M11.3 — VS Code rewrite:** create the standalone TypeScript extension; implement discovery/authentication, connection status, reconnect after runtime start/stop/restart, virtual workspace files, optimistic-concurrency editing and the language features currently advertised by protocol capabilities. Diagnostics follow when the game protocol exposes them.
 - **M11.4 — Execution workflow:** integrate run/arguments/process feedback and end-to-end behavior.
 - **M11.5 — Hardening and documentation:** lifecycle/security testing, architecture review, developer setup and milestone acceptance.
 
-The VS Code rewrite is part of the planned work, not an optional migration path.
+The VS Code rewrite is a clean implementation, not an optional migration path. The first extension increment is in place; M11.3 remains open until the complete agreed workflow is validated.
