@@ -483,3 +483,12 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** The graph surface needs pan/zoom-at-cursor, fit/centre camera work, curved edge-to-edge links and a minimap — exactly Nodify's viewport engine — while the game's layout semantics (home-BFS layers, stable ordering, tray) and single-selection model are application logic that must stay in the view model. One page/VM keeps selection, search and inspector state across the toggle, which is the main benefit of the combined design; a full-window page gives the graph the room the embedded workspace pane lacked.
 
 **Consequences:** Presentation gains one dependency-free MIT NuGet package (like MahApps/AvalonEdit precedents); architecture boundaries are unchanged. Node editing gestures are unbound via a per-editor `EditorGestures` instance, and keyboard selection follows graph adjacency (view-handled) rather than Nodify's spatial navigation. Connect eligibility mirrors `ConnectCommandHandler` exactly, including direct connection to any discovered backdoored server.
+
+
+## 56. Script API operational methods are grouped by responsibility
+
+**Decision:** Move server actions and inspectors from the root `IScriptApi` to `IScriptServerApi` exposed as `nb.Server`; move `ScanAsync` to `IScriptNetworkApi` exposed as `nb.Network`; and move script launching, inspection and control methods to `IScriptProcessApi` exposed as `nb.Process`. The root API retains the existing feature sub-APIs, `Storage`, `Print` and `SleepAsync`. The new interfaces retain the existing method names, signatures, default arguments and `[RamCost]` values. Implementations continue to route through the shared `ScriptApiAdapter`, preserving command/query authorization, hostname defaults, cancellation and result semantics.
+
+**Rationale:** Server operations, network discovery and process lifecycle are distinct areas with different capability requirements and natural growth paths. Keeping them at the root makes the global `nb` object harder to navigate and encourages unrelated methods to accumulate together.
+
+**Consequences:** Player scripts must update calls: server methods become `nb.Server.<method>`, `ScanAsync` becomes `nb.Network.ScanAsync`, and process methods become `nb.Process.<method>`. No save format, persisted process record or content identity changes. RAM costs remain attached to the methods; accessing a sub-API property itself has no additional RAM cost.
