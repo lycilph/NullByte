@@ -1,6 +1,7 @@
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Networking;
 using NullByte.Core.Gameplay.Randomness;
 using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
@@ -453,6 +454,37 @@ public sealed class SourceScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_NetworkConnect_ChangesCurrentServerAndReturnsConnectedHostname()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            var result = await nb.Network.ConnectAsync("other");
+            nb.Print(result.Hostname);
+            nb.Print(await nb.Server.GetServerMoneyAvailableAsync());
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["other", "500"], output);
+    }
+
+    [Fact]
+    public async Task RunAsync_NetworkConnect_UndiscoveredTargetThrowsStableScriptApiException()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            try { await nb.Network.ConnectAsync("secret"); }
+            catch (ScriptApiException exception) { nb.Print(exception.Code); }
+            """, output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["server-not-discovered"], output);
+    }
+
+    [Fact]
     public async Task RunAsync_OpenPortAndNuke_ChangeVictimServerState()
     {
         await using var game = CreateGame(new ManualTimeProvider());
@@ -588,6 +620,7 @@ public sealed class SourceScriptHostTests
         handlers.Register<WeakenCommand, WeakenResult>(new WeakenCommandHandler(formulas, mechanics));
         handlers.Register<BackdoorCommand, BackdoorResult>(new BackdoorCommandHandler(formulas, mechanics));
         handlers.Register<SleepCommand, bool>(new SleepCommandHandler());
+        handlers.Register<ConnectCommand, ConnectResult>(new ConnectCommandHandler());
         var catalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
@@ -596,7 +629,7 @@ public sealed class SourceScriptHostTests
         new GameplayProgressionCatalog(
             new[]
             {
-                "action.nuke", "port.ssh", "network.inspect", "network.scan", "player.profile",
+                "action.nuke", "port.ssh", "network.inspect", "network.scan", "network.connect", "player.profile",
                 "scripts.execute", "scripts.inspect", "scripts.control", "botnet.inspect", "cloud.inspect",
                 "activities.manage", "factions.inspect", "augmentations.inspect"
             }.Select(id => new ProgressionCapability(id, id, id, true, null)).ToImmutableArray(),
