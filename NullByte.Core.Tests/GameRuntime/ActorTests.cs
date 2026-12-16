@@ -7,6 +7,7 @@ public sealed class ActorTests
     [InlineData(ActorKind.Ui, "")]
     [InlineData(ActorKind.Script, "script-1")]
     [InlineData(ActorKind.System, "system-1")]
+    [InlineData(ActorKind.Integration, "vscode-session-1")]
     public void Constructor_ValidIdentity_CreatesActor(ActorKind kind, string id)
     {
         var actor = new Actor(kind, id);
@@ -21,6 +22,8 @@ public sealed class ActorTests
     [InlineData(ActorKind.Ui, "ui-1")]
     [InlineData(ActorKind.Script, "")]
     [InlineData(ActorKind.System, " ")]
+    [InlineData(ActorKind.Integration, "")]
+    [InlineData(ActorKind.Integration, " ")]
     public void Constructor_InvalidIdentity_Throws(ActorKind kind, string id)
     {
         Assert.Throws<ArgumentException>(() => new Actor(kind, id));

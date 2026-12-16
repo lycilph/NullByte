@@ -8,5 +8,6 @@ public enum ActorKind
     Terminal,
     Ui,
     Script,
-    System
+    System,
+    Integration
 }

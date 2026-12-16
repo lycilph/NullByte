@@ -86,7 +86,8 @@ public enum ActorKind
     Terminal,
     Ui,
     Script,
-    System
+    System,
+    Integration
 }
 
 public readonly record struct Actor
@@ -117,6 +118,8 @@ public interface IGame : IAsyncDisposable
     // IGameSession exposes the matching IGameQueries service for the active runtime.
 }
 ```
+
+External clients use `ActorKind.Integration` with a stable client/session ID. Integration is distinct from UI and Script: it is not granted UI permissions implicitly. Production policy explicitly limits integration-originated commands to the editor file boundary, with the normal capability checks still applied. A script launched by an integration request executes as a Script actor; the integration identity remains the initiator rather than replacing the script's execution identity.
 
 The contract has these guarantees:
 
