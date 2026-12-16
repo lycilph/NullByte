@@ -830,6 +830,7 @@
                                             <DataTemplate>
                                                 <Grid>
                                                     <Button Style="{StaticResource NetworkMapNodeButtonStyle}"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Top"
                                                             Command="{Binding DataContext.SelectServerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding Source}"
                                                             AutomationProperties.Name="{Binding Source.AutomationName}"
