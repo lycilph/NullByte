@@ -12,7 +12,7 @@
     <SolidColorBrush x:Key="NavigationHoverBrush" Color="#223B30" />
     <SolidColorBrush x:Key="NavigationPressedBrush" Color="#2B493A" />
 
-    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#282B2F" />
+    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#394541" />
     <SolidColorBrush x:Key="EditorForegroundBrush" Color="#DCE8DF" />
     <SolidColorBrush x:Key="EditorLineNumberBrush" Color="#89939D" />
     <SolidColorBrush x:Key="EditorSelectionBrush" Color="#663B704D" />
