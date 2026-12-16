@@ -1,6 +1,6 @@
 # M11 — External Integrations Specification
 
-**Status:** Draft for review  
+**Status:** Approved, with runtime-lifecycle requirement  
 **Target milestone:** M11  
 **Implementation branch:** `feature/m11-external-integrations`
 
@@ -12,11 +12,14 @@ The first client is a **new VS Code extension implementation**. The existing ext
 
 The integration is intended to be reusable by future external tools. It is not a general-purpose remote-control API and is not exposed beyond the local machine.
 
+A key requirement is that the integration has its own runtime lifecycle: it can be started, stopped and restarted while a game session is already running. None of these operations may require restarting the game.
+
 ## 2. Goals
 
 - Define a documented, versioned JSON protocol over WebSocket.
 - Keep protocol contracts independent of WPF and mutable Domain state.
 - Host the integration in the application process, with transport and runtime adapters outside Core.
+- Allow the integration to be started, stopped and restarted independently while playing.
 - Support a VS Code editing workflow for game-hosted script files.
 - Reuse the existing Core file operations and Scripting language services rather than reimplementing game rules or compilation in the extension.
 - Support script execution through the same game-owned process lifecycle used by in-game scripting.
@@ -54,9 +57,9 @@ Core integration contracts / application services
 Responsibilities:
 
 - **NullByte.Core:** owns transport-independent integration contracts, request models, response models, session abstractions and application-facing use cases. It must not reference WebSocket, ASP.NET Core, WPF, or the extension.
-- **NullByte.Infrastructure:** hosts the loopback WebSocket endpoint, handles JSON serialization, authentication, connection lifecycle and adapts protocol requests to Core contracts.
+- **NullByte.Infrastructure:** hosts the loopback WebSocket endpoint, handles JSON serialization, authentication, connection lifecycle and adapts protocol requests to Core contracts. The host must expose an explicit asynchronous runtime lifecycle (start/stop), rather than being inseparably tied to process startup/shutdown.
 - **NullByte.Scripting:** remains responsible for compilation, language intelligence, script execution and process lifecycle. It exposes these through existing or newly defined application-facing adapters; it does not know about WebSocket or VS Code.
-- **NullByte.Presentation:** composes and starts/stops the integration host with the application lifecycle. It does not own protocol behavior or expose presentation types.
+- **NullByte.Presentation:** composes the integration host and provides the in-game/application control that starts, stops and restarts it while the game is running. It does not own protocol behavior or expose presentation types. Application shutdown must stop the host as a final cleanup, but application startup must not be the only opportunity to start it.
 - **VS Code extension:** owns VS Code commands, editor integration, document synchronization, language-client UX, diagnostics presentation and connection/reconnection UX.
 
 No mutable Domain object crosses the integration boundary. All data crossing it is an explicit immutable DTO or protocol value.
@@ -65,20 +68,22 @@ No mutable Domain object crosses the integration boundary. All data crossing it 
 
 ### 5.1 Transport
 
-Use WebSocket with UTF-8 JSON messages. The server binds only to the loopback interface and chooses an available ephemeral port. The protocol is message-oriented; each JSON message is one complete protocol envelope.
+Use WebSocket with UTF-8 JSON messages. When started, the server binds only to the loopback interface and chooses an available ephemeral port. The protocol is message-oriented; each JSON message is one complete protocol envelope.
 
 The transport implementation must enforce configurable message-size and connection limits. Malformed JSON, invalid envelopes and unsupported protocol versions must fail safely without terminating the game.
 
 ### 5.2 Discovery and authentication
 
-The game publishes a local discovery document in the current user's local application-data directory. It contains:
+While the integration is running, the game publishes a local discovery document in the current user's local application-data directory. It contains:
 
 - Protocol identifier and supported protocol version.
 - Loopback WebSocket URI and selected port.
-- A cryptographically random per-process bearer credential.
+- A cryptographically random per-process/per-start bearer credential.
 - Game instance identifier and process start identity, sufficient to detect stale discovery data.
 
-The discovery document must be created atomically, protected with current-user-only filesystem permissions where supported, and removed on orderly shutdown. Startup must safely replace stale data only after validating that it does not belong to a live instance.
+The discovery document must be created atomically, protected with current-user-only filesystem permissions where supported, and removed when the integration is stopped or during orderly application shutdown. Startup must safely replace stale data only after validating that it does not belong to a live integration instance. A stopped integration must not leave a discovery document that appears connectable.
+
+Each integration start creates a fresh endpoint/session and fresh credential. A restart invalidates the previous credential and endpoint; clients must rediscover and authenticate again.
 
 The extension reads this document to connect. The credential is sent as part of the WebSocket authentication handshake and must never be logged. The server rejects unauthenticated clients before accepting protocol requests. The listener must reject non-loopback origins/addresses and must not accept connections from remote interfaces.
 
@@ -107,16 +112,27 @@ Protocol versions use an explicit major/minor scheme. A connection begins with a
 
 The protocol schema and examples are maintained as source documentation in the repository and consumed by both server tests and extension tests where practical.
 
-## 7. Session and lifecycle
+## 7. Runtime, session and connection lifecycle
 
-A connection represents one client session attached to one running game instance.
+The integration host is an independently controllable runtime service inside the running game process. Its lifecycle is distinct from the game lifecycle.
+
+- The integration starts in a stopped state unless a later product decision explicitly chooses a different default. Starting and stopping it must be available while the game is being played; neither operation may require a game restart.
+- The application exposes explicit start, stop and restart operations. These operations are safe to invoke repeatedly: starting an already-running host and stopping an already-stopped host must have defined, idempotent behavior.
+- Starting binds the loopback endpoint, creates fresh authentication credentials, publishes discovery data and makes the service available for client sessions.
+- Stopping prevents new connections, closes the active client session, cancels in-flight connection-scoped requests/subscriptions, stops the listener and removes discovery data. The game itself continues running.
+- Stopping or restarting the integration must not stop, pause, or otherwise alter scripts/processes that have already been launched through the game-owned process lifecycle. Their ownership remains with the game.
+- Restarting is equivalent to a clean stop followed by a fresh start: old connections and credentials become invalid, and clients must rediscover and establish a new session.
+- Application shutdown stops the integration if it is running and performs the same cleanup.
+- The application must surface the integration's current state (at minimum stopped, starting, running and stopping, plus a failure state) so the in-game control can report meaningful feedback.
+
+A connection represents one client session attached to one running integration instance.
 
 - The server supports one active VS Code client session initially; additional clients are rejected with a clear busy response rather than silently sharing document/run state.
 - The client initializes and negotiates protocol compatibility before issuing feature requests.
 - The server reports game/session readiness and relevant capability information during initialization.
-- Game shutdown closes active sessions and removes discovery data.
 - Client disconnect cancels connection-scoped requests and subscriptions. It must not implicitly terminate a script process that has already been launched.
-- The extension reconnects with bounded backoff, re-reads discovery data after failure, and distinguishes game shutdown from temporary transport loss.
+- The extension reconnects with bounded backoff while the integration is expected to be available, re-reads discovery data after failure, and distinguishes game shutdown from temporary transport loss and an intentionally stopped integration.
+- When the integration becomes available after being stopped, the extension can discover it and reconnect without requiring a game or VS Code restart.
 - Reconnection creates a fresh session and refreshes workspace/document state; it must not replay stale requests.
 
 The server must not hold game-owner-thread work while a client is disconnected.
@@ -130,7 +146,7 @@ The first rewritten extension will support these workflows, subject to the detai
 3. **Open and edit scripts** — read files through Core file operations and save with optimistic concurrency checks so external changes are not silently overwritten.
 4. **Language intelligence** — provide completion and hover information from NullByte's scripting language services. Diagnostics are published to VS Code with source locations and severity. Additional language features are included only where the existing language service supports them cleanly.
 5. **Run scripts** — invoke the game-owned script process lifecycle, with explicit script path and arguments. Unsaved content must be saved before execution. Return process identity and structured compilation/start errors. Running processes remain owned by the game and follow the existing process lifecycle rules.
-6. **Connection feedback** — surface disconnected, incompatible, unauthorized, busy and game-shutdown states clearly.
+6. **Connection feedback** — surface disconnected, incompatible, unauthorized, busy, integration-stopped and game-shutdown states clearly.
 
 The extension does not compile or execute scripts locally. It does not implement a parallel parser or language semantic model.
 
@@ -151,7 +167,11 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 - Contract serialization/deserialization and envelope validation.
 - Version negotiation: compatible, unsupported major, and supported minor behavior.
 - Authentication success/failure and loopback-only binding.
-- Discovery creation, atomic replacement, stale cleanup and shutdown cleanup.
+- Discovery creation, atomic replacement, stale cleanup, stop cleanup and application-shutdown cleanup.
+- Start/stop/restart while application services and a game session remain active.
+- Idempotent start/stop behavior and recovery from startup failure.
+- Restart invalidates old endpoints/credentials and allows a fresh client session.
+- Stopping the integration does not terminate or mutate already-running game script processes.
 - Request correlation, structured errors, unknown methods and malformed messages.
 - Disconnect, reconnect, shutdown and cancellation lifecycle.
 - Payload/connection limits and invalid-path rejection.
@@ -166,7 +186,7 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 
 ### Extension tests
 
-- Discovery and connection state.
+- Discovery and connection state, including integration stopped/started while VS Code remains open.
 - Protocol version mismatch and authentication failures.
 - File provider and document save/conflict behavior.
 - Language feature mapping and diagnostics.
@@ -175,7 +195,7 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 
 ### M11 acceptance
 
-M11 is complete when the roadmap acceptance criteria are met, all agreed VS Code workflows above work end-to-end, protocol/lifecycle behavior is automated-tested, the extension is a clean rewrite, and documentation describes setup, supported workflows, security and compatibility.
+M11 is complete when the roadmap acceptance criteria are met, all agreed VS Code workflows above work end-to-end, protocol/runtime lifecycle behavior is automated-tested, the extension is a clean rewrite, and documentation describes setup, supported workflows, security and compatibility. In particular, a user must be able to start, stop and restart the integration during an active game session without restarting the game, and stopping it must not disrupt gameplay or already-running game processes.
 
 ## 11. Proposed repository layout
 
@@ -197,7 +217,7 @@ NullByte.Infrastructure/
 
 NullByte.Presentation/
   Integration/
-    ... composition and application lifecycle only
+    ... composition and runtime lifecycle control only
 
 NullByte.vscode/
   src/
@@ -211,9 +231,9 @@ Tests remain in the owning .NET test projects, with a dedicated extension test s
 
 ## 12. Implementation sequence
 
-- **M11.1 — Protocol and architecture:** finalize this specification, message schemas, lifecycle and security decisions.
-- **M11.2 — Host and protocol:** implement Core contracts, Infrastructure host/transport/discovery and automated .NET tests.
-- **M11.3 — VS Code rewrite:** create the extension project and implement connection, file provider, editing, language features and diagnostics.
+- **M11.1 — Protocol and architecture:** finalize this specification, message schemas, runtime lifecycle and security decisions.
+- **M11.2 — Host and protocol:** implement Core contracts, Infrastructure host/transport/discovery and automated .NET tests, including independently controllable start/stop/restart.
+- **M11.3 — VS Code rewrite:** create the extension project and implement connection, file provider, editing, language features and diagnostics, including reconnect after runtime start.
 - **M11.4 — Execution workflow:** integrate run/arguments/process feedback and end-to-end behavior.
 - **M11.5 — Hardening and documentation:** lifecycle/security testing, architecture review, developer setup and milestone acceptance.
 
