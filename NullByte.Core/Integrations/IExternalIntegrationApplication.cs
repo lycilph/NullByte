@@ -1,5 +1,6 @@
 using NullByte.Core.Files;
 using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
 
@@ -12,6 +13,9 @@ namespace NullByte.Core.Integrations;
 /// </summary>
 public interface IExternalIntegrationApplication
 {
+    /// <summary>Subscribes to events from the active game, following game-session replacement.</summary>
+    IDisposable SubscribeToEvents(Action<GameEvent> handler);
+
     Task<ExternalIntegrationServerList> ListServersAsync(
         Actor actor,
         CancellationToken cancellationToken = default);
