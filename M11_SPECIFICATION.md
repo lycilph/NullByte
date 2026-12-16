@@ -119,7 +119,7 @@ After initialization, each request envelope contains:
 - Method name.
 - Method-specific parameters.
 
-Every response echoes the request identifier and contains either a result or a structured error. Client notifications are not supported in the initial protocol and are ignored; server-initiated notifications can be added in a compatible minor version.
+Every response echoes the request identifier and contains either a result or a structured error. Client notifications are not supported. Protocol 1.1 adds server-initiated notifications; clients must accept notification envelopes without a request identifier and ignore unknown notification methods.
 
 The initial method surface is:
 
@@ -131,10 +131,13 @@ The initial method surface is:
 | `files.list` | List one directory on a discovered server. |
 | `files.read` | Read a file on a discovered server. |
 | `files.write` | Save a file using an expected modification timestamp or create-only expectation. |
+| `files.changed` (notification) | Notify the client when a virtual file or directory is created, changed or deleted in the game. |
 | `language.completion` | Request C# completions from the game scripting language service. |
 | `language.hover` | Request symbol Quick Info. |
 | `language.signatureHelp` | Request signature help. |
 | `language.definition` | Request a symbol definition location. |
+
+`files.changed` notifications carry the game event sequence, server ID, hostname, virtual path, change kind (`created`, `changed`, `deleted`) and directory flag. Notifications are sent only after initialization and are scoped to the active client session. They are not replayed after reconnect; the client performs a full refresh on reconnect. Sends are serialized with ordinary responses.
 
 File listing, reads and writes are submitted through actor-controlled Core commands. Reads and writes are constrained by the existing file capability policy; writes use optimistic concurrency and must not silently overwrite an externally modified file. Language requests use immutable source snapshots and the existing scripting language service.
 
@@ -211,6 +214,7 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 - Restart invalidates old endpoints/credentials and allows a fresh client session.
 - Stopping the integration does not terminate or mutate already-running game script processes.
 - Request correlation, structured errors, unknown methods and malformed messages.
+- File-change event forwarding, notification serialization and session-scoped subscription cleanup.
 - Disconnect, reconnect, shutdown and cancellation lifecycle.
 - Payload/connection limits and invalid-path rejection.
 - No WPF or Presentation dependency in protocol/host tests.
@@ -227,7 +231,7 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 
 - Discovery and connection state, including integration stopped/started while VS Code remains open.
 - Protocol version mismatch and authentication failures.
-- File provider and document save/conflict behavior.
+- File provider, pushed file-change handling, directory refresh and document save/conflict behavior.
 - Language feature mapping and diagnostics.
 - Run command and argument handling.
 - Reconnect and game shutdown behavior.
