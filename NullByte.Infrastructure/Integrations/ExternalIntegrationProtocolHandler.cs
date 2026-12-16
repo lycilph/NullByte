@@ -9,6 +9,25 @@ namespace NullByte.Infrastructure.Integrations;
 internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApplication application)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly string[] SupportedCapabilities =
+    [
+        "workspace.get",
+        "files.list",
+        "files.read",
+        "files.write",
+        "language.completion",
+        "language.hover",
+        "language.signatureHelp",
+        "language.definition"
+    ];
+
+    public async Task<ExternalIntegrationInitialization> GetInitializationInfoAsync(
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var workspace = await application.GetWorkspaceAsync(actor, cancellationToken).ConfigureAwait(false);
+        return new ExternalIntegrationInitialization(workspace is not null, SupportedCapabilities);
+    }
 
     public async Task<ExternalIntegrationProtocolResult> HandleAsync(
         string method,
@@ -234,6 +253,10 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         List<SourceFileParameters>? OpenDocuments);
     private sealed record SourceFileParameters(string? Path, string? SourceText);
 }
+
+internal sealed record ExternalIntegrationInitialization(
+    bool GameReady,
+    IReadOnlyList<string> Capabilities);
 
 internal sealed record ExternalIntegrationProtocolResult(
     bool IsSuccess,
