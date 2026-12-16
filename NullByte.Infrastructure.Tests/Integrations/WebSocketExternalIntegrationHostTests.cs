@@ -267,6 +267,28 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenGameSessionIsReplaced_SendsWorkspaceResetNotification()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":1}}}""");
+        using var initialize = await ReceiveAsync(client);
+
+        application.PublishSessionChanged();
+
+        using var notification = await ReceiveAsync(client);
+        Assert.Equal("workspace.reset", notification.RootElement.GetProperty("method").GetString());
+    }
+
+    [Fact]
     public async Task WebSocket_WhenCredentialIsInvalid_RejectsConnection()
     {
         using var directory = new TemporaryDirectory();
@@ -301,15 +323,22 @@ public sealed class WebSocketExternalIntegrationHostTests
     private sealed class FakeExternalIntegrationApplication : IExternalIntegrationApplication
     {
         public event Action<GameEvent>? GameEventPublished;
+        private Action? sessionChanged;
 
         public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null)
         {
             void Forward(GameEvent gameEvent) => handler(gameEvent);
             GameEventPublished += Forward;
-            return new CallbackDisposable(() => GameEventPublished -= Forward);
+            sessionChanged = onSessionChanged;
+            return new CallbackDisposable(() =>
+            {
+                GameEventPublished -= Forward;
+                sessionChanged = null;
+            });
         }
 
         public void Publish(GameEvent gameEvent) => GameEventPublished?.Invoke(gameEvent);
+        public void PublishSessionChanged() => sessionChanged?.Invoke();
 
         public Actor? LastActor { get; private set; }
 
