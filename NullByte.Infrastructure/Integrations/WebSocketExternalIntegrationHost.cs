@@ -28,6 +28,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private TcpListener? listener;
     private TcpClient? activeClient;
     private WebSocket? activeSocket;
+    private TaskCompletionSource? activeSessionCompletion;
     private CancellationTokenSource? lifetime;
     private Task? acceptLoop;
     private string? instanceId;
@@ -163,6 +164,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         var stoppingAcceptLoop = acceptLoop;
         var socket = activeSocket;
         var client = activeClient;
+        var sessionCompletion = activeSessionCompletion;
 
         stoppingLifetime?.Cancel();
         try
@@ -197,6 +199,9 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             }
         }
 
+        if (sessionCompletion is not null)
+            await sessionCompletion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
         await DeleteDiscoveryIfOwnedAsync(stoppingInstanceId).ConfigureAwait(false);
         stoppingLifetime?.Dispose();
         listener = null;
@@ -206,7 +211,6 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         acceptLoop = null;
         instanceId = null;
         credential = null;
-        Volatile.Write(ref hasActiveClient, 0);
         SetStatus(IntegrationHostStatus.Stopped);
     }
 
@@ -284,6 +288,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 return;
             }
 
+            var sessionCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            activeSessionCompletion = sessionCompletion;
             try
             {
                 var accept = Convert.ToBase64String(
@@ -327,6 +333,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             finally
             {
                 Volatile.Write(ref hasActiveClient, 0);
+                Interlocked.CompareExchange(ref activeSessionCompletion, null, sessionCompletion);
+                sessionCompletion.TrySetResult();
             }
         }
     }
@@ -553,12 +561,17 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         if (expectedInstanceId is null || !File.Exists(discoveryPath))
             return;
 
+        string? actualInstanceId;
         try
         {
-            await using var stream = File.OpenRead(discoveryPath);
-            var document = await JsonSerializer.DeserializeAsync<DiscoveryDocument>(stream, JsonOptions)
-                .ConfigureAwait(false);
-            if (document?.InstanceId == expectedInstanceId)
+            await using (var stream = File.OpenRead(discoveryPath))
+            {
+                var document = await JsonSerializer.DeserializeAsync<DiscoveryDocument>(stream, JsonOptions)
+                    .ConfigureAwait(false);
+                actualInstanceId = document?.InstanceId;
+            }
+
+            if (actualInstanceId == expectedInstanceId && File.Exists(discoveryPath))
                 File.Delete(discoveryPath);
         }
         catch (IOException)

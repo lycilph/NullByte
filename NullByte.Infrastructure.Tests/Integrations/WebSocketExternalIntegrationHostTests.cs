@@ -75,7 +75,9 @@ public sealed class WebSocketExternalIntegrationHostTests
 
         await host.StopAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotEqual(WebSocketState.Open, client.State);
+        var receiveBuffer = new byte[1];
+        await Assert.ThrowsAnyAsync<WebSocketException>(() =>
+            client.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), TestContext.Current.CancellationToken));
         Assert.False(File.Exists(discoveryPath));
     }
 
