@@ -53,6 +53,8 @@ public partial class EditorSurfaceView : UserControl
     private bool isSwitchingDocument;
     private CompletionWindow? completionWindow;
     private CancellationTokenSource? completionRequestCancellation;
+    private CancellationTokenSource? languageIntelligenceCancellation;
+    private ToolTip? languageToolTip;
 
     public EditorSurfaceView()
     {
@@ -63,6 +65,8 @@ public partial class EditorSurfaceView : UserControl
         Editor.TextArea.TextEntering += OnEditorTextEntering;
         Editor.TextArea.TextEntered += OnEditorTextEntered;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        Editor.TextArea.MouseHover += OnEditorMouseHover;
+        Editor.TextArea.MouseHoverStopped += OnEditorMouseHoverStopped;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
         FindTextBox.PreviewKeyDown += OnFindPanelKeyDown;
         ReplaceTextBox.PreviewKeyDown += OnFindPanelKeyDown;
@@ -85,6 +89,7 @@ public partial class EditorSurfaceView : UserControl
     {
         CancelCompletionRequest();
         CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
         DetachViewModel();
     }
@@ -117,7 +122,8 @@ public partial class EditorSurfaceView : UserControl
     {
         CancelCompletionRequest();
         CloseCompletionWindow();
-        if (observedViewModel is null)
+        CancelLanguageIntelligenceRequest();
+        if (observedViewModel is null;
             return;
 
         observedViewModel.Documents.CollectionChanged -= OnDocumentsChanged;
@@ -274,6 +280,7 @@ public partial class EditorSurfaceView : UserControl
             return;
 
         CancelCompletionRequest();
+        CancelLanguageIntelligenceRequest();
         var text = Editor.Text;
         if (!string.Equals(currentDocument.Text, text, StringComparison.Ordinal))
             currentDocument.Text = text;
@@ -287,6 +294,7 @@ public partial class EditorSurfaceView : UserControl
         if (!isSwitchingDocument && currentDocument is not null)
         {
             CancelCompletionRequest();
+            CancelLanguageIntelligenceRequest();
             UpdateCaret(currentDocument);
         }
     }
@@ -496,6 +504,13 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F12 && currentDocument?.IsScript == true)
+        {
+            e.Handled = true;
+            _ = NavigateToDefinitionAsync();
+            return;
+        }
+
         if (e.Key == Key.Space
             && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
             && currentDocument?.IsScript == true
@@ -568,6 +583,171 @@ public partial class EditorSurfaceView : UserControl
     {
         if (e.Text == "." && currentDocument?.IsScript == true)
             _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Insertion, '.');
+        else if (e.Text is "(" or "," && currentDocument?.IsScript == true)
+            _ = RequestSignatureHelpAsync();
+    }
+
+    private void OnEditorMouseHover(object? sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (currentDocument?.IsScript != true)
+            return;
+        var position = Editor.GetPositionFromPoint(e.GetPosition(Editor));
+        if (position is null)
+            return;
+        _ = RequestHoverAsync(Editor.Document.GetOffset(position.Value.Location));
+    }
+
+    private void OnEditorMouseHoverStopped(object? sender, System.Windows.Input.MouseEventArgs e) =>
+        CancelLanguageIntelligenceRequest();
+
+    private async Task RequestHoverAsync(int offset)
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        CancelLanguageIntelligenceRequest();
+        var cancellation = new CancellationTokenSource();
+        languageIntelligenceCancellation = cancellation;
+        var version = document.TextVersion;
+        try
+        {
+            var result = await viewModel.GetHoverAsync(document, offset, cancellation.Token).ConfigureAwait(false);
+            if (cancellation.IsCancellationRequested || result is null)
+                return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (!cancellation.IsCancellationRequested
+                    && ReferenceEquals(currentDocument, document)
+                    && document.TextVersion == version)
+                {
+                    var details = result.Documentation;
+                    var ram = result.RamCost is { } cost ? $"\nRAM: {cost:0.##} GB" : string.Empty;
+                    ShowLanguageToolTip(result.Signature + (string.IsNullOrWhiteSpace(details) ? string.Empty : "\n" + details) + ram);
+                }
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script Quick Info request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(languageIntelligenceCancellation, cancellation))
+                languageIntelligenceCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private async Task RequestSignatureHelpAsync()
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        CancelLanguageIntelligenceRequest();
+        var cancellation = new CancellationTokenSource();
+        languageIntelligenceCancellation = cancellation;
+        var version = document.TextVersion;
+        var caret = Editor.CaretOffset;
+        try
+        {
+            var result = await viewModel.GetSignatureHelpAsync(document, caret, cancellation.Token).ConfigureAwait(false);
+            if (cancellation.IsCancellationRequested || result is null)
+                return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (cancellation.IsCancellationRequested
+                    || !ReferenceEquals(currentDocument, document)
+                    || document.TextVersion != version
+                    || Editor.CaretOffset != caret)
+                    return;
+                var text = string.Join("\n\n", result.Signatures.Select((signature, index) =>
+                {
+                    var marker = index == result.ActiveSignature ? "▶ " : "  ";
+                    var active = signature.Parameters.ElementAtOrDefault(signature.ActiveParameter);
+                    var parameter = active is null ? string.Empty : $"\nParameter: {active.Label}";
+                    var documentation = string.IsNullOrWhiteSpace(signature.Documentation)
+                        ? string.Empty : "\n" + signature.Documentation;
+                    var ram = signature.RamCost is { } cost ? $"\nRAM: {cost:0.##} GB" : string.Empty;
+                    return marker + signature.Label + parameter + documentation + ram;
+                }));
+                ShowLanguageToolTip(text);
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script signature-help request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(languageIntelligenceCancellation, cancellation))
+                languageIntelligenceCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private async Task NavigateToDefinitionAsync()
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        var version = document.TextVersion;
+        try
+        {
+            var result = await viewModel.GetDefinitionAsync(document, Editor.CaretOffset);
+            if (result is null || !ReferenceEquals(currentDocument, document) || document.TextVersion != version)
+                return;
+            if (result.File is null)
+            {
+                OnGotoLineRequested(result.Line, result.Column);
+                return;
+            }
+            if (await viewModel.OpenFileAsync("/" + result.File.TrimStart('/'), targetServerId: document.OriginServerGuid))
+                OnGotoLineRequested(result.Line, result.Column);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Go to definition failed: {0}", exception);
+        }
+    }
+
+    private void ShowLanguageToolTip(string content)
+    {
+        HideLanguageToolTip();
+        if (string.IsNullOrWhiteSpace(content))
+            return;
+        languageToolTip = new ToolTip
+        {
+            Content = content,
+            PlacementTarget = Editor,
+            Placement = PlacementMode.Mouse,
+            StaysOpen = true,
+            IsOpen = true,
+            MaxWidth = 560,
+        };
+    }
+
+    private void HideLanguageToolTip()
+    {
+        if (languageToolTip is null)
+            return;
+        languageToolTip.IsOpen = false;
+        languageToolTip = null;
+    }
+
+    private void CancelLanguageIntelligenceRequest()
+    {
+        var cancellation = Interlocked.Exchange(ref languageIntelligenceCancellation, null);
+        if (cancellation is not null)
+        {
+            try { cancellation.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+        HideLanguageToolTip();
     }
 
     private async Task RequestCompletionAsync(
