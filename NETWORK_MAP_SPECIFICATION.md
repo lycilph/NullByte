@@ -267,6 +267,7 @@ reloads on next `Activate()`).
 | Signal | Encoding |
 |---|---|
 | Current server | Thick solid border **and** filled `YOU`/`HERE` pill **and** `◎`/`●` glyph |
+| Home server | Outlined `HOME` pill with house icon (graph card), house icon (list/inspector), primary-text stroke (mini-maps), `· home` in the footer status |
 | Selected | Dashed offset outline (graph) / `>` gutter + bold hostname (list); inspector is the selection |
 | Keyboard focus | Dashed focus rectangle, distinct from hover (brightened border + hand cursor + tooltip) |
 | Root access | Filled `ROOT` chip vs. muted “no root” / `—` |
@@ -426,3 +427,7 @@ workspace content area as §5 sketches. Amendments to the proposal above:
   current server exists (the HTML mockup disabled that case).
 - Search-to-locate: Enter in the search box selects the first match and
   centres it in the graph; a no-match hint appears beside the search box.
+- Home marker (added after initial implementation): the authored home
+  server, when discovered, carries the §11 house-icon distinction on cards,
+  list rows, the inspector and both mini-maps. The layout-root fallback
+  (first discovered server) is not marked.
