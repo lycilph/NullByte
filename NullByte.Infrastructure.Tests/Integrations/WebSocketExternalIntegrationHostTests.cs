@@ -302,7 +302,7 @@ public sealed class WebSocketExternalIntegrationHostTests
     {
         public event Action<GameEvent>? GameEventPublished;
 
-        public IDisposable SubscribeToEvents(Action<GameEvent> handler)
+        public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null)
         {
             void Forward(GameEvent gameEvent) => handler(gameEvent);
             GameEventPublished += Forward;
