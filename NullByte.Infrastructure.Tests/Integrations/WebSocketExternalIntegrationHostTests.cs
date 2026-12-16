@@ -1,6 +1,10 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using NullByte.Core.Files;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Queries;
+using NullByte.Core.Scripting;
 using NullByte.Core.Integrations;
 using NullByte.Infrastructure.Integrations;
 using NullByte.Infrastructure.Tests.Infrastructure;
@@ -171,6 +175,35 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenFileReadIsRequested_DispatchesWithIntegrationActor()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
+        using var initialize = await ReceiveAsync(client);
+        Assert.Equal("nullbyte.external", initialize.RootElement.GetProperty("result").GetProperty("protocolId").GetString());
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client, $"""{"requestId":"read-1","method":"files.read","params":{"serverId":"{{serverId}}","path":"scripts/main.cs"}}""");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("read-1", response.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("fake content", response.RootElement.GetProperty("result").GetProperty("content").GetString());
+        Assert.NotNull(application.LastActor);
+        Assert.Equal(ActorKind.Integration, application.LastActor!.Kind);
+        Assert.StartsWith("session-", application.LastActor.Id);
+    }
+
+    [Fact]
     public async Task WebSocket_WhenCredentialIsInvalid_RejectsConnection()
     {
         using var directory = new TemporaryDirectory();
@@ -200,6 +233,94 @@ public sealed class WebSocketExternalIntegrationHostTests
         var buffer = new byte[4096];
         var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), TestContext.Current.CancellationToken);
         return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
+    }
+
+    private sealed class FakeExternalIntegrationApplication : IExternalIntegrationApplication
+    {
+        public Actor? LastActor { get; private set; }
+
+        public Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
+            Actor actor,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ExternalIntegrationWorkspace?>(null);
+
+        public Task<CommandResult<DirectoryListingView>> ListDirectoryAsync(
+            Actor actor,
+            Guid serverId,
+            string directory,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(CommandResult<DirectoryListingView>.Rejected("not-found", "Not found."));
+
+        public Task<CommandResult<EditorFileResult>> ReadFileAsync(
+            Actor actor,
+            Guid serverId,
+            string path,
+            CancellationToken cancellationToken = default)
+        {
+            LastActor = actor;
+            return Task.FromResult(CommandResult<EditorFileResult>.Success(
+                new EditorFileResult(serverId.ToString(), "home", path, "fake content", DateTimeOffset.UnixEpoch)));
+        }
+
+        public Task<CommandResult<EditorFileResult>> WriteFileAsync(
+            Actor actor,
+            Guid serverId,
+            string path,
+            string content,
+            DateTimeOffset? expectedModifiedAt,
+            bool mustNotExist,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(CommandResult<EditorFileResult>.Rejected("read-only", "Writes are disabled in this test."));
+
+        public Task<ScriptCompletionResult> GetCompletionsAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            int caretOffset,
+            long documentVersion,
+            ScriptCompletionTriggerKind triggerKind,
+            char? triggerCharacter,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ScriptCompletionResult(documentId, documentVersion, caretOffset, []));
+
+        public Task<ScriptHoverResult?> GetHoverAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            int caretOffset,
+            long documentVersion,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptHoverResult?>(null);
+
+        public Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            int caretOffset,
+            long documentVersion,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptSignatureHelp?>(null);
+
+        public Task<ScriptDefinitionResult?> GetDefinitionAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            int caretOffset,
+            long documentVersion,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptDefinitionResult?>(null);
     }
 
     private sealed record DiscoveryData(
