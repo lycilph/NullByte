@@ -263,6 +263,7 @@ Append dated notes here when a phase changes status, a material design decision 
 - Added AvalonEdit integration in `EditorSurfaceView`: automatic completion after `.`, Ctrl+Space, popup filtering, Enter/Tab acceptance, punctuation commit, Escape dismissal, and application of neutral text edits.
 - Added cancellation for superseded requests and checks for active document, source version, caret, and game-session identity before showing results.
 - Added a view-model test verifying that completion uses the origin server and unsaved contents of other open include buffers.
+- Follow-up UI refinement: explicitly theme the completion popup and its list items from the editor palette, refresh the styling on theme changes, disable horizontal scrolling, and allow the popup to size to its content up to a maximum width.
 - Automated build/test validation and manual WPF play-test remain outstanding for this Phase 2 revision.
 
 
