@@ -2,7 +2,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using NullByte.ScriptApi;
 using System.Text;
 
 namespace NullByte.Scripting.Compilation;
@@ -17,37 +16,10 @@ internal sealed class ScriptCompiler
 {
     private const string GeneratedTypeName = "__NullByteScript";
 
-    private static readonly string[] AllowedPlatformAssemblies =
-    [
-        "System.Private.CoreLib.dll",
-        "System.Runtime.dll",
-        "System.Runtime.Extensions.dll",
-        "System.Collections.dll",
-        "System.Linq.dll",
-        "System.Text.dll",
-        "System.Threading.dll",
-        "System.Threading.Tasks.dll",
-        "netstandard.dll"
-    ];
-
-    internal static readonly CSharpParseOptions ParseOptions = new(
-        languageVersion: LanguageVersion.Latest,
-        documentationMode: DocumentationMode.Parse,
-        kind: SourceCodeKind.Regular);
-
-    private readonly IReadOnlyList<MetadataReference> references;
+    internal static CSharpParseOptions ParseOptions => ScriptCompilationEnvironment.ParseOptions;
 
     public ScriptCompiler()
     {
-        var platformAssemblies = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string
-            ?? throw new InvalidOperationException("The trusted platform assemblies could not be determined.");
-
-        references = platformAssemblies
-            .Split(Path.PathSeparator)
-            .Where(path => AllowedPlatformAssemblies.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
-            .Select(path => MetadataReference.CreateFromFile(path))
-            .Append(MetadataReference.CreateFromFile(typeof(IScriptApi).Assembly.Location))
-            .ToArray();
     }
 
     /// <param name="filename">Player-visible file name used in diagnostics and include-cycle detection.</param>
@@ -91,21 +63,18 @@ internal sealed class ScriptCompiler
         if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
             return new ScriptCompilation([], diagnostics, 0, []);
 
-        var generatedSource = GenerateWrapper(originalText, originalTree.GetCompilationUnitRoot(), filename);
+        var generatedSource = ScriptSourceGenerator.GenerateMapped(
+            originalText, originalTree.GetCompilationUnitRoot(), filename);
         var generatedTree = CSharpSyntaxTree.ParseText(
-            SourceText.From(generatedSource, Encoding.UTF8),
+            SourceText.From(generatedSource.Text, Encoding.UTF8),
             ParseOptions,
             path: "NullByte.Script.g.cs");
 
         var compilation = CSharpCompilation.Create(
             $"NullByte.Script.{Guid.NewGuid():D}",
             [generatedTree, .. includeTrees],
-            references,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                optimizationLevel: OptimizationLevel.Release,
-                allowUnsafe: false,
-                nullableContextOptions: NullableContextOptions.Enable));
+            ScriptCompilationEnvironment.MetadataReferences,
+            ScriptCompilationEnvironment.CompilationOptions);
 
         var trees = new[] { generatedTree }.Concat(includeTrees).ToArray();
         diagnostics.AddRange(ScriptSecurityAnalyzer.Analyze(compilation, trees));
@@ -134,51 +103,6 @@ internal sealed class ScriptCompiler
         return emitResult.Success
             ? new ScriptCompilation(assemblyStream.ToArray(), [], ramCost, ramBreakdown)
             : new ScriptCompilation([], diagnostics, 0, []);
-    }
-
-    private static string GenerateWrapper(SourceText originalText, CompilationUnitSyntax root, string filename)
-    {
-        filename = filename.Replace('"', '\'');
-        var usings = string.Concat(root.Usings.Select(usingDirective => usingDirective.ToFullString()));
-        var statements = string.Concat(root.Members
-            .OfType<GlobalStatementSyntax>()
-            .Select(statement => statement.ToFullString()));
-        if (statements.Length > 0 && statements[^1] is not ('\n' or '\r'))
-            statements += Environment.NewLine;
-
-        var declarationMembers = root.Members
-            .Where(member => member is not GlobalStatementSyntax)
-            .ToArray();
-        var declarations = string.Concat(declarationMembers.Select(member => member.ToFullString()));
-        // Map declaration diagnostics back to the player's file/line range.
-        // (Statements are already mapped exactly by the #line directive below;
-        // declaration interleave with statements is approximate, as in legacy.)
-        var declarationsDirective = declarationMembers.Length == 0
-            ? string.Empty
-            : $"#line {originalText.Lines.GetLinePosition(declarationMembers[0].Span.Start).Line + 1} \"{filename}\"" + Environment.NewLine;
-
-        return $$"""
-            #nullable enable
-            {{usings}}
-            using System;
-            using System.Collections.Generic;
-            using System.Linq;
-            using System.Threading;
-            using System.Threading.Tasks;
-            using NullByte.ScriptApi;
-
-            public sealed class {{GeneratedTypeName}}
-            {
-                public async Task Run(IScriptApi nb, string[] args)
-                {
-            #line 1 "{{filename}}"
-            {{statements}}
-            #line default
-                }
-            }
-
-            {{declarationsDirective}}{{declarations}}
-            """;
     }
 
     // A library is usings and type declarations only: no entry point, no nb, nothing that runs.

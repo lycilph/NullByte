@@ -1,7 +1,10 @@
 using ControlzEx.Theming;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
+using NullByte.Core.Scripting;
 using NullByte.ViewModels.Editor;
 using System.ComponentModel;
 using System.Windows;
@@ -48,6 +51,10 @@ public partial class EditorSurfaceView : UserControl
     private EditorWorkspaceViewModel? observedViewModel;
     private EditorDocumentViewModel? currentDocument;
     private bool isSwitchingDocument;
+    private CompletionWindow? completionWindow;
+    private CancellationTokenSource? completionRequestCancellation;
+    private CancellationTokenSource? languageIntelligenceCancellation;
+    private ToolTip? languageToolTip;
 
     public EditorSurfaceView()
     {
@@ -55,7 +62,11 @@ public partial class EditorSurfaceView : UserControl
 
         Editor.Options.HighlightCurrentLine = true;
         Editor.TextChanged += OnEditorTextChanged;
+        Editor.TextArea.TextEntering += OnEditorTextEntering;
+        Editor.TextArea.TextEntered += OnEditorTextEntered;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
+        Editor.TextArea.TextView.MouseHover += OnEditorMouseHover;
+        Editor.TextArea.TextView.MouseHoverStopped += OnEditorMouseHoverStopped;
         Editor.PreviewKeyDown += OnEditorPreviewKeyDown;
         FindTextBox.PreviewKeyDown += OnFindPanelKeyDown;
         ReplaceTextBox.PreviewKeyDown += OnFindPanelKeyDown;
@@ -76,6 +87,9 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
         DetachViewModel();
     }
@@ -106,6 +120,9 @@ public partial class EditorSurfaceView : UserControl
 
     private void DetachViewModel()
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
         if (observedViewModel is null)
             return;
 
@@ -142,6 +159,9 @@ public partial class EditorSurfaceView : UserControl
 
     private void SwitchToActiveDocument()
     {
+        CancelCompletionRequest();
+        CloseCompletionWindow();
+        CancelLanguageIntelligenceRequest();
         var next = observedViewModel?.ActiveDocument;
         if (ReferenceEquals(next, currentDocument))
             return;
@@ -260,6 +280,8 @@ public partial class EditorSurfaceView : UserControl
         if (isSwitchingDocument || currentDocument is null)
             return;
 
+        CancelCompletionRequest();
+        CancelLanguageIntelligenceRequest();
         var text = Editor.Text;
         if (!string.Equals(currentDocument.Text, text, StringComparison.Ordinal))
             currentDocument.Text = text;
@@ -271,7 +293,11 @@ public partial class EditorSurfaceView : UserControl
     private void OnCaretPositionChanged(object? sender, EventArgs e)
     {
         if (!isSwitchingDocument && currentDocument is not null)
+        {
+            CancelCompletionRequest();
+            CancelLanguageIntelligenceRequest();
             UpdateCaret(currentDocument);
+        }
     }
 
     private void UpdateCaret(EditorDocumentViewModel document)
@@ -479,6 +505,23 @@ public partial class EditorSurfaceView : UserControl
 
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F12 && currentDocument?.IsScript == true)
+        {
+            e.Handled = true;
+            _ = NavigateToDefinitionAsync();
+            return;
+        }
+
+        if (e.Key == Key.Space
+            && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+            && currentDocument?.IsScript == true
+            && completionWindow is null)
+        {
+            e.Handled = true;
+            _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Invoke, null);
+            return;
+        }
+
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             return;
 
@@ -518,6 +561,445 @@ public partial class EditorSurfaceView : UserControl
         }
     }
 
+    private void OnEditorTextEntering(object? sender, TextCompositionEventArgs e)
+    {
+        if (e.Text.Length > 0
+            && completionWindow is not null
+            && !char.IsLetterOrDigit(e.Text[0])
+            && e.Text[0] != '_')
+        {
+            // Let AvalonEdit commit the selected item before inserting punctuation.
+            // Roslyn can include a commit character in the returned text changes.
+            if (completionWindow.CompletionList.SelectedItem is ScriptCompletionData selected
+                && selected.IncludesCommitCharacter)
+            {
+                e.Handled = true;
+            }
+
+            completionWindow.CompletionList.RequestInsertion(e);
+        }
+    }
+
+    private void OnEditorTextEntered(object? sender, TextCompositionEventArgs e)
+    {
+        if (e.Text == "." && currentDocument?.IsScript == true)
+            _ = RequestCompletionAsync(ScriptCompletionTriggerKind.Insertion, '.');
+        else if ((e.Text is "(" or ",") && currentDocument?.IsScript == true)
+            _ = RequestSignatureHelpAsync();
+    }
+
+    private void OnEditorMouseHover(object? sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (currentDocument?.IsScript != true)
+            return;
+        var position = Editor.GetPositionFromPoint(e.GetPosition(Editor));
+        if (position is null)
+            return;
+        _ = RequestHoverAsync(Editor.Document.GetOffset(position.Value.Location));
+    }
+
+    private void OnEditorMouseHoverStopped(object? sender, System.Windows.Input.MouseEventArgs e) =>
+        CancelLanguageIntelligenceRequest();
+
+    private async Task RequestHoverAsync(int offset)
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        CancelLanguageIntelligenceRequest();
+        var cancellation = new CancellationTokenSource();
+        languageIntelligenceCancellation = cancellation;
+        var version = document.TextVersion;
+        try
+        {
+            var result = await viewModel.GetHoverAsync(document, offset, cancellation.Token).ConfigureAwait(false);
+            if (cancellation.IsCancellationRequested || result is null)
+                return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (!cancellation.IsCancellationRequested
+                    && ReferenceEquals(currentDocument, document)
+                    && document.TextVersion == version)
+                {
+                    var details = result.Documentation;
+                    var ram = result.RamCost is { } cost ? $"\nRAM: {cost:0.##} GB" : string.Empty;
+                    ShowLanguageToolTip(result.Signature + (string.IsNullOrWhiteSpace(details) ? string.Empty : "\n" + details) + ram);
+                }
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script Quick Info request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(languageIntelligenceCancellation, cancellation))
+                languageIntelligenceCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private async Task RequestSignatureHelpAsync()
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        CancelLanguageIntelligenceRequest();
+        var cancellation = new CancellationTokenSource();
+        languageIntelligenceCancellation = cancellation;
+        var version = document.TextVersion;
+        var caret = Editor.CaretOffset;
+        try
+        {
+            var result = await viewModel.GetSignatureHelpAsync(document, caret, cancellation.Token).ConfigureAwait(false);
+            if (cancellation.IsCancellationRequested || result is null)
+                return;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (cancellation.IsCancellationRequested
+                    || !ReferenceEquals(currentDocument, document)
+                    || document.TextVersion != version
+                    || Editor.CaretOffset != caret)
+                    return;
+                var text = string.Join("\n\n", result.Signatures.Select((signature, index) =>
+                {
+                    var marker = index == result.ActiveSignature ? "▶ " : "  ";
+                    var active = signature.Parameters.ElementAtOrDefault(signature.ActiveParameter);
+                    var parameter = active is null ? string.Empty : $"\nParameter: {active.Label}";
+                    var documentation = string.IsNullOrWhiteSpace(signature.Documentation)
+                        ? string.Empty : "\n" + signature.Documentation;
+                    var ram = signature.RamCost is { } cost ? $"\nRAM: {cost:0.##} GB" : string.Empty;
+                    return marker + signature.Label + parameter + documentation + ram;
+                }));
+                ShowLanguageToolTip(text);
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script signature-help request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(languageIntelligenceCancellation, cancellation))
+                languageIntelligenceCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private async Task NavigateToDefinitionAsync()
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+        var version = document.TextVersion;
+        var caret = Editor.CaretOffset;
+        try
+        {
+            var result = await viewModel.GetDefinitionAsync(document, caret);
+            if (result is null || !ReferenceEquals(currentDocument, document)
+                || document.TextVersion != version || Editor.CaretOffset != caret)
+                return;
+            if (result.File is null)
+            {
+                OnGotoLineRequested(result.Line, result.Column);
+                return;
+            }
+            if (await viewModel.OpenFileAsync("/" + result.File.TrimStart('/'), targetServerId: document.OriginServerGuid))
+                OnGotoLineRequested(result.Line, result.Column);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Go to definition failed: {0}", exception);
+        }
+    }
+
+    private void ShowLanguageToolTip(string content)
+    {
+        HideLanguageToolTip();
+        if (string.IsNullOrWhiteSpace(content))
+            return;
+        languageToolTip = new ToolTip
+        {
+            Content = content,
+            PlacementTarget = Editor,
+            Placement = PlacementMode.Mouse,
+            StaysOpen = true,
+            IsOpen = true,
+            MaxWidth = 560,
+        };
+    }
+
+    private void HideLanguageToolTip()
+    {
+        if (languageToolTip is null)
+            return;
+        languageToolTip.IsOpen = false;
+        languageToolTip = null;
+    }
+
+    private void CancelLanguageIntelligenceRequest()
+    {
+        var cancellation = Interlocked.Exchange(ref languageIntelligenceCancellation, null);
+        if (cancellation is not null)
+        {
+            try { cancellation.Cancel(); }
+            catch (ObjectDisposedException) { }
+        }
+        HideLanguageToolTip();
+    }
+
+    private async Task RequestCompletionAsync(
+        ScriptCompletionTriggerKind triggerKind,
+        char? triggerCharacter)
+    {
+        var viewModel = observedViewModel;
+        var document = currentDocument;
+        if (viewModel is null || document is null || !document.IsScript)
+            return;
+
+        CancelCompletionRequest();
+        var cancellation = new CancellationTokenSource();
+        completionRequestCancellation = cancellation;
+        var documentId = document.LanguageDocumentId;
+        var documentVersion = document.TextVersion;
+        var caretOffset = Editor.CaretOffset;
+
+        try
+        {
+            var result = await viewModel.GetCompletionsAsync(
+                document,
+                caretOffset,
+                triggerKind,
+                triggerCharacter,
+                cancellation.Token).ConfigureAwait(false);
+
+            if (cancellation.IsCancellationRequested)
+                return;
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (cancellation.IsCancellationRequested
+                    || !ReferenceEquals(currentDocument, document)
+                    || !viewModel.IsCompletionContextCurrent(document)
+                    || document.LanguageDocumentId != documentId
+                    || document.TextVersion != documentVersion
+                    || Editor.CaretOffset != caretOffset
+                    || result.DocumentId != documentId
+                    || result.DocumentVersion != documentVersion
+                    || result.CaretOffset != caretOffset)
+                {
+                    return;
+                }
+
+                ShowCompletionWindow(result);
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Script completion request failed: {0}", exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(completionRequestCancellation, cancellation))
+                completionRequestCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void ShowCompletionWindow(ScriptCompletionResult result)
+    {
+        CloseCompletionWindow();
+        if (result.Items.Count == 0)
+            return;
+
+        var primaryChange = result.Items[0].Changes[0];
+        var startOffset = Math.Clamp(primaryChange.Start, 0, Editor.Document.TextLength);
+        var endOffset = Math.Clamp(
+            primaryChange.Start + primaryChange.Length,
+            startOffset,
+            Editor.Document.TextLength);
+        var window = new CompletionWindow(Editor.TextArea)
+        {
+            StartOffset = startOffset,
+            EndOffset = endOffset,
+        };
+
+        foreach (var item in result.Items)
+            window.CompletionList.CompletionData.Add(new ScriptCompletionData(item));
+
+        ConfigureCompletionWindow(window);
+
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(completionWindow, window))
+                completionWindow = null;
+        };
+
+        completionWindow = window;
+        window.Show();
+    }
+
+    private void ConfigureCompletionWindow(CompletionWindow window)
+    {
+        window.Background = GetBrush("PanelBackgroundBrush");
+        window.Foreground = GetBrush("EditorForegroundBrush");
+        window.BorderBrush = GetBrush("EditorBorderBrush");
+        window.BorderThickness = new Thickness(1);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.MinWidth = 240;
+        window.MaxWidth = 640;
+
+        var completionList = window.CompletionList;
+        completionList.Background = GetBrush("PanelBackgroundBrush");
+        completionList.Foreground = GetBrush("EditorForegroundBrush");
+
+        // CompletionList hosts its own ListBox. Style that control explicitly because
+        // AvalonEdit's default item template does not inherit the window's theme brushes.
+        completionList.ApplyTemplate();
+        var listBox = FindVisualChild<ListBox>(completionList);
+        if (listBox is null)
+            return;
+
+        listBox.Background = GetBrush("PanelBackgroundBrush");
+        listBox.Foreground = GetBrush("EditorForegroundBrush");
+        listBox.BorderThickness = new Thickness(0);
+        ScrollViewer.SetHorizontalScrollBarVisibility(listBox, ScrollBarVisibility.Disabled);
+
+        var itemStyle = new Style(typeof(ListBoxItem))
+        {
+            BasedOn = Application.Current.TryFindResource(typeof(ListBoxItem)) as Style
+        };
+        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty, GetBrush("EditorForegroundBrush")));
+        itemStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+        itemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(5, 2, 8, 2)));
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsMouseOverProperty,
+            Value = true,
+            Setters = { new Setter(Control.BackgroundProperty, GetBrush("NavigationHoverBrush")) }
+        });
+        itemStyle.Triggers.Add(new Trigger
+        {
+            Property = ListBoxItem.IsSelectedProperty,
+            Value = true,
+            Setters =
+            {
+                new Setter(Control.BackgroundProperty, GetBrush("EditorSelectionBrush")),
+                new Setter(Control.ForegroundProperty, GetBrush("EditorSelectionForegroundBrush"))
+            }
+        });
+        listBox.ItemContainerStyle = itemStyle;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                return match;
+
+            var descendant = FindVisualChild<T>(child);
+            if (descendant is not null)
+                return descendant;
+        }
+
+        return null;
+    }
+
+    private void CancelCompletionRequest()
+    {
+        var cancellation = Interlocked.Exchange(ref completionRequestCancellation, null);
+        if (cancellation is null)
+            return;
+
+        try
+        {
+            cancellation.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The request completed between the exchange and cancellation.
+        }
+    }
+
+    private void CloseCompletionWindow()
+    {
+        var window = completionWindow;
+        completionWindow = null;
+        window?.Close();
+    }
+
+    private sealed class ScriptCompletionData(ScriptCompletionItem item) : ICompletionData
+    {
+        public ImageSource Image => null!;
+
+        public string Text => item.DisplayText;
+
+        public object Content => item.DisplayText;
+
+        public object Description => item.Detail ?? item.Documentation ?? null!;
+
+        public double Priority => 0;
+
+        public bool IncludesCommitCharacter => item.IncludesCommitCharacter;
+
+        public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
+        {
+            var document = textArea.Document;
+            if (item.Changes.Count == 0)
+            {
+                document.Replace(completionSegment, Text);
+                return;
+            }
+
+            var primary = item.Changes[0];
+            var filterDelta = completionSegment.Length - primary.Length;
+            var additionalChanges = item.Changes.Skip(1).ToArray();
+            var edits = additionalChanges
+                .Select(change => (
+                    Offset: change.Start >= primary.Start + primary.Length
+                        ? change.Start + filterDelta
+                        : change.Start,
+                    Length: change.Length,
+                    NewText: change.NewText))
+                .Append((Offset: completionSegment.Offset, Length: completionSegment.Length, NewText: primary.NewText))
+                .OrderByDescending(change => change.Offset)
+                .ToArray();
+
+            using (document.RunUpdate())
+            {
+                foreach (var edit in edits)
+                {
+                    if (edit.Offset < 0 || edit.Length < 0 || edit.Offset + edit.Length > document.TextLength)
+                        continue;
+
+                    document.Replace(edit.Offset, edit.Length, edit.NewText);
+                }
+            }
+
+            var caretOffset = item.NewCaretOffset;
+            foreach (var additional in additionalChanges)
+            {
+                var isBeforePrimary = additional.Start < primary.Start;
+                var isBeforeCaretAfterPrimary = additional.Start >= primary.Start + primary.Length
+                    && additional.Start < item.NewCaretOffset;
+                if (isBeforePrimary || isBeforeCaretAfterPrimary)
+                    caretOffset += additional.NewText.Length - additional.Length;
+            }
+
+            textArea.Caret.Offset = Math.Clamp(caretOffset, 0, document.TextLength);
+        }
+    }
+
     private void OnThemeChanged(object? sender, ThemeChangedEventArgs e) => ApplyEditorTheme();
 
     private void ApplyEditorTheme()
@@ -528,6 +1010,8 @@ public partial class EditorSurfaceView : UserControl
         Editor.TextArea.TextView.CurrentLineBackground = GetBrush("EditorCurrentLineBrush");
         Editor.TextArea.TextView.CurrentLineBorder = new Pen(GetBrush("EditorCurrentLineBrush"), 1);
         Editor.TextArea.TextView.Redraw();
+        if (completionWindow is not null)
+            ConfigureCompletionWindow(completionWindow);
     }
 
     private static SolidColorBrush GetBrush(string resourceKey) =>

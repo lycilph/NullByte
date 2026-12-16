@@ -70,6 +70,12 @@ public partial class EditorDocumentViewModel : ObservableObject
         this.session = session;
     }
 
+    /// <summary>Stable identity used to correlate language-service requests across tab switches.</summary>
+    public string LanguageDocumentId { get; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>Monotonically increasing source-buffer version for stale completion rejection.</summary>
+    public long TextVersion { get; private set; }
+
     /// <summary>Creates an untitled, plain (non-script) document with no path identity.</summary>
     public static EditorDocumentViewModel CreateUntitled(
         IUserDialogService dialogs, IGameSession? session, string displayName)
@@ -538,6 +544,7 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     partial void OnTextChanged(string value)
     {
+        TextVersion++;
         RefreshDirtyState();
         OnPropertyChanged(nameof(SizeBytes));
         OnPropertyChanged(nameof(SizeDisplay));
@@ -563,6 +570,7 @@ public partial class EditorDocumentViewModel : ObservableObject
 
     partial void OnPathChanged(string value)
     {
+        TextVersion++;
         RaiseKindChanged();
         SetRamMeasurement(null);
         SetDiagnostics([]);
