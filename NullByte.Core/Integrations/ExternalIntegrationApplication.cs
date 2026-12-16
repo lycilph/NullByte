@@ -44,6 +44,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         private readonly IGameSession session;
         private readonly Action<GameEvent> handler;
         private IDisposable? subscription;
+        private IGame? subscribedGame;
         private bool disposed;
 
         public SessionEventSubscription(IGameSession session, Action<GameEvent> handler)
@@ -73,12 +74,17 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
             lock (sync)
             {
                 if (disposed) return;
-                subscription?.Dispose();
                 Subscribe(game);
             }
         }
 
-        private void Subscribe(IGame game) => subscription = game.Events.Subscribe(this);
+        private void Subscribe(IGame game)
+        {
+            if (ReferenceEquals(subscribedGame, game)) return;
+            subscription?.Dispose();
+            subscribedGame = game;
+            subscription = game.Events.Subscribe(this);
+        }
 
         public void Dispose()
         {
@@ -89,6 +95,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
                 session.Changed -= OnSessionChanged;
                 subscription?.Dispose();
                 subscription = null;
+                subscribedGame = null;
             }
         }
     }
