@@ -551,7 +551,21 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                     await SendErrorAsync(socket, requestId, "protocol-version-unsupported", $"Protocol major version {major} is not supported.", cancellationToken).ConfigureAwait(false);
                     return false;
                 }
-                await SendResultAsync(socket, requestId, new { protocolId = ProtocolId, protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) }, gameInstanceId = instanceId }, cancellationToken).ConfigureAwait(false);
+                ExternalIntegrationInitialization initialization = protocolHandler is null
+                    ? new ExternalIntegrationInitialization(false, Array.Empty<string>())
+                    : await protocolHandler.GetInitializationInfoAsync(actor, cancellationToken).ConfigureAwait(false);
+                await SendResultAsync(
+                    socket,
+                    requestId,
+                    new
+                    {
+                        protocolId = ProtocolId,
+                        protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) },
+                        gameInstanceId = instanceId,
+                        gameReady = initialization.GameReady,
+                        capabilities = initialization.Capabilities
+                    },
+                    cancellationToken).ConfigureAwait(false);
                 return true;
             }
             if (!initialized)
