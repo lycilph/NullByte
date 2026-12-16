@@ -65,9 +65,19 @@ public sealed partial class ScriptLanguageService : IScriptLanguageService, IDis
     /// <summary>Initializes Roslyn completion services ahead of the first interactive request.</summary>
     public Task WarmUpAsync(CancellationToken cancellationToken = default) =>
         Task.Run(
-            async () => await GetCompletionsAsync(
-                new ScriptLanguageRequest("warmup", "warmup.cs", "nb.", 3, 0, []),
-                cancellationToken).ConfigureAwait(false),
+            async () =>
+            {
+                await GetCompletionsAsync(
+                    new ScriptLanguageRequest("warmup-completion", "warmup.cs", "nb.", 3, 0, []),
+                    cancellationToken).ConfigureAwait(false);
+                await GetHoverAsync(
+                    new ScriptLanguageRequest(
+                        "warmup-hover", "warmup.cs", "nb.Player.Skills.Hacking.Level", 31, 0, []),
+                    cancellationToken).ConfigureAwait(false);
+                await GetSignatureHelpAsync(
+                    new ScriptLanguageRequest("warmup-signature", "warmup.cs", "nb.Hack(", 8, 0, []),
+                    cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 
     public async Task<ScriptCompletionResult> GetCompletionsAsync(
