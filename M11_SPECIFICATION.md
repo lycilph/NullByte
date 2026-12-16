@@ -98,14 +98,44 @@ The exact discovery filename/location and handshake mechanism will be fixed in t
 
 ## 6. Protocol envelope and versioning
 
-Every client request uses a versioned envelope with:
+A client begins each connection with an `initialize` request. It negotiates the protocol identifier and major/minor version in `params`:
 
-- Protocol version.
-- Request identifier unique within the connection.
+```json
+{
+  "requestId": "initialize-1",
+  "method": "initialize",
+  "params": {
+    "protocolId": "nullbyte.external",
+    "protocolVersion": { "major": 1, "minor": 0 }
+  }
+}
+```
+
+A successful response returns the negotiated protocol version and game instance identifier. A protocol identifier or major-version mismatch returns a structured error and does not initialize the session. A newer client minor version negotiates down to the highest minor version supported by the server.
+
+After initialization, each request envelope contains:
+
+- A request identifier unique within the connection.
 - Method name.
 - Method-specific parameters.
 
-Every response echoes the request identifier and contains either a result or a structured error. Server-initiated notifications have a notification method and parameters but no request identifier.
+Every response echoes the request identifier and contains either a result or a structured error. Client notifications are not supported in the initial protocol and are ignored; server-initiated notifications can be added in a compatible minor version.
+
+The initial method surface is:
+
+| Method | Purpose |
+| --- | --- |
+| `ping` | Verify that the initialized session is responsive. |
+| `workspace.get` | Return the player's current server and working directory. |
+| `files.list` | List one directory on a discovered server. |
+| `files.read` | Read a file on a discovered server. |
+| `files.write` | Save a file using an expected modification timestamp or create-only expectation. |
+| `language.completion` | Request C# completions from the game scripting language service. |
+| `language.hover` | Request symbol Quick Info. |
+| `language.signatureHelp` | Request signature help. |
+| `language.definition` | Request a symbol definition location. |
+
+File listing, reads and writes are submitted through actor-controlled Core commands. Reads and writes are constrained by the existing file capability policy; writes use optimistic concurrency and must not silently overwrite an externally modified file. Language requests use immutable source snapshots and the existing scripting language service.
 
 The protocol must define:
 - Stable error codes and human-readable messages.
@@ -113,9 +143,9 @@ The protocol must define:
 - Unknown method and unknown field behavior.
 - Maximum payload sizes.
 - Request cancellation and connection-close semantics.
-- Ordering guarantees for notifications and responses.
+- Ordering guarantees for responses.
 
-Protocol versions use an explicit major/minor scheme. A connection begins with a version negotiation/initialization exchange. A major-version mismatch is rejected with a structured compatibility error. Additive optional fields and methods may be introduced in a compatible minor version; existing field meaning and required behavior must not change within a major version.
+Protocol versions use an explicit major/minor scheme. Additive optional fields and methods may be introduced in a compatible minor version; existing field meaning and required behavior must not change within a major version.
 
 The protocol schema and examples are maintained as source documentation in the repository and consumed by both server tests and extension tests where practical.
 

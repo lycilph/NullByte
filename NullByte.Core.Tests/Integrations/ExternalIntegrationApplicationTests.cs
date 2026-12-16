@@ -1,0 +1,191 @@
+using NullByte.Core.Files;
+using NullByte.Core.GameRuntime;
+using NullByte.Core.GameRuntime.Commands;
+using NullByte.Core.GameRuntime.Sessions;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Integrations;
+using NullByte.Core.Scripting;
+using NullByte.Domain;
+using NullByte.Domain.Networking;
+using NullByte.Domain.Players;
+
+namespace NullByte.Core.Tests.Integrations;
+
+public sealed class ExternalIntegrationApplicationTests
+{
+    private static readonly Actor Integration = new(ActorKind.Integration, "vscode-session-test");
+
+    [Fact]
+    public async Task ListDirectoryAsync_WhenDirectoryExists_UsesIntegrationActorCommand()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var result = await application.ListDirectoryAsync(
+            Integration,
+            home.Id.Value,
+            "scripts",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal("scripts", result.Value!.Directory);
+        var entry = Assert.Single(result.Value.Entries);
+        Assert.Equal("main.cs", entry.Name);
+        Assert.False(entry.IsDirectory);
+    }
+
+    [Fact]
+    public async Task ReadFileAsync_WhenFileExists_ReturnsEditorFileResult()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var result = await application.ReadFileAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/main.cs",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal(home.Id.ToString(), result.Value!.ServerId);
+        Assert.Equal("scripts/main.cs", result.Value.Path);
+        Assert.Equal("initial content", result.Value.Content);
+    }
+
+    [Fact]
+    public async Task WriteFileAsync_WhenExpectedTimestampMatches_UpdatesFile()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+        var read = await application.ReadFileAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/main.cs",
+            TestContext.Current.CancellationToken);
+        Assert.True(read.IsSuccess, read.Message);
+
+        var write = await application.WriteFileAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/main.cs",
+            "updated content",
+            read.Value!.ModifiedAt,
+            mustNotExist: false,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(write.IsSuccess, write.Message);
+        Assert.Equal("updated content", write.Value!.Content);
+    }
+
+    [Fact]
+    public async Task WriteFileAsync_WhenCreatingNewFile_RequiresCreateOnlyExpectation()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var write = await application.WriteFileAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/new.cs",
+            "new content",
+            expectedModifiedAt: null,
+            mustNotExist: true,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(write.IsSuccess, write.Message);
+        Assert.Equal("new content", write.Value!.Content);
+    }
+
+    [Fact]
+    public async Task WriteFileAsync_WhenOverwriteHasNoExpectedTimestamp_RejectsRequest()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            application.WriteFileAsync(
+                Integration,
+                home.Id.Value,
+                "scripts/main.cs",
+                "must not overwrite",
+                expectedModifiedAt: null,
+                mustNotExist: false,
+                cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ReadFileAsync_WhenActorIsNotAnIntegration_RejectsRequest()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+        var uiActor = new Actor(ActorKind.Ui, string.Empty);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            application.ReadFileAsync(
+                uiActor,
+                home.Id.Value,
+                "scripts/main.cs",
+                TestContext.Current.CancellationToken));
+    }
+
+    private static IGameSession CreateSession(out Server home)
+    {
+        home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
+        var network = new Network();
+        network.AddServer(home);
+        var state = new GameState(new Player(0, home.Id), network, DateTimeOffset.UnixEpoch);
+        state.FileSystem.WriteFile(home.Id, "scripts/main.cs", "initial content");
+
+        var commands = new CommandHandlerRegistry();
+        commands.Register(new EditorFileCommandHandler());
+        commands.Register(new EditorDirectoryCommandHandler());
+
+        var game = new Game(
+            state,
+            commands,
+            AllowAllActorPolicy.Instance,
+            activityCatalog: ActivityCatalog.Empty);
+        return new GameSession(game);
+    }
+
+    private static IExternalIntegrationApplication CreateApplication(IGameSession session) =>
+        new ExternalIntegrationApplication(
+            session,
+            new StubLanguageService(),
+            new StubSourceSnapshotProvider());
+
+    private sealed class StubLanguageService : IScriptLanguageService
+    {
+        public Task<ScriptCompletionResult> GetCompletionsAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ScriptCompletionResult(
+                request.DocumentId, request.DocumentVersion, request.CaretOffset, []));
+
+        public Task<ScriptHoverResult?> GetHoverAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptHoverResult?>(null);
+
+        public Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptSignatureHelp?>(null);
+
+        public Task<ScriptDefinitionResult?> GetDefinitionAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ScriptDefinitionResult?>(null);
+    }
+
+    private sealed class StubSourceSnapshotProvider : IScriptSourceSnapshotProvider
+    {
+        public Task<IReadOnlyList<ScriptSourceFile>> GetIncludedSourcesAsync(
+            Guid originServerId,
+            string fileName,
+            string sourceText,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ScriptSourceFile>>([]);
+    }
+}
