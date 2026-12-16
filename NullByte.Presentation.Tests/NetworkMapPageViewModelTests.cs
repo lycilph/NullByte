@@ -377,7 +377,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.SetCurrentServer("joesguns");
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => Node(viewModel, "meridian-bank").HopsFromCurrent == 1);
 
         Assert.Equal("meridian-bank", viewModel.SelectedServer?.Hostname);
         Assert.Equal(1, Node(viewModel, "meridian-bank").HopsFromCurrent);
@@ -393,7 +393,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.AddServer("newhost", ["sigma-cosmetics"]);
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => viewModel.AllServers.Any(node => node.Hostname == "newhost"));
 
         var newHost = Node(viewModel, "newhost");
         Assert.True(newHost.IsNew);
@@ -410,9 +410,10 @@ public sealed class NetworkMapPageViewModelTests
         await using var loaded = LoadedMap.Load(game);
         var viewModel = loaded.ViewModel;
         var before = viewModel.AllServers.Select(node => node.Hostname).ToArray();
+        var queriesBefore = game.QueryCount<GetNetworkOverviewQuery>();
 
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => game.QueryCount<GetNetworkOverviewQuery>() > queriesBefore);
 
         Assert.Equal(before, viewModel.AllServers.Select(node => node.Hostname));
     }
@@ -518,9 +519,10 @@ public sealed class NetworkMapPageViewModelTests
         await using var loaded = LoadedMap.Load(game);
         var viewModel = loaded.ViewModel;
         var before = viewModel.AllServers.ToDictionary(node => node.Hostname, node => (node.X, node.Y));
+        var queriesBefore = game.QueryCount<GetNetworkOverviewQuery>();
 
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => game.QueryCount<GetNetworkOverviewQuery>() > queriesBefore);
 
         Assert.Equal(before, viewModel.AllServers.ToDictionary(node => node.Hostname, node => (node.X, node.Y)));
     }
@@ -539,7 +541,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.AddServer("newhost", ["foodnstuff"]);
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => viewModel.AllServers.Any(node => node.Hostname == "newhost"));
 
         var after = viewModel.AllServers
             .Where(node => node.LayerIndex == 2)
@@ -588,7 +590,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.AddServer("newhost", ["sigma-cosmetics"]);
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => viewModel.NewHostCount == 1);
 
         Assert.Equal(fitBefore, viewModel.FitRequest);
         Assert.Equal(1, viewModel.NewHostCount);
@@ -605,7 +607,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.AddServer("newhost", ["sigma-cosmetics"]);
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => viewModel.FitRequest > fitBefore);
 
         Assert.True(viewModel.FitRequest > fitBefore);
         Assert.Equal(0, viewModel.NewHostCount);
@@ -620,7 +622,7 @@ public sealed class NetworkMapPageViewModelTests
         viewModel.ViewportLocation = new Point(50, 50);
         game.AddServer("newhost", ["sigma-cosmetics"]);
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => viewModel.NewHostCount == 1);
         var fitBefore = viewModel.FitRequest;
 
         viewModel.RequestFitCommand.Execute(null);
@@ -748,7 +750,7 @@ public sealed class NetworkMapPageViewModelTests
 
         game.SetCurrentServer("joesguns");
         game.PublishLocationChanged();
-        LoadedMap.Pump(loaded.Dispatcher);
+        LoadedMap.PumpUntil(loaded.Dispatcher, () => Node(viewModel, "joesguns").IsCurrent);
 
         Assert.Equal(8, viewModel.MiniMapNodes.Count);
         Assert.Equal(viewModel.Connections.Count, viewModel.MiniMapEdges.Count);
@@ -885,8 +887,22 @@ public sealed class NetworkMapPageViewModelTests
 
         public static void Pump(Dispatcher dispatcher)
         {
-            for (var attempt = 0; attempt < 4; attempt++)
+            for (var attempt = 0; attempt < 8; attempt++)
                 PumpDispatcher(dispatcher);
+        }
+
+        // The reload chain (event -> refresh -> queries -> dispatcher apply) can
+        // straddle a fixed number of pumps when a continuation resumes
+        // off-thread, so event-driven tests pump until the expected state is
+        // observable instead of assuming a fixed pump count suffices.
+        public static void PumpUntil(Dispatcher dispatcher, Func<bool> condition)
+        {
+            for (var attempt = 0; attempt < 200; attempt++)
+            {
+                if (condition()) return;
+                PumpDispatcher(dispatcher);
+                Thread.Yield();
+            }
         }
 
         public async ValueTask DisposeAsync()
