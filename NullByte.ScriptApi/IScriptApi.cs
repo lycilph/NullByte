@@ -42,15 +42,12 @@ public interface IScriptApi
     IScriptAugmentationsApi Augmentations { get; }
 
     /// <summary>Server actions and information (<c>nb.Server</c>).</summary>
-    [RamCost(0.1)]
     IScriptServerApi Server { get; }
 
     /// <summary>Network discovery (<c>nb.Network</c>).</summary>
-    [RamCost(0.1)]
     IScriptNetworkApi Network { get; }
 
     /// <summary>Script process management (<c>nb.Process</c>).</summary>
-    [RamCost(0.1)]
     IScriptProcessApi Process { get; }
 
     /// <summary>
