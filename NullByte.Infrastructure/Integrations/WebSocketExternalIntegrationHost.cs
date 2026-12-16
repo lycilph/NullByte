@@ -644,9 +644,19 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         WebSocket socket, object? requestId, string code, string message, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
         SendEnvelopeAsync(socket, new { requestId, error = new { code, message } }, sendLock, cancellationToken);
 
-    private static Task SendWorkspaceResetNotificationAsync(
-        WebSocket socket, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
-        SendNotificationAsync(socket, sendLock, new { method = "workspace.reset" }, cancellationToken);
+    private static async Task SendWorkspaceResetNotificationAsync(
+        WebSocket socket, SemaphoreSlim sendLock, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendNotificationAsync(
+                socket, sendLock, new { method = "workspace.reset" }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not send an external integration workspace-reset notification: {0}", exception);
+        }
+    }
 
     private static Task SendNotificationAsync(
         WebSocket socket, SemaphoreSlim sendLock, object notification, CancellationToken cancellationToken) =>
