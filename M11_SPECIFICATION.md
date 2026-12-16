@@ -132,12 +132,13 @@ The initial method surface is:
 | `files.read` | Read a file on a discovered server. |
 | `files.write` | Save a file using an expected modification timestamp or create-only expectation. |
 | `files.changed` (notification) | Notify the client when a virtual file or directory is created, changed or deleted in the game. |
+| `workspace.reset` (notification) | Notify the client when the active game session is replaced; the client refreshes workspace and language state. |
 | `language.completion` | Request C# completions from the game scripting language service. |
 | `language.hover` | Request symbol Quick Info. |
 | `language.signatureHelp` | Request signature help. |
 | `language.definition` | Request a symbol definition location. |
 
-`files.changed` notifications carry the game event sequence, server ID, hostname, virtual path, change kind (`created`, `changed`, `deleted`) and directory flag. Notifications are sent only after initialization and are scoped to the active client session. They are not replayed after reconnect; the client performs a full refresh on reconnect. Sends are serialized with ordinary responses.
+`files.changed` notifications carry the game event sequence, server ID, hostname, virtual path, change kind (`created`, `changed`, `deleted`) and directory flag. `workspace.reset` is emitted when `IGameSession` replaces its active runtime. Notifications are sent only after initialization and are scoped to the active client session. They are not replayed after reconnect; the client performs a full refresh on reconnect. Sends are serialized with ordinary responses.
 
 File listing, reads and writes are submitted through actor-controlled Core commands. Reads and writes are constrained by the existing file capability policy; writes use optimistic concurrency and must not silently overwrite an externally modified file. Language requests use immutable source snapshots and the existing scripting language service.
 
