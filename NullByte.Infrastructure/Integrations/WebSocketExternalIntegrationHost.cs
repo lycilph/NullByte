@@ -522,11 +522,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                     socket, actor, message.ToArray(), initialized, sendLock, cancellationToken).ConfigureAwait(false);
                 if (!wasInitialized && initialized && protocolHandler is not null)
                 {
-                    eventSubscription = protocolHandler.SubscribeToEvents(gameEvent =>
-                    {
-                        if (gameEvent is FileChangedEvent changed)
-                            _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
-                    });
+                    eventSubscription = protocolHandler.SubscribeToEvents(
+                        gameEvent =>
+                        {
+                            if (gameEvent is FileChangedEvent changed)
+                                _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
+                        },
+                        () => _ = SendWorkspaceResetNotificationAsync(socket, sendLock, cancellationToken));
                 }
             }
         }
@@ -641,6 +643,14 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
     private static Task SendErrorAsync(
         WebSocket socket, object? requestId, string code, string message, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
         SendEnvelopeAsync(socket, new { requestId, error = new { code, message } }, sendLock, cancellationToken);
+
+    private static Task SendWorkspaceResetNotificationAsync(
+        WebSocket socket, SemaphoreSlim sendLock, CancellationToken cancellationToken) =>
+        SendNotificationAsync(socket, sendLock, new { method = "workspace.reset" }, cancellationToken);
+
+    private static Task SendNotificationAsync(
+        WebSocket socket, SemaphoreSlim sendLock, object notification, CancellationToken cancellationToken) =>
+        SendEnvelopeAsync(socket, notification, sendLock, cancellationToken);
 
     private static async Task SendFileChangedNotificationAsync(
         WebSocket socket,
