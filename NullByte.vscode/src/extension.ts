@@ -30,6 +30,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`));
+  controller.onNotification((method, params) => fileSystem?.handleNotification(method, params));
   context.subscriptions.push(
     output,
     status,
