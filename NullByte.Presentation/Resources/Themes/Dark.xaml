@@ -12,13 +12,13 @@
     <SolidColorBrush x:Key="NavigationHoverBrush" Color="#223B30" />
     <SolidColorBrush x:Key="NavigationPressedBrush" Color="#2B493A" />
 
-    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#26372D" />
+    <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#282B2F" />
     <SolidColorBrush x:Key="EditorForegroundBrush" Color="#DCE8DF" />
-    <SolidColorBrush x:Key="EditorLineNumberBrush" Color="#718A79" />
+    <SolidColorBrush x:Key="EditorLineNumberBrush" Color="#89939D" />
     <SolidColorBrush x:Key="EditorSelectionBrush" Color="#663B704D" />
     <SolidColorBrush x:Key="EditorSelectionForegroundBrush" Color="#F1FFF4" />
-    <SolidColorBrush x:Key="EditorCurrentLineBrush" Color="#304638" />
-    <SolidColorBrush x:Key="EditorBorderBrush" Color="#293B30" />
+    <SolidColorBrush x:Key="EditorCurrentLineBrush" Color="#343A40" />
+    <SolidColorBrush x:Key="EditorBorderBrush" Color="#42484F" />
     <SolidColorBrush x:Key="EditorCaretBrush" Color="#4ADE80" />
     <SolidColorBrush x:Key="EditorCommentBrush" Color="#779D83" />
     <SolidColorBrush x:Key="EditorStringBrush" Color="#D7BA7D" />
