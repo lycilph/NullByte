@@ -24,7 +24,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "language.definition"
     ];
 
-    public IDisposable SubscribeToEvents(Action<GameEvent> handler) => application.SubscribeToEvents(handler);
+    public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null) =>
+        application.SubscribeToEvents(handler, onSessionChanged);
 
     public async Task<ExternalIntegrationInitialization> GetInitializationInfoAsync(
         Actor actor,
