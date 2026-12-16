@@ -199,8 +199,8 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal("read-1", response.RootElement.GetProperty("requestId").GetString());
         Assert.Equal("fake content", response.RootElement.GetProperty("result").GetProperty("content").GetString());
         Assert.NotNull(application.LastActor);
-        Assert.Equal(ActorKind.Integration, application.LastActor!.Kind);
-        Assert.StartsWith("session-", application.LastActor.Id);
+        Assert.Equal(ActorKind.Integration, application.LastActor!.Value.Kind);
+        Assert.StartsWith("session-", application.LastActor.Value.Id);
     }
 
     [Fact]
