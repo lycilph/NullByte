@@ -16,14 +16,24 @@ export function activate(context: vscode.ExtensionContext): void {
   const pollInterval = config.get<number>("discoveryPollIntervalMs", 1500);
   const requestTimeout = config.get<number>("requestTimeoutMs", 10000);
 
+  let fileSystem: GameFileSystemProvider | undefined;
   controller = new IntegrationController(
-    (state, detail) => updateStatus(status, state, detail),
+    (state, detail) => {
+      updateStatus(status, state, detail);
+      if (state === "connected") {
+        for (const folder of vscode.workspace.workspaceFolders ?? []) {
+          if (folder.uri.scheme !== "nullbyte") continue;
+          output.appendLine(`[${new Date().toLocaleTimeString()}] Refreshing NullByte Explorer workspace '${folder.name}'.`);
+          fileSystem?.refresh(folder.uri);
+        }
+      }
+    },
     message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`),
     pollInterval,
     requestTimeout,
   );
 
-  const fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`));
+  fileSystem = new GameFileSystemProvider(controller, message => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`));
   context.subscriptions.push(
     output,
     status,
