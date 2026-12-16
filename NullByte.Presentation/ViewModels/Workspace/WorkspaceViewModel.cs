@@ -27,6 +27,9 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
 
     public event Action? SystemRequested;
 
+    /// <summary>Raised when the menu asks for the network map; the shell opens it as a temporary full-window page.</summary>
+    public event Action? NetworkMapRequested;
+
     public WorkspaceViewModel(
         WorkspaceMenuViewModel menu,
         TerminalViewModel terminal,
@@ -78,7 +81,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         Menu.BotnetRequested += ShowBotnet;
         Menu.CloudServersRequested += ShowCloudServers;
         Menu.DarkWebRequested += ShowDarkWeb;
-        Menu.NetworkMapRequested += ShowNetworkMap;
+        Menu.NetworkMapRequested += OnNetworkMapRequested;
         if (darkWeb is not null) darkWeb.ProgramsChanged += OnProgramsChanged;
         _ = RefreshMapAvailabilityAsync();
         Menu.ActivityRequested += ShowActivity;
@@ -169,7 +172,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
         Menu.BotnetRequested -= ShowBotnet;
         Menu.CloudServersRequested -= ShowCloudServers;
         Menu.DarkWebRequested -= ShowDarkWeb;
-        Menu.NetworkMapRequested -= ShowNetworkMap;
+        Menu.NetworkMapRequested -= OnNetworkMapRequested;
         if (darkWeb is not null) darkWeb.ProgramsChanged -= OnProgramsChanged;
         Menu.ActivityRequested -= ShowActivity;
         Menu.FactionsRequested -= ShowFactions;
@@ -225,7 +228,7 @@ public partial class WorkspaceViewModel : ObservableObject, IDisposable, IDebugP
     private void ShowFactions() { if (activities.TryGetValue("Factions", out var page)) MainContent = page; }
     private void ShowAugmentations() { if (activities.TryGetValue("Augmentations", out var page)) MainContent = page; }
     private void ShowDarkWeb() { if (darkWeb is not null) MainContent = darkWeb; }
-    private void ShowNetworkMap() { if (networkMap is not null) MainContent = networkMap; }
+    private void OnNetworkMapRequested() => NetworkMapRequested?.Invoke();
     private async void OnProgramsChanged() => await RefreshMapAvailabilityAsync();
     private async Task RefreshMapAvailabilityAsync() { if (networkMap is not null) await networkMap.RefreshAvailabilityAsync(); Menu.CanOpenNetworkMap = networkMap?.IsUnlocked == true; }
     private void ShowActivity(string kind)

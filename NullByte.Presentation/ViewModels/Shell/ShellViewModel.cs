@@ -82,6 +82,14 @@ public partial class ShellViewModel : ObservableObject
         NavigateTemporarilyTo<EditorWorkspaceViewModel>();
     }
 
+    private void OpenNetworkMap()
+    {
+        if (currentViewModel is NetworkMapPageViewModel)
+            return;
+
+        NavigateTemporarilyTo<NetworkMapPageViewModel>();
+    }
+
     private void NavigateTemporarilyTo<TViewModel>() where TViewModel : class
     {
         if (returnViewModel is not null || currentViewModel is null)
@@ -129,9 +137,12 @@ public partial class ShellViewModel : ObservableObject
         {
             previousWorkspace.SystemRequested -= OpenSystemChannel;
             previousWorkspace.Menu.EditorRequested -= OpenEditor;
+            previousWorkspace.NetworkMapRequested -= OpenNetworkMap;
         }
         if (currentViewModel is SystemChannelViewModel previousSystem)
             previousSystem.ReturnRequested -= ReturnFromTemporaryPage;
+        if (currentViewModel is NetworkMapPageViewModel previousMap)
+            previousMap.ReturnRequested -= ReturnFromTemporaryPage;
 
         // The Editor is an application-lifetime singleton owned by the DI container.
         // A page beneath a temporary full-window destination is retained until return.
@@ -164,9 +175,12 @@ public partial class ShellViewModel : ObservableObject
         {
             workspace.SystemRequested += OpenSystemChannel;
             workspace.Menu.EditorRequested += OpenEditor;
+            workspace.NetworkMapRequested += OpenNetworkMap;
         }
         if (currentViewModel is SystemChannelViewModel system)
             system.ReturnRequested += ReturnFromTemporaryPage;
+        if (currentViewModel is NetworkMapPageViewModel map)
+            map.ReturnRequested += ReturnFromTemporaryPage;
 
         startupViewModel = Current as StartupViewModel;
         if (startupViewModel is not null)

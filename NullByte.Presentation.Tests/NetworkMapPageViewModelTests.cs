@@ -26,6 +26,20 @@ public sealed class NetworkMapPageViewModelTests
     }
 
     [Fact]
+    public async Task ReturnToPreviousPage_RaisesReturnRequested()
+    {
+        var game = new FakeGame();
+        await using var session = new GameSession(game);
+        using var viewModel = new NetworkMapPageViewModel(session);
+        var raised = false;
+        viewModel.ReturnRequested += () => raised = true;
+
+        viewModel.ReturnToPreviousPageCommand.Execute(null);
+
+        Assert.True(raised);
+    }
+
+    [Fact]
     public async Task RefreshAvailabilityAsync_ProgramOwned_QueriesOnlyTheProgramCatalog()
     {
         var game = new FakeGame();

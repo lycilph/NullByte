@@ -280,6 +280,12 @@ public partial class NetworkMapPageViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Raised by the top-bar Back action; the shell returns to the suspended origin page.</summary>
+    public event Action? ReturnRequested;
+
+    [RelayCommand]
+    private void ReturnToPreviousPage() => ReturnRequested?.Invoke();
+
     [RelayCommand]
     private void ShowGraph() => IsListView = false;
 
