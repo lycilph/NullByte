@@ -293,6 +293,74 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
         return await languageService.GetCompletionsAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<ScriptHoverResult?> GetHoverAsync(
+        EditorDocumentViewModel document,
+        int caretOffset,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await CreateLanguageRequestAsync(document, caretOffset, cancellationToken).ConfigureAwait(false);
+        return request is null
+            ? null
+            : await languageService.GetHoverAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptSignatureHelp?> GetSignatureHelpAsync(
+        EditorDocumentViewModel document,
+        int caretOffset,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await CreateLanguageRequestAsync(document, caretOffset, cancellationToken).ConfigureAwait(false);
+        return request is null
+            ? null
+            : await languageService.GetSignatureHelpAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptDefinitionResult?> GetDefinitionAsync(
+        EditorDocumentViewModel document,
+        int caretOffset,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await CreateLanguageRequestAsync(document, caretOffset, cancellationToken).ConfigureAwait(false);
+        return request is null
+            ? null
+            : await languageService.GetDefinitionAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ScriptLanguageRequest?> CreateLanguageRequestAsync(
+        EditorDocumentViewModel document,
+        int caretOffset,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var documentId = document.LanguageDocumentId;
+        var version = document.TextVersion;
+        var sourceText = document.Text;
+        var fileName = document.Path;
+        var offset = Math.Clamp(caretOffset, 0, sourceText.Length);
+        if (!Documents.Contains(document)
+            || !document.IsScript
+            || document.OriginServerGuid is not { } originServerId
+            || !ReferenceEquals(document.OriginGame, session.Current))
+            return null;
+
+        var openDocuments = Documents
+            .Where(other => !ReferenceEquals(other, document)
+                && other.IsScript
+                && other.OriginServerGuid == originServerId)
+            .Select(other => new ScriptSourceFile(other.Path, other.Text))
+            .ToArray();
+        var includedFiles = await sourceSnapshotProvider.GetIncludedSourcesAsync(
+            originServerId, fileName, sourceText, openDocuments, cancellationToken).ConfigureAwait(false);
+
+        if (!Documents.Contains(document)
+            || document.TextVersion != version
+            || !ReferenceEquals(document.OriginGame, session.Current))
+            return null;
+
+        return new ScriptLanguageRequest(
+            documentId, fileName, sourceText, offset, version, includedFiles);
+    }
+
     /// <summary>Adjusts the bottom-panel height from a splitter drag (delta in pixels, clamped).</summary>
     public void AdjustBottomPanelHeight(double delta)
     {
