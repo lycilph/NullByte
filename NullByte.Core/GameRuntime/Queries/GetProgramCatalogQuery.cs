@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.GameRuntime.Queries;

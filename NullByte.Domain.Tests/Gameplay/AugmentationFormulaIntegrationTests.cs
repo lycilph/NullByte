@@ -12,11 +12,11 @@ public sealed class AugmentationFormulaIntegrationTests
     public void ServerOperationFormulas_ApplyHackingChanceMoneySpeedGrowAndExperienceModifiers()
     {
         var modifiers = CreateModifiers(
-            (AugmentationModifier.HackingChance, 1.5),
-            (AugmentationModifier.HackingMoney, 1.5),
-            (AugmentationModifier.HackingSpeed, 2),
-            (AugmentationModifier.HackingGrow, 2),
-            (AugmentationModifier.HackingExperience, 2));
+            (AugmentationEffectKind.HackingChance, 1.5),
+            (AugmentationEffectKind.HackingMoney, 1.5),
+            (AugmentationEffectKind.HackingSpeed, 2),
+            (AugmentationEffectKind.HackingGrow, 2),
+            (AugmentationEffectKind.HackingExperience, 2));
         var balance = new BalanceConfig();
         var player = new Player(0);
         player.Skills.AddExperience(SkillKind.Hacking, 100_000);
@@ -36,8 +36,8 @@ public sealed class AugmentationFormulaIntegrationTests
     public void BotnetFormulas_ApplyProductionAndCostModifiers()
     {
         var modifiers = CreateModifiers(
-            (AugmentationModifier.BotnetProduction, 2),
-            (AugmentationModifier.BotnetCost, 2));
+            (AugmentationEffectKind.BotnetProduction, 2),
+            (AugmentationEffectKind.BotnetCost, 2));
         var balance = new BalanceConfig();
         var baseline = new BotnetFormulas(balance);
         var enhanced = new BotnetFormulas(balance, modifiers);
@@ -48,9 +48,9 @@ public sealed class AugmentationFormulaIntegrationTests
         Assert.Equal(baseline.CalculateLevelUpgradeCost(1) / 2, enhanced.CalculateLevelUpgradeCost(1));
     }
 
-    private static AugmentationModifiers CreateModifiers(params (AugmentationModifier Modifier, double Factor)[] effects)
+    private static AugmentationModifiers CreateModifiers(params (AugmentationEffectKind Modifier, double Factor)[] effects)
     {
-        var definition = new AugmentationDefinition(
+        var definition = new Augmentation(
             "test", "Test", "Test", [], 0, 0, [],
             effects.ToDictionary(x => x.Modifier, x => x.Factor));
         var catalog = new AugmentationCatalog([definition]);

@@ -62,17 +62,17 @@ internal sealed class ScriptCompiler
         ArgumentException.ThrowIfNullOrWhiteSpace(filename);
 
         readInclude ??= static _ => Task.FromResult<string?>(null);
-        var graph = await new IncludeResolver(readInclude).ResolveAsync(filename, source, cancellationToken)
+        var graph = await new ScriptIncludeResolver(readInclude).ResolveAsync(filename, source, cancellationToken)
             .ConfigureAwait(false);
         if (graph.HasErrors)
             return new ScriptCompilation([], graph.Diagnostics, 0, []);
 
         // Parse every file with its #include lines blanked, so line numbers stay the player's own.
-        var originalText = SourceText.From(IncludeScanner.Blank(source, graph.Root.Directives), Encoding.UTF8);
+        var originalText = SourceText.From(ScriptIncludeScanner.Blank(source, graph.Root.Directives), Encoding.UTF8);
         var originalTree = CSharpSyntaxTree.ParseText(originalText, ParseOptions, filename);
         var includeTrees = graph.Includes
             .Select(include => CSharpSyntaxTree.ParseText(
-                SourceText.From(IncludeScanner.Blank(include.Source, include.Directives), Encoding.UTF8),
+                SourceText.From(ScriptIncludeScanner.Blank(include.Source, include.Directives), Encoding.UTF8),
                 ParseOptions,
                 include.Path))
             .ToArray();

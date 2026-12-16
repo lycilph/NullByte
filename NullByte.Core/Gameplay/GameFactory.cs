@@ -2,6 +2,14 @@ using NullByte.Core.Files;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Simulation;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Botnet;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.CloudServers;
+using NullByte.Core.Gameplay.Networking;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -417,10 +425,10 @@ public sealed class GameFactory : IGameFactory
     internal static ActivityCatalog MapActivityCatalog(ActivityCatalogDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        var courses = definition.Courses.Select(x => new CourseDefinition(x.Id, MapActivityKind(x.Kind), x.CostPerSecond, MapActivitySkills(x.ExperiencePerSecond), x.AllowedFacilityIds)).ToImmutableArray();
-        var facilities = definition.Facilities.Select(x => new FacilityDefinition(x.Id, MapActivityKind(x.Kind), x.ExperienceMultiplier, x.CostMultiplier)).ToImmutableArray();
-        var companies = definition.Companies.Select(c => new CompanyDefinition(c.Id, c.Careers.Select(career => new CareerDefinition(career.Id, career.Ranks.Select(r => new JobRankDefinition(r.Title, r.SalaryPerSecond, r.ReputationPerSecond, r.RequiredReputation, MapActivityRequirements(r.RequiredLevels), MapActivitySkills(r.ExperiencePerSecond), MapActivitySkills(r.ReputationWeights)) { ReputationSkillFloor = r.ReputationSkillFloor }).ToImmutableArray())).ToImmutableArray())).ToImmutableArray();
-        var crimes = definition.Crimes.Select(x => new CrimeDefinition(x.Id, x.DurationSeconds, x.Reward, x.Difficulty, MapActivitySkills(x.Experience), MapActivitySkills(x.SuccessWeights))).ToImmutableArray();
+        var courses = definition.Courses.Select(x => new Course(x.Id, MapActivityKind(x.Kind), x.CostPerSecond, MapActivitySkills(x.ExperiencePerSecond), x.AllowedFacilityIds)).ToImmutableArray();
+        var facilities = definition.Facilities.Select(x => new Facility(x.Id, MapActivityKind(x.Kind), x.ExperienceMultiplier, x.CostMultiplier)).ToImmutableArray();
+        var companies = definition.Companies.Select(c => new Company(c.Id, c.Careers.Select(career => new Career(career.Id, career.Ranks.Select(r => new JobRank(r.Title, r.SalaryPerSecond, r.ReputationPerSecond, r.RequiredReputation, MapActivityRequirements(r.RequiredLevels), MapActivitySkills(r.ExperiencePerSecond), MapActivitySkills(r.ReputationWeights)) { ReputationSkillFloor = r.ReputationSkillFloor }).ToImmutableArray())).ToImmutableArray())).ToImmutableArray();
+        var crimes = definition.Crimes.Select(x => new Crime(x.Id, x.DurationSeconds, x.Reward, x.Difficulty, MapActivitySkills(x.Experience), MapActivitySkills(x.SuccessWeights))).ToImmutableArray();
         return new ActivityCatalog(courses, facilities, companies, crimes);
     }
 

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using NullByte.Core.Conditions;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Networking;

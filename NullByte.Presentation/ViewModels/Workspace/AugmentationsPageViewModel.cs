@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.IO;

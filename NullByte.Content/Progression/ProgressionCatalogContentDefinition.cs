@@ -2,19 +2,19 @@ namespace NullByte.Content.Progression;
 
 public sealed record FactionCatalogContentDefinition
 {
-    public IReadOnlyList<FactionContentDefinition> Factions { get; init; } = [];
+    public IReadOnlyList<FactionDefinition> Factions { get; init; } = [];
 }
 
-public sealed record FactionContentDefinition
+public sealed record FactionDefinition
 {
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
-    public FactionRequirementsContentDefinition Requirements { get; init; } = new();
+    public FactionRequirementsDefinition Requirements { get; init; } = new();
     public IReadOnlyList<string> Enemies { get; init; } = [];
     public IReadOnlyList<string> Work { get; init; } = [];
 }
 
-public sealed record FactionRequirementsContentDefinition
+public sealed record FactionRequirementsDefinition
 {
     public int HackingLevel { get; init; }
     public IReadOnlyList<string> BackdooredServers { get; init; } = [];
@@ -26,10 +26,10 @@ public sealed record FactionRequirementsContentDefinition
 
 public sealed record AugmentationCatalogContentDefinition
 {
-    public IReadOnlyList<AugmentationContentDefinition> Augmentations { get; init; } = [];
+    public IReadOnlyList<AugmentationDefinition> Augmentations { get; init; } = [];
 }
 
-public sealed record AugmentationContentDefinition
+public sealed record AugmentationDefinition
 {
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;

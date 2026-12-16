@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Botnet;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.ScriptApi;
 
@@ -9,7 +9,7 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
     public async Task<int> NumberOfNodesAsync() =>
         (await core.QueryAsync(new GetBotnetStateQuery()).ConfigureAwait(false)).NodeCount;
 
-    public async Task<ScriptBotnetPurchaseResult> PurchaseNodeAsync()
+    public async Task<ScriptBotnetActionResult> PurchaseNodeAsync()
     {
         try
         {
@@ -44,16 +44,16 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
     public async Task<decimal?> GetCoreUpgradeCostAsync(int nodeIndex) =>
         (await TryGetNodeAsync(nodeIndex).ConfigureAwait(false))?.CoresUpgradeCost;
 
-    public Task<ScriptBotnetPurchaseResult> UpgradeLevelAsync(int nodeIndex) =>
+    public Task<ScriptBotnetActionResult> UpgradeLevelAsync(int nodeIndex) =>
         UpgradeAsync(nodeIndex, BotnetUpgradeType.Level);
 
-    public Task<ScriptBotnetPurchaseResult> UpgradeRamAsync(int nodeIndex) =>
+    public Task<ScriptBotnetActionResult> UpgradeRamAsync(int nodeIndex) =>
         UpgradeAsync(nodeIndex, BotnetUpgradeType.Ram);
 
-    public Task<ScriptBotnetPurchaseResult> UpgradeCoreAsync(int nodeIndex) =>
+    public Task<ScriptBotnetActionResult> UpgradeCoreAsync(int nodeIndex) =>
         UpgradeAsync(nodeIndex, BotnetUpgradeType.Cores);
 
-    private async Task<ScriptBotnetPurchaseResult> UpgradeAsync(int nodeIndex, BotnetUpgradeType upgradeType)
+    private async Task<ScriptBotnetActionResult> UpgradeAsync(int nodeIndex, BotnetUpgradeType upgradeType)
     {
         try
         {
@@ -81,9 +81,9 @@ internal sealed class ScriptBotnetApiAdapter(ScriptApiAdapter core) : IScriptBot
         return state.Nodes.FirstOrDefault(node => node.Index == nodeIndex);
     }
 
-    private static ScriptBotnetPurchaseResult Map(BotnetPurchaseResult result) =>
+    private static ScriptBotnetActionResult Map(BotnetPurchaseResult result) =>
         new(result.Succeeded, result.FailureMessage, result.Cost, result.NodeIndex);
 
-    private static ScriptBotnetPurchaseResult Failed(string message, string code) =>
+    private static ScriptBotnetActionResult Failed(string message, string code) =>
         new(false, message, 0m, -1, code);
 }

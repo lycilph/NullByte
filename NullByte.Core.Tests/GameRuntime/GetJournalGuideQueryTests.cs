@@ -1,10 +1,12 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
 using NullByte.Domain.Progression;
-using NullByte.Core.Facts;
+using NullByte.Core.Conditions;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.GameRuntime;

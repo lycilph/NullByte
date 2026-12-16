@@ -1,9 +1,9 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Narrative;
 using NullByte.Core.Persistence.Model;
 using NullByte.Core.Persistence.Restoration;
 using NullByte.Domain.Progression;
-using NullByte.Infrastructure.Persistence.Serialization;
+using NullByte.Infrastructure.Persistence;
 
 namespace NullByte.Infrastructure.Tests.Persistence;
 

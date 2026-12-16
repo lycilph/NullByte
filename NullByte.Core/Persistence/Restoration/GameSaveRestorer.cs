@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.Narrative;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
@@ -175,7 +176,7 @@ public sealed class GameSaveRestorer
 
             var botnet = new Botnet();
             botnet.Restore(snapshot.BotnetNodes.Select(node => new BotnetNode(node.Level, node.Ram, node.Cores)), snapshot.BotnetTotalEarned);
-            var employment = new Employment();
+            var employment = new EmploymentState();
             employment.Restore(snapshot.CompanyReputation, snapshot.Employment.Select(x => new KeyValuePair<string, (string Career, int Rank)>(x.Key, (x.Value.Career, x.Value.Rank))));
             var activityState = new ActivityState();
             if (snapshot.Activity is { } savedActivity)

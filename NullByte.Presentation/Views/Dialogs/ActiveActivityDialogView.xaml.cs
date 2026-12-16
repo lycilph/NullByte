@@ -1,5 +1,6 @@
-using NullByte.Presentation.Views.Startup;
+using NullByte.Views.Startup;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;

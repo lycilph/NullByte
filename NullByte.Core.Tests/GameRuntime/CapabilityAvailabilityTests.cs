@@ -1,5 +1,7 @@
 using NullByte.Core.Conditions;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;

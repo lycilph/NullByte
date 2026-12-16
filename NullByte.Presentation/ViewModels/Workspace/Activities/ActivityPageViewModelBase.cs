@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
@@ -9,7 +9,7 @@ using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.ViewModels.Workspace.Activities;
 
 /// <summary>
 /// Shared lifecycle for the Work, Study, Training and Crime pages. While a page is visible it follows the

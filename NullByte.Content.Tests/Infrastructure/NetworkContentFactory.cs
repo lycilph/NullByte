@@ -7,10 +7,10 @@ public static class NetworkContentFactory
     public static NetworkContentDefinition CreateNetwork() => new()
     {
         Servers = [CreateServer("home"), CreateServer("n00dles")],
-        Connections = [new ConnectionContentDefinition { From = "home", To = "n00dles" }]
+        Connections = [new ConnectionDefinition { From = "home", To = "n00dles" }]
     };
 
-    public static ServerContentDefinition CreateServer(string hostname) => new()
+    public static ServerDefinition CreateServer(string hostname) => new()
     {
         Hostname = hostname,
         MaximumMoney = 100,

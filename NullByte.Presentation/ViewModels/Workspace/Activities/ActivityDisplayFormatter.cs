@@ -1,6 +1,6 @@
 using NullByte.Core.GameRuntime.Views;
 
-namespace NullByte.ViewModels.Workspace;
+namespace NullByte.ViewModels.Workspace.Activities;
 
 /// <summary>Shared one-line activity text used by the focused dialog and the stats background indicator.</summary>
 internal static class ActivityDisplayFormatter

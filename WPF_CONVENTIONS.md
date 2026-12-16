@@ -60,6 +60,7 @@ Do not create a folder just because it is conventional in other WPF applications
 - A view model exposes bindable presentation state and commands. It adapts application-facing contracts for the view; it does not take ownership of application state or domain rules.
 - The shell window hosts the current navigated view model. It remains a composition boundary; its code-behind owns only the visual cross-fade between the startup page and workspace.
 - Composite feature views compose child view models through `ContentControl` and implicit data templates. For example, `WorkspaceView` composes the menu, terminal and stats areas.
+- A shell-navigated page uses the `Page` suffix on both sides (`<Concept>PageViewModel` / `<Concept>PageView`, e.g. `BotnetPageViewModel`); composed regions hosted inside a page (terminal, stats, workspace menu, journal tab) do not.
 - The startup page is the shell's initial content when enabled. Its view model owns the ordered boot-message sequence; its code-behind starts that sequence when the page loads and hosts the visual digital-rain effect.
 
 ## UI updates and event-driven state

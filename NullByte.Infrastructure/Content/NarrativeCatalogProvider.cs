@@ -1,8 +1,8 @@
-using NullByte.Content.Facts;
+using NullByte.Content.Conditions;
 using NullByte.Content.Narrative;
 using NullByte.Content.Progression;
 using NullByte.Core.Gameplay;
-using NullByte.Core.Facts;
+using NullByte.Core.Conditions;
 using NullByte.Core.Narrative;
 using System.Collections.Immutable;
 using System.Text.Json;

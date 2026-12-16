@@ -1,4 +1,11 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Botnet;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.CloudServers;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
@@ -403,16 +410,16 @@ public sealed class ScriptSubApiTests
         var activityCatalog = CreateActivityCatalog();
         var factionCatalog = new FactionCatalog(
         [
-            new FactionDefinition("ghostline", "Ghostline", "Shadow hackers.", new FactionRequirements(),
+            new Faction("ghostline", "Ghostline", "Shadow hackers.", new FactionRequirements(),
                 ["bright-wardens"], [FactionWorkKind.Hacking]),
-            new FactionDefinition("bright-wardens", "Bright Wardens", "Corporate wardens.", new FactionRequirements(),
+            new Faction("bright-wardens", "Bright Wardens", "Corporate wardens.", new FactionRequirements(),
                 [], [FactionWorkKind.Field]),
         ]);
         var augmentationCatalog = new AugmentationCatalog(
         [
-            new AugmentationDefinition("synaptic-bridge", "Synaptic Bridge", "Think faster.",
+            new Augmentation("synaptic-bridge", "Synaptic Bridge", "Think faster.",
                 ["ghostline"], 1_000m, 10, [],
-                new Dictionary<AugmentationModifier, double> { [AugmentationModifier.HackingSkill] = 1.1 }),
+                new Dictionary<AugmentationEffectKind, double> { [AugmentationEffectKind.HackingSkill] = 1.1 }),
         ]);
 
         var balance = new BalanceConfig
@@ -453,7 +460,7 @@ public sealed class ScriptSubApiTests
                 ? []
                 : [new ProgressionMilestone(
                     "test.capabilities", "Test capabilities", "Test capability grants.",
-                    "test.capabilities", ImmutableArray<NullByte.Core.Facts.FactPayloadFilter>.Empty, granted)]);
+                    "test.capabilities", ImmutableArray<NullByte.Core.Conditions.FactPayloadFilter>.Empty, granted)]);
         var programCatalog = new ProgramCatalog(
         [
             new("nuke", "NUKE", "Gain root access.", 100m, ["action.nuke"]),
@@ -510,21 +517,21 @@ public sealed class ScriptSubApiTests
         return new ActivityCatalog(
             courses:
             [
-                new CourseDefinition("algorithms", ActivityKind.Study, 10m, Xp(SkillKind.Hacking, 2)),
-                new CourseDefinition("strength", ActivityKind.Training, 10m, Xp(SkillKind.Strength, 1)),
+                new Course("algorithms", ActivityKind.Study, 10m, Xp(SkillKind.Hacking, 2)),
+                new Course("strength", ActivityKind.Training, 10m, Xp(SkillKind.Strength, 1)),
             ],
             facilities:
             [
-                new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1m),
-                new FacilityDefinition("iron-gym", ActivityKind.Training, 1, 1m),
+                new Facility("rothman-university", ActivityKind.Study, 1, 1m),
+                new Facility("iron-gym", ActivityKind.Training, 1, 1m),
             ],
             companies:
             [
-                new CompanyDefinition("pixelworks",
+                new Company("pixelworks",
                 [
-                    new CareerDefinition("software",
+                    new Career("software",
                     [
-                        new JobRankDefinition("Intern", 10, 1, 0,
+                        new JobRank("Intern", 10, 1, 0,
                             ImmutableDictionary<SkillKind, int>.Empty,
                             Xp(SkillKind.Hacking, 1),
                             ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1)),
@@ -533,7 +540,7 @@ public sealed class ScriptSubApiTests
             ],
             crimes:
             [
-                new CrimeDefinition("shoplift", 1, 500m, 1, Xp(SkillKind.Hacking, 1),
+                new Crime("shoplift", 1, 500m, 1, Xp(SkillKind.Hacking, 1),
                     ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1)),
             ]);
     }

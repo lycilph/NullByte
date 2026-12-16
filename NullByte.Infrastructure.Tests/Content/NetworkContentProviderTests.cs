@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Infrastructure.Content;
 
 namespace NullByte.Infrastructure.Tests.Content;

@@ -11,8 +11,8 @@ public sealed class AugmentationModifiersTests
     {
         var catalog = new AugmentationCatalog(
         [
-            CreateAugmentation("first", (AugmentationModifier.HackingSkill, 1.1)),
-            CreateAugmentation("repeatable", (AugmentationModifier.HackingSkill, 1.2))
+            CreateAugmentation("first", (AugmentationEffectKind.HackingSkill, 1.1)),
+            CreateAugmentation("repeatable", (AugmentationEffectKind.HackingSkill, 1.2))
         ]);
         var state = new AugmentationState();
         state.RestoreInstalled(
@@ -24,20 +24,20 @@ public sealed class AugmentationModifiersTests
 
         var modifiers = AugmentationModifiers.Calculate(catalog, state);
 
-        Assert.Equal(1.1 * Math.Pow(1.2, 2), modifiers.Get(AugmentationModifier.HackingSkill), 10);
-        Assert.Equal(1, modifiers.Get(AugmentationModifier.BotnetProduction));
+        Assert.Equal(1.1 * Math.Pow(1.2, 2), modifiers.Get(AugmentationEffectKind.HackingSkill), 10);
+        Assert.Equal(1, modifiers.Get(AugmentationEffectKind.BotnetProduction));
     }
 
     [Fact]
     public void Calculate_QueuedAugmentationsDoNotAffectModifiers()
     {
-        var catalog = new AugmentationCatalog([CreateAugmentation("queued", (AugmentationModifier.HackingChance, 5))]);
+        var catalog = new AugmentationCatalog([CreateAugmentation("queued", (AugmentationEffectKind.HackingChance, 5))]);
         var state = new AugmentationState();
         state.Queue("queued");
 
         var modifiers = AugmentationModifiers.Calculate(catalog, state);
 
-        Assert.Equal(1, modifiers.Get(AugmentationModifier.HackingChance));
+        Assert.Equal(1, modifiers.Get(AugmentationEffectKind.HackingChance));
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public sealed class AugmentationModifiersTests
     {
         var catalog = new AugmentationCatalog(
         [
-            CreateAugmentation("skill", (AugmentationModifier.HackingSkill, 1.5),
-                (AugmentationModifier.HackingExperience, 2))
+            CreateAugmentation("skill", (AugmentationEffectKind.HackingSkill, 1.5),
+                (AugmentationEffectKind.HackingExperience, 2))
         ]);
         var state = new AugmentationState();
         state.RestoreInstalled([new KeyValuePair<string, int>("skill", 1)], installCount: 1);
@@ -60,8 +60,8 @@ public sealed class AugmentationModifiersTests
         Assert.Equal(20, enhanced.ApplyExperienceModifier(SkillKind.Hacking, 10));
     }
 
-    private static AugmentationDefinition CreateAugmentation(
+    private static Augmentation CreateAugmentation(
         string id,
-        params (AugmentationModifier Modifier, double Factor)[] effects)
+        params (AugmentationEffectKind Modifier, double Factor)[] effects)
         => new(id, id, id, [], 0, 0, [], effects.ToDictionary(x => x.Modifier, x => x.Factor));
 }

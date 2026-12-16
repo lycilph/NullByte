@@ -1,4 +1,4 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.CloudServers;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.ScriptApi;
 
@@ -52,7 +52,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
                 "The cloud server purchase could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, UsedRamOrZero(core, result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
@@ -73,7 +73,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
                 "The cloud server upgrade could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, UsedRamOrZero(core, result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
@@ -96,7 +96,7 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
                 "The cloud server rename could not be completed.").ConfigureAwait(false);
             return new ScriptCloudActionResult(
                 true, string.Empty, result.Cost,
-                new ScriptCloudServerInfo(result.Hostname, result.RamGb, core.UsedRamOrZero(result.ServerId)));
+                new ScriptCloudServerInfo(result.Hostname, result.RamGb, UsedRamOrZero(core, result.ServerId)));
         }
         catch (ScriptApiException exception)
         {
@@ -113,7 +113,26 @@ internal sealed class ScriptCloudApiAdapter(ScriptApiAdapter core) : IScriptClou
     }
 
     private ScriptCloudServerInfo Map(CloudServerView server) =>
-        new(server.Hostname, server.RamGb, core.UsedRamOrZero(server.Id));
+        new(server.Hostname, server.RamGb, UsedRamOrZero(core, server.Id));
+
+    /// <summary>
+    /// Used RAM by server identity (rename-safe). Process RAM is only exposed when
+    /// the script also has the process-inspection capability.
+    /// </summary>
+    private static double UsedRamOrZero(ScriptApiAdapter core, Guid serverId)
+    {
+        if (!core.HasCapability("scripts.inspect"))
+            return 0;
+
+        try
+        {
+            return core.RequireLauncher().GetUsedRam(serverId);
+        }
+        catch (ScriptApiException)
+        {
+            return 0;
+        }
+    }
 
     private static ScriptCloudActionResult Failed(string message, string code = "") =>
         new(false, message, 0m, null, code);

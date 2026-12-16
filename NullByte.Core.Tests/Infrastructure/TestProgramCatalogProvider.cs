@@ -1,4 +1,5 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
 using System.Collections.Immutable;
 
 namespace NullByte.Core.Tests.Infrastructure;

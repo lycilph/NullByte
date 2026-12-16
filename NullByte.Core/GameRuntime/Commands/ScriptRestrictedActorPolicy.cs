@@ -1,5 +1,7 @@
 using NullByte.Core.Files;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Domain;
 
 namespace NullByte.Core.GameRuntime.Commands;

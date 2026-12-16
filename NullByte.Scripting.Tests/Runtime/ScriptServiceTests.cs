@@ -1,4 +1,8 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Time;
@@ -795,7 +799,7 @@ public sealed class ScriptServiceTests
             """);
         state.FileSystem.WriteFile(other.Id, "remote.cx", """
             var result = await nb.HackAsync();
-            nb.Print(result.TargetHostname);
+            nb.Print(result.Hostname);
             """);
         state.FileSystem.WriteFile(victim.Id, "hello.cx", """
             nb.Print("victim hello");

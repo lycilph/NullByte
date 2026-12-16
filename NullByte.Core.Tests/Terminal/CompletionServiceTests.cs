@@ -4,8 +4,6 @@ using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Networking;
 using NullByte.Domain.Players;
-using CommandContext = NullByte.Core.Terminal.CommandContext;
-using TerminalCommand = NullByte.Core.Terminal.ICommand;
 
 namespace NullByte.Core.Tests.Terminal;
 
@@ -15,7 +13,7 @@ public sealed class CompletionServiceTests
     public async Task Complete_PartialMultiWordCommand_SuggestsNextPathToken()
     {
         await using var session = new GameSession(CreateGame());
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network scan"));
         registry.Register(new TestCommand("network status"));
         var service = new CompletionService(
@@ -42,7 +40,7 @@ public sealed class CompletionServiceTests
     public async Task Complete_PartialMultiWordAlias_SuggestsRemainingAliasToken()
     {
         await using var session = new GameSession(CreateGame());
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network scan", aliases: ["net scan"]));
         var service = new CompletionService(
             registry,
@@ -66,7 +64,7 @@ public sealed class CompletionServiceTests
     {
         await using var session = new GameSession(CreateGame());
         var completer = new RecordingCompleter();
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand(
             "network scan",
             aliases: ["net scan"],
@@ -93,7 +91,7 @@ public sealed class CompletionServiceTests
     {
         await using var session = new GameSession(CreateGame());
         var completer = new RecordingCompleter();
-        var registry = new CommandRegistry();
+        var registry = new RoutineRegistry();
         registry.Register(new TestCommand("network scan", completer: completer));
         var service = new CompletionService(
             registry,
@@ -109,7 +107,7 @@ public sealed class CompletionServiceTests
         Assert.Equal(0, completer.Context!.ArgumentIndex);
     }
 
-    private static CommandContext CreateContext(GameSession session) =>
+    private static RoutineContext CreateContext(GameSession session) =>
         new(session, _ => { }, _ => { }, () => new NoopDisposable());
 
     private sealed class NoopDisposable : IDisposable
@@ -141,13 +139,13 @@ public sealed class CompletionServiceTests
     private sealed class TestCommand(
         string name,
         IReadOnlyList<string>? aliases = null,
-        ICommandCompleter? completer = null) : TerminalCommand, ICommandCompleter
+        IRoutineCompleter? completer = null) : IRoutine, IRoutineCompleter
     {
-        public CommandDescriptor Descriptor { get; } =
+        public RoutineDescriptor Descriptor { get; } =
             new(name, $"The {name} command", name, aliases);
 
         public TerminalResult Execute(
-            CommandContext context,
+            RoutineContext context,
             IReadOnlyList<string> arguments) =>
             TerminalResult.Continue();
 
@@ -156,7 +154,7 @@ public sealed class CompletionServiceTests
             completer?.GetCompletionsAsync(context) ?? Task.FromResult<IReadOnlyList<CommandSuggestion>>([]);
     }
 
-    private sealed class RecordingCompleter : ICommandCompleter
+    private sealed class RecordingCompleter : IRoutineCompleter
     {
         public CompletionContext? Context { get; private set; }
 

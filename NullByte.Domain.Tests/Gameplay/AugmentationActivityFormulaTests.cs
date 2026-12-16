@@ -12,23 +12,23 @@ public sealed class AugmentationActivityFormulaTests
     public void ActivityFormulas_ApplyCrimeJobFactionAndSkillExperienceModifiers()
     {
         var modifiers = CreateModifiers(
-            (AugmentationModifier.CrimeSuccess, 2),
-            (AugmentationModifier.CrimeMoney, 3),
-            (AugmentationModifier.JobSalary, 2),
-            (AugmentationModifier.JobReputation, 4),
-            (AugmentationModifier.FactionReputation, 5),
-            (AugmentationModifier.HackingExperience, 2));
+            (AugmentationEffectKind.CrimeSuccess, 2),
+            (AugmentationEffectKind.CrimeMoney, 3),
+            (AugmentationEffectKind.JobSalary, 2),
+            (AugmentationEffectKind.JobReputation, 4),
+            (AugmentationEffectKind.FactionReputation, 5),
+            (AugmentationEffectKind.HackingExperience, 2));
         var balance = new BalanceConfig();
         var baselineSkills = new SkillFormulas(balance);
         var enhancedSkills = new SkillFormulas(balance, modifiers);
         var baseline = new ActivityFormulas(balance, baselineSkills);
         var enhanced = new ActivityFormulas(balance, enhancedSkills, modifiers);
         var skills = new PlayerSkills();
-        var crime = new CrimeDefinition(
+        var crime = new Crime(
             "test-crime", 10, 100, 1,
             ImmutableDictionary<SkillKind, double>.Empty,
             ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
-        var rank = new JobRankDefinition(
+        var rank = new JobRank(
             "Test rank", 10, 2, 0,
             ImmutableDictionary<SkillKind, int>.Empty,
             ImmutableDictionary<SkillKind, double>.Empty,
@@ -46,9 +46,9 @@ public sealed class AugmentationActivityFormulaTests
         Assert.Equal(baseFaction.ExperiencePerSecond[SkillKind.Hacking] * 2, enhancedFaction.ExperiencePerSecond[SkillKind.Hacking]);
     }
 
-    private static AugmentationModifiers CreateModifiers(params (AugmentationModifier Modifier, double Factor)[] effects)
+    private static AugmentationModifiers CreateModifiers(params (AugmentationEffectKind Modifier, double Factor)[] effects)
     {
-        var definition = new AugmentationDefinition(
+        var definition = new Augmentation(
             "test", "Test", "Test", [], 0, 0, [],
             effects.ToDictionary(x => x.Modifier, x => x.Factor));
         var catalog = new AugmentationCatalog([definition]);

@@ -309,7 +309,7 @@ public sealed class TerminalSessionTests
             TestContext.Current.CancellationToken);
     }
 
-    private sealed class RecordingDispatcher : ICommandDispatcher
+    private sealed class RecordingDispatcher : IRoutineDispatcher
     {
         public event Action<TerminalOutputEntry>? OutputProduced;
         public event Action<TerminalOperationProgress?>? OperationProgressChanged;

@@ -2,12 +2,13 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, a minimal Roslyn scripting slice, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Runtime milestones M1–M6 are complete; M7 gameplay porting is in progress. M7.1 network discovery/navigation is implemented, and M7.2 adds player skill experience, server-action formulas and mechanics, and timed hack integration.
+The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, authored progression and capabilities, narrative delivery and journal, Roslyn scripting, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Milestones M1–M9 are complete (including the M8 progression/facts/narrative runtime); see `ROADMAP.md` for milestone status.
 
 ## Documentation
 
 | File | Purpose |
 |---|---|
+| `README.md` | Project overview, documentation index and build/run commands (this file) |
 | `NullByte Game Design Document.md` | Vision, pillars, scope and detailed game design |
 | `IMPLEMENTATION_PLAN.md` | Detailed implementation milestones, scope and acceptance criteria |
 | `ARCHITECTURE.md` | Target layering, responsibilities and architectural rules |
@@ -17,6 +18,14 @@ The current development line is a runnable WPF game with an owner-thread command
 | `DEVELOPMENT.md` | Build/test commands, conventions and development workflow, including local builds through ChatGPT |
 | `ROADMAP.md` | Status of the new implementation milestones |
 | `NARRATIVE.md` | Narrative direction and story reference material |
+| `AGENTS.md` | Agent guidance: project boundaries, runtime rules and workflow |
+| `M8_SPECIFICATION.md` | M8 progression/facts/narrative design (complete; historical record) |
+| `EDITOR_SPECIFICATION.md` | Built-in editor specification (implemented; historical record) |
+| `SCRIPT_OUTPUT_SPECIFICATION.md` | Planned script-output semantics (not yet implemented) |
+| `NETWORK_MAP_SPECIFICATION.md` | Planned network-map redesign (not yet implemented) |
+| `SCRIPT_COMMUNICATION_SPECIFICATION.md` | Proposed inter-script queues (draft, undecided) |
+| `REFACTORING_SPECIFICATION.md` | Vocabulary specification (complete; see DECISIONS ##54) |
+| `LEGACY_GAP_ANALYSIS.md` | Point-in-time M9 legacy-gap snapshot (superseded by M8 completion) |
 
 ## Build and run
 

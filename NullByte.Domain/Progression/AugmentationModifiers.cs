@@ -6,23 +6,23 @@ namespace NullByte.Domain.Progression;
 /// <summary>Immutable multipliers derived from installed augmentations for one game state.</summary>
 public sealed class AugmentationModifiers
 {
-    private readonly IReadOnlyDictionary<AugmentationModifier, double> values;
+    private readonly IReadOnlyDictionary<AugmentationEffectKind, double> values;
 
-    private AugmentationModifiers(IDictionary<AugmentationModifier, double> values)
+    private AugmentationModifiers(IDictionary<AugmentationEffectKind, double> values)
     {
-        this.values = new ReadOnlyDictionary<AugmentationModifier, double>(
-            new Dictionary<AugmentationModifier, double>(values));
+        this.values = new ReadOnlyDictionary<AugmentationEffectKind, double>(
+            new Dictionary<AugmentationEffectKind, double>(values));
     }
 
     public static AugmentationModifiers Neutral { get; } = new(
-        Enum.GetValues<AugmentationModifier>().ToDictionary(x => x, _ => 1d));
+        Enum.GetValues<AugmentationEffectKind>().ToDictionary(x => x, _ => 1d));
 
     public static AugmentationModifiers Calculate(AugmentationCatalog catalog, AugmentationState state)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(state);
 
-        var values = Enum.GetValues<AugmentationModifier>().ToDictionary(x => x, _ => 1d);
+        var values = Enum.GetValues<AugmentationEffectKind>().ToDictionary(x => x, _ => 1d);
         foreach (var (id, level) in state.Installed)
         {
             if (level < 1)
@@ -42,29 +42,29 @@ public sealed class AugmentationModifiers
         return new AugmentationModifiers(values);
     }
 
-    public double Get(AugmentationModifier modifier) => values.TryGetValue(modifier, out var value)
+    public double Get(AugmentationEffectKind modifier) => values.TryGetValue(modifier, out var value)
         ? value
         : throw new ArgumentOutOfRangeException(nameof(modifier), modifier, "Unknown augmentation modifier.");
 
-    public static AugmentationModifier SkillLevel(SkillKind skill) => skill switch
+    public static AugmentationEffectKind SkillLevel(SkillKind skill) => skill switch
     {
-        SkillKind.Hacking => AugmentationModifier.HackingSkill,
-        SkillKind.Strength => AugmentationModifier.StrengthSkill,
-        SkillKind.Defense => AugmentationModifier.DefenseSkill,
-        SkillKind.Dexterity => AugmentationModifier.DexteritySkill,
-        SkillKind.Agility => AugmentationModifier.AgilitySkill,
-        SkillKind.Charisma => AugmentationModifier.CharismaSkill,
+        SkillKind.Hacking => AugmentationEffectKind.HackingSkill,
+        SkillKind.Strength => AugmentationEffectKind.StrengthSkill,
+        SkillKind.Defense => AugmentationEffectKind.DefenseSkill,
+        SkillKind.Dexterity => AugmentationEffectKind.DexteritySkill,
+        SkillKind.Agility => AugmentationEffectKind.AgilitySkill,
+        SkillKind.Charisma => AugmentationEffectKind.CharismaSkill,
         _ => throw new ArgumentOutOfRangeException(nameof(skill), skill, "Unknown skill.")
     };
 
-    public static AugmentationModifier SkillExperience(SkillKind skill) => skill switch
+    public static AugmentationEffectKind SkillExperience(SkillKind skill) => skill switch
     {
-        SkillKind.Hacking => AugmentationModifier.HackingExperience,
-        SkillKind.Strength => AugmentationModifier.StrengthExperience,
-        SkillKind.Defense => AugmentationModifier.DefenseExperience,
-        SkillKind.Dexterity => AugmentationModifier.DexterityExperience,
-        SkillKind.Agility => AugmentationModifier.AgilityExperience,
-        SkillKind.Charisma => AugmentationModifier.CharismaExperience,
+        SkillKind.Hacking => AugmentationEffectKind.HackingExperience,
+        SkillKind.Strength => AugmentationEffectKind.StrengthExperience,
+        SkillKind.Defense => AugmentationEffectKind.DefenseExperience,
+        SkillKind.Dexterity => AugmentationEffectKind.DexterityExperience,
+        SkillKind.Agility => AugmentationEffectKind.AgilityExperience,
+        SkillKind.Charisma => AugmentationEffectKind.CharismaExperience,
         _ => throw new ArgumentOutOfRangeException(nameof(skill), skill, "Unknown skill.")
     };
 }

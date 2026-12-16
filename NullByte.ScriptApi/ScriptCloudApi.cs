@@ -42,7 +42,7 @@ public sealed record ScriptCloudServerInfo(string Hostname, double MaximumRam, d
 /// <summary>Outcome of a cloud-server operation requested by a script. Code is the stable rejection code when Succeeded is false.</summary>
 public sealed record ScriptCloudActionResult(
     bool Succeeded,
-    string FailureMessage,
+    string Message,
     decimal Cost,
     ScriptCloudServerInfo? Server,
     string Code = "");

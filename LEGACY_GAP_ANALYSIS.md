@@ -2,9 +2,11 @@
 
 Comparison of the current WPF implementation (`master` at M9, `beacdc7`) against the preserved
 console reference branch `Version0_8`. This is a point-in-time M9 baseline snapshot, not a status report for
-`feature/m8-facts-content`; use `M8_SPECIFICATION.md` and `ROADMAP.md` for the current M8 implementation
+the M8 feature work; use `M8_SPECIFICATION.md` and `ROADMAP.md` for the current M8 implementation
 status. Verified by inventorying both trees (projects, content JSON entity counts, gameplay systems,
 scripting surface, terminal commands, persistence schema, tooling).
+
+> **Status note (docs consolidation):** This is a point-in-time snapshot at the M9 baseline (`beacdc7`). Its TL;DR bucket (1) — the M8 narrative/progression runtime missing — is superseded: M8 is complete (see `M8_SPECIFICATION.md` v1.1). Still-open items fold into `ROADMAP.md` when M10 reaches them; this file is then retired.
 
 **TL;DR:** The core gameplay loop is fully ported (and content expanded: network 12→50 servers,
 programs 1→7, factions/augmentations/activities verbatim). What remains missing falls into five

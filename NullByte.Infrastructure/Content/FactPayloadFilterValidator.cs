@@ -1,4 +1,4 @@
-using NullByte.Content.Facts;
+using NullByte.Content.Conditions;
 using NullByte.Core.Gameplay;
 using System.Text.Json;
 

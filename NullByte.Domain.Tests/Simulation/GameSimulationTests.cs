@@ -65,8 +65,8 @@ public sealed class GameSimulationTests
         state.Activities.TryStart(new Activity(ActivityKind.Study, "algorithms", ActivityMode.Background, facilityId: "rothman-university"));
         var skills = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 2);
         var catalog = new ActivityCatalog(
-            [new CourseDefinition("algorithms", ActivityKind.Study, 40, skills)],
-            [new FacilityDefinition("rothman-university", ActivityKind.Study, 1, 1)],
+            [new Course("algorithms", ActivityKind.Study, 40, skills)],
+            [new Facility("rothman-university", ActivityKind.Study, 1, 1)],
             [],
             []);
         var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, catalog);
@@ -88,7 +88,7 @@ public sealed class GameSimulationTests
             [],
             [],
             [],
-            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+            [new Crime("shoplift", 2, 300, .05, skills, skills)]);
         var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0, catalog);
 
         var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
@@ -116,7 +116,7 @@ public sealed class GameSimulationTests
             [],
             [],
             [],
-            [new CrimeDefinition("shoplift", 2, 300, .05, skills, skills)]);
+            [new Crime("shoplift", 2, 300, .05, skills, skills)]);
         var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 1, catalog);
 
         var facts = simulation.Advance(state, TimeSpan.FromSeconds(2));
@@ -162,10 +162,10 @@ public sealed class GameSimulationTests
     public void Advance_Work_ReputationAndSkillRequirementsPromoteThePlayer()
     {
         var empty = System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty;
-        var rankZero = new JobRankDefinition("Intern", 1, 100_000, 0, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
-        var rankOne = new JobRankDefinition("Developer", 2, 1, 1, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
-        var career = new CareerDefinition("software", [rankZero, rankOne]);
-        var catalog = new ActivityCatalog([], [], [new CompanyDefinition("pixelworks", [career])], []);
+        var rankZero = new JobRank("Intern", 1, 100_000, 0, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
+        var rankOne = new JobRank("Developer", 2, 1, 1, System.Collections.Immutable.ImmutableDictionary<SkillKind, int>.Empty, empty, System.Collections.Immutable.ImmutableDictionary<SkillKind, double>.Empty.Add(SkillKind.Hacking, 1));
+        var career = new Career("software", [rankZero, rankOne]);
+        var catalog = new ActivityCatalog([], [], [new Company("pixelworks", [career])], []);
         var state = new GameState(new Player(0), new Network(), DateTimeOffset.UnixEpoch);
         state.Activities.TryStart(new Activity(ActivityKind.Work, "pixelworks", ActivityMode.Focused, companyId: "pixelworks", careerId: "software"));
         var simulation = new GameSimulation(new BotnetFormulas(new BalanceConfig()), new BalanceConfig(), () => 0.5, catalog);

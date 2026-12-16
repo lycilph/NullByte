@@ -2,10 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:startupVm="clr-namespace:NullByte.ViewModels.Startup"
                     xmlns:workspaceVm="clr-namespace:NullByte.ViewModels.Workspace"
+                    xmlns:activitiesVm="clr-namespace:NullByte.ViewModels.Workspace.Activities"
                     xmlns:settingsVm="clr-namespace:NullByte.ViewModels.Settings"
                     xmlns:editorVm="clr-namespace:NullByte.ViewModels.Editor"
                     xmlns:startupView="clr-namespace:NullByte.Views.Startup"
                     xmlns:workspaceView="clr-namespace:NullByte.Views.Workspace"
+                    xmlns:activitiesView="clr-namespace:NullByte.Views.Workspace.Activities"
                     xmlns:editorView="clr-namespace:NullByte.Views.Editor"
                     xmlns:settingsView="clr-namespace:NullByte.Views.Settings"
                     xmlns:systemVm="clr-namespace:NullByte.ViewModels.Dialogue"
@@ -34,37 +36,37 @@
     <DataTemplate DataType="{x:Type editorVm:ExplorerViewModel}">
         <editorView:ExplorerView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:BotnetViewModel}">
-        <workspaceView:BotnetView />
+    <DataTemplate DataType="{x:Type workspaceVm:BotnetPageViewModel}">
+        <workspaceView:BotnetPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:CloudServersViewModel}">
-        <workspaceView:CloudServersView />
+    <DataTemplate DataType="{x:Type workspaceVm:CloudServersPageViewModel}">
+        <workspaceView:CloudServersPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:DarkWebViewModel}">
-        <workspaceView:DarkWebView />
+    <DataTemplate DataType="{x:Type workspaceVm:DarkWebPageViewModel}">
+        <workspaceView:DarkWebPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:NetworkMapViewModel}">
-        <workspaceView:NetworkMapView />
+    <DataTemplate DataType="{x:Type workspaceVm:NetworkMapPageViewModel}">
+        <workspaceView:NetworkMapPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:WorkPageViewModel}">
-        <workspaceView:WorkPageView />
+    <DataTemplate DataType="{x:Type activitiesVm:WorkPageViewModel}">
+        <activitiesView:WorkPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:StudyPageViewModel}">
-        <workspaceView:StudyPageView />
+    <DataTemplate DataType="{x:Type activitiesVm:StudyPageViewModel}">
+        <activitiesView:StudyPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:TrainingPageViewModel}">
-        <workspaceView:TrainingPageView />
+    <DataTemplate DataType="{x:Type activitiesVm:TrainingPageViewModel}">
+        <activitiesView:TrainingPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:CrimePageViewModel}">
-        <workspaceView:CrimePageView />
+    <DataTemplate DataType="{x:Type activitiesVm:CrimePageViewModel}">
+        <activitiesView:CrimePageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:FactionsPageViewModel}">
-        <workspaceView:FactionsPageView />
+    <DataTemplate DataType="{x:Type activitiesVm:FactionsPageViewModel}">
+        <activitiesView:FactionsPageView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:AugmentationsPageViewModel}">
         <workspaceView:AugmentationsPageView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type workspaceVm:FacilityItemViewModel}">
+    <DataTemplate DataType="{x:Type activitiesVm:FacilityItemViewModel}">
         <workspaceView:FacilityCard />
     </DataTemplate>
     <DataTemplate DataType="{x:Type workspaceVm:StatsViewModel}">

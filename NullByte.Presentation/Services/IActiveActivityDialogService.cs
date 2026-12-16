@@ -1,4 +1,5 @@
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 
 namespace NullByte.Presentation.Services;
 

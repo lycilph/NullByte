@@ -42,7 +42,7 @@ public sealed class TerminalViewModelTests
         public void Dispose() { }
     }
 
-    private sealed class TestDispatcher : ICommandDispatcher
+    private sealed class TestDispatcher : IRoutineDispatcher
     {
         public TerminalOperationProgress? ActiveOperation { get; private set; }
 

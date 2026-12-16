@@ -1,4 +1,5 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
 using NullByte.Core.Tests.Infrastructure;
 using NullByte.Domain.Gameplay;
 using NullByte.Domain.Players;

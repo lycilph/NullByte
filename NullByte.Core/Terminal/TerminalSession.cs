@@ -13,7 +13,7 @@ namespace NullByte.Core.Terminal;
 /// </summary>
 public sealed class TerminalSession : ITerminalSession
 {
-    private readonly ICommandDispatcher commandDispatcher;
+    private readonly IRoutineDispatcher commandDispatcher;
     private readonly IGameSession? gameSession;
     private readonly SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
     private readonly Lock sync = new();
@@ -46,7 +46,7 @@ public sealed class TerminalSession : ITerminalSession
         new(string.Empty)
     ];
 
-    public TerminalSession(ICommandDispatcher commandDispatcher, IGameSession? gameSession = null)
+    public TerminalSession(IRoutineDispatcher commandDispatcher, IGameSession? gameSession = null)
     {
         ArgumentNullException.ThrowIfNull(commandDispatcher);
         this.commandDispatcher = commandDispatcher;

@@ -36,7 +36,7 @@ public sealed class ActivityCatalogContentValidator
             ValidateKind(facility.Kind, $"{path}.kind");
             ValidatePositive(facility.ExperienceMultiplier, $"{path}.experienceMultiplier");
             if (facility.CostMultiplier <= 0)
-                Add($"{path}.costMultiplier", "Cost multiplier must be positive.");
+                Add("value.positive", $"{path}.costMultiplier", "Cost multiplier must be positive.");
         }
 
         for (var i = 0; i < definition.Courses.Count; i++)
@@ -46,16 +46,16 @@ public sealed class ActivityCatalogContentValidator
             ValidateName(course.Name, $"{path}.name");
             ValidateKind(course.Kind, $"{path}.kind");
             if (course.CostPerSecond < 0)
-                Add($"{path}.costPerSecond", "Cost must be non-negative.");
+                Add("value.nonNegative", $"{path}.costPerSecond", "Cost must be non-negative.");
             if (!definition.Facilities.Any(x => string.Equals(x.Kind, course.Kind, StringComparison.OrdinalIgnoreCase)))
-                Add($"{path}.kind", $"No facility is defined for kind '{course.Kind}'.");
+                Add("activity.facility.unknown", $"{path}.kind", $"No facility is defined for kind '{course.Kind}'.");
             ValidateSkills(course.ExperiencePerSecond, $"{path}.experiencePerSecond", requireEntries: true);
             ValidateUnique(course.AllowedFacilityIds, x => x, $"{path}.allowedFacilityIds");
             foreach (var facilityId in course.AllowedFacilityIds)
             {
                 var facility = definition.Facilities.FirstOrDefault(x => string.Equals(x.Name, facilityId, StringComparison.OrdinalIgnoreCase));
                 if (facility is null || !string.Equals(facility.Kind, course.Kind, StringComparison.OrdinalIgnoreCase))
-                    Add($"{path}.allowedFacilityIds", $"Facility '{facilityId}' does not exist or is incompatible with course kind '{course.Kind}'.");
+                    Add("activity.facility.unknown", $"{path}.allowedFacilityIds", $"Facility '{facilityId}' does not exist or is incompatible with course kind '{course.Kind}'.");
             }
         }
 
@@ -65,7 +65,7 @@ public sealed class ActivityCatalogContentValidator
             var companyPath = $"companies[{companyIndex}]";
             ValidateName(company.Name, $"{companyPath}.name");
             if (company.Careers.Count == 0)
-                Add($"{companyPath}.careers", "At least one career is required.");
+                Add("activity.careers.required", $"{companyPath}.careers", "At least one career is required.");
             ValidateUnique(company.Careers, x => x.Name, $"{companyPath}.careers");
 
             for (var careerIndex = 0; careerIndex < company.Careers.Count; careerIndex++)
@@ -74,7 +74,7 @@ public sealed class ActivityCatalogContentValidator
                 var careerPath = $"{companyPath}.careers[{careerIndex}]";
                 ValidateName(career.Name, $"{careerPath}.name");
                 if (career.Ranks.Count == 0)
-                    Add($"{careerPath}.ranks", "At least one rank is required.");
+                    Add("activity.ranks.required", $"{careerPath}.ranks", "At least one rank is required.");
 
                 for (var rankIndex = 0; rankIndex < career.Ranks.Count; rankIndex++)
                 {
@@ -89,7 +89,7 @@ public sealed class ActivityCatalogContentValidator
                     ValidateSkills(rank.ExperiencePerSecond, $"{rankPath}.experiencePerSecond", requireEntries: true);
                     ValidateSkills(rank.ReputationWeights, $"{rankPath}.reputationWeights", requireEntries: true);
                     if (rank.ReputationWeights.Values.Sum() <= 0)
-                        Add($"{rankPath}.reputationWeights", "At least one reputation weight must be positive.");
+                        Add("activity.weights.positive", $"{rankPath}.reputationWeights", "At least one reputation weight must be positive.");
                 }
             }
         }
@@ -105,7 +105,7 @@ public sealed class ActivityCatalogContentValidator
             ValidateSkills(crime.Experience, $"{path}.experience", requireEntries: true);
             ValidateSkills(crime.SuccessWeights, $"{path}.successWeights", requireEntries: true);
             if (crime.SuccessWeights.Values.Sum() <= 0)
-                Add($"{path}.successWeights", "At least one success weight must be positive.");
+                Add("activity.weights.positive", $"{path}.successWeights", "At least one success weight must be positive.");
         }
 
         return errors;
@@ -113,7 +113,7 @@ public sealed class ActivityCatalogContentValidator
         void ValidateSection<T>(IReadOnlyCollection<T> items, string path)
         {
             if (items.Count == 0)
-                Add(path, "Section must not be empty.");
+                Add("activities.section.required", path, "Section must not be empty.");
         }
 
         void ValidateUnique<T>(IReadOnlyCollection<T> items, Func<T, string> getName, string path)
@@ -123,38 +123,38 @@ public sealed class ActivityCatalogContentValidator
             {
                 var name = getName(items.ElementAt(i));
                 if (!string.IsNullOrWhiteSpace(name) && !seen.Add(name.Trim()))
-                    Add($"{path}[{i}].name", $"Name '{name}' is not unique.");
+                    Add("activity.name.duplicate", $"{path}[{i}].name", $"Name '{name}' is not unique.");
             }
         }
 
         void ValidateName(string value, string path)
         {
             if (string.IsNullOrWhiteSpace(value))
-                Add(path, "Name is required.");
+                Add("activity.name.required", path, "Name is required.");
         }
 
         void ValidateKind(string value, string path)
         {
             if (!FacilityKinds.Contains(value))
-                Add(path, $"Unknown facility kind '{value}'. Expected university or gym.");
+                Add("activity.kind.unknown", path, $"Unknown facility kind '{value}'. Expected university or gym.");
         }
 
         void ValidatePositive(double value, string path)
         {
             if (!double.IsFinite(value) || value <= 0)
-                Add(path, "Value must be finite and positive.");
+                Add("value.positive", path, "Value must be finite and positive.");
         }
 
         void ValidateNonNegative(double value, string path)
         {
             if (!double.IsFinite(value) || value < 0)
-                Add(path, "Value must be finite and non-negative.");
+                Add("value.nonNegative", path, "Value must be finite and non-negative.");
         }
 
         void ValidateNonNegativeMoney(decimal value, string path)
         {
             if (value < 0)
-                Add(path, "Value must be non-negative.");
+                Add("value.nonNegative", path, "Value must be non-negative.");
         }
 
         void ValidateLevels(IReadOnlyDictionary<string, int> values, string path)
@@ -162,27 +162,25 @@ public sealed class ActivityCatalogContentValidator
             foreach (var (skill, level) in values)
             {
                 if (!SkillNames.Contains(skill))
-                    Add($"{path}.{skill}", $"Unknown skill '{skill}'.");
+                    Add("activity.skill.unknown", $"{path}.{skill}", $"Unknown skill '{skill}'.");
                 if (level < 0)
-                    Add($"{path}.{skill}", "Required level must be non-negative.");
+                    Add("value.nonNegative", $"{path}.{skill}", "Required level must be non-negative.");
             }
         }
 
         void ValidateSkills(IReadOnlyDictionary<string, double> values, string path, bool requireEntries)
         {
             if (requireEntries && values.Count == 0)
-                Add(path, "At least one skill value is required.");
+                Add("activity.skills.required", path, "At least one skill value is required.");
             foreach (var (skill, value) in values)
             {
                 if (!SkillNames.Contains(skill))
-                    Add($"{path}.{skill}", $"Unknown skill '{skill}'.");
+                    Add("activity.skill.unknown", $"{path}.{skill}", $"Unknown skill '{skill}'.");
                 ValidateNonNegative(value, $"{path}.{skill}");
             }
         }
 
-        void Add(string path, string message) =>
-            errors.Add(new ActivityContentValidationError(path, message));
+        void Add(string code, string path, string message) =>
+            errors.Add(new ActivityContentValidationError(code, path, message));
     }
 }
-
-public sealed record ActivityContentValidationError(string Path, string Message);

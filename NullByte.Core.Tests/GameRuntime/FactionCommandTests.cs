@@ -1,4 +1,5 @@
-using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Activities;
+using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
@@ -113,7 +114,7 @@ public sealed class FactionCommandTests
         return new GameState(new Player(1000, home.Id), network, DateTimeOffset.UtcNow);
     }
 
-    private static FactionDefinition CreateFaction(string id, IReadOnlyList<string>? enemies = null) =>
+    private static Faction CreateFaction(string id, IReadOnlyList<string>? enemies = null) =>
         new(id, id, "Test faction", new FactionRequirements(), enemies ?? [], [FactionWorkKind.Hacking, FactionWorkKind.Field, FactionWorkKind.Security]);
 
     private static Game CreateGame(GameState state, CommandHandlerRegistry handlers, FactionCatalog catalog, SkillFormulas skills)

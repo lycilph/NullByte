@@ -1,7 +1,7 @@
 namespace NullByte.Core.Terminal;
 
 /// <summary>Suggests discovered server hostnames through an on-demand network query.</summary>
-public sealed class ServerHostnameCompleter : ICommandCompleter
+public sealed class ServerHostnameCompleter : IRoutineCompleter
 {
     public async Task<IReadOnlyList<CommandSuggestion>> GetCompletionsAsync(CompletionContext context)
     {

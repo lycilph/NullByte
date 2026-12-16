@@ -2,6 +2,7 @@ using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
 using NullByte.Core.Narrative;
@@ -17,12 +18,13 @@ using NullByte.ViewModels.Shell;
 using NullByte.ViewModels.Startup;
 using NullByte.ViewModels.Dialogue;
 using NullByte.ViewModels.Workspace;
+using NullByte.ViewModels.Workspace.Activities;
 using NullByte.Views.Shell;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace NullByte;
+namespace NullByte.Presentation;
 
 public partial class App : Application
 {
@@ -244,10 +246,10 @@ public partial class App : Application
         services.AddSingleton<IScriptLauncher>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton<IScriptProcessPersistence>(provider => provider.GetRequiredService<ScriptService>());
         services.AddSingleton(provider =>
-            CommandRegistryFactory.CreateDefault(
+            RoutineRegistryFactory.CreateDefault(
                 provider.GetRequiredService<IApplicationLifetime>(),
                 provider.GetRequiredService<IScriptLauncher>()));
-        services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
+        services.AddSingleton<IRoutineDispatcher, RoutineDispatcher>();
         services.AddSingleton<ITerminalSession, TerminalSession>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
@@ -264,10 +266,10 @@ public partial class App : Application
         services.AddTransient<SystemChannelViewModel>();
         services.AddTransient<WorkspaceViewModel>();
         services.AddTransient<WorkspaceMenuViewModel>();
-        services.AddSingleton<BotnetViewModel>();
-        services.AddSingleton<CloudServersViewModel>();
-        services.AddTransient<DarkWebViewModel>();
-        services.AddTransient<NetworkMapViewModel>();
+        services.AddSingleton<BotnetPageViewModel>();
+        services.AddSingleton<CloudServersPageViewModel>();
+        services.AddTransient<DarkWebPageViewModel>();
+        services.AddTransient<NetworkMapPageViewModel>();
         services.AddTransient<ActiveActivityViewModel>();
         services.AddTransient<WorkPageViewModel>();
         services.AddTransient<StudyPageViewModel>();

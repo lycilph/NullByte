@@ -138,7 +138,7 @@ public sealed class GameSimulation : IGameSimulation
         }
     }
 
-    private static (CompanyDefinition Company, CareerDefinition Career, JobRankDefinition Rank) FindRank(ActivityCatalog catalog, Activity activity)
+    private static (Company Company, Career Career, JobRank Rank) FindRank(ActivityCatalog catalog, Activity activity)
     {
         var company = catalog.Companies.First(x => x.Id == activity.CompanyId);
         var career = company.Careers.First(x => x.Id == activity.CareerId);

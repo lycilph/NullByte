@@ -1,4 +1,8 @@
 using NullByte.Core.Gameplay;
+using NullByte.Core.Gameplay.Catalogs;
+using NullByte.Core.Gameplay.Progression;
+using NullByte.Core.Gameplay.Randomness;
+using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Domain;
@@ -341,7 +345,7 @@ public sealed class SourceScriptHostTests
             var weaken = await nb.WeakenAsync();
             nb.Print(weaken.SecurityReduced > 0 ? "weakened" : "no-weaken");
             var backdoor = await nb.BackdoorAsync();
-            nb.Print(backdoor.TargetHostname);
+            nb.Print(backdoor.Hostname);
             """, output.Add, TestContext.Current.CancellationToken);
 
         await WaitForOperationCountAsync(game, 1);
@@ -368,7 +372,7 @@ public sealed class SourceScriptHostTests
 
         var execution = host.RunAsync("""
             var result = await nb.HackAsync("other", threads: 2);
-            nb.Print(result.TargetHostname);
+            nb.Print(result.Hostname);
             nb.Print(result.Succeeded ? "succeeded" : "failed");
             """, output.Add, TestContext.Current.CancellationToken);
 
@@ -459,7 +463,7 @@ public sealed class SourceScriptHostTests
             var opened = await nb.OpenPortAsync("ssh", "victim");
             nb.Print(opened.Port);
             var nuked = await nb.NukeAsync("victim");
-            nb.Print(nuked.TargetHostname);
+            nb.Print(nuked.Hostname);
             nb.Print(await nb.HasRootAccessAsync("victim") ? "rooted" : "not-rooted");
             """, output.Add, TestContext.Current.CancellationToken);
 
