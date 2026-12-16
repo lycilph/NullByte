@@ -12,6 +12,13 @@ export interface ErrorPayload {
   message: string;
 }
 
+export interface ServerNotification<T = unknown> {
+  method: string;
+  params?: T;
+}
+
+export type ServerMessage<T = unknown> = ResponseEnvelope<T> | ServerNotification;
+
 export interface ResponseEnvelope<T = unknown> {
   requestId: string;
   result?: T;
@@ -36,6 +43,16 @@ export function createRequest(
   if (!requestId.trim()) throw new Error("A request identifier is required.");
   if (!method.trim()) throw new Error("A protocol method is required.");
   return params === undefined ? { requestId, method } : { requestId, method, params };
+}
+
+export function parseServerMessage<T = unknown>(input: string): ServerMessage<T> {
+  let value: unknown;
+  try { value = JSON.parse(input); }
+  catch { throw new ProtocolError("invalid-message", "The game returned invalid JSON."); }
+  if (isRecord(value) && typeof value.method === "string" && !("requestId" in value)) {
+    return { method: value.method, params: value.params as T };
+  }
+  return parseResponse<T>(input);
 }
 
 export function parseResponse<T = unknown>(input: string): ResponseEnvelope<T> {
