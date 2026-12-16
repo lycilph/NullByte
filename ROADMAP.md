@@ -32,10 +32,10 @@ The table is the at-a-glance progress view; the detailed sections below are auth
 | M8 | Progression, facts and narrative runtime (M8.1–M8.6) | Complete |
 | M9 | Scripting and extended gameplay | Complete |
 | M10 | Content authoring tooling | Planned |
-| M11 | External integrations | Planned |
+| M11 | External integrations | In progress |
 | M12 | Packaging and release readiness | Planned |
 
-M1–M9 are implemented. M10–M12 are the next planned milestones. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M12 runtime sequence.
+M1–M9 are implemented. M11 is in progress; M10 and M12 remain planned. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M12 runtime sequence.
 - Review architecture and acceptance criteria before substantial implementation.
 
 ## 3. Existing foundations to retain
@@ -384,9 +384,11 @@ Provide an independent workflow for creating, editing and validating the game's 
 **Outcome:** content creators have an independent, validated authoring workflow.
 
 ### M11 — External integrations
-**Status: Planned**
+**Status: In progress**
 
 Provide a supported application-level integration boundary for external development tools.
+
+**Implementation progress:** The approved protocol specification, restricted integration actor, Core application operations, loopback WebSocket host, runtime start/stop/restart controls and initial automated tests are implemented on the current feature branch. Host hardening and review are underway. The clean VS Code rewrite and script execution workflow remain outstanding.
 
 - Design a new application-level protocol for external integrations.
 - Document its contracts, lifecycle, compatibility and versioning.
