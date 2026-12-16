@@ -82,7 +82,7 @@ operations, a wake-up primitive, reset-on-restart.
   "evicted value vs stored null" ambiguity needs a wrapper. NullByte ships only `TryWrite` semantics:
   refusal is reported, never silent loss (§8.3).
 - *Port-as-PID completion idiom.* Solves a JS problem (`ns.hack()` returns a PID) that NullByte does
-  not have: `await nb.HackAsync()` returns its result directly to the calling script.
+  not have: `await nb.Server.HackAsync()` returns its result directly to the calling script.
 - *Sentinel empty value.* Replaced by a result type (`TryRead` found-flag) so a stored `null` stays
   distinguishable from "empty" (§7.2).
 
@@ -365,7 +365,7 @@ await nb.Queues.TryWriteAsync("targets", hostname);
 while (true)
 {
     var job = await nb.Queues.ReadAsync("targets");
-    await nb.HackAsync((string)job!, threads: 2);
+    await nb.Server.HackAsync((string)job!, threads: 2);
 }
 
 // bounded wait via the poll idiom (no timeout parameter in v1)
