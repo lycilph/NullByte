@@ -130,7 +130,7 @@ public sealed class ScriptSubApiTests
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
-            host.RunAsync("await nb.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
+            host.RunAsync("await nb.Network.ScanAsync();", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
@@ -197,7 +197,7 @@ public sealed class ScriptSubApiTests
         var host = new SourceScriptHost(game);
 
         var exception = await Assert.ThrowsAsync<ScriptApiException>(() =>
-            host.RunAsync("nb.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
+            host.RunAsync("nb.Process.Kill(1);", _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("capability-not-available", exception.Code);
     }
