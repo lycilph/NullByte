@@ -2,6 +2,7 @@ using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NullByte.Core.Gameplay;
+using NullByte.Core.Integrations;
 using NullByte.Core.Gameplay.Catalogs;
 using NullByte.Core.GameRuntime;
 using NullByte.Core.Lifecycle;
@@ -9,6 +10,7 @@ using NullByte.Core.Narrative;
 using NullByte.Core.Scripting;
 using NullByte.Core.Terminal;
 using NullByte.Infrastructure.Content;
+using NullByte.Infrastructure.Integrations;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
 using NullByte.Scripting.Runtime;
@@ -220,6 +222,7 @@ public partial class App : Application
             builder.AddDebug();
         });
 
+        services.AddSingleton<IExternalIntegrationHost, WebSocketExternalIntegrationHost>();
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer(
             [],

@@ -1,0 +1,129 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using NullByte.Core.Integrations;
+using NullByte.Infrastructure.Integrations;
+using NullByte.Infrastructure.Tests.Infrastructure;
+
+namespace NullByte.Infrastructure.Tests.Integrations;
+
+public sealed class WebSocketExternalIntegrationHostTests
+{
+    [Fact]
+    public async Task StartStopAsync_WhenStartedWhileRunningGameServices_AffectsOnlyIntegrationHost()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+
+        await host.StartAsync();
+
+        Assert.Equal(IntegrationHostState.Running, host.Status.State);
+        Assert.True(File.Exists(discoveryPath));
+
+        await host.StopAsync();
+
+        Assert.Equal(IntegrationHostState.Stopped, host.Status.State);
+        Assert.False(File.Exists(discoveryPath));
+    }
+
+    [Fact]
+    public async Task StartAsync_WhenAlreadyRunning_IsIdempotent()
+    {
+        using var directory = new TemporaryDirectory();
+        await using var host = new WebSocketExternalIntegrationHost(directory.GetFilePath("integration.json"));
+
+        await host.StartAsync();
+        var endpoint = host.Status.Endpoint;
+
+        await host.StartAsync();
+
+        Assert.Equal(IntegrationHostState.Running, host.Status.State);
+        Assert.Equal(endpoint, host.Status.Endpoint);
+    }
+
+    [Fact]
+    public async Task RestartAsync_CreatesFreshEndpointCredentialAndInstance()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+
+        await host.StartAsync();
+        var first = await ReadDiscoveryAsync(discoveryPath);
+
+        await host.RestartAsync();
+        var second = await ReadDiscoveryAsync(discoveryPath);
+
+        Assert.Equal(IntegrationHostState.Running, host.Status.State);
+        Assert.NotEqual(first.InstanceId, second.InstanceId);
+        Assert.NotEqual(first.Token, second.Token);
+        Assert.NotEqual(first.Endpoint, second.Endpoint);
+    }
+
+    [Fact]
+    public async Task WebSocket_WhenAuthenticated_InitializesProtocolAndRespondsToPing()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync();
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), CancellationToken.None);
+
+        await SendAsync(client, """{"requestId":"init-1","method":"initialize","params":{}}""");
+        using var initialize = await ReceiveAsync(client);
+        Assert.Equal("init-1", initialize.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("nullbyte.external", initialize.RootElement.GetProperty("result").GetProperty("protocolId").GetString());
+
+        await SendAsync(client, """{"requestId":"ping-1","method":"ping"}""");
+        using var ping = await ReceiveAsync(client);
+        Assert.Equal("ping-1", ping.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("ok", ping.RootElement.GetProperty("result").GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task WebSocket_WhenCredentialIsInvalid_RejectsConnection()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync();
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", "Bearer invalid");
+        await Assert.ThrowsAnyAsync<WebSocketException>(() =>
+            client.ConnectAsync(new Uri(discovery.Endpoint), CancellationToken.None));
+    }
+
+    private static async Task<DiscoveryData> ReadDiscoveryAsync(string path)
+    {
+        await using var stream = File.OpenRead(path);
+        return await JsonSerializer.DeserializeAsync<DiscoveryData>(stream)
+            ?? throw new InvalidOperationException("Discovery document was empty.");
+    }
+
+    private static Task SendAsync(ClientWebSocket client, string message) =>
+        client.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, true, CancellationToken.None);
+
+    private static async Task<JsonDocument> ReceiveAsync(ClientWebSocket client)
+    {
+        var buffer = new byte[4096];
+        var result = await client.ReceiveAsync(buffer, CancellationToken.None);
+        return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
+    }
+
+    private sealed record DiscoveryData(
+        string ProtocolId,
+        int ProtocolMajor,
+        int ProtocolMinor,
+        string Endpoint,
+        string Token,
+        string InstanceId,
+        int ProcessId,
+        string ProcessStartTime);
+}
