@@ -18,9 +18,52 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   watch(): vscode.Disposable { return new vscode.Disposable(() => undefined); }
 
-  refresh(uri: vscode.Uri): void {
-    this.log(`Refreshing explorer directory '${uri.path || "/"}'.`);
-    this.emitter.fire([{ type: vscode.FileChangeType.Changed, uri }]);
+  async refreshAll(): Promise<void> {
+    const folders = (vscode.workspace.workspaceFolders ?? [])
+      .filter(folder => folder.uri.scheme === "nullbyte");
+    if (folders.length === 0) return;
+
+    const changes = new Map<string, vscode.FileChangeEvent>();
+    const addChanged = (uri: vscode.Uri): void => {
+      changes.set(uri.toString(), { type: vscode.FileChangeType.Changed, uri });
+    };
+
+    for (const folder of folders) {
+      this.log(`Refreshing NullByte Explorer workspace '${folder.name}'.`);
+      try {
+        // Enumerate the root only after the connection is ready. This primes VS Code's
+        // virtual filesystem and tells us which child directories also need refreshing.
+        const entries = await this.readDirectory(folder.uri);
+        addChanged(folder.uri);
+
+        for (const [name, type] of entries) {
+          if (type === vscode.FileType.Directory) {
+            addChanged(vscode.Uri.joinPath(folder.uri, name));
+          }
+        }
+
+        for (const document of vscode.workspace.textDocuments) {
+          if (document.uri.scheme === "nullbyte" &&
+              document.uri.authority === folder.uri.authority) {
+            addChanged(document.uri);
+          }
+        }
+      } catch (error) {
+        this.log(`Explorer refresh failed for '${folder.name}': ${errorMessage(error)}`);
+      }
+    }
+
+    if (changes.size === 0) return;
+    this.emitter.fire([...changes.values()]);
+    this.log(`Refreshing VS Code Explorer (${changes.size} resources).`);
+
+    try {
+      // VS Code does not reliably re-enumerate a directory whose initial load failed
+      // merely because its FileSystemProvider emitted a Changed event.
+      await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
+    } catch (error) {
+      this.log(`VS Code Explorer refresh command failed: ${errorMessage(error)}`);
+    }
   }
 
   async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
