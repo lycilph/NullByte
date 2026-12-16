@@ -60,7 +60,7 @@ internal static class ScriptRamAnalyzer
             return $"{symbol.Name}()";
 
         if (containing is "IScriptServerApi" or "IScriptNetworkApi" or "IScriptProcessApi")
-            return $"{containing["IScript".Length..^"Api".Length]}.{symbol.Name}()";
+            return $"{containing.Substring("IScript".Length, containing.Length - "IScript".Length - "Api".Length)}.{symbol.Name}()";
 
         return $"{containing}.{symbol.Name}()";
     }
