@@ -22,6 +22,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 │   ├── Terminal/                terminal session, dispatcher and command framework
 │   ├── Lifecycle/               application-lifetime abstraction
 │   ├── Persistence/             save contracts, models, capture, restoration and coordination
+│   ├── Integrations/            external-editor application operations and host lifecycle contracts
 │   │   ├── Contracts/            save-store and coordinator ports
 │   │   ├── Model/                durable save snapshot and slot metadata
 │   │   ├── Capture/              runtime snapshot capture contract and projection factory
@@ -51,6 +52,7 @@ The current source tree is intentionally smaller than the earlier runtime docume
 ├── NullByte.Scripting/          Roslyn compiler, collectible loader and script host
 ├── NullByte.Infrastructure/    external adapters and persistence mechanics
 │   ├── Content/                 authored network/activity/progression catalog adapters
+│   ├── Integrations/            loopback WebSocket transport, protocol dispatch and discovery
 │   └── Persistence/             Serialization/, Migration/ and Storage/
 ├── NullByte.Core.Tests/        Core runtime, clock, simulation-loop and event-delivery tests
 ├── NullByte.Domain.Tests/      domain behavior tests
@@ -134,7 +136,7 @@ Current Core code is organized around the terminal, game-runtime and persistence
 - `GameRuntime/IGame.cs` and `GameRuntime/GameRuntimeOptions.cs` — public runtime contract and owner-loop configuration.
 - `GameRuntime/Game.cs` — dedicated owner thread, shared bounded FIFO command/query/save-capture mailbox, fixed-step simulation scheduling, dynamic snapshot publication and lifecycle. Durable save snapshots are projected only on explicit request at a publication boundary by `Persistence/Capture/GameSaveSnapshotFactory.cs`.
 - `GameRuntime/GameLoopHealthMonitor.cs` — owner-thread-only monitor that writes one log message per reporting interval (trace when idle or healthy, warning when behind or overloaded) (steps simulated vs due, step time, busy share, step-cap saturation, discarded game time, mailbox peak) with an Idle/Healthy/Behind/Overloaded status. Enabled by `GameRuntimeOptions.Logger`.
-- `GameRuntime/Commands/` — typed command pipeline, actor identity, command results and actor-policy contracts, including `ScriptRestrictedActorPolicy` and `CapabilityActorPolicy` (production script restrictions plus authored capability enforcement, composed by `GameFactory`).
+- `GameRuntime/Commands/` — typed command pipeline, actor identity, command results and actor-policy contracts, including `ScriptRestrictedActorPolicy`, `IntegrationRestrictedActorPolicy` and `CapabilityActorPolicy` (production script/integration restrictions plus authored capability enforcement, composed by `GameFactory`).
 - `GameRuntime/Sessions/` — active runtime ownership, replacement notification and previous-session disposal.
 - `GameRuntime/Operations/` — live timed-operation registration and completion context. These operations are runtime-only and are deliberately excluded from saves.
 - `GameRuntime/Time/` — monotonic scaled game clock, lifecycle state, accumulator and restore checkpoint.
@@ -159,6 +161,14 @@ The `GameSession` owns the current `IGame`; long-lived consumers resolve the act
 
 The Core terminal dispatcher resolves registered command objects after parsing input with the shared strict parser. The game publishes location and working-directory change events, which the terminal session consumes directly to maintain its prompt. The `edit <filename>` command returns the requested virtual path in `TerminalResult`; Workspace opens the file through the existing editor workflow and navigates only after a successful open. The built-in registry drives help and command completion; gameplay and file commands use the existing IGame request pipeline. `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rmdir`, `rm`, `mv`, `copy` (alias `cp`; files only, copies into an existing directory destination keeping the source name, and does not overwrite) and `scp` are thin adapters over Core handlers and Domain virtual-file operations. Completion requests use the tolerant parser and asynchronous typed queries for the relevant network or directory projection. M7.4 has no narrative or scripting integration. M7.1 removes the former `network` listing command; the graphical network map will be introduced later as a Program. The built-in `exit` command delegates shutdown through `IApplicationLifetime` and is aliased as `quit` and `bye`.
 
+
+### External integrations
+
+- `Integrations/IExternalIntegrationApplication.cs` and `ExternalIntegrationApplication.cs` — transport-independent workspace, directory/file and scripting-language operations. File access is submitted through typed Core commands under `ActorKind.Integration`.
+- `Integrations/IExternalIntegrationHost.cs`, `IntegrationHostStatus.cs` and `IntegrationHostState.cs` — independently controlled start/stop/restart contract and immutable lifecycle status.
+- `Files/EditorDirectoryCommand.cs` and `EditorDirectoryCommandHandler.cs` — owner-thread directory listing for an explicitly targeted, discovered server. `EditorFileCommand` remains the read/write command used by both the builtin editor and integration boundary.
+- `GameRuntime/Commands/IntegrationRestrictedActorPolicy.cs` — explicit allow-list for integration-originated editor file commands, layered with script and capability policies.
+
 ### Persistence
 
 - `Persistence/Contracts/` — Core-owned save-store, slot-store and save-coordinator ports.
@@ -174,6 +184,8 @@ The Core project contains the `GameRuntime` command pipeline, actor-policy contr
 ## Infrastructure and content
 
 Infrastructure owns external mechanics:
+- `Integrations/WebSocketExternalIntegrationHost.cs` — loopback-only WebSocket listener, per-start bearer credential, discovery document, protocol negotiation, bounded connection handling and independent runtime lifecycle.
+- `Integrations/ExternalIntegrationProtocolHandler.cs` — versioned protocol method dispatch into the Core integration application contract; the transport does not expose WPF or Domain types.
 - `Persistence/` — current save DTOs (`GameSaveDtos.cs`), JSON serializer and format exceptions, the versioned save-format migration pipeline, and atomic file storage implementing the Core contracts; the reserved autosave slot is protected from deletion.
 - `Content/ContentManifestProvider.cs` — reads and caches the manifest identity and resolves generic content-file entries, rejecting rooted paths and paths outside the content directory.
 - `Content/NetworkContentProvider.cs`, `ActivityCatalogProvider.cs`, `BalanceConfigProvider.cs` and `NarrativeCatalogProvider.cs` — resolve filenames through the shared manifest provider, validate typed Content definitions and map them to Core-owned runtime catalogs without depending on Domain.
@@ -189,7 +201,7 @@ Content includes the authored M7.8 activity catalogue (`Content/activities.json`
 - `Services/IAutosaveControl.cs` and `Services/AutosaveService.cs` — expose live preference reconfiguration, startup restoration, periodic autosave, status reporting and the final shutdown save. Disabling periodic saves prevents future scheduled attempts without aborting an in-flight save. Final-save failures are retained and shown before orderly application close; a failed startup restore blocks automatic writes for the rest of that run.
 - `Services/IUserDialogService.cs` and `WpfUserDialogService.cs` — presentation-facing asynchronous dialog contract; information, error and confirmation messages use the shared custom NullByte dialog, while new-game creation uses a mode-selection dialog. Both are hosted by MahApps `CustomDialog`; the shell registers its view-model context with MahApps `DialogParticipation`.
 - `Services/IActiveActivityDialogService.cs` and `WpfActiveActivityDialogService.cs` — single-instance MahApps host for the live-bound focused-activity dialog; show/hide operations are serialized on a gate so a hide requested during the show animation still applies.
-- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, save-slot management, load/delete confirmations, Tutorial/Freeplay new-game selection and autosave status. The selection uses the Core `NewGameMode` persistence contract; `GameSaveCoordinator` maps it to Domain progression state, captures a fresh game's snapshot and writes the replacement autosave before swapping the active session.
+- `ViewModels/Settings/SettingsViewModel.cs` and `Views/Settings/SettingsView.xaml` — game-speed preference, external-editor integration start/stop/restart controls and status, save-slot management, load/delete confirmations, Tutorial/Freeplay new-game selection and autosave status. The selection uses the Core `NewGameMode` persistence contract; `GameSaveCoordinator` maps it to Domain progression state, captures a fresh game's snapshot and writes the replacement autosave before swapping the active session.
 - `ViewModels/Shell/ShellViewModel.cs` — shell navigation and pause/resume controls that follow the active session.
 - `Views/Dialogs/SystemMessageDialogView.xaml` — theme-aware, rounded system-message content with information, error and confirmation variants, hosted by a MahApps `CustomDialog`.
 - `Views/Dialogs/NewGameDialogView.xaml` — Tutorial/Freeplay selection for new runs; Tutorial is selected by default and Escape/Cancel leaves the active session untouched.
@@ -227,6 +239,7 @@ Relevant test locations:
 - `NullByte.Infrastructure.Tests/Content/` — authored network adapter validation.
 - `NullByte.Domain.Tests/` — domain invariants and simulation boundary.
 - `NullByte.Content.Tests/` — authored content and validation.
+- `NullByte.Infrastructure.Tests/Integrations/` — WebSocket host lifecycle, authentication, protocol negotiation, dispatch and connection-shutdown tests.
 - `NullByte.Infrastructure.Tests/` — persistence/content adapter behavior.
 - `NullByte.Presentation.Tests/` — WPF presentation and integration, including editor completion-request snapshot wiring.
 - `NullByte.Scripting.Tests/` — Roslyn compilation, script execution, API behavior, awaited hack completion, script cancellation and active-session resolution.
