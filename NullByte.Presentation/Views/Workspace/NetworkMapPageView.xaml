@@ -6,59 +6,14 @@
              xmlns:vm="clr-namespace:NullByte.ViewModels.Workspace"
              xmlns:nodify="https://miroiu.github.io/nodify"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:converters="clr-namespace:NullByte.Converters"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:NetworkMapPageViewModel}"
              PreviewKeyDown="OnPreviewKeyDown">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-
-        <!-- View toggle: active segment is filled; Tag distinguishes Graph from List. -->
-        <Style x:Key="ViewToggleButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Highlight"
-                                Background="Transparent"
-                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Opacity" Value="0.8" />
-                            </Trigger>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding DataContext.IsListView, RelativeSource={RelativeSource TemplatedParent}}" Value="True" />
-                                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="List" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </MultiDataTrigger>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding DataContext.IsListView, RelativeSource={RelativeSource TemplatedParent}}" Value="False" />
-                                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="Graph" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource WindowBackgroundBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </MultiDataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:InverseBooleanConverter x:Key="InverseBool" />
 
         <!-- Based on SelectableRowStyle; adds a visible keyboard-focus border (the shared style sets FocusVisualStyle=null). -->
         <Style x:Key="NetworkMapRowStyle" TargetType="ListBoxItem" BasedOn="{StaticResource SelectableRowStyle}">
@@ -257,59 +212,42 @@
             <TextBlock Grid.Column="0" Text="Search hosts (Ctrl+F)"
                        Style="{StaticResource SecondaryTextStyle}"
                        VerticalAlignment="Center" Margin="0,0,8,0" />
-            <TextBox x:Name="SearchBox" Grid.Column="1"
-                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                     VerticalContentAlignment="Center"
-                     HorizontalAlignment="Left" Width="260"
-                     AutomationProperties.Name="Search hosts"
-                     KeyDown="OnSearchKeyDown" />
-            <TextBlock Grid.Column="1" Text="No hosts match"
-                       VerticalAlignment="Center" Margin="268,0,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding SearchNoMatch}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox x:Name="SearchBox"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         VerticalContentAlignment="Center"
+                         Width="260"
+                         AutomationProperties.Name="Search hosts"
+                         KeyDown="OnSearchKeyDown" />
+                <TextBlock Text="No hosts match"
+                           Style="{StaticResource SecondaryTextStyle}"
+                           VerticalAlignment="Center" Margin="8,0,0,0"
+                           Visibility="{Binding SearchNoMatch, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Button Tag="Graph"
-                        Style="{StaticResource ViewToggleButtonStyle}"
-                        Command="{Binding ShowGraphCommand}"
-                        AutomationProperties.Name="Tactical Graph view">
+                <ToggleButton IsChecked="{Binding IsListView, Converter={StaticResource InverseBool}, Mode=TwoWay}"
+                              Padding="10,5"
+                              AutomationProperties.Name="Tactical Graph view">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="Network" Width="14" Height="14" VerticalAlignment="Center" />
                         <TextBlock Text="Tactical Graph [G]" Margin="6,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
-                <Button Tag="List"
-                        Style="{StaticResource ViewToggleButtonStyle}"
-                        Command="{Binding ShowListCommand}"
-                        Margin="6,0,0,0"
-                        AutomationProperties.Name="Recon List view">
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding IsListView, Mode=TwoWay}"
+                              Padding="10,5"
+                              Margin="6,0,0,0"
+                              AutomationProperties.Name="Recon List view">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="List" Width="14" Height="14" VerticalAlignment="Center" />
                         <TextBlock Text="Recon List [L]" Margin="6,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
+                </ToggleButton>
             </StackPanel>
         </Grid>
 
         <!-- Contextual sub-toolbars -->
-        <StackPanel Grid.Row="2" Margin="12,6,12,0" Orientation="Horizontal">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsListView}" Value="True">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </StackPanel.Style>
+        <StackPanel Grid.Row="2" Margin="12,6,12,0" Orientation="Horizontal"
+                    Visibility="{Binding IsListView, Converter={StaticResource InverseBoolToVisibility}}">
             <Button Content="FIT" Command="{Binding RequestFitCommand}" Padding="10,3"
                     ToolTip="Fit whole graph" AutomationProperties.Name="Fit whole graph" />
             <Button Command="{Binding CentreOnCurrentCommand}" Margin="6,0,0,0" Padding="10,3"
@@ -332,17 +270,8 @@
             <TextBlock Text="Right-drag or Space+drag to pan · Ctrl+wheel zooms · click a node to select · arrows move selection · Enter connects"
                        Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
         </StackPanel>
-        <StackPanel Grid.Row="2" Margin="12,6,12,0" Orientation="Horizontal">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsListView}" Value="True">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </StackPanel.Style>
+        <StackPanel Grid.Row="2" Margin="12,6,12,0" Orientation="Horizontal"
+                    Visibility="{Binding IsListView, Converter={StaticResource BoolToVisibility}}">
             <ToggleButton Content="Reachable" IsChecked="{Binding FilterReachable}" Margin="0,0,6,0"
                           AutomationProperties.Name="Filter reachable from current server" />
             <ToggleButton Content="Root" IsChecked="{Binding FilterRoot}" Margin="0,0,6,0"
@@ -374,17 +303,10 @@
             </Grid.ColumnDefinitions>
 
             <!-- Tactical Graph surface (read-only Nodify editor; layout and camera live in the view model) -->
-            <Grid Grid.Column="0">
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsListView}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
+            <Grid Grid.Column="0"
+                  Visibility="{Binding IsListView, Converter={StaticResource InverseBoolToVisibility}}">
                 <nodify:NodifyEditor x:Name="Editor"
+                                     KeyboardNavigation.TabNavigation="None"
                                      ItemsSource="{Binding AllServers}"
                                      Connections="{Binding Connections}"
                                      Decorators="{Binding Decorators}"
@@ -430,18 +352,8 @@
                                     <Grid Grid.Column="1">
                                         <Rectangle Margin="-4" RadiusX="10" RadiusY="10"
                                                    Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5"
-                                                   StrokeDashArray="5 4" Fill="Transparent">
-                                            <Rectangle.Style>
-                                                <Style TargetType="Rectangle">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Rectangle.Style>
-                                        </Rectangle>
+                                                   StrokeDashArray="5 4" Fill="Transparent"
+                                                   Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}" />
                                         <Border Width="190" Padding="10,8">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PanelBorderStyle}">
@@ -466,115 +378,43 @@
                                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Hostname}" FontWeight="SemiBold" />
                                                         <TextBlock Text="NEW" FontSize="9" FontWeight="Bold"
-                                                                   Foreground="{DynamicResource AccentBrush}" Margin="6,1,0,0">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="TextBlock">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsNew}" Value="True">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
-                                                        </TextBlock>
+                                                                   Foreground="{DynamicResource AccentBrush}" Margin="6,1,0,0"
+                                                                   Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
                                                     </StackPanel>
                                                     <Border Grid.Column="1" Background="{DynamicResource AccentBrush}"
-                                                            CornerRadius="8" Padding="6,1" VerticalAlignment="Center">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
+                                                            CornerRadius="8" Padding="6,1" VerticalAlignment="Center"
+                                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="● YOU" FontSize="9" FontWeight="Bold"
                                                                    Foreground="{DynamicResource WindowBackgroundBrush}" />
                                                     </Border>
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
+                                                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,8,0"
+                                                            Visibility="{Binding HasRootAccess, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="ROOT" FontSize="9" FontWeight="Bold"
                                                                    Foreground="{DynamicResource WindowBackgroundBrush}" />
                                                     </Border>
-                                                    <TextBlock Text="no root" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                    <Border Background="{DynamicResource WarningBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
+                                                    <TextBlock Text="no root" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                               Style="{StaticResource SecondaryTextStyle}"
+                                                               Visibility="{Binding HasRootAccess, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    <Border Background="{DynamicResource WarningBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0"
+                                                            Visibility="{Binding HasBackdoor, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Text="BD" FontSize="9" FontWeight="Bold"
                                                                    Foreground="{DynamicResource WindowBackgroundBrush}" />
                                                     </Border>
-                                                    <TextBlock Text="no backdoor" FontSize="10" VerticalAlignment="Center">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                    <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsInTray}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
+                                                    <TextBlock Text="no backdoor" FontSize="10" VerticalAlignment="Center"
+                                                               Style="{StaticResource SecondaryTextStyle}"
+                                                               Visibility="{Binding HasBackdoor, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                               Style="{StaticResource SecondaryTextStyle}"
+                                                               Visibility="{Binding IsInTray, Converter={StaticResource BoolToVisibility}}" />
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                     <TextBlock Text="{Binding PipsText}" FontSize="11" />
                                                     <TextBlock Text="{Binding PortsDisplay}" FontSize="11" Margin="5,0,0,0" />
-                                                    <TextBlock Text="R" FontSize="11" FontWeight="Bold" Margin="5,0,0,0">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsPortsReady}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
+                                                    <TextBlock Text="R" FontSize="11" FontWeight="Bold" Margin="5,0,0,0"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               Visibility="{Binding IsPortsReady, Converter={StaticResource BoolToVisibility}}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -599,16 +439,7 @@
                     </nodify:NodifyEditor.ConnectionTemplate>
                     <nodify:NodifyEditor.DecoratorTemplate>
                         <DataTemplate DataType="{x:Type vm:NetworkMapTrayDecoratorViewModel}">
-                            <Grid>
-                                <Grid.Style>
-                                    <Style TargetType="Grid">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsVisible}" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Grid.Style>
+                            <Grid Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
                                 <Rectangle Width="{Binding Width}" Height="{Binding Height}"
                                            Stroke="{DynamicResource PanelBorderBrush}" StrokeThickness="1.5"
                                            StrokeDashArray="6 4" RadiusX="10" RadiusY="10" Fill="Transparent" />
@@ -663,17 +494,8 @@
             </Grid>
 
             <!-- Recon List surface -->
-            <Grid Grid.Column="0">
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsListView}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
+            <Grid Grid.Column="0"
+                  Visibility="{Binding IsListView, Converter={StaticResource BoolToVisibility}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -736,17 +558,8 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
-                                            CornerRadius="3" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
+                                            CornerRadius="3" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
                                         <TextBlock Text="HERE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                                     </Border>
                                     <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
@@ -764,68 +577,20 @@
                                         <TextBlock Text="NO ROUTE" FontSize="9" FontWeight="Bold" Style="{StaticResource SecondaryTextStyle}" />
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Grid.Column="2" Text="ROOT" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Grid.Column="2" Text="—">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasRootAccess}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Grid.Column="3" Text="BD" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Grid.Column="3" Text="—">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasBackdoor}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <TextBlock Grid.Column="2" Text="ROOT" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
+                                           Visibility="{Binding HasRootAccess, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Grid.Column="2" Text="—" Style="{StaticResource SecondaryTextStyle}"
+                                           Visibility="{Binding HasRootAccess, Converter={StaticResource InverseBoolToVisibility}}" />
+                                <TextBlock Grid.Column="3" Text="BD" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"
+                                           Visibility="{Binding HasBackdoor, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Grid.Column="3" Text="—" Style="{StaticResource SecondaryTextStyle}"
+                                           Visibility="{Binding HasBackdoor, Converter={StaticResource InverseBoolToVisibility}}" />
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding PipsText}" />
                                     <TextBlock Text="{Binding PortsDisplay}" Margin="6,0,0,0" />
-                                    <TextBlock Text="R" FontWeight="Bold" Margin="6,0,0,0">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsPortsReady}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <TextBlock Text="R" FontWeight="Bold" Margin="6,0,0,0"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               Visibility="{Binding IsPortsReady, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="5" Text="{Binding HopsDisplay}" FontWeight="SemiBold"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -835,21 +600,8 @@
                 </ListBox>
 
                 <!-- Zero-match overlay (list view only; graph still shows the full topology) -->
-                <Border Grid.Row="1" Background="{DynamicResource WindowBackgroundBrush}" Padding="20">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding HasServers}" Value="True" />
-                                        <Condition Binding="{Binding HasVisibleServers}" Value="False" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </MultiDataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
+                <Border Grid.Row="1" Background="{DynamicResource WindowBackgroundBrush}" Padding="20"
+                        Visibility="{Binding ShowZeroMatchState, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel HorizontalAlignment="Left">
                         <TextBlock Text="No hosts match the current search and filters." Margin="0,0,0,8" />
                         <Button Content="Clear all" Command="{Binding ClearAllFiltersCommand}"
@@ -860,37 +612,15 @@
 
             <!-- Locked overlay -->
             <Border Grid.Column="0" Background="{DynamicResource WindowBackgroundBrush}" Padding="20"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Visible" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsUnlocked}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Visibility="{Binding IsUnlocked, Converter={StaticResource InverseBoolToVisibility}}">
                 <TextBlock Text="{Binding Status}" Style="{StaticResource SecondaryTextStyle}" />
             </Border>
 
             <!-- Zero-discovered overlay -->
             <Border Grid.Column="0" Background="{DynamicResource WindowBackgroundBrush}" Padding="20"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsUnlocked}" Value="True" />
-                                    <Condition Binding="{Binding HasServers}" Value="False" />
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Visible" />
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Visibility="{Binding ShowZeroDiscoveredState, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="No servers have been discovered — use `scan` from a connected server."
                            Style="{StaticResource SecondaryTextStyle}" />
             </Border>
@@ -898,69 +628,24 @@
             <!-- Shared inspector -->
             <Border Grid.Column="1" Style="{StaticResource PanelBorderStyle}" Margin="12,0,0,0">
                 <Grid>
-                    <StackPanel>
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ShowInspectorPlaceholder}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
+                    <StackPanel Visibility="{Binding ShowInspectorPlaceholder, Converter={StaticResource InverseBoolToVisibility}}">
                         <TextBlock Text="INSPECTOR" FontSize="10" FontWeight="SemiBold"
                                    Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
                         <TextBlock Text="{Binding InspectorServer.Hostname, StringFormat='&gt; {0}'}"
                                    FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding InspectorServer.HasRootAccess}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+                            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0"
+                                    Visibility="{Binding InspectorServer.HasRootAccess, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="ROOT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                             </Border>
-                            <TextBlock Text="no root" VerticalAlignment="Center" Margin="0,0,10,0">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding InspectorServer.HasRootAccess}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding InspectorServer.HasBackdoor}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+                            <TextBlock Text="no root" VerticalAlignment="Center" Margin="0,0,10,0" Style="{StaticResource SecondaryTextStyle}"
+                                       Visibility="{Binding InspectorServer.HasRootAccess, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <Border BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0"
+                                    Visibility="{Binding InspectorServer.HasBackdoor, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="BACKDOOR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" />
                             </Border>
-                            <TextBlock Text="no backdoor" VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding InspectorServer.HasBackdoor}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <TextBlock Text="no backdoor" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}"
+                                       Visibility="{Binding InspectorServer.HasBackdoor, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
 
                         <TextBlock Text="{Binding InspectorServer.StatusText}" Margin="0,0,0,10" />
@@ -974,29 +659,10 @@
                             <StackPanel Grid.Column="1">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding InspectorServer.PortsDisplay}" FontWeight="SemiBold" />
-                                    <TextBlock Text="ports ready" Margin="8,0,0,0">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding InspectorServer.IsPortsReady}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <TextBlock Text="not ready" Margin="8,0,0,0">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding InspectorServer.IsPortsReady}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <TextBlock Text="ports ready" Margin="8,0,0,0"
+                                               Visibility="{Binding InspectorServer.IsPortsReady, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="not ready" Margin="8,0,0,0" Style="{StaticResource SecondaryTextStyle}"
+                                               Visibility="{Binding InspectorServer.IsPortsReady, Converter={StaticResource InverseBoolToVisibility}}" />
                                 </StackPanel>
                                 <ItemsControl ItemsSource="{Binding InspectorServer.PortPips}" Margin="0,4,0,0">
                                     <ItemsControl.ItemsPanel>
@@ -1088,21 +754,12 @@
 
                         <!-- Inspector mini-map (list view only; home-anchored so it stays stable while travelling) -->
                         <Border Margin="0,14,0,0" BorderBrush="{DynamicResource PanelBorderBrush}"
-                                BorderThickness="1" CornerRadius="8" Padding="10">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsListView}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                                BorderThickness="1" CornerRadius="8" Padding="10"
+                                Visibility="{Binding IsListView, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <TextBlock Text="MINI-MAP · HOME-ANCHORED" FontSize="10" FontWeight="SemiBold"
                                            Style="{StaticResource SecondaryTextStyle}" Margin="0,0,0,6" />
-                                <Canvas Width="268" Height="{Binding MiniMapHeight}">
+                                <Canvas Width="{Binding MiniMapWidth, Mode=OneWay}" Height="{Binding MiniMapHeight}">
                                     <ItemsControl ItemsSource="{Binding MiniMapEdges}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -1194,18 +851,9 @@
                     </StackPanel>
 
                     <TextBlock Text="Select a server to inspect it."
-                               VerticalAlignment="Top">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ShowInspectorPlaceholder}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                               Style="{StaticResource SecondaryTextStyle}"
+                               VerticalAlignment="Top"
+                               Visibility="{Binding ShowInspectorPlaceholder, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
             </Border>
         </Grid>

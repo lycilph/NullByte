@@ -186,6 +186,12 @@ public partial class NetworkMapPageView : UserControl
                 // Defer until the list surface becomes visible.
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, FocusSearch);
                 break;
+            case nameof(NetworkMapPageViewModel.IsListView):
+                // Return to the graph with keyboard focus on the selected node
+                // (the editor itself is excluded from Tab navigation).
+                Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                    () => FocusNodeButton(viewModel.SelectedServer ?? viewModel.InspectorServer));
+                break;
             case nameof(NetworkMapPageViewModel.SelectedServer)
                 when viewModel.IsListView
                 && viewModel.SelectedServer is not null
@@ -197,7 +203,11 @@ public partial class NetworkMapPageView : UserControl
                 QueueCameraMove(() => Editor.FitToScreen());
                 break;
             case nameof(NetworkMapPageViewModel.CentreRequest):
-                QueueCameraMove(() => Editor.BringIntoView(viewModel.CentrePoint, animated: false));
+                QueueCameraMove(() =>
+                {
+                    Editor.BringIntoView(viewModel.CentrePoint, animated: false);
+                    FocusNodeButton(viewModel.CentreNode);
+                });
                 break;
             case nameof(NetworkMapPageViewModel.ZoomInRequest):
                 QueueCameraMove(() => Editor.ZoomIn());
