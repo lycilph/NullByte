@@ -45,6 +45,9 @@ export class ExternalIntegrationClient {
 
   onNotification(handler: (method: string, params: unknown) => void): void {
     this.notificationHandler = handler;
+    for (const notification of this.pendingNotifications.splice(0)) {
+      handler(notification.method, notification.params);
+    }
   }
 
   async request<T>(method: string, params?: unknown): Promise<T> {
@@ -118,7 +121,8 @@ export class ExternalIntegrationClient {
       return;
     }
     if ("method" in response) {
-      this.notificationHandler?.(response.method, response.params);
+      if (this.notificationHandler) this.notificationHandler(response.method, response.params);
+      else this.pendingNotifications.push({ method: response.method, params: response.params });
       return;
     }
     const pending = this.pending.get(response.requestId);
