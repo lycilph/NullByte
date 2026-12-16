@@ -50,7 +50,8 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         entry.name,
         entry.isDirectory ? vscode.FileType.Directory : vscode.FileType.File,
       ] as [string, vscode.FileType]);
-      this.log(`Directory '${directory || "/"}' returned ${entries.length} entr${entries.length === 1 ? "y" : "ies"}.`);
+      const names = entries.map(([name]) => name).join(", ") || "(empty)";
+      this.log(`Directory '${directory || "/"}' returned ${entries.length} entr${entries.length === 1 ? "y" : "ies"}: ${names}`);
       return entries;
     } catch (error) {
       this.log(`Directory listing failed for '${directory || "/"}': ${errorMessage(error)}`);
