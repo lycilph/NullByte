@@ -3,7 +3,7 @@ using NullByte.Scripting.LanguageService;
 
 namespace NullByte.Scripting.Tests.LanguageService;
 
-public sealed class ScriptLanguageServiceTests : IDisposable
+public sealed partial class ScriptLanguageServiceTests : IDisposable
 {
     private readonly ScriptLanguageService service = new();
 
@@ -96,4 +96,45 @@ public sealed class ScriptLanguageServiceTests : IDisposable
     }
 
     public void Dispose() => service.Dispose();
+
+
+    [Fact]
+    public async Task GetHoverAsync_OnScriptApiMember_ReturnsQuickInfo()
+    {
+        const string source = "nb.Player.Skills.Hacking.Level";
+        var request = new ScriptLanguageRequest("hover", "main.cs", source, source.Length - 2, 1, []);
+
+        var result = await service.GetHoverAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.Contains("Level", result.Signature, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GetSignatureHelpAsync_InsideApiCall_ReturnsParameters()
+    {
+        const string source = "nb.Hack(";
+        var request = new ScriptLanguageRequest("signature", "main.cs", source, source.Length, 1, []);
+
+        var result = await service.GetSignatureHelpAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Signatures);
+        Assert.All(result.Signatures, signature => Assert.NotEmpty(signature.Label));
+    }
+
+    [Fact]
+    public async Task GetDefinitionAsync_ForIncludedType_ReturnsIncludedFileLocation()
+    {
+        const string source = "#include \"helpers.cs\"\nvar helper = new Helper();";
+        var request = new ScriptLanguageRequest(
+            "definition", "main.cs", source, source.IndexOf("Helper", StringComparison.Ordinal), 1,
+            [new ScriptSourceFile("helpers.cs", "public class Helper { }")]);
+
+        var result = await service.GetDefinitionAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.Equal("helpers.cs", result.File);
+        Assert.Equal(1, result.Line);
+    }
 }
