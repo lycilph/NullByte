@@ -43,7 +43,7 @@ internal sealed class FakeEditorGame : IGame, IGameQueries
     public FakeEditorGame()
     {
         AddFile("notes.txt", "plain notes");
-        AddFile("scripts/init.cs", "await nb.HackAsync();");
+        AddFile("scripts/init.cs", "await nb.Server.HackAsync();");
         AddFile("scripts/util.cs", "class Util {}");
         AddDirectory("config");
         AddFile("config/settings.json", "{}");
