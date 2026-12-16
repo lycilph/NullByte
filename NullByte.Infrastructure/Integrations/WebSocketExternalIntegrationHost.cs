@@ -629,9 +629,10 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             using var document = JsonDocument.Parse(payload);
             var root = document.RootElement;
             if (root.ValueKind == JsonValueKind.Object &&
-                root.TryGetProperty("method", out var method) && method.GetString() == "initialize" &&
-                root.TryGetProperty("params", out var parameters) &&
-                parameters.TryGetProperty("protocolVersion", out var version) &&
+                root.TryGetProperty("method", out var method) && method.ValueKind == JsonValueKind.String &&
+                method.GetString() == "initialize" &&
+                root.TryGetProperty("params", out var parameters) && parameters.ValueKind == JsonValueKind.Object &&
+                parameters.TryGetProperty("protocolVersion", out var version) && version.ValueKind == JsonValueKind.Object &&
                 version.TryGetProperty("minor", out var minor) && minor.TryGetInt32(out var value))
             {
                 return value;
