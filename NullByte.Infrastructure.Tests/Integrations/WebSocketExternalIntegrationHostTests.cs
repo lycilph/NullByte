@@ -193,7 +193,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal("nullbyte.external", initialize.RootElement.GetProperty("result").GetProperty("protocolId").GetString());
 
         var serverId = Guid.NewGuid();
-        await SendAsync(client, $"""{"requestId":"read-1","method":"files.read","params":{"serverId":"{{serverId}}","path":"scripts/main.cs"}}""");
+        await SendAsync(client, $$"""{"requestId":"read-1","method":"files.read","params":{"serverId":"{{serverId}}","path":"scripts/main.cs"}}""");
         using var response = await ReceiveAsync(client);
 
         Assert.Equal("read-1", response.RootElement.GetProperty("requestId").GetString());
