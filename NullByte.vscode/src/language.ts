@@ -47,17 +47,20 @@ export function registerLanguageFeatures(
           completion.sortText = item.sortText;
           completion.detail = item.detail;
           completion.documentation = item.documentation;
-          const primaryChange = item.changes[0];
-          if (primaryChange) {
-            completion.textEdit = new vscode.TextEdit(
-              new vscode.Range(
-                document.positionAt(primaryChange.start),
-                document.positionAt(primaryChange.start + primaryChange.length),
-              ),
-              primaryChange.newText,
-            );
+          const edits = item.changes.map(change => new vscode.TextEdit(
+            new vscode.Range(
+              document.positionAt(change.start),
+              document.positionAt(change.start + change.length),
+            ),
+            change.newText,
+          ));
+          if (edits.length > 0) {
+            completion.textEdit = edits[0];
+            completion.additionalTextEdits = edits.slice(1);
           }
-          if (item.ramCost !== undefined) completion.detail = [completion.detail, `RAM: ${item.ramCost} GB`].filter(Boolean).join(" · ");
+          if (item.ramCost !== undefined) {
+            completion.detail = [completion.detail, `RAM: ${item.ramCost} GB`].filter(Boolean).join(" · ");
+          }
           return completion;
         });
       },
@@ -119,7 +122,11 @@ export function registerLanguageFeatures(
         } | null>("language.definition", request.params);
         if (!result) return undefined;
         const path = result.file ?? document.uri.path;
-        const uri = vscode.Uri.from({ scheme: "nullbyte", authority: document.uri.authority, path: path.startsWith("/") ? path : `/${path}` });
+        const uri = vscode.Uri.from({
+          scheme: "nullbyte",
+          authority: document.uri.authority,
+          path: path.startsWith("/") ? path : `/${path}`,
+        });
         return new vscode.Location(uri, new vscode.Position(Math.max(0, result.line - 1), Math.max(0, result.column - 1)));
       },
     }),
