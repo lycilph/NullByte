@@ -220,6 +220,11 @@ public sealed class WebSocketExternalIntegrationHostTests
             "files.read",
             initialization.GetProperty("capabilities").EnumerateArray().Select(value => value.GetString()));
 
+        await SendAsync(client, """{"requestId":"servers-1","method":"servers.list"}""");
+        using var servers = await ReceiveAsync(client);
+        Assert.Equal("servers-1", servers.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("home", servers.RootElement.GetProperty("result").GetProperty("servers")[0].GetProperty("hostname").GetString());
+
         var serverId = Guid.NewGuid();
         await SendAsync(client, "{\"requestId\":\"read-1\",\"method\":\"files.read\",\"params\":{\"serverId\":\"" + serverId + "\",\"path\":\"scripts/main.cs\"}}");
         using var response = await ReceiveAsync(client);
@@ -266,6 +271,12 @@ public sealed class WebSocketExternalIntegrationHostTests
     private sealed class FakeExternalIntegrationApplication : IExternalIntegrationApplication
     {
         public Actor? LastActor { get; private set; }
+
+        public Task<ExternalIntegrationServerList> ListServersAsync(
+            Actor actor,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ExternalIntegrationServerList(
+                [new ExternalIntegrationServer(Guid.NewGuid(), "home", IsCurrent: true)]));
 
         public Task<ExternalIntegrationWorkspace?> GetWorkspaceAsync(
             Actor actor,
