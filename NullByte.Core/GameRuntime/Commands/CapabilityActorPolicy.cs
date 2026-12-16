@@ -66,7 +66,13 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
             ServerFileOperationKind.Read => "files.read",
             _ => "files.manage"
         },
-        EditorFileCommand => "files.manage",
+        EditorDirectoryCommand => "files.navigation",
+        EditorFileCommand file => file.Operation switch
+        {
+            EditorFileOperation.Read => "files.read",
+            EditorFileOperation.Write => "files.manage",
+            _ => "files.manage"
+        },
         PurchaseBotnetNodeCommand => "botnet.purchase",
         UpgradeBotnetNodeCommand => "botnet.upgrade",
         PurchaseCloudServerCommand => "cloud.purchase",

@@ -52,7 +52,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
                 server.HasRootAccess);
     }
 
-    public Task<DirectoryListingView?> ListDirectoryAsync(
+    public Task<CommandResult<DirectoryListingView>> ListDirectoryAsync(
         Actor actor,
         Guid serverId,
         string directory,
@@ -60,12 +60,13 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
     {
         EnsureIntegrationActor(actor);
         ArgumentNullException.ThrowIfNull(directory);
-        return session.Queries.QueryAsync(
-            new GetDirectoryListingQuery(serverId, directory),
+        return session.Current.SubmitAsync(
+            new EditorDirectoryCommand(serverId, directory),
+            actor,
             cancellationToken);
     }
 
-    public Task<FileContentView?> ReadFileAsync(
+    public Task<CommandResult<EditorFileResult>> ReadFileAsync(
         Actor actor,
         Guid serverId,
         string path,
@@ -73,12 +74,17 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
     {
         EnsureIntegrationActor(actor);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return session.Queries.QueryAsync(
-            new GetFileContentQuery(serverId, path),
+        return session.Current.SubmitAsync(
+            new EditorFileCommand(
+                EditorFileOperation.Read,
+                path,
+                ExpectedServerId: serverId.ToString(),
+                TargetServerId: serverId),
+            actor,
             cancellationToken);
     }
 
-    public async Task<ExternalIntegrationFileWriteResult> WriteFileAsync(
+    public Task<CommandResult<EditorFileResult>> WriteFileAsync(
         Actor actor,
         Guid serverId,
         string path,
@@ -97,7 +103,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         if (!mustNotExist && expectedModifiedAt is null)
             throw new ArgumentException("An expected modification timestamp is required when overwriting a file.");
 
-        var result = await session.Current.SubmitAsync(
+        return session.Current.SubmitAsync(
             new EditorFileCommand(
                 EditorFileOperation.Write,
                 path,
@@ -107,13 +113,7 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
                 TargetServerId: serverId,
                 MustNotExist: mustNotExist),
             actor,
-            cancellationToken).ConfigureAwait(false);
-
-        return new ExternalIntegrationFileWriteResult(
-            result.IsSuccess,
-            result.Code,
-            result.Message,
-            result.Value);
+            cancellationToken);
     }
 
     public async Task<ScriptCompletionResult> GetCompletionsAsync(

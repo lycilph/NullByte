@@ -234,6 +234,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new ServerFileCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
+        handlers.Register(new EditorDirectoryCommandHandler());
         handlers.Register(new AddPlayerMoneyCommandHandler());
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));

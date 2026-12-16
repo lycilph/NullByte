@@ -69,9 +69,11 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         var request = Deserialize<DirectoryParameters>(parameters);
         var listing = await application.ListDirectoryAsync(
             actor, request.ServerId, request.Directory ?? string.Empty, cancellationToken).ConfigureAwait(false);
-        return listing is null
-            ? ExternalIntegrationProtocolResult.Error("directory-not-found", "The requested directory does not exist or is not accessible.")
-            : ExternalIntegrationProtocolResult.Success(listing);
+        return listing.IsSuccess
+            ? ExternalIntegrationProtocolResult.Success(listing.Value)
+            : ExternalIntegrationProtocolResult.Error(
+                listing.Code ?? "directory-not-found",
+                listing.Message ?? "The requested directory does not exist or is not accessible.");
     }
 
     private async Task<ExternalIntegrationProtocolResult> ReadFileAsync(
@@ -82,9 +84,11 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         var request = Deserialize<FileParameters>(parameters);
         var file = await application.ReadFileAsync(
             actor, request.ServerId, request.Path ?? string.Empty, cancellationToken).ConfigureAwait(false);
-        return file is null
-            ? ExternalIntegrationProtocolResult.Error("file-not-found", "The requested file does not exist or is not accessible.")
-            : ExternalIntegrationProtocolResult.Success(file);
+        return file.IsSuccess
+            ? ExternalIntegrationProtocolResult.Success(file.Value)
+            : ExternalIntegrationProtocolResult.Error(
+                file.Code ?? "file-not-found",
+                file.Message ?? "The requested file does not exist or is not accessible.");
     }
 
     private async Task<ExternalIntegrationProtocolResult> WriteFileAsync(
@@ -105,8 +109,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             request.MustNotExist,
             cancellationToken).ConfigureAwait(false);
 
-        return result.Succeeded
-            ? ExternalIntegrationProtocolResult.Success(result.File)
+        return result.IsSuccess
+            ? ExternalIntegrationProtocolResult.Success(result.Value)
             : ExternalIntegrationProtocolResult.Error(
                 result.Code ?? "file-write-failed",
                 result.Message ?? "The file could not be saved.");

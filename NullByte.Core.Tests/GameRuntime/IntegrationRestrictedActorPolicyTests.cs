@@ -28,6 +28,19 @@ public sealed class IntegrationRestrictedActorPolicyTests
     }
 
     [Fact]
+    public void Evaluate_IntegrationActorWithEditorDirectoryCommand_AllowsOperation()
+    {
+        var policy = new IntegrationRestrictedActorPolicy(ScriptRestrictedActorPolicy.Instance);
+
+        var decision = policy.Evaluate(
+            Integration,
+            new EditorDirectoryCommand(Guid.NewGuid(), string.Empty),
+            CreateState());
+
+        Assert.True(decision.IsAllowed);
+    }
+
+    [Fact]
     public void Evaluate_IntegrationActorWithUnapprovedCommand_RejectsCommand()
     {
         var policy = new IntegrationRestrictedActorPolicy(ScriptRestrictedActorPolicy.Instance);

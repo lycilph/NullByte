@@ -1,3 +1,4 @@
+using NullByte.Core.Files;
 using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
@@ -15,19 +16,19 @@ public interface IExternalIntegrationApplication
         Actor actor,
         CancellationToken cancellationToken = default);
 
-    Task<DirectoryListingView?> ListDirectoryAsync(
+    Task<CommandResult<DirectoryListingView>> ListDirectoryAsync(
         Actor actor,
         Guid serverId,
         string directory,
         CancellationToken cancellationToken = default);
 
-    Task<FileContentView?> ReadFileAsync(
+    Task<CommandResult<EditorFileResult>> ReadFileAsync(
         Actor actor,
         Guid serverId,
         string path,
         CancellationToken cancellationToken = default);
 
-    Task<ExternalIntegrationFileWriteResult> WriteFileAsync(
+    Task<CommandResult<EditorFileResult>> WriteFileAsync(
         Actor actor,
         Guid serverId,
         string path,
@@ -90,10 +91,3 @@ public sealed record ExternalIntegrationWorkspace(
     string CurrentDirectory,
     double RamGb,
     bool HasRootAccess);
-
-/// <summary>Result of an optimistic external file write.</summary>
-public sealed record ExternalIntegrationFileWriteResult(
-    bool Succeeded,
-    string? Code,
-    string? Message,
-    NullByte.Core.Files.EditorFileResult? File);
