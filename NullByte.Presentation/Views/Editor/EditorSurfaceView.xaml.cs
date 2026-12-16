@@ -50,6 +50,7 @@ public partial class EditorSurfaceView : UserControl
     private readonly Dictionary<EditorDocumentViewModel, Vector> scrollOffsets = [];
     private EditorWorkspaceViewModel? observedViewModel;
     private EditorDocumentViewModel? currentDocument;
+    private EditorDocumentViewModel? observedDocument;
     private bool isSwitchingDocument;
     private CompletionWindow? completionWindow;
     private CancellationTokenSource? completionRequestCancellation;
@@ -91,6 +92,7 @@ public partial class EditorSurfaceView : UserControl
         CloseCompletionWindow();
         CancelLanguageIntelligenceRequest();
         ThemeManager.Current.ThemeChanged -= OnThemeChanged;
+        DetachCurrentDocument();
         DetachViewModel();
     }
 
@@ -163,6 +165,13 @@ public partial class EditorSurfaceView : UserControl
         CloseCompletionWindow();
         CancelLanguageIntelligenceRequest();
         var next = observedViewModel?.ActiveDocument;
+        if (!ReferenceEquals(next, observedDocument))
+        {
+            DetachCurrentDocument();
+            observedDocument = next;
+            if (IsLoaded && observedDocument is not null)
+                observedDocument.PropertyChanged += OnCurrentDocumentPropertyChanged;
+        }
         if (ReferenceEquals(next, currentDocument))
             return;
 
@@ -255,6 +264,24 @@ public partial class EditorSurfaceView : UserControl
             : (segment.Offset, segment.Length);
 
         scrollOffsets[document] = Editor.TextArea.TextView.ScrollOffset;
+    }
+
+    private void DetachCurrentDocument()
+    {
+        if (observedDocument is not null)
+            observedDocument.PropertyChanged -= OnCurrentDocumentPropertyChanged;
+        observedDocument = null;
+    }
+
+    private void OnCurrentDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is EditorDocumentViewModel document
+            && ReferenceEquals(document, currentDocument)
+            && (e.PropertyName == nameof(EditorDocumentViewModel.LanguageName)
+                || e.PropertyName == nameof(EditorDocumentViewModel.IsScript)))
+        {
+            ApplySyntax(document);
+        }
     }
 
     private void ApplySyntax(EditorDocumentViewModel document)

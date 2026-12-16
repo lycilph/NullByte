@@ -196,7 +196,7 @@ public partial class EditorWorkspaceViewModel : ObservableObject, IDisposable, I
     public partial bool IsBottomPanelCollapsed { get; set; }
 
     [ObservableProperty]
-    public partial double BottomPanelHeight { get; set; } = 180;
+    public partial double BottomPanelHeight { get; set; } = 130;
 
     public bool HasActiveDocument => ActiveDocument is not null;
 

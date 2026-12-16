@@ -42,11 +42,20 @@ internal static class ScriptCompilationEnvironment
         var platformAssemblies = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string
             ?? throw new InvalidOperationException("The trusted platform assemblies could not be determined.");
 
+        var scriptApiAssemblyPath = typeof(IScriptApi).Assembly.Location;
+        var scriptApiDocumentationPath = Path.ChangeExtension(scriptApiAssemblyPath, ".xml");
+        var scriptApiDocumentation = File.Exists(scriptApiDocumentationPath)
+            ? XmlDocumentationProvider.CreateFromFile(scriptApiDocumentationPath)
+            : null;
+        var scriptApiReference = MetadataReference.CreateFromFile(
+            scriptApiAssemblyPath,
+            documentation: scriptApiDocumentation);
+
         return platformAssemblies
             .Split(Path.PathSeparator)
             .Where(path => AllowedPlatformAssemblies.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
             .Select(path => MetadataReference.CreateFromFile(path))
-            .Append(MetadataReference.CreateFromFile(typeof(IScriptApi).Assembly.Location))
+            .Append(scriptApiReference)
             .ToArray();
     }
 }

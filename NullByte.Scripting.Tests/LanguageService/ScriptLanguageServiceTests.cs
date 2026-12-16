@@ -108,6 +108,7 @@ public sealed partial class ScriptLanguageServiceTests : IDisposable
 
         Assert.NotNull(result);
         Assert.Contains("GetSkillsAsync", result.Signature, StringComparison.Ordinal);
+        Assert.Contains("Gets every skill", result.Documentation, StringComparison.Ordinal);
     }
 
     [Fact]
