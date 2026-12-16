@@ -70,6 +70,11 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   handleNotification(method: string, params: unknown): void {
+    if (method === "workspace.reset") {
+      this.log("Game session changed; refreshing the NullByte workspace.");
+      void this.refreshAll();
+      return;
+    }
     if (method !== "files.changed" || !isRecord(params) ||
         typeof params.serverId !== "string" || typeof params.path !== "string") return;
 
