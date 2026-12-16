@@ -19,25 +19,31 @@ public sealed partial class ScriptLanguageService
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
         var offset = Math.Clamp(request.CaretOffset, 0, request.SourceText.Length);
         var prepared = await PrepareAsync(request, offset, cancellationToken).ConfigureAwait(false);
-        var quickInfoService = QuickInfoService.GetService(prepared.Document);
-        if (quickInfoService is null)
-            return null;
-
-        var item = await quickInfoService.GetQuickInfoAsync(
-            prepared.Document, prepared.GeneratedPosition, cancellationToken).ConfigureAwait(false);
-        if (item is null)
-            return null;
-
-        var signature = SectionText(item, QuickInfoSectionKinds.Description);
-        if (signature.Length == 0)
-            return null;
-        var documentation = SectionText(item, QuickInfoSectionKinds.DocumentationComments);
         var symbol = await SymbolFinder.FindSymbolAtPositionAsync(
             prepared.Document, prepared.GeneratedPosition, cancellationToken).ConfigureAwait(false);
+        if (symbol is null)
+            return null;
+
+        var quickInfoService = QuickInfoService.GetService(prepared.Document);
+        var item = quickInfoService is null
+            ? null
+            : await quickInfoService.GetQuickInfoAsync(
+                prepared.Document, prepared.GeneratedPosition, cancellationToken).ConfigureAwait(false);
+        var signature = item is null
+            ? string.Empty
+            : SectionText(item, QuickInfoSectionKinds.Description);
+        if (signature.Length == 0)
+            signature = symbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+
+        var documentation = item is null
+            ? null
+            : SectionText(item, QuickInfoSectionKinds.DocumentationComments);
+        if (string.IsNullOrWhiteSpace(documentation))
+            documentation = Flatten(DocumentationRoot(symbol)?.Element("summary"));
         var ramCost = symbol is IMethodSymbol method && TryGetRamCost(method, out var cost)
             ? cost
             : (double?)null;
-        return new ScriptHoverResult(signature, documentation.Length == 0 ? null : documentation, ramCost);
+        return new ScriptHoverResult(signature, documentation, ramCost);
     }
 
     public async Task<ScriptDefinitionResult?> GetDefinitionAsync(
@@ -92,8 +98,7 @@ public sealed partial class ScriptLanguageService
 
         IEnumerable<IMethodSymbol> methods = call switch
         {
-            InvocationExpressionSyntax invocation => model.GetMemberGroup(invocation.Expression, cancellationToken)
-                .OfType<IMethodSymbol>(),
+            InvocationExpressionSyntax invocation => GetInvocationCandidates(model, invocation, cancellationToken),
             ObjectCreationExpressionSyntax creation when model.GetTypeInfo(creation, cancellationToken).Type is INamedTypeSymbol type
                 => type.InstanceConstructors,
             _ => [],
@@ -120,6 +125,23 @@ public sealed partial class ScriptLanguageService
         return new ScriptSignatureHelp(
             candidates.Select(method => ToSignature(method, argumentList, argumentIndex)).ToArray(),
             active);
+    }
+
+    private static IEnumerable<IMethodSymbol> GetInvocationCandidates(
+        SemanticModel model,
+        InvocationExpressionSyntax invocation,
+        CancellationToken cancellationToken)
+    {
+        var group = model.GetMemberGroup(invocation.Expression, cancellationToken)
+            .OfType<IMethodSymbol>()
+            .ToArray();
+        if (group.Length > 0)
+            return group;
+
+        var info = model.GetSymbolInfo(invocation, cancellationToken);
+        return info.Symbol is IMethodSymbol method
+            ? [method]
+            : info.CandidateSymbols.OfType<IMethodSymbol>();
     }
 
     private static ScriptSignature ToSignature(
