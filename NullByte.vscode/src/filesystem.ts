@@ -69,6 +69,34 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     return resolved?.gamePath;
   }
 
+  handleNotification(method: string, params: unknown): void {
+    if (method !== "files.changed" || !isRecord(params) ||
+        typeof params.serverId !== "string" || typeof params.path !== "string") return;
+
+    const hostname = this.hostnamesById.get(params.serverId);
+    if (!hostname) {
+      this.log(`Received a file change for an unknown server (${params.serverId}); refreshing server list.`);
+      void this.refreshAll();
+      return;
+    }
+
+    const gamePath = params.path.replace(/^\\/+/, "");
+    const uri = vscode.Uri.from({ scheme: "nullbyte", path: `/${hostname}/${gamePath}` });
+    const kind = typeof params.kind === "string" ? params.kind.toLowerCase() : "changed";
+    const type = kind === "created" ? vscode.FileChangeType.Created
+      : kind === "deleted" ? vscode.FileChangeType.Deleted
+        : vscode.FileChangeType.Changed;
+    if (type === vscode.FileChangeType.Deleted) this.metadata.delete(uri.toString());
+
+    const changes: vscode.FileChangeEvent[] = [{ type, uri }];
+    const parentPath = uri.path.slice(0, uri.path.lastIndexOf("/")) || `/${hostname}`;
+    const parent = vscode.Uri.from({ scheme: "nullbyte", path: parentPath });
+    changes.push({ type: vscode.FileChangeType.Changed, uri: parent });
+
+    this.log(`Game event: ${kind} ${params.isDirectory === true ? "directory" : "file"} '${hostname}:${gamePath}'.`);
+    this.emitter.fire(changes);
+  }
+
   async refreshAll(): Promise<void> {
     this.migrateLegacyWorkspaceFolder();
     const folders = (vscode.workspace.workspaceFolders ?? [])
@@ -295,6 +323,10 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     const time = Number.isFinite(modified) ? modified : Date.now();
     return { type: vscode.FileType.File, ctime: time, mtime: time, size: file.size };
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function errorMessage(error: unknown): string {
