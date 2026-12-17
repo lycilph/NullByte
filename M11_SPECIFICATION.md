@@ -287,7 +287,7 @@ Protocol and host tests remain in the owning .NET test projects. The standalone 
 - **M11.5 — Documentation and final acceptance review:** reconcile implementation documentation, record automated coverage and deliberate deferrals, and complete the manual acceptance review.
 - **M11.6 — Packaging and release validation:** produce the VSIX, attach it as a CI artifact, install it into a clean VS Code profile and validate it against the corresponding game build.
 
-The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.4 implementation work is complete on the feature branch. M11.5 is the current documentation/acceptance increment; M11 remains open until M11.6 packaging and clean-install validation are complete.
+The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.5 implementation, documentation and acceptance-review preparation are complete on the feature branch. M11.6 packaging is in progress; M11 remains open until the VSIX is produced and clean-profile installation is validated against the corresponding game build.
 
 ## 13. Agreed legacy feature-parity scope
 
