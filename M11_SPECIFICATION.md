@@ -94,7 +94,7 @@ Each integration start creates a fresh endpoint/session and fresh credential. A 
 
 The extension reads this document to connect. The credential is sent as part of the WebSocket authentication handshake and must never be logged. The server rejects unauthenticated clients before accepting protocol requests. The listener must reject non-loopback origins/addresses and must not accept connections from remote interfaces.
 
-The exact discovery filename/location and handshake mechanism will be fixed in the implementation design, with security tests covering stale files, invalid credentials and non-loopback binding.
+The native VS Code extension-host client may omit the `Origin` header. If an Origin is supplied, it must be an absolute HTTP(S) origin whose host is loopback (`localhost`, `127.0.0.1` or `::1`); all other origins are rejected. The Origin check is defense in depth and does not replace bearer authentication or loopback socket binding. Discovery and lock files inherit the current user's local application-data permissions on Windows; Unix permissions are explicitly restricted to the current user.
 
 ## 6. Protocol envelope and versioning
 A client begins each connection with an `initialize` request. It negotiates the protocol identifier and major/minor version in `params`:
@@ -177,7 +177,7 @@ A connection represents one client session attached to one running integration i
 - The server supports one active VS Code client session initially; additional clients are rejected with a clear busy response rather than silently sharing document/run state.
 - The client initializes and negotiates protocol compatibility before issuing feature requests.
 - The server reports game/session readiness and relevant capability information during initialization.
-- Client disconnect cancels connection-scoped requests and subscriptions. It must not implicitly terminate a script process that has already been launched.
+- Client disconnect cancels connection-scoped requests and subscriptions. It must not implicitly terminate a script process that has already been launched. The receive loop must remain responsive while application requests execute; requests are bounded per session (currently 32 concurrent requests) so disconnect can be detected and cancellation propagated.
 - The extension reconnects with bounded backoff while the integration is expected to be available, re-reads discovery data after failure, and distinguishes game shutdown from temporary transport loss and an intentionally stopped integration.
 - When the integration becomes available after being stopped, the extension can discover it and reconnect without requiring a game or VS Code restart.
 - Reconnection creates a fresh session and refreshes workspace/document state; it must not replay stale requests.
@@ -346,7 +346,8 @@ The following work is part of completing the agreed feature set:
 - [x] Add diagnostics regression coverage for protocol severity and 1-based range conversion, aggregation/deduplication across open-script results, and stale-response rejection after generation/version changes, document closure or client replacement.
 - [x] Add diagnostics-controller Extension Host lifecycle coverage for included-file change refresh, clearing on disconnect, fresh-client republishing after reconnect, and removal when the final open script closes.
 - [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
-- [ ] Complete lifecycle/security acceptance coverage: start/stop/restart while playing, fresh credentials, reconnect, stale discovery cleanup, malformed requests, authentication failure, disconnect during a request and preservation of already-running scripts.
+- [x] Add host regression tests for cancellation of an in-flight application request after client disconnect, draining incomplete handshakes before stop completes, rejecting non-loopback Origin headers, accepting loopback origins and rejecting credentials from before restart.
+- [ ] Complete remaining lifecycle/security acceptance coverage: start/stop/restart while playing, stale discovery cleanup, malformed requests, payload/connection saturation and preservation of already-running scripts.
 - [ ] Verify protocol compatibility and capability negotiation for every added method.
 - [ ] Update setup documentation and the codebase/roadmap maps as implementation evolves.
 - [ ] Compare the completed extension against legacy workflows and record any remaining intentional differences here.
