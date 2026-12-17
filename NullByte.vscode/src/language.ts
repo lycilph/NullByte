@@ -60,7 +60,7 @@ export function createLanguageProviders(
             completion.additionalTextEdits = edits.slice(1);
           }
           if (item.ramCost !== undefined) {
-            completion.detail = [completion.detail, \`RAM: \${item.ramCost} GB\`].filter(Boolean).join(" · ");
+            completion.detail = [completion.detail, `RAM: ${item.ramCost} GB`].filter(Boolean).join(" · ");
           }
           return completion;
         });
@@ -79,7 +79,7 @@ export function createLanguageProviders(
         const markdown = new vscode.MarkdownString();
         markdown.appendCodeblock(result.signature, "csharp");
         if (result.documentation) markdown.appendMarkdown(result.documentation);
-        if (result.ramCost !== undefined) markdown.appendMarkdown(\`\\n\\nRAM cost: **\${result.ramCost} GB**\`);
+        if (result.ramCost !== undefined) markdown.appendMarkdown(`\n\nRAM cost: **${result.ramCost} GB**`);
         return new vscode.Hover(markdown);
       },
     },
@@ -124,10 +124,10 @@ export function createLanguageProviders(
         if (!result) return undefined;
         const hostname = fileSystem.getServerHostname(request.params.serverId);
         if (!hostname) return undefined;
-        const path = (result.file ?? request.params.fileName).replace(/^\\//, "");
+        const path = (result.file ?? request.params.fileName).replace(/^\//, "");
         const uri = vscode.Uri.from({
           scheme: "nullbyte",
-          path: \`/\${hostname}/\${path}\`,
+          path: `/${hostname}/${path}`,
         });
         return new vscode.Location(uri, new vscode.Position(Math.max(0, result.line - 1), Math.max(0, result.column - 1)));
       },
