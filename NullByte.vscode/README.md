@@ -19,7 +19,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 ### Automated tests
 
 - `npm test` runs the fast Node.js unit tests.
-- `npm run test:vscode` launches a clean VS Code Extension Host and runs filesystem-provider and language-provider regression tests against deterministic fake game clients. Coverage includes multi-server path mapping, file mutations/conflicts/notifications, completion, hover, signature help and go-to-definition. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
+- `npm run test:vscode` launches a clean VS Code Extension Host and runs filesystem, language-provider and diagnostics regression tests against deterministic fake game clients. Coverage includes multi-server path mapping, file mutations/conflicts/notifications, completion, hover, signature help, go-to-definition, diagnostic severity/range mapping, aggregation/deduplication and stale-response guards. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
 - On Linux, run the Extension Host tests under Xvfb: `xvfb-run -a npm run test:vscode`.
 
 The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu.
