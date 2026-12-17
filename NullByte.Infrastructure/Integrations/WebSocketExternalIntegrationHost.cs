@@ -520,31 +520,35 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         return client.GetStream().WriteAsync(response, cancellationToken).AsTask();
     }
 
-    private async Task ProcessClientAsync(WebSocket socket, Actor actor, CancellationToken cancellationToken)
+    private async Task ProcessClientAsync(WebSocket socket, Actor actor, CancellationToken hostCancellationToken)
     {
+        const int maximumConcurrentRequests = 32;
+        using var sessionLifetime = CancellationTokenSource.CreateLinkedTokenSource(hostCancellationToken);
+        var sessionToken = sessionLifetime.Token;
         var buffer = new byte[8192];
         var initialized = false;
         var sendLock = new SemaphoreSlim(1, 1);
+        var pendingRequests = new List<Task>();
         IDisposable? eventSubscription = null;
         try
         {
-            while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+            while (socket.State == WebSocketState.Open && !sessionToken.IsCancellationRequested)
             {
                 using var message = new MemoryStream();
                 WebSocketReceiveResult received;
                 do
                 {
-                    received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
+                    received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), sessionToken).ConfigureAwait(false);
                     if (received.MessageType == WebSocketMessageType.Close)
                         return;
                     if (received.MessageType != WebSocketMessageType.Text)
                     {
-                        await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", cancellationToken).ConfigureAwait(false);
+                        await socket.CloseAsync(WebSocketCloseStatus.InvalidMessageType, "Text messages are required.", sessionToken).ConfigureAwait(false);
                         return;
                     }
                     if (message.Length + received.Count > MaximumMessageBytes)
                     {
-                        await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", cancellationToken).ConfigureAwait(false);
+                        await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, "Message limit exceeded.", sessionToken).ConfigureAwait(false);
                         return;
                     }
                     message.Write(buffer, 0, received.Count);
@@ -552,31 +556,103 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
                 var payload = message.ToArray();
                 var requestedMinor = ReadRequestedProtocolMinor(payload);
-                initialized = await ProcessMessageAsync(
-                    socket,
-                    actor,
-                    payload,
-                    initialized,
-                    sendLock,
-                    cancellationToken,
-                    () =>
+                Action onInitialized = () =>
+                {
+                    if (requestedMinor >= 1 && protocolHandler is not null && eventSubscription is null)
                     {
-                        if (requestedMinor >= 1 && protocolHandler is not null)
-                        {
-                            eventSubscription = protocolHandler.SubscribeToEvents(
-                                gameEvent =>
-                                {
-                                    if (gameEvent is FileChangedEvent changed)
-                                        _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
-                                },
-                                () => _ = SendWorkspaceResetNotificationAsync(socket, sendLock, cancellationToken));
-                        }
-                    }).ConfigureAwait(false);
+                        eventSubscription = protocolHandler.SubscribeToEvents(
+                            gameEvent =>
+                            {
+                                if (gameEvent is FileChangedEvent changed)
+                                    _ = SendFileChangedNotificationAsync(socket, sendLock, changed, sessionToken);
+                            },
+                            () => _ = SendWorkspaceResetNotificationAsync(socket, sendLock, sessionToken));
+                    }
+                };
+
+                // Initialization changes session state and must finish before ordinary requests
+                // are dispatched. Once initialized, requests run independently of the receive
+                // loop so a peer disconnect can be observed while application work is pending.
+                if (!initialized || IsInitializeRequest(payload))
+                {
+                    initialized = await ProcessMessageAsync(
+                        socket, actor, payload, initialized, sendLock, sessionToken, onInitialized)
+                        .ConfigureAwait(false);
+                    continue;
+                }
+
+                pendingRequests.RemoveAll(task => task.IsCompleted);
+                if (pendingRequests.Count >= maximumConcurrentRequests)
+                {
+                    await socket.CloseAsync(
+                        WebSocketCloseStatus.PolicyViolation,
+                        "Too many concurrent requests.",
+                        sessionToken).ConfigureAwait(false);
+                    return;
+                }
+
+                pendingRequests.Add(ObserveRequestAsync(
+                    socket, actor, payload, initialized, sendLock, sessionToken));
             }
         }
         finally
         {
+            // Cancelling this token stops in-flight application operations when the peer
+            // disconnects, sends a close frame, or the host shuts down. Launched game scripts
+            // remain owned by the game process and are deliberately not terminated here.
+            sessionLifetime.Cancel();
             eventSubscription?.Dispose();
+            if (pendingRequests.Count > 0)
+                await Task.WhenAll(pendingRequests).ConfigureAwait(false);
+            sendLock.Dispose();
+        }
+    }
+
+    private async Task ObserveRequestAsync(
+        WebSocket socket,
+        Actor actor,
+        byte[] payload,
+        bool initialized,
+        SemaphoreSlim sendLock,
+        CancellationToken sessionToken)
+    {
+        try
+        {
+            await ProcessMessageAsync(
+                socket, actor, payload, initialized, sendLock, sessionToken, onInitialized: static () => { })
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (sessionToken.IsCancellationRequested)
+        {
+            // A disconnected client no longer owns the in-flight request.
+        }
+        catch (WebSocketException)
+        {
+            // The peer may disappear while an operation response is being sent.
+        }
+        catch (IOException)
+        {
+            // The underlying socket may close before the response is written.
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("External integration request failed: {0}", exception);
+        }
+    }
+
+    private static bool IsInitializeRequest(byte[] payload)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("method", out var method) &&
+                method.ValueKind == JsonValueKind.String &&
+                string.Equals(method.GetString(), "initialize", StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
