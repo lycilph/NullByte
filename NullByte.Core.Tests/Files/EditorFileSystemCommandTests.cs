@@ -40,7 +40,7 @@ public sealed class EditorFileSystemCommandTests
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.IsSuccess, result.Message);
-            Assert.False(game.Current.State.FileSystem.TryReadFile(home.Id, "notes.txt", out _));
+            Assert.False(state.FileSystem.TryReadFile(home.Id, "notes.txt", out _));
             Assert.False(result.Value!.IsDirectory);
         }
     }
@@ -48,7 +48,7 @@ public sealed class EditorFileSystemCommandTests
     [Fact]
     public async Task Delete_WhenDirectoryIsNotEmptyAndNotRecursive_RejectsWithoutDeletingContents()
     {
-        var (game, home, _) = CreateGame();
+        var (game, state, home, _) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -58,15 +58,15 @@ public sealed class EditorFileSystemCommandTests
 
             Assert.False(result.IsSuccess);
             Assert.Equal("directory-not-empty", result.Code);
-            Assert.True(game.Current.State.FileSystem.DirectoryExists(home.Id, "scripts"));
-            Assert.True(game.Current.State.FileSystem.TryReadFile(home.Id, "scripts/main.cx", out _));
+            Assert.True(state.FileSystem.DirectoryExists(home.Id, "scripts"));
+            Assert.True(state.FileSystem.TryReadFile(home.Id, "scripts/main.cx", out _));
         }
     }
 
     [Fact]
     public async Task Delete_WhenDirectoryIsNotEmptyAndRecursive_DeletesDirectoryAndContents()
     {
-        var (game, home, _) = CreateGame();
+        var (game, state, home, _) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -75,8 +75,8 @@ public sealed class EditorFileSystemCommandTests
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.IsSuccess, result.Message);
-            Assert.False(game.Current.State.FileSystem.DirectoryExists(home.Id, "scripts"));
-            Assert.False(game.Current.State.FileSystem.TryReadFile(home.Id, "scripts/main.cx", out _));
+            Assert.False(state.FileSystem.DirectoryExists(home.Id, "scripts"));
+            Assert.False(state.FileSystem.TryReadFile(home.Id, "scripts/main.cx", out _));
             Assert.True(result.Value!.IsDirectory);
         }
     }
@@ -84,7 +84,7 @@ public sealed class EditorFileSystemCommandTests
     [Fact]
     public async Task Move_WhenDestinationExists_RejectsWithoutOverwriting()
     {
-        var (game, home, _) = CreateGame();
+        var (game, state, home, _) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -98,9 +98,9 @@ public sealed class EditorFileSystemCommandTests
 
             Assert.False(result.IsSuccess);
             Assert.Equal("destination-already-exists", result.Code);
-            Assert.True(game.Current.State.FileSystem.TryReadFile(home.Id, "notes.txt", out var source));
+            Assert.True(state.FileSystem.TryReadFile(home.Id, "notes.txt", out var source));
             Assert.Equal("initial content", source);
-            Assert.True(game.Current.State.FileSystem.TryReadFile(home.Id, "existing.txt", out var destination));
+            Assert.True(state.FileSystem.TryReadFile(home.Id, "existing.txt", out var destination));
             Assert.Equal("destination content", destination);
         }
     }
@@ -108,7 +108,7 @@ public sealed class EditorFileSystemCommandTests
     [Fact]
     public async Task Move_WhenMovingDirectory_RetainsItsContentsAtDestination()
     {
-        var (game, home, _) = CreateGame();
+        var (game, state, home, _) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -121,8 +121,8 @@ public sealed class EditorFileSystemCommandTests
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.IsSuccess, result.Message);
-            Assert.False(game.Current.State.FileSystem.DirectoryExists(home.Id, "scripts"));
-            Assert.True(game.Current.State.FileSystem.TryReadFile(home.Id, "archive/scripts/main.cx", out var content));
+            Assert.False(state.FileSystem.DirectoryExists(home.Id, "scripts"));
+            Assert.True(state.FileSystem.TryReadFile(home.Id, "archive/scripts/main.cx", out var content));
             Assert.Equal("script content", content);
         }
     }
