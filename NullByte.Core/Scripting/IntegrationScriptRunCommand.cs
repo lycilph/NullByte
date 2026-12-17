@@ -29,10 +29,6 @@ public sealed class IntegrationScriptRunCommandHandler
         if (!state.Network.Contains(serverId))
             return CommandResult<bool>.Rejected("server-not-found", "The target server is not available.");
 
-        var server = state.Network.GetServer(serverId);
-        if (!server.HasRootAccess)
-            return CommandResult<bool>.Rejected("root-access-required", $"You do not have root access on {server.Hostname}.");
-
         if (!state.FileSystem.TryReadFile(serverId, command.FileName, out _))
             return CommandResult<bool>.Rejected("file-not-found", $"Script file '{command.FileName}' was not found.");
 
