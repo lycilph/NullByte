@@ -194,7 +194,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   async readDirectory(uri: vscode.Uri): Promise<[string, vscode.FileType][]> {
     this.ensureNamespace(uri);
     if ((uri.path === "/" || uri.path === "") && !uri.authority) {
-      this.log("Listing discovered game servers.");
+      this.log(`Listing discovered game servers; ${this.connection.describeConnection()}.`);
       try {
         const result = await this.request<ServerListResult>("servers.list", {});
         this.updateServers(result.servers);
@@ -390,7 +390,11 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   private async request<T>(method: string, params: unknown): Promise<T> {
     const client = this.connection.activeClient;
-    if (!client?.isOpen) throw vscode.FileSystemError.Unavailable("NullByte is not connected.");
+    if (!client?.isOpen) {
+      this.log(`Cannot send '${method}': active client unavailable; ${this.connection.describeConnection()}.`);
+      throw vscode.FileSystemError.Unavailable("NullByte is not connected.");
+    }
+    this.log(`Sending '${method}' over active integration client.`);
     try {
       return await client.request<T>(method, params);
     } catch (error) {
