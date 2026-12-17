@@ -20,17 +20,22 @@ export function activate(context: vscode.ExtensionContext): void {
 
   let fileSystem: GameFileSystemProvider | undefined;
   let diagnostics: ScriptDiagnosticsController | undefined;
+  let replaceWorkspaceOnNextConnection = false;
+  updateStatus(status, "stopped");
   controller = new IntegrationController(
     (state, detail) => {
       updateStatus(status, state, detail);
       if (state === "connected") {
         try {
-          fileSystem?.ensureWorkspaceFolder();
+          if (replaceWorkspaceOnNextConnection) {
+            fileSystem?.ensureWorkspaceFolder();
+            replaceWorkspaceOnNextConnection = false;
+            log("Replaced the current workspace with NullByte after connecting.");
+          }
           const refresh = fileSystem?.refreshAll();
           if (refresh) void refresh.then(() => diagnostics?.refreshAll());
-          log("Opened the NullByte workspace automatically after connecting.");
         } catch (error) {
-          log(`Could not open the NullByte workspace automatically: ${error instanceof Error ? error.message : String(error)}`);
+          log(`Could not open the NullByte workspace: ${error instanceof Error ? error.message : String(error)}`);
         }
       } else {
         diagnostics?.clear();
@@ -61,13 +66,18 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("nullbyte.connect", async () => {
       if (controller?.connected) {
+        replaceWorkspaceOnNextConnection = false;
         controller.stop();
         vscode.window.showInformationMessage("Disconnected from NullByte.");
       } else {
+        replaceWorkspaceOnNextConnection = true;
         controller?.start();
       }
     }),
-    vscode.commands.registerCommand("nullbyte.disconnect", () => controller?.stop()),
+    vscode.commands.registerCommand("nullbyte.disconnect", () => {
+      replaceWorkspaceOnNextConnection = false;
+      controller?.stop();
+    }),
     vscode.commands.registerCommand("nullbyte.openWorkspace", async () => {
       const client = controller?.activeClient;
       if (!client?.isOpen) {
@@ -100,8 +110,6 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
   );
-
-  controller.start();
 }
 
 export function deactivate(): void {
