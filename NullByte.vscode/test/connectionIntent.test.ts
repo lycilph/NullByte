@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as vscode from "vscode";
-import { shouldResumeConnection } from "../src/connectionIntent";
+import { shouldResumeConnection, WorkspaceFolderDescriptor } from "../src/connectionIntent";
 
-const nullByteWorkspace = [{
+const nullByteWorkspace: WorkspaceFolderDescriptor[] = [{
   name: "NullByte",
-  index: 0,
-  uri: vscode.Uri.from({ scheme: "nullbyte", path: "/" }),
-}] as vscode.WorkspaceFolder[];
+  uri: { scheme: "nullbyte", authority: "", path: "/" },
+}];
 
 test("shouldResumeConnection_IntentAndRestoredNullByteWorkspace_ReturnsTrue", () => {
   assert.equal(shouldResumeConnection(true, nullByteWorkspace), true);
@@ -19,10 +17,9 @@ test("shouldResumeConnection_IntentNotSet_ReturnsFalse", () => {
 
 test("shouldResumeConnection_UnrelatedWorkspace_ReturnsFalse", () => {
   const unrelated = [{
-    ...nullByteWorkspace[0],
     name: "Project",
-    uri: vscode.Uri.file("C:/Projects/Game"),
-  }] as vscode.WorkspaceFolder[];
+    uri: { scheme: "file", authority: "", path: "/Projects/Game" },
+  }];
   assert.equal(shouldResumeConnection(true, unrelated), false);
 });
 
@@ -32,8 +29,8 @@ test("shouldResumeConnection_MultipleWorkspaceFolders_ReturnsFalse", () => {
 
 test("shouldResumeConnection_NullByteServerSubfolder_ReturnsFalse", () => {
   const serverFolder = [{
-    ...nullByteWorkspace[0],
-    uri: vscode.Uri.from({ scheme: "nullbyte", path: "/home" }),
-  }] as vscode.WorkspaceFolder[];
+    name: "home",
+    uri: { scheme: "nullbyte", authority: "", path: "/home" },
+  }];
   assert.equal(shouldResumeConnection(true, serverFolder), false);
 });
