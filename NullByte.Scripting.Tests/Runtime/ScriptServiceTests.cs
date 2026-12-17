@@ -716,6 +716,10 @@ public sealed class ScriptServiceTests
         state.FileSystem.WriteFile(foodnstuff.Id, "hello.cx", """
             nb.Print($"hello {args[0]}");
             """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "args.cx", """
+            nb.Print($"count={nb.Args.Count}");
+            nb.Print(string.Join("|", nb.Args.Select(argument => $"[{argument}]")));
+            """);
         state.FileSystem.WriteFile(foodnstuff.Id, "stored.cx", """
             nb.Storage["target"] = "n00dles";
             nb.Storage["count"] = 41;
