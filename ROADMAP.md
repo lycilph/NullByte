@@ -394,11 +394,13 @@ Provide a supported application-level integration boundary for external developm
 - Document its contracts, lifecycle, compatibility and versioning.
 - Reconnect the VS Code extension through the new protocol.
 - Validate the integration independently of the WPF presentation layer.
+- Complete M11.5 documentation and final acceptance review, then M11.6 VSIX packaging and clean-profile installation. The detailed implementation status, test coverage, deliberate deferrals and release checklist are maintained in [M11_SPECIFICATION.md](M11_SPECIFICATION.md), §§13–15.
 
 **Acceptance criteria**
 - External integrations use documented, versionable application contracts.
 - The VS Code extension connects through the new protocol and supports its agreed workflows.
-- Protocol behavior and integration lifecycle are covered by automated tests.
+- Protocol behavior and proportionate integration lifecycle/security risks are covered by automated tests; broader stress and full-stack E2E tests are explicitly deferred in the M11 specification.
+- The extension is packaged as a VSIX, installed into a clean VS Code profile and validated against its corresponding game build before M11 is marked complete.
 - Integration contracts do not expose mutable Domain state or depend on WPF presentation types.
 
 **Outcome:** external tools can interact with the game through a documented and maintainable contract.
