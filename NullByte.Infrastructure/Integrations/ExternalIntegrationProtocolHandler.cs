@@ -27,7 +27,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "language.hover",
         "language.signatureHelp",
         "language.definition",
-        "language.diagnostics"
+        "language.diagnostics",
+        "language.ramCost"
     ];
 
     public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null) =>
@@ -72,6 +73,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
                 "language.signatureHelp" => await GetSignatureHelpAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.definition" => await GetDefinitionAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.diagnostics" => await GetDiagnosticsAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.ramCost" => await GetRamCostAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 _ => ExternalIntegrationProtocolResult.Error(
                     "method-not-found",
                     $"Unknown method '{method}'.")
@@ -274,6 +276,32 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         return ExternalIntegrationProtocolResult.Success(diagnostics);
     }
 
+    private async Task<ExternalIntegrationProtocolResult> GetRamCostAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, _, _) = MapLanguageParameters(request);
+        var result = await application.GetRamCostAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
+        var diagnostics = result.Diagnostics.Select(diagnostic => new ExternalIntegrationDiagnostic(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == ScriptDiagnosticSeverity.Error ? "error" : "warning",
+            diagnostic.Line,
+            diagnostic.Column,
+            diagnostic.File,
+            diagnostic.EndLine,
+            diagnostic.EndColumn)).ToArray();
+        return ExternalIntegrationProtocolResult.Success(new ExternalIntegrationRamCost(
+            result.TotalGb,
+            result.Breakdown,
+            diagnostics));
+    }
+
     private static (IReadOnlyList<ScriptSourceFile> OpenDocuments, ScriptCompletionTriggerKind TriggerKind, char? TriggerCharacter)
         MapLanguageParameters(LanguageParameters request)
     {
@@ -354,6 +382,11 @@ internal sealed record ExternalIntegrationDiagnostic(
     string? File,
     int EndLine,
     int EndColumn);
+
+internal sealed record ExternalIntegrationRamCost(
+    double? TotalGb,
+    IReadOnlyList<ScriptRamCostComponent> Breakdown,
+    IReadOnlyList<ExternalIntegrationDiagnostic> Diagnostics);
 
 internal sealed record ExternalIntegrationProtocolResult(
     bool IsSuccess,
