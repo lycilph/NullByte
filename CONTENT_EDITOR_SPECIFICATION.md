@@ -430,49 +430,61 @@ feature branch created from this documentation branch.
 
 ### Phase U1 — shared WPF visual foundation
 
-- [ ] Create `NullByte.Wpf.Resources` as a WPF resource class library.
-- [ ] Move the existing game's Dark/Light theme dictionaries and shared
+
+
+- [x] Create `NullByte.Wpf.Resources` as a WPF resource class library.
+- [x] Move the existing game's Dark/Light theme dictionaries and shared
   brushes into the library without changing their visual values.
-- [ ] Move common Buttons, Panels and Typography styles; add shared
+- [x] Move common Buttons, Panels and Typography styles; add shared
   Inputs/Tables styles only where there is a genuine common definition.
-- [ ] Keep Nodify-specific resource dependencies correctly scoped to the
+- [x] Keep Nodify-specific resource dependencies correctly scoped to the
   applications that use them.
-- [ ] Update `NullByte.Presentation` to consume the shared dictionaries;
+- [x] Update `NullByte.Presentation` to consume the shared dictionaries;
   remove duplicated shared resources from the game project.
-- [ ] Verify the game remains visually unchanged, including theme switching
+- [x] Verify the game remains visually unchanged, including theme switching
   and existing Nodify surfaces.
-- [ ] Add the library to `NullByte.slnx` and verify project boundaries.
-- [ ] Create the `NullByte.ContentEditor` WPF executable with its own
+- [x] Add the library to `NullByte.slnx` and verify project boundaries.
+- [x] Create the `NullByte.ContentEditor` WPF executable with its own
   composition root, loading the shared resources and the same themes.
-- [ ] Verify both applications build and launch.
+- [x] Verify both applications build and launch.
 
 **Exit criteria:** both applications use the shared resource library; the
 game has no unintended visual changes; the editor launches with the shared
 theme. No content editing or persistence functionality is required.
 
+**Accepted:** 2026-12-17 on `feature/content-editor-wpf-ui`. The user verified
+the game remained visually unchanged and the editor launched correctly with
+the shared theme. CI run [#6027](https://github.com/lycilph/NullByte/actions/runs/50140673126) passed.
+
 ### Phase U2 — catalog workspace visual prototype
 
-- [ ] Implement the editor window and persistent header/navigation shell.
-- [ ] Implement the resizable three-column workspace: catalog rail, central
+- [x] Implement the editor window and persistent header/navigation shell.
+- [x] Implement the resizable three-column workspace: catalog rail, central
   content area and detail inspector, with sensible minimum sizes.
-- [ ] Implement catalog navigation groups and representative selection.
-- [ ] Implement a dense catalog table with representative columns, search,
+- [x] Implement catalog navigation groups and representative selection.
+- [x] Implement a dense catalog table with representative columns, search,
   sorting, row selection, draft markers and validation badges.
-- [ ] Implement the detail inspector with representative fields,
+- [x] Implement the detail inspector with representative fields,
   references/backlinks and validation presentation.
-- [ ] Implement the resizable bottom drawer with Problems, JSON and Output
+- [x] Implement the resizable bottom drawer with Problems, JSON and Output
   tabs and representative content.
-- [ ] Add presentation-only models and sample data; do not introduce a
+- [x] Add presentation-only models and sample data; do not introduce a
   parallel content schema or begin the Infrastructure store.
-- [ ] Implement key visual interactions and shell keyboard affordances
+- [x] Implement key visual interactions and shell keyboard affordances
   where practical (`Ctrl+K`, `/`, Escape).
-- [ ] Compare the running WPF workspace with
+- [x] Compare the running WPF workspace with
   `proposal-combined-hybrid/workspace.html` at equivalent window sizes;
   refine proportions, density, typography, spacing and status treatments.
 
 **Exit criteria:** the running workspace is close enough to the HTML mockup
 for a user visual review. Selection, resizing and sample-data presentation
 work; content files remain untouched.
+
+**Accepted:** 2026-12-17 on `feature/content-editor-wpf-ui`. The user reviewed
+the running editor and accepted the workspace, including the game-matched
+Metro title bar and window-command buttons. The prototype remains
+presentation-only; no content files or persistence workflows were changed.
+CI run [#50148327385](https://github.com/lycilph/NullByte/actions/runs/50148327385) passed.
 
 ### Phase U3 — remaining mockup surfaces
 
