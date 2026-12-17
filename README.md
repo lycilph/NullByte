@@ -2,7 +2,7 @@
 
 An incremental hacking game being rebuilt as a WPF application. The original console implementation is preserved on the `Version0_8` release/reference branch; it is not part of the new development line.
 
-The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, authored progression and capabilities, narrative delivery and journal, Roslyn scripting, versioned save/restore with named slots and autosave, and a metadata-driven terminal command framework. Milestones M1–M9 are complete; see `ROADMAP.md` for current milestone status.
+The current development line is a runnable WPF game with an owner-thread command pipeline, fixed-step simulation and game clock, timed gameplay operations, authored progression and capabilities, narrative delivery and journal, Roslyn scripting, versioned save/restore with named slots and autosave, a metadata-driven terminal command framework, and a completed external integration with a standalone VS Code extension. Milestones M1–M9 and M11 are complete; M10 and M12 remain planned. See `ROADMAP.md` for current milestone status.
 
 ## Game concept and design pillars
 
@@ -49,6 +49,7 @@ These are product-level principles, not a specification of current implementatio
 | `EDITOR_SPECIFICATION.md` | Historical design record: implemented built-in editor |
 | `REFACTORING_SPECIFICATION.md` | Historical design record: completed vocabulary refactoring |
 | `LEGACY_GAP_ANALYSIS.md` | Historical M9-baseline comparison with Version0_8; not maintained |
+| `M11_SPECIFICATION.md` | Historical M11 external-integration design and acceptance record; implementation is complete |
 
 Historical specifications are retained for traceability and rationale; they are not maintained as descriptions of current behavior. For current behavior, consult the implementation, tests and living documentation.
 

@@ -100,6 +100,38 @@
 
                         <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
                             <StackPanel>
+                                <TextBlock Text="External editor integration"
+                                           Style="{StaticResource HeadingTextStyle}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="Allow VS Code and other local tools to connect to this running game. The integration can be started or stopped without restarting the game."
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12" />
+                                <TextBlock Text="{Binding IntegrationStatusText}"
+                                           Style="{StaticResource SecondaryTextStyle}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Start"
+                                            Command="{Binding StartIntegrationCommand}"
+                                            IsEnabled="{Binding CanStartIntegration}"
+                                            MinWidth="76"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="Stop"
+                                            Command="{Binding StopIntegrationCommand}"
+                                            IsEnabled="{Binding CanStopIntegration}"
+                                            MinWidth="76"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="Restart"
+                                            Command="{Binding RestartIntegrationCommand}"
+                                            IsEnabled="{Binding CanRestartIntegration}"
+                                            MinWidth="76" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource PanelBorderStyle}" Padding="20" Margin="0,0,0,16">
+                            <StackPanel>
                                 <TextBlock Text="Startup"
                                            Style="{StaticResource HeadingTextStyle}"
                                            Margin="0,0,0,4" />

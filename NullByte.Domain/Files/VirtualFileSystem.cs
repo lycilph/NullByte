@@ -171,6 +171,11 @@ public sealed class VirtualFileSystem
         foreach (var file in files) server.Files.Remove(file);
         foreach (var directory in directories) server.Directories.Remove(directory);
         server.Directories.Remove(path);
+
+        // Publish every removed descendant so open editor documents are invalidated too.
+        foreach (var file in files) Raise(serverId, file, FileChangeKind.Deleted);
+        foreach (var directory in directories.OrderByDescending(item => item.Length))
+            Raise(serverId, directory, FileChangeKind.Deleted, true);
         Raise(serverId, path, FileChangeKind.Deleted, true);
         return true;
     }
@@ -197,8 +202,16 @@ public sealed class VirtualFileSystem
         server.Directories.Add(destination);
         foreach (var directory in directories) server.Directories.Add(Moved(directory));
         foreach (var file in files) server.Files.Add(Moved(file.Key), file.Value);
+        // Notify every moved path, not only the top-level directory, so editors
+        // with nested files open can invalidate their old URIs and refresh at the new ones.
         Raise(serverId, source, FileChangeKind.Deleted, true);
+        foreach (var directory in directories.OrderByDescending(item => item.Length))
+            Raise(serverId, directory, FileChangeKind.Deleted, true);
+        foreach (var file in files) Raise(serverId, file.Key, FileChangeKind.Deleted);
         Raise(serverId, destination, FileChangeKind.Created, true);
+        foreach (var directory in directories)
+            Raise(serverId, Moved(directory), FileChangeKind.Created, true);
+        foreach (var file in files) Raise(serverId, Moved(file.Key), FileChangeKind.Created);
         return true;
     }
 

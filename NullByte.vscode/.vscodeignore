@@ -1,0 +1,12 @@
+.vscode/**
+src/**
+**/*.map
+**/*.ts
+tsconfig.json
+package-lock.json
+test/**
+.vscode-test/**
+.github/**
+*.vsix
+npm-debug.log*
+*.tsbuildinfo

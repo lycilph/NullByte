@@ -1,0 +1,107 @@
+{
+  "name": "nullbyte-vscode",
+  "displayName": "NullByte",
+  "description": "Edit and navigate NullByte game scripts from VS Code.",
+  "version": "0.1.0",
+  "publisher": "nullbyte",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "nullbyte.connect",
+        "title": "NullByte: Connect"
+      },
+      {
+        "command": "nullbyte.disconnect",
+        "title": "NullByte: Disconnect"
+      },
+      {
+        "command": "nullbyte.openWorkspace",
+        "title": "NullByte: Open Workspace"
+      },
+      {
+        "command": "nullbyte.showOutput",
+        "title": "NullByte: Show Output"
+      },
+      {
+        "command": "nullbyte.showDiagnosticsLog",
+        "title": "NullByte: Open Diagnostic Log"
+      },
+      {
+        "command": "nullbyte.calculateRamCost",
+        "title": "NullByte: Calculate RAM Cost"
+      },
+      {
+        "command": "nullbyte.runScript",
+        "title": "NullByte: Run Script"
+      },
+      {
+        "command": "nullbyte.runScriptWithArguments",
+        "title": "NullByte: Run Script with Arguments"
+      }
+    ],
+    "configuration": {
+      "title": "NullByte",
+      "properties": {
+        "nullbyte.connection.discoveryPollIntervalMs": {
+          "type": "number",
+          "default": 1500,
+          "minimum": 500,
+          "maximum": 10000,
+          "description": "How often VS Code checks for the game's integration discovery file."
+        },
+        "nullbyte.connection.requestTimeoutMs": {
+          "type": "number",
+          "default": 10000,
+          "minimum": 1000,
+          "maximum": 60000,
+          "description": "Timeout for an individual integration request."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "nullbyte.runScript",
+        "key": "ctrl+f5",
+        "when": "editorTextFocus && resourceScheme == nullbyte && resourceExtname == .cx"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "tsx --test test/protocol.test.ts test/discovery.test.ts test/documents.test.ts test/scriptArguments.test.ts test/connectionIntent.test.ts",
+    "vscode:prepublish": "npm run compile",
+    "test:vscode": "npx --yes --package=@vscode/test-electron@2.5.2 -- node test/vscode/launch.cjs",
+    "package": "npx --yes --package=@vscode/vsce@4.1.1 vsce package"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "^1.96.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lycilph/NullByte.git",
+    "directory": "NullByte.vscode"
+  }
+}

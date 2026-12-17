@@ -14,9 +14,9 @@ The editor is a Presentation feature and accesses the virtual filesystem only th
 
 ## Shared script language services
 
-C# language intelligence is implemented independently of editor presentation. `NullByte.Core.Scripting` owns the neutral `IScriptLanguageService` contract and request/result DTOs. Requests contain the unsaved primary buffer, caret offset, document identity/version, completion trigger and a snapshot of included source files. Results cover completion edits, Quick Info, signature help and source definitions; all are editor-neutral and correlated to the submitted source snapshot. No Roslyn, WPF, AvalonEdit or transport types cross this boundary.
+C# language intelligence is implemented independently of editor presentation. `NullByte.Core.Scripting` owns the neutral `IScriptLanguageService` contract and request/result DTOs. Requests contain the unsaved primary buffer, caret offset, document identity/version, completion trigger and a snapshot of included source files. Results cover completion edits, Quick Info, signature help, source definitions and structured compiler/analyzer diagnostics; all are editor-neutral and correlated to the submitted source snapshot. No Roslyn, WPF, AvalonEdit or transport types cross this boundary.
 
-`NullByte.Scripting` implements the contract with Roslyn Workspaces/Features. Quick Info uses Roslyn's QuickInfo service and XML documentation; signature help resolves method/constructor overloads and active parameters; definition lookup maps generated wrapper locations back to the player's script and preserves included-file paths. `ScriptCompilationEnvironment` owns the shared parse options, compilation options and metadata references used by both the compiler and language service. `ScriptSourceGenerator` builds the same player-script wrapper for compilation and completion while retaining offset mappings back to the original editor buffer. The service builds a Roslyn workspace project from the request and supplied include snapshot; it never reads the VFS or executes player code. `ScriptSourceSnapshotProvider` captures the recursive include graph through typed Core queries, using other open buffers from the same origin server in preference to disk contents. The editor view model captures the root buffer, document identity/version and open-buffer set before awaiting the provider. Requests are cancellable, and document/version/caret/session correlation lets the editor reject stale results.
+`NullByte.Scripting` implements the contract with Roslyn Workspaces/Features. Quick Info uses Roslyn's QuickInfo service and XML documentation; signature help resolves method/constructor overloads and active parameters; definition lookup maps generated wrapper locations back to the player's script and preserves included-file paths; diagnostics combine Roslyn compiler errors/warnings, script safety analysis, RAM-analysis failures and include-resolution errors with mapped source ranges. `ScriptCompilationEnvironment` owns the shared parse options, compilation options and metadata references used by both the compiler and language service. `ScriptSourceGenerator` builds the same player-script wrapper for compilation and completion while retaining offset mappings back to the original editor buffer. The service builds a Roslyn workspace project from the request and supplied include snapshot; it never reads the VFS or executes player code. `ScriptSourceSnapshotProvider` captures the recursive include graph through typed Core queries, using other open buffers from the same origin server in preference to disk contents. The editor view model captures the root buffer, document identity/version and open-buffer set before awaiting the provider. Requests are cancellable, and document/version/caret/session correlation lets the editor reject stale results.
 
 `NullByte.Presentation` composes the Roslyn service as a singleton and warms it asynchronously after the shell is shown. The AvalonEdit adapter is a separate Presentation concern and consumes only the neutral contract. A future external editor host can use the same contract with its own transport and UI adapter; it must supply equivalent unsaved source and include snapshots rather than adding editor or transport dependencies to Core or Scripting.
 
@@ -86,7 +86,8 @@ public enum ActorKind
     Terminal,
     Ui,
     Script,
-    System
+    System,
+    Integration
 }
 
 public readonly record struct Actor
@@ -117,6 +118,8 @@ public interface IGame : IAsyncDisposable
     // IGameSession exposes the matching IGameQueries service for the active runtime.
 }
 ```
+
+External clients use `ActorKind.Integration` with a stable client/session ID. Integration is distinct from UI and Script: it is not granted UI permissions implicitly. Production policy explicitly limits integration-originated commands to the editor file boundary, with the normal capability checks still applied. A script launched by an integration request executes as a Script actor; the integration identity remains the initiator rather than replacing the script's execution identity.
 
 The contract has these guarantees:
 

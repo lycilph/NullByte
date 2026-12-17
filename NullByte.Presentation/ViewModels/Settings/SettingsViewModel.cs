@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Integrations;
 using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
@@ -20,6 +21,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly IGameSaveCoordinator saveCoordinator;
     private readonly IAutosaveControl autosaveService;
     private readonly IUserDialogService dialogs;
+    private readonly IExternalIntegrationHost integrationHost;
     private bool isInitializing = true;
     private bool isApplyingSessionSpeed;
     private int isDisposed;
@@ -31,7 +33,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         IGameSession session,
         IGameSaveCoordinator saveCoordinator,
         IAutosaveControl autosaveService,
-        IUserDialogService dialogs)
+        IUserDialogService dialogs,
+        IExternalIntegrationHost integrationHost)
     {
         this.themeService = themeService;
         this.settingsStore = settingsStore;
@@ -40,6 +43,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         this.saveCoordinator = saveCoordinator;
         this.autosaveService = autosaveService;
         this.dialogs = dialogs;
+        this.integrationHost = integrationHost;
 
         var settings = settingsStore.Load();
         ShowStartupAnimation = settings.ShowStartupAnimation;
@@ -51,6 +55,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         session.Changed += OnSessionChanged;
         autosaveService.StatusChanged += OnAutosaveStatusChanged;
+        integrationHost.StatusChanged += OnIntegrationStatusChanged;
+        RefreshIntegrationStatus();
         _ = RefreshSaveSlotsAsync();
     }
 
@@ -89,6 +95,68 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public partial string SaveStatusMessage { get; set; } = string.Empty;
 
     public string CurrentGameSpeed => GameSpeedLabels[GameSpeedIndex];
+
+    [ObservableProperty]
+    public partial string IntegrationStatusText { get; set; } = "Stopped";
+
+    public bool CanStartIntegration => integrationHost.Status.State is IntegrationHostState.Stopped or IntegrationHostState.Faulted;
+    public bool CanStopIntegration => integrationHost.Status.State == IntegrationHostState.Running;
+    public bool CanRestartIntegration => integrationHost.Status.State == IntegrationHostState.Running;
+
+    [RelayCommand(CanExecute = nameof(CanStartIntegration))]
+    private async Task StartIntegrationAsync() => await RunIntegrationOperationAsync(integrationHost.StartAsync);
+
+    [RelayCommand(CanExecute = nameof(CanStopIntegration))]
+    private async Task StopIntegrationAsync() => await RunIntegrationOperationAsync(integrationHost.StopAsync);
+
+    [RelayCommand(CanExecute = nameof(CanRestartIntegration))]
+    private async Task RestartIntegrationAsync() => await RunIntegrationOperationAsync(integrationHost.RestartAsync);
+
+    private async Task RunIntegrationOperationAsync(Func<CancellationToken, Task> operation)
+    {
+        try
+        {
+            await operation(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError("External integration lifecycle operation failed: {0}", exception);
+            IntegrationStatusText = $"Error: {exception.Message}";
+        }
+        finally
+        {
+            RefreshIntegrationStatus();
+        }
+    }
+
+    private void RefreshIntegrationStatus()
+    {
+        var current = integrationHost.Status;
+        IntegrationStatusText = current.State switch
+        {
+            IntegrationHostState.Stopped => "Stopped",
+            IntegrationHostState.Starting => "Starting…",
+            IntegrationHostState.Running => $"Running at {current.Endpoint}",
+            IntegrationHostState.Stopping => "Stopping…",
+            IntegrationHostState.Faulted => $"Failed to start: {current.FailureMessage}",
+            _ => current.State.ToString()
+        };
+        StartIntegrationCommand.NotifyCanExecuteChanged();
+        StopIntegrationCommand.NotifyCanExecuteChanged();
+        RestartIntegrationCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanStartIntegration));
+        OnPropertyChanged(nameof(CanStopIntegration));
+        OnPropertyChanged(nameof(CanRestartIntegration));
+    }
+
+    private void OnIntegrationStatusChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+            RefreshIntegrationStatus();
+        else
+            dispatcher.BeginInvoke(RefreshIntegrationStatus);
+    }
 
     public string AutosaveStatus
     {
@@ -129,6 +197,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         session.Changed -= OnSessionChanged;
         autosaveService.StatusChanged -= OnAutosaveStatusChanged;
+        integrationHost.StatusChanged -= OnIntegrationStatusChanged;
     }
 
     [RelayCommand(CanExecute = nameof(CanSaveManualSave))]

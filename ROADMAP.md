@@ -1,6 +1,6 @@
 # NullByte Roadmap
 
-**Status:** M1–M9 are implemented; M10–M12 are planned. Transactional rollback for partially mutating failed handlers, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
+**Status:** M1–M9 and M11 are complete; M10 and M12 are planned. Transactional rollback for partially mutating failed handlers, simulation steps or fact processing is not provided; see `ARCHITECTURE.md`.
 
 This is the single maintained source for milestone status, scope and acceptance criteria. It covers the new WPF game-runtime development line; the previous console implementation on `Version0_8` remains a behavioral reference, not a dependency. `ARCHITECTURE.md` describes current contracts and boundaries, while `CODEBASE.md` maps the implementation.
 
@@ -32,10 +32,10 @@ The table is the at-a-glance progress view; the detailed sections below are auth
 | M8 | Progression, facts and narrative runtime (M8.1–M8.6) | Complete |
 | M9 | Scripting and extended gameplay | Complete |
 | M10 | Content authoring tooling | Planned |
-| M11 | External integrations | Planned |
+| M11 | External integrations | Complete |
 | M12 | Packaging and release readiness | Planned |
 
-M1–M9 are implemented. M10–M12 are the next planned milestones. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M12 runtime sequence.
+M1–M9 and M11 are implemented. M10 and M12 remain planned. Previous WPF shell/domain/content foundations are described below and are not part of the M1–M12 runtime sequence.
 - Review architecture and acceptance criteria before substantial implementation.
 
 ## 3. Existing foundations to retain
@@ -384,22 +384,22 @@ Provide an independent workflow for creating, editing and validating the game's 
 **Outcome:** content creators have an independent, validated authoring workflow.
 
 ### M11 — External integrations
-**Status: Planned**
+**Status: Complete (2026-12-17)**
 
 Provide a supported application-level integration boundary for external development tools.
 
-- Design a new application-level protocol for external integrations.
-- Document its contracts, lifecycle, compatibility and versioning.
-- Reconnect the VS Code extension through the new protocol.
-- Validate the integration independently of the WPF presentation layer.
+**Implementation delivered:** A versioned protocol (currently 1.3), restricted Integration actor, Core application operations, loopback-only WebSocket host, discovery and independently controllable start/stop/restart lifecycle are implemented. The standalone TypeScript VS Code extension provides authenticated discovery and reconnection, a multi-server `nullbyte:` workspace and virtual filesystem, optimistic-concurrency file editing and filesystem mutations, C# completion/hover/signature/definition, compiler/analyzer diagnostics, RAM-cost CodeLens, and game-owned Run and Run with Arguments commands. File-change and workspace-reset notifications keep the editor synchronized. Connection intent survives workspace replacement and extension-host restart, and Explorer listing waits for reconnection before requesting servers. Automated .NET and VS Code CI are green; local VSIX installation and manual end-to-end acceptance against the running game have passed.
 
-**Acceptance criteria**
-- External integrations use documented, versionable application contracts.
-- The VS Code extension connects through the new protocol and supports its agreed workflows.
-- Protocol behavior and integration lifecycle are covered by automated tests.
-- Integration contracts do not expose mutable Domain state or depend on WPF presentation types.
+- [x] Design and document a versioned application-level protocol, including contracts, lifecycle, compatibility and versioning.
+- [x] Implement the restricted actor and validate integration operations independently of WPF presentation types.
+- [x] Implement the host's runtime start/stop/restart lifecycle without restarting the game.
+- [x] Implement the agreed VS Code workflows, including file editing, language services, diagnostics, RAM analysis and game-owned script execution.
+- [x] Cover protocol behavior and proportionate integration lifecycle/security risks with automated tests. Broader malformed-request and saturation stress suites remain deliberately deferred and are not M11 blockers.
+- [x] Run .NET and VS Code CI, package and install the VSIX locally, and complete manual end-to-end acceptance against the corresponding game build.
 
-**Outcome:** external tools can interact with the game through a documented and maintainable contract.
+**Historical design and acceptance record:** [M11_SPECIFICATION.md](M11_SPECIFICATION.md). It is retained for rationale and traceability; it is not a living specification.
+
+**Outcome:** external tools can interact with the game through a documented, versioned and maintainable contract.
 
 ### M12 — Packaging and release readiness
 **Status: Planned**

@@ -1,4 +1,5 @@
 using NullByte.Core.GameRuntime;
+using NullByte.Core.Integrations;
 using NullByte.Core.Persistence.Contracts;
 using NullByte.Presentation.Navigation;
 using NullByte.Presentation.Services;
@@ -313,10 +314,45 @@ public sealed class SettingsViewModelTests
             session,
             coordinator ?? new FakeSaveCoordinator(),
             autosave ?? new FakeAutosaveStatus(),
-            dialogs ?? new FakeUserDialogService());
+            dialogs ?? new FakeUserDialogService(),
+            new FakeExternalIntegrationHost());
 
     private static IGameSession CreateSession(GameClock? clock = null) =>
         new GameSession(new FakeGame(clock ?? new GameClock()));
+
+    private sealed class FakeExternalIntegrationHost : IExternalIntegrationHost
+    {
+        public IntegrationHostStatus Status { get; private set; } = IntegrationHostStatus.Stopped;
+
+        public event EventHandler? StatusChanged;
+
+        public Task StartAsync(CancellationToken cancellationToken = default)
+        {
+            Status = new IntegrationHostStatus(
+                IntegrationHostState.Running,
+                new Uri("ws://127.0.0.1:1234/"));
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken = default)
+        {
+            Status = IntegrationHostStatus.Stopped;
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        public Task RestartAsync(CancellationToken cancellationToken = default)
+        {
+            Status = new IntegrationHostStatus(
+                IntegrationHostState.Running,
+                new Uri("ws://127.0.0.1:1234/"));
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
 
     private sealed class FakeSaveCoordinator : IGameSaveCoordinator
     {

@@ -756,6 +756,16 @@ public sealed class EditorWorkspaceViewModelTests
             ScriptLanguageRequest request,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<ScriptDefinitionResult?>(null);
+
+        public Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ScriptDiagnosticInfo>>([]);
+
+        public Task<ScriptRamCostResult> GetRamCostAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ScriptRamCostResult(null, [], []));
     }
 
     private sealed class FakeScriptSourceSnapshotProvider : IScriptSourceSnapshotProvider

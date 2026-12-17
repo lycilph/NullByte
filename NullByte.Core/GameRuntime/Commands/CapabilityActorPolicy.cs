@@ -1,3 +1,4 @@
+using NullByte.Core.Scripting;
 using NullByte.Core.Files;
 using NullByte.Core.Gameplay;
 using NullByte.Core.Gameplay.Activities;
@@ -66,7 +67,15 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
             ServerFileOperationKind.Read => "files.read",
             _ => "files.manage"
         },
-        EditorFileCommand => "files.manage",
+        EditorDirectoryCommand => "files.navigation",
+        EditorFileCommand file => file.Operation switch
+        {
+            EditorFileOperation.Read => "files.read",
+            EditorFileOperation.Write => "files.manage",
+            _ => "files.manage"
+        },
+        EditorFileSystemCommand => "files.manage",
+        IntegrationScriptRunCommand => "scripts.execute",
         PurchaseBotnetNodeCommand => "botnet.purchase",
         UpgradeBotnetNodeCommand => "botnet.upgrade",
         PurchaseCloudServerCommand => "cloud.purchase",

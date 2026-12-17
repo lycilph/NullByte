@@ -232,7 +232,11 @@ public sealed partial class ScriptLanguageService : IScriptLanguageService, IDis
         var document = solution.GetDocument(state.ScriptDocumentId)
             ?? throw new InvalidOperationException("The Roslyn script document could not be created.");
 
-        return new PreparedDocument(document, generatedSource, generatedSource.ToGenerated(offset));
+        return new PreparedDocument(
+            document,
+            generatedSource,
+            generatedSource.ToGenerated(offset),
+            graph.Diagnostics);
     }
 
     public void Dispose()
@@ -249,5 +253,6 @@ public sealed partial class ScriptLanguageService : IScriptLanguageService, IDis
     private sealed record PreparedDocument(
         Document Document,
         ScriptSourceGenerator.GeneratedScript GeneratedSource,
-        int GeneratedPosition);
+        int GeneratedPosition,
+        IReadOnlyList<ScriptDiagnostic> IncludeDiagnostics);
 }

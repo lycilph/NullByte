@@ -1,0 +1,39 @@
+name: VS Code extension
+
+on:
+  push:
+    paths:
+      - "NullByte.vscode/**"
+      - ".github/workflows/vscode-extension.yml"
+  pull_request:
+    paths:
+      - "NullByte.vscode/**"
+      - ".github/workflows/vscode-extension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: VS Code extension validation (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: NullByte.vscode
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: Compile extension
+        run: npm run compile
+      - name: Run VS Code Extension Host tests
+        run: npm run test:vscode

@@ -11,6 +11,7 @@ using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Gameplay.Randomness;
 using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.Narrative;
+using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
@@ -234,6 +235,8 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new FileOperationCommandHandler());
         handlers.Register(new ServerFileCommandHandler());
         handlers.Register(new EditorFileCommandHandler());
+        handlers.Register(new EditorFileSystemCommandHandler());
+        handlers.Register(new EditorDirectoryCommandHandler());
         handlers.Register(new AddPlayerMoneyCommandHandler());
         handlers.Register(new PurchaseBotnetNodeCommandHandler(botnetFormulas));
         handlers.Register(new UpgradeBotnetNodeCommandHandler(botnetFormulas));
@@ -249,11 +252,14 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
         handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
         handlers.Register(new CompleteDialogueEntryCommandHandler(dialogueRuntime));
+        handlers.Register(new IntegrationScriptRunCommandHandler());
 
         return new Game(
             state,
             handlers,
-            new CapabilityActorPolicy(ScriptRestrictedActorPolicy.Instance, capabilityAvailability),
+            new CapabilityActorPolicy(
+                new IntegrationRestrictedActorPolicy(ScriptRestrictedActorPolicy.Instance),
+                capabilityAvailability),
             options: runtimeOptions,
             clockRestoreState: clockRestoreState,
             simulation: new NullByte.Domain.Simulation.GameSimulation(botnetFormulas, balance, random.NextDouble, activityCatalog, augmentationModifiers),

@@ -12,8 +12,8 @@ public readonly record struct Actor
 
         ArgumentNullException.ThrowIfNull(id);
 
-        if ((kind is ActorKind.Script or ActorKind.System) && string.IsNullOrWhiteSpace(id))
-            throw new ArgumentException("Script and system actors require a stable ID.", nameof(id));
+        if ((kind is ActorKind.Script or ActorKind.System or ActorKind.Integration) && string.IsNullOrWhiteSpace(id))
+            throw new ArgumentException("Script, system and integration actors require a stable ID.", nameof(id));
 
         if ((kind is ActorKind.Terminal or ActorKind.Ui) && !string.IsNullOrEmpty(id))
             throw new ArgumentException("Terminal and UI actors do not use an instance ID.", nameof(id));

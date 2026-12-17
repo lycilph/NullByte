@@ -23,6 +23,7 @@
   </Folder>
   <Folder Name="/Specs/">
     <File Path="EDITOR_SPECIFICATION.md" />
+    <File Path="M11_SPECIFICATION.md" />
     <File Path="M8_SPECIFICATION.md" />
     <File Path="NETWORK_MAP_SPECIFICATION.md" />
     <File Path="SCRIPT_COMMUNICATION_SPECIFICATION.md" />

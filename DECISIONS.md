@@ -492,3 +492,21 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** Server operations, network discovery and process lifecycle are distinct areas with different capability requirements and natural growth paths. Keeping them at the root makes the global `nb` object harder to navigate and encourages unrelated methods to accumulate together.
 
 **Consequences:** Player scripts must update calls: server methods become `nb.Server.<method>`, `ScanAsync` and `ConnectAsync` become `nb.Network.ScanAsync` and `nb.Network.ConnectAsync`, and process methods become `nb.Process.<method>`. No save format, persisted process record or content identity changes. RAM costs remain attached to the methods; accessing a sub-API property itself has no additional RAM cost.
+
+
+## 57. External integration requests use a distinct, restricted actor kind
+
+**Decision:** Add `ActorKind.Integration` with a required stable actor ID identifying the external client/session, rather than introducing a VS Code-specific actor kind. Production command policy explicitly restricts integration actors to editor file operations, layered with the existing capability policy. A script launched by an integration request retains `ActorKind.Script` as its execution identity; the integration actor identifies the initiating client and may be retained as process attribution where supported.
+
+**Rationale:** External clients are a distinct trust boundary from the in-game UI, terminal and player scripts. A dedicated actor kind enables explicit authorization and auditing while remaining reusable by future integrations.
+
+**Consequences:** New integration command surfaces must be explicitly added to the integration policy and tested; they must not inherit UI permissions by default. Existing actor-kind numeric values remain unchanged by appending the new kind.
+
+
+## 58. External integration starts stopped and is controlled at runtime
+
+**Decision:** The external integration host starts in the stopped state by default. It is not automatically started with the game. Users start, stop and restart it from the in-game Settings screen while the game session remains active.
+
+**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
+
+**Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
