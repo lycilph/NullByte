@@ -79,6 +79,15 @@ public sealed record ScriptSignatureHelp(IReadOnlyList<ScriptSignature> Signatur
 /// <summary>A source location for a symbol; a null file identifies the active script.</summary>
 public sealed record ScriptDefinitionResult(string? File, int Line, int Column);
 
+/// <summary>One distinct Script API contribution to a script's static RAM requirement.</summary>
+public sealed record ScriptRamCostComponent(string Label, double CostGb);
+
+/// <summary>Static RAM analysis for one immutable script snapshot.</summary>
+public sealed record ScriptRamCostResult(
+    double? TotalGb,
+    IReadOnlyList<ScriptRamCostComponent> Breakdown,
+    IReadOnlyList<ScriptDiagnosticInfo> Diagnostics);
+
 /// <summary>
 /// Editor-neutral language intelligence for NullByte C# scripts. Implementations
 /// must be safe for concurrent calls and must not read the game VFS directly.
@@ -102,6 +111,10 @@ public interface IScriptLanguageService
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ScriptRamCostResult> GetRamCostAsync(
         ScriptLanguageRequest request,
         CancellationToken cancellationToken = default);
 }
