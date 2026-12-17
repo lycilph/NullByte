@@ -82,16 +82,16 @@ function activateCore(context: vscode.ExtensionContext): void {
 
   log("Registering NullByte commands.");
   const connectCommand = vscode.commands.registerCommand("nullbyte.connect", async () => {
-      log(`Connect command invoked; ${controller?.describeConnection() ?? "controller unavailable"}.`);
-      if (controller?.connected) {
-        replaceWorkspaceOnNextConnection = false;
-        controller.stop();
-        vscode.window.showInformationMessage("Disconnected from NullByte.");
-      } else {
-        replaceWorkspaceOnNextConnection = true;
-        controller?.start();
-      }
-    });
+    log(`Connect command invoked; ${controller?.describeConnection() ?? "controller unavailable"}.`);
+    if (controller?.connected) {
+      replaceWorkspaceOnNextConnection = false;
+      controller.stop();
+      vscode.window.showInformationMessage("Disconnected from NullByte.");
+    } else {
+      replaceWorkspaceOnNextConnection = true;
+      controller?.start();
+    }
+  });
   context.subscriptions.push(
     connectCommand,
     vscode.commands.registerCommand("nullbyte.disconnect", () => {
