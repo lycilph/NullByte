@@ -116,7 +116,6 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   async refreshAll(): Promise<void> {
-    this.migrateLegacyWorkspaceFolder();
     const folders = (vscode.workspace.workspaceFolders ?? [])
       .filter(folder => folder.uri.scheme === "nullbyte" &&
         !folder.uri.authority && folder.uri.path === "/");
