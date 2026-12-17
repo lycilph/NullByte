@@ -144,7 +144,7 @@ export function registerLanguageFeatures(
 interface DiagnosticPayload {
   id: string;
   message: string;
-  severity: number;
+  severity: "warning" | "error";
   line: number;
   column: number;
   file?: string | null;
@@ -350,7 +350,7 @@ function toVsCodeDiagnostic(item: DiagnosticPayload): vscode.Diagnostic {
   const diagnostic = new vscode.Diagnostic(
     new vscode.Range(startLine, startCharacter, endLine, endCharacter),
     item.message,
-    item.severity === 1 ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+    item.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
   );
   diagnostic.source = "NullByte";
   diagnostic.code = item.id;
