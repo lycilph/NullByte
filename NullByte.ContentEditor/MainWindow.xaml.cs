@@ -4,10 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using MahApps.Metro.Controls;
 
 namespace NullByte.ContentEditor;
 
-public partial class MainWindow : Window
+public partial class MainWindow : MetroWindow
 {
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs;
     private ICollectionView? currentView;
