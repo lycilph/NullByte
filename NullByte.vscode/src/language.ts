@@ -327,10 +327,11 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
     }
 
     this.collection.clear();
-    this.collection.set([...aggregated.values()].map(item => [
+    const entries: [vscode.Uri, vscode.Diagnostic[]][] = [...aggregated.values()].map(item => [
       item.uri,
       [...item.diagnostics.values()],
-    ]));
+    ]);
+    this.collection.set(entries);
   }
 }
 
