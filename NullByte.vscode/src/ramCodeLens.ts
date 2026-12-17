@@ -166,6 +166,7 @@ export class RamCostCodeLensController implements vscode.Disposable {
   private invalidate(document: vscode.TextDocument): void {
     const key = document.uri.toString();
     this.cache.delete(key);
+    this.pending.delete(key);
     this.generations.set(key, (this.generations.get(key) ?? 0) + 1);
     this.emitter.fire();
   }
