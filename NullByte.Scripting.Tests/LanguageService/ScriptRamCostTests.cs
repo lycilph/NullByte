@@ -18,7 +18,7 @@ public sealed partial class ScriptLanguageServiceTests
 
         var result = await service.GetRamCostAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3.3, result.TotalGb, precision: 6);
+        Assert.Equal(3.3, result.TotalGb!.Value, precision: 6);
         Assert.Contains(result.Breakdown, item => item.Label == "Base script cost" && item.CostGb == 1.6);
         Assert.Contains(result.Breakdown, item => item.Label == "Server.HackAsync()" && item.CostGb == 1.7);
         Assert.Empty(result.Diagnostics.Where(item => item.Severity == ScriptDiagnosticSeverity.Error));
