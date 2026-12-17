@@ -45,6 +45,43 @@
             <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
+        <Style x:Key="SurfaceTab" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,0,0,3" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="11,8,11,7" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TabBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5,5,0,0" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
@@ -107,33 +144,44 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}"
-                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="18,12">
+                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="18,10,18,0">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="nullbyte@editor:~$" Foreground="{DynamicResource AccentBrush}"
-                               FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock Text="  Content Editor" FontSize="16" FontWeight="SemiBold"
-                               Margin="12,0,0,0" />
-                    <TextBlock Text="  /  WORKSPACE" Style="{StaticResource SmallLabel}"
-                               VerticalAlignment="Center" Margin="12,0,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource PanelBorderBrush}"
-                            BorderThickness="1" CornerRadius="4" Padding="10,5" Margin="0,0,8,0">
-                        <TextBlock Text="root: …\\NullByte\\Content   ·   nullbyte.default   v1.0.0"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" FontFamily="Consolas" />
-                    </Border>
-                    <Button Style="{StaticResource ActionButton}" Content="Ctrl+K  Jump to…" IsEnabled="False" />
-                    <Button Style="{StaticResource ActionButton}" Content="Workspace" Tag="Workspace" Click="Surface_Click" />
-                    <Button Style="{StaticResource ActionButton}" Content="Graph" Tag="Graph" Click="Surface_Click" />
-                    <Button Style="{StaticResource ActionButton}" Content="Server wizard" Tag="Server wizard" Click="Surface_Click" />
-                    <Button Style="{StaticResource ActionButton}" Content="Event wizard" Tag="Event wizard" Click="Surface_Click" />
-                    <Button Style="{StaticResource ActionButton}" Content="Overview" Tag="Overview" Click="Surface_Click" />
-                    <Button Style="{StaticResource ActionButton}" Content="Publish" Tag="Publish" Click="Surface_Click" />
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="nullbyte@editor:~$" Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas" FontWeight="SemiBold" />
+                        <TextBlock Text="  Content Editor" FontSize="16" FontWeight="SemiBold"
+                                   Margin="12,0,0,0" />
+                        <TextBlock x:Name="SurfaceLabel" Text="  /  WORKSPACE" Style="{StaticResource SmallLabel}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="10,5" Margin="0,0,8,0">
+                            <TextBlock Text="root: …\\NullByte\\Content   ·   nullbyte.default   v1.0.0"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" FontFamily="Consolas" />
+                        </Border>
+                        <Button Style="{StaticResource ActionButton}" Content="Ctrl+K  Jump to…" IsEnabled="False" />
+                        <Button Style="{StaticResource ActionButton}" Content="Publish  ·  1 error" Tag="Publish" Click="Surface_Click"
+                                Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,0" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel x:Name="TabStrip" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Workspace" Tag="Workspace"
+                                  IsChecked="True" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Graph" Tag="Graph" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Server wizard" Tag="Server wizard" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Event wizard" Tag="Event wizard" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Overview" Tag="Overview" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Publish" Tag="Publish" Click="Surface_Click" />
                 </StackPanel>
             </Grid>
         </Border>
