@@ -5,6 +5,7 @@ const { ProtocolError } = require("../../out/protocol");
 
 class FakeGame {
   constructor() {
+    this.revision = 0;
     this.servers = [
       { serverId: "home-id", hostname: "home", isCurrent: true },
       { serverId: "ironworks-id", hostname: "ironworks", isCurrent: false },
@@ -17,7 +18,6 @@ class FakeGame {
       ["home-id", new Map([["main.cx", this.file("home script")]])],
       ["ironworks-id", new Map([["test.cx", this.file("ironworks script")]])],
     ]);
-    this.revision = 0;
     this.client = { isOpen: true, request: (method, params) => this.request(method, params) };
     this.provider = new GameFileSystemProvider({ activeClient: this.client }, () => undefined);
   }
