@@ -27,10 +27,12 @@ internal sealed class ScriptApiAdapter(
     string? hostHostname = null,
     int processThreads = 1,
     IScriptLauncher? launcher = null,
-    IDictionary<string, object?>? storage = null) : IScriptApi
+    IDictionary<string, object?>? storage = null,
+    IReadOnlyList<string>? args = null) : IScriptApi
 {
     private readonly IDictionary<string, object?> storageDictionary =
         storage ?? new ScriptStorageDictionary();
+    private readonly IReadOnlyList<string> arguments = Array.AsReadOnly(args?.ToArray() ?? []);
 
     private IScriptPlayerApi? player;
     private IScriptFilesApi? files;
@@ -62,6 +64,8 @@ internal sealed class ScriptApiAdapter(
     public IScriptNetworkApi Network => network ??= new ScriptNetworkApiAdapter(this);
 
     public IScriptProcessApi Process => process ??= new ScriptProcessApiAdapter(this);
+
+    public IReadOnlyList<string> Args => arguments;
 
     public IDictionary<string, object?> Storage => storageDictionary;
 

@@ -41,6 +41,24 @@ public sealed class SourceScriptHostTests
     }
 
     [Fact]
+    public async Task RunAsync_Arguments_AreAvailableThroughNbArgsAndDefaultToEmpty()
+    {
+        await using var game = CreateGame(new ManualTimeProvider());
+        var host = new SourceScriptHost(game);
+        var output = new List<string>();
+
+        await host.RunAsync("""
+            nb.Print(nb.Args.Count);
+            nb.Print(string.Join("|", nb.Args));
+            try { ((IList<string>)nb.Args)[0] = "changed"; }
+            catch (NotSupportedException) { nb.Print("read-only"); }
+            """, output.Add, TestContext.Current.CancellationToken, ["one", "two words"]);
+        await host.RunAsync("nb.Print(nb.Args.Count);", output.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["2", "one|two words", "read-only", "0"], output);
+    }
+
+    [Fact]
     public async Task RunAsync_ValidScript_ExecutesAndPublishesOutput()
     {
         await using var game = CreateGame(new ManualTimeProvider());

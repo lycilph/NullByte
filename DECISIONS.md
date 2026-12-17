@@ -510,3 +510,11 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
 
 **Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
+
+## 59. Script launch arguments are exposed through nb.Args
+
+**Decision:** Expose the arguments supplied to a script process as `IReadOnlyList<string> Args` on the public `IScriptApi`, accessed as `nb.Args`. The scripting host copies the process launch arguments into a read-only collection when constructing the API adapter. Scripts without arguments receive an empty list. The existing generated entry point and runner argument parameter remain unchanged; `nb.Args` is the supported public access path.
+
+**Rationale:** The process model already carries arguments through terminal, VS Code, child-process launches and save/restart records. Exposing them on the API restores the practical functionality available in the legacy scripting runtime without adding another argument transport or changing the compiler entry point.
+
+**Consequences:** Scripts can use `nb.Args[index]`, `nb.Args.Count` and normal LINQ operations. Arguments remain ordered strings, including empty strings and strings containing spaces. The collection cannot be mutated through the public API. The property has no additional static RAM cost and does not change save compatibility or the external integration protocol.
