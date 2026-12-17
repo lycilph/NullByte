@@ -20,7 +20,11 @@ class FakeGame {
     ]);
     this.requests = [];
     this.client = { isOpen: true, request: (method, params) => this.request(method, params) };
-    this.provider = new GameFileSystemProvider({ activeClient: this.client }, () => undefined);
+    this.connection = {
+      activeClient: this.client,
+      describeConnection: () => "client=present; websocketOpen=true; instance=fake-instance",
+    };
+    this.provider = new GameFileSystemProvider(this.connection, () => undefined);
   }
 
   file(content) {
