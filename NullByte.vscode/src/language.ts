@@ -16,7 +16,8 @@ export function registerLanguageFeatures(
   context: vscode.ExtensionContext,
   connection: IntegrationController,
   fileSystem: GameFileSystemProvider,
-): void {
+  log: (message: string) => void,
+): ScriptDiagnosticsController {
   const selector: vscode.DocumentSelector = { scheme: "nullbyte", language: "csharp" };
 
   context.subscriptions.push(
@@ -134,6 +135,225 @@ export function registerLanguageFeatures(
       },
     }),
   );
+
+  const diagnostics = new ScriptDiagnosticsController(connection, fileSystem, log);
+  context.subscriptions.push(diagnostics);
+  return diagnostics;
+}
+
+interface DiagnosticPayload {
+  id: string;
+  message: string;
+  severity: number;
+  line: number;
+  column: number;
+  file?: string | null;
+  endLine: number;
+  endColumn: number;
+}
+
+interface PublishedDiagnostics {
+  uri: vscode.Uri;
+  diagnostics: vscode.Diagnostic[];
+}
+
+export class ScriptDiagnosticsController implements vscode.Disposable {
+  private readonly collection = vscode.languages.createDiagnosticCollection("NullByte");
+  private readonly subscriptions: vscode.Disposable[] = [];
+  private readonly timers = new Map<string, NodeJS.Timeout>();
+  private readonly generations = new Map<string, number>();
+  private readonly results = new Map<string, Map<string, PublishedDiagnostics>>();
+
+  constructor(
+    private readonly connection: IntegrationController,
+    private readonly fileSystem: GameFileSystemProvider,
+    private readonly log: (message: string) => void,
+  ) {
+    this.subscriptions.push(
+      vscode.workspace.onDidOpenTextDocument(document => {
+        const serverId = this.fileSystem.getServerId(document.uri);
+        if (isGameScript(document) && serverId) this.scheduleServer(serverId);
+      }),
+      vscode.workspace.onDidChangeTextDocument(event => {
+        const serverId = this.fileSystem.getServerId(event.document.uri);
+        if (isGameScript(event.document) && serverId) this.scheduleServer(serverId);
+      }),
+      vscode.workspace.onDidCloseTextDocument(document => {
+        if (!isGameScript(document)) return;
+        const key = document.uri.toString();
+        this.cancelScheduled(key);
+        this.generations.delete(key);
+        this.results.delete(key);
+        this.publish();
+        const serverId = this.fileSystem.getServerId(document.uri);
+        if (serverId) this.scheduleServer(serverId);
+      }),
+      this.fileSystem.onDidChangeFile(events => {
+        const serverIds = new Set<string>();
+        let refreshAll = false;
+        for (const event of events) {
+          const serverId = this.fileSystem.getServerId(event.uri);
+          if (serverId) serverIds.add(serverId);
+          else if (event.uri.scheme === "nullbyte" && event.uri.path === "/") refreshAll = true;
+        }
+        if (refreshAll) this.refreshAll();
+        else for (const serverId of serverIds) this.scheduleServer(serverId);
+      }),
+    );
+  }
+
+  refreshAll(): void {
+    for (const document of vscode.workspace.textDocuments) {
+      if (isGameScript(document)) this.schedule(document);
+    }
+  }
+
+  clear(): void {
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    this.generations.clear();
+    this.results.clear();
+    this.collection.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    this.collection.dispose();
+    for (const subscription of this.subscriptions) subscription.dispose();
+  }
+
+  private scheduleServer(serverId: string): void {
+    for (const document of vscode.workspace.textDocuments) {
+      if (isGameScript(document) && this.fileSystem.getServerId(document.uri) === serverId) {
+        this.schedule(document);
+      }
+    }
+  }
+
+  private schedule(document: vscode.TextDocument): void {
+    const key = document.uri.toString();
+    this.cancelScheduled(key);
+    this.generations.set(key, (this.generations.get(key) ?? 0) + 1);
+    const timer = setTimeout(() => {
+      this.timers.delete(key);
+      void this.refreshDocument(document, key, this.generations.get(key) ?? 0);
+    }, 300);
+    this.timers.set(key, timer);
+  }
+
+  private cancelScheduled(key: string): void {
+    const timer = this.timers.get(key);
+    if (timer) clearTimeout(timer);
+    this.timers.delete(key);
+  }
+
+  private async refreshDocument(
+    document: vscode.TextDocument,
+    key: string,
+    generation: number,
+  ): Promise<void> {
+    const request = createLanguageRequest(document, new vscode.Position(0, 0), this.connection, this.fileSystem);
+    if (!request) return;
+
+    try {
+      const diagnostics = await request.client.request<DiagnosticPayload[]>(
+        "language.diagnostics",
+        request.params,
+      );
+      if (this.generations.get(key) !== generation ||
+          document.isClosed ||
+          document.version !== request.params.documentVersion ||
+          this.connection.activeClient !== request.client) return;
+
+      const grouped = new Map<string, PublishedDiagnostics>();
+      for (const item of diagnostics) {
+        const path = (item.file || request.params.fileName).replace(/^\\/+/, "");
+        const uri = this.findDocumentUri(request.params.serverId, path)
+          ?? this.createGameUri(request.params.serverId, path);
+        if (!uri) continue;
+
+        const diagnostic = toVsCodeDiagnostic(item);
+        const existing = grouped.get(uri.toString());
+        if (existing) existing.diagnostics.push(diagnostic);
+        else grouped.set(uri.toString(), { uri, diagnostics: [diagnostic] });
+      }
+
+      this.results.set(key, grouped);
+      this.publish();
+      const count = diagnostics.length;
+      this.log(`Published ${count} diagnostic${count === 1 ? "" : "s"} for '${document.uri.toString()}'.`);
+    } catch (error) {
+      if (this.generations.get(key) === generation) {
+        this.log(`Diagnostic request failed for '${document.uri.toString()}': ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+
+  private findDocumentUri(serverId: string, path: string): vscode.Uri | undefined {
+    return vscode.workspace.textDocuments.find(document =>
+      document.uri.scheme === "nullbyte" &&
+      this.fileSystem.getServerId(document.uri) === serverId &&
+      this.fileSystem.getGamePath(document.uri) === path)?.uri;
+  }
+
+  private createGameUri(serverId: string, path: string): vscode.Uri | undefined {
+    const hostname = this.fileSystem.getServerHostname(serverId);
+    if (!hostname) return undefined;
+    return vscode.Uri.from({ scheme: "nullbyte", path: `/${hostname}/${path}` });
+  }
+
+  private publish(): void {
+    const aggregated = new Map<string, { uri: vscode.Uri; diagnostics: Map<string, vscode.Diagnostic> }>();
+    for (const groups of this.results.values()) {
+      for (const [key, group] of groups) {
+        let target = aggregated.get(key);
+        if (!target) {
+          target = { uri: group.uri, diagnostics: new Map() };
+          aggregated.set(key, target);
+        }
+        for (const diagnostic of group.diagnostics) {
+          const range = diagnostic.range;
+          const identity = [
+            diagnostic.code,
+            diagnostic.message,
+            range.start.line,
+            range.start.character,
+            range.end.line,
+            range.end.character,
+          ].join(":");
+          target.diagnostics.set(identity, diagnostic);
+        }
+      }
+    }
+
+    this.collection.clear();
+    this.collection.set([...aggregated.values()].map(item => [
+      item.uri,
+      [...item.diagnostics.values()],
+    ]));
+  }
+}
+
+function isGameScript(document: vscode.TextDocument): boolean {
+  return document.uri.scheme === "nullbyte" &&
+    document.uri.path.toLocaleLowerCase("en-US").endsWith(".cx");
+}
+
+function toVsCodeDiagnostic(item: DiagnosticPayload): vscode.Diagnostic {
+  const startLine = Math.max(0, item.line - 1);
+  const startCharacter = Math.max(0, item.column - 1);
+  let endLine = item.endLine > 0 ? Math.max(startLine, item.endLine - 1) : startLine;
+  let endCharacter = item.endColumn > 0 ? Math.max(0, item.endColumn - 1) : startCharacter + 1;
+  if (endLine === startLine && endCharacter <= startCharacter) endCharacter = startCharacter + 1;
+
+  const diagnostic = new vscode.Diagnostic(
+    new vscode.Range(startLine, startCharacter, endLine, endCharacter),
+    item.message,
+    item.severity === 1 ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+  );
+  diagnostic.source = "NullByte";
+  diagnostic.code = item.id;
+  return diagnostic;
 }
 
 function createLanguageRequest(
