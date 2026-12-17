@@ -11,6 +11,7 @@ using NullByte.Core.Gameplay.Progression;
 using NullByte.Core.Gameplay.Randomness;
 using NullByte.Core.Gameplay.ServerActions;
 using NullByte.Core.Narrative;
+using NullByte.Core.Scripting;
 using NullByte.Domain;
 using NullByte.Domain.Activities;
 using NullByte.Domain.Gameplay;
