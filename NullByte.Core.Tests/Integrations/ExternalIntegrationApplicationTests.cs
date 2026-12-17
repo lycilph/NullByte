@@ -142,6 +142,26 @@ public sealed class ExternalIntegrationApplicationTests
     }
 
     [Fact]
+    public async Task GetRamCostAsync_WhenCalledWithIntegrationActor_ReturnsLanguageServiceAnalysis()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var result = await application.GetRamCostAsync(
+            Integration,
+            home.Id.Value,
+            "document-ram",
+            "scripts/main.cx",
+            "await nb.Server.HackAsync();",
+            4,
+            [],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(3.3, result.TotalGb, precision: 6);
+        Assert.Contains(result.Breakdown, item => item.Label == "Server.HackAsync()");
+    }
+
+    [Fact]
     public async Task SubscribeToEvents_WhenGameFileChanges_ForwardsFileChangedEvent()
     {
         await using var session = CreateSession(out var home);
@@ -286,6 +306,15 @@ public sealed class ExternalIntegrationApplicationTests
             ScriptLanguageRequest request,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ScriptDiagnosticInfo>>([]);
+
+        public Task<ScriptRamCostResult> GetRamCostAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ScriptRamCostResult(
+                3.3,
+                [new ScriptRamCostComponent("Base script cost", 1.6),
+                 new ScriptRamCostComponent("Server.HackAsync()", 1.7)],
+                []));
     }
 
     private sealed class StubSourceSnapshotProvider : IScriptSourceSnapshotProvider
