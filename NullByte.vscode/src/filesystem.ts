@@ -305,7 +305,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   async rename(
     oldUri: vscode.Uri,
     newUri: vscode.Uri,
-    options: { overwrite: boolean },
+    _options: { overwrite: boolean },
   ): Promise<void> {
     const source = this.resolveServerPath(oldUri);
     const destination = this.resolveServerPath(newUri);
