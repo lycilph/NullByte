@@ -26,7 +26,8 @@ public sealed class IntegrationRestrictedActorPolicy : IActorPolicy
         if (!decision.IsAllowed || actor.Kind != ActorKind.Integration)
             return decision;
 
-        return command is EditorDirectoryCommand || command is EditorFileCommand file && Enum.IsDefined(file.Operation)
+        return command is EditorDirectoryCommand || command is EditorFileCommand file && Enum.IsDefined(file.Operation) ||
+            command is EditorFileSystemCommand fileSystem && Enum.IsDefined(fileSystem.Operation)
             ? ActorPolicyDecision.Allow()
             : ActorPolicyDecision.Reject(
                 "integration-command-forbidden",
