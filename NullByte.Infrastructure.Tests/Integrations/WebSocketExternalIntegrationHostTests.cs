@@ -199,6 +199,38 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenScriptRunIsRequested_DispatchesWithIntegrationActor()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":3}}}""");
+        using var initialize = await ReceiveAsync(client);
+        Assert.Contains("scripts.run", initialize.RootElement.GetProperty("result").GetProperty("capabilities")
+            .EnumerateArray().Select(value => value.GetString()));
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client, "{\"requestId\":\"run-1\",\"method\":\"scripts.run\",\"params\":{\"serverId\":\"" + serverId + "\",\"fileName\":\"scripts/main.cx\",\"arguments\":[\"hello\",\"world\"]}}");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("run-1", response.RootElement.GetProperty("requestId").GetString());
+        Assert.True(response.RootElement.GetProperty("result").GetProperty("succeeded").GetBoolean());
+        Assert.Equal(123, response.RootElement.GetProperty("result").GetProperty("pid").GetInt32());
+        Assert.Equal(serverId, application.LastRunServerId);
+        Assert.Equal("scripts/main.cx", application.LastRunFileName);
+        Assert.Equal(["hello", "world"], application.LastRunArguments);
+        Assert.Equal(ActorKind.Integration, application.LastActor?.Kind);
+    }
+
+    [Fact]
     public async Task WebSocket_WhenFileReadIsRequested_DispatchesWithIntegrationActor()
     {
         using var directory = new TemporaryDirectory();
@@ -447,6 +479,10 @@ public sealed class WebSocketExternalIntegrationHostTests
         public void PublishSessionChanged() => sessionChanged?.Invoke();
 
         public Actor? LastActor { get; private set; }
+        public Guid LastRunServerId { get; private set; }
+        public string? LastRunFileName { get; private set; }
+        public IReadOnlyList<string> LastRunArguments { get; private set; } = [];
+
 
         public Task<ExternalIntegrationServerList> ListServersAsync(
             Actor actor,
@@ -573,6 +609,20 @@ public sealed class WebSocketExternalIntegrationHostTests
                     1,
                     20)
             ]);
+
+        public Task<ScriptStartResult> RunScriptAsync(
+            Actor actor,
+            Guid serverId,
+            string fileName,
+            IReadOnlyList<string> arguments,
+            CancellationToken cancellationToken = default)
+        {
+            LastActor = actor;
+            LastRunServerId = serverId;
+            LastRunFileName = fileName;
+            LastRunArguments = arguments.ToArray();
+            return Task.FromResult(ScriptStartResult.Success(123));
+        }
 
         public Task<ScriptRamCostResult> GetRamCostAsync(
             Actor actor,
