@@ -16,6 +16,7 @@ export class ExternalIntegrationClient {
   private notificationHandler?: (method: string, params: unknown) => void;
   private readonly pendingNotifications: { method: string; params: unknown }[] = [];
   private closedResolve!: () => void;
+  private closeDescription = "connection has not closed";
   readonly closed = new Promise<void>(resolve => { this.closedResolve = resolve; });
 
   private constructor(
@@ -54,6 +55,7 @@ export class ExternalIntegrationClient {
   }
 
   get isOpen(): boolean { return this.socket?.readyState === WebSocket.OPEN; }
+  get closeDetails(): string { return this.closeDescription; }
 
   onNotification(handler: (method: string, params: unknown) => void): void {
     this.notificationHandler = handler;
@@ -150,6 +152,7 @@ export class ExternalIntegrationClient {
   }
 
   private handleClose(reason?: Error): void {
+    this.closeDescription = reason?.message ?? "WebSocket closed without additional details";
     this.failAll(reason ?? new Error("The NullByte integration connection closed."));
     this.closedResolve();
   }
@@ -191,7 +194,7 @@ export class IntegrationController {
 
   describeConnection(): string {
     if (!this.client) return `client=none; instance=${this.currentInstanceId ?? "none"}`;
-    return `client=present; websocketOpen=${this.client.isOpen}; instance=${this.currentInstanceId ?? "none"}`;
+    return `client=present; websocketOpen=${this.client.isOpen}; instance=${this.currentInstanceId ?? "none"}; close=${this.client.closeDetails}`;
   }
 
   onNotification(handler: (method: string, params: unknown) => void): void {
@@ -251,6 +254,9 @@ export class IntegrationController {
           client.close();
           break;
         }
+        if (!client.isOpen) {
+          this.onLog(`Warning: initialize completed but the WebSocket is already closed; ${client.closeDetails}.`);
+        }
         this.client = client;
         if (this.notificationHandler) client.onNotification(this.notificationHandler);
         this.currentInstanceId = discovery.instanceId;
@@ -258,7 +264,7 @@ export class IntegrationController {
         this.onLog(`Client assigned after initialize; ${this.describeConnection()}.`);
         this.onState("connected", client.discovery.instanceId);
         await client.closed;
-        this.onLog(`WebSocket close observed for instance ${discovery.instanceId}; ${this.describeConnection()}.`);
+        this.onLog(`WebSocket close observed for instance ${discovery.instanceId}; reason: ${client.closeDetails}; ${this.describeConnection()}.`);
         if (this.client === client) {
           this.client = undefined;
           this.currentInstanceId = undefined;
