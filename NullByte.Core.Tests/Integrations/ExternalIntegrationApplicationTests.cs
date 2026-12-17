@@ -188,6 +188,33 @@ public sealed class ExternalIntegrationApplicationTests
     }
 
     [Fact]
+    public async Task RunScriptAsync_WhenTargetServerIsDiscoveredButNotCurrent_RejectsWithoutLaunching()
+    {
+        await using var session = CreateSession(out _, out var state);
+        var remote = state.Network.FindByHostname("remote");
+        Assert.NotNull(remote);
+        state.FileSystem.WriteFile(remote.Id, "scripts/main.cs", "remote content");
+
+        var launcher = new StubScriptLauncher();
+        var application = new ExternalIntegrationApplication(
+            session,
+            new StubLanguageService(),
+            new StubSourceSnapshotProvider(),
+            launcher);
+
+        var result = await application.RunScriptAsync(
+            Integration,
+            remote.Id.Value,
+            "scripts/main.cs",
+            [],
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("connected", result.FailureMessage!, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(launcher.Hostname);
+    }
+
+    [Fact]
     public async Task SubscribeToEvents_WhenGameFileChanges_ForwardsFileChangedEvent()
     {
         await using var session = CreateSession(out var home);
