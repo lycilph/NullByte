@@ -339,23 +339,6 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
         return await languageService.GetRamCostAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ScriptRamCostResult> GetRamCostAsync(
-        Actor actor,
-        Guid serverId,
-        string documentId,
-        string fileName,
-        string sourceText,
-        long documentVersion,
-        IReadOnlyList<ScriptSourceFile> openDocuments,
-        CancellationToken cancellationToken = default)
-    {
-        EnsureLanguageRequest(actor, serverId, documentId, fileName, sourceText, openDocuments);
-        var request = await CreateLanguageRequestAsync(
-            serverId, documentId, fileName, sourceText, 0, documentVersion,
-            openDocuments, cancellationToken).ConfigureAwait(false);
-        return await languageService.GetRamCostAsync(request, cancellationToken).ConfigureAwait(false);
-    }
-
     private async Task<ScriptLanguageRequest> CreateLanguageRequestAsync(
         Guid serverId,
         string documentId,
