@@ -12,6 +12,7 @@ interface PendingRequest {
 export class ExternalIntegrationClient {
   private readonly pending = new Map<string, PendingRequest>();
   private socket?: WebSocket;
+  capabilities: string[] = [];
   private notificationHandler?: (method: string, params: unknown) => void;
   private readonly pendingNotifications: { method: string; params: unknown }[] = [];
   private closedResolve!: () => void;
@@ -35,6 +36,7 @@ export class ExternalIntegrationClient {
           !Array.isArray(initialized.capabilities)) {
         throw new ProtocolError("invalid-initialize", "The game returned an invalid initialization response.");
       }
+      client.capabilities = initialized.capabilities;
       return client;
     } catch (error) {
       client.close();
