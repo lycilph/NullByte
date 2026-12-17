@@ -268,11 +268,11 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
       const grouped = new Map<string, PublishedDiagnostics>();
       for (const item of diagnostics) {
         const path = (item.file || request.params.fileName).replace(/^\/+/, "");
-        const uri = this.findDocumentUri(request.params.serverId, path)
-          ?? this.createGameUri(request.params.serverId, path);
+        const targetDocument = this.findDocument(request.params.serverId, path);
+        const uri = targetDocument?.uri ?? this.createGameUri(request.params.serverId, path);
         if (!uri) continue;
 
-        const diagnostic = toVsCodeDiagnostic(item);
+        const diagnostic = toVsCodeDiagnostic(item, targetDocument);
         const existing = grouped.get(uri.toString());
         if (existing) existing.diagnostics.push(diagnostic);
         else grouped.set(uri.toString(), { uri, diagnostics: [diagnostic] });
@@ -289,11 +289,11 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
     }
   }
 
-  private findDocumentUri(serverId: string, path: string): vscode.Uri | undefined {
+  private findDocument(serverId: string, path: string): vscode.TextDocument | undefined {
     return vscode.workspace.textDocuments.find(document =>
       document.uri.scheme === "nullbyte" &&
       this.fileSystem.getServerId(document.uri) === serverId &&
-      this.fileSystem.getGamePath(document.uri) === path)?.uri;
+      this.fileSystem.getGamePath(document.uri) === path);
   }
 
   private createGameUri(serverId: string, path: string): vscode.Uri | undefined {
@@ -340,15 +340,19 @@ function isGameScript(document: vscode.TextDocument): boolean {
     document.uri.path.toLocaleLowerCase("en-US").endsWith(".cx");
 }
 
-function toVsCodeDiagnostic(item: DiagnosticPayload): vscode.Diagnostic {
+function toVsCodeDiagnostic(
+  item: DiagnosticPayload,
+  targetDocument?: vscode.TextDocument,
+): vscode.Diagnostic {
   const startLine = Math.max(0, item.line - 1);
   const startCharacter = Math.max(0, item.column - 1);
   let endLine = item.endLine > 0 ? Math.max(startLine, item.endLine - 1) : startLine;
   let endCharacter = item.endColumn > 0 ? Math.max(0, item.endColumn - 1) : startCharacter + 1;
   if (endLine === startLine && endCharacter <= startCharacter) endCharacter = startCharacter + 1;
 
+  const range = new vscode.Range(startLine, startCharacter, endLine, endCharacter);
   const diagnostic = new vscode.Diagnostic(
-    new vscode.Range(startLine, startCharacter, endLine, endCharacter),
+    targetDocument?.validateRange(range) ?? range,
     item.message,
     item.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
   );
