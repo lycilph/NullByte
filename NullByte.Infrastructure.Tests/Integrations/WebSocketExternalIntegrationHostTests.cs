@@ -35,6 +35,44 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task StartAsync_WhenStaleDiscoveryDocumentExists_ReplacesItWithCurrentInstance()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await File.WriteAllTextAsync(discoveryPath, """{"instanceId":"stale-instance","token":"stale-token"}""");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        Assert.NotEqual("stale-instance", discovery.InstanceId);
+        Assert.NotEqual("stale-token", discovery.Token);
+    }
+
+    [Fact]
+    public async Task StartAsync_OnUnix_RestrictsDiscoveryDirectoryAndFilesToCurrentUser()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute,
+            File.GetUnixFileMode(directory.Path));
+        Assert.Equal(
+            UnixFileMode.UserRead | UnixFileMode.UserWrite,
+            File.GetUnixFileMode(discoveryPath));
+        Assert.Equal(
+            UnixFileMode.UserRead | UnixFileMode.UserWrite,
+            File.GetUnixFileMode($"{discoveryPath}.lock"));
+    }
+
+    [Fact]
     public async Task StartAsync_WhenAnotherHostOwnsDiscoveryLock_RejectsSecondHost()
     {
         using var directory = new TemporaryDirectory();
