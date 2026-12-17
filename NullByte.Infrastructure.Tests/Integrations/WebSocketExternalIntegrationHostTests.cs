@@ -7,6 +7,7 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Events;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.Scripting;
+using NullByte.Domain;
 using NullByte.Core.Integrations;
 using NullByte.Infrastructure.Integrations;
 using NullByte.Infrastructure.Tests.Infrastructure;
