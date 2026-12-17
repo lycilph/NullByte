@@ -106,7 +106,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         await lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await StopCoreAsync(CancellationToken.None).ConfigureAwait(false);
+            await StopCoreAsync().ConfigureAwait(false);
             await StartCoreAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
