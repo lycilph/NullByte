@@ -446,5 +446,136 @@ exports.run = async function run() {
   assert.equal(isCurrentDiagnosticsResponse({ ...currentResponse, activeClient: {} }), false,
     "responses from a disconnected/replaced client must be rejected");
 
+
+  // Exercise the diagnostics controller lifecycle through its workspace and filesystem events.
+  const { ScriptDiagnosticsController } = require("../../out/language");
+  const openEmitter = new vscode.EventEmitter();
+  const changeEmitter = new vscode.EventEmitter();
+  const closeEmitter = new vscode.EventEmitter();
+  const fileChangeEmitter = new vscode.EventEmitter();
+  const lifecycleUri = uri("/home/main.cx");
+  const lifecycleDocument = {
+    uri: lifecycleUri,
+    languageId: "csharp",
+    version: 1,
+    isClosed: false,
+    getText: () => "Server.HackAsync();",
+    offsetAt: position => position.character,
+    validateRange: range => range,
+  };
+  const diagnosticsWorkspace = {
+    textDocuments: [lifecycleDocument],
+    onDidOpenTextDocument: openEmitter.event,
+    onDidChangeTextDocument: changeEmitter.event,
+    onDidCloseTextDocument: closeEmitter.event,
+  };
+  const diagnosticsFileSystem = {
+    onDidChangeFile: fileChangeEmitter.event,
+    getServerId: value => value.scheme === "nullbyte" && value.path.startsWith("/home/")
+      ? "home-id"
+      : undefined,
+    getGamePath: value => value.scheme === "nullbyte" && value.path.startsWith("/home/")
+      ? value.path.slice("/home/".length)
+      : undefined,
+    getServerHostname: id => id === "home-id" ? "home" : undefined,
+  };
+  let lifecycleMessage = "Initial included-file diagnostic";
+  let lifecycleRequestCount = 0;
+  const lifecycleClient = {
+    isOpen: true,
+    async request(method, params) {
+      assert.equal(method, "language.diagnostics");
+      assert.equal(params.fileName, "main.cx");
+      assert.equal(params.openDocuments.length, 1);
+      lifecycleRequestCount++;
+      return [{
+        id: "NB2001",
+        message: lifecycleMessage,
+        severity: "warning",
+        line: 2,
+        column: 3,
+        file: "lib/included.cx",
+        endLine: 2,
+        endColumn: 8,
+      }];
+    },
+  };
+  const lifecycleConnection = { activeClient: lifecycleClient };
+  let ramClearCount = 0;
+  const lifecycleRamCodeLens = {
+    refreshAll: () => undefined,
+    clear: () => { ramClearCount++; },
+  };
+  const lifecycleController = new ScriptDiagnosticsController(
+    lifecycleConnection,
+    diagnosticsFileSystem,
+    () => undefined,
+    lifecycleRamCodeLens,
+    diagnosticsWorkspace,
+  );
+  const includedUri = uri("/home/lib/included.cx");
+  const waitForDiagnostics = () => new Promise(resolve => setTimeout(resolve, 400));
+
+  lifecycleController.refreshAll();
+  await waitForDiagnostics();
+  assert.equal(lifecycleRequestCount, 1);
+  assert.equal(
+    lifecycleController.collection.getDiagnostics(includedUri)[0]?.message,
+    "Initial included-file diagnostic",
+  );
+
+  // A change to an included file must re-run diagnostics for open scripts on that server.
+  lifecycleMessage = "Updated included-file diagnostic";
+  fileChangeEmitter.fire([{ uri: includedUri, type: vscode.FileChangeType.Changed }]);
+  await waitForDiagnostics();
+  assert.equal(lifecycleRequestCount, 2);
+  assert.equal(
+    lifecycleController.collection.getDiagnostics(includedUri)[0]?.message,
+    "Updated included-file diagnostic",
+  );
+
+  // Disconnect clears published diagnostics and cancels pending work.
+  lifecycleController.clear();
+  assert.equal(lifecycleController.collection.getDiagnostics(includedUri).length, 0);
+  assert.equal(ramClearCount, 1);
+
+  // Reconnection with a new client repopulates diagnostics from a fresh request.
+  let replacementClientRequests = 0;
+  lifecycleConnection.activeClient = {
+    isOpen: true,
+    async request(method) {
+      assert.equal(method, "language.diagnostics");
+      replacementClientRequests++;
+      return [{
+        id: "NB2002",
+        message: "Diagnostic after reconnect",
+        severity: "error",
+        line: 1,
+        column: 1,
+        file: "main.cx",
+        endLine: 1,
+        endColumn: 2,
+      }];
+    },
+  };
+  lifecycleController.refreshAll();
+  await waitForDiagnostics();
+  assert.equal(replacementClientRequests, 1);
+  assert.equal(
+    lifecycleController.collection.getDiagnostics(lifecycleUri)[0]?.message,
+    "Diagnostic after reconnect",
+  );
+
+  // Closing the final open script removes its diagnostics from the Problems collection.
+  lifecycleDocument.isClosed = true;
+  diagnosticsWorkspace.textDocuments.splice(0, 1);
+  closeEmitter.fire(lifecycleDocument);
+  assert.equal(lifecycleController.collection.getDiagnostics(lifecycleUri).length, 0);
+  lifecycleController.dispose();
+  openEmitter.dispose();
+  changeEmitter.dispose();
+  closeEmitter.dispose();
+  fileChangeEmitter.dispose();
+
   console.log("VS Code filesystem, language-provider and diagnostics Extension Host tests passed.");
 };
