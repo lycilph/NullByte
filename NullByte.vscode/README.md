@@ -36,7 +36,7 @@ The GitHub Actions workflow runs both test layers and compiles the extension on 
 
 ## Connection lifecycle
 
-The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
+The extension is passive when VS Code starts: it does not poll for the game or attempt a connection automatically. Use **NullByte: Connect** or click the NullByte status-bar item to begin discovery. It then checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows), reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff while that manually started connection session remains active. **NullByte: Disconnect** stops discovery and reconnection.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
 
@@ -46,9 +46,9 @@ The integration host is stopped by default. In the running NullByte game, open *
 
 ## Commands
 
-- **NullByte: Connect** — resume discovery and connection attempts.
+- **NullByte: Connect** — manually begin discovery and connection attempts. On the first successful connection, the current VS Code workspace is replaced with the NullByte workspace.
 - **NullByte: Disconnect** — stop this extension's connection attempts.
-- **NullByte: Open Workspace** — add the shared NullByte virtual workspace containing all discovered servers.
+- **NullByte: Open Workspace** — replace the current VS Code workspace with the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
 - **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. Each game script also displays its calculated cost automatically in a CodeLens (`RAM: xx.xx GB`). It recalculates after edits and changes to other open or included files, with a short debounce and per-document-version caching. While analysis is running it displays `RAM: Calculating…`; scripts that cannot be analyzed display `RAM: Unavailable`. Selecting the CodeLens opens the component breakdown.
 - **NullByte: Run Script** — save the active `.cx` file and start it on the server that contains the file. The command is also bound to `Ctrl+F5`.
