@@ -1,14 +1,9 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.2 — Phase 0 revision (2026-12-16; restored and repaired
-2026-12-17 after an external merge truncated several sections), rebased onto
-master `6218fe71`. Decisions in §3 were made by the user on 2026-12-15 from
-three independent mockup proposals (`content-editor-proposals/proposal-a-graph-atlas/`,
-`proposal-b-catalog-workbench/`, `proposal-c-guided-studio/`). This revision
-records: the rename pass for the vocabulary refactor (#262), the
-one-time-normalization amendment to §10, the Nodify decision for §7, and
-accepted defaults for the §14 open questions. Scope aligns with `ROADMAP.md`
-M10 (Content authoring tooling, after the M10/M11/M12 split).
+**Status:** Draft v0.3 — UI-first implementation plan agreed 2026-12-17.
+Updated on `feature/content-editor-chatgpt` before implementation. Original
+functional requirements remain; §12 now tracks the UI-first work and the
+functional phases that follow visual acceptance.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -198,12 +193,15 @@ Following `WPF_CONVENTIONS.md`, applied inside the new project:
 - `ViewModels/Wizards/` — server wizard and event wizard step VMs.
 - `Views/` mirrors the above; view resolution via `DataTemplate`s in the
   exe's own resources. CommunityToolkit.Mvvm for properties/commands.
-- **Theme:** dark terminal theme mirroring the game's (neon-green accent,
-  monospace ids/JSON), plus a Light theme. Initial implementation carries
-  its own theme dictionaries in the exe (copied/adapted brushes, `DynamicResource`
-  everywhere a value must flip). Extracting a shared theme project with
-  `NullByte.Presentation` is explicitly out of scope unless duplication
-  becomes painful (§14 decision: copied dictionaries for v1).
+- **Shared theme/resources:** both `NullByte.Presentation` and
+  `NullByte.ContentEditor` consume `NullByte.Wpf.Resources`, a WPF resource
+  class library. It owns the shared Dark/Light theme dictionaries, theme brush
+  keys, common control styles (buttons, panels, typography, inputs and tables)
+  and genuinely reusable templates. Both applications retain their own
+  composition roots, application-specific resources, views and templates.
+  The shared library must not reference either application or contain
+  application/game logic. Theme-dependent properties use `DynamicResource`;
+  resource keys remain consistent between Dark and Light themes.
 - MahApps: the exe may reference `MahApps.Metro` (same version as
   Presentation) for dialogs and controls, containing all MahApps-specific
   types inside its own dialog service, per conventions. AvalonEdit is used
@@ -416,39 +414,122 @@ Validator-originated errors keep the Content validators' own codes/paths;
 editor checks get distinct codes (mockup ranges NB2xxx/NB5xxx are
 placeholders until implementation).
 
-## 12. Phases
+## 12. Implementation plan and progress
 
-Each phase ends with restore/build/test/format from the repo root
-(`DEVELOPMENT.md`), on `feature/content-editor`; no merge to `master`
-without approval; commits only when asked.
+Implementation is deliberately **UI-first**. The first deliverable is a
+visually faithful WPF prototype of the mockup in
+`proposal-combined-hybrid/`, using the game's shared visual resources.
+The editor UI is built with representative presentation-only data before
+the content store, validation or publishing workflows are implemented.
+This lets the layout and visual language be reviewed and accepted without
+coupling early design decisions to the eventual content model.
 
-- **Phase 0 — this spec.** Approval of §3 decisions, §7.3 sidecar default,
-  §14 open questions. **Done 2026-12-16; restored/repaired 2026-12-17.**
-  Branch rebased onto master; rename/§10/Nodify amendments applied.
-- **Phase 1 — skeleton + Foundation B for network (authorized 2026-12-16;
-  later phases require fresh approval).** New `NullByte.ContentEditor` exe
-  project (marker, shell, theme, composition),
-  `NullByte.Infrastructure/ContentEditing/` store (resolve/load/validate/
-  publish for `network.json`), servers + connections catalog/detail with
-  reference pickers and Problems drawer, Architecture.Tests rules (§5.2),
-  Infrastructure round-trip tests. `NullByte.ContentEditor.Tests` created
-  with VM tests (one project-local `Infrastructure/` folder) and added to
-  `NullByte.slnx`. Foundation completion adds §9 content-root persistence,
-  catalog search/facet/sort, the JSON-preview/Output drawer tabs and the
-  source-map/docs entries.
-- **Phase 2 — progression + narrative catalogs.** All §6 catalogs, detail
-  forms, condition builder, fact/filter pickers, referenced-by, overview +
-  §11 coverage checks.
-- **Phase 3 — wizards.** Server wizard and event wizard (§8) with preview,
-  draft autosave/undo, impact strip.
-- **Phase 4 — editable graph.** Nodify graph (§7, decision 2026-12-16):
-  layers, wire mode with edge-kind confirmation, drop-and-create,
-  focus/backlinks, sidecar layout. Highest risk phase — a time-boxed spike
-  (editable drag/wire gestures + layout stability) precedes full
-  implementation, mirroring `EDITOR_SPECIFICATION.md` §14.
-- **Phase 5 — polish.** Light-theme verification, keyboard audit, docs
-  (`DECISIONS.md` entry for §5.2, `CODEBASE.md`/`ARCHITECTURE.md` updates),
-  read-only overview entries for out-of-slice files confirmed.
+Track progress here. Mark an item complete only after its stated
+deliverable has been reviewed; implementation takes place on a dedicated
+feature branch created from this documentation branch.
+
+### Phase U1 — shared WPF visual foundation
+
+- [ ] Create `NullByte.Wpf.Resources` as a WPF resource class library.
+- [ ] Move the existing game's Dark/Light theme dictionaries and shared
+  brushes into the library without changing their visual values.
+- [ ] Move common Buttons, Panels and Typography styles; add shared
+  Inputs/Tables styles only where there is a genuine common definition.
+- [ ] Keep Nodify-specific resource dependencies correctly scoped to the
+  applications that use them.
+- [ ] Update `NullByte.Presentation` to consume the shared dictionaries;
+  remove duplicated shared resources from the game project.
+- [ ] Verify the game remains visually unchanged, including theme switching
+  and existing Nodify surfaces.
+- [ ] Add the library to `NullByte.slnx` and verify project boundaries.
+- [ ] Create the `NullByte.ContentEditor` WPF executable with its own
+  composition root, loading the shared resources and the same themes.
+- [ ] Verify both applications build and launch.
+
+**Exit criteria:** both applications use the shared resource library; the
+game has no unintended visual changes; the editor launches with the shared
+theme. No content editing or persistence functionality is required.
+
+### Phase U2 — catalog workspace visual prototype
+
+- [ ] Implement the editor window and persistent header/navigation shell.
+- [ ] Implement the resizable three-column workspace: catalog rail, central
+  content area and detail inspector, with sensible minimum sizes.
+- [ ] Implement catalog navigation groups and representative selection.
+- [ ] Implement a dense catalog table with representative columns, search,
+  sorting, row selection, draft markers and validation badges.
+- [ ] Implement the detail inspector with representative fields,
+  references/backlinks and validation presentation.
+- [ ] Implement the resizable bottom drawer with Problems, JSON and Output
+  tabs and representative content.
+- [ ] Add presentation-only models and sample data; do not introduce a
+  parallel content schema or begin the Infrastructure store.
+- [ ] Implement key visual interactions and shell keyboard affordances
+  where practical (`Ctrl+K`, `/`, Escape).
+- [ ] Compare the running WPF workspace with
+  `proposal-combined-hybrid/workspace.html` at equivalent window sizes;
+  refine proportions, density, typography, spacing and status treatments.
+
+**Exit criteria:** the running workspace is close enough to the HTML mockup
+for a user visual review. Selection, resizing and sample-data presentation
+work; content files remain untouched.
+
+### Phase U3 — remaining mockup surfaces
+
+- [ ] Implement the Graph Atlas shell and representative Nodify graph.
+- [ ] Implement graph layer selection, node selection and inspector visuals.
+- [ ] Implement the server wizard's steps and representative network preview.
+- [ ] Implement the narrative event wizard and styled terminal/journal preview.
+- [ ] Implement the content Overview surface.
+- [ ] Implement the Publish/diff/validation-gate surface.
+- [ ] Implement navigation between all surfaces and consistent shared shell
+  state, using representative data only.
+- [ ] Compare each WPF surface with its corresponding HTML page and refine.
+
+**Exit criteria:** every principal page in `proposal-combined-hybrid/` has
+a WPF visual counterpart. Graph editing, content mutation and publishing
+may still be simulated.
+
+### Phase U4 — visual acceptance and refinement
+
+- [ ] Review all principal screens against the HTML mockup at equivalent
+  window sizes.
+- [ ] Verify Dark and Light themes across all screens.
+- [ ] Verify resizing, minimum window sizes, high-DPI scaling and clipping.
+- [ ] Audit keyboard navigation, focus visuals and overlay dismissal.
+- [ ] Verify shared resource changes have not altered the game's appearance.
+- [ ] Capture/review final screenshots and record acceptance before starting
+  functional content-editor implementation.
+
+**Exit criteria:** the WPF visual prototype is explicitly accepted. Record
+remaining visual differences or deferred UI details before functional work.
+
+### Phase F1–F5 — functional implementation (after visual acceptance)
+
+The original functional sequence remains in force after U4:
+
+- **F1 — skeleton + Foundation B for network:** implement the editor store
+  and source resolution (§5.1, §9), working-copy foundation, network catalog
+  and detail editing, reference pickers, Problems drawer, architecture rules
+  and round-trip tests. Complete content-root persistence, search/facet/sort,
+  JSON/Output drawer behaviour and documentation.
+- **F2 — progression + narrative catalogs:** implement all §6 catalogs,
+  detail forms, condition builder, fact/filter pickers, referenced-by index,
+  overview and §11 coverage checks.
+- **F3 — wizards:** implement the server and event wizards (§8), preview,
+  draft autosave/undo and impact strip.
+- **F4 — editable graph:** implement Nodify editing (§7), including layers,
+  wire confirmation, drop-and-create, focus/backlinks and layout sidecar.
+  Complete the time-boxed editable drag/wire and layout-stability spike
+  before full graph implementation.
+- **F5 — polish:** Light-theme verification, keyboard audit, read-only
+  overview entries for out-of-slice files, and documentation updates
+  (`DECISIONS.md`, `CODEBASE.md`, `ARCHITECTURE.md`).
+
+Each implementation phase ends with restore/build/test/format from the
+repository root (`DEVELOPMENT.md`). Work proceeds on feature branches;
+commits and PRs follow the agreed review workflow. No merge to `master`
+without explicit approval.
 
 Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
 join after v1 by the same pattern (store load/publish per file, catalog +
@@ -497,8 +578,11 @@ project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
 
 1. **Layout sidecar home (§7.3):** per-author app-data
    (`%LocalAppData%/NullByte/ContentEditor/graph-layout/<contentId>.json`).
-2. **Theme sharing:** copied/adapted theme dictionaries in the exe for v1;
-   a shared resources project is revisited only if duplication hurts.
+2. **Theme sharing:** resolved 2026-12-17 — extract the existing game
+   themes and common WPF styles into `NullByte.Wpf.Resources`, consumed by
+   both `NullByte.Presentation` and `NullByte.ContentEditor`. The library
+   contains only shared visual resources; each application retains its own
+   composition root, application-specific resources and views.
 3. **Event preview fidelity (§8.2):** labelled-approximate exe-local
    preview for v1.
 4. **Dialogue depth (§3 D4):** catalog + scalar-field editing in v1; the
