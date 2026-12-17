@@ -12,10 +12,10 @@ The .NET solution contains:
 - `NullByte.Content` — authored content definitions and validation.
 - `NullByte.ScriptApi` — script-facing contract boundary.
 - `NullByte.Scripting` — Roslyn compiler, collectible script loader and runtime adapter.
-- `NullByte.Infrastructure` — persistence and content-loading adapters.
+- `NullByte.Infrastructure` — persistence, content-loading adapters and the loopback external-integration host.
 - `NullByte.Core.Tests`, `NullByte.Domain.Tests`, `NullByte.Content.Tests`, `NullByte.Infrastructure.Tests`, `NullByte.Presentation.Tests`, `NullByte.Scripting.Tests` and `Architecture.Tests`.
 
-The new game runtime milestones M1–M9 are complete; M10 is planned. See `ROADMAP.md` for status and `CODEBASE.md` for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
+The game runtime milestones M1–M9 and M11 are complete; M10 and M12 remain planned. See `ROADMAP.md` for status and `CODEBASE.md` for the current source map. The WPF application requires Windows and a compatible .NET 11 SDK/runtime. The VS Code extension is maintained separately and is not part of the .NET solution.
 
 ## Build and test
 
@@ -107,7 +107,7 @@ npm test
 npm run package
 ```
 
-It is preserved from the previous game implementation. It is not currently integrated with the new WPF application; do not assume the old protocol is supported by the new host.
+It is the clean M11 implementation and connects to the running WPF game through the authenticated, loopback-only `nullbyte.external` WebSocket protocol (currently version 1.3). The extension has its own GitHub Actions workflow at `.github/workflows/vscode-extension.yml`. VSIX packaging is intentionally a local manual action; CI validates source, compilation and tests but does not package or publish the VSIX. See `NullByte.vscode/README.md` for setup, commands and packaging details. The completed M11 design record is retained in `M11_SPECIFICATION.md`.
 
 ## Conventions
 

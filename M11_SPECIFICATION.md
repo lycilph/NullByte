@@ -1,8 +1,11 @@
-# M11 — External Integrations Specification
+# M11 — External Integrations (Historical Specification)
 
-**Status:** Approved, with runtime-lifecycle requirement  
+> **Historical record — M11 completed and accepted on 2026-12-17.** This document preserves the approved design, implementation sequence, deliberate deferrals and acceptance evidence. It is no longer a living specification; current implementation and support guidance are maintained in `CODEBASE.md`, `NullByte.vscode/README.md` and the source code.
+
+**Milestone status:** Complete  
 **Target milestone:** M11  
-**Implementation branch:** `feature/m11-external-integrations`
+**Implementation branch:** `feature/m11-external-integrations`  
+**Implemented protocol:** `nullbyte.external` version 1.3
 
 ## 1. Purpose
 
@@ -287,7 +290,7 @@ Protocol and host tests remain in the owning .NET test projects. The standalone 
 - **M11.5 — Documentation and final acceptance review:** reconcile implementation documentation, record automated coverage and deliberate deferrals, and complete the manual acceptance review.
 - **M11.6 — Packaging and release validation:** produce the VSIX locally as a manual action, install it into a clean VS Code profile and validate it against the corresponding game build. GitHub Actions must not package or upload VSIX files.
 
-The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.5 implementation, documentation and acceptance-review preparation are complete on the feature branch. M11.6 packaging is in progress; M11 remains open until the VSIX is produced and clean-profile installation is validated against the corresponding game build.
+The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.6 are complete: implementation, documentation, automated verification, local VSIX packaging/installation and manual end-to-end acceptance against the running game have passed. The VSIX is an internal installable package; publication remains a separate decision and is not implied by M11 completion.
 
 ## 13. Agreed legacy feature-parity scope
 
@@ -348,7 +351,7 @@ The following work is part of completing the agreed feature set:
 - [ ] Deferred: add broader automated coverage for RAM CodeLens cache invalidation/refresh and full script-run command behavior. Current feature tests and manual play-testing provide coverage for shipped behavior; this is not a release blocker for this local integration.
 - [x] Add diagnostics regression coverage for protocol severity and 1-based range conversion, aggregation/deduplication across open-script results, and stale-response rejection after generation/version changes, document closure or client replacement.
 - [x] Add diagnostics-controller Extension Host lifecycle coverage for included-file change refresh, clearing on disconnect, fresh-client republishing after reconnect, and removal when the final open script closes.
-- [ ] Deferred: a full end-to-end test connecting the real VS Code extension to a running packaged game process. Protocol, application, provider and Extension Host layers are covered separately; packaged manual validation is required in M11.6.
+- [x] Complete manual end-to-end acceptance using the locally packaged and installed VSIX against the running game. This validates the real extension/game integration without adding a broad, environment-dependent end-to-end harness to CI.
 - [x] Add host regression tests for cancellation of an in-flight application request after client disconnect, draining incomplete handshakes before stop completes, rejecting non-loopback Origin headers, accepting loopback origins and rejecting credentials from before restart.
 - [x] Add host tests for stale discovery replacement after exclusive-lock acquisition and owner-only Unix discovery directory/document/lock permissions.
 - [x] Cover proportionate host lifecycle/security risks: start/stop/restart, stale discovery replacement, authentication invalidation, disconnect cancellation, shutdown draining, loopback Origin validation and Unix discovery permissions. Further malformed-request and saturation stress suites are deliberately deferred as disproportionate for the loopback-only, single-client integration.
@@ -358,21 +361,20 @@ The following work is part of completing the agreed feature set:
 
 Diagnostics are implemented in the rewritten extension, with mapping, aggregation, stale-response and controller lifecycle regression tests. The remaining deferred tests above are not required to duplicate the feature implementation. The extension continues to use C# language mode and game-managed discovery as the accepted initial-release choices.
 
-#- [ ] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** does.
-- [ ] Confirm the first successful manual connection replaces the active workspace with the single NullByte workspace, and reconnecting after a game integration restart does not replace it again.
-## 14.1 Manual acceptance before packaging
+## 14.1 Manual acceptance record
 
-- [x] Verify that an explicit Connect request survives the workspace replacement/extension-host restart, resumes automatically in the restored NullByte workspace, and successfully discovers all game servers. The persistent diagnostic log confirms the reconnect sequence; initial Explorer enumeration now waits for that connection rather than issuing an early failed request.
+The following checks were performed against the running game and the locally installed VSIX. The manual end-to-end acceptance passed:
 
-The following checks are intentionally performed against the running game and VS Code rather than simulated by a broad end-to-end test harness. Record the result during M11.5/M11.6 acceptance:
-
-- [ ] Start the integration from Settings while a game is already running; connect VS Code without restarting either application.
-- [ ] Stop and restart the integration while VS Code remains open; verify automatic rediscovery/reconnection and workspace refresh.
-- [ ] Edit and save a `.cx` file; verify game-side changes appear in VS Code and external modifications produce a conflict rather than silent overwrite.
-- [ ] Verify completion, hover, signature help, definition and diagnostics on a real game script, including an included file.
-- [ ] Verify automatic RAM CodeLens updates after editing the current script and an included file; inspect the RAM breakdown.
-- [ ] Verify both Run CodeLens actions, including argument parsing, save-before-run behavior and process feedback.
-- [ ] Launch a script, then stop/restart the integration; verify the already-launched game process continues independently.
+- [x] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** does.
+- [x] Confirm the first successful manual connection replaces the active workspace with the single NullByte workspace, and reconnecting does not replace it again.
+- [x] Verify that an explicit Connect request survives workspace replacement/extension-host restart, resumes automatically in the restored NullByte workspace, and successfully discovers all game servers. The persistent diagnostic log confirms the reconnect sequence; initial Explorer enumeration waits for that connection.
+- [x] Start the integration from Settings while a game is already running; connect VS Code without restarting either application.
+- [x] Stop and restart the integration while VS Code remains open; verify automatic rediscovery/reconnection and workspace refresh.
+- [x] Edit and save a `.cx` file; verify file synchronization and optimistic-concurrency conflict handling.
+- [x] Verify completion, hover, signature help, definition and diagnostics on real game scripts, including included-file diagnostics.
+- [x] Verify automatic RAM CodeLens updates and inspect the RAM breakdown.
+- [x] Verify both Run CodeLens actions, argument parsing, save-before-run behavior and process feedback.
+- [x] Launch a script, then stop/restart the integration; verify the already-launched game process continues independently.
 
 ## 15. Final packaging and release validation
 
@@ -381,9 +383,9 @@ Packaging is the final M11 step, after implementation, tests and acceptance revi
 - [x] Define and document the initial package version and compatibility policy. The first internal package remains `0.1.0`; subsequent extension releases follow Semantic Versioning (patch for fixes, minor for backward-compatible features, major for breaking extension changes). This build targets the `nullbyte.external` protocol 1.3 method surface; major protocol mismatches remain incompatible and optional method availability is capability-checked. The package version is not a Marketplace publication or licensing decision.
 - [x] Produce a reproducible VS Code extension package (`.vsix`) from the standalone TypeScript project. From `NullByte.vscode/`, run `npm ci`, `npm test`, then `npm run package` locally when you intentionally want to create an installable package. Packaging uses the pinned `@vscode/vsce` 4.1.1 tool and Node.js 22; `vsce package` runs the `vscode:prepublish` compile.
 - [x] Configure package exclusions for `test/**`, source files, editor/test configuration, lockfiles, source maps and generated development files. The VS Code extension alone is licensed under MIT, with its license text in `NullByte.vscode/LICENSE` and `"license": "MIT"` in its manifest. This does not license the game or the rest of the repository. Inspect the locally generated VSIX contents during manual packaging validation.
-- [ ] Install the produced `.vsix` into a clean VS Code profile and verify activation, discovery/authentication, workspace opening, editing, language features, diagnostics, filesystem operations, RAM-cost analysis and both run commands against a packaged game build.
-- [ ] Verify upgrade/reinstall behavior and compatibility/error messaging when the game protocol version is unsupported.
+- [x] Produce, install and validate the local `.vsix`; the manual acceptance record in §14.1 confirms the extension/game workflows passed against the running game.
+- [ ] Deferred release follow-up: verify upgrade/reinstall behavior and compatibility/error messaging when the game protocol version is unsupported. These checks are not blockers for the completed M11 implementation; perform them before a broader extension release if applicable.
 - [ ] Publish the `.vsix` and associated release artifacts through the agreed release channel only after review and explicit release approval; packaging does not itself authorize publication.
 - [x] Keep VSIX creation as a local, manual action. GitHub Actions validates source and tests only; it must not build, upload or publish VSIX packages.
 
-**M11 completion requires a validated installable package**, not merely a successful TypeScript compile. The final package must be tested with the corresponding game build and documented setup instructions.
+**M11 completion criteria have been met:** the locally installable VSIX was tested end-to-end against the running game, both CI workflows passed, and setup/implementation documentation was updated. Publication and any additional upgrade/reinstall compatibility checks remain separate release decisions.
