@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRequest, parseResponse, parseServerMessage, ProtocolError } from "../src/protocol";
+import { createRequest, isMissingPathError, parseResponse, parseServerMessage, ProtocolError } from "../src/protocol";
 
 test("createRequest_WithoutParams_OmitsParams", () => {
   assert.deepEqual(createRequest("request-1", "ping"), {
@@ -42,4 +42,14 @@ test("parseServerMessage_WhenFileChangeNotification_ReturnsNotification", () => 
     method: "files.changed",
     params: { path: "scripts/main.cs" },
   });
+});
+
+test("isMissingPathError_WhenFileOrDirectoryIsMissing_ReturnsTrue", () => {
+  assert.equal(isMissingPathError(new ProtocolError("file-not-found", "Missing file")), true);
+  assert.equal(isMissingPathError(new ProtocolError("directory-not-found", "Missing directory")), true);
+});
+
+test("isMissingPathError_WhenFailureIsNotMissingPath_ReturnsFalse", () => {
+  assert.equal(isMissingPathError(new ProtocolError("unauthorized", "Denied")), false);
+  assert.equal(isMissingPathError(new Error("Missing")), false);
 });
