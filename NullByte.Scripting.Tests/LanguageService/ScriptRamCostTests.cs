@@ -38,7 +38,7 @@ public sealed partial class ScriptLanguageServiceTests
 
         var result = await service.GetRamCostAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3.3, result.TotalGb, precision: 6);
+        Assert.Equal(3.3, result.TotalGb!.Value, precision: 6);
         Assert.Single(result.Breakdown, item => item.Label == "Server.HackAsync()");
     }
 
