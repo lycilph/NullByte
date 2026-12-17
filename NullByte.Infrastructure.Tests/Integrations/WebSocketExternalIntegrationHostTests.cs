@@ -461,6 +461,23 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenOriginIsLoopback_AcceptsConnection()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        client.Options.SetRequestHeader("Origin", "http://localhost:3000");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+
+        Assert.Equal(WebSocketState.Open, client.State);
+    }
+
+    [Fact]
     public async Task RestartAsync_WhenOldCredentialIsReused_RejectsConnection()
     {
         using var directory = new TemporaryDirectory();
