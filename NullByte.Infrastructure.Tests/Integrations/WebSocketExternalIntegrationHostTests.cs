@@ -217,9 +217,11 @@ public sealed class WebSocketExternalIntegrationHostTests
         var initialization = initialize.RootElement.GetProperty("result");
         Assert.Equal("nullbyte.external", initialization.GetProperty("protocolId").GetString());
         Assert.True(initialization.GetProperty("gameReady").GetBoolean());
-        Assert.Contains(
-            "files.read",
-            initialization.GetProperty("capabilities").EnumerateArray().Select(value => value.GetString()));
+        var capabilities = initialization.GetProperty("capabilities").EnumerateArray()
+            .Select(value => value.GetString()).ToArray();
+        Assert.Contains("files.read", capabilities);
+        Assert.DoesNotContain("language.diagnostics", capabilities);
+        Assert.DoesNotContain("files.changed", capabilities);
 
         await SendAsync(client, """{"requestId":"servers-1","method":"servers.list"}""");
         using var servers = await ReceiveAsync(client);
