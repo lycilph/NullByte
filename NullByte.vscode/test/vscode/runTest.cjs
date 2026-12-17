@@ -233,5 +233,147 @@ exports.run = async function run() {
     error => error instanceof vscode.FileSystemError,
   );
 
-  console.log("VS Code filesystem Extension Host tests passed.");
+  // Exercise the language-provider implementations with real VS Code value objects.
+  const { createLanguageProviders } = require("../../out/language");
+  const languageRequests = [];
+  const languageClient = {
+    isOpen: true,
+    async request(method, params) {
+      languageRequests.push({ method, params });
+      switch (method) {
+        case "language.completion":
+          return {
+            items: [{
+              displayText: "Server.HackAsync",
+              kind: "Method",
+              sortText: "0001",
+              changes: [
+                { start: 3, length: 2, newText: "Server.HackAsync" },
+                { start: 0, length: 2, newText: "nb" },
+              ],
+              newCaretOffset: 19,
+              detail: "Hack a server",
+              documentation: "Runs a hack operation.",
+              ramCost: 1.7,
+            }],
+          };
+        case "language.hover":
+          return {
+            signature: "Task<bool> HackAsync()",
+            documentation: "Attempts to hack the target.",
+            ramCost: 1.7,
+          };
+        case "language.signatureHelp":
+          return {
+            activeSignature: 0,
+            signatures: [{
+              label: "ConnectAsync(string host, int port)",
+              documentation: "Connects to a remote host.",
+              activeParameter: 9,
+              parameters: [
+                { label: "host", documentation: "Target host." },
+                { label: "port", documentation: "Target port." },
+              ],
+            }],
+          };
+        case "language.definition":
+          return { file: "/scripts/lib/network.cx", line: 12, column: 7 };
+        default:
+          throw new Error("Unexpected language request: " + method);
+      }
+    },
+  };
+  const languageConnection = { activeClient: languageClient };
+  const languageFileSystem = {
+    getServerId: value => value.scheme === "nullbyte" && value.path.startsWith("/ironworks/")
+      ? "ironworks-id"
+      : undefined,
+    getGamePath: value => value.scheme === "nullbyte" && value.path.startsWith("/ironworks/")
+      ? value.path.slice("/ironworks/".length)
+      : undefined,
+    getServerHostname: id => id === "ironworks-id" ? "ironworks" : undefined,
+  };
+  const providers = createLanguageProviders(languageConnection, languageFileSystem);
+  const sourceText = "nb.Se";
+  const documentUri = uri("/ironworks/scripts/main.cx");
+  const document = {
+    uri: documentUri,
+    version: 7,
+    languageId: "csharp",
+    isClosed: false,
+    getText: () => sourceText,
+    offsetAt: position => position.line === 0 ? position.character : sourceText.length,
+    positionAt: offset => new vscode.Position(0, Math.min(offset, sourceText.length)),
+  };
+  const caret = new vscode.Position(0, 5);
+
+  const completions = await providers.completion.provideCompletionItems(
+    document, caret, new vscode.CancellationTokenSource().token,
+    { triggerKind: vscode.CompletionTriggerKind.TriggerCharacter, triggerCharacter: "." },
+  );
+  assert.equal(completions.length, 1);
+  assert.equal(completions[0].label, "Server.HackAsync");
+  assert.equal(completions[0].kind, vscode.CompletionItemKind.Method);
+  assert.match(completions[0].detail, /RAM: 1.7 GB/);
+  assert.equal(completions[0].textEdit.newText, "Server.HackAsync");
+  assert.equal(completions[0].additionalTextEdits.length, 1);
+  const completionRequest = languageRequests.at(-1);
+  assert.equal(completionRequest.method, "language.completion");
+  assert.equal(completionRequest.params.serverId, "ironworks-id");
+  assert.equal(completionRequest.params.fileName, "scripts/main.cx");
+  assert.equal(completionRequest.params.documentId, documentUri.toString());
+  assert.equal(completionRequest.params.sourceText, sourceText);
+  assert.equal(completionRequest.params.caretOffset, 5);
+  assert.equal(completionRequest.params.documentVersion, 7);
+  assert.equal(completionRequest.params.triggerKind, "Insertion");
+  assert.equal(completionRequest.params.triggerCharacter, ".");
+
+  const hover = await providers.hover.provideHover(document, caret);
+  assert.ok(hover instanceof vscode.Hover);
+  assert.match(hover.contents[0].value, /Task<bool> HackAsync/);
+  assert.match(hover.contents[0].value, /Attempts to hack the target/);
+  assert.match(hover.contents[0].value, /RAM cost: \*\*1.7 GB\*\*/);
+  assert.equal(languageRequests.at(-1).method, "language.hover");
+
+  const signatureHelp = await providers.signatureHelp.provideSignatureHelp(document, caret);
+  assert.ok(signatureHelp instanceof vscode.SignatureHelp);
+  assert.equal(signatureHelp.activeSignature, 0);
+  assert.equal(signatureHelp.activeParameter, 1);
+  assert.equal(signatureHelp.signatures[0].label, "ConnectAsync(string host, int port)");
+  assert.equal(signatureHelp.signatures[0].parameters[0].label, "host");
+  assert.equal(languageRequests.at(-1).method, "language.signatureHelp");
+
+  const definition = await providers.definition.provideDefinition(document, caret);
+  assert.ok(definition instanceof vscode.Location);
+  assert.equal(definition.uri.toString(), uri("/ironworks/scripts/lib/network.cx").toString());
+  assert.equal(definition.range.start.line, 11);
+  assert.equal(definition.range.start.character, 6);
+  assert.equal(languageRequests.at(-1).method, "language.definition");
+
+  // Missing server context and disconnected clients must not send protocol requests.
+  const requestCount = languageRequests.length;
+  const unmappedDocument = { ...document, uri: uri("/unknown/main.cx") };
+  assert.deepEqual(await providers.completion.provideCompletionItems(
+    unmappedDocument, caret, new vscode.CancellationTokenSource().token,
+    { triggerKind: vscode.CompletionTriggerKind.Invoke },
+  ), []);
+  assert.equal(await providers.hover.provideHover(unmappedDocument, caret), undefined);
+  assert.equal(await providers.signatureHelp.provideSignatureHelp(unmappedDocument, caret), undefined);
+  assert.equal(await providers.definition.provideDefinition(unmappedDocument, caret), undefined);
+  assert.equal(languageRequests.length, requestCount);
+
+  const disconnectedProviders = createLanguageProviders(
+    { activeClient: undefined },
+    languageFileSystem,
+  );
+  assert.deepEqual(await disconnectedProviders.completion.provideCompletionItems(
+    document, caret, new vscode.CancellationTokenSource().token,
+    { triggerKind: vscode.CompletionTriggerKind.Invoke },
+  ), []);
+  assert.equal(await disconnectedProviders.hover.provideHover(document, caret), undefined);
+  assert.equal(await disconnectedProviders.signatureHelp.provideSignatureHelp(document, caret), undefined);
+  assert.equal(await disconnectedProviders.definition.provideDefinition(document, caret), undefined);
+  assert.equal(languageRequests.length, requestCount);
+
+  console.log("VS Code filesystem and language-provider Extension Host tests passed.");
 };
