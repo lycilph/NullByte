@@ -18,7 +18,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 
 ## Connection lifecycle
 
-The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.1. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
+The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.2. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
 
@@ -38,7 +38,7 @@ The token is never written to the output channel. The extension does not accept 
 - C# completion, hover, signature help, go-to-definition and compiler/analyzer diagnostics through the game's language service.
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 
-Script execution and RAM-cost/CodeLens actions are not yet exposed by the rewritten protocol.
+The agreed remaining feature-parity scope is documented in [M11_GAP_ANALYSIS.md](../M11_GAP_ANALYSIS.md). It includes the remaining filesystem operations (create directory, delete and rename/move), RAM-cost command/CodeLens, and separate Run and Run with Arguments commands. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
