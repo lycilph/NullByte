@@ -371,7 +371,7 @@ The following checks are intentionally performed against the running game and VS
 
 ## 15. Final packaging and release validation
 
-Packaging is the final M11 step, after implementation, tests and acceptance review are complete. It is intentionally not part of this documentation-only increment. The extension currently declares version `0.1.0` and VS Code engine compatibility `^1.96.0`; packaging work must define the release versioning policy and keep the extension's protocol 1.3 requirement aligned with the game build.
+Packaging is the final M11 step, after implementation, tests and acceptance review. The initial package version remains `0.1.0` with VS Code engine compatibility `^1.96.0`; the versioning and protocol compatibility policy is defined below. The package is an internal validation artifact, not a publication decision.
 
 - [x] Define and document the initial package version and compatibility policy. The first internal package remains `0.1.0`; subsequent extension releases follow Semantic Versioning (patch for fixes, minor for backward-compatible features, major for breaking extension changes). This build targets the `nullbyte.external` protocol 1.3 method surface; major protocol mismatches remain incompatible and optional method availability is capability-checked. The package version is not a Marketplace publication or licensing decision.
 - [x] Produce a reproducible VS Code extension package (`.vsix`) from the standalone TypeScript project. From `NullByte.vscode/`, run `npm ci`, `npm test`, then `npm run package`. Packaging uses the pinned `@vscode/vsce` 4.1.1 tool and Node.js 22; `vsce package` runs the `vscode:prepublish` compile.
