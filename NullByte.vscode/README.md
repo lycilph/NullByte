@@ -18,7 +18,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 
 ## Connection lifecycle
 
-The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.2. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
+The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
 
@@ -34,11 +34,12 @@ The token is never written to the output channel. The extension does not accept 
 - Workspace discovery and connection status.
 - One **NullByte** workspace root containing a folder for every server discovered by the player. Server folders display only their hostname and contain that server's virtual files.
 - File editing with optimistic-concurrency saves and game-pushed create/change/delete notifications.
+- Create directories, delete files and directories (with explicit recursive behavior), and rename/move files or directories within one server. Rename never overwrites an existing destination, even when VS Code requests overwrite.
 - `.cx` game scripts are automatically assigned VS Code's `csharp` language mode, enabling C# syntax highlighting and the extension's language features when the C# language support is installed.
 - C# completion, hover, signature help, go-to-definition and compiler/analyzer diagnostics through the game's language service.
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 
-The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes create-directory/delete/rename filesystem operations, RAM-cost command/CodeLens, separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes RAM-cost command/CodeLens, separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
