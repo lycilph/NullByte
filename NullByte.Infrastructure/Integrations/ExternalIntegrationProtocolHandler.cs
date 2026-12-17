@@ -378,6 +378,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         string? Path,
         string? DestinationPath,
         bool Recursive);
+    private sealed record RunScriptParameters(Guid ServerId, string? FileName, string[]? Arguments);
     private sealed record LanguageParameters(
         Guid ServerId,
         string? DocumentId,
