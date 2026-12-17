@@ -137,9 +137,72 @@ export function registerLanguageFeatures(
     }),
   );
 
+  context.subscriptions.push(
+    vscode.languages.registerCodeLensProvider(selector, {
+      provideCodeLenses(document) {
+        if (!isGameScript(document)) return [];
+        return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
+          title: "Calculate RAM Cost",
+          command: "nullbyte.calculateRamCost",
+          arguments: [document.uri],
+        })];
+      },
+    }),
+    vscode.commands.registerCommand("nullbyte.calculateRamCost", async (uri?: vscode.Uri) => {
+      const document = uri
+        ? await vscode.workspace.openTextDocument(uri)
+        : vscode.window.activeTextEditor?.document;
+      if (!document || !isGameScript(document)) {
+        vscode.window.showWarningMessage("Open a NullByte .cx script to calculate its RAM cost.");
+        return;
+      }
+
+      const request = createLanguageRequest(
+        document, new vscode.Position(0, 0), connection, fileSystem);
+      if (!request) {
+        vscode.window.showWarningMessage("Connect to a running NullByte game before calculating RAM cost.");
+        return;
+      }
+
+      try {
+        const result = await request.client.request<RamCostPayload>(
+          "language.ramCost",
+          request.params,
+        );
+        for (const diagnostic of result.diagnostics) {
+          log(`RAM analysis ${diagnostic.severity} ${diagnostic.id} in '${diagnostic.file ?? request.params.fileName}': ${diagnostic.message}`);
+        }
+
+        const firstError = result.diagnostics.find(diagnostic => diagnostic.severity === "error");
+        if (result.totalGb === null || firstError) {
+          const message = firstError?.message ?? "RAM analysis did not produce a result.";
+          vscode.window.showWarningMessage(`Could not calculate RAM cost: ${message}`);
+          return;
+        }
+
+        log(`RAM cost for '${document.uri.toString()}': ${result.totalGb.toFixed(2)} GB`);
+        for (const component of result.breakdown) {
+          log(`  ${component.label}: ${component.costGb.toFixed(2)} GB`);
+        }
+        vscode.window.showInformationMessage(
+          `RAM cost: ${result.totalGb.toFixed(2)} GB`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        log(`RAM cost request failed for '${document.uri.toString()}': ${message}`);
+        vscode.window.showErrorMessage(`Could not calculate RAM cost: ${message}`);
+      }
+    }),
+  );
+
   const diagnostics = new ScriptDiagnosticsController(connection, fileSystem, log);
   context.subscriptions.push(diagnostics);
   return diagnostics;
+}
+
+interface RamCostPayload {
+  totalGb: number | null;
+  breakdown: { label: string; costGb: number }[];
+  diagnostics: DiagnosticPayload[];
 }
 
 interface DiagnosticPayload {
