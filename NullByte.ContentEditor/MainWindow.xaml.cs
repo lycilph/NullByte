@@ -92,22 +92,22 @@ public partial class MainWindow : MetroWindow
 
         var graphNodes = new ObservableCollection<GraphNode>
         {
-            new("home", "HOME", "root · 0 GB", new Point(50, 80), "Network", "network.json", "Starting point for the player's network.", "✓ Valid"),
-            new("n00dles", "N00DLES", "money · 4 GB", new Point(330, 80), "Network", "network.json", "Early-game target reachable from home.", "✓ Valid"),
-            new("harbor", "HARBOR", "sql · ssh · 16 GB", new Point(610, 80), "Network", "network.json", "Mid-game server with SQL and SSH ports.", "✓ Valid"),
-            new("tidelane-exchange", "TIDELANE", "NEW · draft · 16 GB", new Point(890, 80), "Network", "network.json", "New server draft connected from harbor.", "● Draft · awaiting validation"),
-            new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270), "Progression", "progression.json", "Triggered by a successful server hack.", "✓ Valid"),
-            new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270), "Narrative", "narrative/events.json", "Narrative event for the first successful Tidelane hack.", "✕ Unknown placeholder {host}")
+            new("home", "HOME", "root · 0 GB", new Point(50, 80), "Network", "network.json", "Starting point for the player's network.", "✓ Valid", new(), new()),
+            new("n00dles", "N00DLES", "money · 4 GB", new Point(330, 80), "Network", "network.json", "Early-game target reachable from home.", "✓ Valid", new(), new()),
+            new("harbor", "HARBOR", "sql · ssh · 16 GB", new Point(610, 80), "Network", "network.json", "Mid-game server with SQL and SSH ports.", "✓ Valid", new(), new()),
+            new("tidelane-exchange", "TIDELANE", "NEW · draft · 16 GB", new Point(890, 80), "Network", "network.json", "New server draft connected from harbor.", "● Draft · awaiting validation", new(), new()),
+            new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270), "Progression", "progression.json", "Triggered by a successful server hack.", "✓ Valid", new(), new()),
+            new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270), "Narrative", "narrative/events.json", "Narrative event for the first successful Tidelane hack.", "✕ Unknown placeholder {host}", new(), new())
         };
 
         var graphConnections = new ObservableCollection<GraphConnection>
         {
-            new(new Point(240, 115), new Point(330, 115), "Network", "home → n00dles"),
-            new(new Point(520, 115), new Point(610, 115), "Network", "n00dles → harbor"),
-            new(new Point(800, 115), new Point(890, 115), "Network", "harbor → tidelane-exchange"),
-            new(new Point(425, 150), new Point(425, 270), "Progression", "successful hack → first-hack milestone"),
-            new(new Point(520, 305), new Point(700, 305), "Narrative", "milestone → narrative event"),
-            new(new Point(705, 150), new Point(795, 270), "Narrative", "Tidelane hack fact → narrative event")
+            new(graphNodes[0].OutputConnector, graphNodes[1].InputConnector, "Network", "home → n00dles"),
+            new(graphNodes[1].OutputConnector, graphNodes[2].InputConnector, "Network", "n00dles → harbor"),
+            new(graphNodes[2].OutputConnector, graphNodes[3].InputConnector, "Network", "harbor → tidelane-exchange"),
+            new(graphNodes[1].OutputConnector, graphNodes[4].InputConnector, "Progression", "successful hack → first-hack milestone"),
+            new(graphNodes[4].OutputConnector, graphNodes[5].InputConnector, "Narrative", "milestone → narrative event"),
+            new(graphNodes[2].OutputConnector, graphNodes[5].InputConnector, "Narrative", "Tidelane hack fact → narrative event")
         };
 
         var editor = new NodifyEditor
@@ -148,12 +148,12 @@ public partial class MainWindow : MetroWindow
         editor.ItemTemplate = template;
 
         var connectionTemplate = new DataTemplate(typeof(GraphConnection));
-        var line = new FrameworkElementFactory(typeof(LineConnection));
-        line.SetBinding(LineConnection.SourceProperty, new Binding("Source"));
-        line.SetBinding(LineConnection.TargetProperty, new Binding("Target"));
-        line.SetValue(Shape.StrokeProperty, Brush("AccentBrush"));
-        line.SetValue(Shape.StrokeThicknessProperty, 2d);
-        connectionTemplate.VisualTree = line;
+        var connection = new FrameworkElementFactory(typeof(Connection));
+        connection.SetBinding(Connection.SourceProperty, new Binding("Source.Anchor"));
+        connection.SetBinding(Connection.TargetProperty, new Binding("Target.Anchor"));
+        connection.SetValue(Shape.StrokeProperty, Brush("AccentBrush"));
+        connection.SetValue(Shape.StrokeThicknessProperty, 2d);
+        connectionTemplate.VisualTree = connection;
         editor.ConnectionTemplate = connectionTemplate;
 
         var inspector = new StackPanel();
@@ -338,8 +338,13 @@ public partial class MainWindow : MetroWindow
         return BuildPage("Drafts & publish · shell-level", "Publish drafts → source Content/*.json", "Diff preview and per-file validation gate. The action is intentionally simulated in this UI-only phase.", Panel(stack));
     }
 
-    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location, string Layer, string File, string Description, string Validation);
-    private sealed record GraphConnection(Point Source, Point Target, string Layer, string Label);
+    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location, string Layer, string File, string Description, string Validation, NetworkMapConnector InputConnector, NetworkMapConnector OutputConnector);
+    private sealed record GraphConnection(NetworkMapConnector Source, NetworkMapConnector Target, string Layer, string Label);
+    private sealed class NetworkMapConnector
+    {
+        public Point Anchor { get; set; }
+        public bool IsConnected => true;
+    }
     private sealed record DiffRow(string Change, string File, string Summary);
 
     private void Category_Click(object sender, RoutedEventArgs e)
