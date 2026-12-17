@@ -251,6 +251,9 @@ export interface PublishedDiagnostics {
   diagnostics: vscode.Diagnostic[];
 }
 
+type DiagnosticsWorkspace = Pick<typeof vscode.workspace,
+  "textDocuments" | "onDidOpenTextDocument" | "onDidChangeTextDocument" | "onDidCloseTextDocument">;
+
 export class ScriptDiagnosticsController implements vscode.Disposable {
   private readonly collection = vscode.languages.createDiagnosticCollection("NullByte");
   private readonly subscriptions: vscode.Disposable[] = [];
@@ -263,19 +266,20 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
     private readonly fileSystem: GameFileSystemProvider,
     private readonly log: (message: string) => void,
     private readonly ramCodeLens: RamCostCodeLensController,
+    private readonly workspace: DiagnosticsWorkspace = vscode.workspace,
   ) {
     this.subscriptions.push(
-      vscode.workspace.onDidOpenTextDocument(document => {
+      this.workspace.onDidOpenTextDocument(document => {
         if (!isGameScript(document)) return;
         const serverId = this.fileSystem.getServerId(document.uri);
         if (serverId) this.scheduleServer(serverId);
       }),
-      vscode.workspace.onDidChangeTextDocument(event => {
+      this.workspace.onDidChangeTextDocument(event => {
         if (!isGameScript(event.document)) return;
         const serverId = this.fileSystem.getServerId(event.document.uri);
         if (serverId) this.scheduleServer(serverId);
       }),
-      vscode.workspace.onDidCloseTextDocument(document => {
+      this.workspace.onDidCloseTextDocument(document => {
         if (!isGameScript(document)) return;
         const key = document.uri.toString();
         this.cancelScheduled(key);
@@ -301,7 +305,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
 
   refreshAll(): void {
     this.ramCodeLens.refreshAll();
-    for (const document of vscode.workspace.textDocuments) {
+    for (const document of this.workspace.textDocuments) {
       if (isGameScript(document)) this.schedule(document);
     }
   }
@@ -322,7 +326,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
   }
 
   private scheduleServer(serverId: string): void {
-    for (const document of vscode.workspace.textDocuments) {
+    for (const document of this.workspace.textDocuments) {
       if (isGameScript(document) && this.fileSystem.getServerId(document.uri) === serverId) {
         this.schedule(document);
       }
@@ -351,7 +355,8 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
     key: string,
     generation: number,
   ): Promise<void> {
-    const request = createLanguageRequest(document, new vscode.Position(0, 0), this.connection, this.fileSystem);
+    const request = createLanguageRequest(
+      document, new vscode.Position(0, 0), this.connection, this.fileSystem, this.workspace.textDocuments);
     if (!request) return;
 
     try {
@@ -394,7 +399,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
   }
 
   private findDocument(serverId: string, path: string): vscode.TextDocument | undefined {
-    return vscode.workspace.textDocuments.find(document =>
+    return this.workspace.textDocuments.find(document =>
       document.uri.scheme === "nullbyte" &&
       this.fileSystem.getServerId(document.uri) === serverId &&
       this.fileSystem.getGamePath(document.uri) === path);
@@ -442,6 +447,7 @@ function createLanguageRequest(
   position: vscode.Position,
   connection: IntegrationController,
   fileSystem: GameFileSystemProvider,
+  documents: readonly vscode.TextDocument[] = vscode.workspace.textDocuments,
 ): { client: NonNullable<IntegrationController["activeClient"]>; params: LanguageRequest } | undefined {
   const client = connection.activeClient;
   if (!client?.isOpen) return undefined;
@@ -449,7 +455,7 @@ function createLanguageRequest(
   const fileName = fileSystem.getGamePath(document.uri);
   if (!serverId || !fileName) return undefined;
 
-  const openDocuments = vscode.workspace.textDocuments
+  const openDocuments = this.workspace.textDocuments
     .filter(candidate => candidate.uri.scheme === "nullbyte" && fileSystem.getServerId(candidate.uri) === serverId)
     .flatMap(candidate => {
       const path = fileSystem.getGamePath(candidate.uri);
