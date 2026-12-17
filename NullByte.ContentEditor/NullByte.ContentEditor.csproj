@@ -8,6 +8,10 @@
     <AssemblyName>NullByte.ContentEditor</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MahApps.Metro" Version="2.4.11" />
+    <PackageReference Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../NullByte.Wpf.Resources/NullByte.Wpf.Resources.csproj" />
   </ItemGroup>
 </Project>
