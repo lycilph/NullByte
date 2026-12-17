@@ -143,7 +143,22 @@ export function registerLanguageFeatures(
     ramCodeLens,
     vscode.languages.registerCodeLensProvider(selector, {
       onDidChangeCodeLenses: ramCodeLens.onDidChangeCodeLenses,
-      provideCodeLenses: document => ramCodeLens.provideCodeLenses(document),
+      provideCodeLenses: document => {
+        if (!isGameScript(document)) return [];
+        const actions = [
+          new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
+            title: "Run",
+            command: "nullbyte.runScript",
+            arguments: [document.uri],
+          }),
+          new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
+            title: "Run with Arguments",
+            command: "nullbyte.runScriptWithArguments",
+            arguments: [document.uri],
+          }),
+        ];
+        return [...ramCodeLens.provideCodeLenses(document), ...actions];
+      },
       resolveCodeLens: (codeLens, token) => ramCodeLens.resolveCodeLens(codeLens, token),
     }),
     vscode.commands.registerCommand("nullbyte.calculateRamCost", async (uri?: vscode.Uri) => {
