@@ -49,6 +49,7 @@ The integration host is stopped by default. In the running NullByte game, open *
 - **NullByte: Disconnect** — stop this extension's connection attempts.
 - **NullByte: Open Workspace** — replace the current VS Code workspace with the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
+- **NullByte: Open Diagnostic Log** — open the persistent diagnostic log. Unlike the Output channel, this file survives workspace replacement and extension-host restarts. It is stored in the extension's VS Code global storage and automatically bounded to approximately 2 MiB.
 - **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. Each game script also displays its calculated cost automatically in a CodeLens (`RAM: xx.xx GB`). It recalculates after edits and changes to other open or included files, with a short debounce and per-document-version caching. While analysis is running it displays `RAM: Calculating…`; scripts that cannot be analyzed display `RAM: Unavailable`. Selecting the CodeLens opens the component breakdown.
 - **NullByte: Run Script** — save the active `.cx` file and start it on the server that contains the file. The command is also bound to `Ctrl+F5`.
 - **NullByte: Run Script with Arguments** — prompt for a command-line-style argument string (quoted values may contain spaces), save the file, and start it with the parsed argument list. Both commands report the game process ID and compilation/start errors. Each `.cx` script also shows **Run** and **Run with Arguments** CodeLens actions at the top of the file, alongside its automatic RAM-cost CodeLens.
@@ -69,7 +70,6 @@ The agreed feature-parity scope, automated coverage, deliberate deferrals and pa
 ## Security and boundaries
 
 The extension only uses the discovery document published by the local game. It does not expose a configurable network endpoint, write to arbitrary host paths, or run a local script compiler. Game file operations and language services remain owned by NullByte.
-
 
 ## License
 
