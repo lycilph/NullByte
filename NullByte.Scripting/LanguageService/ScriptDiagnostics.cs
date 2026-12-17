@@ -10,6 +10,14 @@ public sealed partial class ScriptLanguageService
         ScriptLanguageRequest request,
         CancellationToken cancellationToken = default)
     {
+        var analysis = await AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+        return analysis.Diagnostics;
+    }
+
+    private async Task<ScriptAnalysis> AnalyzeAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(request);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.DocumentId);
@@ -22,7 +30,7 @@ public sealed partial class ScriptLanguageService
         var compilation = await prepared.Document.Project
             .GetCompilationAsync(cancellationToken).ConfigureAwait(false) as CSharpCompilation;
         if (compilation is null)
-            return [];
+            return new ScriptAnalysis(null, []);
 
         var trees = compilation.SyntaxTrees.ToArray();
         var diagnostics = new List<ScriptDiagnostic>(prepared.IncludeDiagnostics);
@@ -57,7 +65,7 @@ public sealed partial class ScriptLanguageService
             }
         }
 
-        return diagnostics
+        var mappedDiagnostics = diagnostics
             .DistinctBy(diagnostic => (
                 diagnostic.Id,
                 diagnostic.Message,
@@ -82,5 +90,11 @@ public sealed partial class ScriptLanguageService
                 diagnostic.EndLine,
                 diagnostic.EndColumn))
             .ToArray();
+
+        return new ScriptAnalysis(compilation, mappedDiagnostics);
     }
+
+    private sealed record ScriptAnalysis(
+        CSharpCompilation? Compilation,
+        IReadOnlyList<ScriptDiagnosticInfo> Diagnostics);
 }
