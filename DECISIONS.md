@@ -518,3 +518,11 @@ The guarantee is persisted with progression state. Saves that do not contain the
 **Rationale:** The process model already carries arguments through terminal, VS Code, child-process launches and save/restart records. Exposing them on the API restores the practical functionality available in the legacy scripting runtime without adding another argument transport or changing the compiler entry point.
 
 **Consequences:** Scripts can use `nb.Args[index]`, `nb.Args.Count` and normal LINQ operations. Arguments remain ordered strings, including empty strings and strings containing spaces. The collection cannot be mutated through the public API. The property has no additional static RAM cost and does not change save compatibility or the external integration protocol.
+
+## 60. External integration script runs require the player to be connected to the target server
+
+**Decision:** An external integration may start a script only on the server currently selected by the player's active game connection. The IntegrationScriptRunCommandHandler validates the target against GameState.Player.CurrentServerId before checking the script file and authorizing process creation. Discovery alone is not sufficient. The restriction applies to integration script-run requests; it does not restrict editor file operations or language-service requests against other discovered servers, and it does not change terminal or in-game script execution.
+
+**Rationale:** External integrations must not provide a way to execute scripts on remote servers that the player has discovered but has not connected to. This mirrors the in-game connection requirement and keeps the rule enforced by authoritative game state rather than relying on extension-side checks.
+
+**Consequences:** A request targeting a discovered but non-current server is rejected with script-run-not-connected and no process is launched. The integration may still browse and edit files on discovered servers as before. IntegrationRestrictedActorPolicy remains focused on actor-level command authorization; connection state is validated by the script-run command handler.
