@@ -275,6 +275,40 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenRamCostIsRequested_ReturnsStaticCostAndAnalysisDiagnostics()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":3}}}""");
+        using var initialize = await ReceiveAsync(client);
+        Assert.Contains(
+            "language.ramCost",
+            initialize.RootElement.GetProperty("result").GetProperty("capabilities")
+                .EnumerateArray().Select(value => value.GetString()));
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client,
+            "{\"requestId\":\"ram-cost-1\",\"method\":\"language.ramCost\",\"params\":{\"serverId\":\"" +
+            serverId + "\",\"documentId\":\"nullbyte:/home/main.cx\",\"fileName\":\"main.cx\",\"sourceText\":\"await nb.Server.HackAsync();\",\"documentVersion\":4,\"openDocuments\":[]}}");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("ram-cost-1", response.RootElement.GetProperty("requestId").GetString());
+        var result = response.RootElement.GetProperty("result");
+        Assert.Equal(3.3, result.GetProperty("totalGb").GetDouble(), precision: 6);
+        Assert.Contains(result.GetProperty("breakdown").EnumerateArray(),
+            item => item.GetProperty("label").GetString() == "Server.HackAsync()");
+        Assert.Equal(ActorKind.Integration, application.LastActor?.Kind);
+    }
+
+    [Fact]
     public async Task WebSocket_WhenProtocol13ClientRequestsFilesystemMutation_AdvertisesAndRoutesOperation()
     {
         using var directory = new TemporaryDirectory();
@@ -539,6 +573,24 @@ public sealed class WebSocketExternalIntegrationHostTests
                     1,
                     20)
             ]);
+
+        public Task<ScriptRamCostResult> GetRamCostAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            long documentVersion,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default)
+        {
+            LastActor = actor;
+            return Task.FromResult(new ScriptRamCostResult(
+                3.3,
+                [new ScriptRamCostComponent("Base script cost", 1.6),
+                 new ScriptRamCostComponent("Server.HackAsync()", 1.7)],
+                []));
+        }
     }
 
     private sealed class CallbackDisposable(Action dispose) : IDisposable
