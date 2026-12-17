@@ -137,10 +137,11 @@ The initial method surface is:
 | `language.hover` | Request symbol Quick Info. |
 | `language.signatureHelp` | Request signature help. |
 | `language.definition` | Request a symbol definition location. |
+| `language.diagnostics` | Return compiler, script-analyzer and include-resolution diagnostics for the submitted source snapshot. |
 
 `files.changed` notifications carry the game event sequence, server ID, hostname, virtual path, change kind (`created`, `changed`, `deleted`) and directory flag. `workspace.reset` is emitted when `IGameSession` replaces its active runtime. Notifications are sent only after initialization and are scoped to the active client session. They are not replayed after reconnect; the client performs a full refresh on reconnect. Sends are serialized with ordinary responses.
 
-File listing, reads and writes are submitted through actor-controlled Core commands. Reads and writes are constrained by the existing file capability policy; writes use optimistic concurrency and must not silently overwrite an externally modified file. Language requests use immutable source snapshots and the existing scripting language service.
+File listing, reads and writes are submitted through actor-controlled Core commands. Reads and writes are constrained by the existing file capability policy; writes use optimistic concurrency and must not silently overwrite an externally modified file. Language requests use immutable source snapshots and the existing scripting language service. Protocol 1.2 adds `language.diagnostics`; the host advertises it only to clients that negotiate minor version 2 or later. Diagnostics include Roslyn compiler errors/warnings, script safety-analyzer findings, include-resolution errors and source ranges, using the same unsaved primary buffer and included-file snapshot as other language requests.
 
 The protocol must define:
 - Stable error codes and human-readable messages.
@@ -186,7 +187,7 @@ The first rewritten extension will support these workflows, subject to the detai
 1. **Connect to the running game** — discover, authenticate, negotiate protocol and show connection state.
 2. **Browse game files** — expose one `NullByte` virtual workspace root containing a folder for every server discovered by the player. Each server folder is labelled only with its hostname and exposes that server's script files, without exposing raw filesystem internals. The current server is identified by protocol metadata, not by changing its folder name.
 3. **Open and edit scripts** — read files through Core file operations and save with optimistic concurrency checks so external changes are not silently overwritten.
-4. **Language intelligence** — provide completion and hover information from NullByte's scripting language services. Diagnostics are published to VS Code with source locations and severity. Additional language features are included only where the existing language service supports them cleanly.
+4. **Language intelligence** — provide completion, hover, signature help, definition and diagnostics from NullByte's scripting language services. The extension publishes debounced diagnostics for open `.cx` documents and included files to VS Code's Problems panel, preserving source ranges, severity and diagnostic IDs. Results are correlated to the submitted document version so stale responses are discarded.
 5. **Run scripts** — invoke the game-owned script process lifecycle, with explicit script path and arguments. Unsaved content must be saved before execution. Return process identity and structured compilation/start errors. Running processes remain owned by the game and follow the existing process lifecycle rules.
 6. **Connection feedback** — surface disconnected, incompatible, unauthorized, busy, integration-stopped and game-shutdown states clearly.
 
@@ -277,7 +278,7 @@ Protocol and host tests remain in the owning .NET test projects. The standalone 
 
 - **M11.1 — Protocol and architecture:** finalize this specification, message schemas, runtime lifecycle and security decisions.
 - **M11.2 — Host and protocol:** implement Core contracts, Infrastructure host/transport/discovery and automated .NET tests, including independently controllable start/stop/restart.
-- **M11.3 — VS Code rewrite:** create the standalone TypeScript extension; implement discovery/authentication, connection status, reconnect after runtime start/stop/restart, virtual workspace files, optimistic-concurrency editing and the language features currently advertised by protocol capabilities. Diagnostics follow when the game protocol exposes them.
+- **M11.3 — VS Code rewrite:** create the standalone TypeScript extension; implement discovery/authentication, connection status, reconnect after runtime start/stop/restart, virtual workspace files, optimistic-concurrency editing and the language features currently advertised by protocol capabilities, including protocol 1.2 diagnostics.
 - **M11.4 — Execution workflow:** integrate run/arguments/process feedback and end-to-end behavior.
 - **M11.5 — Hardening and documentation:** lifecycle/security testing, architecture review, developer setup and milestone acceptance.
 
