@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp;
 using NullByte.Core.Scripting;
 using NullByte.Scripting.Compilation;
 
@@ -19,7 +20,7 @@ public sealed partial class ScriptLanguageService
         cancellationToken.ThrowIfCancellationRequested();
         var prepared = await PrepareAsync(request, 0, cancellationToken).ConfigureAwait(false);
         var compilation = await prepared.Document.Project
-            .GetCompilationAsync(cancellationToken).ConfigureAwait(false);
+            .GetCompilationAsync(cancellationToken).ConfigureAwait(false) as CSharpCompilation;
         if (compilation is null)
             return [];
 
