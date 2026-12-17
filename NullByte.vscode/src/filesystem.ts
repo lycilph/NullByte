@@ -315,6 +315,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     if (source.server.serverId !== destination.server.serverId) {
       throw vscode.FileSystemError.Unavailable("Moving files between game servers is not supported.");
     }
+    if (oldUri.toString() === newUri.toString()) return;
 
     // The game filesystem never replaces existing paths. VS Code's overwrite flag does
     // not weaken that invariant; the server returns a destination conflict when needed.
@@ -408,7 +409,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         throw vscode.FileSystemError.NoPermissions(error.message);
       }
       if (error instanceof ProtocolError &&
-          ["invalid-file-path", "root-directory-forbidden", "move-into-self", "path-is-file"].includes(error.code)) {
+          ["invalid-file-path", "root-directory-forbidden", "move-into-self", "path-is-file", "file-system-conflict"].includes(error.code)) {
         throw vscode.FileSystemError.NoPermissions(error.message);
       }
       throw error;
