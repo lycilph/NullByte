@@ -251,6 +251,7 @@ public sealed class GameFactory : IGameFactory
         handlers.Register(new PurchaseAugmentationCommandHandler(augmentationCatalog, balance));
         handlers.Register(new AcknowledgeNarrativeDeliveryCommandHandler(narrativeDeliveryQueue));
         handlers.Register(new CompleteDialogueEntryCommandHandler(dialogueRuntime));
+        handlers.Register(new IntegrationScriptRunCommandHandler());
 
         return new Game(
             state,
