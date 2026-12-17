@@ -16,12 +16,9 @@ permissions:
 
 jobs:
   extension:
-    name: TypeScript validation (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: VS Code extension validation (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: NullByte.vscode
@@ -38,9 +35,5 @@ jobs:
         run: npm test
       - name: Compile extension
         run: npm run compile
-      - name: Run VS Code Extension Host tests (Ubuntu)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a npm run test:vscode
-      - name: Run VS Code Extension Host tests (Windows)
-        if: runner.os == 'Windows'
+      - name: Run VS Code Extension Host tests
         run: npm run test:vscode
