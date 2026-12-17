@@ -14,7 +14,7 @@ public sealed class EditorFileSystemCommandTests
     [Fact]
     public async Task CreateDirectory_WhenPathIsValid_CreatesDirectoryOnDiscoveredServer()
     {
-        var (game, home, remote) = CreateGame();
+        var (game, state, home, remote) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -24,14 +24,14 @@ public sealed class EditorFileSystemCommandTests
 
             Assert.True(result.IsSuccess, result.Message);
             Assert.Equal(remote.Id.ToString(), result.Value!.ServerId);
-            Assert.True(game.Current.State.FileSystem.DirectoryExists(remote.Id, "work/scripts"));
+            Assert.True(state.FileSystem.DirectoryExists(remote.Id, "work/scripts"));
         }
     }
 
     [Fact]
     public async Task Delete_WhenFileExists_DeletesFile()
     {
-        var (game, home, _) = CreateGame();
+        var (game, state, home, _) = CreateGame();
         await using (game)
         {
             var result = await game.SubmitAsync(
@@ -127,7 +127,7 @@ public sealed class EditorFileSystemCommandTests
         }
     }
 
-    private static (Game Game, Server Home, Server Remote) CreateGame()
+    private static (Game Game, GameState State, Server Home, Server Remote) CreateGame()
     {
         var home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
         var remote = new Server(new ServerId(Guid.NewGuid()), "remote", 0, 0, 1, 1, 8);
@@ -145,6 +145,7 @@ public sealed class EditorFileSystemCommandTests
         handlers.Register(new EditorFileSystemCommandHandler());
         return (
             new Game(state, handlers, AllowAllActorPolicy.Instance, activityCatalog: ActivityCatalog.Empty),
+            state,
             home,
             remote);
     }
