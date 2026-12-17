@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { IntegrationController } from "./connection";
 import { GameFileSystemProvider } from "./filesystem";
 import { isGameScriptUri } from "./documents";
+import { RamCostCodeLensController } from "./ramCodeLens";
 
 interface LanguageRequest {
   serverId: string;
@@ -137,16 +138,13 @@ export function registerLanguageFeatures(
     }),
   );
 
+  const ramCodeLens = new RamCostCodeLensController(connection, fileSystem, log);
   context.subscriptions.push(
+    ramCodeLens,
     vscode.languages.registerCodeLensProvider(selector, {
-      provideCodeLenses(document) {
-        if (!isGameScript(document)) return [];
-        return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
-          title: "Calculate RAM Cost",
-          command: "nullbyte.calculateRamCost",
-          arguments: [document.uri],
-        })];
-      },
+      onDidChangeCodeLenses: ramCodeLens.onDidChangeCodeLenses,
+      provideCodeLenses: document => ramCodeLens.provideCodeLenses(document),
+      resolveCodeLens: (codeLens, token) => ramCodeLens.resolveCodeLens(codeLens, token),
     }),
     vscode.commands.registerCommand("nullbyte.calculateRamCost", async (uri?: vscode.Uri) => {
       const document = uri
@@ -194,7 +192,7 @@ export function registerLanguageFeatures(
     }),
   );
 
-  const diagnostics = new ScriptDiagnosticsController(connection, fileSystem, log);
+  const diagnostics = new ScriptDiagnosticsController(connection, fileSystem, log, ramCodeLens);
   context.subscriptions.push(diagnostics);
   return diagnostics;
 }
