@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept — Combined Hybrid · NullByte Content Editor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="toprow">
+    <div class="brand"><span class="prompt">nullbyte@editor:~$</span> Content Editor — Combined Hybrid
+      <small>Mockup of CONTENT_EDITOR_SPECIFICATION.md · B foundation + A graph view + C wizards · one working copy</small></div>
+    <span class="srcchip" title="Spec §9 source resolution: --content, saved path, walk-up for Content/manifest.json (nullbyte.default), folder picker. bin/ output is refused.">root: <b>…\NullByte\Content</b> · <b>nullbyte.default</b> v1.0.0</span>
+    <div class="topright">
+      <button class="btn" id="palBtn">⌘K Jump to…</button>
+      <button class="btn" id="themeBtn">☀ Light</button>
+      <a class="btn primary" href="publish.html" aria-disabled="true" title="Blocked: 1 error in a dirty file — NB5xxx unknown placeholder {host} in system.tidelane-first-hack. Fix it on Workspace/Wizard, then acknowledge warnings on Publish.">Publish <span class="badge solid" title="1 blocking error">✗1</span> ·3 files</a>
+    </div>
+  </div>
+  <nav class="topnav">
+    <a class="active" href="index.html">Concept</a><a href="workspace.html">Workspace</a><a href="graph.html">Graph</a><a href="wizard-server.html">Server wizard</a><a href="wizard-event.html">Event wizard</a><a href="overview.html">Overview</a><a href="publish.html">Publish <span class="badge solid-amber">●3 drafts</span></a>
+  </nav>
+</header>
+
+<main class="main"><div class="wrap">
+  <p><span class="badge new">COMBINED HYBRID</span> <span class="badge info">spec §3 D5: B is foundation · A is a view · C is flows</span> <span class="badge warn">1 seeded fault blocks Publish</span></p>
+  <h1>One tool, one working copy, three presentations.</h1>
+  <p class="muted" style="max-width:86ch">The catalog table, the graph canvas and the two wizards are <strong>not three documents</strong>. They are three views over the same in-memory draft of
+  <code>Content/*.json</code> (spec §3 D2/D5, §10). Wire a server on the graph and its row appears in the table; fix a placeholder in the wizard and the badge clears on the
+  graph node, in the Problems drawer, and on Publish — because all of them read the same validation result (§5.1, §11).</p>
+
+  <h2>The one-screen shell (B), with A and C as modes of the same window</h2>
+  <div class="layoutbox" aria-label="Annotated shell diagram">
+    <div class="cell span3"><strong>Header</strong> — resolved source root (§9) · <code>contentId nullbyte.default</code> / contentVersion <code>1.0.0</code> · <span class="badge solid-amber">●3 dirty files</span> · <a href="publish.html">Publish</a> (disabled with reason while an error blocks a dirty file, §10)</div>
+    <div class="cell"><strong>Left catalog rail</strong> (B)<br>Network / Progression / Narrative<br>counts · health dots · draft markers<br><span class="muted">→ <a href="workspace.html">Workspace</a></span></div>
+    <div class="cell"><strong>Centre: table ⇄ graph toggle</strong><br>dense sortable/filterable table with row badges (B) — <em>or</em> the editable canvas replaces it in place (A): layers, wire mode, focus, inspector dock<br><span class="muted">→ <a href="workspace.html">Workspace</a> · <a href="graph.html">Graph</a></span></div>
+    <div class="cell"><strong>Right detail / inspector</strong><br>schema-driven form, reference pickers, condition builder, referenced-by, live JSON (B §6)<br><span class="muted">same selection as graph inspector (A §7)</span></div>
+    <div class="cell span3"><strong>Bottom drawer</strong> — Problems · JSON · Output (B). One cross-file, filterable list fed by validators + §11 coverage checks; click a problem → jump to the exact row/field. <span class="muted">Wizards (C) open as guided flows over this shell: only <a href="wizard-server.html">Add server + connection</a> and <a href="wizard-event.html">Add narrative event</a> (§8, D3).</span></div>
+  </div>
+
+  <h2>What was taken from each proposal — and why</h2>
+  <div class="grid3">
+    <div class="panel"><h3 style="margin-top:0">B · Catalog Workbench — the foundation</h3>
+      <ul class="tight small">
+        <li>Catalog rail + dense tables + search/facets/sort, row validation badges + draft markers (§6).</li>
+        <li>Right detail form with fact/filter/capability pickers, condition builder, referenced-by (§6).</li>
+        <li>Bottom Problems/JSON drawer; header with source root + dirty count + Publish (§6, §9, §10).</li>
+        <li>Light theme toggle — cheap here (CSS vars ↔ WPF <code>DynamicResource</code> dictionaries, §5.3).</li>
+      </ul><p class="small muted">Why foundation: most authoring is comparing/bulk-fixing rows; this is the lowest-risk WPF surface and reuses <code>NullByte.Content</code> validators verbatim (§5.1).</p></div>
+    <div class="panel"><h3 style="margin-top:0">A · Graph Atlas — a view, not a second app</h3>
+      <ul class="tight small">
+        <li>Same workspace toggled to canvas: Network/Progression/Narrative layers, labeled edges (§7.1).</li>
+        <li>Click node → inspector dock (details/relationships/backlinks/JSON); Focus dims non-neighbours (§7.1).</li>
+        <li>Wire mode with <strong>edge-kind confirmation</strong> before it lands (§7.2); drop-and-create palette (§7.2).</li>
+        <li>Seeded-fault overlay: error badge + red edge on the same draft item the table flags (§11).</li>
+      </ul><p class="small muted">Why a view: topology questions (“is <code>tidelane-exchange</code> reachable? who depends on <code>market.inspect</code>?”) are invisible in a table — but the graph must edit the <em>same</em> definitions, never a parallel model (D5).</p></div>
+    <div class="panel"><h3 style="margin-top:0">C · Guided Studio — two flows only</h3>
+      <ul class="tight small">
+        <li><a href="wizard-server.html">Add server + connection</a>: clone defaults, tuning, ports cross-check, wiring + mini network preview (§8.1).</li>
+        <li><a href="wizard-event.html">Add narrative event</a>: fact/filter pickers, placeholder checking, <strong>live terminal/journal preview as you type</strong> (§8.2).</li>
+        <li>Step navigation, impact strip, Advanced raw-field expanders, review checklist (§8.3).</li>
+        <li><strong>No milestone wizard</strong> (D3): milestones are created/edited in the catalog detail form + condition builder and the graph inspector.</li>
+      </ul><p class="small muted">Why only two: those are the two creation tasks where defaults and a player-visible preview prevent the commonest mistakes. Everything else is clone/detail-form or drop-and-wire.</p></div>
+  </div>
+
+  <h2>The consistent worked example (NEW draft content, marked everywhere)</h2>
+  <div class="panel">
+    <div class="chain">
+      <span class="pill">NEW server <code>tidelane-exchange</code><br><span class="tiny muted">ports http·sql·ssh, requiredPorts 2 ≤ 3 ✓</span></span><span class="arr">—connected-to→</span>
+      <span class="pill"><code>harbor</code> (real)</span><span class="arr">·</span>
+      <span class="pill">NEW milestone <code>expansion.market.first-tidelane-hack</code><br><span class="tiny muted">fact <code>server.hack-completed</code>, filters succeeded=true + targetHostname=tidelane-exchange</span></span><span class="arr">—grants→</span>
+      <span class="pill">NEW capability <code>market.inspect</code> <span class="badge warn">authored only — Core verb unwired (§8.3)</span></span><span class="arr">· same fact →</span>
+      <span class="pill bad">NEW event <code>system.tidelane-first-hack</code><br><span class="tiny">uses {targetHostname} {moneyTransferred} … and the seeded fault <b>{host}</b></span></span>
+    </div>
+    <div class="note red"><strong>Seeded fault (the one primary fault, spec §11/§13.3):</strong> the draft event message contains <code>{host}</code>, which is <em>not</em> a payload field of
+    <code>server.hack-completed</code> (allowed: <code>{hostname}</code>, <code>{targetHostname}</code>, <code>{succeeded}</code>, <code>{moneyTransferred}</code> — cf. real <code>system.first-external-action</code>).
+    Editor coverage code <code>NB5xxx</code> (placeholder code is a mockup placeholder, §11). It surfaces coherently as: table <span class="badge err">✗ error</span> badge ·
+    graph node badge + red edge · Problems drawer row · wizard preview showing literal <code>{host}</code> · <strong>Publish blocked</strong> for <code>narrative/events.json</code> (§10 per-file gate).
+    Fix it (Workspace event detail or Event wizard) and every surface clears — try it live on those pages.</div>
+    <p class="small muted">Surrounding rows are real <code>Content/*.json</code> data inspected for this mockup: <code>home, n00dles, foodnstuff, sigma-cosmetics, joesguns, harbor</code> (network.json: 50 servers, 68 connections);
+    <code>network.scan</code>, <code>tutorial.network.first-hack</code> (progression.json: 39 capabilities, 15 milestones, 7 programs); <code>system.root-access</code> on <code>server.root-access-gained</code>,
+    <code>system.first-external-action</code> on <code>server.hack-completed</code> (events.json: 13 events). Shipped warnings are real too: e.g. <code>tutorial.expansion.first-cloud-server</code> grants <code>[]</code> (§11).</p>
+    <div class="toolbar">
+      <a class="btn primary" href="workspace.html">1 · Workspace (B) →</a>
+      <a class="btn" href="graph.html">2 · Graph (A) →</a>
+      <a class="btn" href="wizard-server.html">3 · Server wizard (C) →</a>
+      <a class="btn" href="wizard-event.html">4 · Event wizard (C) →</a>
+      <a class="btn" href="overview.html">5 · Overview →</a>
+      <a class="btn" href="publish.html">6 · Publish gate →</a>
+    </div>
+  </div>
+
+  <h2>Spec-section → page mapping</h2>
+  <div class="panel"><table class="plain">
+    <tr><th>Spec</th><th>Demonstrated on</th><th>What to look for</th></tr>
+    <tr><td>§3 D1 separate exe</td><td>all pages (banner)</td><td>Author tool only; never the in-game script editor; no live game state.</td></tr>
+    <tr><td>§3 D2 / §10 drafts→Publish</td><td><a href="publish.html">Publish</a>, headers</td><td>Dirty banners/markers, per-file gate, mock atomic publish of only dirty files, no-op guarantee note.</td></tr>
+    <tr><td>§3 D3 two wizards only</td><td><a href="wizard-server.html">Server wizard</a> · <a href="wizard-event.html">Event wizard</a></td><td>No milestone wizard anywhere — milestone edited on <a href="workspace.html">Workspace</a> detail + <a href="graph.html">Graph</a> inspector.</td></tr>
+    <tr><td>§3 D4 / §6 catalog workspace</td><td><a href="workspace.html">Workspace</a></td><td>v1 slice catalogs, search/facets, badges, detail form, condition builder, referenced-by, Problems drawer.</td></tr>
+    <tr><td>§7 editable graph</td><td><a href="graph.html">Graph</a></td><td>Layers, labeled edges, Focus, Wire mode + confirmation, drop-and-create, inspector tabs.</td></tr>
+    <tr><td>§8 wizards/preview</td><td>both wizard pages</td><td>Clone defaults, pickers, placeholder checking, live styled preview, impact/review.</td></tr>
+    <tr><td>§9 source resolution</td><td>header chip, <a href="publish.html">Publish</a>, <a href="overview.html">Overview</a></td><td>Resolved <code>Content/</code> root, <code>contentId</code>/version, <code>bin/</code> refusal note, manifest never written.</td></tr>
+    <tr><td>§11 coverage checks</td><td><a href="overview.html">Overview</a> + badges everywhere</td><td>Unreachable server, never-granted capability, grants-[], self-gating, placeholder, dangling refs — with severities.</td></tr>
+    <tr><td>§13 acceptance</td><td>README flows + wizard/publish pages</td><td>§13.2 wizard-vs-graph same diff, §13.3 placeholder fix clears everywhere, §13.4 self-gating surfaces simultaneously.</td></tr>
+  </table></div>
+
+  <h2>Honest tradeoffs of the combination</h2>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0;color:var(--ok)">What the hybrid buys</h3><ul class="tight">
+      <li>One validation result drives field errors, row badges, graph overlays, Problems and the Publish gate — a fault cannot hide on one surface (§10).</li>
+      <li>Choose the presentation that fits the question: compare rows (B), see topology (A), be guided through creation (C) — without losing the draft.</li>
+      <li>The two wizards carry the riskiest creation patterns (wiring a server; wording a player-visible message) with previews, while milestones stay in the typed detail form.</li>
+    </ul></div>
+    <div class="panel"><h3 style="margin-top:0;color:var(--amber)">What it costs</h3><ul class="tight">
+      <li>Three presentations of one model is more VM surface than any single proposal: graph hit-testing/layout is the highest-risk phase (§12 Phase 4 spike) and the table must stay keyboard-fast regardless.</li>
+      <li>Graph editing must confirm inferred edge kinds (§7.2) or it silently writes wrong JSON — the confirmation step is friction by design.</li>
+      <li>Wizard previews are labelled-approximate (§8.2); a shared renderer with the game is a later investment (§12 open questions).</li>
+      <li>Two creation paths for a server (wizard <em>and</em> graph drop-and-wire) must produce the identical diff (§13.2) — a test obligation, not a hope.</li>
+    </ul></div>
+  </div>
+  <p class="small muted">Mock-vs-real gaps (real <code>NullByte.Content</code> validators, atomic per-file publish, layout sidecar, source resolution walk-up) are listed honestly in <a href="README.md">README.md</a>. Everything here opens offline by <code>file://</code>; no CDN, fonts or images.</p>
+</div></main>
+<footer class="foot">Combined hybrid concept — mockup only · source of truth checks: <code>Content/manifest.json</code> (nullbyte.default v1.0.0), <code>network.json</code>, <code>progression.json</code>, <code>narrative/events.json</code>.</footer>
+<div class="palette" id="palette"><div class="palette-box"><input id="palInput" type="text" placeholder="Jump to page or draft item…  (Esc to close)"><div id="palList"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
