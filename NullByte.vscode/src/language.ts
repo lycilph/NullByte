@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { IntegrationController } from "./connection";
 import { GameFileSystemProvider } from "./filesystem";
+import { isGameScriptUri } from "./documents";
 
 interface LanguageRequest {
   serverId: string;
@@ -171,12 +172,14 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
   ) {
     this.subscriptions.push(
       vscode.workspace.onDidOpenTextDocument(document => {
+        if (!isGameScript(document)) return;
         const serverId = this.fileSystem.getServerId(document.uri);
-        if (isGameScript(document) && serverId) this.scheduleServer(serverId);
+        if (serverId) this.scheduleServer(serverId);
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
+        if (!isGameScript(event.document)) return;
         const serverId = this.fileSystem.getServerId(event.document.uri);
-        if (isGameScript(event.document) && serverId) this.scheduleServer(serverId);
+        if (serverId) this.scheduleServer(serverId);
       }),
       vscode.workspace.onDidCloseTextDocument(document => {
         if (!isGameScript(document)) return;
@@ -336,8 +339,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
 }
 
 function isGameScript(document: vscode.TextDocument): boolean {
-  return document.uri.scheme === "nullbyte" &&
-    document.uri.path.toLocaleLowerCase("en-US").endsWith(".cx");
+  return isGameScriptUri(document.uri);
 }
 
 function toVsCodeDiagnostic(
