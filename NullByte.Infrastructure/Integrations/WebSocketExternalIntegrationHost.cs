@@ -598,6 +598,9 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 await sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
+                    if (!initialized)
+                        onInitialized();
+
                     var response = JsonSerializer.SerializeToUtf8Bytes(new
                     {
                         requestId,
@@ -615,8 +618,6 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                         WebSocketMessageType.Text,
                         true,
                         cancellationToken).ConfigureAwait(false);
-                    if (!initialized)
-                        onInitialized();
                 }
                 finally
                 {
