@@ -5,6 +5,7 @@ import { IntegrationController, ConnectionState } from "./connection";
 import { GameFileSystemProvider } from "./filesystem";
 import { registerLanguageFeatures, ScriptDiagnosticsController } from "./language";
 import { parseScriptArguments } from "./scriptArguments";
+import { shouldResumeConnection } from "./connectionIntent";
 
 let controller: IntegrationController | undefined;
 
@@ -170,20 +171,12 @@ function activateCore(context: vscode.ExtensionContext): void {
   log("NullByte commands registered.");
 
   const connectionRequested = context.globalState.get<boolean>(connectionIntentKey, false);
-  if (connectionRequested && isNullByteWorkspace()) {
+  if (shouldResumeConnection(connectionRequested, vscode.workspace.workspaceFolders)) {
     log("Resuming the previously requested connection in the restored NullByte workspace.");
     controller.start();
   }
 }
 
-function isNullByteWorkspace(): boolean {
-  const folders = vscode.workspace.workspaceFolders;
-  return folders?.length === 1 &&
-    folders[0].name === "NullByte" &&
-    folders[0].uri.scheme === "nullbyte" &&
-    folders[0].uri.authority.length === 0 &&
-    folders[0].uri.path === "/";
-}
 
 export function deactivate(): void {
   controller?.stop();
