@@ -229,6 +229,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal("scripts/main.cx", application.LastRunFileName);
         Assert.Equal(["hello", "world"], application.LastRunArguments);
         Assert.Equal(ActorKind.Integration, application.LastActor?.Kind);
+        Assert.Equal("error", response.RootElement.GetProperty("result").GetProperty("diagnostics")[0].GetProperty("severity").GetString());
     }
 
     [Fact]
@@ -622,7 +623,7 @@ public sealed class WebSocketExternalIntegrationHostTests
             LastRunServerId = serverId;
             LastRunFileName = fileName;
             LastRunArguments = arguments.ToArray();
-            return Task.FromResult(ScriptStartResult.Success(123));
+            return Task.FromResult(ScriptStartResult.Success(123, [new ScriptDiagnosticInfo("NB0001", "Test diagnostic", ScriptDiagnosticSeverity.Error, 1, 2)]));
         }
 
         public Task<ScriptStartResult> RunScriptAsync(
