@@ -33,6 +33,10 @@
       {
         "command": "nullbyte.showOutput",
         "title": "NullByte: Show Output"
+      },
+      {
+        "command": "nullbyte.calculateRamCost",
+        "title": "NullByte: Calculate RAM Cost"
       }
     ],
     "configuration": {
