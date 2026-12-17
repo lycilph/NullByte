@@ -143,21 +143,32 @@ exports.run = async function run() {
   // another folder to an unrelated project.
   const workspaceA = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-a-"));
   const workspaceB = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-b-"));
+  const waitForWorkspaceChange = () => new Promise(resolve => {
+    const subscription = vscode.workspace.onDidChangeWorkspaceFolders(event => {
+      subscription.dispose();
+      resolve(event);
+    });
+  });
   const initialFolderCount = vscode.workspace.workspaceFolders?.length ?? 0;
+  const initialWorkspaceChange = waitForWorkspaceChange();
   assert.equal(vscode.workspace.updateWorkspaceFolders(
     0,
     initialFolderCount,
     { uri: vscode.Uri.file(workspaceA), name: "Existing Project" },
     { uri: vscode.Uri.file(workspaceB), name: "Another Project" },
   ), true);
+  await initialWorkspaceChange;
+
+  const replacementWorkspaceChange = waitForWorkspaceChange();
   game.provider.ensureWorkspaceFolder();
-  assert.equal(vscode.workspace.workspaceFolders.length, 1);
+  await replacementWorkspaceChange;
+  assert.equal(vscode.workspace.workspaceFolders?.length, 1);
   assert.equal(vscode.workspace.workspaceFolders[0].uri.toString(), uri("/").toString());
   assert.equal(vscode.workspace.workspaceFolders[0].name, "NullByte");
 
   // Re-opening the workspace is idempotent and does not add duplicate folders.
   game.provider.ensureWorkspaceFolder();
-  assert.equal(vscode.workspace.workspaceFolders.length, 1);
+  assert.equal(vscode.workspace.workspaceFolders?.length, 1);
   fs.rmSync(workspaceA, { recursive: true, force: true });
   fs.rmSync(workspaceB, { recursive: true, force: true });
 
