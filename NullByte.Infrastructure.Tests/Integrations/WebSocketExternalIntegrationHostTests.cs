@@ -484,8 +484,8 @@ public sealed class WebSocketExternalIntegrationHostTests
 
         var serverId = Guid.NewGuid();
         await SendAsync(client,
-            "{\\"requestId\\":\\"read-blocked\\",\\"method\\":\\"files.read\\",\\"params\\":{\\"serverId\\":\\""
-            + serverId + "\\",\\"path\\":\\"scripts/main.cx\\"}}");
+            "{\"requestId\":\"read-blocked\",\"method\":\"files.read\",\"params\":{\"serverId\":\""
+            + serverId + "\",\"path\":\"scripts/main.cx\"}}");
         await application.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         client.Abort();
