@@ -341,7 +341,8 @@ The following work is part of completing the agreed feature set:
 
 - [x] Add a VS Code Extension Host test harness and initial filesystem-provider regression tests for shared-root/multi-server mapping, file reads and optimistic-concurrency writes, directory creation/listing, nested directory rename, recursive deletion, cross-server move rejection and file-change notifications. Run these tests on Windows and Ubuntu in CI.
 - [x] Extend filesystem-provider regression tests for legacy URI layouts, root and missing-path guards, create-only writes, destination collisions, non-recursive deletion rejection, stale-write conflicts and notification-driven metadata invalidation. Run the Extension Host suite on Windows and Ubuntu in CI.
-- [ ] Extend Extension Host and unit tests to cover remaining filesystem edge cases, open-document refresh, language-provider mapping, diagnostics aggregation/version handling, RAM CodeLens caching/refresh and script-run command behavior.
+- [x] Add Extension Host regression tests for completion, hover, signature help and go-to-definition, including protocol request context, completion edits/kind/RAM detail, hover markdown, active-parameter bounds, multi-server definition URI/position mapping, and safe no-result behavior when the server mapping or connection is unavailable.
+- [ ] Extend Extension Host and unit tests to cover remaining filesystem edge cases, open-document refresh, diagnostics aggregation/version handling, RAM CodeLens caching/refresh and script-run command behavior.
 - [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
 - [ ] Complete lifecycle/security acceptance coverage: start/stop/restart while playing, fresh credentials, reconnect, stale discovery cleanup, malformed requests, authentication failure, disconnect during a request and preservation of already-running scripts.
 - [ ] Verify protocol compatibility and capability negotiation for every added method.
