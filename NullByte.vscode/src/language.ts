@@ -267,7 +267,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
 
       const grouped = new Map<string, PublishedDiagnostics>();
       for (const item of diagnostics) {
-        const path = (item.file || request.params.fileName).replace(/^\\/+/, "");
+        const path = (item.file || request.params.fileName).replace(/^\/+/, "");
         const uri = this.findDocumentUri(request.params.serverId, path)
           ?? this.createGameUri(request.params.serverId, path);
         if (!uri) continue;
