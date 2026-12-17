@@ -271,9 +271,68 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     this.emitter.fire([{ type: vscode.FileChangeType.Changed, uri }]);
   }
 
-  createDirectory(): void { throw vscode.FileSystemError.NoPermissions("Game directories are managed by the game."); }
-  delete(): void { throw vscode.FileSystemError.NoPermissions("Deleting game files is not supported by this integration."); }
-  rename(): void { throw vscode.FileSystemError.NoPermissions("Renaming game files is not supported by this integration."); }
+  async createDirectory(uri: vscode.Uri): Promise<void> {
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved || !resolved.gamePath) throw vscode.FileSystemError.NoPermissions("The server root cannot be created.");
+    await this.request("files.createDirectory", {
+      serverId: resolved.server.serverId,
+      path: resolved.gamePath,
+    });
+    this.metadata.delete(uri.toString());
+    this.emitter.fire([
+      { type: vscode.FileChangeType.Created, uri },
+      { type: vscode.FileChangeType.Changed, uri: vscode.Uri.joinPath(uri, "..") },
+    ]);
+    this.log(`Created game directory '${resolved.server.hostname}:${resolved.gamePath}'.`);
+  }
+
+  async delete(uri: vscode.Uri, options: { recursive: boolean }): Promise<void> {
+    const resolved = this.resolveServerPath(uri);
+    if (!resolved || !resolved.gamePath) throw vscode.FileSystemError.NoPermissions("The server root cannot be deleted.");
+    await this.request("files.delete", {
+      serverId: resolved.server.serverId,
+      path: resolved.gamePath,
+      recursive: options.recursive,
+    });
+    this.metadata.delete(uri.toString());
+    this.emitter.fire([
+      { type: vscode.FileChangeType.Deleted, uri },
+      { type: vscode.FileChangeType.Changed, uri: vscode.Uri.joinPath(uri, "..") },
+    ]);
+    this.log(`Deleted game path '${resolved.server.hostname}:${resolved.gamePath}'.`);
+  }
+
+  async rename(
+    oldUri: vscode.Uri,
+    newUri: vscode.Uri,
+    options: { overwrite: boolean },
+  ): Promise<void> {
+    const source = this.resolveServerPath(oldUri);
+    const destination = this.resolveServerPath(newUri);
+    if (!source || !source.gamePath || !destination || !destination.gamePath) {
+      throw vscode.FileSystemError.NoPermissions("The server root cannot be moved or replaced.");
+    }
+    if (source.server.serverId !== destination.server.serverId) {
+      throw vscode.FileSystemError.Unavailable("Moving files between game servers is not supported.");
+    }
+
+    // The game filesystem never replaces existing paths. VS Code's overwrite flag does
+    // not weaken that invariant; the server returns a destination conflict when needed.
+    await this.request("files.rename", {
+      serverId: source.server.serverId,
+      path: source.gamePath,
+      destinationPath: destination.gamePath,
+    });
+    this.metadata.delete(oldUri.toString());
+    this.metadata.delete(newUri.toString());
+    this.emitter.fire([
+      { type: vscode.FileChangeType.Deleted, uri: oldUri },
+      { type: vscode.FileChangeType.Created, uri: newUri },
+      { type: vscode.FileChangeType.Changed, uri: vscode.Uri.joinPath(oldUri, "..") },
+      { type: vscode.FileChangeType.Changed, uri: vscode.Uri.joinPath(newUri, "..") },
+    ]);
+    this.log(`Moved game path '${source.server.hostname}:${source.gamePath}' to '${destination.gamePath}'.`);
+  }
 
   private async readRemoteFile(uri: vscode.Uri): Promise<FileResult> {
     const resolved = this.resolveServerPath(uri);
@@ -341,6 +400,17 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
         throw vscode.FileSystemError.Unavailable("This file changed in the game. Reload it before saving.");
       }
       if (error instanceof ProtocolError && error.code === "file-not-found") throw vscode.FileSystemError.FileNotFound();
+      if (error instanceof ProtocolError &&
+          ["file-already-exists", "directory-already-exists", "destination-already-exists"].includes(error.code)) {
+        throw vscode.FileSystemError.FileExists();
+      }
+      if (error instanceof ProtocolError && error.code === "directory-not-empty") {
+        throw vscode.FileSystemError.NoPermissions(error.message);
+      }
+      if (error instanceof ProtocolError &&
+          ["invalid-file-path", "root-directory-forbidden", "move-into-self", "path-is-file"].includes(error.code)) {
+        throw vscode.FileSystemError.NoPermissions(error.message);
+      }
       throw error;
     }
   }
