@@ -96,8 +96,9 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
 
         var isFile = VirtualPath.TryNormalizeFile(command.Path, out var sourceFile, out _)
             && files.TryReadFile(serverId, sourceFile, out _);
+        var sourceDirectory = string.Empty;
         var isDirectory = !isFile
-            && VirtualPath.TryNormalizeDirectory(command.Path, out var sourceDirectory, out _)
+            && VirtualPath.TryNormalizeDirectory(command.Path, out sourceDirectory, out _)
             && files.DirectoryExists(serverId, sourceDirectory);
         if (!isFile && !isDirectory)
             return CommandResult<EditorFileSystemResult>.Rejected("file-not-found", $"No file or directory exists at '{command.Path}'.");
