@@ -100,4 +100,8 @@ public interface IScriptLanguageService
     Task<ScriptDefinitionResult?> GetDefinitionAsync(
         ScriptLanguageRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+        ScriptLanguageRequest request,
+        CancellationToken cancellationToken = default);
 }
