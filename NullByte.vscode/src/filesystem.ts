@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { IntegrationController } from "./connection";
-import { ProtocolError } from "./protocol";
+import { isMissingPathError, ProtocolError } from "./protocol";
 
 interface FileResult { serverId: string; hostname: string; path: string; content: string; modifiedAt: string; }
 interface DirectoryResult { serverId: string; directory: string; entries: { name: string; isDirectory: boolean }[]; }
@@ -274,6 +274,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   async createDirectory(uri: vscode.Uri): Promise<void> {
     const resolved = this.resolveServerPath(uri);
     if (!resolved || !resolved.gamePath) throw vscode.FileSystemError.NoPermissions("The server root cannot be created.");
+    this.log(`Creating game directory '${resolved.server.hostname}:${resolved.gamePath}' (files.createDirectory).`);
     await this.request("files.createDirectory", {
       serverId: resolved.server.serverId,
       path: resolved.gamePath,
@@ -397,10 +398,14 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
     try {
       return await client.request<T>(method, params);
     } catch (error) {
+      if (error instanceof ProtocolError &&
+          ["files.createDirectory", "files.delete", "files.rename"].includes(method)) {
+        this.log(`Protocol request '${method}' failed: [${error.code}] ${error.message}`);
+      }
       if (error instanceof ProtocolError && error.code === "file-changed") {
         throw vscode.FileSystemError.Unavailable("This file changed in the game. Reload it before saving.");
       }
-      if (error instanceof ProtocolError && error.code === "file-not-found") throw vscode.FileSystemError.FileNotFound();
+      if (isMissingPathError(error)) throw vscode.FileSystemError.FileNotFound();
       if (error instanceof ProtocolError &&
           ["file-already-exists", "directory-already-exists", "destination-already-exists"].includes(error.code)) {
         throw vscode.FileSystemError.FileExists();
