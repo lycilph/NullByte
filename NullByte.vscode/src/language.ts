@@ -14,17 +14,13 @@ interface LanguageRequest {
   openDocuments: { path: string; sourceText: string }[];
 }
 
-export function registerLanguageFeatures(
-  context: vscode.ExtensionContext,
+export function createLanguageProviders(
   connection: IntegrationController,
   fileSystem: GameFileSystemProvider,
-  log: (message: string) => void,
-): ScriptDiagnosticsController {
-  const selector: vscode.DocumentSelector = { scheme: "nullbyte", language: "csharp" };
-
-  context.subscriptions.push(
-    vscode.languages.registerCompletionItemProvider(selector, {
-      async provideCompletionItems(document, position, _token, completionContext) {
+) {
+  return {
+    completion: {
+      async provideCompletionItems(document: vscode.TextDocument, position: vscode.Position, _token: vscode.CancellationToken, completionContext: vscode.CompletionContext) {
         const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return [];
         const triggerKind = completionContext.triggerKind === vscode.CompletionTriggerKind.TriggerCharacter
@@ -64,14 +60,14 @@ export function registerLanguageFeatures(
             completion.additionalTextEdits = edits.slice(1);
           }
           if (item.ramCost !== undefined) {
-            completion.detail = [completion.detail, `RAM: ${item.ramCost} GB`].filter(Boolean).join(" · ");
+            completion.detail = [completion.detail, \`RAM: \${item.ramCost} GB\`].filter(Boolean).join(" · ");
           }
           return completion;
         });
       },
-    }, ".", "(", ","),
-    vscode.languages.registerHoverProvider(selector, {
-      async provideHover(document, position) {
+    },
+    hover: {
+      async provideHover(document: vscode.TextDocument, position: vscode.Position) {
         const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
@@ -83,12 +79,12 @@ export function registerLanguageFeatures(
         const markdown = new vscode.MarkdownString();
         markdown.appendCodeblock(result.signature, "csharp");
         if (result.documentation) markdown.appendMarkdown(result.documentation);
-        if (result.ramCost !== undefined) markdown.appendMarkdown(`\n\nRAM cost: **${result.ramCost} GB**`);
+        if (result.ramCost !== undefined) markdown.appendMarkdown(\`\\n\\nRAM cost: **\${result.ramCost} GB**\`);
         return new vscode.Hover(markdown);
       },
-    }),
-    vscode.languages.registerSignatureHelpProvider(selector, {
-      async provideSignatureHelp(document, position) {
+    },
+    signatureHelp: {
+      async provideSignatureHelp(document: vscode.TextDocument, position: vscode.Position) {
         const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
@@ -115,9 +111,9 @@ export function registerLanguageFeatures(
           : 0;
         return help;
       },
-    }, { triggerCharacters: ["(", ","], retriggerCharacters: [",", ")"] }),
-    vscode.languages.registerDefinitionProvider(selector, {
-      async provideDefinition(document, position) {
+    },
+    definition: {
+      async provideDefinition(document: vscode.TextDocument, position: vscode.Position) {
         const request = createLanguageRequest(document, position, connection, fileSystem);
         if (!request) return undefined;
         const result = await request.client.request<{
@@ -128,14 +124,35 @@ export function registerLanguageFeatures(
         if (!result) return undefined;
         const hostname = fileSystem.getServerHostname(request.params.serverId);
         if (!hostname) return undefined;
-        const path = (result.file ?? request.params.fileName).replace(/^\//, "");
+        const path = (result.file ?? request.params.fileName).replace(/^\\//, "");
         const uri = vscode.Uri.from({
           scheme: "nullbyte",
-          path: `/${hostname}/${path}`,
+          path: \`/\${hostname}/\${path}\`,
         });
         return new vscode.Location(uri, new vscode.Position(Math.max(0, result.line - 1), Math.max(0, result.column - 1)));
       },
-    }),
+    },
+  };
+}
+
+export function registerLanguageFeatures(
+  context: vscode.ExtensionContext,
+  connection: IntegrationController,
+  fileSystem: GameFileSystemProvider,
+  log: (message: string) => void,
+): ScriptDiagnosticsController {
+  const selector: vscode.DocumentSelector = { scheme: "nullbyte", language: "csharp" };
+
+  const providers = createLanguageProviders(connection, fileSystem);
+  context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(selector, providers.completion, ".", "(", ","),
+    vscode.languages.registerHoverProvider(selector, providers.hover),
+    vscode.languages.registerSignatureHelpProvider(
+      selector,
+      providers.signatureHelp,
+      { triggerCharacters: ["(", ","], retriggerCharacters: [",", ")"] },
+    ),
+    vscode.languages.registerDefinitionProvider(selector, providers.definition),
   );
 
   const ramCodeLens = new RamCostCodeLensController(connection, fileSystem, log);
