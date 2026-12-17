@@ -22,13 +22,17 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 - `npm run test:vscode` launches a clean VS Code Extension Host and runs filesystem, language-provider and diagnostics regression tests against deterministic fake game clients. Coverage includes multi-server path mapping, file mutations/conflicts/notifications, completion, hover, signature help, go-to-definition, diagnostic severity/range mapping, aggregation/deduplication and stale-response guards. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
 - On Linux, run the Extension Host tests under Xvfb: `xvfb-run -a npm run test:vscode`.
 
-The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu.
+The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu. The workflow currently validates source and tests; it does not yet package a VSIX or run a clean-profile installation. Those checks are the final M11.6 release gate.
 
 ## Connection lifecycle
 
 The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
+
+## In-game integration controls
+
+The integration host is stopped by default. In the running NullByte game, open **Settings → External editor integration** and use **Start**, **Stop** or **Restart**. The status text reports the current state and, while running, the loopback endpoint. Starting or restarting publishes a fresh discovery document and bearer credential; VS Code discovers these automatically. Stopping the integration disconnects the editor but does not stop the game or scripts that have already been launched. The game process does not need to restart when the integration is toggled.
 
 ## Commands
 
@@ -51,7 +55,7 @@ The token is never written to the output channel. The extension does not accept 
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 - Static RAM-cost analysis using the game's compiler and Script API cost annotations, with a per-component breakdown and compiler/analyzer errors when analysis cannot complete.
 
-The agreed feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes expanded end-to-end acceptance coverage and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed feature-parity scope, automated coverage, deliberate deferrals and packaging requirements are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. M11 remains open until the VSIX is packaged and clean-profile installation is validated against the corresponding game build. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
