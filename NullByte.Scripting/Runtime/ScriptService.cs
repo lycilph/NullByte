@@ -149,7 +149,8 @@ public sealed class ScriptService : IScriptLauncher, IScriptProcessPersistence, 
                     hostHostname: details.Hostname,
                     processThreads: threads,
                     launcher: new ChildLauncher(this, ancestorPids.Append(process.Pid).ToArray()),
-                    storage: process.Storage);
+                    storage: process.Storage,
+                    args: process.Args);
             }
 
             _ = await game.SubmitAsync(
