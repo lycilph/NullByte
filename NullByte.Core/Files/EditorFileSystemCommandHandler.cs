@@ -18,6 +18,8 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
 
         if (!Enum.IsDefined(command.Operation))
             return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-operation", "The requested filesystem operation is not supported.");
+        if (string.IsNullOrWhiteSpace(command.Path))
+            return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", "A path is required.");
         if (command.TargetServerId == Guid.Empty)
             return CommandResult<EditorFileSystemResult>.Rejected("server-not-found", "The server does not exist.");
 
@@ -91,6 +93,8 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
     private static CommandResult<EditorFileSystemResult> Move(
         EditorFileSystemCommand command, ServerId serverId, string hostname, VirtualFileSystem files)
     {
+        if (command.Path is "/" or "")
+            return CommandResult<EditorFileSystemResult>.Rejected("root-directory-forbidden", "The server root directory cannot be moved.");
         if (string.IsNullOrWhiteSpace(command.DestinationPath))
             return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", "A destination path is required.");
 
