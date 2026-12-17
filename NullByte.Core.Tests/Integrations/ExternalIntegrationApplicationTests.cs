@@ -115,8 +115,16 @@ public sealed class ExternalIntegrationApplicationTests
     public async Task ManageFileSystemAsync_WhenDestinationExists_RejectsMoveWithoutReplacingIt()
     {
         await using var session = CreateSession(out var home, out var state);
-        state.FileSystem.WriteFile(home.Id, "scripts/other.cs", "destination");
         var application = CreateApplication(session);
+        var destination = await application.WriteFileAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/other.cs",
+            "destination",
+            expectedModifiedAt: null,
+            mustNotExist: true,
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(destination.IsSuccess, destination.Message);
 
         var result = await application.ManageFileSystemAsync(
             Integration,
