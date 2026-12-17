@@ -1,4 +1,7 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const vscode = require("vscode");
 const { GameFileSystemProvider } = require("../../out/filesystem");
 const { ProtocolError } = require("../../out/protocol");
@@ -135,6 +138,29 @@ function uri(path) { return vscode.Uri.from({ scheme: "nullbyte", path }); }
 
 exports.run = async function run() {
   const game = new FakeGame();
+
+  // Connecting to NullByte replaces the active workspace rather than adding
+  // another folder to an unrelated project.
+  const workspaceA = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-a-"));
+  const workspaceB = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-b-"));
+  const initialFolderCount = vscode.workspace.workspaceFolders?.length ?? 0;
+  assert.equal(vscode.workspace.updateWorkspaceFolders(
+    0,
+    initialFolderCount,
+    { uri: vscode.Uri.file(workspaceA), name: "Existing Project" },
+    { uri: vscode.Uri.file(workspaceB), name: "Another Project" },
+  ), true);
+  game.provider.ensureWorkspaceFolder();
+  assert.equal(vscode.workspace.workspaceFolders.length, 1);
+  assert.equal(vscode.workspace.workspaceFolders[0].uri.toString(), uri("/").toString());
+  assert.equal(vscode.workspace.workspaceFolders[0].name, "NullByte");
+
+  // Re-opening the workspace is idempotent and does not add duplicate folders.
+  game.provider.ensureWorkspaceFolder();
+  assert.equal(vscode.workspace.workspaceFolders.length, 1);
+  fs.rmSync(workspaceA, { recursive: true, force: true });
+  fs.rmSync(workspaceB, { recursive: true, force: true });
+
   await game.initialize();
 
   const root = await game.provider.readDirectory(uri("/"));
