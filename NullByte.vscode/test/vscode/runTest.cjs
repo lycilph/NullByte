@@ -18,6 +18,7 @@ class FakeGame {
       ["home-id", new Map([["main.cx", this.file("home script")]])],
       ["ironworks-id", new Map([["test.cx", this.file("ironworks script")]])],
     ]);
+    this.requests = [];
     this.client = { isOpen: true, request: (method, params) => this.request(method, params) };
     this.provider = new GameFileSystemProvider({ activeClient: this.client }, () => undefined);
   }
@@ -31,6 +32,7 @@ class FakeGame {
   }
 
   async request(method, params) {
+    this.requests.push({ method, params });
     if (method === "servers.list") return { servers: this.servers };
     const directories = this.directories.get(params.serverId);
     const files = this.files.get(params.serverId);
@@ -139,19 +141,56 @@ exports.run = async function run() {
   assert.deepEqual(root.map(item => item[0]).sort(), ["home", "ironworks"]);
   assert.equal(game.provider.getServerId(uri("/ironworks")), "ironworks-id");
   assert.equal(game.provider.getGamePath(uri("/ironworks/test.cx")), "test.cx");
+  assert.equal(game.provider.getServerId(vscode.Uri.from({
+    scheme: "nullbyte", authority: "home-id", path: "/main.cx",
+  })), "home-id");
+  assert.equal(game.provider.getGamePath(uri("/NullByte/ironworks/test.cx")), "test.cx");
+
+  await assert.rejects(
+    () => game.provider.createDirectory(uri("/")),
+    error => error instanceof vscode.FileSystemError && error.code === "NoPermissions",
+  );
+  await assert.rejects(
+    () => game.provider.readDirectory(uri("/home/missing")),
+    error => error instanceof vscode.FileSystemError && error.code === "FileNotFound",
+  );
 
   const file = uri("/home/main.cx");
   assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "home script");
   await game.provider.writeFile(file, Buffer.from("updated"), { create: false, overwrite: true });
   assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "updated");
 
+  const newFile = uri("/home/new.cx");
+  await game.provider.writeFile(newFile, Buffer.from("created"), { create: true, overwrite: false });
+  await assert.rejects(
+    () => game.provider.writeFile(newFile, Buffer.from("duplicate"), { create: true, overwrite: false }),
+    error => error instanceof vscode.FileSystemError && error.code === "FileExists",
+  );
+  await assert.rejects(
+    () => game.provider.writeFile(uri("/home/absent.cx"), Buffer.from("missing"), { create: false, overwrite: true }),
+    error => error instanceof vscode.FileSystemError && error.code === "FileNotFound",
+  );
+
   await game.provider.createDirectory(uri("/home/projects"));
+  await assert.rejects(
+    () => game.provider.createDirectory(uri("/home/projects")),
+    error => error instanceof vscode.FileSystemError && error.code === "FileExists",
+  );
   const homeEntries = await game.provider.readDirectory(uri("/home"));
   assert.ok(homeEntries.some(([name, type]) => name === "projects" && type === vscode.FileType.Directory));
 
   await game.provider.createDirectory(uri("/home/projects/nested"));
   await game.provider.writeFile(uri("/home/projects/nested/file.cx"), Buffer.from("nested"), { create: true, overwrite: false });
+  await assert.rejects(
+    () => game.provider.delete(uri("/home/projects"), { recursive: false }),
+    error => error instanceof vscode.FileSystemError && error.code === "NoPermissions",
+  );
   await game.provider.rename(uri("/home/projects"), uri("/home/renamed"), { overwrite: false });
+  assert.equal(Buffer.from(await game.provider.readFile(uri("/home/renamed/nested/file.cx"))).toString("utf8"), "nested");
+  await assert.rejects(
+    () => game.provider.rename(uri("/home/renamed/nested/file.cx"), uri("/ironworks/test.cx"), { overwrite: true }),
+    error => error instanceof vscode.FileSystemError && error.code === "FileExists",
+  );
   assert.equal(Buffer.from(await game.provider.readFile(uri("/home/renamed/nested/file.cx"))).toString("utf8"), "nested");
 
   await assert.rejects(
@@ -167,6 +206,29 @@ exports.run = async function run() {
   subscription.dispose();
   assert.ok(events.some(event => event.uri.toString() === file.toString()));
   assert.ok(events.some(event => event.uri.toString() === uri("/home").toString()));
+
+  // A notification must invalidate cached metadata so stat/read observes external edits.
+  const beforeExternalChange = await game.provider.stat(file);
+  const externalFile = game.file("changed outside VS Code");
+  game.files.get("home-id").set("main.cx", externalFile);
+  game.provider.handleNotification("files.changed", {
+    serverId: "home-id", path: "main.cx", kind: "changed", isDirectory: false,
+  });
+  const afterExternalChange = await game.provider.stat(file);
+  assert.notEqual(afterExternalChange.size, beforeExternalChange.size);
+  assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "changed outside VS Code");
+
+  // A stale editor write is rejected rather than silently replacing the external edit.
+  await assert.rejects(
+    () => game.provider.writeFile(file, Buffer.from("stale editor buffer"), { create: false, overwrite: true }),
+    error => error instanceof vscode.FileSystemError && error.code === "Unavailable",
+  );
+  game.provider.handleNotification("files.changed", {
+    serverId: "home-id", path: "main.cx", kind: "changed", isDirectory: false,
+  });
+  await game.provider.readFile(file);
+  await game.provider.writeFile(file, Buffer.from("reloaded and saved"), { create: false, overwrite: true });
+  assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "reloaded and saved");
 
   await game.provider.delete(uri("/home/renamed"), { recursive: true });
   await assert.rejects(
