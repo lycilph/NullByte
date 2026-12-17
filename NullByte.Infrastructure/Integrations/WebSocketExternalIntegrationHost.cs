@@ -92,7 +92,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         await lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await StopCoreAsync(CancellationToken.None).ConfigureAwait(false);
+            await StopCoreAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -187,7 +187,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
     }
 
-    private async Task StopCoreAsync(CancellationToken cancellationToken)
+    private async Task StopCoreAsync()
     {
         if (Status.State == IntegrationHostState.Stopped)
             return;
@@ -219,7 +219,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         {
             try
             {
-                await stoppingAcceptLoop.WaitAsync(cancellationToken).ConfigureAwait(false);
+                await stoppingAcceptLoop.ConfigureAwait(false);
             }
             catch (SocketException) when (stoppingLifetime?.IsCancellationRequested == true)
             {
