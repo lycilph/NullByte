@@ -28,16 +28,23 @@ public sealed partial class ScriptLanguageServiceTests
     public async Task GetRamCostAsync_WhenApiMemberIsInIncludedFile_IncludesItsCostOnce()
     {
         const string source = "#include \"scripts/helpers.cx\"";
+        const string includedSource =
+            "public static class IncludedHelper { " +
+            "public static System.Threading.Tasks.Task<NullByte.ScriptApi.ScriptHackResult> Run(" +
+            "NullByte.ScriptApi.IScriptServerApi server) => server.HackAsync(); }";
         var request = new ScriptLanguageRequest(
             "ram-cost-include",
             "scripts/main.cx",
             source,
             source.Length,
             1,
-            [new ScriptSourceFile("scripts/helpers.cx", "await nb.Server.HackAsync();")]);
+            [new ScriptSourceFile("scripts/helpers.cx", includedSource)]);
 
         var result = await service.GetRamCostAsync(request, TestContext.Current.CancellationToken);
 
+        Assert.True(
+            result.TotalGb.HasValue,
+            string.Join(Environment.NewLine, result.Diagnostics.Select(diagnostic => diagnostic.Message)));
         Assert.Equal(3.3, result.TotalGb!.Value, precision: 6);
         Assert.Single(result.Breakdown, item => item.Label == "Server.HackAsync()");
     }
