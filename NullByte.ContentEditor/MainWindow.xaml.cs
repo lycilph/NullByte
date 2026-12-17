@@ -7,6 +7,7 @@ using System.Windows.Input;
 using MahApps.Metro.Controls;
 using Nodify;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
 
 namespace NullByte.ContentEditor;
