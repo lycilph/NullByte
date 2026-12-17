@@ -1,0 +1,509 @@
+# NullByte Content Editor — Specification
+
+**Status:** Draft v0.2 — Phase 0 revision (2026-12-16; restored and repaired
+2026-12-17 after an external merge truncated several sections), rebased onto
+master `6218fe71`. Decisions in §3 were made by the user on 2026-12-15 from
+three independent mockup proposals (`content-editor-proposals/proposal-a-graph-atlas/`,
+`proposal-b-catalog-workbench/`, `proposal-c-guided-studio/`). This revision
+records: the rename pass for the vocabulary refactor (#262), the
+one-time-normalization amendment to §10, the Nodify decision for §7, and
+accepted defaults for the §14 open questions. Scope aligns with `ROADMAP.md`
+M10 (Content authoring tooling, after the M10/M11/M12 split).
+
+**Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
+catalog tables + schema-driven detail editors + a Problems drawer;
+**A (Graph Atlas)** is an editable graph view over the same working copy;
+**C (Guided Studio)** supplies wizard flows for the two most important
+creation tasks. This is an **author-facing tool for editing the authored
+content in `Content/*.json`**. It is *not* the in-game script editor
+(`EDITOR_SPECIFICATION.md`) and it never touches live game state.
+
+Related documents: `ARCHITECTURE.md` (project boundaries), `CODEBASE.md`
+(content providers/validators), `WPF_CONVENTIONS.md`, `DECISIONS.md`,
+`M8_SPECIFICATION.md` (conditions/facts/capabilities vocabulary).
+
+---
+
+## 1. Purpose
+
+Authored content today is edited as raw JSON under `Content/` and validated
+only when the game (or a test) loads it. Relationships that matter most —
+server connections, milestone→capability grants, fact→event triggers,
+condition references — are scattered across eleven files and must be
+cross-referenced by eye. The content editor replaces hand-editing JSON with:
+
+1. a **catalog-first workspace** (Proposal B): searchable/sortable tables per
+   content type, schema-driven detail forms with reference pickers,
+   referenced-by lists, and one cross-file Problems list;
+2. an **editable graph view** (Proposal A) over the same data: nodes and
+   labeled edges for network, progression and narrative layers, with
+   drop-and-wire creation and focus/backlink inspection;
+3. **guided wizards** (Proposal C) for the highest-value creation flows —
+   *add a server (+connection)* and *add a narrative event* — with clone
+   defaults and a live, styled preview of the player-visible result.
+
+Edits are **drafts in memory** until the author publishes; Publish validates
+everything and writes the source files under `Content/` atomically.
+
+## 2. Goals and non-goals
+
+### Goals
+
+1. Edit the v1 content slice (see §3, D4) without hand-writing JSON or ids.
+2. Make relationships impossible to break silently: reference pickers only
+   offer real ids; validators re-run on every edit; Publish is gated.
+3. Give a whole-content overview in three forms: catalog health/coverage
+   (B), graph topology (A), and per-file dirty/valid status.
+4. Reuse the existing typed definitions and validators in
+   `NullByte.Content` — the editor must never invent a parallel schema or
+   validation rule set.
+5. Provide facts and fact payload fields as read-only pickers sourced from
+   the code-owned vocabulary (`IGameFactVocabulary`), never as free text
+   where a picker is possible.
+
+### Non-goals (v1)
+
+- Editing `activities.json`, `balance.json`, `factions.json` or
+  `augmentations.json` (later phase; v1 may list them read-only in the
+  overview so the manifest is fully represented).
+- A **milestone wizard**. Milestones are created/edited through the catalog
+  detail form (with the typed condition builder) and the graph inspector.
+  (Wizard flows are server creation and narrative-event creation only —
+  §3, D3.)
+- Bulk CSV import / spreadsheet editing (Proposal B's `create.html` idea),
+  multi-row bulk edit beyond simple field sets, find-and-replace across
+  files. Candidates for a later phase.
+- Editing the manifest (`contentId`, file list). All v1 files are already
+  declared in `Content/manifest.json`.
+- Any integration with the live game: no game-owner thread, no Core command
+  pipeline, no save-game access. The editor is offline authoring tooling.
+- Collaborative/concurrent editing, branching, or a draft database.
+- Authoring facts. Facts are code-owned (`NullByte.Domain/Facts` vocabulary,
+  exposed via Core); the editor consumes them read-only.
+
+## 3. Decisions already made
+
+| # | Decision | Consequence |
+|---|---|---|
+| D1 | **Separate small WPF executable**, new project `NullByte.ContentEditor`. | Never ships to players; owns its own shell/theme/composition root. It is a dev tool that happens to be WPF, applying `WPF_CONVENTIONS.md` patterns (feature folders, MVVM) without referencing `NullByte.Presentation` (a `WinExe` cannot be referenced anyway). |
+| D2 | **Drafts in memory; Publish writes the source `Content/*.json`.** | Load creates a working copy per file; edits never touch disk. Publish validates all dirty files, then writes each dirty file atomically (temp file + replace) through Infrastructure. The `Content/` copies under `bin/` output are **never** edited (see §9 source resolution). Git remains the undo/safety story for published changes; in-app undo covers the draft session. |
+| D3 | **Wizards in v1: (1) add server + connection, (2) add narrative event.** | Everything else is created via catalog clone/detail forms or graph drop-and-wire. The event wizard includes the live preview pane; the server wizard includes wiring and a mini network preview. |
+| D4 | **V1 slice: `network.json`, `progression.json`, `narrative/*`** (`events.json`, `discoveries.json`, `dialogue.json`, `images.json`); **graph fully editable in v1** for those layers. | Activities/balance/factions/augmentations are out of the editing slice. Within narrative, v1 editing depth is catalog + detail forms (scalar/text fields, reference pickers, condition builder, placeholder checking); full dialogue-tree canvas editing is out of scope (dialogue entries appear as graph nodes with field editing). |
+| D5 | **B is the foundation; A is a view; C is flows.** | One working copy, three presentations. The graph is not a separate document model: nodes/edges are projections of the same drafts the tables edit, and wiring edits the same underlying definitions a table edit would. |
+
+## 4. Current state this builds on (no schema changes)
+
+- **Authored files** (`Content/`, resolved via `manifest.json` →
+  `ContentManifestProvider.GetContentFilePath`): `network.json`,
+  `progression.json`, `activities.json`, `balance.json`, `factions.json`,
+  `augmentations.json`, `narrative/{events,discoveries,dialogue,images}.json`.
+- **Typed definitions** (`NullByte.Content`): init-only `record`s (e.g.
+  `ServerDefinition`, `MilestoneDefinition`; item types dropped the `Content`
+  infix in the #262 vocabulary refactor, roots keep `*ContentDefinition`) —
+  immutable, so the editor's mutable view models map to definitions on
+  validate/publish. `progression.json`'s root is `ProgressionContentDefinition`
+  (capabilities/systems/milestones/programs); the similarly named
+  `ProgressionCatalogContentDefinition.cs` file holds the faction/augmentation
+  roots and is out of the v1 slice.
+- **Validators** to reuse as-is: `NetworkContentValidator`,
+  `ProgressionContentValidator` / `ProgressionCatalogContentValidator`,
+  `NarrativeContentValidator`, `ImageCatalogValidator`,
+  `ConditionDefinitionValidator`, `ActivityCatalogContentValidator`,
+  `BalanceConfigContentValidator`, plus Infrastructure's
+  `FactPayloadFilterValidator` (internal to `NullByte.Infrastructure`; fact
+  payload fields from `IGameFactVocabulary.GetPayloadFields`, operator/value
+  compatibility). Validators return `(Code, Path, Message)` with no severity;
+  the store maps them to error severity and stamps the owning content file.
+- **Providers** (`NullByte.Infrastructure/Content/`):
+  `NetworkContentProvider`, `ProgressionCatalogProvider`,
+  `ProgramCatalogProvider`, `NarrativeCatalogProvider`,
+  `ActivityCatalogProvider`, `BalanceConfigProvider`,
+  `ContentManifestProvider`. These map definitions → Core DTOs and throw on
+  invalid content; the editor needs the *definitions themselves*, so it
+  loads through a new editor store (§5) rather than the runtime providers.
+- **JSON conventions on disk:** files are camelCase, two-space indented.
+  Runtime providers deserialize with `JsonSerializerDefaults.Web` +
+  `PropertyNameCaseInsensitive` (not indented; read-only). Publish
+  serialization is owned by the editor store: Web defaults + `WriteIndented`.
+  Record declaration order differs from file order for some types (e.g.
+  `ServerDefinition.IsHomeServer`), so a no-op publish can normalize
+  formatting once — see the amended §10.
+
+## 5. Architecture and boundaries
+
+```text
+NullByte.ContentEditor (new WinExe, net11.0-windows)
+  Views/  ViewModels/  (catalog, detail, graph, wizards, problems)
+  App.xaml(.cs) composition root (DI, theme, source resolution §9)
+        │  references
+        ├── NullByte.Infrastructure ── ContentEditing/ editor store (§5.1)
+        └── NullByte.Content ── typed definitions + validators (read-only use)
+  Must NOT reference: NullByte.Domain, NullByte.Core,
+  NullByte.Presentation, NullByte.Scripting, NullByte.ScriptApi.
+```
+
+### 5.1 Infrastructure editor store
+
+New folder `NullByte.Infrastructure/ContentEditing/` — the only component
+that touches the file system:
+
+- **Resolve + load:** locate the source content root (§9), read
+  `manifest.json` via the existing `ContentManifestProvider`, deserialize
+  the v1 files into their `NullByte.Content` definitions
+  (`NetworkContentDefinition`, `ProgressionContentDefinition`, narrative
+  definitions, …). `ContentManifestProvider` returns a Core DTO
+  (`GameContentIdentity`); the store wraps it in its own DTO so no Core type
+  crosses into the exe (§5.2). Parse failures are reported per file, not
+  thrown past the store boundary.
+- **Working copy:** returns the definitions; the exe wraps them in mutable
+  view models. The store holds no edit state.
+- **Validate:** run the existing Content validators plus
+  `FactPayloadFilterValidator` (internal to Infrastructure, so the store
+  calls it) and the editor-only coverage checks (§11). Validation covers
+  the whole working copy — `NarrativeContentValidator` is cross-file —
+  while Publish gating (§10) is per file. Results are structured
+  `(code, file, path, message, severity)` objects shared by field errors,
+  row badges and the Problems list.
+- **Publish:** validate; for each dirty file serialize with the on-disk
+  JSON conventions and write atomically (temp file in the same directory +
+  `File.Move` replace). A file that fails validation blocks only itself —
+  clean dirty files still publish (per-file atomicity, as in Proposal B).
+- **Fact vocabulary read model:** expose fact ids + payload fields
+  (name/type per fact, from `IGameFactVocabulary`) and the legal condition
+  leaf types, as editor DTOs defined in Infrastructure — so the exe never
+  references Core/Domain to build pickers or placeholder checks.
+
+### 5.2 Why the exe references `NullByte.Content` directly
+
+`NullByte.Presentation` must not depend on the Content layer
+(`Architecture.Tests/LayerTests.Check_PresentationLayer_DoesNotDependOnInternalLayers`)
+because the *game UI* consumes Core DTOs. This exe is not the game UI: its
+entire job is authoring Content definitions. The rule for the new assembly
+is therefore **added, not weakened**: `NullByte.ContentEditor` may depend
+on `NullByte.Content` and `NullByte.Infrastructure`, and must not depend on
+Domain, Core, Presentation, Scripting or ScriptApi. A `ContentEditorAssemblyMarker`
+and a `Check_ContentEditorLayer_…` ArchUnitNET test are part of Phase 1,
+and the decision is recorded in `DECISIONS.md`. No existing rule changes.
+
+### 5.3 Presentation (exe) structure
+
+Following `WPF_CONVENTIONS.md`, applied inside the new project:
+
+- `ViewModels/Catalog/` — per-type catalog VMs (servers, connections,
+  capabilities, programs, systems, milestones, events, discoveries,
+  dialogue entries, images), detail VMs, condition-builder VMs,
+  reference-picker/reverse-index read models.
+- `ViewModels/Graph/` — canvas, node/edge VMs, layer/focus/wire state,
+  layout service (positions sidecar, §7.3).
+- `ViewModels/Wizards/` — server wizard and event wizard step VMs.
+- `Views/` mirrors the above; view resolution via `DataTemplate`s in the
+  exe's own resources. CommunityToolkit.Mvvm for properties/commands.
+- **Theme:** dark terminal theme mirroring the game's (neon-green accent,
+  monospace ids/JSON), plus a Light theme. Initial implementation carries
+  its own theme dictionaries in the exe (copied/adapted brushes, `DynamicResource`
+  everywhere a value must flip). Extracting a shared theme project with
+  `NullByte.Presentation` is explicitly out of scope unless duplication
+  becomes painful (§14 decision: copied dictionaries for v1).
+- MahApps: the exe may reference `MahApps.Metro` (same version as
+  Presentation) for dialogs and controls, containing all MahApps-specific
+  types inside its own dialog service, per conventions. AvalonEdit is used
+  only if a raw-JSON preview pane needs it; the default JSON preview is a
+  read-only `TextBlock` (no editing of raw JSON in v1 except wizard
+  “Advanced” expanders, which edit fields, then re-validate).
+
+### 5.4 Threading / runtime rules
+
+None of the game runtime rules apply (no owner thread, no command
+pipeline) — this is offline tooling. Rules that *do* apply: file I/O only
+in Infrastructure; VMs never mutate definitions (they map to new definition
+records on validate/publish); validation is synchronous and cheap at this
+content scale (hundreds of items), debounced on edit if it ever measurably
+lags; no `NullByte.Core` game-session access.
+
+## 6. Foundation: catalog workspace (Proposal B)
+
+Shell layout (single window):
+
+```text
+┌────────────────────────────────────────────────────────────────────┐
+│ Header: content root · contentId/version · ●N drafts · [Publish]   │
+├──────────┬────────────────────────────────────────────┬────────────┤
+│ Catalogs │  Table (search/filter/sort, row badges)    │ Detail     │
+│ network  │  ───────────────────────────────────────── │ form +     │
+│ progress.│  Graph view replaces table when toggled    │ references │
+│ narrative│                                            │ + backlinks│
+├──────────┴────────────────────────────────────────────┴────────────┤
+│ Problems (N) │ JSON preview │ Output            [drawer, splitter] │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+- **Catalogs (v1):** Servers, Connections (network); Capabilities,
+  Programs, Systems, Milestones (progression); Narrative events,
+  Discoveries, Dialogue entries, Images (narrative). Remaining manifest
+  files appear in the overview as read-only entries (§8).
+- **Tables** show the identifying columns per type (hostname, id, factId,
+  granted capabilities count, act/category, …) plus a validation badge per
+  row and a draft marker. Search, Facet filters (e.g. servers by port /
+  requiredPorts / orphan-only), and sorting are first-class; key flows are
+  keyboard-driven (`/` search, ↑↓+Enter, `Ctrl+K` jump-to-id palette).
+- **Detail forms** are per-type hand-written templates (not reflection-
+  generated) for the irregular shapes, generated/simple fields otherwise:
+  numeric fields with range cross-checks (`requiredPorts ≤ ports.Count`),
+  port multi-select, fact picker (id + payload fields), `filters[]` rows
+  (field/operator/value constrained by the fact's payload), capability/
+  milestone/program/discovery/dialogue reference pickers that only list
+  real ids, and the **condition builder** — a recursive AllOf/AnyOf/Not
+  editor over the typed `ConditionDefinition` leaves
+  (`CapabilityAvailable`, `MilestoneCompleted`, `ProgramOwned`,
+  `DiscoveryRead`, `DialogueEntryCompleted`, `DialogueChoiceRecorded`)
+  mirroring `NullByte.Content/Conditions` shapes exactly.
+- **Referenced-by:** every detail form lists inbound references (reverse
+  index over the working copy) with jump links — renaming an id shows its
+  blast radius before it breaks.
+- **Problems drawer:** one filterable cross-file list (severity, file,
+  search) fed by the §5.1 validation results; each row jumps to the exact
+  catalog row/field. The same results drive row badges and field
+  `INotifyDataErrorInfo` errors.
+- **Clone:** every detail form offers “Clone as new…” (slug/id generation
+  with live uniqueness check) — the non-wizard creation path.
+
+## 7. Editable graph view (Proposal A)
+
+### 7.1 Canvas
+
+**Decision (2026-12-16):** use **Nodify** (7.3.0, already referenced by
+`NullByte.Presentation` for the read-only network map; the legacy
+`Version0_8` content editor also used editable Nodify) instead of the custom
+canvas originally proposed here: matrix pan/zoom, node visuals via data
+templates keyed by item type, connectors/connections with midpoint labels.
+The Phase 4 spike confirms editable drag/wire gestures before full
+implementation. Node identity is `(content file area, item type, id)` —
+ids are the stable key, so renames reattach by id where possible and
+orphan the node otherwise.
+
+- **Layers:** Network (servers + connections + ports/programs as minor
+  nodes), Progression (milestones → grants → capabilities ← conditions →
+  capabilities/milestones/programs), Narrative (facts → events →
+  discoveries/dialogue), All. Facts render as dashed grey anchors:
+  visible, selectable, never editable.
+- **Edge kinds** are labeled and color-coded: `connected-to`, `grants`,
+  `requires` (condition leaf), `triggered-by` (event/milestone factId),
+  `references`, `prerequisite` n/a in v1 (augmentations out of slice).
+- **Focus mode** dims everything outside the selected node's neighborhood;
+  the inspector shows backlinks (“N things depend on this”).
+
+### 7.2 Editing on the graph
+
+- **Wire mode:** click source then target to create an edge; the edge kind
+  is inferred from endpoint types and **must be confirmable/overridable**
+  in the inspector before it lands in the draft (inference alone is a
+  silent-wrong-JSON risk, per Proposal A). Deleting an edge deletes the
+  underlying reference (connection row, grant id, condition leaf, …).
+- **Drop-and-create:** “new node” palette per layer creates a draft item
+  and opens its inspector (same fields as the catalog detail form);
+  half-wired drafts are allowed in the working copy and surface as
+  orphan/coverage warnings (§8), not as publish blockers by themselves.
+- Graph and table edits are the same drafts: selecting a node offers
+  “Open in catalog” and vice versa.
+
+### 7.3 Layout persistence
+
+Node positions are **editor-only state** and must never enter the shipped
+JSON or the typed definitions. Positions persist in a sidecar file keyed
+by `(layer, item type, id)`:
+
+- Proposed default: `%LocalAppData%/NullByte/ContentEditor/graph-layout/<contentId>.json`
+  (per-machine, per-author; never copied to output, never in `Content/`).
+- New nodes get algorithm-placed positions (clustered by layer: layered
+  left-to-right for progression, neighborhood-seeded for servers) and are
+  stable thereafter; layout never reshuffles existing nodes on load.
+- The sidecar location is flagged for confirmation in §12 (alternative:
+  a committed `.content-editor/layout.json` beside `Content/`).
+
+## 8. Wizards and preview (Proposal C)
+
+### 8.1 Wizard: add a server (+connection)
+
+Template/clone/manual start → hostname (slug + uniqueness) → numeric
+tuning (money curve, difficulty/security, hacking level, growth, RAM,
+ports, requiredPorts with cross-checks) → starting/root/home flags →
+**wiring**: pick existing neighbour(s); preview shows the server joining
+the network graph and an `analyze`-style summary. Writes one `servers[]`
+entry and `connections[]` entries into the `network.json` draft.
+
+### 8.2 Wizard: add a narrative event
+
+Pick template (system notification, discovery prompt, dialogue-adjacent
+event) → fact picker with payload fields → optional `filters[]` rows
+(field/operator/value constrained per fact) → act/category/deliveryScope →
+message text with **placeholder checking against the fact's payload
+fields** (unknown `{placeholders}` are errors; known ones render with
+sample values) → **live preview pane** styled like the game's terminal
+transcript / journal entry, updating as fields change → review/impact →
+stage into the `events.json` draft. The preview is a faithful *styling*
+mock rendered from the draft + sample payload in the exe — labelled
+approximate; a shared renderer with the game is a later investment (§12).
+
+### 8.3 Shared wizard rules
+
+Autosaved drafts (in-memory + crash-safe sidecar under the §7.3 app-data
+folder), visible undo, impact strip (“stages: 1 server, 2 connections”),
+“Advanced” expanders exposing the raw fields per step, and a final review
+step that runs the §5.1 validators before staging. Publishing is always
+the shell-level Publish (§10), never a wizard-local write. A new
+**capability** authored here (not creatable by either v1 wizard — only via
+catalog/graph) gets an explicit “authored data only until Core wires a
+verb” warning; the event wizard never implies playability.
+
+## 9. Source content resolution
+
+The exe must edit the **source** `Content/` folder, never build output.
+Resolution order:
+
+1. `--content <path>` command-line argument;
+2. path saved in the exe's app-data settings (set via folder picker);
+3. walk up from the exe directory, then from the current directory,
+   looking for a `Content/manifest.json` whose `contentId` is
+   `nullbyte.default`;
+4. folder-picker prompt on first run.
+
+If the resolved directory is inside a `bin/` output tree, the exe warns
+and requires the source folder instead of silently editing build output.
+The resolved root, contentId and contentVersion are shown in the header
+and re-checked on Publish (manifest changed on disk → reload prompt).
+
+## 10. Drafts, validation, Publish
+
+- **Working copy:** per-file definition graphs + dirty flags (file-level
+  and item-level). Discard per file or all.
+- **Validation** runs on load and on every edit (debounced): existing
+  Content validators (errors) + editor coverage checks (§11). Results are
+  the single source for badges, field errors and the Problems list.
+- **Publish:** blocked while any *error*-severity problem exists in a
+  dirty file (the blocked file is named; other dirty files may still
+  publish). Warnings require explicit acknowledgement on the publish
+  surface. Writes are per-file atomic (temp + replace); on success the
+  file's dirty flags clear. Validation covers the whole working copy (§5.1);
+  Publish gating remains per file.
+- **No-op guarantee (amended 2026-12-16):** record declaration order
+  differs from file order for some types (§4), so byte-stable round-trip
+  of the shipped files is unattainable with plain serialization. Accepted
+  instead: a no-op publish produces **no semantic diff** (re-loading the
+  published files yields equal definitions), and the first publish of a
+  file may normalize formatting once — after which unchanged content is
+  byte-stable. Both halves are tests (§13), first quantified by the
+  Phase 1 round-trip spike against the real shipped `network.json`.
+- Manifest is never written by v1.
+
+## 11. Editor-only coverage checks (beyond the Content validators)
+
+Computed over the working copy; severities are proposal defaults to review
+in Phase 2:
+
+| Check | Severity | Notes |
+|---|---|---|
+| Server unreachable from `home` (BFS over connections) | Warning | Draft servers start here. |
+| Capability never granted (no milestone/program grants it) | Warning | `initiallyAvailable` capabilities exempt. |
+| Milestone grants `[]` | Warning | Several shipped milestones do this intentionally — acknowledgement is the point. |
+| Self-gating milestone (condition requires a capability only it grants) | Error | Reachability cycle; Proposal A's seeded fault. |
+| Event/milestone `factId` with no payload match for message placeholders | Error | Placeholders ⊆ payload fields (§8.2). |
+| Dangling references (condition leaves, grants, event ids, dialogue ids) | Error | Mostly un-typeable via pickers; still validated. |
+| Duplicate ids within a type | Error | Validators cover most; checked again across drafts. |
+| Facts with neither event nor milestone listener | Info | Vocabulary facts need not all be consumed. |
+| Orphan nodes in v1 slice (no inbound/outbound refs, not an anchor) | Info/Warning | “Intentional” flag on anchors (facts, `home`) suppresses noise. |
+
+Validator-originated errors keep the Content validators' own codes/paths;
+editor checks get distinct codes (mockup ranges NB2xxx/NB5xxx are
+placeholders until implementation).
+
+## 12. Phases
+
+Each phase ends with restore/build/test/format from the repo root
+(`DEVELOPMENT.md`), on `feature/content-editor`; no merge to `master`
+without approval; commits only when asked.
+
+- **Phase 0 — this spec.** Approval of §3 decisions, §7.3 sidecar default,
+  §14 open questions. **Done 2026-12-16; restored/repaired 2026-12-17.**
+  Branch rebased onto master; rename/§10/Nodify amendments applied.
+- **Phase 1 — skeleton + Foundation B for network (authorized 2026-12-16;
+  later phases require fresh approval).** New `NullByte.ContentEditor` exe
+  project (marker, shell, theme, composition),
+  `NullByte.Infrastructure/ContentEditing/` store (resolve/load/validate/
+  publish for `network.json`), servers + connections catalog/detail with
+  reference pickers and Problems drawer, Architecture.Tests rules (§5.2),
+  Infrastructure round-trip tests. `NullByte.ContentEditor.Tests` created
+  with VM tests (one project-local `Infrastructure/` folder) and added to
+  `NullByte.slnx`. Foundation completion adds §9 content-root persistence,
+  catalog search/facet/sort, the JSON-preview/Output drawer tabs and the
+  source-map/docs entries.
+- **Phase 2 — progression + narrative catalogs.** All §6 catalogs, detail
+  forms, condition builder, fact/filter pickers, referenced-by, overview +
+  §11 coverage checks.
+- **Phase 3 — wizards.** Server wizard and event wizard (§8) with preview,
+  draft autosave/undo, impact strip.
+- **Phase 4 — editable graph.** Nodify graph (§7, decision 2026-12-16):
+  layers, wire mode with edge-kind confirmation, drop-and-create,
+  focus/backlinks, sidecar layout. Highest risk phase — a time-boxed spike
+  (editable drag/wire gestures + layout stability) precedes full
+  implementation, mirroring `EDITOR_SPECIFICATION.md` §14.
+- **Phase 5 — polish.** Light-theme verification, keyboard audit, docs
+  (`DECISIONS.md` entry for §5.2, `CODEBASE.md`/`ARCHITECTURE.md` updates),
+  read-only overview entries for out-of-slice files confirmed.
+
+Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
+join after v1 by the same pattern (store load/publish per file, catalog +
+detail, graph nodes where they reference v1 items).
+
+## 13. Testing and acceptance
+
+Tests follow repo conventions (`MethodName_StateUnderTest_ExpectedBehavior`,
+project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
+
+- **Infrastructure (store):** load → publish with no edits = semantically
+  equal definitions, and a second publish = identical bytes (amended §10);
+  edit one server → publish writes only `network.json`, atomically;
+  invalid draft blocks its file's publish but not a clean file's; source
+  resolution refuses `bin/` output roots; the chosen content root persists
+  in app-data; manifest identity mismatch is reported, not fatal to listing.
+- **Validators/coverage:** each §11 check has a focused test over a small
+  in-memory working copy; self-gating milestone and unreachable-server
+  cases included.
+- **Presentation (exe VMs):** dirty tracking per file/item; condition
+  builder round-trips AllOf/AnyOf/Not trees to definitions; reference
+  pickers exclude nonexistent ids; wizard staging produces the expected
+  definition diffs; graph edge creation/deletion maps to the correct
+  underlying references; layout sidecar preserves positions across reload.
+- **Architecture:** §5.2 rules; existing rules untouched.
+
+**Acceptance (author-visible):**
+
+1. Launching the exe against the repo finds `Content/` (§9), loads the v1
+   slice, and shows zero problems for the shipped content (or only the
+   acknowledged §11 warnings).
+2. Adding a server via wizard, wiring it to `harbor`, and publishing
+   produces a minimal `network.json` diff that the game loads unchanged;
+   the same content built via graph wiring produces the same diff.
+3. Adding a narrative event via wizard with a mistyped `{placeholder}`
+   cannot publish until fixed; fixing it clears the error everywhere
+   (field, badge, Problems).
+4. A milestone whose condition requires the capability it grants shows an
+   error in catalog, graph and Problems simultaneously.
+5. Renaming a capability id surfaces every referencing condition/milestone
+   in referenced-by before publish, and publish is blocked while any
+   reference dangles.
+6. Dark and Light themes both render legibly with live switching.
+
+## 14. Open questions — resolved 2026-12-16 (defaults accepted)
+
+1. **Layout sidecar home (§7.3):** per-author app-data
+   (`%LocalAppData%/NullByte/ContentEditor/graph-layout/<contentId>.json`).
+2. **Theme sharing:** copied/adapted theme dictionaries in the exe for v1;
+   a shared resources project is revisited only if duplication hurts.
+3. **Event preview fidelity (§8.2):** labelled-approximate exe-local
+   preview for v1.
+4. **Dialogue depth (§3 D4):** catalog + scalar-field editing in v1; the
+   dialogue-tree surface is out of scope.
+5. **Exe distribution in-repo:** yes — built by `dotnet build NullByte.slnx`
+   (dev-only), launched via `dotnet run --project NullByte.ContentEditor`.
+
+

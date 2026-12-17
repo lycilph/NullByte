@@ -22,6 +22,7 @@
     <File Path="WPF_CONVENTIONS.md" />
   </Folder>
   <Folder Name="/Specs/">
+    <File Path="CONTENT_EDITOR_SPECIFICATION.md" />
     <File Path="EDITOR_SPECIFICATION.md" />
     <File Path="M11_SPECIFICATION.md" />
     <File Path="M8_SPECIFICATION.md" />
