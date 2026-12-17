@@ -110,6 +110,13 @@ public interface IExternalIntegrationApplication
         IReadOnlyList<ScriptSourceFile> openDocuments,
         CancellationToken cancellationToken = default);
 
+    Task<ScriptStartResult> RunScriptAsync(
+        Actor actor,
+        Guid serverId,
+        string fileName,
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken = default);
+
     Task<ScriptRamCostResult> GetRamCostAsync(
         Actor actor,
         Guid serverId,
