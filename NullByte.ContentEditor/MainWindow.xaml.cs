@@ -59,7 +59,7 @@ public partial class MainWindow : MetroWindow
         root.Children.Add(heading);
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
         var stack = new StackPanel { Orientation = Orientation.Vertical };
-        foreach (var element in content) { element.Margin = new Thickness(0, 0, 0, 12); stack.Children.Add(element); }
+        foreach (var element in content) { if (element is FrameworkElement frameworkElement) frameworkElement.Margin = new Thickness(0, 0, 0, 12); stack.Children.Add(element); }
         scroll.Content = stack;
         root.Children.Add(scroll);
         return root;
@@ -90,7 +90,7 @@ public partial class MainWindow : MetroWindow
             new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270)),
             new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270))
         };
-        var editor = new NodifyEditor { ItemsSource = graphNodes, Background = Brush("WindowBackgroundBrush"), MinHeight = 470, IsPanEnabled = true, IsZoomEnabled = true };
+        var editor = new NodifyEditor { ItemsSource = graphNodes, Background = Brush("WindowBackgroundBrush"), MinHeight = 470 };
         var containerStyle = new Style(typeof(ItemContainer));
         containerStyle.Setters.Add(new Setter(ItemContainer.LocationProperty, new Binding("Location")));
         containerStyle.Setters.Add(new Setter(ItemContainer.IsDraggableProperty, false));
