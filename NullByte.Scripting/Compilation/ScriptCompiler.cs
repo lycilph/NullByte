@@ -106,7 +106,7 @@ internal sealed class ScriptCompiler
     }
 
     // A library is usings and type declarations only: no entry point, no nb, nothing that runs.
-    private static IEnumerable<ScriptDiagnostic> CheckLibrary(SyntaxTree tree)
+    internal static IEnumerable<ScriptDiagnostic> CheckLibrary(SyntaxTree tree)
     {
         var statement = tree.GetCompilationUnitRoot().Members.OfType<GlobalStatementSyntax>().FirstOrDefault();
         if (statement is null)
@@ -125,7 +125,7 @@ internal sealed class ScriptCompiler
             span.EndLinePosition.Character + 1);
     }
 
-    private static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic, string filename)
+    internal static ScriptDiagnostic ConvertDiagnostic(Diagnostic diagnostic, string filename)
     {
         var span = diagnostic.Location.GetMappedLineSpan();
         // Diagnostics in the generated wrapper itself have no player position;
