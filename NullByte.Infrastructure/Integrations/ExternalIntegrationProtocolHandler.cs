@@ -28,7 +28,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "language.signatureHelp",
         "language.definition",
         "language.diagnostics",
-        "language.ramCost"
+        "language.ramCost",
+        "scripts.run"
     ];
 
     public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null) =>
@@ -44,7 +45,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         {
             "files.changed" or "workspace.reset" => protocolMinor >= 1,
             "language.diagnostics" => protocolMinor >= 2,
-            "files.createDirectory" or "files.delete" or "files.rename" => protocolMinor >= 3,
+            "files.createDirectory" or "files.delete" or "files.rename" or "scripts.run" => protocolMinor >= 3,
             _ => true
         }).ToArray();
         return new ExternalIntegrationInitialization(workspace is not null, capabilities);
@@ -74,6 +75,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
                 "language.definition" => await GetDefinitionAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.diagnostics" => await GetDiagnosticsAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.ramCost" => await GetRamCostAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "scripts.run" => await RunScriptAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 _ => ExternalIntegrationProtocolResult.Error(
                     "method-not-found",
                     $"Unknown method '{method}'.")
@@ -300,6 +302,26 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             result.TotalGb,
             result.Breakdown,
             diagnostics));
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> RunScriptAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<RunScriptParameters>(parameters);
+        var fileName = Required(request.FileName, "fileName");
+        var arguments = request.Arguments ?? [];
+        if (arguments.Any(argument => argument is null))
+            return ExternalIntegrationProtocolResult.Error("invalid-params", "Script arguments cannot contain null values.");
+
+        var result = await application.RunScriptAsync(
+            actor,
+            request.ServerId,
+            fileName,
+            arguments,
+            cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
     }
 
     private static (IReadOnlyList<ScriptSourceFile> OpenDocuments, ScriptCompletionTriggerKind TriggerKind, char? TriggerCharacter)
