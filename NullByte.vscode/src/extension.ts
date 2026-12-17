@@ -26,16 +26,21 @@ export function activate(context: vscode.ExtensionContext): void {
     (state, detail) => {
       updateStatus(status, state, detail);
       if (state === "connected") {
-        try {
-          if (replaceWorkspaceOnNextConnection) {
-            fileSystem?.ensureWorkspaceFolder();
-            replaceWorkspaceOnNextConnection = false;
-            log("Replaced the current workspace with NullByte after connecting.");
-          }
+        if (replaceWorkspaceOnNextConnection) {
+          replaceWorkspaceOnNextConnection = false;
+          void (async () => {
+            try {
+              await fileSystem?.ensureWorkspaceFolder();
+              log("Replaced the current workspace with NullByte after connecting.");
+              await fileSystem?.refreshAll();
+              await diagnostics?.refreshAll();
+            } catch (error) {
+              log(`Could not open the NullByte workspace: ${error instanceof Error ? error.message : String(error)}`);
+            }
+          })();
+        } else {
           const refresh = fileSystem?.refreshAll();
           if (refresh) void refresh.then(() => diagnostics?.refreshAll());
-        } catch (error) {
-          log(`Could not open the NullByte workspace: ${error instanceof Error ? error.message : String(error)}`);
         }
       } else {
         diagnostics?.clear();
@@ -85,7 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       try {
-        fileSystem?.ensureWorkspaceFolder();
+        await fileSystem?.ensureWorkspaceFolder();
         await fileSystem?.refreshAll();
       } catch (error) {
         vscode.window.showErrorMessage(`Could not open the NullByte workspace: ${error instanceof Error ? error.message : String(error)}`);
