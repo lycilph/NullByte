@@ -97,7 +97,7 @@ public sealed class ExternalIntegrationApplicationTests
     [Fact]
     public async Task ManageFileSystemAsync_WhenCreatingDirectory_CreatesItOnTargetServer()
     {
-        await using var session = CreateSession(out var home);
+        await using var session = CreateSession(out var home, out var state);
         var application = CreateApplication(session);
 
         var result = await application.ManageFileSystemAsync(
@@ -108,14 +108,14 @@ public sealed class ExternalIntegrationApplicationTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess, result.Message);
-        Assert.True(session.Current.State.FileSystem.DirectoryExists(home.Id, "created"));
+        Assert.True(state.FileSystem.DirectoryExists(home.Id, "created"));
     }
 
     [Fact]
     public async Task ManageFileSystemAsync_WhenDestinationExists_RejectsMoveWithoutReplacingIt()
     {
-        await using var session = CreateSession(out var home);
-        session.Current.State.FileSystem.WriteFile(home.Id, "scripts/other.cs", "destination");
+        await using var session = CreateSession(out var home, out var state);
+        state.FileSystem.WriteFile(home.Id, "scripts/other.cs", "destination");
         var application = CreateApplication(session);
 
         var result = await application.ManageFileSystemAsync(
@@ -128,8 +128,8 @@ public sealed class ExternalIntegrationApplicationTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("destination-already-exists", result.Code);
-        Assert.True(session.Current.State.FileSystem.TryReadFile(home.Id, "scripts/main.cs", out _));
-        Assert.True(session.Current.State.FileSystem.TryReadFile(home.Id, "scripts/other.cs", out var content));
+        Assert.True(state.FileSystem.TryReadFile(home.Id, "scripts/main.cs", out _));
+        Assert.True(state.FileSystem.TryReadFile(home.Id, "scripts/other.cs", out var content));
         Assert.Equal("destination", content);
     }
 
@@ -214,7 +214,10 @@ public sealed class ExternalIntegrationApplicationTests
                 TestContext.Current.CancellationToken));
     }
 
-    private static IGameSession CreateSession(out Server home)
+    private static IGameSession CreateSession(out Server home) =>
+        CreateSession(out home, out _);
+
+    private static IGameSession CreateSession(out Server home, out GameState state)
     {
         home = new Server(new ServerId(Guid.NewGuid()), "home", 0, 0, 1, 1, 8);
         var remote = new Server(new ServerId(Guid.NewGuid()), "remote", 0, 0, 1, 1, 8);
