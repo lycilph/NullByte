@@ -228,7 +228,16 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             actor, request.ServerId, Required(request.DocumentId, "documentId"),
             Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
             request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
-        return ExternalIntegrationProtocolResult.Success(result);
+        var diagnostics = result.Select(diagnostic => new ExternalIntegrationDiagnostic(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == ScriptDiagnosticSeverity.Error ? "error" : "warning",
+            diagnostic.Line,
+            diagnostic.Column,
+            diagnostic.File,
+            diagnostic.EndLine,
+            diagnostic.EndColumn)).ToArray();
+        return ExternalIntegrationProtocolResult.Success(diagnostics);
     }
 
     private static (IReadOnlyList<ScriptSourceFile> OpenDocuments, ScriptCompletionTriggerKind TriggerKind, char? TriggerCharacter)
@@ -296,6 +305,16 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
 internal sealed record ExternalIntegrationInitialization(
     bool GameReady,
     IReadOnlyList<string> Capabilities);
+
+internal sealed record ExternalIntegrationDiagnostic(
+    string Id,
+    string Message,
+    string Severity,
+    int Line,
+    int Column,
+    string? File,
+    int EndLine,
+    int EndColumn);
 
 internal sealed record ExternalIntegrationProtocolResult(
     bool IsSuccess,
