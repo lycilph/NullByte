@@ -230,6 +230,7 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
     private readonly connection: IntegrationController,
     private readonly fileSystem: GameFileSystemProvider,
     private readonly log: (message: string) => void,
+    private readonly ramCodeLens: RamCostCodeLensController,
   ) {
     this.subscriptions.push(
       vscode.workspace.onDidOpenTextDocument(document => {
@@ -267,12 +268,14 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
   }
 
   refreshAll(): void {
+    this.ramCodeLens.refreshAll();
     for (const document of vscode.workspace.textDocuments) {
       if (isGameScript(document)) this.schedule(document);
     }
   }
 
   clear(): void {
+    this.ramCodeLens.clear();
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
     this.generations.clear();
