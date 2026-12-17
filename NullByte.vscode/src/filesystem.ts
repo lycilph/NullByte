@@ -26,34 +26,22 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   watch(): vscode.Disposable { return new vscode.Disposable(() => undefined); }
 
   ensureWorkspaceFolder(): void {
-    this.migrateLegacyWorkspaceFolder();
     const folders = vscode.workspace.workspaceFolders ?? [];
-    if (folders.some(folder => folder.uri.scheme === "nullbyte" &&
-        !folder.uri.authority && folder.uri.path === "/")) return;
+    if (folders.length === 1 &&
+        folders[0].uri.scheme === "nullbyte" &&
+        !folders[0].uri.authority &&
+        folders[0].uri.path === "/" &&
+        folders[0].name === "NullByte") return;
 
-    const added = vscode.workspace.updateWorkspaceFolders(
-      folders.length,
-      0,
-      { uri: rootUri, name: "NullByte" },
-    );
-    if (!added) throw new Error("VS Code could not add the NullByte workspace folder.");
-  }
-
-  private migrateLegacyWorkspaceFolder(): void {
-    const folders = vscode.workspace.workspaceFolders ?? [];
-    const index = folders.findIndex(folder => folder.uri.scheme === "nullbyte");
-    if (index < 0) return;
-
-    const current = folders[index];
-    if (!current.uri.authority && current.uri.path === "/" && current.name === "NullByte") return;
-
-    // Replace the previous single-server workspace root with the new shared namespace.
+    // NullByte is an external-editor workspace, not an additional folder in
+    // whichever project happened to be open when the user connected.
     const replaced = vscode.workspace.updateWorkspaceFolders(
-      index,
-      1,
+      0,
+      folders.length,
       { uri: rootUri, name: "NullByte" },
     );
-    if (replaced) this.log("Migrated the previous single-server workspace to the NullByte server namespace.");
+    if (!replaced) throw new Error("VS Code could not replace the current workspace with NullByte.");
+    this.log("Replaced the current VS Code workspace with the NullByte workspace.");
   }
 
   getServerId(uri: vscode.Uri): string | undefined {
