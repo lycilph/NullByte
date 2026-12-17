@@ -35,6 +35,12 @@ export class ProtocolError extends Error {
   }
 }
 
+/** Whether a protocol error means the requested file or directory does not exist. */
+export function isMissingPathError(error: unknown): error is ProtocolError {
+  return error instanceof ProtocolError &&
+    (error.code === "file-not-found" || error.code === "directory-not-found");
+}
+
 export function createRequest(
   requestId: string,
   method: string,
