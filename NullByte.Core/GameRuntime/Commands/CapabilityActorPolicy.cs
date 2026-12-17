@@ -73,6 +73,7 @@ public sealed class CapabilityActorPolicy(IActorPolicy inner, CapabilityAvailabi
             EditorFileOperation.Write => "files.manage",
             _ => "files.manage"
         },
+        EditorFileSystemCommand => "files.manage",
         PurchaseBotnetNodeCommand => "botnet.purchase",
         UpgradeBotnetNodeCommand => "botnet.upgrade",
         PurchaseCloudServerCommand => "cloud.purchase",
