@@ -16,6 +16,14 @@ code .
 
 Press F5 to launch an Extension Development Host after opening this folder in VS Code.
 
+### Automated tests
+
+- `npm test` runs the fast Node.js unit tests.
+- `npm run test:vscode` launches a clean VS Code Extension Host and runs the filesystem provider regression tests against a deterministic fake game client. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
+- On Linux, run the Extension Host tests under Xvfb: `xvfb-run -a npm run test:vscode`.
+
+The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu.
+
 ## Connection lifecycle
 
 The extension checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows). When the game integration is started, it reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff and rereads discovery data. The game itself does not need to restart.
