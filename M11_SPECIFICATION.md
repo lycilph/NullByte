@@ -311,9 +311,9 @@ Operations must use documented protocol methods and Core application use cases, 
 
 - [x] Add a command to calculate and display the RAM cost of the current script.
 - [x] Add an editor CodeLens affordance for RAM-cost analysis.
-- [ ] Use the game's existing compiler/RAM-analysis service; do not duplicate compilation or analysis in TypeScript.
-- [ ] Analyze the current editor buffer, including unsaved edits, and preserve include-resolution behavior.
-- [ ] Present analysis failures clearly and keep RAM analysis distinct from script execution.
+- [x] Use the game's existing compiler/RAM-analysis service; do not duplicate compilation or analysis in TypeScript.
+- [x] Analyze the current editor buffer, including unsaved edits, and preserve include-resolution behavior.
+- [x] Present analysis failures clearly and keep RAM analysis distinct from script execution.
 
 ### 13.3 Script execution commands
 
@@ -326,7 +326,8 @@ Operations must use documented protocol methods and Core application use cases, 
 - [x] Submit execution through the game's process lifecycle. The extension must not compile or execute scripts locally.
 - [x] Surface process identity and structured compilation/start errors.
 - [x] Preserve process ownership: disconnecting or stopping the integration must not terminate an already-launched game process.
-- [ ] Test empty arguments, quoted/space-containing arguments, invalid scripts, save conflicts, process creation and disconnect behavior.
+- [x] Test command-line argument parsing for empty input, whitespace, quoted/space-containing values, escaped quotes and malformed quoting; test game-side process dispatch and protocol authorization.
+- [ ] Manual acceptance: verify save-conflict handling, invalid-script feedback and that a launched process continues after VS Code disconnects or the integration is stopped.
 
 ### 13.4 Language mode and grammar
 
@@ -355,6 +356,18 @@ The following work is part of completing the agreed feature set:
 - [x] Compare the completed extension against legacy workflows and record remaining intentional differences in §§13.4–13.5.
 
 Diagnostics are implemented in the rewritten extension, with mapping, aggregation, stale-response and controller lifecycle regression tests. The remaining deferred tests above are not required to duplicate the feature implementation. The extension continues to use C# language mode and game-managed discovery as the accepted initial-release choices.
+
+### 14.1 Manual acceptance before packaging
+
+The following checks are intentionally performed against the running game and VS Code rather than simulated by a broad end-to-end test harness. Record the result during M11.5/M11.6 acceptance:
+
+- [ ] Start the integration from Settings while a game is already running; connect VS Code without restarting either application.
+- [ ] Stop and restart the integration while VS Code remains open; verify automatic rediscovery/reconnection and workspace refresh.
+- [ ] Edit and save a `.cx` file; verify game-side changes appear in VS Code and external modifications produce a conflict rather than silent overwrite.
+- [ ] Verify completion, hover, signature help, definition and diagnostics on a real game script, including an included file.
+- [ ] Verify automatic RAM CodeLens updates after editing the current script and an included file; inspect the RAM breakdown.
+- [ ] Verify both Run CodeLens actions, including argument parsing, save-before-run behavior and process feedback.
+- [ ] Launch a script, then stop/restart the integration; verify the already-launched game process continues independently.
 
 ## 15. Final packaging and release validation
 
