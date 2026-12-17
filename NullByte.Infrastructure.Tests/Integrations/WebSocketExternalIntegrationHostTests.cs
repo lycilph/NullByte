@@ -426,6 +426,76 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenClientDisconnectsDuringRequest_CancelsInFlightApplicationOperation()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication { BlockFileReads = true };
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":0}}}""");
+        using var initialize = await ReceiveAsync(client);
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client,
+            "{\\"requestId\\":\\"read-blocked\\",\\"method\\":\\"files.read\\",\\"params\\":{\\"serverId\\":\\""
+            + serverId + "\\",\\"path\\":\\"scripts/main.cx\\"}}");
+        await application.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        client.Abort();
+
+        await application.ReadCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await host.RestartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(IntegrationHostState.Running, host.Status.State);
+        Assert.False(File.Exists(discoveryPath) && (await ReadDiscoveryAsync(discoveryPath)).Token == discovery.Token);
+    }
+
+    [Fact]
+    public async Task RestartAsync_WhenOldCredentialIsReused_RejectsConnection()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        var previous = await ReadDiscoveryAsync(discoveryPath);
+
+        await host.RestartAsync(TestContext.Current.CancellationToken);
+        var current = await ReadDiscoveryAsync(discoveryPath);
+        Assert.NotEqual(previous.Token, current.Token);
+
+        using var staleClient = new ClientWebSocket();
+        staleClient.Options.SetRequestHeader("Authorization", $"Bearer {previous.Token}");
+        await Assert.ThrowsAnyAsync<WebSocketException>(() =>
+            staleClient.ConnectAsync(new Uri(current.Endpoint), TestContext.Current.CancellationToken));
+
+        using var currentClient = new ClientWebSocket();
+        currentClient.Options.SetRequestHeader("Authorization", $"Bearer {current.Token}");
+        await currentClient.ConnectAsync(new Uri(current.Endpoint), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task WebSocket_WhenOriginHeaderIsPresent_RejectsBrowserOrigin()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        client.Options.SetRequestHeader("Origin", "https://untrusted.example");
+        await Assert.ThrowsAnyAsync<WebSocketException>(() =>
+            client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task WebSocket_WhenCredentialIsInvalid_RejectsConnection()
     {
         using var directory = new TemporaryDirectory();
@@ -484,7 +554,9 @@ public sealed class WebSocketExternalIntegrationHostTests
         public Guid LastRunServerId { get; private set; }
         public string? LastRunFileName { get; private set; }
         public IReadOnlyList<string> LastRunArguments { get; private set; } = [];
-
+        public bool BlockFileReads { get; init; }
+        public TaskCompletionSource ReadStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ReadCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task<ExternalIntegrationServerList> ListServersAsync(
             Actor actor,
@@ -505,15 +577,29 @@ public sealed class WebSocketExternalIntegrationHostTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(CommandResult<DirectoryListingView>.Rejected("not-found", "Not found."));
 
-        public Task<CommandResult<EditorFileResult>> ReadFileAsync(
+        public async Task<CommandResult<EditorFileResult>> ReadFileAsync(
             Actor actor,
             Guid serverId,
             string path,
             CancellationToken cancellationToken = default)
         {
             LastActor = actor;
-            return Task.FromResult(CommandResult<EditorFileResult>.Success(
-                new EditorFileResult(serverId.ToString(), "home", path, "fake content", DateTimeOffset.UnixEpoch)));
+            if (BlockFileReads)
+            {
+                ReadStarted.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    ReadCancelled.TrySetResult();
+                    throw;
+                }
+            }
+
+            return CommandResult<EditorFileResult>.Success(
+                new EditorFileResult(serverId.ToString(), "home", path, "fake content", DateTimeOffset.UnixEpoch));
         }
 
         public Task<CommandResult<EditorFileResult>> WriteFileAsync(
