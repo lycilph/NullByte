@@ -268,6 +268,7 @@ public sealed class WebSocketExternalIntegrationHostTests
         Assert.Equal("diagnostics-1", response.RootElement.GetProperty("requestId").GetString());
         var diagnostic = Assert.Single(response.RootElement.GetProperty("result").EnumerateArray());
         Assert.Equal("CS0103", diagnostic.GetProperty("id").GetString());
+        Assert.Equal("error", diagnostic.GetProperty("severity").GetString());
         Assert.Equal(1, diagnostic.GetProperty("line").GetInt32());
         Assert.Equal(13, diagnostic.GetProperty("column").GetInt32());
         Assert.Equal(20, diagnostic.GetProperty("endColumn").GetInt32());
