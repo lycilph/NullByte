@@ -38,7 +38,7 @@ The token is never written to the output channel. The extension does not accept 
 - C# completion, hover, signature help, go-to-definition and compiler/analyzer diagnostics through the game's language service.
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 
-The agreed remaining feature-parity scope is documented in [M11_GAP_ANALYSIS.md](../M11_GAP_ANALYSIS.md). It includes the remaining filesystem operations (create directory, delete and rename/move), RAM-cost command/CodeLens, and separate Run and Run with Arguments commands. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes create-directory/delete/rename filesystem operations, RAM-cost command/CodeLens, separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
