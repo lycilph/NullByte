@@ -68,6 +68,8 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
     private static CommandResult<EditorFileSystemResult> Delete(
         EditorFileSystemCommand command, ServerId serverId, string hostname, VirtualFileSystem files)
     {
+        if (command.Path is "/" or "")
+            return CommandResult<EditorFileSystemResult>.Rejected("root-directory-forbidden", "The server root directory cannot be deleted.");
         if (!VirtualPath.TryNormalizeFile(command.Path, out var path, out var error))
             return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", error);
 
@@ -92,11 +94,11 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
         if (string.IsNullOrWhiteSpace(command.DestinationPath))
             return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", "A destination path is required.");
 
-        var isFile = VirtualPath.TryNormalizeFile(command.Path, out var sourceFile, out var fileError)
+        var isFile = VirtualPath.TryNormalizeFile(command.Path, out var sourceFile, out _)
             && files.TryReadFile(serverId, sourceFile, out _);
         var isDirectory = !isFile
-            && VirtualPath.TryNormalizeDirectory(command.Path, out _, out _)
-            && files.DirectoryExists(serverId, command.Path.StartsWith('/') ? command.Path[1..] : command.Path);
+            && VirtualPath.TryNormalizeDirectory(command.Path, out var sourceDirectory, out _)
+            && files.DirectoryExists(serverId, sourceDirectory);
         if (!isFile && !isDirectory)
             return CommandResult<EditorFileSystemResult>.Rejected("file-not-found", $"No file or directory exists at '{command.Path}'.");
 
@@ -110,8 +112,7 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
         }
         else
         {
-            if (!VirtualPath.TryNormalizeDirectory(command.Path, out source, out var sourceError))
-                return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", sourceError);
+            source = sourceDirectory;
             if (!VirtualPath.TryNormalizeDirectory(command.DestinationPath, out destination, out var destinationError))
                 return CommandResult<EditorFileSystemResult>.Rejected("invalid-file-path", destinationError);
             if (source.Length == 0 || destination.Length == 0)
@@ -119,6 +120,9 @@ public sealed class EditorFileSystemCommandHandler : ICommandHandler<EditorFileS
             if (destination.StartsWith(source + "/", StringComparison.Ordinal))
                 return CommandResult<EditorFileSystemResult>.Rejected("move-into-self", "A directory cannot be moved into itself.");
         }
+
+        if (source == destination)
+            return Success(serverId, hostname, source, destination, isDirectory);
 
         if (files.TryReadFile(serverId, destination, out _) || files.DirectoryExists(serverId, destination))
             return CommandResult<EditorFileSystemResult>.Rejected("destination-already-exists", $"The destination '{destination}' already exists. Existing files and directories are never overwritten.");
