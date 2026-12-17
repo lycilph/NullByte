@@ -32,7 +32,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 - `npm run test:vscode` launches a clean VS Code Extension Host and runs filesystem, language-provider and diagnostics regression tests against deterministic fake game clients. Coverage includes multi-server path mapping, file mutations/conflicts/notifications, completion, hover, signature help, go-to-definition, diagnostic severity/range mapping, aggregation/deduplication and stale-response guards. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
 - On Linux, run the Extension Host tests under Xvfb: `xvfb-run -a npm run test:vscode`.
 
-The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu. The workflow currently validates source and tests; it does not yet package a VSIX or run a clean-profile installation. Those checks are the final M11.6 release gate.
+The GitHub Actions workflow runs both test layers on Windows and Ubuntu, then packages the VSIX on Ubuntu and verifies its contents before uploading it as the `nullbyte-vscode-v0.1.0` artifact. Clean-profile installation and live-game acceptance remain manual release gates.
 
 ## Connection lifecycle
 
