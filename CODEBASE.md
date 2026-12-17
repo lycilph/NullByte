@@ -40,7 +40,7 @@ This document maps the repository as it exists on the current WPF development li
 ├── Architecture.Tests/         dependency architecture tests
 ├── NullByte.vscode/             standalone TypeScript VS Code extension and its own CI
 │   ├── src/                      protocol client, discovery, virtual multi-server filesystem and language providers
-│   └── test/                     protocol and discovery unit tests
+│   └── test/                     Node.js unit tests and VS Code Extension Host regression tests
 ├── Scripts/                     repository scripts
 ├── wiki/                        generated/published wiki source copy
 └── *.md                         architecture and project documentation
