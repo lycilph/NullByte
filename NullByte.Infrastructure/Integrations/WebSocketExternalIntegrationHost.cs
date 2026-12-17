@@ -519,19 +519,26 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
                 var payload = message.ToArray();
                 var requestedMinor = ReadRequestedProtocolMinor(payload);
-                var wasInitialized = initialized;
                 initialized = await ProcessMessageAsync(
-                    socket, actor, payload, initialized, sendLock, cancellationToken).ConfigureAwait(false);
-                if (!wasInitialized && initialized && requestedMinor >= 1 && protocolHandler is not null)
-                {
-                    eventSubscription = protocolHandler.SubscribeToEvents(
-                        gameEvent =>
+                    socket,
+                    actor,
+                    payload,
+                    initialized,
+                    sendLock,
+                    cancellationToken,
+                    () =>
+                    {
+                        if (requestedMinor >= 1 && protocolHandler is not null)
                         {
-                            if (gameEvent is FileChangedEvent changed)
-                                _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
-                        },
-                        () => _ = SendWorkspaceResetNotificationAsync(socket, sendLock, cancellationToken));
-                }
+                            eventSubscription = protocolHandler.SubscribeToEvents(
+                                gameEvent =>
+                                {
+                                    if (gameEvent is FileChangedEvent changed)
+                                        _ = SendFileChangedNotificationAsync(socket, sendLock, changed, cancellationToken);
+                                },
+                                () => _ = SendWorkspaceResetNotificationAsync(socket, sendLock, cancellationToken));
+                        }
+                    }).ConfigureAwait(false);
             }
         }
         finally
@@ -540,7 +547,14 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
     }
 
-    private async Task<bool> ProcessMessageAsync(WebSocket socket, Actor actor, byte[] payload, bool initialized, SemaphoreSlim sendLock, CancellationToken cancellationToken)
+    private async Task<bool> ProcessMessageAsync(
+        WebSocket socket,
+        Actor actor,
+        byte[] payload,
+        bool initialized,
+        SemaphoreSlim sendLock,
+        CancellationToken cancellationToken,
+        Action onInitialized)
     {
         object? requestId = null;
         try
@@ -579,18 +593,34 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 ExternalIntegrationInitialization initialization = protocolHandler is null
                     ? new ExternalIntegrationInitialization(false, Array.Empty<string>())
                     : await protocolHandler.GetInitializationInfoAsync(actor, cancellationToken).ConfigureAwait(false);
-                await SendResultAsync(
-                    socket,
-                    requestId,
-                    new
+                // Keep the send lock while installing the event subscription. Notifications
+                // can then be queued immediately, but cannot overtake the initialize response.
+                await sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var response = JsonSerializer.SerializeToUtf8Bytes(new
                     {
-                        protocolId = ProtocolId,
-                        protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) },
-                        gameInstanceId = instanceId,
-                        gameReady = initialization.GameReady,
-                        capabilities = initialization.Capabilities
-                    },
-                    sendLock, cancellationToken).ConfigureAwait(false);
+                        requestId,
+                        result = new
+                        {
+                            protocolId = ProtocolId,
+                            protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) },
+                            gameInstanceId = instanceId,
+                            gameReady = initialization.GameReady,
+                            capabilities = initialization.Capabilities
+                        }
+                    }, JsonOptions);
+                    await socket.SendAsync(
+                        new ArraySegment<byte>(response),
+                        WebSocketMessageType.Text,
+                        true,
+                        cancellationToken).ConfigureAwait(false);
+                    onInitialized();
+                }
+                finally
+                {
+                    sendLock.Release();
+                }
                 return true;
             }
             if (!initialized)
