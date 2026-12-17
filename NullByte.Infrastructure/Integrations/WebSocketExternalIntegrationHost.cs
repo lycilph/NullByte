@@ -615,7 +615,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                         WebSocketMessageType.Text,
                         true,
                         cancellationToken).ConfigureAwait(false);
-                    onInitialized();
+                    if (!initialized)
+                        onInitialized();
                 }
                 finally
                 {
