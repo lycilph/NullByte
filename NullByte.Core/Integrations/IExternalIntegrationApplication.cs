@@ -90,6 +90,16 @@ public interface IExternalIntegrationApplication
         long documentVersion,
         IReadOnlyList<ScriptSourceFile> openDocuments,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+        Actor actor,
+        Guid serverId,
+        string documentId,
+        string fileName,
+        string sourceText,
+        long documentVersion,
+        IReadOnlyList<ScriptSourceFile> openDocuments,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Current player workspace details exposed to an external editor.</summary>
