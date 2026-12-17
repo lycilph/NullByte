@@ -347,6 +347,7 @@ The following work is part of completing the agreed feature set:
 - [x] Add diagnostics-controller Extension Host lifecycle coverage for included-file change refresh, clearing on disconnect, fresh-client republishing after reconnect, and removal when the final open script closes.
 - [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
 - [x] Add host regression tests for cancellation of an in-flight application request after client disconnect, draining incomplete handshakes before stop completes, rejecting non-loopback Origin headers, accepting loopback origins and rejecting credentials from before restart.
+- [x] Add host tests for stale discovery replacement after exclusive-lock acquisition and owner-only Unix discovery directory/document/lock permissions.
 - [ ] Complete remaining lifecycle/security acceptance coverage: start/stop/restart while playing, stale discovery cleanup, malformed requests, payload/connection saturation and preservation of already-running scripts.
 - [ ] Verify protocol compatibility and capability negotiation for every added method.
 - [ ] Update setup documentation and the codebase/roadmap maps as implementation evolves.
