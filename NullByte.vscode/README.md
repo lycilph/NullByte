@@ -35,9 +35,10 @@ The token is never written to the output channel. The extension does not accept 
 - One **NullByte** workspace root containing a folder for every server discovered by the player. Server folders display only their hostname and contain that server's virtual files.
 - File editing with optimistic-concurrency saves and game-pushed create/change/delete notifications.
 - `.cx` game scripts are automatically assigned VS Code's `csharp` language mode, enabling C# syntax highlighting and the extension's language features when the C# language support is installed.
-- C# completion, hover, signature help and go-to-definition through the game's language service.
+- C# completion, hover, signature help, go-to-definition and compiler/analyzer diagnostics through the game's language service.
+- Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 
-Script execution and compiler diagnostics are not yet exposed by the rewritten protocol. RAM-cost and CodeLens actions are also not yet restored.
+Script execution and RAM-cost/CodeLens actions are not yet exposed by the rewritten protocol.
 
 ## Security and boundaries
 
