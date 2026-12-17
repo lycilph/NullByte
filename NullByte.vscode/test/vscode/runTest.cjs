@@ -143,14 +143,20 @@ exports.run = async function run() {
   // another folder to an unrelated project.
   const workspaceA = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-a-"));
   const workspaceB = fs.mkdtempSync(path.join(os.tmpdir(), "nullbyte-workspace-b-"));
-  const waitForWorkspaceChange = () => new Promise(resolve => {
+  const waitForWorkspaceChange = (operation) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      subscription.dispose();
+      reject(new Error(`Timed out waiting for workspace folder change: ${operation}`));
+    }, 10000);
     const subscription = vscode.workspace.onDidChangeWorkspaceFolders(event => {
+      clearTimeout(timeout);
       subscription.dispose();
       resolve(event);
     });
   });
+  console.log("Extension Host test: preparing an existing multi-folder workspace.");
   const initialFolderCount = vscode.workspace.workspaceFolders?.length ?? 0;
-  const initialWorkspaceChange = waitForWorkspaceChange();
+  const initialWorkspaceChange = waitForWorkspaceChange("initial multi-folder setup");
   assert.equal(vscode.workspace.updateWorkspaceFolders(
     0,
     initialFolderCount,
@@ -158,8 +164,11 @@ exports.run = async function run() {
     { uri: vscode.Uri.file(workspaceB), name: "Another Project" },
   ), true);
   await initialWorkspaceChange;
+  console.log("Extension Host test: existing multi-folder workspace is ready.");
 
+  console.log("Extension Host test: replacing workspace with NullByte.");
   await game.provider.ensureWorkspaceFolder();
+  console.log("Extension Host test: NullByte workspace replacement completed.");
   assert.equal(vscode.workspace.workspaceFolders?.length, 1);
   assert.equal(vscode.workspace.workspaceFolders[0].uri.toString(), uri("/").toString());
   assert.equal(vscode.workspace.workspaceFolders[0].name, "NullByte");
@@ -170,6 +179,7 @@ exports.run = async function run() {
   fs.rmSync(workspaceA, { recursive: true, force: true });
   fs.rmSync(workspaceB, { recursive: true, force: true });
 
+  console.log("Extension Host test: starting filesystem and language-provider regression checks.");
   await game.initialize();
 
   const root = await game.provider.readDirectory(uri("/"));
