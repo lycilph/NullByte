@@ -23,10 +23,16 @@ export class ExternalIntegrationClient {
     private readonly requestTimeoutMs: number,
   ) {}
 
-  static async connect(discovery: DiscoveryDocument, requestTimeoutMs: number): Promise<ExternalIntegrationClient> {
+  static async connect(
+    discovery: DiscoveryDocument,
+    requestTimeoutMs: number,
+    onLog: (message: string) => void,
+  ): Promise<ExternalIntegrationClient> {
     const client = new ExternalIntegrationClient(discovery, requestTimeoutMs);
     try {
+      onLog(`Opening WebSocket to ${discovery.endpoint} for instance ${discovery.instanceId}.`);
       await client.open();
+      onLog(`WebSocket opened for instance ${discovery.instanceId}; sending initialize request.`);
       const initialized = await client.request<InitializationResult>("initialize", {
         protocolId, protocolVersion,
       });
@@ -37,6 +43,9 @@ export class ExternalIntegrationClient {
         throw new ProtocolError("invalid-initialize", "The game returned an invalid initialization response.");
       }
       client.capabilities = initialized.capabilities;
+      onLog(
+        `Initialize completed for instance ${initialized.gameInstanceId}; gameReady=${initialized.gameReady}; protocol=${initialized.protocolVersion.major}.${initialized.protocolVersion.minor}; capabilities=${initialized.capabilities.join(", ")}.`,
+      );
       return client;
     } catch (error) {
       client.close();
@@ -97,7 +106,11 @@ export class ExternalIntegrationClient {
     });
     this.socket = socket;
     socket.on("message", data => this.handleMessage(data.toString()));
-    socket.on("close", () => this.handleClose());
+    socket.on("close", (code, reason) => {
+      this.handleClose(new Error(
+        `WebSocket closed (code=${code}, reason='${reason.toString("utf8")}').`,
+      ));
+    });
     socket.on("error", error => {
       if (socket.readyState === WebSocket.CONNECTING) this.handleClose(error);
     });
@@ -176,6 +189,11 @@ export class IntegrationController {
   get connected(): boolean { return this.client?.isOpen === true; }
   get activeClient(): ExternalIntegrationClient | undefined { return this.client; }
 
+  describeConnection(): string {
+    if (!this.client) return `client=none; instance=${this.currentInstanceId ?? "none"}`;
+    return `client=present; websocketOpen=${this.client.isOpen}; instance=${this.currentInstanceId ?? "none"}`;
+  }
+
   onNotification(handler: (method: string, params: unknown) => void): void {
     this.notificationHandler = handler;
     this.client?.onNotification(handler);
@@ -184,15 +202,18 @@ export class IntegrationController {
   start(): void {
     if (this.running) return;
     this.running = true;
+    this.onLog("Connection controller started; beginning discovery.");
     this.onState("discovering");
     void this.runLoop();
   }
 
   stop(): void {
     this.running = false;
+    this.onLog(`Stopping connection controller; ${this.describeConnection()}.`);
     this.client?.close();
     this.client = undefined;
     this.currentInstanceId = undefined;
+    this.onLog("Active integration client cleared by stop.");
     this.onState("stopped");
   }
 
@@ -220,10 +241,12 @@ export class IntegrationController {
         }
 
         this.client?.close();
+        if (this.client) this.onLog("Previous integration client closed before connecting to the discovered instance.");
         this.client = undefined;
         this.currentInstanceId = undefined;
+        this.onLog(`Active integration client cleared; connecting to instance ${discovery.instanceId}.`);
         this.onState("connecting");
-        const client = await ExternalIntegrationClient.connect(discovery, this.requestTimeoutMs);
+        const client = await ExternalIntegrationClient.connect(discovery, this.requestTimeoutMs, this.onLog);
         if (!this.running) {
           client.close();
           break;
@@ -232,12 +255,14 @@ export class IntegrationController {
         if (this.notificationHandler) client.onNotification(this.notificationHandler);
         this.currentInstanceId = discovery.instanceId;
         retryDelay = 1000;
+        this.onLog(`Client assigned after initialize; ${this.describeConnection()}.`);
         this.onState("connected", client.discovery.instanceId);
-        this.onLog(`Connected to NullByte instance ${discovery.instanceId}.`);
         await client.closed;
+        this.onLog(`WebSocket close observed for instance ${discovery.instanceId}; ${this.describeConnection()}.`);
         if (this.client === client) {
           this.client = undefined;
           this.currentInstanceId = undefined;
+          this.onLog("Active integration client cleared after WebSocket close.");
         }
         if (this.running) {
           this.onState("waiting", "The game integration disconnected; reconnecting.");
