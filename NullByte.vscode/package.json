@@ -94,5 +94,10 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lycilph/NullByte.git",
+    "directory": "NullByte.vscode"
   }
 }
