@@ -45,6 +45,15 @@ public interface IExternalIntegrationApplication
         bool mustNotExist,
         CancellationToken cancellationToken = default);
 
+    Task<CommandResult<EditorFileSystemResult>> ManageFileSystemAsync(
+        Actor actor,
+        Guid serverId,
+        EditorFileSystemOperation operation,
+        string path,
+        string? destinationPath = null,
+        bool recursive = false,
+        CancellationToken cancellationToken = default);
+
     Task<ScriptCompletionResult> GetCompletionsAsync(
         Actor actor,
         Guid serverId,
