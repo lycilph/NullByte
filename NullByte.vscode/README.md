@@ -28,6 +28,7 @@ The token is never written to the output channel. The extension does not accept 
 - **NullByte: Disconnect** — stop this extension's connection attempts.
 - **NullByte: Open Workspace** — add the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
+- **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. The editor also exposes this command through a CodeLens at the top of each game script.
 
 ## Current support
 
@@ -38,8 +39,9 @@ The token is never written to the output channel. The extension does not accept 
 - `.cx` game scripts are automatically assigned VS Code's `csharp` language mode, enabling C# syntax highlighting and the extension's language features when the C# language support is installed.
 - C# completion, hover, signature help, go-to-definition and compiler/analyzer diagnostics through the game's language service.
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
+- Static RAM-cost analysis using the game's compiler and Script API cost annotations, with a per-component breakdown and compiler/analyzer errors when analysis cannot complete.
 
-The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes RAM-cost command/CodeLens, separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
