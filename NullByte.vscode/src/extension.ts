@@ -24,6 +24,7 @@ export function activate(context: vscode.ExtensionContext): void {
   updateStatus(status, "stopped");
   controller = new IntegrationController(
     (state, detail) => {
+      log(`Connection state: ${state}${detail ? ` (${detail})` : ""}; ${controller?.describeConnection() ?? "controller initializing"}.`);
       updateStatus(status, state, detail);
       if (state === "connected") {
         if (replaceWorkspaceOnNextConnection) {
