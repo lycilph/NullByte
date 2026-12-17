@@ -315,8 +315,11 @@ public sealed class WebSocketExternalIntegrationHostTests
 
     private static async Task<JsonDocument> ReceiveAsync(ClientWebSocket client)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+
         var buffer = new byte[4096];
-        var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), TestContext.Current.CancellationToken);
+        var result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), timeout.Token);
         return JsonDocument.Parse(buffer.AsMemory(0, result.Count));
     }
 
