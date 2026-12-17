@@ -78,7 +78,8 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "tsx --test test/protocol.test.ts test/discovery.test.ts test/documents.test.ts test/scriptArguments.test.ts",
-    "vscode:prepublish": "npm run compile"
+    "vscode:prepublish": "npm run compile",
+    "test:vscode": "npx --yes --package=@vscode/test-electron@2.5.2 -- node test/vscode/launch.cjs"
   },
   "dependencies": {
     "ws": "^8.18.0"
