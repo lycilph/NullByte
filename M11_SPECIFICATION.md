@@ -188,10 +188,10 @@ The first rewritten extension will support these workflows, subject to the detai
 2. **Browse game files** — expose one `NullByte` virtual workspace root containing a folder for every server discovered by the player. Each server folder is labelled only with its hostname and exposes that server's script files, without exposing raw filesystem internals. The current server is identified by protocol metadata, not by changing its folder name.
 3. **Open and edit scripts** — read files through Core file operations and save with optimistic concurrency checks so external changes are not silently overwritten.
 4. **Language intelligence** — provide completion, hover, signature help, definition and diagnostics from NullByte's scripting language services. The extension publishes debounced diagnostics for open `.cx` documents and included files to VS Code's Problems panel, preserving source ranges, severity and diagnostic IDs. Results are correlated to the submitted document version so stale responses are discarded.
-5. **Run scripts** — invoke the game-owned script process lifecycle, with explicit script path and arguments. Unsaved content must be saved before execution. Return process identity and structured compilation/start errors. Running processes remain owned by the game and follow the existing process lifecycle rules.
+5. **Run scripts** — invoke the game-owned script process lifecycle, with explicit script path and arguments. The VS Code client provides a simple Run command that supplies no arguments and a separate Run with Arguments command that prompts for them. Unsaved content must be saved before execution. Return process identity and structured compilation/start errors. Running processes remain owned by the game and follow the existing process lifecycle rules.
 6. **Connection feedback** — surface disconnected, incompatible, unauthorized, busy, integration-stopped and game-shutdown states clearly.
 
-The extension does not compile or execute scripts locally. It does not implement a parallel parser or language semantic model.
+The extension does not compile or execute scripts locally. It does not implement a parallel parser or language semantic model. The agreed legacy feature-parity scope and explicit deferrals are tracked in [M11_GAP_ANALYSIS.md](M11_GAP_ANALYSIS.md); that document is maintained alongside this specification as implementation progresses.
 
 ## 9. File consistency and security
 
@@ -233,9 +233,10 @@ Script execution is subject to existing actor policy, RAM, capability, process o
 
 - Discovery and connection state, including integration stopped/started while VS Code remains open.
 - Protocol version mismatch and authentication failures.
-- File provider, pushed file-change handling, directory refresh and document save/conflict behavior.
+- File provider, pushed file-change handling, directory refresh, document save/conflict behavior, directory creation, delete and rename/move.
 - Language feature mapping and diagnostics.
-- Run command and argument handling.
+- Run (no arguments) and Run with Arguments command handling.
+- RAM-cost command and CodeLens behavior.
 - Reconnect and game shutdown behavior.
 
 ### M11 acceptance
