@@ -28,7 +28,7 @@ The token is never written to the output channel. The extension does not accept 
 - **NullByte: Disconnect** — stop this extension's connection attempts.
 - **NullByte: Open Workspace** — add the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
-- **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. The editor also exposes this command through a CodeLens at the top of each game script.
+- **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. Each game script also displays its calculated cost automatically in a CodeLens (`RAM: xx.xx GB`). It recalculates after edits and changes to other open or included files, with a short debounce and per-document-version caching. While analysis is running it displays `RAM: Calculating…`; scripts that cannot be analyzed display `RAM: Unavailable`. Selecting the CodeLens opens the existing breakdown command.
 
 ## Current support
 
