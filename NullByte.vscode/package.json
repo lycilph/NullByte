@@ -58,7 +58,7 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "tsx --test test/protocol.test.ts test/discovery.test.ts",
+    "test": "tsx --test test/protocol.test.ts test/discovery.test.ts test/documents.test.ts",
     "vscode:prepublish": "npm run compile"
   },
   "dependencies": {
