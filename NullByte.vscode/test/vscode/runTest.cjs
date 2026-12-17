@@ -159,15 +159,13 @@ exports.run = async function run() {
   ), true);
   await initialWorkspaceChange;
 
-  const replacementWorkspaceChange = waitForWorkspaceChange();
-  game.provider.ensureWorkspaceFolder();
-  await replacementWorkspaceChange;
+  await game.provider.ensureWorkspaceFolder();
   assert.equal(vscode.workspace.workspaceFolders?.length, 1);
   assert.equal(vscode.workspace.workspaceFolders[0].uri.toString(), uri("/").toString());
   assert.equal(vscode.workspace.workspaceFolders[0].name, "NullByte");
 
   // Re-opening the workspace is idempotent and does not add duplicate folders.
-  game.provider.ensureWorkspaceFolder();
+  await game.provider.ensureWorkspaceFolder();
   assert.equal(vscode.workspace.workspaceFolders?.length, 1);
   fs.rmSync(workspaceA, { recursive: true, force: true });
   fs.rmSync(workspaceB, { recursive: true, force: true });
