@@ -39,7 +39,7 @@ public sealed class WebSocketExternalIntegrationHostTests
     {
         using var directory = new TemporaryDirectory();
         var discoveryPath = directory.GetFilePath("integration.json");
-        await File.WriteAllTextAsync(discoveryPath, """{"instanceId":"stale-instance","token":"stale-token"}""");
+        await File.WriteAllTextAsync(discoveryPath, """{"instanceId":"stale-instance","token":"stale-token"}""", TestContext.Current.CancellationToken);
         await using var host = new WebSocketExternalIntegrationHost(discoveryPath);
 
         await host.StartAsync(TestContext.Current.CancellationToken);
@@ -486,11 +486,11 @@ public sealed class WebSocketExternalIntegrationHostTests
         await SendAsync(client,
             "{\"requestId\":\"read-blocked\",\"method\":\"files.read\",\"params\":{\"serverId\":\""
             + serverId + "\",\"path\":\"scripts/main.cx\"}}");
-        await application.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await application.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         client.Abort();
 
-        await application.ReadCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await application.ReadCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await host.RestartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
