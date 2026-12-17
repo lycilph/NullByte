@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { IntegrationController, ConnectionState } from "./connection";
 import { GameFileSystemProvider } from "./filesystem";
-import { registerLanguageFeatures } from "./language";
+import { registerLanguageFeatures, ScriptDiagnosticsController } from "./language";
 
 let controller: IntegrationController | undefined;
 
@@ -18,17 +18,21 @@ export function activate(context: vscode.ExtensionContext): void {
   const requestTimeout = config.get<number>("requestTimeoutMs", 10000);
 
   let fileSystem: GameFileSystemProvider | undefined;
+  let diagnostics: ScriptDiagnosticsController | undefined;
   controller = new IntegrationController(
     (state, detail) => {
       updateStatus(status, state, detail);
       if (state === "connected") {
         try {
           fileSystem?.ensureWorkspaceFolder();
-          void fileSystem?.refreshAll();
+          const refresh = fileSystem?.refreshAll();
+          if (refresh) void refresh.then(() => diagnostics?.refreshAll());
           log("Opened the NullByte workspace automatically after connecting.");
         } catch (error) {
           log(`Could not open the NullByte workspace automatically: ${error instanceof Error ? error.message : String(error)}`);
         }
+      } else {
+        diagnostics?.clear();
       }
     },
     log,
@@ -46,7 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
       void applyGameScriptLanguage(document, log);
     }),
   );
-  registerLanguageFeatures(context, controller, fileSystem);
+  diagnostics = registerLanguageFeatures(context, controller, fileSystem, log);
 
   // Documents can already be open when the extension activates (for example after reload).
   for (const document of vscode.workspace.textDocuments) {
