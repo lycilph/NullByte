@@ -4,7 +4,7 @@ A clean TypeScript implementation of the NullByte external-editor client. It con
 
 ## Development
 
-Requirements: Node.js 20+, npm and Visual Studio Code 1.96+.
+Requirements: Node.js 20+, npm and Visual Studio Code 1.96+. Packaging the VSIX requires Node.js 22+.
 
 ```powershell
 cd NullByte.vscode
@@ -13,6 +13,16 @@ npm test
 npm run compile
 code .
 ```
+
+To create an installable VSIX from a clean dependency install (Node.js 22+):
+
+```powershell
+npm ci
+npm test
+npm run package
+```
+
+The command uses the pinned `@vscode/vsce` 4.1.1 tool and runs the extension prepublish compile. It creates `nullbyte.nullbyte-vscode-0.1.0.vsix` in this directory. The GitHub Actions workflow also builds and uploads the VSIX as a downloadable artifact.
 
 Press F5 to launch an Extension Development Host after opening this folder in VS Code.
 
@@ -55,7 +65,7 @@ The integration host is stopped by default. In the running NullByte game, open *
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 - Static RAM-cost analysis using the game's compiler and Script API cost annotations, with a per-component breakdown and compiler/analyzer errors when analysis cannot complete.
 
-The agreed feature-parity scope, automated coverage, deliberate deferrals and packaging requirements are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. M11 remains open until the VSIX is packaged and clean-profile installation is validated against the corresponding game build. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed feature-parity scope, automated coverage, deliberate deferrals and packaging requirements are consolidated in the repository-root `M11_SPECIFICATION.md`, §§13–15. M11 remains open until the VSIX is packaged and clean-profile installation is validated against the corresponding game build. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
