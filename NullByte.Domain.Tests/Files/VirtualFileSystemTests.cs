@@ -69,6 +69,37 @@ public sealed class VirtualFileSystemTests
     }
 
     [Fact]
+    public void DeleteDirectory_WhenRecursive_PublishesChangesForEveryRemovedDescendant()
+    {
+        var files = new VirtualFileSystem();
+        var changes = new List<FileChange>();
+        files.Changed += changes.Add;
+        files.WriteFile(Server, "tree/nested/a.txt", "data");
+        changes.Clear();
+
+        Assert.True(files.DeleteDirectory(Server, "tree", recursive: true));
+
+        Assert.Contains(changes, change => change == new FileChange(Server, "tree/nested/a.txt", FileChangeKind.Deleted));
+        Assert.Contains(changes, change => change == new FileChange(Server, "tree/nested", FileChangeKind.Deleted, true));
+        Assert.Contains(changes, change => change == new FileChange(Server, "tree", FileChangeKind.Deleted, true));
+    }
+
+    [Fact]
+    public void MoveDirectory_WhenMovingTree_PublishesOldAndNewPathsForOpenDocuments()
+    {
+        var files = new VirtualFileSystem();
+        var changes = new List<FileChange>();
+        files.Changed += changes.Add;
+        files.WriteFile(Server, "old/nested/a.txt", "data");
+        changes.Clear();
+
+        Assert.True(files.MoveDirectory(Server, "old", "new"));
+
+        Assert.Contains(changes, change => change == new FileChange(Server, "old/nested/a.txt", FileChangeKind.Deleted));
+        Assert.Contains(changes, change => change == new FileChange(Server, "new/nested/a.txt", FileChangeKind.Created));
+    }
+
+    [Fact]
     public void CopyFile_StateWithExistingSource_CopiesContentCreatesParentsAndLeavesSource()
     {
         var files = new VirtualFileSystem();
