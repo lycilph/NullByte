@@ -31,10 +31,17 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
 
     public async Task<ExternalIntegrationInitialization> GetInitializationInfoAsync(
         Actor actor,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int protocolMinor = 2)
     {
         var workspace = await application.GetWorkspaceAsync(actor, cancellationToken).ConfigureAwait(false);
-        return new ExternalIntegrationInitialization(workspace is not null, SupportedCapabilities);
+        var capabilities = SupportedCapabilities.Where(capability => capability switch
+        {
+            "files.changed" or "workspace.reset" => protocolMinor >= 1,
+            "language.diagnostics" => protocolMinor >= 2,
+            _ => true
+        }).ToArray();
+        return new ExternalIntegrationInitialization(workspace is not null, capabilities);
     }
 
     public async Task<ExternalIntegrationProtocolResult> HandleAsync(
