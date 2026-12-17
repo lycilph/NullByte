@@ -17,13 +17,12 @@ public sealed partial class ScriptLanguageService
         ArgumentNullException.ThrowIfNull(request.SourceText);
         ArgumentNullException.ThrowIfNull(request.IncludedFiles);
 
-        var diagnostics = await GetDiagnosticsAsync(request, cancellationToken).ConfigureAwait(false);
+        var analysis = await AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+        var diagnostics = analysis.Diagnostics;
         if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
             return new ScriptRamCostResult(null, [], diagnostics);
 
-        var prepared = await PrepareAsync(request, 0, cancellationToken).ConfigureAwait(false);
-        var compilation = await prepared.Document.Project
-            .GetCompilationAsync(cancellationToken).ConfigureAwait(false) as CSharpCompilation;
+        var compilation = analysis.Compilation;
         if (compilation is null)
             return new ScriptRamCostResult(null, [], diagnostics);
 
