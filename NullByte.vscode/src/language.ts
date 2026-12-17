@@ -526,7 +526,7 @@ export function aggregateDiagnosticGroups(
       }
     }
   }
-  return [...aggregated.values()].map(item => [item.uri, [...item.diagnostics.values()]]);
+  return [...aggregated.values()].map(item => [item.uri, [...item.diagnostics.values()]] as [vscode.Uri, vscode.Diagnostic[]]);
 }
 
 /** Convert the protocol's 1-based source positions and severity into VS Code diagnostics. */
