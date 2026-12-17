@@ -208,27 +208,24 @@ exports.run = async function run() {
   assert.ok(events.some(event => event.uri.toString() === uri("/home").toString()));
 
   // A notification must invalidate cached metadata so stat/read observes external edits.
-  const beforeExternalChange = await game.provider.stat(file);
+  const beforeExternalChange = await game.provider.stat(newFile);
   const externalFile = game.file("changed outside VS Code");
-  game.files.get("home-id").set("main.cx", externalFile);
-  game.provider.handleNotification("files.changed", {
-    serverId: "home-id", path: "main.cx", kind: "changed", isDirectory: false,
-  });
-  const afterExternalChange = await game.provider.stat(file);
-  assert.notEqual(afterExternalChange.size, beforeExternalChange.size);
-  assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "changed outside VS Code");
+  game.files.get("home-id").set("new.cx", externalFile);
 
   // A stale editor write is rejected rather than silently replacing the external edit.
   await assert.rejects(
-    () => game.provider.writeFile(file, Buffer.from("stale editor buffer"), { create: false, overwrite: true }),
+    () => game.provider.writeFile(newFile, Buffer.from("stale editor buffer"), { create: false, overwrite: true }),
     error => error instanceof vscode.FileSystemError && error.code === "Unavailable",
   );
   game.provider.handleNotification("files.changed", {
-    serverId: "home-id", path: "main.cx", kind: "changed", isDirectory: false,
+    serverId: "home-id", path: "new.cx", kind: "changed", isDirectory: false,
   });
-  await game.provider.readFile(file);
-  await game.provider.writeFile(file, Buffer.from("reloaded and saved"), { create: false, overwrite: true });
-  assert.equal(Buffer.from(await game.provider.readFile(file)).toString("utf8"), "reloaded and saved");
+  const afterExternalChange = await game.provider.stat(newFile);
+  assert.notEqual(afterExternalChange.size, beforeExternalChange.size);
+  assert.equal(Buffer.from(await game.provider.readFile(newFile)).toString("utf8"), "changed outside VS Code");
+
+  await game.provider.writeFile(newFile, Buffer.from("reloaded and saved"), { create: false, overwrite: true });
+  assert.equal(Buffer.from(await game.provider.readFile(newFile)).toString("utf8"), "reloaded and saved");
 
   await game.provider.delete(uri("/home/renamed"), { recursive: true });
   await assert.rejects(
