@@ -375,5 +375,76 @@ exports.run = async function run() {
   assert.equal(await disconnectedProviders.definition.provideDefinition(document, caret), undefined);
   assert.equal(languageRequests.length, requestCount);
 
-  console.log("VS Code filesystem and language-provider Extension Host tests passed.");
+  // Diagnostics mapping, aggregation and stale-response guards.
+  const {
+    aggregateDiagnosticGroups,
+    isCurrentDiagnosticsResponse,
+    toVsCodeDiagnostic,
+  } = require("../../out/language");
+  const targetUri = uri("/ironworks/scripts/lib/network.cx");
+  const warning = toVsCodeDiagnostic({
+    id: "NB2001",
+    message: "Included-file warning",
+    severity: "warning",
+    line: 3,
+    column: 4,
+    endLine: 3,
+    endColumn: 9,
+  });
+  const error = toVsCodeDiagnostic({
+    id: "CS1002",
+    message: "Expected semicolon",
+    severity: "error",
+    line: 5,
+    column: 10,
+    endLine: 5,
+    endColumn: 10,
+  });
+  assert.equal(warning.severity, vscode.DiagnosticSeverity.Warning);
+  assert.equal(warning.source, "NullByte");
+  assert.equal(warning.code, "NB2001");
+  assert.deepEqual(warning.range.start, new vscode.Position(2, 3));
+  assert.deepEqual(warning.range.end, new vscode.Position(2, 8));
+  assert.equal(error.severity, vscode.DiagnosticSeverity.Error);
+  assert.deepEqual(error.range.start, new vscode.Position(4, 9));
+  assert.deepEqual(error.range.end, new vscode.Position(4, 10));
+
+  const firstResults = new Map([[
+    targetUri.toString(),
+    { uri: targetUri, diagnostics: [warning, error] },
+  ]]);
+  const secondResults = new Map([[
+    targetUri.toString(),
+    { uri: targetUri, diagnostics: [warning] },
+  ]]);
+  const aggregated = aggregateDiagnosticGroups([firstResults, secondResults]);
+  assert.equal(aggregated.length, 1);
+  assert.equal(aggregated[0][0].toString(), targetUri.toString());
+  assert.equal(aggregated[0][1].length, 2, "duplicate included-file diagnostics should be deduplicated");
+  assert.deepEqual(
+    aggregated[0][1].map(item => item.code).sort(),
+    ["CS1002", "NB2001"],
+  );
+
+  const requestClient = {};
+  const currentResponse = {
+    generation: 4,
+    currentGeneration: 4,
+    documentClosed: false,
+    documentVersion: 8,
+    responseVersion: 8,
+    activeClient: requestClient,
+    requestClient,
+  };
+  assert.equal(isCurrentDiagnosticsResponse(currentResponse), true);
+  assert.equal(isCurrentDiagnosticsResponse({ ...currentResponse, currentGeneration: 5 }), false,
+    "a newer diagnostics generation must reject the stale response");
+  assert.equal(isCurrentDiagnosticsResponse({ ...currentResponse, documentVersion: 9 }), false,
+    "a response for an older document version must be rejected");
+  assert.equal(isCurrentDiagnosticsResponse({ ...currentResponse, documentClosed: true }), false,
+    "responses for closed documents must be rejected");
+  assert.equal(isCurrentDiagnosticsResponse({ ...currentResponse, activeClient: {} }), false,
+    "responses from a disconnected/replaced client must be rejected");
+
+  console.log("VS Code filesystem, language-provider and diagnostics Extension Host tests passed.");
 };
