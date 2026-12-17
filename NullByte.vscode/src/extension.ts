@@ -61,6 +61,7 @@ function activateCore(context: vscode.ExtensionContext): void {
   let fileSystem: GameFileSystemProvider | undefined;
   let diagnostics: ScriptDiagnosticsController | undefined;
   let replaceWorkspaceOnNextConnection = false;
+  const connectionIntentKey = "connectionRequested";
   updateStatus(status, "stopped");
   controller = new IntegrationController(
     (state, detail) => {
@@ -113,17 +114,20 @@ function activateCore(context: vscode.ExtensionContext): void {
   const connectCommand = vscode.commands.registerCommand("nullbyte.connect", async () => {
     log(`Connect command invoked; ${controller?.describeConnection() ?? "controller unavailable"}.`);
     if (controller?.connected) {
+      await context.globalState.update(connectionIntentKey, false);
       replaceWorkspaceOnNextConnection = false;
       controller.stop();
       vscode.window.showInformationMessage("Disconnected from NullByte.");
     } else {
+      await context.globalState.update(connectionIntentKey, true);
       replaceWorkspaceOnNextConnection = true;
       controller?.start();
     }
   });
   context.subscriptions.push(
     connectCommand,
-    vscode.commands.registerCommand("nullbyte.disconnect", () => {
+    vscode.commands.registerCommand("nullbyte.disconnect", async () => {
+      await context.globalState.update(connectionIntentKey, false);
       replaceWorkspaceOnNextConnection = false;
       controller?.stop();
     }),
@@ -164,6 +168,21 @@ function activateCore(context: vscode.ExtensionContext): void {
     }),
   );
   log("NullByte commands registered.");
+
+  const connectionRequested = context.globalState.get<boolean>(connectionIntentKey, false);
+  if (connectionRequested && isNullByteWorkspace()) {
+    log("Resuming the previously requested connection in the restored NullByte workspace.");
+    controller.start();
+  }
+}
+
+function isNullByteWorkspace(): boolean {
+  const folders = vscode.workspace.workspaceFolders;
+  return folders?.length === 1 &&
+    folders[0].name === "NullByte" &&
+    folders[0].uri.scheme === "nullbyte" &&
+    folders[0].uri.authority.length === 0 &&
+    folders[0].uri.path === "/";
 }
 
 export function deactivate(): void {
