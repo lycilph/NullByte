@@ -357,7 +357,9 @@ The following work is part of completing the agreed feature set:
 
 Diagnostics are implemented in the rewritten extension, with mapping, aggregation, stale-response and controller lifecycle regression tests. The remaining deferred tests above are not required to duplicate the feature implementation. The extension continues to use C# language mode and game-managed discovery as the accepted initial-release choices.
 
-### 14.1 Manual acceptance before packaging
+#- [ ] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** does.
+- [ ] Confirm the first successful manual connection replaces the active workspace with the single NullByte workspace, and reconnecting after a game integration restart does not replace it again.
+## 14.1 Manual acceptance before packaging
 
 The following checks are intentionally performed against the running game and VS Code rather than simulated by a broad end-to-end test harness. Record the result during M11.5/M11.6 acceptance:
 
