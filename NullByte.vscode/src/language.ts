@@ -246,7 +246,7 @@ interface DiagnosticPayload {
   endColumn: number;
 }
 
-interface PublishedDiagnostics {
+export interface PublishedDiagnostics {
   uri: vscode.Uri;
   diagnostics: vscode.Diagnostic[];
 }
@@ -483,11 +483,6 @@ function completionKind(kind: string): vscode.CompletionItemKind {
   return vscode.CompletionItemKind.Text;
 }
 
-
-export interface PublishedDiagnostics {
-  uri: vscode.Uri;
-  diagnostics: vscode.Diagnostic[];
-}
 
 /** Accept a diagnostics response only while its originating document and connection are current. */
 export function isCurrentDiagnosticsResponse(input: {
