@@ -81,6 +81,23 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand("nullbyte.showOutput", () => output.show()),
+    vscode.commands.registerCommand("nullbyte.runScript", async (uri?: vscode.Uri) => {
+      await runGameScript(controller, fileSystem, uri, [], log);
+    }),
+    vscode.commands.registerCommand("nullbyte.runScriptWithArguments", async (uri?: vscode.Uri) => {
+      const input = await vscode.window.showInputBox({
+        title: "Run NullByte Script with Arguments",
+        prompt: "Enter script arguments. Use quotes for arguments containing spaces.",
+        placeHolder: 'hello "world with spaces" 42',
+        ignoreFocusOut: true,
+      });
+      if (input === undefined) return;
+      try {
+        await runGameScript(controller, fileSystem, uri, parseScriptArguments(input), log);
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
+      }
+    }),
   );
 
   controller.start();
@@ -128,4 +145,131 @@ function updateStatus(
       ? new vscode.ThemeColor("statusBarItem.warningBackground")
       : undefined;
   item.command = state === "connected" ? "nullbyte.disconnect" : "nullbyte.connect";
+}
+
+
+interface ScriptRunResponse {
+  succeeded: boolean;
+  pid: number;
+  failureMessage?: string | null;
+  diagnostics: {
+    id: string;
+    message: string;
+    severity: "warning" | "error";
+    line: number;
+    column: number;
+    file?: string | null;
+  }[];
+}
+
+async function runGameScript(
+  integration: IntegrationController | undefined,
+  provider: GameFileSystemProvider | undefined,
+  uri: vscode.Uri | undefined,
+  args: string[],
+  log: (message: string) => void,
+): Promise<void> {
+  const document = uri
+    ? await vscode.workspace.openTextDocument(uri)
+    : vscode.window.activeTextEditor?.document;
+  if (!document || document.uri.scheme !== "nullbyte" ||
+      !document.uri.path.toLocaleLowerCase("en-US").endsWith(".cx")) {
+    vscode.window.showWarningMessage("Open a NullByte .cx script before running it.");
+    return;
+  }
+
+  const client = integration?.activeClient;
+  if (!client?.isOpen) {
+    vscode.window.showWarningMessage("Connect to a running NullByte game before running a script.");
+    return;
+  }
+
+  const serverId = provider?.getServerId(document.uri);
+  const fileName = provider?.getGamePath(document.uri);
+  if (!serverId || !fileName) {
+    vscode.window.showErrorMessage("The active document is not a valid NullByte game file.");
+    return;
+  }
+
+  if (document.isDirty) {
+    const saved = await document.save();
+    if (!saved) {
+      vscode.window.showWarningMessage("The script could not be saved, so it was not run.");
+      return;
+    }
+  }
+
+  try {
+    const result = await client.request<ScriptRunResponse>("scripts.run", {
+      serverId,
+      fileName,
+      arguments: args,
+    });
+    for (const diagnostic of result.diagnostics ?? []) {
+      log(`Script ${diagnostic.severity} ${diagnostic.id} in '${diagnostic.file ?? fileName}' (${diagnostic.line},${diagnostic.column}): ${diagnostic.message}`);
+    }
+
+    if (!result.succeeded) {
+      const message = result.failureMessage ?? `Could not run '${fileName}'.`;
+      log(`Run failed for '${fileName}': ${message}`);
+      vscode.window.showErrorMessage(message);
+      return;
+    }
+
+    log(`Started '${fileName}' on server '${provider?.getServerHostname(serverId) ?? serverId}' (PID ${result.pid}).`);
+    vscode.window.showInformationMessage(`Running ${fileName} (PID ${result.pid}).`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    log(`Run request failed for '${fileName}': ${message}`);
+    vscode.window.showErrorMessage(`Could not run '${fileName}': ${message}`);
+  }
+}
+
+/** Parses a command-line-style argument string while preserving quoted spaces. */
+function parseScriptArguments(input: string): string[] {
+  const result: string[] = [];
+  let current = "";
+  let quote: "'" | '"' | undefined;
+  let escaped = false;
+  let tokenStarted = false;
+
+  for (const character of input) {
+    if (escaped) {
+      current += character;
+      escaped = false;
+      tokenStarted = true;
+      continue;
+    }
+    if (character === "\\" && quote !== "'") {
+      escaped = true;
+      tokenStarted = true;
+      continue;
+    }
+    if (quote) {
+      if (character === quote) quote = undefined;
+      else current += character;
+      tokenStarted = true;
+      continue;
+    }
+    if (character === "'" || character === '"') {
+      quote = character;
+      tokenStarted = true;
+      continue;
+    }
+    if (/\\s/.test(character)) {
+      if (tokenStarted) {
+        result.push(current);
+        current = "";
+        tokenStarted = false;
+      }
+      continue;
+    }
+    current += character;
+    tokenStarted = true;
+  }
+
+  if (escaped) current += "\\";
+  if (quote) throw new Error("The script arguments contain an unclosed quote.");
+  if (tokenStarted) result.push(current);
+  return result;
 }
