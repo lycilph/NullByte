@@ -38,3 +38,9 @@ jobs:
         run: npm test
       - name: Compile extension
         run: npm run compile
+      - name: Run VS Code Extension Host tests (Ubuntu)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:vscode
+      - name: Run VS Code Extension Host tests (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:vscode
