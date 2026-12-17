@@ -22,7 +22,7 @@ npm test
 npm run package
 ```
 
-The command uses the pinned `@vscode/vsce` 4.1.1 tool and runs the extension prepublish compile. It creates `nullbyte.nullbyte-vscode-0.1.0.vsix` in this directory. The GitHub Actions workflow also builds and uploads the VSIX as a downloadable artifact.
+The command uses the pinned `@vscode/vsce` 4.1.1 tool and runs the extension prepublish compile. It creates `nullbyte.nullbyte-vscode-0.1.0.vsix` in this directory. VSIX creation is intentionally a local, manual action; GitHub Actions does not package or upload releases.
 
 Press F5 to launch an Extension Development Host after opening this folder in VS Code.
 
@@ -32,7 +32,7 @@ Press F5 to launch an Extension Development Host after opening this folder in VS
 - `npm run test:vscode` launches a clean VS Code Extension Host and runs filesystem, language-provider and diagnostics regression tests against deterministic fake game clients. Coverage includes multi-server path mapping, file mutations/conflicts/notifications, completion, hover, signature help, go-to-definition, diagnostic severity/range mapping, aggregation/deduplication and stale-response guards. It downloads the pinned `@vscode/test-electron` runner on demand and uses the stable VS Code build.
 - On Linux, run the Extension Host tests under Xvfb: `xvfb-run -a npm run test:vscode`.
 
-The GitHub Actions workflow runs both test layers on Windows and Ubuntu, then packages the VSIX on Ubuntu and verifies its contents before uploading it as the `nullbyte-vscode-v0.1.0` artifact. Clean-profile installation and live-game acceptance remain manual release gates.
+The GitHub Actions workflow runs both test layers and compiles the extension on Windows and Ubuntu. It does not create or upload VSIX packages. Build a package locally with `npm run package`, then install that local VSIX into a clean VS Code profile for the manual release checks.
 
 ## Connection lifecycle
 
