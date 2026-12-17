@@ -344,6 +344,7 @@ The following work is part of completing the agreed feature set:
 - [x] Add Extension Host regression tests for completion, hover, signature help and go-to-definition, including protocol request context, completion edits/kind/RAM detail, hover markdown, active-parameter bounds, multi-server definition URI/position mapping, and safe no-result behavior when the server mapping or connection is unavailable.
 - [ ] Extend Extension Host and unit tests to cover remaining filesystem edge cases, open-document refresh, full diagnostics-controller lifecycle, RAM CodeLens caching/refresh and script-run command behavior.
 - [x] Add diagnostics regression coverage for protocol severity and 1-based range conversion, aggregation/deduplication across open-script results, and stale-response rejection after generation/version changes, document closure or client replacement.
+- [x] Add diagnostics-controller Extension Host lifecycle coverage for included-file change refresh, clearing on disconnect, fresh-client republishing after reconnect, and removal when the final open script closes.
 - [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
 - [ ] Complete lifecycle/security acceptance coverage: start/stop/restart while playing, fresh credentials, reconnect, stale discovery cleanup, malformed requests, authentication failure, disconnect during a request and preservation of already-running scripts.
 - [ ] Verify protocol compatibility and capability negotiation for every added method.
