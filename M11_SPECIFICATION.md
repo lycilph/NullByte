@@ -341,6 +341,7 @@ Operations must use documented protocol methods and Core application use cases, 
 
 The following work is part of completing the agreed feature set:
 
+- [x] Gate the NullByte root filesystem listing on the integration controller's connected state. The Extension Host regression test verifies that an Explorer enumeration arriving during extension-host recovery waits and sends exactly one successful `servers.list` request after reconnection; a stopped controller and a connection timeout fail cleanly.
 - [x] Add a VS Code Extension Host test harness and initial filesystem-provider regression tests for shared-root/multi-server mapping, file reads and optimistic-concurrency writes, directory creation/listing, nested directory rename, recursive deletion, cross-server move rejection and file-change notifications. Run these tests on Windows in CI.
 - [x] Extend filesystem-provider regression tests for legacy URI layouts, root and missing-path guards, create-only writes, destination collisions, non-recursive deletion rejection, stale-write conflicts and notification-driven metadata invalidation. Run the Extension Host suite on Windows and Ubuntu in CI.
 - [x] Add Extension Host regression tests for completion, hover, signature help and go-to-definition, including protocol request context, completion edits/kind/RAM detail, hover markdown, active-parameter bounds, multi-server definition URI/position mapping, and safe no-result behavior when the server mapping or connection is unavailable.
@@ -360,6 +361,8 @@ Diagnostics are implemented in the rewritten extension, with mapping, aggregatio
 #- [ ] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** does.
 - [ ] Confirm the first successful manual connection replaces the active workspace with the single NullByte workspace, and reconnecting after a game integration restart does not replace it again.
 ## 14.1 Manual acceptance before packaging
+
+- [x] Verify that an explicit Connect request survives the workspace replacement/extension-host restart, resumes automatically in the restored NullByte workspace, and successfully discovers all game servers. The persistent diagnostic log confirms the reconnect sequence; initial Explorer enumeration now waits for that connection rather than issuing an early failed request.
 
 The following checks are intentionally performed against the running game and VS Code rather than simulated by a broad end-to-end test harness. Record the result during M11.5/M11.6 acceptance:
 

@@ -181,6 +181,11 @@ export class IntegrationController {
   private client?: ExternalIntegrationClient;
   private currentInstanceId?: string;
   private notificationHandler?: (method: string, params: unknown) => void;
+  private readonly connectionWaiters = new Set<{
+    resolve: () => void;
+    reject: (error: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  }>();
 
   constructor(
     private readonly onState: (state: ConnectionState, detail?: string) => void,
@@ -191,6 +196,36 @@ export class IntegrationController {
 
   get connected(): boolean { return this.client?.isOpen === true; }
   get activeClient(): ExternalIntegrationClient | undefined { return this.client; }
+
+  waitForConnected(): Promise<void> {
+    if (this.connected) return Promise.resolve();
+    if (!this.running) {
+      return Promise.reject(new Error("The NullByte connection controller is not running."));
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      const waiter = {
+        resolve,
+        reject,
+        timeout: setTimeout(() => {
+          this.connectionWaiters.delete(waiter);
+          reject(new Error("Timed out waiting for the NullByte integration connection."));
+        }, this.requestTimeoutMs),
+      };
+      this.connectionWaiters.add(waiter);
+
+      // Close the small race between the initial connected check and waiter registration.
+      if (this.connected) {
+        this.connectionWaiters.delete(waiter);
+        clearTimeout(waiter.timeout);
+        resolve();
+      } else if (!this.running) {
+        this.connectionWaiters.delete(waiter);
+        clearTimeout(waiter.timeout);
+        reject(new Error("The NullByte connection controller stopped before connecting."));
+      }
+    });
+  }
 
   describeConnection(): string {
     if (!this.client) return `client=none; instance=${this.currentInstanceId ?? "none"}`;
@@ -206,7 +241,7 @@ export class IntegrationController {
     if (this.running) return;
     this.running = true;
     this.onLog("Connection controller started; beginning discovery.");
-    this.onState("discovering");
+    this.publishState("discovering");
     void this.runLoop();
   }
 
@@ -217,7 +252,7 @@ export class IntegrationController {
     this.client = undefined;
     this.currentInstanceId = undefined;
     this.onLog("Active integration client cleared by stop.");
-    this.onState("stopped");
+    this.publishState("stopped");
   }
 
   async reconnect(): Promise<void> {
@@ -227,13 +262,30 @@ export class IntegrationController {
     if (!this.running) this.start();
   }
 
+  private publishState(state: ConnectionState, detail?: string): void {
+    this.onState(state, detail);
+    if (state === "connected" && this.connected) {
+      for (const waiter of this.connectionWaiters) {
+        clearTimeout(waiter.timeout);
+        waiter.resolve();
+      }
+      this.connectionWaiters.clear();
+    } else if (state === "stopped") {
+      for (const waiter of this.connectionWaiters) {
+        clearTimeout(waiter.timeout);
+        waiter.reject(new Error("The NullByte connection controller stopped before connecting."));
+      }
+      this.connectionWaiters.clear();
+    }
+  }
+
   private async runLoop(): Promise<void> {
     let retryDelay = 1000;
     while (this.running) {
       try {
         const discovery = await readDiscoveryDocument();
         if (!discovery) {
-          this.onState("discovering", "Waiting for the game integration to start.");
+          this.publishState("discovering", "Waiting for the game integration to start.");
           await delay(this.pollIntervalMs);
           continue;
         }
@@ -248,7 +300,7 @@ export class IntegrationController {
         this.client = undefined;
         this.currentInstanceId = undefined;
         this.onLog(`Active integration client cleared; connecting to instance ${discovery.instanceId}.`);
-        this.onState("connecting");
+        this.publishState("connecting");
         const client = await ExternalIntegrationClient.connect(discovery, this.requestTimeoutMs, this.onLog);
         if (!this.running) {
           client.close();
@@ -262,7 +314,7 @@ export class IntegrationController {
         this.currentInstanceId = discovery.instanceId;
         retryDelay = 1000;
         this.onLog(`Client assigned after initialize; ${this.describeConnection()}.`);
-        this.onState("connected", client.discovery.instanceId);
+        this.publishState("connected", client.discovery.instanceId);
         await client.closed;
         this.onLog(`WebSocket close observed for instance ${discovery.instanceId}; reason: ${client.closeDetails}; ${this.describeConnection()}.`);
         if (this.client === client) {
@@ -271,19 +323,19 @@ export class IntegrationController {
           this.onLog("Active integration client cleared after WebSocket close.");
         }
         if (this.running) {
-          this.onState("waiting", "The game integration disconnected; reconnecting.");
+          this.publishState("waiting", "The game integration disconnected; reconnecting.");
           await delay(retryDelay);
           retryDelay = Math.min(retryDelay * 2, 15000);
         }
       } catch (error) {
         if (!this.running) break;
         this.onLog(`Connection attempt failed: ${error instanceof Error ? error.message : String(error)}`);
-        this.onState("waiting", "Waiting to reconnect to the game.");
+        this.publishState("waiting", "Waiting to reconnect to the game.");
         await delay(retryDelay);
         retryDelay = Math.min(retryDelay * 2, 15000);
       }
     }
-    this.onState("stopped");
+    this.publishState("stopped");
   }
 }
 

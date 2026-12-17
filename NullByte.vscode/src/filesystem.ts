@@ -194,8 +194,12 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
   async readDirectory(uri: vscode.Uri): Promise<[string, vscode.FileType][]> {
     this.ensureNamespace(uri);
     if ((uri.path === "/" || uri.path === "") && !uri.authority) {
-      this.log(`Listing discovered game servers; ${this.connection.describeConnection()}.`);
       try {
+        if (!this.connection.connected) {
+          this.log("Waiting for the integration connection before listing discovered game servers.");
+          await this.connection.waitForConnected();
+        }
+        this.log(`Listing discovered game servers; ${this.connection.describeConnection()}.`);
         const result = await this.request<ServerListResult>("servers.list", {});
         this.updateServers(result.servers);
         const entries = result.servers.map(server =>

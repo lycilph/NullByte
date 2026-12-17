@@ -23,6 +23,7 @@ class FakeGame {
     this.connection = {
       activeClient: this.client,
       describeConnection: () => "client=present; websocketOpen=true; instance=fake-instance",
+      waitForConnected: async () => undefined,
     };
     this.provider = new GameFileSystemProvider(this.connection, () => undefined);
   }
@@ -153,6 +154,23 @@ exports.run = async function run() {
   // Re-opening the workspace is idempotent and does not add duplicate folders.
   await game.provider.ensureWorkspaceFolder();
   assert.equal(vscode.workspace.workspaceFolders?.length, 1);
+
+  // Explorer enumeration can arrive while a restored extension host is reconnecting.
+  // The root listing must wait for the connection instead of issuing a doomed request.
+  const reconnectingGame = new FakeGame();
+  reconnectingGame.connection.activeClient = undefined;
+  let releaseConnection;
+  reconnectingGame.connection.waitForConnected = () => new Promise(resolve => {
+    releaseConnection = resolve;
+  });
+  const pendingRootListing = reconnectingGame.provider.readDirectory(uri("/"));
+  await Promise.resolve();
+  assert.equal(reconnectingGame.requests.length, 0, "servers.list must not be sent before connection recovery");
+  reconnectingGame.connection.activeClient = reconnectingGame.client;
+  releaseConnection();
+  const recoveredRoot = await pendingRootListing;
+  assert.deepEqual(recoveredRoot.map(item => item[0]).sort(), ["home", "ironworks"]);
+  assert.deepEqual(reconnectingGame.requests.map(request => request.method), ["servers.list"]);
 
   await game.initialize();
 
