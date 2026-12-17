@@ -185,6 +185,11 @@ async function runGameScript(
     return;
   }
 
+  if (!client.capabilities.includes("scripts.run")) {
+    vscode.window.showWarningMessage("The connected NullByte game does not support script execution through VS Code. Update the game to a protocol 1.3-compatible build.");
+    return;
+  }
+
   const serverId = provider?.getServerId(document.uri);
   const fileName = provider?.getGamePath(document.uri);
   if (!serverId || !fileName) {
