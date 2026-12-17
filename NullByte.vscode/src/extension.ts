@@ -7,6 +7,17 @@ import { parseScriptArguments } from "./scriptArguments";
 let controller: IntegrationController | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
+  console.log("[NullByte] activate() entered.");
+  try {
+    activateCore(context);
+    console.log("[NullByte] activate() completed.");
+  } catch (error) {
+    console.error("[NullByte] activate() failed.", error);
+    throw error;
+  }
+}
+
+function activateCore(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("NullByte");
   const log = (message: string): void => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
@@ -69,8 +80,9 @@ export function activate(context: vscode.ExtensionContext): void {
     void applyGameScriptLanguage(document, log);
   }
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand("nullbyte.connect", async () => {
+  log("Registering NullByte commands.");
+  const connectCommand = vscode.commands.registerCommand("nullbyte.connect", async () => {
+      log(`Connect command invoked; ${controller?.describeConnection() ?? "controller unavailable"}.`);
       if (controller?.connected) {
         replaceWorkspaceOnNextConnection = false;
         controller.stop();
@@ -79,7 +91,9 @@ export function activate(context: vscode.ExtensionContext): void {
         replaceWorkspaceOnNextConnection = true;
         controller?.start();
       }
-    }),
+    });
+  context.subscriptions.push(
+    connectCommand,
     vscode.commands.registerCommand("nullbyte.disconnect", () => {
       replaceWorkspaceOnNextConnection = false;
       controller?.stop();
@@ -116,6 +130,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
   );
+  log("NullByte commands registered.");
 }
 
 export function deactivate(): void {
