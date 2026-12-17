@@ -27,7 +27,7 @@ public sealed partial class ScriptLanguageServiceTests
     [Fact]
     public async Task GetRamCostAsync_WhenApiMemberIsInIncludedFile_IncludesItsCostOnce()
     {
-        const string source = "#include \"helpers.cx\"";
+        const string source = "#include \"scripts/helpers.cx\"";
         var request = new ScriptLanguageRequest(
             "ram-cost-include",
             "scripts/main.cx",
