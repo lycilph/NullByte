@@ -44,3 +44,48 @@ jobs:
       - name: Run VS Code Extension Host tests (Windows)
         if: runner.os == 'Windows'
         run: npm run test:vscode
+
+  package:
+    name: Package VSIX
+    needs: extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NullByte.vscode
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: Package VSIX
+        run: |
+          mkdir -p artifacts
+          npm run package -- --out artifacts/nullbyte-vscode-0.1.0.vsix
+      - name: Verify VSIX contents
+        shell: bash
+        run: |
+          archive="artifacts/nullbyte-vscode-0.1.0.vsix"
+          test -s "$archive"
+          unzip -Z1 "$archive" > artifacts/package-files.txt
+          grep -Fxq "extension/package.json" artifacts/package-files.txt
+          grep -Fxq "extension/README.md" artifacts/package-files.txt
+          grep -Fxq "extension/out/extension.js" artifacts/package-files.txt
+          grep -Fxq "extension/node_modules/ws/index.js" artifacts/package-files.txt
+          if grep -Eq '^extension/(test|src|\.vscode-test|\.vscode)/|(^|/)package-lock\.json$|\.map$|\.ts$' artifacts/package-files.txt; then
+            echo "VSIX contains development-only files:"
+            grep -E '^extension/(test|src|\.vscode-test|\.vscode)/|(^|/)package-lock\.json$|\.map$|\.ts$' artifacts/package-files.txt
+            exit 1
+          fi
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: nullbyte-vscode-v0.1.0
+          path: NullByte.vscode/artifacts/nullbyte-vscode-0.1.0.vsix
+          if-no-files-found: error
+          retention-days: 30
