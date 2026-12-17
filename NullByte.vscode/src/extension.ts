@@ -22,7 +22,13 @@ export function activate(context: vscode.ExtensionContext): void {
     (state, detail) => {
       updateStatus(status, state, detail);
       if (state === "connected") {
-        void fileSystem?.refreshAll();
+        try {
+          fileSystem?.ensureWorkspaceFolder();
+          void fileSystem?.refreshAll();
+          log("Opened the NullByte workspace automatically after connecting.");
+        } catch (error) {
+          log(`Could not open the NullByte workspace automatically: ${error instanceof Error ? error.message : String(error)}`);
+        }
       }
     },
     log,
