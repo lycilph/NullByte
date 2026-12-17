@@ -626,19 +626,6 @@ public sealed class WebSocketExternalIntegrationHostTests
             return Task.FromResult(ScriptStartResult.Success(123, [new ScriptDiagnosticInfo("NB0001", "Test diagnostic", ScriptDiagnosticSeverity.Error, 1, 2)]));
         }
 
-        public Task<ScriptStartResult> RunScriptAsync(
-            Actor actor,
-            Guid serverId,
-            string fileName,
-            IReadOnlyList<string> arguments,
-            CancellationToken cancellationToken = default)
-        {
-            LastActor = actor;
-            LastRunServerId = serverId;
-            LastRunFileName = fileName;
-            LastRunArguments = arguments.ToArray();
-            return Task.FromResult(ScriptStartResult.Success(123));
-        }
 
         public Task<ScriptRamCostResult> GetRamCostAsync(
             Actor actor,
