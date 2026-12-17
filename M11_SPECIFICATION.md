@@ -339,7 +339,8 @@ Operations must use documented protocol methods and Core application use cases, 
 
 The following work is part of completing the agreed feature set:
 
-- [ ] Expand standalone extension tests to cover virtual filesystem path mapping, multi-server behavior, file notifications, document refresh, language-provider mapping, diagnostics aggregation/version handling and command argument handling.
+- [x] Add a VS Code Extension Host test harness and initial filesystem-provider regression tests for shared-root/multi-server mapping, file reads and optimistic-concurrency writes, directory creation/listing, nested directory rename, recursive deletion, cross-server move rejection and file-change notifications. Run these tests on Windows and Ubuntu in CI.
+- [ ] Extend Extension Host and unit tests to cover remaining filesystem edge cases, open-document refresh, language-provider mapping, diagnostics aggregation/version handling, RAM CodeLens caching/refresh and script-run command behavior.
 - [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
 - [ ] Complete lifecycle/security acceptance coverage: start/stop/restart while playing, fresh credentials, reconnect, stale discovery cleanup, malformed requests, authentication failure, disconnect during a request and preservation of already-running scripts.
 - [ ] Verify protocol compatibility and capability negotiation for every added method.
