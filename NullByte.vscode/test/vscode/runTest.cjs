@@ -1,5 +1,4 @@
 const assert = require("node:assert/strict");
-const assert = require("node:assert/strict");
 const vscode = require("vscode");
 const { GameFileSystemProvider } = require("../../out/filesystem");
 const { ProtocolError } = require("../../out/protocol");
