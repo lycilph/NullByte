@@ -20,6 +20,9 @@ namespace NullByte.ScriptApi;
 /// </remarks>
 public interface IScriptApi
 {
+    /// <summary>Arguments supplied when this script process was started (<c>nb.Args</c>).</summary>
+    IReadOnlyList<string> Args { get; }
+
     /// <summary>Player information (<c>nb.Player</c>).</summary>
     IScriptPlayerApi Player { get; }
 

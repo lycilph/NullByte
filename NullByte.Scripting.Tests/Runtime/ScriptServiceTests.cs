@@ -37,6 +37,18 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_Arguments_AreAvailableThroughNbArgsWithoutModification()
+    {
+        await using var world = CreateWorld();
+        var result = await world.Service.StartAsync(
+            "foodnstuff", "args.cx", ["first", "hello world", ""], 1, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, result.FailureMessage);
+        await world.WaitForOutputAsync("count=3");
+        await world.WaitForOutputAsync("[first]|[hello world]|[]");
+    }
+
+    [Fact]
     public async Task StartAsync_ScriptWithoutHostnameArgument_TargetsHostServer()
     {
         var timeProvider = new ManualTimeProvider();
@@ -703,6 +715,10 @@ public sealed class ScriptServiceTests
 
         state.FileSystem.WriteFile(foodnstuff.Id, "hello.cx", """
             nb.Print($"hello {args[0]}");
+            """);
+        state.FileSystem.WriteFile(foodnstuff.Id, "args.cx", """
+            nb.Print($"count={nb.Args.Count}");
+            nb.Print(string.Join("|", nb.Args.Select(argument => $"[{argument}]")));
             """);
         state.FileSystem.WriteFile(foodnstuff.Id, "stored.cx", """
             nb.Storage["target"] = "n00dles";

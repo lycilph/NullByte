@@ -24,7 +24,11 @@ internal sealed class SourceScriptHost(IGameSession session, IScriptLauncher? la
     {
     }
 
-    public async Task RunAsync(string source, Action<string> output, CancellationToken cancellationToken = default)
+    public async Task RunAsync(
+        string source,
+        Action<string> output,
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? args = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(output);
@@ -52,11 +56,12 @@ internal sealed class SourceScriptHost(IGameSession session, IScriptLauncher? la
             actor,
             lifetimeToken,
             output,
-            launcher: launcher);
+            launcher: launcher,
+            args: args);
 
         try
         {
-            await runner.RunAsync(compilation, api, lifetimeToken).ConfigureAwait(false);
+            await runner.RunAsync(compilation, api, lifetimeToken, args).ConfigureAwait(false);
         }
         finally
         {
