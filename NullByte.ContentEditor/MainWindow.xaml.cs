@@ -245,7 +245,15 @@ public partial class MainWindow : MetroWindow
         layout.Children.Add(Panel(editor, new Thickness(8)));
         Grid.SetColumn(inspector, 1);
         layout.Children.Add(Panel(inspector));
-        return BuildPage("A view · shared draft graph", "Atlas canvas — nullbyte.default", "Representative network, progression and narrative relationships. Select a node to inspect its source and validation state; toggle layers to focus the canvas. Positions are editor-only.", layout);
+        var root = new DockPanel { LastChildFill = true, Margin = new Thickness(22, 18, 22, 12) };
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 18) };
+        heading.Children.Add(new TextBlock { Text = "A VIEW · SHARED DRAFT GRAPH", Foreground = Brush("AccentBrush"), FontSize = 10, FontWeight = FontWeights.Bold });
+        heading.Children.Add(new TextBlock { Text = "Atlas canvas — nullbyte.default", Foreground = Brush("PrimaryTextBrush"), FontSize = 23, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 5, 0, 4) });
+        heading.Children.Add(new TextBlock { Text = "Representative network, progression and narrative relationships. Select a node to inspect its source and validation state; toggle layers to focus the canvas. Positions are editor-only.", Foreground = Brush("SecondaryTextBrush"), TextWrapping = TextWrapping.Wrap, MaxWidth = 1100 });
+        DockPanel.SetDock(heading, Dock.Top);
+        root.Children.Add(heading);
+        root.Children.Add(layout);
+        return root;
     }
 
     private UIElement BuildServerWizard()
