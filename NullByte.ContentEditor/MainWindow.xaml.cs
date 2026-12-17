@@ -88,20 +88,41 @@ public partial class MainWindow : MetroWindow
         var layout = new Grid();
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+
         var graphNodes = new ObservableCollection<GraphNode>
         {
-            new("home", "HOME", "root · 0 GB", new Point(50, 80)),
-            new("n00dles", "N00DLES", "money · 4 GB", new Point(330, 80)),
-            new("harbor", "HARBOR", "sql · ssh · 16 GB", new Point(610, 80)),
-            new("tidelane-exchange", "TIDELANE", "NEW · draft · 16 GB", new Point(890, 80)),
-            new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270)),
-            new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270))
+            new("home", "HOME", "root · 0 GB", new Point(50, 80), "Network", "network.json", "Starting point for the player's network.", "✓ Valid"),
+            new("n00dles", "N00DLES", "money · 4 GB", new Point(330, 80), "Network", "network.json", "Early-game target reachable from home.", "✓ Valid"),
+            new("harbor", "HARBOR", "sql · ssh · 16 GB", new Point(610, 80), "Network", "network.json", "Mid-game server with SQL and SSH ports.", "✓ Valid"),
+            new("tidelane-exchange", "TIDELANE", "NEW · draft · 16 GB", new Point(890, 80), "Network", "network.json", "New server draft connected from harbor.", "● Draft · awaiting validation"),
+            new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270), "Progression", "progression.json", "Triggered by a successful server hack.", "✓ Valid"),
+            new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270), "Narrative", "narrative/events.json", "Narrative event for the first successful Tidelane hack.", "✕ Unknown placeholder {host}")
         };
-        var editor = new NodifyEditor { ItemsSource = graphNodes, Background = Brush("WindowBackgroundBrush"), MinHeight = 470 };
+
+        var graphConnections = new ObservableCollection<GraphConnection>
+        {
+            new(new Point(240, 115), new Point(330, 115), "Network", "home → n00dles"),
+            new(new Point(520, 115), new Point(610, 115), "Network", "n00dles → harbor"),
+            new(new Point(800, 115), new Point(890, 115), "Network", "harbor → tidelane-exchange"),
+            new(new Point(425, 150), new Point(425, 270), "Progression", "successful hack → first-hack milestone"),
+            new(new Point(520, 305), new Point(700, 305), "Narrative", "milestone → narrative event"),
+            new(new Point(705, 150), new Point(795, 270), "Narrative", "Tidelane hack fact → narrative event")
+        };
+
+        var editor = new NodifyEditor
+        {
+            ItemsSource = graphNodes,
+            Connections = graphConnections,
+            Background = Brush("WindowBackgroundBrush"),
+            MinHeight = 470,
+            MinWidth = 1120
+        };
+
         var containerStyle = new Style(typeof(ItemContainer));
         containerStyle.Setters.Add(new Setter(ItemContainer.LocationProperty, new Binding("Location")));
         containerStyle.Setters.Add(new Setter(ItemContainer.IsDraggableProperty, false));
         editor.ItemContainerStyle = containerStyle;
+
         var template = new DataTemplate(typeof(GraphNode));
         var border = new FrameworkElementFactory(typeof(Border));
         border.SetValue(Border.BackgroundProperty, Brush("PanelBackgroundBrush"));
@@ -124,22 +145,85 @@ public partial class MainWindow : MetroWindow
         border.AppendChild(nodeStack);
         template.VisualTree = border;
         editor.ItemTemplate = template;
-        Grid.SetColumn(editor, 0);
-        layout.Children.Add(Panel(editor, new Thickness(8)));
+
+        var connectionTemplate = new DataTemplate(typeof(GraphConnection));
+        var line = new FrameworkElementFactory(typeof(LineConnection));
+        line.SetBinding(LineConnection.SourceProperty, new Binding("Source"));
+        line.SetBinding(LineConnection.TargetProperty, new Binding("Target"));
+        line.SetValue(Shape.StrokeProperty, Brush("AccentBrush"));
+        line.SetValue(Shape.StrokeThicknessProperty, 2d);
+        connectionTemplate.VisualTree = line;
+        editor.ConnectionTemplate = connectionTemplate;
+
         var inspector = new StackPanel();
         inspector.Children.Add(Label("LAYERS", 10, true));
-        foreach (var layer in new[] { "Network · 51 nodes", "Progression · 40 nodes", "Narrative · 18 nodes" })
-            inspector.Children.Add(new CheckBox { Content = layer, IsChecked = true, Foreground = Brush("PrimaryTextBrush"), Margin = new Thickness(0, 8, 0, 4) });
+        var layerChecks = new Dictionary<string, CheckBox>();
+        foreach (var layer in new[] { "Network", "Progression", "Narrative" })
+        {
+            var check = new CheckBox
+            {
+                Content = layer,
+                IsChecked = true,
+                Foreground = Brush("PrimaryTextBrush"),
+                Margin = new Thickness(0, 8, 0, 4)
+            };
+            layerChecks.Add(layer, check);
+            inspector.Children.Add(check);
+        }
+
         inspector.Children.Add(new Separator { Margin = new Thickness(0, 16, 0, 12) });
         inspector.Children.Add(Label("SELECTED NODE", 10, true));
-        inspector.Children.Add(Label("system.tidelane-first-hack", 15, true));
-        inspector.Children.Add(Label("Narrative event · events.json"));
-        inspector.Children.Add(Label("Fact: server.hack-completed"));
-        inspector.Children.Add(Label("Filter: succeeded = true"));
-        inspector.Children.Add(Label("Validation: Unknown placeholder {host}", 12));
+        var selectedId = Label("system.tidelane-first-hack", 15, true);
+        var selectedKind = Label("Narrative event · narrative/events.json");
+        var selectedDescription = Label("Narrative event for the first successful Tidelane hack.");
+        var selectedValidation = Label("✕ Unknown placeholder {host}", 12);
+        selectedValidation.Foreground = Brush("DangerBrush");
+        inspector.Children.Add(selectedId);
+        inspector.Children.Add(selectedKind);
+        inspector.Children.Add(selectedDescription);
+        inspector.Children.Add(selectedValidation);
+
+        void RefreshGraph()
+        {
+            var visibleLayers = layerChecks
+                .Where(pair => pair.Value.IsChecked == true)
+                .Select(pair => pair.Key)
+                .ToHashSet(StringComparer.Ordinal);
+
+            editor.ItemsSource = graphNodes.Where(node => visibleLayers.Contains(node.Layer)).ToArray();
+            editor.Connections = graphConnections.Where(connection => visibleLayers.Contains(connection.Layer)).ToArray();
+
+            if (editor.SelectedItem is GraphNode selected && !visibleLayers.Contains(selected.Layer))
+            {
+                editor.SelectedItem = null;
+                ShowSelectedNode(null);
+            }
+        }
+
+        void ShowSelectedNode(GraphNode? node)
+        {
+            selectedId.Text = node?.Id ?? "No node selected";
+            selectedKind.Text = node is null ? "Select a node on the graph to inspect it." : $"{node.Layer} · {node.File}";
+            selectedDescription.Text = node?.Description ?? string.Empty;
+            selectedValidation.Text = node?.Validation ?? string.Empty;
+            selectedValidation.Foreground = Brush(node?.Validation.StartsWith("✕", StringComparison.Ordinal) == true
+                ? "DangerBrush"
+                : "SecondaryTextBrush");
+        }
+
+        editor.SelectionChanged += (_, _) => ShowSelectedNode(editor.SelectedItem as GraphNode);
+        foreach (var check in layerChecks.Values)
+            check.Checked += (_, _) => RefreshGraph();
+        foreach (var check in layerChecks.Values)
+            check.Unchecked += (_, _) => RefreshGraph();
+
+        editor.SelectedItem = graphNodes.Last();
+        ShowSelectedNode(graphNodes.Last());
+        Grid.SetColumn(editor, 0);
+        layout.Children.Add(Panel(editor, new Thickness(8)));
         Grid.SetColumn(inspector, 1);
         layout.Children.Add(Panel(inspector));
-        return BuildPage("A view · shared draft graph", "Atlas canvas — nullbyte.default", "Representative excerpt of the authored network, progression and narrative relationships. Positions are editor-only; this is a visual prototype.", layout);
+        return BuildPage("A view · shared draft graph", "Atlas canvas — nullbyte.default", "Representative network, progression and narrative relationships. Select a node to inspect its source and validation state; toggle layers to focus the canvas. Positions are editor-only.", layout);
     }
 
     private UIElement BuildServerWizard()
@@ -253,7 +337,7 @@ public partial class MainWindow : MetroWindow
         return BuildPage("Drafts & publish · shell-level", "Publish drafts → source Content/*.json", "Diff preview and per-file validation gate. The action is intentionally simulated in this UI-only phase.", Panel(stack));
     }
 
-    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location);
+    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location, string Layer, string File, string Description, string Validation);\n    private sealed record GraphConnection(Point Source, Point Target, string Layer, string Label);
     private sealed record DiffRow(string Change, string File, string Summary);
 
     private void Category_Click(object sender, RoutedEventArgs e)
