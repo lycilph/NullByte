@@ -17,6 +17,9 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "files.list",
         "files.read",
         "files.write",
+        "files.createDirectory",
+        "files.delete",
+        "files.rename",
         "files.changed",
         "workspace.reset",
         "language.completion",
@@ -39,6 +42,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         {
             "files.changed" or "workspace.reset" => protocolMinor >= 1,
             "language.diagnostics" => protocolMinor >= 2,
+            "files.createDirectory" or "files.delete" or "files.rename" => protocolMinor >= 3,
             _ => true
         }).ToArray();
         return new ExternalIntegrationInitialization(workspace is not null, capabilities);
@@ -59,6 +63,9 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
                 "files.list" => await ListFilesAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "files.read" => await ReadFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "files.write" => await WriteFileAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "files.createDirectory" => await ManageFileSystemAsync(parameters, actor, EditorFileSystemOperation.CreateDirectory, cancellationToken).ConfigureAwait(false),
+                "files.delete" => await ManageFileSystemAsync(parameters, actor, EditorFileSystemOperation.Delete, cancellationToken).ConfigureAwait(false),
+                "files.rename" => await ManageFileSystemAsync(parameters, actor, EditorFileSystemOperation.Move, cancellationToken).ConfigureAwait(false),
                 "language.completion" => await GetCompletionsAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.hover" => await GetHoverAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.signatureHelp" => await GetSignatureHelpAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
@@ -158,6 +165,32 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             : ExternalIntegrationProtocolResult.Error(
                 result.Code ?? "file-write-failed",
                 result.Message ?? "The file could not be saved.");
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> ManageFileSystemAsync(
+        JsonElement parameters,
+        Actor actor,
+        EditorFileSystemOperation operation,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<FileSystemMutationParameters>(parameters);
+        var path = Required(request.Path, "path");
+        var destinationPath = operation == EditorFileSystemOperation.Move
+            ? Required(request.DestinationPath, "destinationPath")
+            : null;
+        var result = await application.ManageFileSystemAsync(
+            actor,
+            request.ServerId,
+            operation,
+            path,
+            destinationPath,
+            request.Recursive,
+            cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess
+            ? ExternalIntegrationProtocolResult.Success(result.Value)
+            : ExternalIntegrationProtocolResult.Error(
+                result.Code ?? "file-system-operation-failed",
+                result.Message ?? "The filesystem operation could not be completed.");
     }
 
     private async Task<ExternalIntegrationProtocolResult> GetCompletionsAsync(
@@ -289,6 +322,11 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         string? Content,
         DateTimeOffset? ExpectedModifiedAt,
         bool MustNotExist);
+    private sealed record FileSystemMutationParameters(
+        Guid ServerId,
+        string? Path,
+        string? DestinationPath,
+        bool Recursive);
     private sealed record LanguageParameters(
         Guid ServerId,
         string? DocumentId,
