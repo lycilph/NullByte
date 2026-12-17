@@ -130,6 +130,11 @@ The initial method surface is:
 | `files.list` | List one directory on a discovered server. |
 | `files.read` | Read a file on a discovered server. |
 | `files.write` | Save a file using an expected modification timestamp or create-only expectation. |
+| `files.createDirectory` | Create a directory on a discovered server. |
+| `files.delete` | Delete a file or directory using game-defined semantics. |
+| `files.rename` | Rename or move a file or directory on the supported virtual filesystem. |
+| `language.ramCost` | Analyze the current script snapshot and return RAM cost and analysis errors. |
+| `scripts.run` | Launch a script through the game-owned process lifecycle with an explicit argument list. |
 | `files.changed` (notification) | Notify the client when a virtual file or directory is created, changed or deleted in the game. |
 | `workspace.reset` (notification) | Notify the client when the active game session is replaced; the client refreshes workspace and language state. |
 | `language.completion` | Request C# completions from the game scripting language service. |
