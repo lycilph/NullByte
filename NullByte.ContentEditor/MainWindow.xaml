@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 xmlns:nodify="https://miroiu.github.io/nodify"
                  Title="NullByte Content Editor"
                  Width="1400" Height="800" MinWidth="1100" MinHeight="700"
                  Background="{DynamicResource WindowBackgroundBrush}"
@@ -127,12 +128,17 @@
                                    Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" FontFamily="Consolas" />
                     </Border>
                     <Button Style="{StaticResource ActionButton}" Content="Ctrl+K  Jump to…" IsEnabled="False" />
-                    <Button Style="{StaticResource ActionButton}" Content="Publish  ·  3 drafts" IsEnabled="False" />
+                    <Button Style="{StaticResource ActionButton}" Content="Workspace" Tag="Workspace" Click="Surface_Click" />
+                    <Button Style="{StaticResource ActionButton}" Content="Graph" Tag="Graph" Click="Surface_Click" />
+                    <Button Style="{StaticResource ActionButton}" Content="Server wizard" Tag="Server wizard" Click="Surface_Click" />
+                    <Button Style="{StaticResource ActionButton}" Content="Event wizard" Tag="Event wizard" Click="Surface_Click" />
+                    <Button Style="{StaticResource ActionButton}" Content="Overview" Tag="Overview" Click="Surface_Click" />
+                    <Button Style="{StaticResource ActionButton}" Content="Publish" Tag="Publish" Click="Surface_Click" />
                 </StackPanel>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" x:Name="WorkspaceSurface">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" MinWidth="190" />
                 <ColumnDefinition Width="5" />
@@ -261,6 +267,8 @@
                 </ScrollViewer>
             </Border>
         </Grid>
+
+        <ContentControl x:Name="PageHost" Grid.Row="1" Visibility="Collapsed" />
 
         <Border Grid.Row="2" Background="{DynamicResource PanelBackgroundBrush}"
                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,1,0,0">

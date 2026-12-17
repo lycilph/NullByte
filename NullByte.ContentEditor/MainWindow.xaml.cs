@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using MahApps.Metro.Controls;
+using Nodify;
+using System.Windows.Media;
 
 namespace NullByte.ContentEditor;
 
@@ -20,6 +22,231 @@ public partial class MainWindow : MetroWindow
         SetCategory("Servers");
         CatalogGrid.SelectedIndex = 0;
     }
+
+
+    private void Surface_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string surface }) return;
+        if (surface == "Workspace")
+        {
+            PageHost.Visibility = Visibility.Collapsed;
+            WorkspaceSurface.Visibility = Visibility.Visible;
+            return;
+        }
+
+        WorkspaceSurface.Visibility = Visibility.Collapsed;
+        PageHost.Content = surface switch
+        {
+            "Graph" => BuildGraphPage(),
+            "Server wizard" => BuildServerWizard(),
+            "Event wizard" => BuildEventWizard(),
+            "Overview" => BuildOverviewPage(),
+            "Publish" => BuildPublishPage(),
+            _ => BuildOverviewPage()
+        };
+        PageHost.Visibility = Visibility.Visible;
+    }
+
+    private FrameworkElement BuildPage(string eyebrow, string title, string description, params UIElement[] content)
+    {
+        var root = new DockPanel { LastChildFill = true, Margin = new Thickness(22, 18, 22, 12) };
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 18) };
+        heading.Children.Add(new TextBlock { Text = eyebrow.ToUpperInvariant(), Foreground = Brush("AccentBrush"), FontSize = 10, FontWeight = FontWeights.Bold });
+        heading.Children.Add(new TextBlock { Text = title, Foreground = Brush("PrimaryTextBrush"), FontSize = 23, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 5, 0, 4) });
+        heading.Children.Add(new TextBlock { Text = description, Foreground = Brush("SecondaryTextBrush"), TextWrapping = TextWrapping.Wrap, MaxWidth = 1100 });
+        DockPanel.SetDock(heading, Dock.Top);
+        root.Children.Add(heading);
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var stack = new StackPanel { Orientation = Orientation.Vertical };
+        foreach (var element in content) { element.Margin = new Thickness(0, 0, 0, 12); stack.Children.Add(element); }
+        scroll.Content = stack;
+        root.Children.Add(scroll);
+        return root;
+    }
+
+    private Brush Brush(string key) => (Brush)FindResource(key);
+
+    private Border Panel(UIElement child, Thickness? padding = null)
+    {
+        var border = new Border { Background = Brush("PanelBackgroundBrush"), BorderBrush = Brush("PanelBorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5), Padding = padding ?? new Thickness(16), Child = child };
+        return border;
+    }
+
+    private TextBlock Label(string text, double size = 13, bool strong = false) =>
+        new() { Text = text, Foreground = Brush("PrimaryTextBrush"), FontSize = size, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
+
+    private UIElement BuildGraphPage()
+    {
+        var layout = new Grid();
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+        var graphNodes = new ObservableCollection<GraphNode>
+        {
+            new("home", "HOME", "root · 0 GB", new Point(50, 80)),
+            new("n00dles", "N00DLES", "money · 4 GB", new Point(330, 80)),
+            new("harbor", "HARBOR", "sql · ssh · 16 GB", new Point(610, 80)),
+            new("tidelane-exchange", "TIDELANE", "NEW · draft · 16 GB", new Point(890, 80)),
+            new("tutorial.network.first-hack", "FIRST HACK", "milestone", new Point(330, 270)),
+            new("system.tidelane-first-hack", "FIRST EXTERNAL ACTION", "event · {host} error", new Point(700, 270))
+        };
+        var editor = new NodifyEditor { ItemsSource = graphNodes, Background = Brush("WindowBackgroundBrush"), MinHeight = 470, IsPanEnabled = true, IsZoomEnabled = true };
+        var containerStyle = new Style(typeof(ItemContainer));
+        containerStyle.Setters.Add(new Setter(ItemContainer.LocationProperty, new Binding("Location")));
+        containerStyle.Setters.Add(new Setter(ItemContainer.IsDraggableProperty, false));
+        editor.ItemContainerStyle = containerStyle;
+        var template = new DataTemplate(typeof(GraphNode));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetValue(Border.BackgroundProperty, Brush("PanelBackgroundBrush"));
+        border.SetValue(Border.BorderBrushProperty, Brush("PanelBorderBrush"));
+        border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        border.SetValue(Border.PaddingProperty, new Thickness(12));
+        border.SetValue(FrameworkElement.WidthProperty, 190d);
+        var nodeStack = new FrameworkElementFactory(typeof(StackPanel));
+        var nodeTitle = new FrameworkElementFactory(typeof(TextBlock));
+        nodeTitle.SetBinding(TextBlock.TextProperty, new Binding("Title"));
+        nodeTitle.SetValue(TextBlock.ForegroundProperty, Brush("AccentBrush"));
+        nodeTitle.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+        nodeStack.AppendChild(nodeTitle);
+        var nodeSub = new FrameworkElementFactory(typeof(TextBlock));
+        nodeSub.SetBinding(TextBlock.TextProperty, new Binding("Subtitle"));
+        nodeSub.SetValue(TextBlock.ForegroundProperty, Brush("SecondaryTextBrush"));
+        nodeSub.SetValue(TextBlock.MarginProperty, new Thickness(0, 5, 0, 0));
+        nodeStack.AppendChild(nodeSub);
+        border.AppendChild(nodeStack);
+        template.VisualTree = border;
+        editor.ItemTemplate = template;
+        Grid.SetColumn(editor, 0);
+        layout.Children.Add(Panel(editor, new Thickness(8)));
+        var inspector = new StackPanel();
+        inspector.Children.Add(Label("LAYERS", 10, true));
+        foreach (var layer in new[] { "Network · 51 nodes", "Progression · 40 nodes", "Narrative · 18 nodes" })
+            inspector.Children.Add(new CheckBox { Content = layer, IsChecked = true, Foreground = Brush("PrimaryTextBrush"), Margin = new Thickness(0, 8, 0, 4) });
+        inspector.Children.Add(new Separator { Margin = new Thickness(0, 16, 0, 12) });
+        inspector.Children.Add(Label("SELECTED NODE", 10, true));
+        inspector.Children.Add(Label("system.tidelane-first-hack", 15, true));
+        inspector.Children.Add(Label("Narrative event · events.json"));
+        inspector.Children.Add(Label("Fact: server.hack-completed"));
+        inspector.Children.Add(Label("Filter: succeeded = true"));
+        inspector.Children.Add(Label("Validation: Unknown placeholder {host}", 12));
+        Grid.SetColumn(inspector, 1);
+        layout.Children.Add(Panel(inspector));
+        return BuildPage("A view · shared draft graph", "Atlas canvas — nullbyte.default", "Representative excerpt of the authored network, progression and narrative relationships. Positions are editor-only; this is a visual prototype.", layout);
+    }
+
+    private UIElement BuildServerWizard()
+    {
+        var form = new Grid();
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
+        var fields = new StackPanel();
+        fields.Children.Add(Label("STEP 1  /  TEMPLATE", 10, true));
+        fields.Children.Add(Label("Start from an existing server or a clean template.", 14));
+        fields.Children.Add(new ComboBox { ItemsSource = new[] { "Clone harbor", "Standard server", "High-security server" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8) });
+        fields.Children.Add(Label("HOSTNAME", 10, true));
+        fields.Children.Add(new TextBox { Text = "tidelane-exchange", Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8), FontFamily = new FontFamily("Consolas") });
+        fields.Children.Add(Label("ECONOMY & DIFFICULTY", 10, true));
+        fields.Children.Add(new TextBox { Text = "Max money: 625000    Difficulty: 13    Required level: 26", Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8) });
+        fields.Children.Add(Label("WIRING", 10, true));
+        fields.Children.Add(new TextBox { Text = "Connect from: harbor", Margin = new Thickness(0, 8, 0, 8), Padding = new Thickness(8) });
+        fields.Children.Add(new TextBlock { Text = "Required ports must not exceed available ports.", Foreground = Brush("SecondaryTextBrush") });
+        Grid.SetColumn(fields, 0);
+        form.Children.Add(Panel(fields));
+        var preview = new StackPanel();
+        preview.Children.Add(Label("NETWORK PREVIEW", 10, true));
+        preview.Children.Add(Label("harbor  ─────▶  tidelane-exchange", 16, true));
+        preview.Children.Add(Label("analyze tidelane-exchange", 12));
+        preview.Children.Add(Label("Hostname: tidelane-exchange"));
+        preview.Children.Add(Label("Money: $625,000"));
+        preview.Children.Add(Label("Difficulty: 13"));
+        preview.Children.Add(Label("Ports: http · sql · ssh"));
+        preview.Children.Add(Label("Draft destination: network.json"));
+        Grid.SetColumn(preview, 1);
+        form.Children.Add(Panel(preview));
+        return BuildPage("Wizard 1 of 2 · network", "Add server + connection", "A guided path for staging a server and its connection in the network draft. The preview is representative; no files are written.", form,
+            new TextBlock { Text = "STEP 1  Template     →     STEP 2  Identity     →     STEP 3  Tuning     →     STEP 4  Wiring     →     STEP 5  Review", Foreground = Brush("AccentBrush"), FontWeight = FontWeights.SemiBold });
+    }
+
+    private UIElement BuildEventWizard()
+    {
+        var form = new Grid();
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
+        var fields = new StackPanel();
+        fields.Children.Add(Label("EVENT ID", 10, true));
+        fields.Children.Add(new TextBox { Text = "system.tidelane-first-hack", Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
+        fields.Children.Add(Label("TRIGGER FACT", 10, true));
+        fields.Children.Add(new ComboBox { ItemsSource = new[] { "server.hack-completed", "server.root-access-gained", "network.servers-discovered" }, SelectedIndex = 0, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
+        fields.Children.Add(Label("FILTERS", 10, true));
+        fields.Children.Add(new TextBox { Text = "succeeded = true\\ntargetHostname = tidelane-exchange", AcceptsReturn = true, Height = 65, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
+        fields.Children.Add(Label("MESSAGE TEMPLATE", 10, true));
+        var message = new TextBox { Text = "First access to {host} transferred {moneyTransferred}.", AcceptsReturn = true, Height = 95, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 8), FontFamily = new FontFamily("Consolas") };
+        fields.Children.Add(message);
+        fields.Children.Add(Label("Unknown placeholders are reported as errors.", 11));
+        Grid.SetColumn(fields, 0);
+        form.Children.Add(Panel(fields));
+        var preview = new StackPanel();
+        preview.Children.Add(Label("LIVE TERMINAL PREVIEW", 10, true));
+        preview.Children.Add(Label("nullbyte@tidelane-exchange:~$", 12));
+        var rendered = Label("First access to {host} transferred $625,000.", 14);
+        rendered.Foreground = Brush("DangerBrush");
+        preview.Children.Add(rendered);
+        preview.Children.Add(Label("✕ Unknown placeholder: {host}", 11));
+        preview.Children.Add(Label("Fact payload: hostname · targetHostname · moneyTransferred"));
+        Grid.SetColumn(preview, 1);
+        form.Children.Add(Panel(preview));
+        message.TextChanged += (_, _) =>
+        {
+            var unknown = message.Text.Contains("{host}", StringComparison.Ordinal);
+            rendered.Text = message.Text.Replace("{moneyTransferred}", "$625,000").Replace("{targetHostname}", "tidelane-exchange");
+            rendered.Foreground = Brush(unknown ? "DangerBrush" : "AccentBrush");
+        };
+        return BuildPage("Wizard 2 of 2 · narrative", "Add narrative event", "Configure a fact trigger, filters, delivery and message. This screen demonstrates the placeholder feedback loop without running validation.", form,
+            Label("STEP 1  Template     →     STEP 2  Fact     →     STEP 3  Filters     →     STEP 4  Delivery     →     STEP 5  Message & preview", 12, true));
+    }
+
+    private UIElement BuildOverviewPage()
+    {
+        var grid = new UniformGrid { Columns = 4 };
+        foreach (var (value, caption) in new[] { ("51", "Servers · 50 shipped +1 draft"), ("69", "Connections"), ("40", "Capabilities"), ("18", "Narrative events") })
+        {
+            var stat = new StackPanel();
+            stat.Children.Add(Label(value, 27, true));
+            stat.Children.Add(Label(caption, 11));
+            grid.Children.Add(Panel(stat));
+        }
+        var detail = new StackPanel();
+        detail.Children.Add(Label("CONTENT HEALTH", 10, true));
+        foreach (var row in new[] { "network.json        ✓  51 servers · 69 connections", "progression.json    ⚠  2 warnings · 40 capabilities", "narrative/events    ✕  1 error · 18 events", "manifest.json       ✓  7 content files · read-only" })
+            detail.Children.Add(Label(row, 13));
+        detail.Children.Add(Label("Coverage: all manifest entries represented. Four out-of-scope files remain read-only.", 12));
+        return BuildPage("Whole-content health", "Content overview", "Representative counts and per-file health across the content manifest.", grid, Panel(detail));
+    }
+
+    private UIElement BuildPublishPage()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(Label("PUBLISH GATE", 10, true));
+        stack.Children.Add(Label("✕ BLOCKED — 1 error prevents publishing narrative/events.json", 16, true));
+        stack.Children.Add(Label("Each dirty file is validated and written atomically on publish. This prototype does not write files.", 12));
+        var diff = new DataGrid { AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MinHeight = 210, Background = Brush("PanelBackgroundBrush"), Foreground = Brush("PrimaryTextBrush") };
+        diff.Columns.Add(new DataGridTextColumn { Header = "Change", Binding = new Binding("Change"), Width = 90 });
+        diff.Columns.Add(new DataGridTextColumn { Header = "File", Binding = new Binding("File"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        diff.Columns.Add(new DataGridTextColumn { Header = "Summary", Binding = new Binding("Summary"), Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
+        diff.ItemsSource = new[]
+        {
+            new DiffRow("+", "network.json", "Add server tidelane-exchange and connection from harbor"),
+            new DiffRow("+", "progression.json", "Add milestone expansion.market.first-tidelane-hack"),
+            new DiffRow("+", "narrative/events.json", "Add system.tidelane-first-hack"),
+            new DiffRow("!", "narrative/events.json", "Unknown placeholder {host} — NB5xxx")
+        };
+        stack.Children.Add(Panel(diff));
+        stack.Children.Add(Label("✓ network.json — ready     ⚠ progression.json — warnings only     ✕ narrative/events.json — blocked", 12));
+        return BuildPage("Drafts & publish · shell-level", "Publish drafts → source Content/*.json", "Diff preview and per-file validation gate. The action is intentionally simulated in this UI-only phase.", Panel(stack));
+    }
+
+    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location);
+    private sealed record DiffRow(string Change, string File, string Summary);
 
     private void Category_Click(object sender, RoutedEventArgs e)
     {
