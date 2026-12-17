@@ -95,6 +95,45 @@ public sealed class ExternalIntegrationApplicationTests
     }
 
     [Fact]
+    public async Task ManageFileSystemAsync_WhenCreatingDirectory_CreatesItOnTargetServer()
+    {
+        await using var session = CreateSession(out var home);
+        var application = CreateApplication(session);
+
+        var result = await application.ManageFileSystemAsync(
+            Integration,
+            home.Id.Value,
+            EditorFileSystemOperation.CreateDirectory,
+            "created",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.True(session.Current.State.FileSystem.DirectoryExists(home.Id, "created"));
+    }
+
+    [Fact]
+    public async Task ManageFileSystemAsync_WhenDestinationExists_RejectsMoveWithoutReplacingIt()
+    {
+        await using var session = CreateSession(out var home);
+        session.Current.State.FileSystem.WriteFile(home.Id, "scripts/other.cs", "destination");
+        var application = CreateApplication(session);
+
+        var result = await application.ManageFileSystemAsync(
+            Integration,
+            home.Id.Value,
+            EditorFileSystemOperation.Move,
+            "scripts/main.cs",
+            "scripts/other.cs",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("destination-already-exists", result.Code);
+        Assert.True(session.Current.State.FileSystem.TryReadFile(home.Id, "scripts/main.cs", out _));
+        Assert.True(session.Current.State.FileSystem.TryReadFile(home.Id, "scripts/other.cs", out var content));
+        Assert.Equal("destination", content);
+    }
+
+    [Fact]
     public async Task SubscribeToEvents_WhenGameFileChanges_ForwardsFileChangedEvent()
     {
         await using var session = CreateSession(out var home);
@@ -190,6 +229,7 @@ public sealed class ExternalIntegrationApplicationTests
         var commands = new CommandHandlerRegistry();
         commands.Register(new EditorFileCommandHandler());
         commands.Register(new EditorDirectoryCommandHandler());
+        commands.Register(new EditorFileSystemCommandHandler());
 
         var queries = new GameQueryHandlerRegistry();
         queries.Register(new GetNetworkOverviewQueryHandler());
