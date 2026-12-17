@@ -188,7 +188,7 @@ exports.run = async function run() {
   await game.provider.rename(uri("/home/projects"), uri("/home/renamed"), { overwrite: false });
   assert.equal(Buffer.from(await game.provider.readFile(uri("/home/renamed/nested/file.cx"))).toString("utf8"), "nested");
   await assert.rejects(
-    () => game.provider.rename(uri("/home/renamed/nested/file.cx"), uri("/ironworks/test.cx"), { overwrite: true }),
+    () => game.provider.rename(uri("/home/renamed/nested/file.cx"), uri("/home/main.cx"), { overwrite: true }),
     error => error instanceof vscode.FileSystemError && error.code === "FileExists",
   );
   assert.equal(Buffer.from(await game.provider.readFile(uri("/home/renamed/nested/file.cx"))).toString("utf8"), "nested");
