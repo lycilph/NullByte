@@ -162,6 +162,32 @@ public sealed class ExternalIntegrationApplicationTests
     }
 
     [Fact]
+    public async Task RunScriptAsync_WhenAuthorized_UsesGameLauncherForDiscoveredServer()
+    {
+        await using var session = CreateSession(out var home);
+        var launcher = new StubScriptLauncher();
+        var application = new ExternalIntegrationApplication(
+            session,
+            new StubLanguageService(),
+            new StubSourceSnapshotProvider(),
+            launcher);
+
+        var result = await application.RunScriptAsync(
+            Integration,
+            home.Id.Value,
+            "scripts/main.cs",
+            ["hello", "world"],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(42, result.Pid);
+        Assert.Equal("home", launcher.Hostname);
+        Assert.Equal("scripts/main.cs", launcher.FileName);
+        Assert.Equal(["hello", "world"], launcher.Arguments);
+        Assert.Equal(1, launcher.Threads);
+    }
+
+    [Fact]
     public async Task SubscribeToEvents_WhenGameFileChanges_ForwardsFileChangedEvent()
     {
         await using var session = CreateSession(out var home);
@@ -261,6 +287,7 @@ public sealed class ExternalIntegrationApplicationTests
         commands.Register(new EditorFileCommandHandler());
         commands.Register(new EditorDirectoryCommandHandler());
         commands.Register(new EditorFileSystemCommandHandler());
+        commands.Register(new IntegrationScriptRunCommandHandler());
 
         var queries = new GameQueryHandlerRegistry();
         queries.Register(new GetNetworkOverviewQueryHandler());
@@ -277,7 +304,41 @@ public sealed class ExternalIntegrationApplicationTests
         new ExternalIntegrationApplication(
             session,
             new StubLanguageService(),
-            new StubSourceSnapshotProvider());
+            new StubSourceSnapshotProvider(),
+            new StubScriptLauncher());
+
+    private sealed class StubScriptLauncher : IScriptLauncher
+    {
+        public string? Hostname { get; private set; }
+        public string? FileName { get; private set; }
+        public IReadOnlyList<string> Arguments { get; private set; } = [];
+        public int Threads { get; private set; }
+        public event Action<ScriptProcessInfo>? ProcessStarted { add { } remove { } }
+        public event Action<ScriptProcessInfo>? ProcessCompleted { add { } remove { } }
+        public event Action<ScriptProcessInfo, Exception>? ProcessFailed { add { } remove { } }
+        public event Action<ScriptProcessInfo>? ProcessKilled { add { } remove { } }
+        public event Action<ScriptProcessInfo>? ProcessTerminated { add { } remove { } }
+        public event Action<int, string>? ProcessOutput { add { } remove { } }
+
+        public Task<ScriptStartResult> StartAsync(string hostname, string filename, IReadOnlyList<string> args, int threads, CancellationToken cancellationToken = default)
+        {
+            Hostname = hostname;
+            FileName = filename;
+            Arguments = args.ToArray();
+            Threads = threads;
+            return Task.FromResult(ScriptStartResult.Success(42));
+        }
+
+        public Task<ScriptRamResult> MeasureRamAsync(string hostname, string filename, CancellationToken cancellationToken = default) =>
+            Task.FromResult(ScriptRamResult.Failure("Not used."));
+        public IReadOnlyList<ScriptProcessInfo> ProcessesRunning(string hostname) => [];
+        public bool Kill(int pid) => false;
+        public int KillAll() => 0;
+        public bool ScriptRunning(string filename, string hostname) => false;
+        public Task<double> GetScriptRamAsync(string filename, string hostname, CancellationToken cancellationToken = default) => Task.FromResult(0d);
+        public double GetUsedRam(string hostname) => 0;
+        public double GetUsedRam(Guid serverId) => 0;
+    }
 
     private sealed class StubLanguageService : IScriptLanguageService
     {
