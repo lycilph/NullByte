@@ -238,6 +238,36 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenDiagnosticsAreRequested_ReturnsStructuredSourceDiagnostics()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":1}}}""");
+        using var initialize = await ReceiveAsync(client);
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client,
+            "{\"requestId\":\"diagnostics-1\",\"method\":\"language.diagnostics\",\"params\":{\"serverId\":\"" +
+            serverId + "\",\"documentId\":\"nullbyte:/home/main.cx\",\"fileName\":\"main.cx\",\"sourceText\":\"var value = missing;\",\"documentVersion\":4,\"openDocuments\":[]}}");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("diagnostics-1", response.RootElement.GetProperty("requestId").GetString());
+        var diagnostic = Assert.Single(response.RootElement.GetProperty("result").EnumerateArray());
+        Assert.Equal("CS0103", diagnostic.GetProperty("id").GetString());
+        Assert.Equal(1, diagnostic.GetProperty("line").GetInt32());
+        Assert.Equal(13, diagnostic.GetProperty("column").GetInt32());
+        Assert.Equal(20, diagnostic.GetProperty("endColumn").GetInt32());
+    }
+
+    [Fact]
     public async Task WebSocket_WhenGamePublishesFileChange_SendsNotificationToInitializedClient()
     {
         using var directory = new TemporaryDirectory();
@@ -434,6 +464,29 @@ public sealed class WebSocketExternalIntegrationHostTests
             IReadOnlyList<ScriptSourceFile> openDocuments,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<ScriptDefinitionResult?>(null);
+    }
+
+        public Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+            Actor actor,
+            Guid serverId,
+            string documentId,
+            string fileName,
+            string sourceText,
+            long documentVersion,
+            IReadOnlyList<ScriptSourceFile> openDocuments,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ScriptDiagnosticInfo>>(
+            [
+                new ScriptDiagnosticInfo(
+                    "CS0103",
+                    "The name 'missing' does not exist in the current context.",
+                    ScriptDiagnosticSeverity.Error,
+                    1,
+                    13,
+                    fileName,
+                    1,
+                    20)
+            ]);
     }
 
     private sealed class CallbackDisposable(Action dispose) : IDisposable
