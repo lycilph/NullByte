@@ -35,6 +35,10 @@
         "title": "NullByte: Show Output"
       },
       {
+        "command": "nullbyte.showDiagnosticsLog",
+        "title": "NullByte: Open Diagnostic Log"
+      },
+      {
         "command": "nullbyte.calculateRamCost",
         "title": "NullByte: Calculate RAM Cost"
       },
