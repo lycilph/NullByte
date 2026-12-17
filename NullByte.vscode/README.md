@@ -69,3 +69,8 @@ The agreed feature-parity scope, automated coverage, deliberate deferrals and pa
 ## Security and boundaries
 
 The extension only uses the discovery document published by the local game. It does not expose a configurable network endpoint, write to arbitrary host paths, or run a local script compiler. Game file operations and language services remain owned by NullByte.
+
+
+## License
+
+The VS Code extension in this directory is licensed under the MIT License; see [LICENSE](LICENSE). This license applies to the extension only and does not grant rights to the NullByte game or other repository contents.
