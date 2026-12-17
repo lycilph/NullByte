@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { IntegrationController, ConnectionState } from "./connection";
 import { GameFileSystemProvider } from "./filesystem";
 import { registerLanguageFeatures, ScriptDiagnosticsController } from "./language";
@@ -19,7 +21,34 @@ export function activate(context: vscode.ExtensionContext): void {
 
 function activateCore(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel("NullByte");
-  const log = (message: string): void => output.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
+  const diagnosticsLogPath = join(context.globalStorageUri.fsPath, "diagnostics.log");
+  mkdirSync(dirname(diagnosticsLogPath), { recursive: true });
+
+  // Keep the diagnostic log across extension-host restarts, but bound its size.
+  try {
+    const maximumLogBytes = 2 * 1024 * 1024;
+    const retainedLogBytes = 1024 * 1024;
+    if (statSync(diagnosticsLogPath).size > maximumLogBytes) {
+      const existing = readFileSync(diagnosticsLogPath);
+      writeFileSync(diagnosticsLogPath, existing.subarray(-retainedLogBytes));
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      console.error("[NullByte] Could not inspect the persistent diagnostic log.", error);
+    }
+  }
+
+  const log = (message: string): void => {
+    const entry = `[${new Date().toISOString()}] ${message}`;
+    output.appendLine(entry);
+    try {
+      appendFileSync(diagnosticsLogPath, `${entry}\n`, "utf8");
+    } catch (error) {
+      console.error("[NullByte] Could not write the persistent diagnostic log.", error);
+    }
+  };
+  log(`Persistent diagnostic log: ${diagnosticsLogPath}`);
+
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   status.command = "nullbyte.connect";
   status.tooltip = "NullByte external integration";
@@ -112,6 +141,10 @@ function activateCore(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand("nullbyte.showOutput", () => output.show()),
+    vscode.commands.registerCommand("nullbyte.showDiagnosticsLog", async () => {
+      const document = await vscode.workspace.openTextDocument(vscode.Uri.file(diagnosticsLogPath));
+      await vscode.window.showTextDocument(document, { preview: false });
+    }),
     vscode.commands.registerCommand("nullbyte.runScript", async (uri?: vscode.Uri) => {
       await runGameScript(controller, fileSystem, uri, [], log);
     }),
