@@ -520,7 +520,7 @@ exports.run = async function run() {
   await waitForDiagnostics();
   assert.equal(lifecycleRequestCount, 1);
   assert.equal(
-    lifecycleController.collection.getDiagnostics(includedUri)[0]?.message,
+    lifecycleController.collection.get(includedUri)[0]?.message,
     "Initial included-file diagnostic",
   );
 
@@ -530,13 +530,13 @@ exports.run = async function run() {
   await waitForDiagnostics();
   assert.equal(lifecycleRequestCount, 2);
   assert.equal(
-    lifecycleController.collection.getDiagnostics(includedUri)[0]?.message,
+    lifecycleController.collection.get(includedUri)[0]?.message,
     "Updated included-file diagnostic",
   );
 
   // Disconnect clears published diagnostics and cancels pending work.
   lifecycleController.clear();
-  assert.equal(lifecycleController.collection.getDiagnostics(includedUri).length, 0);
+  assert.equal(lifecycleController.collection.get(includedUri).length, 0);
   assert.equal(ramClearCount, 1);
 
   // Reconnection with a new client repopulates diagnostics from a fresh request.
@@ -562,7 +562,7 @@ exports.run = async function run() {
   await waitForDiagnostics();
   assert.equal(replacementClientRequests, 1);
   assert.equal(
-    lifecycleController.collection.getDiagnostics(lifecycleUri)[0]?.message,
+    lifecycleController.collection.get(lifecycleUri)[0]?.message,
     "Diagnostic after reconnect",
   );
 
@@ -570,7 +570,7 @@ exports.run = async function run() {
   lifecycleDocument.isClosed = true;
   diagnosticsWorkspace.textDocuments.splice(0, 1);
   closeEmitter.fire(lifecycleDocument);
-  assert.equal(lifecycleController.collection.getDiagnostics(lifecycleUri).length, 0);
+  assert.equal(lifecycleController.collection.get(lifecycleUri).length, 0);
   lifecycleController.dispose();
   openEmitter.dispose();
   changeEmitter.dispose();
