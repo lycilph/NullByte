@@ -455,7 +455,7 @@ function createLanguageRequest(
   const fileName = fileSystem.getGamePath(document.uri);
   if (!serverId || !fileName) return undefined;
 
-  const openDocuments = this.workspace.textDocuments
+  const openDocuments = documents
     .filter(candidate => candidate.uri.scheme === "nullbyte" && fileSystem.getServerId(candidate.uri) === serverId)
     .flatMap(candidate => {
       const path = fileSystem.getGamePath(candidate.uri);
