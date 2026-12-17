@@ -275,6 +275,38 @@ public sealed class WebSocketExternalIntegrationHostTests
     }
 
     [Fact]
+    public async Task WebSocket_WhenProtocol13ClientRequestsFilesystemMutation_AdvertisesAndRoutesOperation()
+    {
+        using var directory = new TemporaryDirectory();
+        var discoveryPath = directory.GetFilePath("integration.json");
+        var application = new FakeExternalIntegrationApplication();
+        await using var host = new WebSocketExternalIntegrationHost(discoveryPath, application);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        var discovery = await ReadDiscoveryAsync(discoveryPath);
+        using var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Authorization", $"Bearer {discovery.Token}");
+        await client.ConnectAsync(new Uri(discovery.Endpoint), TestContext.Current.CancellationToken);
+        await SendAsync(client, """{"requestId":"init","method":"initialize","params":{"protocolId":"nullbyte.external","protocolVersion":{"major":1,"minor":3}}}""");
+        using var initialize = await ReceiveAsync(client);
+        var capabilities = initialize.RootElement.GetProperty("result").GetProperty("capabilities")
+            .EnumerateArray().Select(value => value.GetString()).ToArray();
+        Assert.Contains("files.createDirectory", capabilities);
+        Assert.Contains("files.delete", capabilities);
+        Assert.Contains("files.rename", capabilities);
+
+        var serverId = Guid.NewGuid();
+        await SendAsync(client,
+            "{\"requestId\":\"create-dir\",\"method\":\"files.createDirectory\",\"params\":{\"serverId\":\"" +
+            serverId + "\",\"path\":\"scripts\"}}");
+        using var response = await ReceiveAsync(client);
+
+        Assert.Equal("create-dir", response.RootElement.GetProperty("requestId").GetString());
+        Assert.Equal("scripts", response.RootElement.GetProperty("result").GetProperty("path").GetString());
+        Assert.Equal(ActorKind.Integration, application.LastActor?.Kind);
+    }
+
+    [Fact]
     public async Task WebSocket_WhenGamePublishesFileChange_SendsNotificationToInitializedClient()
     {
         using var directory = new TemporaryDirectory();
@@ -421,6 +453,20 @@ public sealed class WebSocketExternalIntegrationHostTests
             bool mustNotExist,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(CommandResult<EditorFileResult>.Rejected("read-only", "Writes are disabled in this test."));
+
+        public Task<CommandResult<EditorFileSystemResult>> ManageFileSystemAsync(
+            Actor actor,
+            Guid serverId,
+            EditorFileSystemOperation operation,
+            string path,
+            string? destinationPath = null,
+            bool recursive = false,
+            CancellationToken cancellationToken = default)
+        {
+            LastActor = actor;
+            return Task.FromResult(CommandResult<EditorFileSystemResult>.Success(
+                new EditorFileSystemResult(serverId.ToString(), "home", path, destinationPath, operation == EditorFileSystemOperation.CreateDirectory)));
+        }
 
         public Task<ScriptCompletionResult> GetCompletionsAsync(
             Actor actor,
