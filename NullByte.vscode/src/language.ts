@@ -112,7 +112,7 @@ export function registerLanguageFeatures(
           : 0;
         return help;
       },
-    }),
+    }, { triggerCharacters: ["(", ","], retriggerCharacters: [",", ")"] }),
     vscode.languages.registerDefinitionProvider(selector, {
       async provideDefinition(document, position) {
         const request = createLanguageRequest(document, position, connection, fileSystem);
