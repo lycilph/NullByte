@@ -464,7 +464,6 @@ public sealed class WebSocketExternalIntegrationHostTests
             IReadOnlyList<ScriptSourceFile> openDocuments,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<ScriptDefinitionResult?>(null);
-    }
 
         public Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
             Actor actor,
