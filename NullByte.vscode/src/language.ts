@@ -534,3 +534,19 @@ export function toVsCodeDiagnostic(
   item: DiagnosticPayload,
   targetDocument?: vscode.TextDocument,
 ): vscode.Diagnostic {
+  const startLine = Math.max(0, item.line - 1);
+  const startCharacter = Math.max(0, item.column - 1);
+  let endLine = item.endLine > 0 ? Math.max(startLine, item.endLine - 1) : startLine;
+  let endCharacter = item.endColumn > 0 ? Math.max(0, item.endColumn - 1) : startCharacter + 1;
+  if (endLine === startLine && endCharacter <= startCharacter) endCharacter = startCharacter + 1;
+
+  const range = new vscode.Range(startLine, startCharacter, endLine, endCharacter);
+  const diagnostic = new vscode.Diagnostic(
+    targetDocument?.validateRange(range) ?? range,
+    item.message,
+    item.severity === "error" ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning,
+  );
+  diagnostic.source = "NullByte";
+  diagnostic.code = item.id;
+  return diagnostic;
+}
