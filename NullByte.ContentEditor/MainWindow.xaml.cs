@@ -144,7 +144,28 @@ public partial class MainWindow : MetroWindow
         nodeSub.SetValue(TextBlock.MarginProperty, new Thickness(0, 5, 0, 0));
         nodeStack.AppendChild(nodeSub);
         border.AppendChild(nodeStack);
-        template.VisualTree = border;
+
+        var nodeChrome = new FrameworkElementFactory(typeof(DockPanel));
+        var input = new FrameworkElementFactory(typeof(NodeInput));
+        input.SetValue(DockPanel.DockProperty, Dock.Left);
+        input.SetValue(FrameworkElement.WidthProperty, 12d);
+        input.SetValue(FrameworkElement.HeightProperty, 12d);
+        input.SetBinding(FrameworkElement.DataContextProperty, new Binding("InputConnector"));
+        input.SetBinding(NodeInput.AnchorProperty, new Binding("Anchor") { Mode = BindingMode.OneWayToSource });
+        input.SetBinding(NodeInput.IsConnectedProperty, new Binding("IsConnected"));
+        nodeChrome.AppendChild(input);
+
+        var output = new FrameworkElementFactory(typeof(NodeOutput));
+        output.SetValue(DockPanel.DockProperty, Dock.Right);
+        output.SetValue(FrameworkElement.WidthProperty, 12d);
+        output.SetValue(FrameworkElement.HeightProperty, 12d);
+        output.SetBinding(FrameworkElement.DataContextProperty, new Binding("OutputConnector"));
+        output.SetBinding(NodeOutput.AnchorProperty, new Binding("Anchor") { Mode = BindingMode.OneWayToSource });
+        output.SetBinding(NodeOutput.IsConnectedProperty, new Binding("IsConnected"));
+        nodeChrome.AppendChild(output);
+        nodeChrome.AppendChild(border);
+
+        template.VisualTree = nodeChrome;
         editor.ItemTemplate = template;
 
         var connectionTemplate = new DataTemplate(typeof(GraphConnection));
