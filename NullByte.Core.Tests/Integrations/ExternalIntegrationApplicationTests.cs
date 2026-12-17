@@ -157,7 +157,7 @@ public sealed class ExternalIntegrationApplicationTests
             [],
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(3.3, result.TotalGb, precision: 6);
+        Assert.Equal(3.3, result.TotalGb!.Value, precision: 6);
         Assert.Contains(result.Breakdown, item => item.Label == "Server.HackAsync()");
     }
 
