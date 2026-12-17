@@ -28,6 +28,8 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 
     private readonly SemaphoreSlim lifecycleLock = new(1, 1);
     private readonly SemaphoreSlim connectionSlots = new(MaximumConcurrentConnections, MaximumConcurrentConnections);
+    private readonly object connectionTasksLock = new();
+    private readonly HashSet<Task> connectionTasks = [];
     private readonly string discoveryPath;
     private readonly ExternalIntegrationProtocolHandler? protocolHandler;
     private FileStream? discoveryLock;
@@ -90,7 +92,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         await lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await StopCoreAsync(cancellationToken).ConfigureAwait(false);
+            await StopCoreAsync(CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -104,7 +106,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         await lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await StopCoreAsync(cancellationToken).ConfigureAwait(false);
+            await StopCoreAsync(CancellationToken.None).ConfigureAwait(false);
             await StartCoreAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -234,7 +236,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
 
         if (sessionCompletion is not null)
-            await sessionCompletion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await sessionCompletion.Task.ConfigureAwait(false);
+
+        Task[] pendingConnections;
+        lock (connectionTasksLock)
+            pendingConnections = connectionTasks.ToArray();
+        if (pendingConnections.Length > 0)
+            await Task.WhenAll(pendingConnections).ConfigureAwait(false);
 
         await DeleteDiscoveryIfOwnedAsync(stoppingInstanceId).ConfigureAwait(false);
         stoppingDiscoveryLock?.Dispose();
@@ -294,7 +302,23 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                 continue;
             }
 
-            _ = HandleConnectionSafelyAsync(client, cancellationToken);
+            var connectionTask = HandleConnectionSafelyAsync(client, cancellationToken);
+            lock (connectionTasksLock)
+                connectionTasks.Add(connectionTask);
+            _ = RemoveCompletedConnectionAsync(connectionTask);
+        }
+    }
+
+    private async Task RemoveCompletedConnectionAsync(Task connectionTask)
+    {
+        try
+        {
+            await connectionTask.ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (connectionTasksLock)
+                connectionTasks.Remove(connectionTask);
         }
     }
 
@@ -349,6 +373,15 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             }
 
             var request = ParseHandshake(requestText);
+            if (request is not null && request.Headers.ContainsKey("Origin"))
+            {
+                // The integration endpoint is a native loopback client API, not a browser API.
+                // Native VS Code extension-host WebSocket clients do not send Origin; rejecting
+                // it prevents an unrelated local web origin from using a browser as a confused deputy.
+                await WriteHttpResponseAsync(client, 403, "Forbidden", cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             if (request is null || request.Path != "/" ||
                 !request.Headers.TryGetValue("Upgrade", out var upgrade) ||
                 !string.Equals(upgrade, "websocket", StringComparison.OrdinalIgnoreCase) ||
