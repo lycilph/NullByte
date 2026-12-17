@@ -222,7 +222,11 @@ public partial class App : Application
             builder.AddDebug();
         });
 
-        services.AddSingleton<IExternalIntegrationApplication, ExternalIntegrationApplication>();
+        services.AddSingleton<IExternalIntegrationApplication>(provider => new ExternalIntegrationApplication(
+            provider.GetRequiredService<IGameSession>(),
+            provider.GetRequiredService<IScriptLanguageService>(),
+            provider.GetRequiredService<IScriptSourceSnapshotProvider>(),
+            provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<IExternalIntegrationHost, WebSocketExternalIntegrationHost>();
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer(
