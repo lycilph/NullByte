@@ -321,7 +321,20 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             fileName,
             arguments,
             cancellationToken).ConfigureAwait(false);
-        return ExternalIntegrationProtocolResult.Success(result);
+        var diagnostics = result.Diagnostics.Select(diagnostic => new ExternalIntegrationDiagnostic(
+            diagnostic.Id,
+            diagnostic.Message,
+            diagnostic.Severity == ScriptDiagnosticSeverity.Error ? "error" : "warning",
+            diagnostic.Line,
+            diagnostic.Column,
+            diagnostic.File,
+            diagnostic.EndLine,
+            diagnostic.EndColumn)).ToArray();
+        return ExternalIntegrationProtocolResult.Success(new ExternalIntegrationScriptStart(
+            result.Succeeded,
+            result.Pid,
+            result.FailureMessage,
+            diagnostics));
     }
 
     private static (IReadOnlyList<ScriptSourceFile> OpenDocuments, ScriptCompletionTriggerKind TriggerKind, char? TriggerCharacter)
@@ -409,6 +422,12 @@ internal sealed record ExternalIntegrationDiagnostic(
 internal sealed record ExternalIntegrationRamCost(
     double? TotalGb,
     IReadOnlyList<ScriptRamCostComponent> Breakdown,
+    IReadOnlyList<ExternalIntegrationDiagnostic> Diagnostics);
+
+internal sealed record ExternalIntegrationScriptStart(
+    bool Succeeded,
+    int Pid,
+    string? FailureMessage,
     IReadOnlyList<ExternalIntegrationDiagnostic> Diagnostics);
 
 internal sealed record ExternalIntegrationProtocolResult(
