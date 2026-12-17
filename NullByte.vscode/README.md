@@ -35,7 +35,7 @@ The GitHub Actions workflow runs both test layers and compiles the extension on 
 
 ## Connection lifecycle
 
-The extension is passive when VS Code starts: it does not poll for the game or attempt a connection automatically. Use **NullByte: Connect** or click the NullByte status-bar item to begin discovery. It then checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows), reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff while that manually started connection session remains active. **NullByte: Disconnect** stops discovery and reconnection.
+The extension is passive when VS Code starts in an unrelated workspace: it does not poll for the game or attempt a connection automatically. Use **NullByte: Connect** or click the NullByte status-bar item to begin discovery. An explicit connection request is persisted in VS Code global state. If replacing the workspace restarts the extension host, the extension resumes that requested connection when the restored workspace is the NullByte root. The intent is cleared by **NullByte: Disconnect**; it is not inferred merely from the presence of the extension or a NullByte workspace. It then checks the current user's local application-data discovery file (`%LOCALAPPDATA%\\NullByte\\integration.json` on Windows), reads the current endpoint and per-start bearer token, authenticates the WebSocket handshake and negotiates protocol version 1.3. If the game stops or restarts its integration host, the extension reconnects with bounded backoff while that manually started connection session remains active. **NullByte: Disconnect** stops discovery and reconnection.
 
 The token is never written to the output channel. The extension does not accept a manually supplied remote endpoint.
 
@@ -46,7 +46,7 @@ The integration host is stopped by default. In the running NullByte game, open *
 ## Commands
 
 - **NullByte: Connect** — manually begin discovery and connection attempts. On the first successful connection, the current VS Code workspace is replaced with the NullByte workspace.
-- **NullByte: Disconnect** — stop this extension's connection attempts.
+- **NullByte: Disconnect** — clear the persisted connection intent and stop this extension's connection attempts.
 - **NullByte: Open Workspace** — replace the current VS Code workspace with the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
 - **NullByte: Open Diagnostic Log** — open the persistent diagnostic log. Unlike the Output channel, this file survives workspace replacement and extension-host restarts. It is stored in the extension's VS Code global storage and automatically bounded to approximately 2 MiB.
