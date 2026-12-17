@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
 **Status:** Draft v0.3 — UI-first implementation plan agreed 2026-12-17.
-Updated on `feature/content-editor-chatgpt` before implementation. Original
+Implementation branch: `feature/content-editor-wpf-ui`. U1 accepted 2026-12-17 after Windows visual verification and successful CI run #6027. Original
 functional requirements remain; §12 now tracks the UI-first work and the
 functional phases that follow visual acceptance.
 
@@ -430,21 +430,21 @@ feature branch created from this documentation branch.
 
 ### Phase U1 — shared WPF visual foundation
 
-- [ ] Create `NullByte.Wpf.Resources` as a WPF resource class library.
-- [ ] Move the existing game's Dark/Light theme dictionaries and shared
+- [x] Create `NullByte.Wpf.Resources` as a WPF resource class library.
+- [x] Move the existing game's Dark/Light theme dictionaries and shared
   brushes into the library without changing their visual values.
-- [ ] Move common Buttons, Panels and Typography styles; add shared
+- [x] Move common Buttons, Panels and Typography styles; add shared
   Inputs/Tables styles only where there is a genuine common definition.
-- [ ] Keep Nodify-specific resource dependencies correctly scoped to the
+- [x] Keep Nodify-specific resource dependencies correctly scoped to the
   applications that use them.
-- [ ] Update `NullByte.Presentation` to consume the shared dictionaries;
+- [x] Update `NullByte.Presentation` to consume the shared dictionaries;
   remove duplicated shared resources from the game project.
-- [ ] Verify the game remains visually unchanged, including theme switching
+- [x] Verify the game remains visually unchanged, including theme switching
   and existing Nodify surfaces.
-- [ ] Add the library to `NullByte.slnx` and verify project boundaries.
-- [ ] Create the `NullByte.ContentEditor` WPF executable with its own
+- [x] Add the library to `NullByte.slnx` and verify project boundaries.
+- [x] Create the `NullByte.ContentEditor` WPF executable with its own
   composition root, loading the shared resources and the same themes.
-- [ ] Verify both applications build and launch.
+- [x] Verify both applications build and launch.
 
 **Exit criteria:** both applications use the shared resource library; the
 game has no unintended visual changes; the editor launches with the shared
