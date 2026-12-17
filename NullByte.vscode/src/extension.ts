@@ -256,7 +256,7 @@ function parseScriptArguments(input: string): string[] {
       tokenStarted = true;
       continue;
     }
-    if (/\\s/.test(character)) {
+    if (/\s/.test(character)) {
       if (tokenStarted) {
         result.push(current);
         current = "";
