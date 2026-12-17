@@ -1,8 +1,15 @@
-import * as vscode from "vscode";
+export interface WorkspaceFolderDescriptor {
+  name: string;
+  uri: {
+    scheme: string;
+    authority: string;
+    path: string;
+  };
+}
 
 export function shouldResumeConnection(
   connectionRequested: boolean,
-  workspaceFolders: readonly vscode.WorkspaceFolder[] | undefined,
+  workspaceFolders: readonly WorkspaceFolderDescriptor[] | undefined,
 ): boolean {
   if (!connectionRequested || workspaceFolders?.length !== 1) return false;
   const folder = workspaceFolders[0];
