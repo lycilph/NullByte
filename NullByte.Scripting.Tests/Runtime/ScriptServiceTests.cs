@@ -37,6 +37,18 @@ public sealed class ScriptServiceTests
     }
 
     [Fact]
+    public async Task StartAsync_Arguments_AreAvailableThroughNbArgsWithoutModification()
+    {
+        await using var world = CreateWorld();
+        var result = await world.Service.StartAsync(
+            "foodnstuff", "args.cx", ["first", "hello world", ""], 1, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, result.FailureMessage);
+        await world.WaitForOutputAsync("count=3");
+        await world.WaitForOutputAsync("[first]|[hello world]|[]");
+    }
+
+    [Fact]
     public async Task StartAsync_ScriptWithoutHostnameArgument_TargetsHostServer()
     {
         var timeProvider = new ManualTimeProvider();
