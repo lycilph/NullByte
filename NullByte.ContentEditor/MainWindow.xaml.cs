@@ -27,7 +27,14 @@ public partial class MainWindow : MetroWindow
 
     private void Surface_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string surface }) return;
+        if (sender is not FrameworkElement { Tag: string surface }) return;
+
+        foreach (var tab in TabStrip.Children.OfType<ToggleButton>())
+        {
+            tab.IsChecked = string.Equals(tab.Tag as string, surface, StringComparison.Ordinal);
+        }
+
+        SurfaceLabel.Text = $"  /  {surface.ToUpperInvariant()}";
         if (surface == "Workspace")
         {
             PageHost.Visibility = Visibility.Collapsed;
