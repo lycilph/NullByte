@@ -37,6 +37,14 @@
       {
         "command": "nullbyte.calculateRamCost",
         "title": "NullByte: Calculate RAM Cost"
+      },
+      {
+        "command": "nullbyte.runScript",
+        "title": "NullByte: Run Script"
+      },
+      {
+        "command": "nullbyte.runScriptWithArguments",
+        "title": "NullByte: Run Script with Arguments"
       }
     ],
     "configuration": {
@@ -57,7 +65,14 @@
           "description": "Timeout for an individual integration request."
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "nullbyte.runScript",
+        "key": "ctrl+f5",
+        "when": "editorTextFocus && resourceScheme == nullbyte && resourceExtname == .cx"
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",
