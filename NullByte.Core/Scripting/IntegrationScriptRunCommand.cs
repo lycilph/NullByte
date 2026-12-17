@@ -29,6 +29,11 @@ public sealed class IntegrationScriptRunCommandHandler
         if (!state.Network.Contains(serverId))
             return CommandResult<bool>.Rejected("server-not-found", "The target server is not available.");
 
+        if (state.Player.CurrentServerId != serverId)
+            return CommandResult<bool>.Rejected(
+                "script-run-not-connected",
+                "You must be connected to the target server to execute a script.");
+
         if (!state.FileSystem.TryReadFile(serverId, command.FileName, out _))
             return CommandResult<bool>.Rejected("file-not-found", $"Script file '{command.FileName}' was not found.");
 
