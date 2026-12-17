@@ -19,7 +19,8 @@ public sealed partial class ScriptLanguageService
 
         var analysis = await AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
         var diagnostics = analysis.Diagnostics;
-        if (diagnostics.Any(diagnostic => diagnostic.Severity == ScriptDiagnosticSeverity.Error))
+        if (diagnostics.Any(diagnostic =>
+                diagnostic.Severity == NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error))
             return new ScriptRamCostResult(null, [], diagnostics);
 
         var compilation = analysis.Compilation;
@@ -42,7 +43,7 @@ public sealed partial class ScriptLanguageService
             var failure = new ScriptDiagnosticInfo(
                 "NB1010",
                 exception.Message,
-                ScriptDiagnosticSeverity.Error,
+                NullByte.Core.Scripting.ScriptDiagnosticSeverity.Error,
                 0,
                 0,
                 request.FileName,
