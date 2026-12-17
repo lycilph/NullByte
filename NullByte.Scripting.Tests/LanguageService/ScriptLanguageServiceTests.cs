@@ -95,6 +95,51 @@ public sealed partial class ScriptLanguageServiceTests : IDisposable
             service.GetCompletionsAsync(request, cancellation.Token));
     }
 
+    [Fact]
+    public async Task GetDiagnosticsAsync_WhenSourceHasCompilerError_ReturnsMappedSourceRange()
+    {
+        const string source = "var value = missing;";
+        var request = new ScriptLanguageRequest(
+            "diagnostics-compiler-error", "scripts/main.cx", source, 0, 7, []);
+
+        var result = await service.GetDiagnosticsAsync(request, TestContext.Current.CancellationToken);
+
+        var diagnostic = Assert.Single(result, item => item.Id == "CS0103");
+        Assert.Equal("scripts/main.cx", diagnostic.File);
+        Assert.Equal(1, diagnostic.Line);
+        Assert.True(diagnostic.Column > 0);
+        Assert.True(diagnostic.EndColumn > diagnostic.Column);
+        Assert.Equal(ScriptDiagnosticSeverity.Error, diagnostic.Severity);
+    }
+
+    [Fact]
+    public async Task GetDiagnosticsAsync_WhenScriptContainsUnsafeLoop_ReturnsScriptAnalyzerDiagnostic()
+    {
+        const string source = "while (true) { }";
+        var request = new ScriptLanguageRequest(
+            "diagnostics-security", "scripts/main.cx", source, 0, 8, []);
+
+        var result = await service.GetDiagnosticsAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Contains(result, diagnostic => diagnostic.Id == "NB1009"
+            && diagnostic.File == "scripts/main.cx"
+            && diagnostic.Severity == ScriptDiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public async Task GetDiagnosticsAsync_WhenIncludeIsMissing_ReturnsIncludeDiagnostic()
+    {
+        const string source = "#include \"missing.cs\"\nvar value = 1;";
+        var request = new ScriptLanguageRequest(
+            "diagnostics-include", "scripts/main.cx", source, 0, 9, []);
+
+        var result = await service.GetDiagnosticsAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Contains(result, diagnostic => diagnostic.Id == "NB1001"
+            && diagnostic.File == "scripts/main.cx"
+            && diagnostic.Line == 1);
+    }
+
     public void Dispose() => service.Dispose();
 
 
