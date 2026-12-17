@@ -1,6 +1,6 @@
 # WPF Presentation Conventions
 
-This document describes how the WPF application organizes its XAML, views, view models and shared resources. These conventions apply to the `NullByte.Presentation` project; they do not define responsibilities for `NullByte.Core`, Domain or other application layers.
+This document describes how the WPF applications organize XAML, views, view models and shared resources. The view and view-model conventions below apply to `NullByte.Presentation` and, where appropriate, other WPF executables such as `NullByte.ContentEditor`. Shared visual resources are owned by `NullByte.Wpf.Resources`. These conventions do not define responsibilities for `NullByte.Core`, Domain or other application layers.
 
 ## Folder and namespace organization
 
@@ -85,13 +85,24 @@ A template used only by one view should stay in that view's `UserControl.Resourc
 
 ## Shared resources and themes
 
-- `Resources/Themes/` contains theme-specific brush and visual values. Keep resource keys consistent between themes so views and styles do not need theme-specific logic.
-- `Resources/Styles/` contains reusable control and typography styles, grouped by purpose.
-- `Resources/Templates/` contains application-wide data templates that connect view models to views.
-- Keep resources local when they have only one owner and are not intended for reuse.
-
-Use `DynamicResource` for theme-dependent brushes so changing the active theme updates existing controls. Keep the merge order in `App.xaml` deliberate: theme brushes are loaded before styles and templates that consume them.
-
+- `NullByte.Wpf.Resources` is the shared WPF resource class library consumed by
+  `NullByte.Presentation` and `NullByte.ContentEditor`. It owns the common
+  Dark/Light theme dictionaries, shared brush keys and genuinely reusable
+  control styles/templates.
+- Keep theme resource keys consistent between Dark and Light so consumers do
+  not need theme-specific view logic. Use `DynamicResource` for values that
+  change with the active theme.
+- Shared styles belong in the library only when they have a common visual
+  definition across applications. Application-specific styles, templates,
+  dialogs and view resources remain in the owning executable.
+- `NullByte.Wpf.Resources` must not reference either application and must not
+  contain application services, view models, navigation or game/content logic.
+- Each executable retains its own `App.xaml`, composition root and resource
+  merge order. Load shared theme dictionaries before shared styles that
+  consume their brushes; application-specific dictionaries are merged by the
+  executable.
+- Keep resources local when they have only one owner and are not intended for
+  reuse.
 ## Dialogs
 
 - Use `IUserDialogService` for user-facing messages initiated by presentation view models; keep MahApps-specific types in the WPF service and views.
