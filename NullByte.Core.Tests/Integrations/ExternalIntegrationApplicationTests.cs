@@ -226,7 +226,7 @@ public sealed class ExternalIntegrationApplicationTests
         network.AddServer(remote);
         var player = new Player(0, home.Id);
         player.DiscoverServer(remote.Id);
-        var state = new GameState(player, network, DateTimeOffset.UnixEpoch);
+        state = new GameState(player, network, DateTimeOffset.UnixEpoch);
         state.FileSystem.WriteFile(home.Id, "scripts/main.cs", "initial content");
 
         var commands = new CommandHandlerRegistry();
