@@ -22,7 +22,8 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
         "language.completion",
         "language.hover",
         "language.signatureHelp",
-        "language.definition"
+        "language.definition",
+        "language.diagnostics"
     ];
 
     public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null) =>
@@ -55,6 +56,7 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
                 "language.hover" => await GetHoverAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.signatureHelp" => await GetSignatureHelpAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 "language.definition" => await GetDefinitionAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
+                "language.diagnostics" => await GetDiagnosticsAsync(parameters, actor, cancellationToken).ConfigureAwait(false),
                 _ => ExternalIntegrationProtocolResult.Error(
                     "method-not-found",
                     $"Unknown method '{method}'.")
@@ -205,6 +207,20 @@ internal sealed class ExternalIntegrationProtocolHandler(IExternalIntegrationApp
             actor, request.ServerId, Required(request.DocumentId, "documentId"),
             Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
             request.CaretOffset, request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
+        return ExternalIntegrationProtocolResult.Success(result);
+    }
+
+    private async Task<ExternalIntegrationProtocolResult> GetDiagnosticsAsync(
+        JsonElement parameters,
+        Actor actor,
+        CancellationToken cancellationToken)
+    {
+        var request = Deserialize<LanguageParameters>(parameters);
+        var (openDocuments, _, _) = MapLanguageParameters(request);
+        var result = await application.GetDiagnosticsAsync(
+            actor, request.ServerId, Required(request.DocumentId, "documentId"),
+            Required(request.FileName, "fileName"), Required(request.SourceText, "sourceText"),
+            request.DocumentVersion, openDocuments, cancellationToken).ConfigureAwait(false);
         return ExternalIntegrationProtocolResult.Success(result);
     }
 
