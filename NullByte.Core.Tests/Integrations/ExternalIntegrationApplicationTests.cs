@@ -230,6 +230,11 @@ public sealed class ExternalIntegrationApplicationTests
             ScriptLanguageRequest request,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<ScriptDefinitionResult?>(null);
+
+        public Task<IReadOnlyList<ScriptDiagnosticInfo>> GetDiagnosticsAsync(
+            ScriptLanguageRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ScriptDiagnosticInfo>>([]);
     }
 
     private sealed class StubSourceSnapshotProvider : IScriptSourceSnapshotProvider
