@@ -338,7 +338,8 @@ public partial class MainWindow : MetroWindow
         return BuildPage("Drafts & publish · shell-level", "Publish drafts → source Content/*.json", "Diff preview and per-file validation gate. The action is intentionally simulated in this UI-only phase.", Panel(stack));
     }
 
-    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location, string Layer, string File, string Description, string Validation);\n    private sealed record GraphConnection(Point Source, Point Target, string Layer, string Label);
+    private sealed record GraphNode(string Id, string Title, string Subtitle, Point Location, string Layer, string File, string Description, string Validation);
+    private sealed record GraphConnection(Point Source, Point Target, string Layer, string Label);
     private sealed record DiffRow(string Change, string File, string Summary);
 
     private void Category_Click(object sender, RoutedEventArgs e)
