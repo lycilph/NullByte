@@ -25,7 +25,7 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
   watch(): vscode.Disposable { return new vscode.Disposable(() => undefined); }
 
-  ensureWorkspaceFolder(): void {
+  async ensureWorkspaceFolder(): Promise<void> {
     const folders = vscode.workspace.workspaceFolders ?? [];
     if (folders.length === 1 &&
         folders[0].uri.scheme === "nullbyte" &&
@@ -35,12 +35,21 @@ export class GameFileSystemProvider implements vscode.FileSystemProvider {
 
     // NullByte is an external-editor workspace, not an additional folder in
     // whichever project happened to be open when the user connected.
-    const replaced = vscode.workspace.updateWorkspaceFolders(
-      0,
-      folders.length,
-      { uri: rootUri, name: "NullByte" },
-    );
-    if (!replaced) throw new Error("VS Code could not replace the current workspace with NullByte.");
+    await new Promise<void>((resolve, reject) => {
+      const subscription = vscode.workspace.onDidChangeWorkspaceFolders(() => {
+        subscription.dispose();
+        resolve();
+      });
+      const replaced = vscode.workspace.updateWorkspaceFolders(
+        0,
+        folders.length,
+        { uri: rootUri, name: "NullByte" },
+      );
+      if (!replaced) {
+        subscription.dispose();
+        reject(new Error("VS Code could not replace the current workspace with NullByte."));
+      }
+    });
     this.log("Replaced the current VS Code workspace with the NullByte workspace.");
   }
 
