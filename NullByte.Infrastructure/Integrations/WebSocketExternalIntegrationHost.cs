@@ -373,11 +373,10 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
             }
 
             var request = ParseHandshake(requestText);
-            if (request is not null && request.Headers.ContainsKey("Origin"))
+            if (request is not null &&
+                request.Headers.TryGetValue("Origin", out var origin) &&
+                !IsLoopbackOrigin(origin))
             {
-                // The integration endpoint is a native loopback client API, not a browser API.
-                // Native VS Code extension-host WebSocket clients do not send Origin; rejecting
-                // it prevents an unrelated local web origin from using a browser as a confused deputy.
                 await WriteHttpResponseAsync(client, 403, "Forbidden", cancellationToken).ConfigureAwait(false);
                 return;
             }
@@ -483,6 +482,13 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
         }
 
         throw new IOException("WebSocket handshake headers exceeded the configured limit.");
+    }
+
+    private static bool IsLoopbackOrigin(string origin)
+    {
+        return Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+            uri.IsLoopback;
     }
 
     private static HandshakeRequest? ParseHandshake(string requestText)
