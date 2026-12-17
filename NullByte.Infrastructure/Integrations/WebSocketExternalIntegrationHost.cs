@@ -18,7 +18,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
 {
     private const string ProtocolId = "nullbyte.external";
     private const int ProtocolMajor = 1;
-    private const int ProtocolMinor = 1;
+    private const int ProtocolMinor = 2;
     private const int MaximumMessageBytes = 1024 * 1024;
     private const int MaximumHandshakeBytes = 16 * 1024;
     private const int MaximumConcurrentConnections = 8;
@@ -590,9 +590,11 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                     await SendErrorAsync(socket, requestId, "protocol-version-unsupported", $"Protocol major version {major} is not supported.", sendLock, cancellationToken).ConfigureAwait(false);
                     return false;
                 }
+                var negotiatedMinor = Math.Min(minor, ProtocolMinor);
                 ExternalIntegrationInitialization initialization = protocolHandler is null
                     ? new ExternalIntegrationInitialization(false, Array.Empty<string>())
-                    : await protocolHandler.GetInitializationInfoAsync(actor, cancellationToken).ConfigureAwait(false);
+                    : await protocolHandler.GetInitializationInfoAsync(
+                        actor, cancellationToken, negotiatedMinor).ConfigureAwait(false);
                 // Keep the send lock while installing the event subscription. Notifications
                 // can then be queued immediately, but cannot overtake the initialize response.
                 await sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -607,7 +609,7 @@ public sealed class WebSocketExternalIntegrationHost : IExternalIntegrationHost
                         result = new
                         {
                             protocolId = ProtocolId,
-                            protocolVersion = new { major = ProtocolMajor, minor = Math.Min(minor, ProtocolMinor) },
+                            protocolVersion = new { major = ProtocolMajor, minor = negotiatedMinor },
                             gameInstanceId = instanceId,
                             gameReady = initialization.GameReady,
                             capabilities = initialization.Capabilities
