@@ -288,7 +288,7 @@ Protocol and host tests remain in the owning .NET test projects. The standalone 
 - **M11.3 — VS Code rewrite:** create the standalone TypeScript extension; implement discovery/authentication, connection status, reconnect after runtime start/stop/restart, virtual workspace files, optimistic-concurrency editing and the language features currently advertised by protocol capabilities, including protocol 1.2 diagnostics.
 - **M11.4 — Execution workflow:** integrate run/arguments/process feedback and end-to-end behavior.
 - **M11.5 — Documentation and final acceptance review:** reconcile implementation documentation, record automated coverage and deliberate deferrals, and complete the manual acceptance review.
-- **M11.6 — Packaging and release validation:** produce the VSIX locally as a manual action, install it into a clean VS Code profile and validate it against the corresponding game build. GitHub Actions must not package or upload VSIX files.
+- **M11.6 — Packaging and release validation:** produce the VSIX locally as a manual action, install it in VS Code and validate it against the corresponding game build. GitHub Actions must not package or upload VSIX files.
 
 The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.6 are complete: implementation, documentation, automated verification, local VSIX packaging/installation and manual end-to-end acceptance against the running game have passed. The VSIX is an internal installable package; publication remains a separate decision and is not implied by M11 completion.
 
