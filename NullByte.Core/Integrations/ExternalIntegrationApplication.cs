@@ -202,6 +202,34 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
             cancellationToken);
     }
 
+    public Task<CommandResult<EditorFileSystemResult>> ManageFileSystemAsync(
+        Actor actor,
+        Guid serverId,
+        EditorFileSystemOperation operation,
+        string path,
+        string? destinationPath = null,
+        bool recursive = false,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (serverId == Guid.Empty)
+            throw new ArgumentException("A valid server ID is required.", nameof(serverId));
+        if (!Enum.IsDefined(operation))
+            throw new ArgumentOutOfRangeException(nameof(operation));
+        if (operation == EditorFileSystemOperation.Move && string.IsNullOrWhiteSpace(destinationPath))
+            throw new ArgumentException("A destination path is required for a move.", nameof(destinationPath));
+        if (operation != EditorFileSystemOperation.Move && destinationPath is not null)
+            throw new ArgumentException("A destination path is only valid for a move.", nameof(destinationPath));
+        if (operation != EditorFileSystemOperation.Delete && recursive)
+            throw new ArgumentException("Recursive mode is only valid for deletion.", nameof(recursive));
+
+        return session.Current.SubmitAsync(
+            new EditorFileSystemCommand(operation, serverId, path, destinationPath, recursive),
+            actor,
+            cancellationToken);
+    }
+
     public async Task<ScriptCompletionResult> GetCompletionsAsync(
         Actor actor,
         Guid serverId,
