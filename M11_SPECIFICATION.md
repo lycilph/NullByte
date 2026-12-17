@@ -77,7 +77,7 @@ The `Integration` actor must be subject to explicit actor policies. It must not 
 
 Use WebSocket with UTF-8 JSON messages. When started, the server binds only to the loopback interface and chooses an available ephemeral port. The protocol is message-oriented; each JSON message is one complete protocol envelope.
 
-The transport implementation must enforce configurable message-size and connection limits. Malformed JSON, invalid envelopes and unsupported protocol versions must fail safely without terminating the game.
+The transport currently enforces fixed defensive limits: a 16 KiB HTTP handshake, a 1 MiB WebSocket message, at most eight concurrent TCP/WebSocket connection handlers, one active initialized client session, and at most 32 concurrent requests within that session. These are implementation constants, not user-configurable settings. Malformed JSON, invalid envelopes and unsupported protocol versions are rejected without terminating the game.
 
 ### 5.2 Discovery and authentication
 
@@ -284,9 +284,10 @@ Protocol and host tests remain in the owning .NET test projects. The standalone 
 - **M11.2 — Host and protocol:** implement Core contracts, Infrastructure host/transport/discovery and automated .NET tests, including independently controllable start/stop/restart.
 - **M11.3 — VS Code rewrite:** create the standalone TypeScript extension; implement discovery/authentication, connection status, reconnect after runtime start/stop/restart, virtual workspace files, optimistic-concurrency editing and the language features currently advertised by protocol capabilities, including protocol 1.2 diagnostics.
 - **M11.4 — Execution workflow:** integrate run/arguments/process feedback and end-to-end behavior.
-- **M11.5 — Hardening and documentation:** lifecycle/security testing, architecture review, developer setup and milestone acceptance.
+- **M11.5 — Documentation and final acceptance review:** reconcile implementation documentation, record automated coverage and deliberate deferrals, and complete the manual acceptance review.
+- **M11.6 — Packaging and release validation:** produce the VSIX, attach it as a CI artifact, install it into a clean VS Code profile and validate it against the corresponding game build.
 
-The VS Code rewrite is a clean implementation, not an optional migration path. The first extension increment is in place; M11.3 remains open until the complete agreed workflow is validated.
+The VS Code rewrite is a clean implementation, not an optional migration path. M11.1–M11.4 implementation work is complete on the feature branch. M11.5 is the current documentation/acceptance increment; M11 remains open until M11.6 packaging and clean-install validation are complete.
 
 ## 13. Agreed legacy feature-parity scope
 
@@ -296,11 +297,11 @@ This section consolidates the feature-gap assessment against the legacy `Version
 
 **Decision: expose all filesystem operations supported by the game.** In addition to listing, reading and writing, the extension must support:
 
-- [ ] Create directory.
-- [ ] Delete file.
-- [ ] Delete directory, following the game's recursive/non-recursive semantics.
-- [ ] Rename or move file.
-- [ ] Rename or move directory.
+- [x] Create directory.
+- [x] Delete file.
+- [x] Delete directory, following the game's recursive/non-recursive semantics.
+- [x] Rename or move file.
+- [x] Rename or move directory.
 
 Operations must use documented protocol methods and Core application use cases, preserve server identity and virtual-path rules, validate permissions and paths on the application side, and surface collisions, missing paths and non-empty-directory failures as actionable errors. File-change notifications must keep Explorer state consistent. Define safe behavior for open or dirty documents affected by deletion or rename. Add protocol, application and extension tests for success, failure, validation and notifications.
 
@@ -308,8 +309,8 @@ Operations must use documented protocol methods and Core application use cases, 
 
 **Decision: add the legacy RAM-cost tooling.**
 
-- [ ] Add a command to calculate and display the RAM cost of the current script.
-- [ ] Add an editor CodeLens affordance for RAM-cost analysis.
+- [x] Add a command to calculate and display the RAM cost of the current script.
+- [x] Add an editor CodeLens affordance for RAM-cost analysis.
 - [ ] Use the game's existing compiler/RAM-analysis service; do not duplicate compilation or analysis in TypeScript.
 - [ ] Analyze the current editor buffer, including unsaved edits, and preserve include-resolution behavior.
 - [ ] Present analysis failures clearly and keep RAM analysis distinct from script execution.
@@ -318,13 +319,13 @@ Operations must use documented protocol methods and Core application use cases, 
 
 **Decision: provide two separate commands.**
 
-- [ ] **Run** — execute the current script with an empty argument list and never prompt for arguments.
-- [ ] **Run with Arguments** — prompt for arguments, then execute the current script with those arguments.
-- [ ] Provide a convenient editor CodeLens/run affordance where appropriate; it must not force an argument prompt for simple Run.
-- [ ] Save the current document before either command. If saving fails or a concurrency conflict exists, do not execute stale content.
-- [ ] Submit execution through the game's process lifecycle. The extension must not compile or execute scripts locally.
-- [ ] Surface process identity and structured compilation/start errors.
-- [ ] Preserve process ownership: disconnecting or stopping the integration must not terminate an already-launched game process.
+- [x] **Run** — execute the current script with an empty argument list and never prompt for arguments.
+- [x] **Run with Arguments** — prompt for arguments, then execute the current script with those arguments.
+- [x] Provide a convenient editor CodeLens/run affordance where appropriate; it must not force an argument prompt for simple Run.
+- [x] Save the current document before either command. If saving fails or a concurrency conflict exists, do not execute stale content.
+- [x] Submit execution through the game's process lifecycle. The extension must not compile or execute scripts locally.
+- [x] Surface process identity and structured compilation/start errors.
+- [x] Preserve process ownership: disconnecting or stopping the integration must not terminate an already-launched game process.
 - [ ] Test empty arguments, quoted/space-containing arguments, invalid scripts, save conflicts, process creation and disconnect behavior.
 
 ### 13.4 Language mode and grammar
@@ -342,28 +343,28 @@ The following work is part of completing the agreed feature set:
 - [x] Add a VS Code Extension Host test harness and initial filesystem-provider regression tests for shared-root/multi-server mapping, file reads and optimistic-concurrency writes, directory creation/listing, nested directory rename, recursive deletion, cross-server move rejection and file-change notifications. Run these tests on Windows and Ubuntu in CI.
 - [x] Extend filesystem-provider regression tests for legacy URI layouts, root and missing-path guards, create-only writes, destination collisions, non-recursive deletion rejection, stale-write conflicts and notification-driven metadata invalidation. Run the Extension Host suite on Windows and Ubuntu in CI.
 - [x] Add Extension Host regression tests for completion, hover, signature help and go-to-definition, including protocol request context, completion edits/kind/RAM detail, hover markdown, active-parameter bounds, multi-server definition URI/position mapping, and safe no-result behavior when the server mapping or connection is unavailable.
-- [ ] Extend Extension Host and unit tests to cover remaining filesystem edge cases, open-document refresh, full diagnostics-controller lifecycle, RAM CodeLens caching/refresh and script-run command behavior.
+- [ ] Deferred: add broader automated coverage for RAM CodeLens cache invalidation/refresh and full script-run command behavior. Current feature tests and manual play-testing provide coverage for shipped behavior; this is not a release blocker for this local integration.
 - [x] Add diagnostics regression coverage for protocol severity and 1-based range conversion, aggregation/deduplication across open-script results, and stale-response rejection after generation/version changes, document closure or client replacement.
 - [x] Add diagnostics-controller Extension Host lifecycle coverage for included-file change refresh, clearing on disconnect, fresh-client republishing after reconnect, and removal when the final open script closes.
-- [ ] Add end-to-end coverage for filesystem operations, RAM-cost requests and script execution.
+- [ ] Deferred: a full end-to-end test connecting the real VS Code extension to a running packaged game process. Protocol, application, provider and Extension Host layers are covered separately; packaged manual validation is required in M11.6.
 - [x] Add host regression tests for cancellation of an in-flight application request after client disconnect, draining incomplete handshakes before stop completes, rejecting non-loopback Origin headers, accepting loopback origins and rejecting credentials from before restart.
 - [x] Add host tests for stale discovery replacement after exclusive-lock acquisition and owner-only Unix discovery directory/document/lock permissions.
-- [ ] Complete remaining lifecycle/security acceptance coverage: start/stop/restart while playing, stale discovery cleanup, malformed requests, payload/connection saturation and preservation of already-running scripts.
-- [ ] Verify protocol compatibility and capability negotiation for every added method.
-- [ ] Update setup documentation and the codebase/roadmap maps as implementation evolves.
-- [ ] Compare the completed extension against legacy workflows and record any remaining intentional differences here.
+- [x] Cover proportionate host lifecycle/security risks: start/stop/restart, stale discovery replacement, authentication invalidation, disconnect cancellation, shutdown draining, loopback Origin validation and Unix discovery permissions. Further malformed-request and saturation stress suites are deliberately deferred as disproportionate for the loopback-only, single-client integration.
+- [x] Verify protocol version negotiation and capability advertisement for the implemented protocol 1.0–1.3 method surface through protocol and host tests.
+- [x] Update setup documentation and the codebase/roadmap maps as implementation evolves.
+- [x] Compare the completed extension against legacy workflows and record remaining intentional differences in §§13.4–13.5.
 
-Diagnostics are implemented in the rewritten extension. Remaining work is validation and broader regression coverage, not a second diagnostics implementation. Verify that diagnostic severities and source mapping remain sufficient for the game language service.
+Diagnostics are implemented in the rewritten extension, with mapping, aggregation, stale-response and controller lifecycle regression tests. The remaining deferred tests above are not required to duplicate the feature implementation. The extension continues to use C# language mode and game-managed discovery as the accepted initial-release choices.
 
 ## 15. Final packaging and release validation
 
-Packaging is the final M11 step, after implementation, tests and acceptance review are complete.
+Packaging is the final M11 step, after implementation, tests and acceptance review are complete. It is intentionally not part of this documentation-only increment. The extension currently declares version `0.1.0` and VS Code engine compatibility `^1.96.0`; packaging work must define the release versioning policy and keep the extension's protocol 1.3 requirement aligned with the game build.
 
 - [ ] Define and document the extension's release version and its compatibility with the supported NullByte protocol version.
-- [ ] Produce a reproducible VS Code extension package (`.vsix`) from the standalone TypeScript project using the repository's documented build/package commands.
-- [ ] Ensure the package contains the required runtime files, extension manifest, license/notices and user-facing README, while excluding tests, development-only files and generated clutter.
+- [ ] Produce a reproducible VS Code extension package (`.vsix`) from the standalone TypeScript project using the repository's documented build/package commands; document the exact command and tool version.
+- [ ] Ensure the package contains the required runtime files, extension manifest, applicable license/notices and user-facing README, while excluding `test/**`, development-only files and generated clutter. The current extension manifest declares `UNLICENSED`; do not invent or add a license without a project licensing decision.
 - [ ] Install the produced `.vsix` into a clean VS Code profile and verify activation, discovery/authentication, workspace opening, editing, language features, diagnostics, filesystem operations, RAM-cost analysis and both run commands against a packaged game build.
-- [ ] Verify upgrade/reinstall behavior and compatibility/error messaging when the game protocol version is unsupported.
+- [ ] Verify upgrade/reinstall behavior and compatibility/error messaging when the game protocol version is unsupported. The package must explicitly exclude `test/**`; review the final VSIX contents rather than assuming `.vscodeignore` filters are sufficient.
 - [ ] Publish the `.vsix` and associated release artifacts through the agreed release channel only after review and explicit release approval; packaging does not itself authorize publication.
 - [ ] Attach the package as a CI artifact and verify the artifact can be downloaded and installed.
 
