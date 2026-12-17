@@ -133,6 +133,9 @@ public sealed class WebSocketExternalIntegrationHostTests
 
         Assert.Equal(IntegrationHostState.Stopped, host.Status.State);
         Assert.False(File.Exists(discoveryPath));
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(IntegrationHostState.Running, host.Status.State);
     }
 
     [Fact]
@@ -453,7 +456,8 @@ public sealed class WebSocketExternalIntegrationHostTests
         await host.RestartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(IntegrationHostState.Running, host.Status.State);
-        Assert.False(File.Exists(discoveryPath) && (await ReadDiscoveryAsync(discoveryPath)).Token == discovery.Token);
+        var restartedDiscovery = await ReadDiscoveryAsync(discoveryPath);
+        Assert.NotEqual(discovery.Token, restartedDiscovery.Token);
     }
 
     [Fact]
