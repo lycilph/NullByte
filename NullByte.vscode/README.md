@@ -28,7 +28,9 @@ The token is never written to the output channel. The extension does not accept 
 - **NullByte: Disconnect** — stop this extension's connection attempts.
 - **NullByte: Open Workspace** — add the shared NullByte virtual workspace containing all discovered servers.
 - **NullByte: Show Output** — open the NullByte output channel.
-- **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. Each game script also displays its calculated cost automatically in a CodeLens (`RAM: xx.xx GB`). It recalculates after edits and changes to other open or included files, with a short debounce and per-document-version caching. While analysis is running it displays `RAM: Calculating…`; scripts that cannot be analyzed display `RAM: Unavailable`. Selecting the CodeLens opens the existing breakdown command.
+- **NullByte: Calculate RAM Cost** — analyze the active `.cx` script buffer, including unsaved edits and included files, and display its static RAM requirement. Each game script also displays its calculated cost automatically in a CodeLens (`RAM: xx.xx GB`). It recalculates after edits and changes to other open or included files, with a short debounce and per-document-version caching. While analysis is running it displays `RAM: Calculating…`; scripts that cannot be analyzed display `RAM: Unavailable`. Selecting the CodeLens opens the component breakdown.
+- **NullByte: Run Script** — save the active `.cx` file and start it on the server that contains the file. The command is also bound to `Ctrl+F5`.
+- **NullByte: Run Script with Arguments** — prompt for a command-line-style argument string (quoted values may contain spaces), save the file, and start it with the parsed argument list. Both commands report the game process ID and compilation/start errors.
 
 ## Current support
 
@@ -41,7 +43,7 @@ The token is never written to the output channel. The extension does not accept 
 - Live diagnostics for open `.cx` files, including included files, shown in VS Code's Problems panel with source ranges, severity and diagnostic IDs.
 - Static RAM-cost analysis using the game's compiler and Script API cost annotations, with a per-component breakdown and compiler/analyzer errors when analysis cannot complete.
 
-The agreed remaining feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes separate no-argument Run and Run with Arguments commands, expanded acceptance coverage, and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
+The agreed feature-parity scope and decisions are consolidated in [M11_SPECIFICATION.md](../M11_SPECIFICATION.md), §§13–15. Remaining work includes expanded end-to-end acceptance coverage and final `.vsix` packaging and clean-install validation. The extension will continue using C# language mode for `.cx` files and the game-managed discovery file for now.
 
 ## Security and boundaries
 
