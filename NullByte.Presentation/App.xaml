@@ -7,10 +7,11 @@
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Nodify;component/Themes/Controls.xaml" />
-                <ResourceDictionary Source="Resources/Themes/Dark.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Panels.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Typography.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Buttons.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/NullByte.Wpf.Resources;component/Themes/Dark.xaml" />
+                <ResourceDictionary Source="Resources/Themes/Nodify.Dark.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/NullByte.Wpf.Resources;component/Styles/Panels.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/NullByte.Wpf.Resources;component/Styles/Typography.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/NullByte.Wpf.Resources;component/Styles/Buttons.xaml" />
                 <ResourceDictionary Source="Resources/Templates/ViewTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
