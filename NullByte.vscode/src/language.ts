@@ -359,10 +359,15 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
         "language.diagnostics",
         request.params,
       );
-      if (this.generations.get(key) !== generation ||
-          document.isClosed ||
-          document.version !== request.params.documentVersion ||
-          this.connection.activeClient !== request.client) return;
+      if (!isCurrentDiagnosticsResponse({
+        generation,
+        currentGeneration: this.generations.get(key),
+        documentClosed: document.isClosed,
+        documentVersion: document.version,
+        responseVersion: request.params.documentVersion,
+        activeClient: this.connection.activeClient,
+        requestClient: request.client,
+      })) return;
 
       const grouped = new Map<string, PublishedDiagnostics>();
       for (const item of diagnostics) {
@@ -402,35 +407,8 @@ export class ScriptDiagnosticsController implements vscode.Disposable {
   }
 
   private publish(): void {
-    const aggregated = new Map<string, { uri: vscode.Uri; diagnostics: Map<string, vscode.Diagnostic> }>();
-    for (const groups of this.results.values()) {
-      for (const [key, group] of groups) {
-        let target = aggregated.get(key);
-        if (!target) {
-          target = { uri: group.uri, diagnostics: new Map() };
-          aggregated.set(key, target);
-        }
-        for (const diagnostic of group.diagnostics) {
-          const range = diagnostic.range;
-          const identity = [
-            diagnostic.code,
-            diagnostic.message,
-            range.start.line,
-            range.start.character,
-            range.end.line,
-            range.end.character,
-          ].join(":");
-          target.diagnostics.set(identity, diagnostic);
-        }
-      }
-    }
-
     this.collection.clear();
-    const entries: [vscode.Uri, vscode.Diagnostic[]][] = [...aggregated.values()].map(item => [
-      item.uri,
-      [...item.diagnostics.values()],
-    ]);
-    this.collection.set(entries);
+    this.collection.set(aggregateDiagnosticGroups(this.results.values()));
   }
 }
 
@@ -438,7 +416,7 @@ function isGameScript(document: vscode.TextDocument): boolean {
   return isGameScriptUri(document.uri);
 }
 
-function toVsCodeDiagnostic(
+export function toVsCodeDiagnostic(
   item: DiagnosticPayload,
   targetDocument?: vscode.TextDocument,
 ): vscode.Diagnostic {
@@ -504,3 +482,60 @@ function completionKind(kind: string): vscode.CompletionItemKind {
   if (normalized.includes("variable") || normalized.includes("parameter")) return vscode.CompletionItemKind.Variable;
   return vscode.CompletionItemKind.Text;
 }
+
+
+export interface PublishedDiagnostics {
+  uri: vscode.Uri;
+  diagnostics: vscode.Diagnostic[];
+}
+
+/** Accept a diagnostics response only while its originating document and connection are current. */
+export function isCurrentDiagnosticsResponse(input: {
+  generation: number;
+  currentGeneration: number | undefined;
+  documentClosed: boolean;
+  documentVersion: number;
+  responseVersion: number;
+  activeClient: unknown;
+  requestClient: unknown;
+}): boolean {
+  return input.currentGeneration === input.generation &&
+    !input.documentClosed &&
+    input.documentVersion === input.responseVersion &&
+    input.activeClient === input.requestClient;
+}
+
+/** Merge per-document diagnostic results, deduplicating identical findings across open scripts. */
+export function aggregateDiagnosticGroups(
+  groups: Iterable<ReadonlyMap<string, PublishedDiagnostics>>,
+): [vscode.Uri, vscode.Diagnostic[]][] {
+  const aggregated = new Map<string, { uri: vscode.Uri; diagnostics: Map<string, vscode.Diagnostic> }>();
+  for (const source of groups) {
+    for (const [key, group] of source) {
+      let target = aggregated.get(key);
+      if (!target) {
+        target = { uri: group.uri, diagnostics: new Map() };
+        aggregated.set(key, target);
+      }
+      for (const diagnostic of group.diagnostics) {
+        const range = diagnostic.range;
+        const identity = [
+          diagnostic.code,
+          diagnostic.message,
+          range.start.line,
+          range.start.character,
+          range.end.line,
+          range.end.character,
+        ].join(":");
+        target.diagnostics.set(identity, diagnostic);
+      }
+    }
+  }
+  return [...aggregated.values()].map(item => [item.uri, [...item.diagnostics.values()]]);
+}
+
+/** Convert the protocol's 1-based source positions and severity into VS Code diagnostics. */
+export function toVsCodeDiagnostic(
+  item: DiagnosticPayload,
+  targetDocument?: vscode.TextDocument,
+): vscode.Diagnostic {
