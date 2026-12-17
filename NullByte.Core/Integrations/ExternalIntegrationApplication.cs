@@ -17,19 +17,23 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
     private readonly IGameSession session;
     private readonly IScriptLanguageService languageService;
     private readonly IScriptSourceSnapshotProvider sourceSnapshotProvider;
+    private readonly IScriptLauncher scriptLauncher;
 
     public ExternalIntegrationApplication(
         IGameSession session,
         IScriptLanguageService languageService,
-        IScriptSourceSnapshotProvider sourceSnapshotProvider)
+        IScriptSourceSnapshotProvider sourceSnapshotProvider,
+        IScriptLauncher scriptLauncher)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(languageService);
         ArgumentNullException.ThrowIfNull(sourceSnapshotProvider);
+        ArgumentNullException.ThrowIfNull(scriptLauncher);
 
         this.session = session;
         this.languageService = languageService;
         this.sourceSnapshotProvider = sourceSnapshotProvider;
+        this.scriptLauncher = scriptLauncher;
     }
 
     public IDisposable SubscribeToEvents(Action<GameEvent> handler, Action? onSessionChanged = null)
@@ -320,6 +324,44 @@ public sealed class ExternalIntegrationApplication : IExternalIntegrationApplica
             serverId, documentId, fileName, sourceText, 0, documentVersion,
             openDocuments, cancellationToken).ConfigureAwait(false);
         return await languageService.GetDiagnosticsAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ScriptStartResult> RunScriptAsync(
+        Actor actor,
+        Guid serverId,
+        string fileName,
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIntegrationActor(actor);
+        if (serverId == Guid.Empty)
+            throw new ArgumentException("A valid server ID is required.", nameof(serverId));
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentNullException.ThrowIfNull(arguments);
+        if (arguments.Any(argument => argument is null))
+            throw new ArgumentException("Script arguments cannot contain null values.", nameof(arguments));
+
+        var servers = await ListServersAsync(actor, cancellationToken).ConfigureAwait(false);
+        var server = servers.Servers.SingleOrDefault(item => item.ServerId == serverId);
+        if (server is null)
+            return ScriptStartResult.Failure("The target server is not discovered.");
+
+        // Submit a policy-checked request under the Integration actor before handing
+        // process creation to the existing game-owned script lifecycle.
+        var authorization = await session.Current.SubmitAsync(
+            new IntegrationScriptRunCommand(serverId, fileName),
+            actor,
+            cancellationToken).ConfigureAwait(false);
+        if (!authorization.IsSuccess)
+            return ScriptStartResult.Failure(
+                authorization.Message ?? "The script execution request was rejected.");
+
+        return await scriptLauncher.StartAsync(
+            server.Hostname,
+            fileName,
+            arguments,
+            threads: 1,
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ScriptRamCostResult> GetRamCostAsync(
