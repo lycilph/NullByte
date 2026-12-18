@@ -13,6 +13,7 @@ public sealed class ContentFileDraft
         SourcePath = source.Path;
         OriginalDefinition = source.Definition;
         CurrentDefinition = source.Definition;
+        SourceContentHash = source.SourceContentHash;
         LoadError = source.Error;
     }
 
@@ -20,6 +21,7 @@ public sealed class ContentFileDraft
     public string SourcePath { get; }
     public object? OriginalDefinition { get; private set; }
     public object? CurrentDefinition { get; private set; }
+    public string? SourceContentHash { get; private set; }
     public string? LoadError { get; }
     public event EventHandler? DefinitionChanged;
     public bool IsDirty { get; private set; }
@@ -43,9 +45,10 @@ public sealed class ContentFileDraft
     }
 
     /// <summary>Marks the current definition as the new source baseline after a successful disk write.</summary>
-    internal void MarkPublished()
+    internal void MarkPublished(string sourceContentHash)
     {
         OriginalDefinition = CurrentDefinition;
+        SourceContentHash = sourceContentHash;
         dirtyItemIds.Clear();
         IsDirty = false;
     }
