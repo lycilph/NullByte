@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1 implementation is complete pending CI/runtime verification; F1.4.2–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification; F1.4.1 shared network validation implemented, pending CI/runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -819,16 +819,18 @@ remain assigned to F2/F3.
 
 ##### F1.4.1 — validation service and shared problem model
 
-- [ ] Expose structured network validation problems through the content
+**Implementation complete; CI and runtime verification pending.**
+
+- [x] Expose structured network validation problems through the content
   session/service boundary without exposing validator implementation to
   view models.
-- [ ] Validate the loaded network definition when a package opens and
+- [x] Validate the loaded network definition when a package opens and
   revalidate after working-copy edits.
-- [ ] Include severity, code, file, item identity where available, field
+- [x] Include severity, code, file, item identity where available, field
   path and message in each problem.
-- [ ] Keep validation results synchronized with the current package and
+- [x] Keep validation results synchronized with the current package and
   working-copy revision; discard stale results after package switches.
-- [ ] Add focused Infrastructure and service tests for valid content,
+- [x] Add focused Infrastructure and service tests for valid content,
   invalid content, edit revalidation and package switching.
 
 ##### F1.4.2 — Problems and editor integration
