@@ -29,10 +29,4 @@ public partial class WorkspaceView : UserControl
         }
     }
 
-    private void WorkspaceSurface_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var splitterHeight = e.NewSize.Height * 0.9;
-        LeftPanelSplitter.Height = splitterHeight;
-        RightPanelSplitter.Height = splitterHeight;
-    }
 }
