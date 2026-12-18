@@ -179,8 +179,7 @@
                     <ToggleButton Style="{StaticResource SurfaceTab}" Content="Workspace" Tag="Workspace"
                                   IsChecked="True" Click="Surface_Click" />
                     <ToggleButton Style="{StaticResource SurfaceTab}" Content="Graph" Tag="Graph" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Server wizard" Tag="Server wizard" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Event wizard" Tag="Event wizard" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Wizards" Tag="Wizards" Click="Surface_Click" />
                     <ToggleButton Style="{StaticResource SurfaceTab}" Content="Overview" Tag="Overview" Click="Surface_Click" />
                     <ToggleButton Style="{StaticResource SurfaceTab}" Content="Publish" Tag="Publish" Click="Surface_Click" />
                 </StackPanel>
