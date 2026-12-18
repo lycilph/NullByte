@@ -194,8 +194,8 @@ Follow `WPF_CONVENTIONS.md` and standard WPF MVVM practices:
   injection, register application services and view models, configure
   application resources/theme, and start the shell. It must not contain
   feature workflows or content-editing logic.
-- `MainWindow.xaml` is the shell view and owns only the persistent window
-  structure and shell-level visual composition. `MainWindow.xaml.cs`
+- `ShellWindow.xaml` is the shell view and owns only the persistent window
+  structure and shell-level visual composition. `ShellWindow.xaml.cs`
   should contain no application or feature logic; prefer an empty
   code-behind. Window-specific platform integration may be isolated behind
   a small adapter/behavior where required.
@@ -216,7 +216,7 @@ NullByte.ContentEditor/
   App.xaml(.cs)                 # composition root only
   Views/
     Shell/
-      MainWindow.xaml           # shell layout only
+      ShellWindow.xaml          # shell layout only
     Workspace/
     Catalog/
       Servers/
@@ -624,6 +624,29 @@ reset, not an extension of the current code-behind prototype.
 
 #### F1.1 — establish the editor MVVM architecture
 
+**Implementation progress — 2026-12-18 (`feature/content-editor-f1-1-mvvm`):**
+
+- [x] Reviewed the prototype responsibilities in App and the main window.
+- [x] Added CommunityToolkit.Mvvm and Microsoft.Extensions.DependencyInjection.
+- [x] Removed StartupUri and made App configure DI, resolve the shell and
+  own the service-provider lifetime.
+- [x] Renamed MainWindow to ShellWindow.
+- [x] Introduced ShellViewModel for current surface/category state and
+  command-based surface/category navigation; the shell now consumes those
+  requests to render the existing surfaces.
+- [x] Added a dedicated NullByte.ContentEditor.Tests project with initial
+  shell navigation command tests and included it in NullByte.slnx.
+- [ ] Remaining F1.1 work: extract Workspace, Graph, Wizards, Overview,
+  Publish and drawer into feature views/view models; move keyboard and
+  drawer state/commands out of code-behind; add DataTemplate view resolution;
+  establish dialog/navigation boundaries; add architecture checks; and
+  complete visual/build/test validation.
+
+This is an initial architecture slice, not F1.1 completion. The existing
+workspace/page construction and several interaction handlers remain in
+ShellWindow code-behind and must be extracted before F1.1 can exit.
+
+
 - [ ] Review the current `App.xaml(.cs)` and `MainWindow.xaml(.cs)`
   prototype and identify feature responsibilities currently concentrated
   there.
@@ -631,7 +654,7 @@ reset, not an extension of the current code-behind prototype.
   from §5.3, following `WPF_CONVENTIONS.md`.
 - [ ] Configure dependency injection and service registration in
   `App.xaml.cs`; keep it as the composition root.
-- [ ] Reduce `MainWindow` to a shell view with a shell view model. Move
+- [ ] Reduce `ShellWindow` to a shell view with a shell view model. Move
   navigation, surface selection, keyboard commands and persistent shell
   state into view models/services.
 - [ ] Extract the existing Workspace, Graph, Wizards, Overview, Publish and
@@ -647,7 +670,7 @@ reset, not an extension of the current code-behind prototype.
   visually intact before proceeding to content functionality.
 
 **Exit criteria:** the application has a clear MVVM/feature-folder
-architecture; App is composition-only, MainWindow is shell-only, and
+architecture; App is composition-only, ShellWindow is shell-only, and
 feature workflows live in testable view models/services. Existing visual
 acceptance is preserved.
 
@@ -741,7 +764,7 @@ without explicit approval.
 
 F1 is complete only when all of the following are demonstrated:
 
-1. **Architecture:** App is the composition root; MainWindow is a shell
+1. **Architecture:** App is the composition root; ShellWindow is a shell
    view; feature views and view models are separated; application workflows
    are not implemented in code-behind; dependencies are injected and
    view-model behavior is covered by tests.
