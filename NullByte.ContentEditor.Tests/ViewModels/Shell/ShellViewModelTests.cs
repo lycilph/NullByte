@@ -132,11 +132,7 @@ public sealed class ShellViewModelTests
     private sealed class FakeContentSessionService(bool hasChanges) : IContentSessionService
     {
         public event EventHandler? SessionChanged;
-        public event EventHandler? ProblemsChanged
-        {
-            add { }
-            remove { }
-        }
+        public event EventHandler? ProblemsChanged;
         public ContentEditorLoadResult LoadResult { get; } = new(
             new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []);
         public ContentWorkingCopy WorkingCopy { get; } = new(new ContentEditorLoadResult(
