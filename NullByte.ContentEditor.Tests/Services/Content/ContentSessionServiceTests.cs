@@ -150,6 +150,68 @@ public sealed class ContentSessionServiceTests
         Assert.Contains("\"hostname\":\"home\"", File.ReadAllText(Path.Combine(initialRoot, "network.json")));
     }
 
+    [Fact]
+    public void Publish_InvalidNetworkAndValidProgression_PublishesFilesIndependently()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("mixed-publish", "nullbyte.mixed");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+        var session = new ContentSessionService(root, resolver);
+        var networkDraft = session.WorkingCopy.GetFile("network");
+        var progressionDraft = session.WorkingCopy.GetFile("progression");
+
+        networkDraft.ReplaceDefinition(new NetworkContentDefinition());
+        progressionDraft.ReplaceDefinition(new ProgressionContentDefinition());
+
+        var result = session.Publish(acknowledgedValidationRevision: -1);
+
+        Assert.Collection(
+            result.Files,
+            networkResult => Assert.Equal(ContentPublishFileStatus.BlockedByErrors, networkResult.Status),
+            progressionResult => Assert.Equal(ContentPublishFileStatus.Published, progressionResult.Status));
+        Assert.True(networkDraft.IsDirty);
+        Assert.False(progressionDraft.IsDirty);
+        Assert.True(session.HasChanges);
+        Assert.Contains("\"hostname\":\"home\"", File.ReadAllText(Path.Combine(root, "network.json")));
+        Assert.Contains(Environment.NewLine + "  \"capabilities\"", File.ReadAllText(Path.Combine(root, "progression.json")));
+    }
+
+    [Fact]
+    public void Publish_SourceDestinationUnavailable_FailsAndPreservesDraft()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("failed-publish", "nullbyte.failed");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+        var session = new ContentSessionService(root, resolver);
+        var draft = session.WorkingCopy.GetFile("network");
+        draft.ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "replacement-home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        }, "replacement-home");
+
+        var destination = Path.Combine(root, "network.json");
+        File.Delete(destination);
+        Directory.CreateDirectory(destination);
+
+        var result = session.Publish(acknowledgedValidationRevision: -1);
+
+        var fileResult = Assert.Single(result.Files);
+        Assert.Equal(ContentPublishFileStatus.Failed, fileResult.Status);
+        Assert.True(draft.IsDirty);
+        Assert.True(session.HasChanges);
+        Assert.Empty(Directory.GetFiles(root, "*.tmp", SearchOption.AllDirectories));
+    }
+
     private sealed class TemporaryPackages : IDisposable
     {
         public TemporaryPackages()
