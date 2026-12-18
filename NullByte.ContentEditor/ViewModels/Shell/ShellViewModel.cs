@@ -15,8 +15,48 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private string selectedCategory = "Servers";
 
+    [ObservableProperty]
+    private bool isDrawerExpanded = true;
+
+    [ObservableProperty]
+    private string selectedDrawerTab = "Problems";
+
+    public double DrawerHeight => IsDrawerExpanded ? 205 : 36;
+    public string DrawerToggleGlyph => IsDrawerExpanded ? "⌄" : "›";
+    public string DrawerToggleToolTip => IsDrawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
+    public bool IsProblemsPanelVisible => SelectedDrawerTab == "Problems";
+    public bool IsJsonPanelVisible => SelectedDrawerTab == "JSON";
+    public bool IsOutputPanelVisible => SelectedDrawerTab == "Output";
+
+    partial void OnIsDrawerExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DrawerHeight));
+        OnPropertyChanged(nameof(DrawerToggleGlyph));
+        OnPropertyChanged(nameof(DrawerToggleToolTip));
+    }
+
+    partial void OnSelectedDrawerTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsProblemsPanelVisible));
+        OnPropertyChanged(nameof(IsJsonPanelVisible));
+        OnPropertyChanged(nameof(IsOutputPanelVisible));
+    }
+
     public event EventHandler<string>? SurfaceRequested;
     public event EventHandler<string>? CategoryRequested;
+
+    [RelayCommand]
+    private void ToggleDrawer() => IsDrawerExpanded = !IsDrawerExpanded;
+
+    [RelayCommand]
+    private void SelectDrawerTab(string tab)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tab);
+        if (tab is not ("Problems" or "JSON" or "Output"))
+            throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown drawer tab.");
+
+        SelectedDrawerTab = tab;
+    }
 
     [RelayCommand]
     private void Navigate(string surface)
