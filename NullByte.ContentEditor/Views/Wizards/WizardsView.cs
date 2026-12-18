@@ -609,6 +609,11 @@ public sealed class WizardsView : UserControl
         {
             if (args.PropertyName == nameof(EventWizardViewModel.CurrentStep))
                 UpdateStepPresentation();
+            if (args.PropertyName is nameof(EventWizardViewModel.HasValidPlaceholders) or nameof(EventWizardViewModel.TerminalPreview))
+            {
+                terminal.Foreground = Brush(viewModel.HasValidPlaceholders ? "AccentBrush" : "DangerBrush");
+                validation.Foreground = Brush(viewModel.HasValidPlaceholders ? "AccentBrush" : "DangerBrush");
+            }
         };
         UpdateStepPresentation();
 
