@@ -12,8 +12,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
                         <Button x:Name="DrawerToggleButton" Content="{Binding DrawerToggleGlyph}" Command="{Binding ToggleDrawerCommand}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" ToolTip="{Binding DrawerToggleToolTip}" />
                         <TextBlock Text="Problems" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="  ✕1 error" Foreground="{DynamicResource DangerBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                        <TextBlock Text="  ⚠2 warnings" Foreground="{DynamicResource WarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ProblemSummary}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,4">
                         <Button x:Name="ProblemsTab" Content="Problems" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="Problems" />
@@ -22,14 +21,51 @@
                     </StackPanel>
                 </DockPanel>
                 <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8" Visibility="{Binding IsDrawerContentVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <StackPanel x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="✕  NB5xxx  narrative/events.json  ·  Unknown placeholder {host} in system.tidelane-first-hack"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,3" />
-                        <TextBlock Text="⚠  NB2xxx  progression.json  ·  market.inspect is authored data only until Core wires a verb"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
-                        <TextBlock Text="⚠  NB2xxx  progression.json  ·  milestone tutorial.expansion.first-cloud-server grants no capabilities"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
-                    </StackPanel>
+                    <Grid x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <ComboBox Grid.Row="0" Width="150" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                  SelectedValue="{Binding ProblemFilter}" SelectedValuePath="Tag">
+                            <ComboBoxItem Tag="All" Content="All severities" />
+                            <ComboBoxItem Tag="Error" Content="Errors" />
+                            <ComboBoxItem Tag="Warning" Content="Warnings" />
+                            <ComboBoxItem Tag="Info" Content="Information" />
+                        </ComboBox>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding FilteredProblems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button HorizontalContentAlignment="Stretch" Padding="8,5" Margin="0,1"
+                                                Background="Transparent" BorderThickness="0"
+                                                Command="{Binding DataContext.SelectProblemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="0,0,10,0"
+                                                           Foreground="{DynamicResource WarningBrush}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Code}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                    <TextBlock Text="{Binding FilePath}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
+                                                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                    <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
+                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="No problems in the active package." Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Visibility="{Binding Problems.Count, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        </ScrollViewer>
+                    </Grid>
                     <Grid x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
