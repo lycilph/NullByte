@@ -1,3 +1,4 @@
+using System.IO;
 using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Tests.Services.Content;
