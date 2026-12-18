@@ -12,5 +12,9 @@ public interface IContentSessionService
     bool HasChanges { get; }
     IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors { get; }
     IReadOnlyList<ContentProblem> Problems => [];
+    int ValidationRevision => 0;
     void OpenPackage(string manifestPath);
+
+    ContentPublishResult Publish(int acknowledgedValidationRevision) =>
+        throw new NotSupportedException("This content session does not support publishing.");
 }
