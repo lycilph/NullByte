@@ -229,15 +229,63 @@ public sealed class ContentSessionService : IContentSessionService
         else
         {
             networkValidationErrors = ContentEditorStore.ValidateNetwork(network);
-            problems = networkValidationErrors
+            var currentProblems = networkValidationErrors
                 .Select(error => new ContentProblem(
                     ContentProblemSeverity.Error, error.Code, draft.Key, draft.SourcePath,
                     ResolveItemId(network, error.Path), error.Path, error.Message))
-                .ToArray();
+                .ToList();
+            currentProblems.AddRange(FindUnreachableServerWarnings(network, draft));
+            problems = currentProblems;
         }
 
         AddOutput("Validation", $"Network validation completed: {problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} error(s), {problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warning(s).");
         ProblemsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static IReadOnlyList<ContentProblem> FindUnreachableServerWarnings(
+        NetworkContentDefinition network,
+        ContentFileDraft draft)
+    {
+        var homeServers = network.Servers.Where(server => server.IsHomeServer).ToArray();
+        if (homeServers.Length != 1)
+            return [];
+
+        var adjacency = network.Servers.ToDictionary(
+            server => server.Hostname,
+            _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var connection in network.Connections)
+        {
+            if (!adjacency.TryGetValue(connection.From, out var from) ||
+                !adjacency.TryGetValue(connection.To, out var to))
+                continue;
+            from.Add(connection.To);
+            to.Add(connection.From);
+        }
+
+        var reachable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pending = new Queue<string>();
+        pending.Enqueue(homeServers[0].Hostname);
+        while (pending.TryDequeue(out var hostname))
+        {
+            if (!reachable.Add(hostname) || !adjacency.TryGetValue(hostname, out var neighbors))
+                continue;
+            foreach (var neighbor in neighbors)
+                pending.Enqueue(neighbor);
+        }
+
+        return network.Servers
+            .Select((server, index) => (server, index))
+            .Where(item => !reachable.Contains(item.server.Hostname))
+            .Select(item => new ContentProblem(
+                ContentProblemSeverity.Warning,
+                "editor.network.server.unreachable",
+                draft.Key,
+                draft.SourcePath,
+                item.server.Hostname,
+                $"servers[{item.index}]",
+                $"Server '{item.server.Hostname}' is not reachable from the home server."))
+            .ToArray();
     }
 
     private void AddOutput(string category, string message)
