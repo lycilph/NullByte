@@ -81,6 +81,16 @@ public partial class MainWindow : MetroWindow
 
     private Brush Brush(string key) => (Brush)FindResource(key);
 
+    private UIElement Section(string title, UIElement content)
+    {
+        var section = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var heading = Label(title, 14, true);
+        heading.Margin = new Thickness(0, 0, 0, 7);
+        section.Children.Add(heading);
+        section.Children.Add(Panel(content));
+        return section;
+    }
+
     private Border Panel(UIElement child, Thickness? padding = null)
     {
         var border = new Border { Background = Brush("PanelBackgroundBrush"), BorderBrush = Brush("PanelBorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(5), Padding = padding ?? new Thickness(16), Child = child };
@@ -685,12 +695,16 @@ public partial class MainWindow : MetroWindow
         {
             var content = new StackPanel();
             content.Children.Add(Label(value, 28, true));
-            content.Children.Add(Label(caption, 12, true));
             var noteText = Label(note, 11);
             noteText.Foreground = Brush(statusKey);
             content.Children.Add(noteText);
-            var card = Panel(content);
-            card.Margin = new Thickness(0, 0, 10, 0);
+            var card = new StackPanel();
+            var heading = Label(caption, 14, true);
+            heading.Margin = new Thickness(0, 0, 0, 7);
+            card.Children.Add(heading);
+            var surface = Panel(content);
+            surface.Margin = new Thickness(0, 0, 10, 0);
+            card.Children.Add(surface);
             return card;
         }
 
@@ -734,12 +748,12 @@ public partial class MainWindow : MetroWindow
         files.Columns.Add(new DataGridTextColumn { Header = "SCOPE", Binding = new Binding(nameof(OverviewFileRow.Scope)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
 
         var coverage = new UniformGrid { Columns = 2 };
-        coverage.Children.Add(Panel(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "DangerBrush")));
-        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush")));
-        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush")));
-        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush")));
-        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "References and identifiers", "Representative draft IDs are unique and the shown references resolve.", "AccentBrush")));
-        coverage.Children.Add(Panel(CoverageItem("ⓘ INFO", "Manifest coverage", "All manifest entries are represented. activities, balance, factions and augmentations remain read-only.", "SecondaryTextBrush")));
+        coverage.Children.Add(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "DangerBrush"));
+        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush"));
+        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush"));
+        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush"));
+        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "References and identifiers", "Representative draft IDs are unique and the shown references resolve.", "AccentBrush"));
+        coverage.Children.Add(Panel(CoverageItem("ⓘ INFO", "Manifest coverage", "All manifest entries are represented. activities, balance, factions and augmentations remain read-only.", "SecondaryTextBrush"));
 
         var chain = new StackPanel();
         chain.Children.Add(Label("THE CURRENT CONTENT BEAT", 10, true));
@@ -749,18 +763,21 @@ public partial class MainWindow : MetroWindow
 
         return BuildPage("Whole-content health", "Whole content at a glance",
             "A representative manifest-wide view of shipped content, this session's drafts, validation health and the v1 editing boundary. Counts are illustrative UI data, not loaded from disk.",
-            stats, Panel(new StackPanel { Children = { Label("PER-FILE HEALTH", 10, true), files } }),
-            Panel(new StackPanel { Children = { Label("COVERAGE CHECKS", 10, true), coverage } }),
-            Panel(chain));
+            stats, Section("Per-file health", files),
+            Section("Coverage checks", coverage),
+            Section("Current content beat", chain));
 
         StackPanel CoverageItem(string status, string title, string detail, string brushKey)
         {
             var item = new StackPanel();
-            var statusText = Label(status, 10, true);
+            var statusText = Label(status, 14, true);
             statusText.Foreground = Brush(brushKey);
+            statusText.Margin = new Thickness(0, 0, 0, 7);
             item.Children.Add(statusText);
-            item.Children.Add(Label(title, 13, true));
-            item.Children.Add(Label(detail, 11));
+            var details = new StackPanel();
+            details.Children.Add(Label(title, 13, true));
+            details.Children.Add(Label(detail, 11));
+            item.Children.Add(Panel(details));
             return item;
         }
     }
@@ -771,17 +788,20 @@ public partial class MainWindow : MetroWindow
         {
             var card = new StackPanel();
             var header = new DockPanel();
-            var statusText = Label(status, 10, true);
+            var statusText = Label(status, 11, true);
             statusText.Foreground = Brush(brushKey);
             DockPanel.SetDock(statusText, Dock.Right);
             header.Children.Add(statusText);
-            header.Children.Add(Label(file, 13, true));
+            header.Children.Add(Label(file, 14, true));
+            header.Margin = new Thickness(0, 0, 0, 7);
             card.Children.Add(header);
-            card.Children.Add(Label(summary, 12));
-            card.Children.Add(Label(detail, 11));
-            var surface = Panel(card);
+            var details = new StackPanel();
+            details.Children.Add(Label(summary, 12));
+            details.Children.Add(Label(detail, 11));
+            var surface = Panel(details);
             surface.Margin = new Thickness(0, 0, 10, 0);
-            return surface;
+            card.Children.Add(surface);
+            return card;
         }
 
         var fileCards = new UniformGrid { Columns = 3 };
@@ -896,7 +916,7 @@ public partial class MainWindow : MetroWindow
 
         return BuildPage("Drafts & publish · shell-level", "Review changes before publishing",
             "Inspect the per-file diff and validation result. The real editor publishes each eligible dirty file atomically; this prototype only simulates the gate and never writes files.",
-            fileCards, Panel(gateContent), Panel(new StackPanel { Children = { Label("DIFF VS SOURCE CONTENT", 10, true), diff } }), Panel(destination));
+            fileCards, Section("Validation gate", gateContent), Section("Diff vs source content", diff), Section("Publish target", destination));
     }
 
     private sealed record OverviewFileRow(string File, string Contents, string Draft, string Health, string Scope);
