@@ -321,36 +321,36 @@
                                        Margin="0,6,0,8" />
                             <StackPanel Visibility="{Binding Detail.IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailHostnameField" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Maximum money" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailMaximumMoneyField" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Starting money" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailStartingMoneyField" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Base difficulty" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailBaseDifficultyField" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Minimum security" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailMinimumSecurityField" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Starting security" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailStartingSecurityField" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Required hacking level" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailRequiredHackingLevelField" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Growth parameter" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailGrowthParameterField" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Maximum RAM" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailMaximumRamField" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Ports (comma-separated)" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailPortsField" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <TextBlock Text="Required ports" Style="{StaticResource SmallLabel}" />
-                                <TextBox Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBox x:Name="DetailRequiredPortsField" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
                                 <CheckBox Content="Has root access" IsChecked="{Binding Detail.HasRootAccess}" Margin="0,2,0,5" />
                                 <CheckBox Content="Home server" IsChecked="{Binding Detail.IsHomeServer}" Margin="0,2,0,8" />
                             </StackPanel>
                             <StackPanel Visibility="{Binding Detail.IsConnectionSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock Text="From server" Style="{StaticResource SmallLabel}" />
-                                <ComboBox ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
+                                <ComboBox x:Name="DetailConnectionFromField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
                                           Margin="0,3,0,8" />
                                 <TextBlock Text="To server" Style="{StaticResource SmallLabel}" />
-                                <ComboBox ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
+                                <ComboBox x:Name="DetailConnectionToField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
                                           Margin="0,3,0,8" />
                             </StackPanel>
                             <TextBlock Text="{Binding Detail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}"
