@@ -215,6 +215,7 @@
                                            Foreground="{DynamicResource PrimaryTextBrush}" FontSize="11"
                                            FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding ContentLoadStatus}"
+                                           ToolTip="{Binding ContentLoadErrorSummary}"
                                            Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
                             </StackPanel>
                         </Border>

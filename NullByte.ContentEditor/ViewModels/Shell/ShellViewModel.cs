@@ -45,6 +45,10 @@ public partial class ShellViewModel : ObservableObject
             .Select(file => $"{file.Key}: {file.Error}")
             .ToArray() ?? [];
 
+    public string ContentLoadErrorSummary => ContentLoadErrors.Count == 0
+        ? "No file load errors."
+        : string.Join(Environment.NewLine, ContentLoadErrors);
+
     public ShellViewModel(
         WorkspaceViewModel workspace,
         GraphViewModel graph,
