@@ -7,6 +7,9 @@ using NullByte.Core.GameRuntime.Commands;
 using NullByte.Core.GameRuntime.Queries;
 using NullByte.Core.GameRuntime.Views;
 using NullByte.Presentation.Services;
+using System.Collections.Immutable;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Reactive.Linq;
 using System.Windows;
 using System.Windows.Threading;
@@ -18,6 +21,8 @@ namespace NullByte.ViewModels.Workspace.Activities;
 /// focused mode, with stop and background controls. The dialog is shown exactly
 /// while the published view reports an active activity in focused mode, so mode
 /// changes from any actor (pages, stats, terminal, scripts) open or close it.
+/// It also shows a compact overview of the player's money and of the skills the
+/// running activity trains.
 /// </summary>
 public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposable
 {
@@ -27,6 +32,12 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
     private readonly SemaphoreSlim dialogGate = new(1, 1);
     private IDisposable? subscription;
     private (string Kind, string DefinitionId, string Lifecycle)? signature;
+    private readonly Dictionary<string, SkillStatViewModel> skillStats =
+        StatsViewModel.SkillNames.ToDictionary(name => name, name => new SkillStatViewModel(name), StringComparer.Ordinal);
+    private IReadOnlyDictionary<string, SkillThresholdView> skillThresholds =
+        new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
+    private string? requestedThresholdLevels;
+    private ImmutableArray<string> affectedSkills = [];
     private bool shouldShowDialog;
     private bool isDialogShown;
     private int dialogGeneration;
@@ -50,6 +61,12 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial string Details { get; set; } = "";
     [ObservableProperty] public partial string Status { get; set; } = "";
+    [ObservableProperty] public partial string MoneyDisplay { get; set; } = "$0";
+
+    /// <summary>The skills the running activity trains, with level and progress.</summary>
+    public ObservableCollection<SkillStatViewModel> Skills { get; } = [];
+
+    public bool HasSkills => Skills.Count > 0;
 
     internal bool IsDialogShown => isDialogShown;
 
@@ -88,6 +105,7 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
             ProgressValue = 0;
             ShowProgressBar = false;
             signature = null;
+            SetAffectedSkills([]);
             SetShouldShowDialog(false);
             return;
         }
@@ -105,10 +123,51 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
         {
             signature = current;
             Name = activity.DefinitionId;
+            SetAffectedSkills([]);
             _ = LoadNameAsync(session.Current);
         }
 
+        RefreshOverview(view);
         SetShouldShowDialog(IsRunning && IsFocused);
+    }
+
+    private void RefreshOverview(GameDynamicView view)
+    {
+        MoneyDisplay = $"${view.PlayerMoney.ToString("N0", CultureInfo.CurrentCulture)}";
+
+        foreach (var skill in Skills)
+        {
+            skill.Update(
+                view.SkillLevels.GetValueOrDefault(skill.Name, 1),
+                view.SkillExperience.GetValueOrDefault(skill.Name),
+                skillThresholds.GetValueOrDefault(skill.Name));
+        }
+
+        var levelsKey = string.Join(",", StatsViewModel.SkillNames.Select(name =>
+            view.SkillLevels.GetValueOrDefault(name, 1)));
+        if (!string.Equals(requestedThresholdLevels, levelsKey, StringComparison.Ordinal))
+        {
+            requestedThresholdLevels = levelsKey;
+            _ = LoadSkillThresholdsAsync(session.Current);
+        }
+    }
+
+    /// <summary>Shows exactly the given skills, in the standard skill order, keeping unchanged entries in place.</summary>
+    private void SetAffectedSkills(ImmutableArray<string> names)
+    {
+        if (affectedSkills.SequenceEqual(names, StringComparer.Ordinal))
+            return;
+
+        affectedSkills = names;
+        Skills.Clear();
+        foreach (var name in StatsViewModel.SkillNames)
+        {
+            if (names.Contains(name, StringComparer.Ordinal))
+                Skills.Add(skillStats[name]);
+        }
+
+        RefreshOverview(session.Current.Current);
+        OnPropertyChanged(nameof(HasSkills));
     }
 
     private void SetShouldShowDialog(bool shouldShow)
@@ -180,13 +239,37 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
             var state = await session.Queries.QueryAsync(new GetActivityStateQuery()).ConfigureAwait(false);
             await dispatcher.InvokeAsync(() =>
             {
-                if (Volatile.Read(ref disposed) == 0 && ReferenceEquals(game, session.Current))
-                    Name = state.DisplayName;
+                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                    return;
+
+                Name = state.DisplayName;
+                SetAffectedSkills(state.AffectedSkills.IsDefault ? [] : state.AffectedSkills);
             });
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException)
         {
             System.Diagnostics.Trace.TraceError("Could not load the activity name: {0}", exception);
+        }
+    }
+
+    private async Task LoadSkillThresholdsAsync(IGame game)
+    {
+        try
+        {
+            var progress = await session.Queries.QueryAsync(new GetSkillProgressQuery()).ConfigureAwait(false);
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (Volatile.Read(ref disposed) != 0 || !ReferenceEquals(game, session.Current))
+                    return;
+
+                skillThresholds = progress.Skills.ToDictionary(item => item.Skill, StringComparer.Ordinal);
+                RefreshOverview(game.Current);
+            });
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError(
+                "Could not load focused activity skill progression thresholds: {0}", exception);
         }
     }
 
@@ -218,6 +301,9 @@ public sealed partial class ActiveActivityViewModel : ObservableObject, IDisposa
 
         subscription?.Dispose();
         signature = null;
+        skillThresholds = new Dictionary<string, SkillThresholdView>(StringComparer.Ordinal);
+        requestedThresholdLevels = null;
+        SetAffectedSkills([]);
         subscription = game.Views
             .ObserveOn(new DispatcherSynchronizationContext(dispatcher))
             .Subscribe(Apply, error => System.Diagnostics.Trace.TraceError("Focused activity dialog view stream failed: {0}", error));
