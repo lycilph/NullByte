@@ -24,8 +24,6 @@ public partial class ShellWindow : MetroWindow
         InitializeComponent();
         DataContext = viewModel;
         viewModel.SurfaceRequested += OnSurfaceRequested;
-        viewModel.CategoryRequested += OnCategoryRequested;
-        WorkspaceSurface.SelectCategory(viewModel.SelectedCategory);
     }
 
     private void OnSurfaceRequested(object? sender, string surface)
@@ -52,8 +50,6 @@ public partial class ShellWindow : MetroWindow
         };
         PageHost.Visibility = Visibility.Visible;
     }
-
-    private void OnCategoryRequested(object? sender, string category) => WorkspaceSurface.SelectCategory(category);
 
 
 
