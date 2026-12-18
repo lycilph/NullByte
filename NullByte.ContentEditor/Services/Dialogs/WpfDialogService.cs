@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace NullByte.ContentEditor.Services.Dialogs;
 
@@ -23,13 +24,19 @@ public sealed class WpfDialogService : IDialogService
 
     public Task<bool> ConfirmDiscardChangesAsync()
     {
-        var result = MessageBox.Show(
-            "The current content package has unsaved draft changes. Opening another package will discard them.\n\nDiscard Changes and Open?",
-            "Discard draft changes",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
-        return Task.FromResult(result == MessageBoxResult.Yes);
+        var dialog = new Window
+        {
+            Title = "Unsaved content changes",
+            Width = 430,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = Application.Current.MainWindow,
+            ShowInTaskbar = false,
+            Content = CreateDiscardConfirmationContent()
+        };
+
+        return Task.FromResult(dialog.ShowDialog() == true);
     }
 
     public Task ShowMessageAsync(string title, string message)
@@ -40,4 +47,46 @@ public sealed class WpfDialogService : IDialogService
 
     public Task<bool> ConfirmAsync(string title, string message) =>
         Task.FromResult(MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
+
+    private static UIElement CreateDiscardConfirmationContent()
+    {
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "The current content package has unsaved draft changes. Opening another package may discard them.",
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 370,
+            Margin = new Thickness(0, 0, 0, 22)
+        });
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        var discard = new Button
+        {
+            Content = "Discard Changes and Open",
+            MinWidth = 170,
+            Padding = new Thickness(10, 6, 10, 6),
+            Margin = new Thickness(0, 0, 8, 0),
+            IsDefault = true
+        };
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            MinWidth = 80,
+            Padding = new Thickness(10, 6, 10, 6),
+            IsCancel = true
+        };
+        discard.Click += (_, _) =>
+        {
+            if (Window.GetWindow(panel) is { } window)
+                window.DialogResult = true;
+        };
+        buttons.Children.Add(discard);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        return panel;
+    }
 }
