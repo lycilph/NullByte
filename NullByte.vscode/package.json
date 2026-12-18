@@ -13,7 +13,8 @@
     "Other"
   ],
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onUri"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -81,7 +82,7 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "tsx --test test/protocol.test.ts test/discovery.test.ts test/documents.test.ts test/scriptArguments.test.ts test/connectionIntent.test.ts",
+    "test": "tsx --test test/protocol.test.ts test/discovery.test.ts test/documents.test.ts test/scriptArguments.test.ts test/connectionIntent.test.ts test/launchUri.test.ts",
     "vscode:prepublish": "npm run compile",
     "test:vscode": "npx --yes --package=@vscode/test-electron@2.5.2 -- node test/vscode/launch.cjs",
     "package": "npx --yes --package=@vscode/vsce@4.1.1 vsce package"
