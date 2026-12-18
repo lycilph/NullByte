@@ -23,10 +23,6 @@ public partial class ShellWindow : MetroWindow
 
     private void OnSurfaceRequested(object? sender, string surface)
     {
-        foreach (var tab in TabStrip.Children.OfType<ToggleButton>())
-            tab.IsChecked = string.Equals(tab.Tag as string, surface, StringComparison.Ordinal);
-
-        SurfaceLabel.Text = $"  /  {surface.ToUpperInvariant()}";
         if (surface == "Workspace")
         {
             PageHost.Visibility = Visibility.Collapsed;
