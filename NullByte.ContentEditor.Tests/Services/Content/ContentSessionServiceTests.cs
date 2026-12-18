@@ -307,6 +307,61 @@ public sealed class ContentSessionServiceTests
         Assert.Contains(session.OutputEntries, entry => entry.Category == "Published");
     }
 
+
+    [Fact]
+    public void Publish_UnreachableServerWarning_RequiresAcknowledgementForCurrentRevision()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("warning-publish", "nullbyte.warning");
+        var session = new ContentSessionService(
+            root, new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json")));
+        var draft = session.WorkingCopy.GetFile("network");
+
+        draft.ReplaceDefinition(CreateNetworkWithUnreachableServer("isolated-one"));
+        var firstRevision = session.ValidationRevision;
+        var warning = Assert.Single(session.Problems);
+        Assert.Equal(ContentProblemSeverity.Warning, warning.Severity);
+        Assert.Equal("editor.network.server.unreachable", warning.Code);
+
+        draft.ReplaceDefinition(CreateNetworkWithUnreachableServer("isolated-two"));
+
+        var staleAcknowledgement = session.Publish(firstRevision);
+
+        Assert.Equal(
+            ContentPublishFileStatus.WarningAcknowledgementRequired,
+            Assert.Single(staleAcknowledgement.Files).Status);
+        Assert.True(draft.IsDirty);
+
+        var acknowledged = session.Publish(session.ValidationRevision);
+
+        Assert.Equal(ContentPublishFileStatus.Published, Assert.Single(acknowledged.Files).Status);
+        Assert.False(draft.IsDirty);
+        Assert.Contains(session.OutputEntries, entry => entry.Category == "Warning acknowledgement required");
+    }
+
+    private static NetworkContentDefinition CreateNetworkWithUnreachableServer(string unreachableHostname) =>
+        new()
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                },
+                new ServerDefinition
+                {
+                    Hostname = unreachableHostname,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        };
+
     private sealed class TemporaryPackages : IDisposable
     {
         public TemporaryPackages()
