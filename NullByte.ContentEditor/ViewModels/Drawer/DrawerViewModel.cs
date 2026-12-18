@@ -1,0 +1,55 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NullByte.ContentEditor.ViewModels.Workspace;
+
+namespace NullByte.ContentEditor.ViewModels.Drawer;
+
+/// <summary>Owns the collapsible diagnostics, JSON preview and output drawer state.</summary>
+public partial class DrawerViewModel : ObservableObject
+{
+    public WorkspaceViewModel Workspace { get; }
+
+    public DrawerViewModel(WorkspaceViewModel workspace) =>
+        Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+
+    [ObservableProperty]
+    private bool isDrawerExpanded = true;
+
+    [ObservableProperty]
+    private string selectedDrawerTab = "Problems";
+
+    public double DrawerHeight => IsDrawerExpanded ? 205 : 36;
+    public bool IsDrawerContentVisible => IsDrawerExpanded;
+    public string DrawerToggleGlyph => IsDrawerExpanded ? "⌄" : "›";
+    public string DrawerToggleToolTip => IsDrawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
+    public bool IsProblemsPanelVisible => SelectedDrawerTab == "Problems";
+    public bool IsJsonPanelVisible => SelectedDrawerTab == "JSON";
+    public bool IsOutputPanelVisible => SelectedDrawerTab == "Output";
+
+    partial void OnIsDrawerExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DrawerHeight));
+        OnPropertyChanged(nameof(IsDrawerContentVisible));
+        OnPropertyChanged(nameof(DrawerToggleGlyph));
+        OnPropertyChanged(nameof(DrawerToggleToolTip));
+    }
+
+    partial void OnSelectedDrawerTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsProblemsPanelVisible));
+        OnPropertyChanged(nameof(IsJsonPanelVisible));
+        OnPropertyChanged(nameof(IsOutputPanelVisible));
+    }
+
+    [RelayCommand]
+    private void ToggleDrawer() => IsDrawerExpanded = !IsDrawerExpanded;
+
+    [RelayCommand]
+    private void SelectDrawerTab(string tab)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tab);
+        if (tab is not ("Problems" or "JSON" or "Output"))
+            throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown drawer tab.");
+        SelectedDrawerTab = tab;
+    }
+}
