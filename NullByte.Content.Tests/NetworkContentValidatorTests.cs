@@ -8,6 +8,67 @@ public sealed class NetworkContentValidatorTests
     private readonly NetworkContentValidator _validator = new();
 
     [Fact]
+    public void Validate_NullConnectionEndpoints_ReturnsValidationErrors()
+    {
+        var network = NetworkContentFactory.CreateNetwork() with
+        {
+            Connections = [new ConnectionDefinition { From = null!, To = null! }]
+        };
+
+        var errors = _validator.Validate(network);
+
+        Assert.Contains(errors, error => error.Code == "connection.from.unknown");
+        Assert.Contains(errors, error => error.Code == "connection.to.unknown");
+    }
+
+    [Fact]
+    public void Validate_NullCollectionsAndEntries_ReturnsValidationErrors()
+    {
+        var network = new NetworkContentDefinition
+        {
+            Servers = [null!],
+            Connections = [null!]
+        };
+
+        var errors = _validator.Validate(network);
+
+        Assert.Contains(errors, error => error.Code == "server.required");
+        Assert.Contains(errors, error => error.Code == "connection.required");
+        Assert.Contains(errors, error => error.Code == "network.homeServer.count");
+    }
+
+    [Fact]
+    public void Validate_NullCollections_ReturnsValidationErrors()
+    {
+        var network = new NetworkContentDefinition
+        {
+            Servers = null!,
+            Connections = null!
+        };
+
+        var errors = _validator.Validate(network);
+
+        Assert.Contains(errors, error => error.Code == "network.servers.required");
+        Assert.Contains(errors, error => error.Code == "network.connections.required");
+        Assert.Contains(errors, error => error.Code == "network.homeServer.count");
+    }
+
+    [Fact]
+    public void Validate_NullPortsCollection_ReturnsValidationError()
+    {
+        var network = NetworkContentFactory.CreateNetwork() with
+        {
+            Servers = [NetworkContentFactory.CreateServer("home") with { Ports = null! }],
+            Connections = []
+        };
+
+        var errors = _validator.Validate(network);
+
+        Assert.Contains(errors, error =>
+            error.Code == "server.ports.required" && error.Path == "servers[0].ports");
+    }
+
+    [Fact]
     public void Validate_ValidNetwork_ReturnsNoErrors()
     {
         var network = NetworkContentFactory.CreateNetwork();
