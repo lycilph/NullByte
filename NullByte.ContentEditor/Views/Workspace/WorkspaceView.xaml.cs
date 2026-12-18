@@ -11,6 +11,27 @@ public partial class WorkspaceView : UserControl
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs;
     private ICollectionView? currentView;
 
+    private void WorkspaceView_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Oem2 && !SearchBox.IsKeyboardFocusWithin)
+        {
+            SearchBox.Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin)
+        {
+            SearchBox.Clear();
+            CatalogGrid.Focus();
+            e.Handled = true;
+        }
+    }
+
     public WorkspaceView()
     {
         InitializeComponent();
