@@ -8,10 +8,12 @@ namespace NullByte.ContentEditor.Services.Content;
 public sealed class ContentSessionService : IContentSessionService
 {
     private readonly ContentEditorRootResolver rootResolver;
+    private readonly List<ContentOutputEntry> outputEntries = [];
     private ContentEditorStore store;
     private IReadOnlyList<NetworkContentValidationError> networkValidationErrors = [];
     private IReadOnlyList<ContentProblem> problems = [];
     private int validationRevision;
+    private bool publishRequiresReload;
 
     public ContentSessionService(string initialContentRoot, ContentEditorRootResolver rootResolver)
     {
@@ -23,17 +25,20 @@ public sealed class ContentSessionService : IContentSessionService
         LoadResult = initialLoad;
         WorkingCopy = new ContentWorkingCopy(initialLoad);
         AttachWorkingCopy();
+        AddOutput("Load", $"Loaded {initialLoad.Root.ContentId} {initialLoad.Root.ContentVersion} from {initialLoad.Root.Path}.");
         RefreshValidation();
     }
 
     public event EventHandler? SessionChanged;
     public event EventHandler? ProblemsChanged;
+    public event EventHandler? OutputChanged;
 
     public ContentEditorLoadResult LoadResult { get; private set; }
     public ContentWorkingCopy WorkingCopy { get; private set; }
     public bool HasChanges => WorkingCopy.HasChanges;
     public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => networkValidationErrors;
     public IReadOnlyList<ContentProblem> Problems => problems;
+    public IReadOnlyList<ContentOutputEntry> OutputEntries => outputEntries;
     public int ValidationRevision => validationRevision;
 
     /// <summary>
@@ -42,56 +47,90 @@ public sealed class ContentSessionService : IContentSessionService
     /// </summary>
     public void OpenPackage(string manifestPath)
     {
-        var root = rootResolver.ValidateManifestPath(manifestPath);
-        var candidateStore = new ContentEditorStore(root);
-        var candidate = candidateStore.Load();
-        if (candidate.HasErrors)
+        try
         {
-            var errors = string.Join(Environment.NewLine,
-                candidate.Files.Where(file => file.Error is not null)
-                    .Select(file => $"{file.Key}: {file.Error}"));
-            throw new InvalidDataException($"The selected content package could not be loaded:{Environment.NewLine}{errors}");
-        }
+            var root = rootResolver.ValidateManifestPath(manifestPath);
+            var candidateStore = new ContentEditorStore(root);
+            var candidate = candidateStore.Load();
+            if (candidate.HasErrors)
+            {
+                var errors = string.Join(Environment.NewLine,
+                    candidate.Files.Where(file => file.Error is not null)
+                        .Select(file => $"{file.Key}: {file.Error}"));
+                throw new InvalidDataException($"The selected content package could not be loaded:{Environment.NewLine}{errors}");
+            }
 
-        rootResolver.Save(root);
-        store = candidateStore;
-        LoadResult = candidate;
-        WorkingCopy = new ContentWorkingCopy(candidate);
-        AttachWorkingCopy();
-        RefreshValidation();
-        SessionChanged?.Invoke(this, EventArgs.Empty);
+            rootResolver.Save(root);
+            store = candidateStore;
+            LoadResult = candidate;
+            WorkingCopy = new ContentWorkingCopy(candidate);
+            publishRequiresReload = false;
+            AttachWorkingCopy();
+            AddOutput("Load", $"Opened {candidate.Root.ContentId} {candidate.Root.ContentVersion} from {candidate.Root.Path}.");
+            RefreshValidation();
+            SessionChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            AddOutput("Load failed", exception.Message);
+            throw;
+        }
     }
 
     /// <summary>
     /// Publishes dirty files independently. Errors block their file; warnings require acknowledgement
-    /// for the exact current validation revision. A successful write advances only that file's baseline.
+    /// for the exact current validation revision. External conflicts require reloading the package.
     /// </summary>
     public ContentPublishResult Publish(int acknowledgedValidationRevision)
     {
         var revision = ValidationRevision;
         var results = new List<ContentPublishFileResult>();
+        var dirtyFiles = WorkingCopy.Files.Values.Where(file => file.IsDirty).ToArray();
 
-        foreach (var draft in WorkingCopy.Files.Values.Where(file => file.IsDirty))
+        if (dirtyFiles.Length == 0)
         {
+            AddOutput("Publish", "No dirty files to publish.");
+            return new ContentPublishResult(revision, results);
+        }
+
+        if (publishRequiresReload || store.HasManifestChanged(LoadResult))
+        {
+            publishRequiresReload = true;
+            const string message = "The content manifest identity, version or file mapping changed outside the editor. Reload the package before publishing.";
+            foreach (var draft in dirtyFiles)
+                results.Add(new ContentPublishFileResult(draft.Key, draft.SourcePath, ContentPublishFileStatus.Conflict, message));
+            AddOutput("Conflict", message);
+            return new ContentPublishResult(revision, results);
+        }
+
+        foreach (var draft in dirtyFiles)
+        {
+            if (publishRequiresReload)
+            {
+                results.Add(new ContentPublishFileResult(
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.Conflict,
+                    "Another source conflict was detected. Reload the package before publishing."));
+                continue;
+            }
+
             var fileProblems = Problems.Where(problem => problem.FileKey == draft.Key).ToArray();
             if (fileProblems.Any(problem => problem.Severity == ContentProblemSeverity.Error))
             {
+                var message = $"{fileProblems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} validation error(s) block this file.";
                 results.Add(new ContentPublishFileResult(
-                    draft.Key,
-                    draft.SourcePath,
-                    ContentPublishFileStatus.BlockedByErrors,
-                    $"{fileProblems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} validation error(s) block this file."));
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.BlockedByErrors, message));
+                AddOutput("Publish blocked", $"{draft.Key}: {message}");
                 continue;
             }
 
             var warningCount = fileProblems.Count(problem => problem.Severity == ContentProblemSeverity.Warning);
             if (warningCount > 0 && acknowledgedValidationRevision != revision)
             {
+                var message = $"{warningCount} warning(s) require acknowledgement for the current validation result.";
                 results.Add(new ContentPublishFileResult(
-                    draft.Key,
-                    draft.SourcePath,
-                    ContentPublishFileStatus.WarningAcknowledgementRequired,
-                    $"{warningCount} warning(s) require acknowledgement for the current validation result."));
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.WarningAcknowledgementRequired, message));
+                AddOutput("Warning acknowledgement required", $"{draft.Key}: {message}");
                 continue;
             }
 
@@ -99,24 +138,30 @@ public sealed class ContentSessionService : IContentSessionService
             {
                 if (draft.CurrentDefinition is null)
                     throw new InvalidOperationException($"Content file '{draft.Key}' has no loaded definition.");
+                if (string.IsNullOrWhiteSpace(draft.SourceContentHash))
+                    throw new ContentSourceConflictException(draft.Key, draft.SourcePath);
 
-                store.PublishFile(draft.Key, draft.CurrentDefinition);
-                draft.MarkPublished();
+                var newHash = store.PublishFile(draft.Key, draft.CurrentDefinition, draft.SourceContentHash);
+                draft.MarkPublished(newHash);
+                const string message = "Published successfully.";
                 results.Add(new ContentPublishFileResult(
-                    draft.Key,
-                    draft.SourcePath,
-                    ContentPublishFileStatus.Published,
-                    "Published successfully."));
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.Published, message));
+                AddOutput("Published", $"{draft.Key}: {message}");
+            }
+            catch (ContentSourceConflictException exception)
+            {
+                publishRequiresReload = true;
+                results.Add(new ContentPublishFileResult(
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.Conflict, exception.Message));
+                AddOutput("Conflict", exception.Message);
             }
             catch (Exception exception) when (
                 exception is IOException or UnauthorizedAccessException or InvalidOperationException or
                     System.Text.Json.JsonException or NotSupportedException or ArgumentException)
             {
                 results.Add(new ContentPublishFileResult(
-                    draft.Key,
-                    draft.SourcePath,
-                    ContentPublishFileStatus.Failed,
-                    exception.Message));
+                    draft.Key, draft.SourcePath, ContentPublishFileStatus.Failed, exception.Message));
+                AddOutput("Publish failed", $"{draft.Key}: {exception.Message}");
             }
         }
 
@@ -139,6 +184,7 @@ public sealed class ContentSessionService : IContentSessionService
         {
             networkValidationErrors = [];
             problems = [];
+            AddOutput("Validation", "No network definition is loaded.");
             ProblemsChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
@@ -149,29 +195,27 @@ public sealed class ContentSessionService : IContentSessionService
             problems = draft.LoadError is null
                 ? []
                 : [new ContentProblem(
-                    ContentProblemSeverity.Error,
-                    "content.network.load",
-                    draft.Key,
-                    draft.SourcePath,
-                    null,
-                    "$",
-                    draft.LoadError)];
-            ProblemsChanged?.Invoke(this, EventArgs.Empty);
-            return;
+                    ContentProblemSeverity.Error, "content.network.load", draft.Key,
+                    draft.SourcePath, null, "$", draft.LoadError)];
+        }
+        else
+        {
+            networkValidationErrors = ContentEditorStore.ValidateNetwork(network);
+            problems = networkValidationErrors
+                .Select(error => new ContentProblem(
+                    ContentProblemSeverity.Error, error.Code, draft.Key, draft.SourcePath,
+                    ResolveItemId(network, error.Path), error.Path, error.Message))
+                .ToArray();
         }
 
-        networkValidationErrors = ContentEditorStore.ValidateNetwork(network);
-        problems = networkValidationErrors
-            .Select(error => new ContentProblem(
-                ContentProblemSeverity.Error,
-                error.Code,
-                draft.Key,
-                draft.SourcePath,
-                ResolveItemId(network, error.Path),
-                error.Path,
-                error.Message))
-            .ToArray();
+        AddOutput("Validation", $"Network validation completed: {problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} error(s), {problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warning(s).");
         ProblemsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void AddOutput(string category, string message)
+    {
+        outputEntries.Add(new ContentOutputEntry(DateTimeOffset.UtcNow, category, message));
+        OutputChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private static string? ResolveItemId(NetworkContentDefinition network, string path)
