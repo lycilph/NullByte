@@ -84,6 +84,23 @@ public sealed class ContentSessionServiceTests
     }
 
     [Fact]
+    public void Constructor_MalformedNetworkWithNullEntries_ExposesProblemsWithoutThrowing()
+    {
+        using var packages = new TemporaryPackages();
+        var root = packages.Create("null-entries", "nullbyte.null-entries");
+        File.WriteAllText(Path.Combine(root, "network.json"),
+            """{"servers":[null,{"hostname":"home","isHomeServer":true,"minimumSecurity":1,"startingSecurity":1,"requiredHackingLevel":1}],"connections":[null,{"from":null,"to":null}]}""");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+
+        var session = new ContentSessionService(root, resolver);
+
+        Assert.Contains(session.Problems, problem => problem.Code == "server.required");
+        Assert.Contains(session.Problems, problem => problem.Code == "connection.required");
+        Assert.Contains(session.Problems, problem => problem.Code == "connection.from.unknown");
+        Assert.Contains(session.Problems, problem => problem.Code == "connection.to.unknown");
+    }
+
+    [Fact]
     public void WorkingCopyDefinitionChanged_RevalidatesAndClearsResolvedProblems()
     {
         using var packages = new TemporaryPackages();
