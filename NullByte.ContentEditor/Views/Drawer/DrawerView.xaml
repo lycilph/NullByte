@@ -30,9 +30,22 @@
                         <TextBlock Text="⚠  NB2xxx  progression.json  ·  milestone tutorial.expansion.first-cloud-server grants no capabilities"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
                     </StackPanel>
-                    <TextBlock x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
-                               Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="{Binding Workspace.SelectedRow.JsonPreview, TargetNullValue='Select an item to see its representative JSON draft preview.'}" />
+                    <Grid x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="{Binding Workspace.JsonPreviewStatus}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8" />
+                        <TextBox Grid.Row="1" Text="{Binding Workspace.SelectedJsonPreview}" IsReadOnly="True"
+                                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="12"
+                                 Background="{DynamicResource WindowBackgroundBrush}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 BorderBrush="{DynamicResource PanelBorderBrush}"
+                                 Padding="8" />
+                    </Grid>
                     <TextBlock x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
                                Text="[content-editor] Loaded source root …\\NullByte\\Content&#x0a;[validate] network.json      ✓ 51 servers, 69 connections&#x0a;[validate] progression.json  ⚠ 2 warnings&#x0a;[validate] events.json       ✕ 1 error — Publish blocked" />
