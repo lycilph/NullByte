@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1 implementation is complete pending CI/runtime verification; F1.4.2–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification; F1.4.1 shared network validation implemented, pending CI/runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1 implementation is complete with CI green and runtime verification pending; F1.4.2 is in progress; F1.4.3–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification; F1.4.1 shared network validation implemented and CI-verified, pending runtime verification; F1.4.2 Problems integration is in progress. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -819,7 +819,7 @@ remain assigned to F2/F3.
 
 ##### F1.4.1 — validation service and shared problem model
 
-**Implementation complete; CI and runtime verification pending.**
+**Implementation complete; CI passed (run #6264); runtime verification pending.**
 
 - [x] Expose structured network validation problems through the content
   session/service boundary without exposing validator implementation to
@@ -834,6 +834,8 @@ remain assigned to F2/F3.
   invalid content, edit revalidation and package switching.
 
 ##### F1.4.2 — Problems and editor integration
+
+**Implementation in progress.**
 
 - [ ] Bind detail-field errors, catalog row badges and the Problems drawer
   to the shared problem collection.
