@@ -749,14 +749,13 @@ public partial class MainWindow : MetroWindow
 
         var coverage = new UniformGrid { Columns = 2 };
         coverage.Children.Add(CoverageItem("✕ ERROR", "Event placeholders match fact payload", "{host} is not supplied by server.hack-completed. This is the single seeded blocker.", "DangerBrush"));
-        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush"));
-        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush"));
-        coverage.Children.Add(Panel(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush"));
-        coverage.Children.Add(Panel(CoverageItem("✓ PASS", "References and identifiers", "Representative draft IDs are unique and the shown references resolve.", "AccentBrush"));
-        coverage.Children.Add(Panel(CoverageItem("ⓘ INFO", "Manifest coverage", "All manifest entries are represented. activities, balance, factions and augmentations remain read-only.", "SecondaryTextBrush"));
+        coverage.Children.Add(CoverageItem("✓ PASS", "Server network reachability", "tidelane-exchange is connected through harbor; all shipped servers are reachable.", "AccentBrush"));
+        coverage.Children.Add(CoverageItem("⚠ WARNING", "Authored-only capability", "market.inspect is granted by the new milestone, but no Core command consumes it yet.", "WarningBrush"));
+        coverage.Children.Add(CoverageItem("⚠ WARNING", "Milestones granting no capabilities", "Five shipped milestones intentionally grant an empty list; review and acknowledge on Publish.", "WarningBrush"));
+        coverage.Children.Add(CoverageItem("✓ PASS", "References and identifiers", "Representative draft IDs are unique and the shown references resolve.", "AccentBrush"));
+        coverage.Children.Add(CoverageItem("ⓘ INFO", "Manifest coverage", "All manifest entries are represented. activities, balance, factions and augmentations remain read-only.", "SecondaryTextBrush"));
 
         var chain = new StackPanel();
-        chain.Children.Add(Label("THE CURRENT CONTENT BEAT", 10, true));
         chain.Children.Add(Label("home  →  harbor  →  tidelane-exchange (NEW)", 13, true));
         chain.Children.Add(Label("server.hack-completed  →  expansion.market.first-tidelane-hack  →  market.inspect  →  system.tidelane-first-hack", 12));
         chain.Children.Add(Label("The event message currently contains the only blocking placeholder issue. Fixing it clears the narrative/events.json gate; the other two dirty files are independently valid with warnings.", 11));
@@ -876,7 +875,6 @@ public partial class MainWindow : MetroWindow
         };
 
         var gateContent = new StackPanel();
-        gateContent.Children.Add(Label("VALIDATION GATE", 10, true));
         gateContent.Children.Add(Label("Errors block only their own dirty file. Warnings require explicit acknowledgement before publishing.", 12));
         gateContent.Children.Add(fixFault);
         gateContent.Children.Add(acknowledgeCapability);
@@ -910,7 +908,6 @@ public partial class MainWindow : MetroWindow
         diff.Columns.Add(new DataGridTextColumn { Header = "GATE", Binding = new Binding(nameof(DiffRow.Gate)), Width = 110 });
 
         var destination = new StackPanel();
-        destination.Children.Add(Label("PUBLISH TARGET", 10, true));
         destination.Children.Add(Label("Source Content/*.json · contentId nullbyte.default · v1.0.0", 12, true));
         destination.Children.Add(Label("manifest.json is never written. Build-output copies under bin/ are never publish targets.", 11));
 
