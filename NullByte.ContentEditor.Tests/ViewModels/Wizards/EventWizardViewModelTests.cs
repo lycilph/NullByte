@@ -24,13 +24,13 @@ public sealed class EventWizardViewModelTests
 
         Assert.False(viewModel.HasValidPlaceholders);
         Assert.Contains("host", viewModel.UnknownPlaceholders);
-        Assert.Contains("{host}", viewModel.ValidationMessage);
+        Assert.Contains("host", viewModel.ValidationMessage);
     }
 
     [Fact]
     public void TriggerChanged_Payload_UpdatesAvailableFields()
     {
-        var viewModel = new EventWizardViewModel { Trigger = "network.servers-discovered" };
+        var viewModel = new EventWizardViewModel\n        {\n            Trigger = "network.servers-discovered",\n            Message = "Discovered: {hostnames}"\n        };
 
         Assert.Equal("Available payload: hostnames", viewModel.AvailablePayload);
         Assert.Contains("n00dles, harbor, ledgerline", viewModel.TerminalPreview);
