@@ -57,13 +57,14 @@ public sealed class ContentEditorStoreTests
         content.WriteManifest();
         content.Write("network.json", """{"servers":[],"connections":[]}""");
         var store = new ContentEditorStore(content.Root);
+        var baseline = store.Load().Files.Single(file => file.Key == "network");
         var definition = new
         {
             servers = new[] { new { hostname = "edge-kiosk", isHomeServer = false } },
             connections = Array.Empty<object>()
         };
 
-        store.PublishFile("network", definition);
+        store.PublishFile("network", definition, baseline.SourceContentHash!);
 
         var json = File.ReadAllText(Path.Combine(content.Root, "network.json"));
         using var document = JsonDocument.Parse(json);
