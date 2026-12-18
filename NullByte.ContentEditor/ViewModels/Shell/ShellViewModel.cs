@@ -33,6 +33,15 @@ public partial class ShellViewModel : ObservableObject
         private set => SetProperty(ref activeSurface, value);
     }
 
+    public string PublishButtonLabel => publish.ErrorCount switch
+    {
+        0 => "Publish",
+        1 => "Publish · 1 error",
+        var count => $"Publish · {count} errors"
+    };
+
+    public bool HasPublishErrors => publish.ErrorCount > 0;
+
     public string ContentRootDisplay => contentSession?.LoadResult.Root.Path ?? "Content root unavailable";
     public string ContentIdentityDisplay => contentSession is null
         ? "Content not loaded"
@@ -68,6 +77,7 @@ public partial class ShellViewModel : ObservableObject
         this.wizards = wizards ?? throw new ArgumentNullException(nameof(wizards));
         this.overview = overview ?? throw new ArgumentNullException(nameof(overview));
         this.publish = publish ?? throw new ArgumentNullException(nameof(publish));
+        this.publish.PropertyChanged += OnPublishPropertyChanged;
         Drawer = drawer ?? throw new ArgumentNullException(nameof(drawer));
         this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         this.contentSession = contentSession;
@@ -79,6 +89,15 @@ public partial class ShellViewModel : ObservableObject
         currentSurface = navigationService.CurrentSurface;
         navigationService.SurfaceChanged += OnSurfaceChanged;
         SelectSurface(currentSurface);
+    }
+
+    private void OnPublishPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PublishViewModel.ErrorCount) or null or "")
+        {
+            OnPropertyChanged(nameof(PublishButtonLabel));
+            OnPropertyChanged(nameof(HasPublishErrors));
+        }
     }
 
     private void OnSessionChanged(object? sender, EventArgs e)
