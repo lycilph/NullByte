@@ -99,6 +99,57 @@ public sealed class ContentSessionServiceTests
         Assert.Empty(session.NetworkValidationErrors);
     }
 
+    [Fact]
+    public void Publish_ValidDirtyNetwork_WritesFileAndClearsDirtyState()
+    {
+        using var packages = new TemporaryPackages();
+        var initialRoot = packages.Create("publish", "nullbyte.publish");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+        var session = new ContentSessionService(initialRoot, resolver);
+        var draft = session.WorkingCopy.GetFile("network");
+
+        draft.ReplaceDefinition(new NetworkContentDefinition
+        {
+            Servers =
+            [
+                new ServerDefinition
+                {
+                    Hostname = "updated-home",
+                    IsHomeServer = true,
+                    MinimumSecurity = 1,
+                    StartingSecurity = 1,
+                    RequiredHackingLevel = 1
+                }
+            ]
+        }, "updated-home");
+
+        var result = session.Publish(acknowledgedValidationRevision: -1);
+
+        var fileResult = Assert.Single(result.Files);
+        Assert.Equal(ContentPublishFileStatus.Published, fileResult.Status);
+        Assert.False(draft.IsDirty);
+        Assert.False(session.HasChanges);
+        Assert.Contains("updated-home", File.ReadAllText(Path.Combine(initialRoot, "network.json")));
+    }
+
+    [Fact]
+    public void Publish_FileWithValidationErrors_BlocksOnlyThatFileAndKeepsDraft()
+    {
+        using var packages = new TemporaryPackages();
+        var initialRoot = packages.Create("blocked-publish", "nullbyte.blocked");
+        var resolver = new ContentEditorRootResolver(Path.Combine(packages.Root, "settings.json"));
+        var session = new ContentSessionService(initialRoot, resolver);
+        var draft = session.WorkingCopy.GetFile("network");
+        draft.ReplaceDefinition(new NetworkContentDefinition());
+
+        var result = session.Publish(acknowledgedValidationRevision: -1);
+
+        var fileResult = Assert.Single(result.Files);
+        Assert.Equal(ContentPublishFileStatus.BlockedByErrors, fileResult.Status);
+        Assert.True(draft.IsDirty);
+        Assert.Contains("homeServer", File.ReadAllText(Path.Combine(initialRoot, "network.json")));
+    }
+
     private sealed class TemporaryPackages : IDisposable
     {
         public TemporaryPackages()
