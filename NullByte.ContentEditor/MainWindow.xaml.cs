@@ -691,20 +691,16 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildOverviewPage()
     {
-        UIElement StatCard(string value, string caption, string note, string statusKey = "AccentBrush")
+        Border StatCard(string value, string caption, string note, string statusKey = "AccentBrush")
         {
             var content = new StackPanel();
             content.Children.Add(Label(value, 28, true));
+            content.Children.Add(Label(caption, 12, true));
             var noteText = Label(note, 11);
             noteText.Foreground = Brush(statusKey);
             content.Children.Add(noteText);
-            var card = new StackPanel();
-            var heading = Label(caption, 14, true);
-            heading.Margin = new Thickness(0, 0, 0, 7);
-            card.Children.Add(heading);
-            var surface = Panel(content);
-            surface.Margin = new Thickness(0, 0, 10, 0);
-            card.Children.Add(surface);
+            var card = Panel(content);
+            card.Margin = new Thickness(0, 0, 10, 0);
             return card;
         }
 
@@ -783,24 +779,21 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildPublishPage()
     {
-        UIElement FileCard(string file, string status, string summary, string detail, string brushKey)
+        Border FileCard(string file, string status, string summary, string detail, string brushKey)
         {
             var card = new StackPanel();
             var header = new DockPanel();
-            var statusText = Label(status, 11, true);
+            var statusText = Label(status, 10, true);
             statusText.Foreground = Brush(brushKey);
             DockPanel.SetDock(statusText, Dock.Right);
             header.Children.Add(statusText);
-            header.Children.Add(Label(file, 14, true));
-            header.Margin = new Thickness(0, 0, 0, 7);
+            header.Children.Add(Label(file, 13, true));
             card.Children.Add(header);
-            var details = new StackPanel();
-            details.Children.Add(Label(summary, 12));
-            details.Children.Add(Label(detail, 11));
-            var surface = Panel(details);
+            card.Children.Add(Label(summary, 12));
+            card.Children.Add(Label(detail, 11));
+            var surface = Panel(card);
             surface.Margin = new Thickness(0, 0, 10, 0);
-            card.Children.Add(surface);
-            return card;
+            return surface;
         }
 
         var fileCards = new UniformGrid { Columns = 3 };
