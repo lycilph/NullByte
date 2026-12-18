@@ -310,14 +310,17 @@ public sealed class ContentSessionService : IContentSessionService
 
     private static string? ResolveItemId(NetworkContentDefinition network, string path)
     {
-        if (TryGetIndex(path, "servers", out var serverIndex) && serverIndex < network.Servers.Count)
-            return network.Servers[serverIndex].Hostname;
+        if (network.Servers is { } servers &&
+            TryGetIndex(path, "servers", out var serverIndex) &&
+            serverIndex < servers.Count &&
+            servers[serverIndex] is { } server)
+            return server.Hostname;
 
-        if (TryGetIndex(path, "connections", out var connectionIndex) && connectionIndex < network.Connections.Count)
-        {
-            var connection = network.Connections[connectionIndex];
+        if (network.Connections is { } connections &&
+            TryGetIndex(path, "connections", out var connectionIndex) &&
+            connectionIndex < connections.Count &&
+            connections[connectionIndex] is { } connection)
             return $"{connection.From} → {connection.To}";
-        }
 
         return null;
     }
