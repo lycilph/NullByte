@@ -365,7 +365,7 @@ Diagnostics are implemented in the rewritten extension, with mapping, aggregatio
 
 The following checks were performed against the running game and the locally installed VSIX. The manual end-to-end acceptance passed:
 
-- [x] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** does.
+- [x] Confirm extension activation is passive: opening VS Code or installing the extension does not start discovery; **NullByte: Connect** and the game-initiated `vscode://nullbyte.nullbyte-vscode/launch` URI do.
 - [x] Confirm the first successful manual connection replaces the active workspace with the single NullByte workspace, and reconnecting does not replace it again.
 - [x] Verify that an explicit Connect request survives workspace replacement/extension-host restart, resumes automatically in the restored NullByte workspace, and successfully discovers all game servers. The persistent diagnostic log confirms the reconnect sequence; initial Explorer enumeration waits for that connection.
 - [x] Start the integration from Settings while a game is already running; connect VS Code without restarting either application.

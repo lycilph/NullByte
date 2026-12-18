@@ -328,13 +328,67 @@ public sealed class SettingsViewModelTests
         Assert.False(viewModel.IsSaveOperationInProgress);
     }
 
+    [Fact]
+    public void LaunchVsCodeCommand_WhenIntegrationIsStopped_IsDisabled()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var launcher = new FakeVsCodeLauncher();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark), store, CreateSession(), vsCodeLauncher: launcher);
+
+        Assert.False(viewModel.CanLaunchVsCode);
+        Assert.False(viewModel.LaunchVsCodeCommand.CanExecute(null));
+        Assert.Equal(0, launcher.LaunchCount);
+    }
+
+    [Fact]
+    public async Task LaunchVsCodeCommand_WhenIntegrationIsRunning_LaunchesWorkspace()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var dialogs = new FakeUserDialogService();
+        var launcher = new FakeVsCodeLauncher();
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark), store, CreateSession(), dialogs: dialogs, vsCodeLauncher: launcher);
+        await viewModel.StartIntegrationCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.CanLaunchVsCode);
+
+        await viewModel.LaunchVsCodeCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, launcher.LaunchCount);
+        Assert.Null(dialogs.LastErrorMessage);
+    }
+
+    [Fact]
+    public async Task LaunchVsCodeAsync_WhenLauncherThrows_ShowsErrorDialog()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+        var dialogs = new FakeUserDialogService();
+        var launcher = new FakeVsCodeLauncher
+        {
+            Exception = new InvalidOperationException("VS Code was not found on PATH.")
+        };
+        var viewModel = CreateViewModel(
+            new FakeThemeService(AppTheme.Dark), store, CreateSession(), dialogs: dialogs, vsCodeLauncher: launcher);
+        await viewModel.StartIntegrationCommand.ExecuteAsync(null);
+
+        await viewModel.LaunchVsCodeCommand.ExecuteAsync(null);
+
+        Assert.Equal("Launch VS Code", dialogs.LastErrorTitle);
+        Assert.Equal("VS Code was not found on PATH.", dialogs.LastErrorMessage);
+    }
+
     private static SettingsViewModel CreateViewModel(
         IThemeService themeService,
         ISettingsStore settingsStore,
         IGameSession session,
         FakeSaveCoordinator? coordinator = null,
         FakeUserDialogService? dialogs = null,
-        FakeAutosaveStatus? autosave = null) =>
+        FakeAutosaveStatus? autosave = null,
+        FakeVsCodeLauncher? vsCodeLauncher = null) =>
         new(
             themeService,
             settingsStore,
@@ -343,7 +397,8 @@ public sealed class SettingsViewModelTests
             coordinator ?? new FakeSaveCoordinator(),
             autosave ?? new FakeAutosaveStatus(),
             dialogs ?? new FakeUserDialogService(),
-            new FakeExternalIntegrationHost());
+            new FakeExternalIntegrationHost(),
+            vsCodeLauncher ?? new FakeVsCodeLauncher());
 
     private static IGameSession CreateSession(GameClock? clock = null) =>
         new GameSession(new FakeGame(clock ?? new GameClock()));
@@ -380,6 +435,19 @@ public sealed class SettingsViewModelTests
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class FakeVsCodeLauncher : IVsCodeLauncher
+    {
+        public int LaunchCount { get; private set; }
+        public Exception? Exception { get; init; }
+
+        public void Launch()
+        {
+            LaunchCount++;
+            if (Exception is { } exception)
+                throw exception;
+        }
     }
 
     private sealed class FakeSaveCoordinator : IGameSaveCoordinator

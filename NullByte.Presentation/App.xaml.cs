@@ -240,6 +240,7 @@ public partial class App : Application
             provider.GetRequiredService<IScriptSourceSnapshotProvider>(),
             provider.GetRequiredService<IScriptLauncher>()));
         services.AddSingleton<IExternalIntegrationHost, WebSocketExternalIntegrationHost>();
+        services.AddSingleton<IVsCodeLauncher, VsCodeLauncher>();
         services.AddSingleton<GameSaveSerializer>();
         services.AddSingleton<GameSaveRestorer>(provider => new GameSaveRestorer(
             [],
