@@ -28,9 +28,13 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private string resultCountText = string.Empty;
 
+    public string SelectedRowSubtitle => SelectedRow is null ? string.Empty : $"{SelectedRow.Kind} · {SelectedRow.State}";
+
     public WorkspaceViewModel() => SelectCategory("Servers");
 
     partial void OnSearchTextChanged(string value) => RefreshRows();
+
+    partial void OnSelectedRowChanged(CatalogRow? value) => OnPropertyChanged(nameof(SelectedRowSubtitle));
 
     [RelayCommand]
     private void SelectCategory(string category)
