@@ -7,7 +7,7 @@ public sealed class ShellViewModelTests
     [Fact]
     public void ToggleDrawerCommand_ExpandedDrawer_CollapsesDrawer()
     {
-        var viewModel = new ShellViewModel();
+        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
 
         viewModel.ToggleDrawerCommand.Execute(null);
 
@@ -19,7 +19,7 @@ public sealed class ShellViewModelTests
     [Fact]
     public void SelectDrawerTabCommand_ValidTab_UpdatesVisiblePanel()
     {
-        var viewModel = new ShellViewModel();
+        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
 
         viewModel.SelectDrawerTabCommand.Execute("JSON");
 
@@ -32,7 +32,7 @@ public sealed class ShellViewModelTests
     [Fact]
     public void NavigateCommand_ValidSurface_UpdatesCurrentSurfaceAndRaisesRequest()
     {
-        var viewModel = new ShellViewModel();
+        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
         string? requestedSurface = null;
         viewModel.SurfaceRequested += (_, surface) => requestedSurface = surface;
 
@@ -45,7 +45,7 @@ public sealed class ShellViewModelTests
     [Fact]
     public void SelectCategoryCommand_ValidCategory_UpdatesSelectionAndRaisesRequest()
     {
-        var viewModel = new ShellViewModel();
+        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
         string? requestedCategory = null;
         viewModel.CategoryRequested += (_, category) => requestedCategory = category;
 
