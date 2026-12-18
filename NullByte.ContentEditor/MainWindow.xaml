@@ -171,17 +171,17 @@
                                        Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" FontFamily="Consolas" />
                         </Border>
                         <Button Style="{StaticResource ActionButton}" Content="Ctrl+K  Jump to…" IsEnabled="False" />
-                        <Button Style="{StaticResource ActionButton}" Content="Publish  ·  1 error" Tag="Publish" Click="Surface_Click"
+                        <Button Style="{StaticResource ActionButton}" Content="Publish  ·  1 error" Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish"
                                 Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,0" />
                     </StackPanel>
                 </Grid>
                 <StackPanel x:Name="TabStrip" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
                     <ToggleButton Style="{StaticResource SurfaceTab}" Content="Workspace" Tag="Workspace"
                                   IsChecked="True" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Graph" Tag="Graph" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Wizards" Tag="Wizards" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Overview" Tag="Overview" Click="Surface_Click" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Publish" Tag="Publish" Click="Surface_Click" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Graph" Command="{Binding NavigateCommand}" CommandParameter="Graph" Tag="Graph" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Wizards" Command="{Binding NavigateCommand}" CommandParameter="Wizards" Tag="Wizards" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Overview" Command="{Binding NavigateCommand}" CommandParameter="Overview" Tag="Overview" />
+                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Publish" Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -199,30 +199,30 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10,12">
                         <TextBlock Text="NETWORK · network.json" Style="{StaticResource SmallLabel}" Margin="6,8,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Servers" Content="Servers                                      50+1" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Connections" Content="Connections                              68+1" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Servers" Content="Servers                                      50+1"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Connections" Content="Connections                              68+1"   />
                         <TextBlock Text="PROGRESSION · progression.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Milestones" Content="Milestones                                  15+1" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Capabilities" Content="Capabilities                               39+1" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Programs" Content="Programs                                       7" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Milestones" Content="Milestones                                  15+1"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Capabilities" Content="Capabilities                               39+1"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Programs" Content="Programs                                       7"   />
                         <TextBlock Text="ACTIVITIES · activities.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Facilities" Content="Facilities                                        4" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Courses" Content="Courses                                           8" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Companies" Content="Companies                                      3" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Crimes" Content="Crimes                                             6" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Facilities" Content="Facilities                                        4"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Courses" Content="Courses                                           8"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Companies" Content="Companies                                      3"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Crimes" Content="Crimes                                             6"   />
                         <TextBlock Text="BALANCE · balance.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Balance settings" Content="Balance settings" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Balance settings" Content="Balance settings"   />
                         <TextBlock Text="FACTIONS · factions.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Factions" Content="Factions                                           8" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Factions" Content="Factions                                           8"   />
                         <TextBlock Text="AUGMENTATIONS · augmentations.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Augmentations" Content="Augmentations                               25" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Augmentations" Content="Augmentations                               25"   />
                         <TextBlock Text="NARRATIVE · narrative/*.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Events" Content="Events                                             13" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Discoveries" Content="Discoveries                                    3" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Dialogue entries" Content="Dialogue entries                         10" Click="Category_Click" />
-                        <Button Style="{StaticResource NavItem}" Tag="Images" Content="Images                                            1" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Events" Content="Events                                             13"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Discoveries" Content="Discoveries                                    3"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Dialogue entries" Content="Dialogue entries                         10"   />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Images" Content="Images                                            1"   />
                         <TextBlock Text="CONTENT METADATA" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Manifest" Content="manifest.json" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Manifest" Content="manifest.json"   />
                         <TextBlock Text="THIS DRAFT SESSION" Style="{StaticResource SmallLabel}" Margin="6,20,0,7" />
                         <Border Style="{StaticResource CardBorderStyle}" Padding="10">
                             <StackPanel>
