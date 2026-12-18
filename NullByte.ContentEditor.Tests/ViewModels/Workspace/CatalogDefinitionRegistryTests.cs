@@ -66,6 +66,29 @@ public sealed class CatalogDefinitionRegistryTests
     }
 
     [Fact]
+    public void CatalogReferenceViewModel_NavigatesToReferencedCatalogItem()
+    {
+        string? navigatedCategory = null;
+        string? navigatedItemId = null;
+        var reference = new CatalogReferenceViewModel(
+            "Milestones",
+            "tutorial.network.first-hack",
+            "First network hack",
+            "Granted by",
+            (category, itemId) =>
+            {
+                navigatedCategory = category;
+                navigatedItemId = itemId;
+            });
+
+        reference.NavigateCommand.Execute(null);
+
+        Assert.Equal("Milestones", navigatedCategory);
+        Assert.Equal("tutorial.network.first-hack", navigatedItemId);
+        Assert.Equal("Granted by", reference.Relationship);
+    }
+
+    [Fact]
     public void DetailSectionViewModel_CanCollapseAndExpand()
     {
         var section = new CatalogDetailSectionViewModel(
