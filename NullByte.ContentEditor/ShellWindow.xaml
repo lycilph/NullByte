@@ -220,7 +220,7 @@
                     </StackPanel>
                     <TextBlock x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="Select an item to see its representative JSON draft preview." />
+                               Text="{Binding Workspace.SelectedRow.JsonPreview, TargetNullValue='Select an item to see its representative JSON draft preview.'}" />
                     <TextBlock x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
                                Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
                                Text="[content-editor] Loaded source root …\\NullByte\\Content&#x0a;[validate] network.json      ✓ 51 servers, 69 connections&#x0a;[validate] progression.json  ⚠ 2 warnings&#x0a;[validate] events.json       ✕ 1 error — Publish blocked" />
