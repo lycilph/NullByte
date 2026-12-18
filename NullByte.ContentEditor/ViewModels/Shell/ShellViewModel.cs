@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.ContentEditor.Services.Navigation;
 
 namespace NullByte.ContentEditor.ViewModels.Shell;
 
@@ -12,8 +13,17 @@ public partial class ShellViewModel : ObservableObject
 {
     public WorkspaceViewModel Workspace { get; }
 
-    public ShellViewModel(WorkspaceViewModel workspace) =>
+    private readonly INavigationService navigationService;
+
+    public ShellViewModel(WorkspaceViewModel workspace, INavigationService navigationService)
+    {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+        this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        currentSurface = navigationService.CurrentSurface;
+        navigationService.SurfaceChanged += OnSurfaceChanged;
+    }
+
+    private void OnSurfaceChanged(object? sender, string surface) => CurrentSurface = surface;
 
     [ObservableProperty]
     private string currentSurface = "Workspace";
@@ -51,8 +61,6 @@ public partial class ShellViewModel : ObservableObject
         OnPropertyChanged(nameof(IsOutputPanelVisible));
     }
 
-    public event EventHandler<string>? SurfaceRequested;
-
     [RelayCommand]
     private void ToggleDrawer() => IsDrawerExpanded = !IsDrawerExpanded;
 
@@ -70,8 +78,7 @@ public partial class ShellViewModel : ObservableObject
     private void Navigate(string surface)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surface);
-        CurrentSurface = surface;
-        SurfaceRequested?.Invoke(this, surface);
+        navigationService.Navigate(surface);
     }
 
 }

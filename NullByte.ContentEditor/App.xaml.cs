@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.ContentEditor.Services.Navigation;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
@@ -32,6 +33,7 @@ public partial class App : Application
     private static ServiceProvider ConfigureServices()
     {
         var registrations = new ServiceCollection();
+        registrations.AddSingleton<INavigationService, NavigationService>();
         registrations.AddSingleton<ShellViewModel>();
         registrations.AddSingleton<GraphViewModel>();
         registrations.AddSingleton<WorkspaceViewModel>();

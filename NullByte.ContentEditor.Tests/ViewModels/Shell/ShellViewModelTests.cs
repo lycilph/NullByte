@@ -1,13 +1,17 @@
 using NullByte.ContentEditor.ViewModels.Shell;
+using NullByte.ContentEditor.Services.Navigation;
 
 namespace NullByte.ContentEditor.Tests.ViewModels.Shell;
 
 public sealed class ShellViewModelTests
 {
+    private static ShellViewModel CreateViewModel() => new(
+        new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel(), new NavigationService());
+
     [Fact]
     public void ToggleDrawerCommand_ExpandedDrawer_CollapsesDrawer()
     {
-        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
+        var viewModel = CreateViewModel();
 
         viewModel.ToggleDrawerCommand.Execute(null);
 

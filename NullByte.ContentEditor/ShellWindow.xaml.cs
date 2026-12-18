@@ -6,19 +6,22 @@ using System.Windows.Media;
 using System.Windows.Controls.Primitives;
 using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Graph;
+using NullByte.ContentEditor.Services.Navigation;
 
 namespace NullByte.ContentEditor;
 
 public partial class ShellWindow : MetroWindow
 {
     private readonly GraphViewModel graphViewModel;
-    public ShellWindow(ShellViewModel viewModel, GraphViewModel graphViewModel)
+    public ShellWindow(ShellViewModel viewModel, GraphViewModel graphViewModel, INavigationService navigationService)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         this.graphViewModel = graphViewModel ?? throw new ArgumentNullException(nameof(graphViewModel));
         InitializeComponent();
         DataContext = viewModel;
-        viewModel.SurfaceRequested += OnSurfaceRequested;
+        navigationService.SurfaceChanged += OnSurfaceRequested;
+        if (navigationService.CurrentSurface != "Workspace")
+            OnSurfaceRequested(this, navigationService.CurrentSurface);
     }
 
     private void OnSurfaceRequested(object? sender, string surface)
