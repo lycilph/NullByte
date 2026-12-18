@@ -8,15 +8,18 @@ namespace NullByte.ContentEditor.Services.Content;
 public sealed class ContentSessionService : IContentSessionService
 {
     private readonly ContentEditorRootResolver rootResolver;
+    private ContentEditorStore store;
     private IReadOnlyList<NetworkContentValidationError> networkValidationErrors = [];
     private IReadOnlyList<ContentProblem> problems = [];
+    private int validationRevision;
 
     public ContentSessionService(string initialContentRoot, ContentEditorRootResolver rootResolver)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(initialContentRoot);
         this.rootResolver = rootResolver ?? throw new ArgumentNullException(nameof(rootResolver));
 
-        var initialLoad = new ContentEditorStore(initialContentRoot).Load();
+        store = new ContentEditorStore(initialContentRoot);
+        var initialLoad = store.Load();
         LoadResult = initialLoad;
         WorkingCopy = new ContentWorkingCopy(initialLoad);
         AttachWorkingCopy();
@@ -31,6 +34,7 @@ public sealed class ContentSessionService : IContentSessionService
     public bool HasChanges => WorkingCopy.HasChanges;
     public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => networkValidationErrors;
     public IReadOnlyList<ContentProblem> Problems => problems;
+    public int ValidationRevision => validationRevision;
 
     /// <summary>
     /// Loads and validates a candidate package before persisting its root or replacing the active session.
@@ -39,7 +43,8 @@ public sealed class ContentSessionService : IContentSessionService
     public void OpenPackage(string manifestPath)
     {
         var root = rootResolver.ValidateManifestPath(manifestPath);
-        var candidate = new ContentEditorStore(root).Load();
+        var candidateStore = new ContentEditorStore(root);
+        var candidate = candidateStore.Load();
         if (candidate.HasErrors)
         {
             var errors = string.Join(Environment.NewLine,
@@ -48,13 +53,74 @@ public sealed class ContentSessionService : IContentSessionService
             throw new InvalidDataException($"The selected content package could not be loaded:{Environment.NewLine}{errors}");
         }
 
-        // Persist only after the package has passed loading, but before exposing it as the active session.
         rootResolver.Save(root);
+        store = candidateStore;
         LoadResult = candidate;
         WorkingCopy = new ContentWorkingCopy(candidate);
         AttachWorkingCopy();
         RefreshValidation();
         SessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Publishes dirty files independently. Errors block their file; warnings require acknowledgement
+    /// for the exact current validation revision. A successful write advances only that file's baseline.
+    /// </summary>
+    public ContentPublishResult Publish(int acknowledgedValidationRevision)
+    {
+        var revision = ValidationRevision;
+        var results = new List<ContentPublishFileResult>();
+
+        foreach (var draft in WorkingCopy.Files.Values.Where(file => file.IsDirty))
+        {
+            var fileProblems = Problems.Where(problem => problem.FileKey == draft.Key).ToArray();
+            if (fileProblems.Any(problem => problem.Severity == ContentProblemSeverity.Error))
+            {
+                results.Add(new ContentPublishFileResult(
+                    draft.Key,
+                    draft.SourcePath,
+                    ContentPublishFileStatus.BlockedByErrors,
+                    $"{fileProblems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} validation error(s) block this file."));
+                continue;
+            }
+
+            var warningCount = fileProblems.Count(problem => problem.Severity == ContentProblemSeverity.Warning);
+            if (warningCount > 0 && acknowledgedValidationRevision != revision)
+            {
+                results.Add(new ContentPublishFileResult(
+                    draft.Key,
+                    draft.SourcePath,
+                    ContentPublishFileStatus.WarningAcknowledgementRequired,
+                    $"{warningCount} warning(s) require acknowledgement for the current validation result."));
+                continue;
+            }
+
+            try
+            {
+                if (draft.CurrentDefinition is null)
+                    throw new InvalidOperationException($"Content file '{draft.Key}' has no loaded definition.");
+
+                store.PublishFile(draft.Key, draft.CurrentDefinition);
+                draft.MarkPublished();
+                results.Add(new ContentPublishFileResult(
+                    draft.Key,
+                    draft.SourcePath,
+                    ContentPublishFileStatus.Published,
+                    "Published successfully."));
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or InvalidOperationException or
+                    System.Text.Json.JsonException or NotSupportedException or ArgumentException)
+            {
+                results.Add(new ContentPublishFileResult(
+                    draft.Key,
+                    draft.SourcePath,
+                    ContentPublishFileStatus.Failed,
+                    exception.Message));
+            }
+        }
+
+        return new ContentPublishResult(revision, results);
     }
 
     private void AttachWorkingCopy()
@@ -67,6 +133,8 @@ public sealed class ContentSessionService : IContentSessionService
 
     private void RefreshValidation()
     {
+        validationRevision++;
+
         if (!WorkingCopy.Files.TryGetValue("network", out var draft))
         {
             networkValidationErrors = [];
