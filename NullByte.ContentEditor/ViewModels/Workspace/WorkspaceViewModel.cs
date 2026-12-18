@@ -54,7 +54,10 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         this.contentSession = contentSession;
         if (contentSession is not null)
+        {
             contentSession.SessionChanged += OnContentSessionChanged;
+            contentSession.ProblemsChanged += OnProblemsChanged;
+        }
         InitializeDetail();
         SelectCategory("Servers");
     }
@@ -125,6 +128,13 @@ public partial class WorkspaceViewModel : ObservableObject
                 SelectedRow = row;
         }
 
+        OnPropertyChanged(nameof(SelectedProblems));
+        OnPropertyChanged(nameof(SelectedProblemPath));
+    }
+
+    private void OnProblemsChanged(object? sender, EventArgs e)
+    {
+        RefreshRows();
         OnPropertyChanged(nameof(SelectedProblems));
         OnPropertyChanged(nameof(SelectedProblemPath));
     }
