@@ -369,49 +369,47 @@ public sealed class WizardsView : UserControl
         DockPanel.SetDock(actions, Dock.Right);
         navigation.Children.Add(actions);
 
-        var currentStep = 0;
-        void UpdatePreview()
-        {
-            var host = string.IsNullOrWhiteSpace(hostname.Text) ? "(hostname required)" : hostname.Text.Trim();
-            var from = neighbour.SelectedItem?.ToString() ?? "harbor";
-            previewConnection.Text = $"{from}  ─────▶  {host}";
-            previewHostname.Text = host;
-            previewDetails.Text = $"Template: {template.SelectedItem}\nMoney: ${maxMoney.Text}\nDifficulty: {difficulty.Text}\nRequired level: {requiredLevel.Text}\nRAM: {ram.Text} GB\nPorts: {ports.Text}\nRequired ports: {requiredPorts.Text}";
-            reviewSummary.Text = $"hostname       {host}\ntemplate       {template.SelectedItem}\nmax money      ${maxMoney.Text}\ndifficulty     {difficulty.Text}\nrequired level {requiredLevel.Text}\nRAM            {ram.Text} GB\nports          {ports.Text}\nrequired ports {requiredPorts.Text}\nconnection     {from} → {host}\nfile           network.json";
-        }
-
-        void ShowStep(int index)
-        {
-            currentStep = Math.Clamp(index, 0, stepPanels.Count - 1);
-            for (var i = 0; i < stepPanels.Count; i++)
-            {
-                stepPanels[i].Visibility = i == currentStep ? Visibility.Visible : Visibility.Collapsed;
-                stepButtons[i].Foreground = Brush(i == currentStep ? "AccentBrush" : "SecondaryTextBrush");
-                stepButtons[i].FontWeight = i == currentStep ? FontWeights.SemiBold : FontWeights.Normal;
-            }
-            previous.IsEnabled = currentStep > 0;
-            next.IsEnabled = currentStep < stepPanels.Count - 1;
-            stepStatus.Text = $"Step {currentStep + 1} of 5 · {stepNames[currentStep][3..]}";
-            UpdatePreview();
-        }
-
-        previous.Click += (_, _) => ShowStep(currentStep - 1);
-        next.Click += (_, _) => ShowStep(currentStep + 1);
+        var viewModel = ((WizardsViewModel)DataContext).Server;
+        template.SetBinding(ComboBox.ItemsSourceProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Templates)) { Source = viewModel });
+        template.SetBinding(ComboBox.SelectedItemProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Template)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
+        hostname.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Hostname)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        maxMoney.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.MaxMoney)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        difficulty.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Difficulty)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        requiredLevel.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.RequiredLevel)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        ram.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Ram)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        ports.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Ports)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        requiredPorts.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.RequiredPorts)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        neighbour.SetBinding(ComboBox.ItemsSourceProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Neighbours)) { Source = viewModel });
+        neighbour.SetBinding(ComboBox.SelectedItemProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.Neighbour)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
+        previewHostname.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.PreviewHostname)) { Source = viewModel });
+        previewConnection.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.PreviewConnection)) { Source = viewModel });
+        previewDetails.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.PreviewDetails)) { Source = viewModel });
+        reviewSummary.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.ReviewSummary)) { Source = viewModel });
+        stepStatus.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.StepStatus)) { Source = viewModel });
+        previous.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.CanGoPrevious)) { Source = viewModel });
+        next.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.CanGoNext)) { Source = viewModel });
+        previous.Click += (_, _) => viewModel.PreviousStepCommand.Execute(null);
+        next.Click += (_, _) => viewModel.NextStepCommand.Execute(null);
         for (var i = 0; i < stepButtons.Count; i++)
         {
             var stepIndex = i;
-            stepButtons[i].Click += (_, _) => ShowStep(stepIndex);
+            stepButtons[i].Click += (_, _) => viewModel.GoToStepCommand.Execute(stepIndex);
         }
-        hostname.TextChanged += (_, _) => UpdatePreview();
-        maxMoney.TextChanged += (_, _) => UpdatePreview();
-        difficulty.TextChanged += (_, _) => UpdatePreview();
-        requiredLevel.TextChanged += (_, _) => UpdatePreview();
-        ram.TextChanged += (_, _) => UpdatePreview();
-        ports.TextChanged += (_, _) => UpdatePreview();
-        requiredPorts.TextChanged += (_, _) => UpdatePreview();
-        template.SelectionChanged += (_, _) => UpdatePreview();
-        neighbour.SelectionChanged += (_, _) => UpdatePreview();
-        UpdatePreview();
+        void UpdateStepPresentation()
+        {
+            for (var i = 0; i < stepPanels.Count; i++)
+            {
+                stepPanels[i].Visibility = i == viewModel.CurrentStep ? Visibility.Visible : Visibility.Collapsed;
+                stepButtons[i].Foreground = Brush(i == viewModel.CurrentStep ? "AccentBrush" : "SecondaryTextBrush");
+                stepButtons[i].FontWeight = i == viewModel.CurrentStep ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+        }
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ServerWizardViewModel.CurrentStep))
+                UpdateStepPresentation();
+        };
+        UpdateStepPresentation();
 
         var wizard = new StackPanel();
         wizard.Children.Add(BuildWizardBackButton());
@@ -576,85 +574,43 @@ public sealed class WizardsView : UserControl
         DockPanel.SetDock(actions, Dock.Right);
         navigation.Children.Add(actions);
 
-        var currentStep = 0;
-        void UpdatePreview()
-        {
-            var known = trigger.SelectedIndex switch
-            {
-                1 => new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["hostname"] = "tidelane-exchange",
-                    ["succeeded"] = "true"
-                },
-                2 => new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["hostnames"] = "n00dles, harbor, ledgerline"
-                },
-                _ => new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["hostname"] = "tidelane-exchange",
-                    ["targetHostname"] = "tidelane-exchange",
-                    ["moneyTransferred"] = "$625,000",
-                    ["succeeded"] = "true"
-                }
-            };
-            var unknown = new List<string>();
-            var rendered = System.Text.RegularExpressions.Regex.Replace(
-                message.Text,
-                @"\{([^{}]+)\}",
-                match =>
-                {
-                    var key = match.Groups[1].Value;
-                    if (known.TryGetValue(key, out var value))
-                    {
-                        return value;
-                    }
-                    unknown.Add(key);
-                    return match.Value;
-                });
-            terminal.Text = rendered;
-            terminal.Foreground = Brush(unknown.Count == 0 ? "AccentBrush" : "DangerBrush");
-            validation.Text = unknown.Count == 0
-                ? "✓ All message placeholders are available in the selected fact payload."
-                : $"✕ Unknown placeholder(s): {string.Join(", ", unknown.Distinct(StringComparer.Ordinal))}";
-            validation.Foreground = Brush(unknown.Count == 0 ? "AccentBrush" : "DangerBrush");
-            review.Text = $"id          {eventId.Text}\ntrigger     {trigger.SelectedItem}\nfilters     {filters.Text.Replace("\n", " ; ")}\ndelivery    {delivery.SelectedItem}\nmessage     {message.Text.Replace("\n", " ")}";
-            payloadHint.Text = trigger.SelectedIndex switch
-            {
-                1 => "Available payload: hostname · succeeded",
-                2 => "Available payload: hostnames",
-                _ => "Available payload: hostname · targetHostname · moneyTransferred · succeeded"
-            };
-        }
-
-        void ShowStep(int index)
-        {
-            currentStep = Math.Clamp(index, 0, steps.Count - 1);
-            for (var i = 0; i < steps.Count; i++)
-            {
-                steps[i].Visibility = i == currentStep ? Visibility.Visible : Visibility.Collapsed;
-                stepButtons[i].Foreground = Brush(i == currentStep ? "AccentBrush" : "SecondaryTextBrush");
-                stepButtons[i].FontWeight = i == currentStep ? FontWeights.SemiBold : FontWeights.Normal;
-            }
-            previous.IsEnabled = currentStep > 0;
-            next.IsEnabled = currentStep < steps.Count - 1;
-            status.Text = $"Step {currentStep + 1} of 5 · {stepNames[currentStep][3..]}";
-            UpdatePreview();
-        }
-
-        previous.Click += (_, _) => ShowStep(currentStep - 1);
-        next.Click += (_, _) => ShowStep(currentStep + 1);
+        var viewModel = ((WizardsViewModel)DataContext).Event;
+        eventId.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.EventId)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        trigger.SetBinding(ComboBox.ItemsSourceProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.Triggers)) { Source = viewModel });
+        trigger.SetBinding(ComboBox.SelectedItemProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.Trigger)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
+        filters.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.Filters)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        delivery.SetBinding(ComboBox.ItemsSourceProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.DeliveryOptions)) { Source = viewModel });
+        delivery.SetBinding(ComboBox.SelectedItemProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.Delivery)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay });
+        message.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.Message)) { Source = viewModel, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged });
+        payloadHint.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.AvailablePayload)) { Source = viewModel });
+        terminal.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.TerminalPreview)) { Source = viewModel });
+        validation.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.ValidationMessage)) { Source = viewModel });
+        review.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.ReviewSummary)) { Source = viewModel });
+        status.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.StepStatus)) { Source = viewModel });
+        previous.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.CanGoPrevious)) { Source = viewModel });
+        next.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(EventWizardViewModel.CanGoNext)) { Source = viewModel });
+        previous.Click += (_, _) => viewModel.PreviousStepCommand.Execute(null);
+        next.Click += (_, _) => viewModel.NextStepCommand.Execute(null);
         for (var i = 0; i < stepButtons.Count; i++)
         {
             var stepIndex = i;
-            stepButtons[i].Click += (_, _) => ShowStep(stepIndex);
+            stepButtons[i].Click += (_, _) => viewModel.GoToStepCommand.Execute(stepIndex);
         }
-        eventId.TextChanged += (_, _) => UpdatePreview();
-        trigger.SelectionChanged += (_, _) => UpdatePreview();
-        filters.TextChanged += (_, _) => UpdatePreview();
-        delivery.SelectionChanged += (_, _) => UpdatePreview();
-        message.TextChanged += (_, _) => UpdatePreview();
-        UpdatePreview();
+        void UpdateStepPresentation()
+        {
+            for (var i = 0; i < steps.Count; i++)
+            {
+                steps[i].Visibility = i == viewModel.CurrentStep ? Visibility.Visible : Visibility.Collapsed;
+                stepButtons[i].Foreground = Brush(i == viewModel.CurrentStep ? "AccentBrush" : "SecondaryTextBrush");
+                stepButtons[i].FontWeight = i == viewModel.CurrentStep ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+        }
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(EventWizardViewModel.CurrentStep))
+                UpdateStepPresentation();
+        };
+        UpdateStepPresentation();
 
         var wizard = new StackPanel();
         wizard.Children.Add(BuildWizardBackButton());
