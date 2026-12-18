@@ -206,54 +206,20 @@
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,0"
-                                    Visibility="{Binding IsNetworkCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    Visibility="{Binding HasCatalogDefinition, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock Text="Filter" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
-                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="All" Content="All servers" />
-                                <ComboBoxItem Tag="Home server" Content="Home server" />
-                                <ComboBoxItem Tag="With ports" Content="With ports" />
-                                <ComboBoxItem Tag="Without ports" Content="Without ports" />
-                                <ComboBoxItem Tag="Connected" Content="Connected" />
-                                <ComboBoxItem Tag="Orphaned" Content="Orphaned" />
-                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
-                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
-                            </ComboBox>
-                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
-                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="All" Content="All connections" />
-                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
-                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
-                            </ComboBox>
+                            <ComboBox ItemsSource="{Binding CurrentCatalog.Filters}" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                      SelectedValue="{Binding SelectedFilterId}" Width="150" Margin="0,0,12,0" />
                             <TextBlock Text="Sort" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
-                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="Hostname" Content="Hostname" />
-                                <ComboBoxItem Tag="Money" Content="Maximum money" />
-                                <ComboBoxItem Tag="Difficulty" Content="Difficulty" />
-                                <ComboBoxItem Tag="Hacking level" Content="Hacking level" />
-                                <ComboBoxItem Tag="RAM" Content="RAM" />
-                            </ComboBox>
-                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
-                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBoxItem Tag="From" Content="From server" />
-                                <ComboBoxItem Tag="To" Content="To server" />
-                            </ComboBox>
+                            <ComboBox ItemsSource="{Binding CurrentCatalog.Sorts}" DisplayMemberPath="Label" SelectedValuePath="Id"
+                                      SelectedValue="{Binding SelectedSortId}" Width="145" Margin="0,0,10,0" />
                             <CheckBox Content="Descending" IsChecked="{Binding SortDescending}" VerticalAlignment="Center"
                                       Foreground="{DynamicResource SecondaryTextBrush}" />
                         </StackPanel>
                     </StackPanel>
                     <DataGrid x:Name="CatalogGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserSortColumns="False"
                               ItemsSource="{Binding FilteredRows}"
-                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}" IsReadOnly="True">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="ID / HOSTNAME" Binding="{Binding Id}" Width="1.5*" />
-                            <DataGridTextColumn Header="PRIMARY" Binding="{Binding Primary}" Width="1.1*" />
-                            <DataGridTextColumn Header="SECONDARY" Binding="{Binding Secondary}" Width="1.1*" />
-                            <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="Auto" />
-                            <DataGridTextColumn Header="VALIDATION" Binding="{Binding Validation}" Width="1.5*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}" IsReadOnly="True" />
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,9,0,0">
                         <Button Style="{StaticResource ActionButton}" Content="Clone as new…" Command="{Binding Detail.CloneAsNewCommand}"
                                 IsEnabled="{Binding Detail.CanClone}" />
