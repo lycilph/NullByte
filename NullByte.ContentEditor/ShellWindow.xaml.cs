@@ -1,13 +1,8 @@
-using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Input;
 using MahApps.Metro.Controls;
-using Nodify;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
 using NullByte.ContentEditor.ViewModels.Shell;
 using NullByte.ContentEditor.ViewModels.Graph;
