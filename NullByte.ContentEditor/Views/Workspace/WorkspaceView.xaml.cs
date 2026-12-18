@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
 using System.Windows.Threading;
 
 namespace NullByte.ContentEditor.Views.Workspace;
@@ -24,12 +25,45 @@ public partial class WorkspaceView : UserControl
         observedViewModel = e.NewValue as INotifyPropertyChanged;
         if (observedViewModel is not null)
             observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+
+        ConfigureCatalogColumns();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel.CurrentCatalog))
+            ConfigureCatalogColumns();
+
         if (e.PropertyName == "SelectedProblemPath")
             Dispatcher.BeginInvoke(new Action(FocusProblemField), DispatcherPriority.Loaded);
+    }
+
+    private void ConfigureCatalogColumns()
+    {
+        if (DataContext is not NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel viewModel)
+            return;
+
+        CatalogGrid.Columns.Clear();
+        var columns = viewModel.CurrentCatalog?.Columns;
+        if (columns is null)
+        {
+            CatalogGrid.Columns.Add(new DataGridTextColumn { Header = "ID / HOSTNAME", Binding = new Binding(nameof(NullByte.ContentEditor.ViewModels.Workspace.CatalogRow.Id)), Width = new DataGridLength(1.5, DataGridLengthUnitType.Star) });
+            CatalogGrid.Columns.Add(new DataGridTextColumn { Header = "PRIMARY", Binding = new Binding(nameof(NullByte.ContentEditor.ViewModels.Workspace.CatalogRow.Primary)), Width = new DataGridLength(1.1, DataGridLengthUnitType.Star) });
+            CatalogGrid.Columns.Add(new DataGridTextColumn { Header = "SECONDARY", Binding = new Binding(nameof(NullByte.ContentEditor.ViewModels.Workspace.CatalogRow.Secondary)), Width = new DataGridLength(1.1, DataGridLengthUnitType.Star) });
+            CatalogGrid.Columns.Add(new DataGridTextColumn { Header = "STATE", Binding = new Binding(nameof(NullByte.ContentEditor.ViewModels.Workspace.CatalogRow.State)), Width = DataGridLength.Auto });
+            CatalogGrid.Columns.Add(new DataGridTextColumn { Header = "VALIDATION", Binding = new Binding(nameof(NullByte.ContentEditor.ViewModels.Workspace.CatalogRow.Validation)), Width = new DataGridLength(1.5, DataGridLengthUnitType.Star) });
+            return;
+        }
+
+        foreach (var column in columns)
+        {
+            CatalogGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = column.Header,
+                Binding = new Binding(column.BindingPath),
+                Width = new DataGridLength(column.Width, DataGridLengthUnitType.Star)
+            });
+        }
     }
 
     private void FocusProblemField()
