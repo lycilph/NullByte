@@ -84,7 +84,7 @@ public sealed class WizardsView : UserControl
 
     private UIElement BuildWizardsPage()
     {
-        UIElement WizardCard(string title, string subtitle, string description, string destination, string status, RoutedEventHandler? open = null)
+        UIElement WizardCard(string title, string subtitle, string description, string destination, string status, System.Windows.Input.ICommand? openCommand = null, string? wizard = null)
         {
             var content = new StackPanel();
             content.Children.Add(Label(subtitle.ToUpperInvariant(), 10, true));
@@ -102,7 +102,7 @@ public sealed class WizardsView : UserControl
             DockPanel.SetDock(stepCount, Dock.Right);
             footer.Children.Add(stepCount);
             content.Children.Add(footer);
-            if (open is null)
+            if (openCommand is null)
             {
                 return new Border
                 {
@@ -131,7 +131,8 @@ public sealed class WizardsView : UserControl
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = $"Open {title}"
             };
-            button.Click += open;
+            button.Command = openCommand;
+            button.CommandParameter = wizard;
             return button;
         }
 
@@ -140,12 +141,12 @@ public sealed class WizardsView : UserControl
             "Add server + connection",
             "Network · Server creation",
             "Create a server from a template, configure its economy and access requirements, then connect it to an existing neighbour.",
-            "network.json", "5 steps", (_, _) => OpenWizard("Server")));
+            "network.json", "5 steps", ((WizardsViewModel)DataContext).OpenWizardCommand, "Server"));
         cards.Children.Add(WizardCard(
             "Add narrative event",
             "Narrative · Event creation",
             "Choose a triggering game fact, define filters and delivery behaviour, and compose the player-facing message with a live preview.",
-            "narrative/events.json", "5 steps", (_, _) => OpenWizard("Event")));
+            "narrative/events.json", "5 steps", ((WizardsViewModel)DataContext).OpenWizardCommand, "Event"));
         cards.Children.Add(WizardCard(
             "Add milestone",
             "Progression · Milestone creation",
@@ -201,12 +202,6 @@ public sealed class WizardsView : UserControl
             introduction, cards);
     }
 
-    private void OpenWizard(string wizard)
-    {
-        if (DataContext is WizardsViewModel viewModel)
-            viewModel.OpenWizardCommand.Execute(wizard);
-    }
-
     private Button BuildWizardBackButton()
     {
         var back = new Button
@@ -220,11 +215,7 @@ public sealed class WizardsView : UserControl
             BorderBrush = Brush("PanelBorderBrush"),
             BorderThickness = new Thickness(1)
         };
-        back.Click += (_, _) =>
-        {
-            if (DataContext is WizardsViewModel viewModel)
-                viewModel.ReturnToDirectoryCommand.Execute(null);
-        };
+        back.SetBinding(Button.CommandProperty, new System.Windows.Data.Binding(nameof(WizardsViewModel.ReturnToDirectoryCommand)));
         return back;
     }
 
