@@ -379,12 +379,12 @@ public sealed class WizardsView : UserControl
         stepStatus.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.StepStatus)) { Source = viewModel });
         previous.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.CanGoPrevious)) { Source = viewModel });
         next.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(ServerWizardViewModel.CanGoNext)) { Source = viewModel });
-        previous.Click += (_, _) => viewModel.PreviousStepCommand.Execute(null);
-        next.Click += (_, _) => viewModel.NextStepCommand.Execute(null);
+        previous.Command = viewModel.PreviousStepCommand;
+        next.Command = viewModel.NextStepCommand;
         for (var i = 0; i < stepButtons.Count; i++)
         {
-            var stepIndex = i;
-            stepButtons[i].Click += (_, _) => viewModel.GoToStepCommand.Execute(stepIndex);
+            stepButtons[i].Command = viewModel.GoToStepCommand;
+            stepButtons[i].CommandParameter = i;
         }
         void UpdateStepPresentation()
         {
