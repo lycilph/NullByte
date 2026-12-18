@@ -85,7 +85,7 @@ public sealed class WizardsView : UserControl
 
     private UIElement BuildWizardsPage()
     {
-        UIElement WizardCard(string title, string subtitle, string description, string destination, string status, System.Windows.Input.ICommand? openCommand = null, string? wizard = null)
+        UIElement WizardCard(string title, string subtitle, string description, string destination, string status, string? wizard = null)
         {
             var content = new StackPanel();
             content.Children.Add(Label(subtitle.ToUpperInvariant(), 10, true));
@@ -103,7 +103,7 @@ public sealed class WizardsView : UserControl
             DockPanel.SetDock(stepCount, Dock.Right);
             footer.Children.Add(stepCount);
             content.Children.Add(footer);
-            if (openCommand is null)
+            if (wizard is null)
             {
                 return new Border
                 {
