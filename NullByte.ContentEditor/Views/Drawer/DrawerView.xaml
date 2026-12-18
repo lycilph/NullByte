@@ -92,9 +92,23 @@
                                  BorderBrush="{DynamicResource PanelBorderBrush}"
                                  Padding="8" />
                     </Grid>
-                    <TextBlock x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
-                               Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="[content-editor] Loaded source root …\\NullByte\\Content&#x0a;[validate] network.json      ✓ 51 servers, 69 connections&#x0a;[validate] progression.json  ⚠ 2 warnings&#x0a;[validate] events.json       ✕ 1 error — Publish blocked" />
+                    <ScrollViewer x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding OutputEntries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,1">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,0" />
+                                        <TextBlock DockPanel.Dock="Left" Text="[{Binding Category}]"
+                                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </Grid>
             </Grid>
         </Border>
