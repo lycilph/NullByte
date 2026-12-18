@@ -246,19 +246,29 @@ public sealed class ContentSessionService : IContentSessionService
         NetworkContentDefinition network,
         ContentFileDraft draft)
     {
-        var homeServers = network.Servers.Where(server => server.IsHomeServer).ToArray();
-        if (homeServers.Length != 1)
+        var servers = network.Servers ?? [];
+        var connections = network.Connections ?? [];
+        var homeServers = servers.Where(server => server?.IsHomeServer == true).ToArray();
+        if (homeServers.Length != 1 || string.IsNullOrWhiteSpace(homeServers[0].Hostname))
             return [];
 
         Dictionary<string, HashSet<string>> adjacency = new(StringComparer.OrdinalIgnoreCase);
-        foreach (var server in network.Servers.Where(server => !string.IsNullOrWhiteSpace(server.Hostname)))
-            adjacency.TryAdd(server.Hostname.Trim(), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-
-        foreach (var connection in network.Connections)
+        foreach (var server in servers)
         {
-            var fromName = connection.From.Trim();
-            var toName = connection.To.Trim();
-            if (!adjacency.TryGetValue(fromName, out var from) ||
+            if (server is null || string.IsNullOrWhiteSpace(server.Hostname))
+                continue;
+            adjacency.TryAdd(server.Hostname.Trim(), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+
+        foreach (var connection in connections)
+        {
+            if (connection is null)
+                continue;
+
+            var fromName = connection.From?.Trim() ?? string.Empty;
+            var toName = connection.To?.Trim() ?? string.Empty;
+            if (fromName.Length == 0 || toName.Length == 0 ||
+                !adjacency.TryGetValue(fromName, out var from) ||
                 !adjacency.TryGetValue(toName, out var to))
                 continue;
             from.Add(toName);
@@ -276,17 +286,19 @@ public sealed class ContentSessionService : IContentSessionService
                 pending.Enqueue(neighbor);
         }
 
-        return network.Servers
+        return servers
             .Select((server, index) => (server, index))
-            .Where(item => !reachable.Contains(item.server.Hostname.Trim()))
+            .Where(item => item.server is not null &&
+                !string.IsNullOrWhiteSpace(item.server.Hostname) &&
+                !reachable.Contains(item.server.Hostname.Trim()))
             .Select(item => new ContentProblem(
                 ContentProblemSeverity.Warning,
                 "editor.network.server.unreachable",
                 draft.Key,
                 draft.SourcePath,
-                item.server.Hostname,
+                item.server!.Hostname,
                 $"servers[{item.index}]",
-                $"Server '{item.server.Hostname}' is not reachable from the home server."))
+                $"Server '{item.server!.Hostname}' is not reachable from the home server."))
             .ToArray();
     }
 
