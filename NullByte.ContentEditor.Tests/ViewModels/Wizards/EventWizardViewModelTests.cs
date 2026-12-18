@@ -22,7 +22,7 @@ public sealed class EventWizardViewModelTests
     {
         var viewModel = new EventWizardViewModel { Message = "Access to {host}" };
 
-        Assert.True(viewModel.HasValidPlaceholders);
+        Assert.False(viewModel.HasValidPlaceholders);
         Assert.Contains("host", viewModel.UnknownPlaceholders);
         Assert.Contains("host", viewModel.ValidationMessage);
     }
@@ -38,6 +38,6 @@ public sealed class EventWizardViewModelTests
 
         Assert.Equal("Available payload: hostnames", viewModel.AvailablePayload);
         Assert.Contains("n00dles, harbor, ledgerline", viewModel.TerminalPreview);
-        Assert.False(viewModel.HasValidPlaceholders);
+        Assert.True(viewModel.HasValidPlaceholders);
     }
 }
