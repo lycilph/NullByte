@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Data;
 using System.ComponentModel;
 using NullByte.ContentEditor.ViewModels.Wizards;
 
@@ -131,8 +132,11 @@ public sealed class WizardsView : UserControl
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = $"Open {title}"
             };
-            button.Command = openCommand;
-            button.CommandParameter = wizard;
+            if (wizard is not null)
+            {
+                button.SetBinding(Button.CommandProperty, new Binding(nameof(WizardsViewModel.OpenWizardCommand)));
+                button.CommandParameter = wizard;
+            }
             return button;
         }
 
@@ -141,12 +145,12 @@ public sealed class WizardsView : UserControl
             "Add server + connection",
             "Network · Server creation",
             "Create a server from a template, configure its economy and access requirements, then connect it to an existing neighbour.",
-            "network.json", "5 steps", ((WizardsViewModel)DataContext).OpenWizardCommand, "Server"));
+            "network.json", "5 steps", wizard: "Server"));
         cards.Children.Add(WizardCard(
             "Add narrative event",
             "Narrative · Event creation",
             "Choose a triggering game fact, define filters and delivery behaviour, and compose the player-facing message with a live preview.",
-            "narrative/events.json", "5 steps", ((WizardsViewModel)DataContext).OpenWizardCommand, "Event"));
+            "narrative/events.json", "5 steps", wizard: "Event"));
         cards.Children.Add(WizardCard(
             "Add milestone",
             "Progression · Milestone creation",
