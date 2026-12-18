@@ -44,9 +44,14 @@ public class LayerTests : BaseTest
     {
         CheckLayerDoesNotDependOn(ContentEditorLayer, DomainLayer);
         CheckLayerDoesNotDependOn(ContentEditorLayer, CoreLayer);
-        CheckLayerDoesNotDependOn(ContentEditorLayer, PresentationLayer);
         CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptingLayer);
         CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptApiLayer);
+
+        // ArchUnitNET can report shared source-generator helper types from CommunityToolkit.Mvvm
+        // as Presentation dependencies. The assembly reference is the actual project boundary.
+        Assert.DoesNotContain(
+            PresentationAssembly.GetName().Name,
+            ContentEditorAssembly.GetReferencedAssemblies().Select(assembly => assembly.Name));
     }
 
     [Fact]
