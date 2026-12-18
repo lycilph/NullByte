@@ -4,6 +4,7 @@ using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
+using NullByte.ContentEditor.ViewModels.Drawer;
 using System.Reflection;
 using System.Windows;
 
@@ -17,7 +18,7 @@ public sealed class ViewModelArchitectureTests
         var viewModels = new[]
         {
             typeof(ShellViewModel), typeof(WorkspaceViewModel), typeof(GraphViewModel),
-            typeof(WizardsViewModel), typeof(OverviewViewModel), typeof(PublishViewModel)
+            typeof(WizardsViewModel), typeof(OverviewViewModel), typeof(PublishViewModel), typeof(DrawerViewModel)
         };
         foreach (var viewModel in viewModels)
         {

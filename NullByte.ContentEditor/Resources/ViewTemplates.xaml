@@ -9,7 +9,9 @@
                     xmlns:overviewVm="clr-namespace:NullByte.ContentEditor.ViewModels.Overview"
                     xmlns:overviewView="clr-namespace:NullByte.ContentEditor.Views.Overview"
                     xmlns:publishVm="clr-namespace:NullByte.ContentEditor.ViewModels.Publish"
-                    xmlns:publishView="clr-namespace:NullByte.ContentEditor.Views.Publish">
+                    xmlns:publishView="clr-namespace:NullByte.ContentEditor.Views.Publish"
+                    xmlns:drawerVm="clr-namespace:NullByte.ContentEditor.ViewModels.Drawer"
+                    xmlns:drawerView="clr-namespace:NullByte.ContentEditor.Views.Drawer">
     <DataTemplate DataType="{x:Type workspaceVm:WorkspaceViewModel}">
         <workspaceView:WorkspaceView />
     </DataTemplate>
@@ -24,5 +26,8 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type publishVm:PublishViewModel}">
         <publishView:PublishView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type drawerVm:DrawerViewModel}">
+        <drawerView:DrawerView />
     </DataTemplate>
 </ResourceDictionary>

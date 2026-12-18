@@ -5,6 +5,7 @@ using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
+using NullByte.ContentEditor.ViewModels.Drawer;
 
 namespace NullByte.ContentEditor.Tests.ViewModels.Shell;
 
@@ -12,7 +13,7 @@ public sealed class ShellViewModelTests
 {
     private static ShellViewModel CreateViewModel() => new(
         new WorkspaceViewModel(), new GraphViewModel(), new WizardsViewModel(), new OverviewViewModel(),
-        new PublishViewModel(), new NavigationService());
+        new PublishViewModel(), new DrawerViewModel(new WorkspaceViewModel()), new NavigationService());
 
     [Fact]
     public void ToggleDrawerCommand_ExpandedDrawer_CollapsesDrawer()
@@ -40,7 +41,7 @@ public sealed class ShellViewModelTests
     {
         var navigation = new NavigationService();
         var viewModel = new ShellViewModel(new WorkspaceViewModel(), new GraphViewModel(), new WizardsViewModel(),
-            new OverviewViewModel(), new PublishViewModel(), navigation);
+            new OverviewViewModel(), new PublishViewModel(), new DrawerViewModel(new WorkspaceViewModel()), navigation);
         viewModel.NavigateCommand.Execute("Graph");
         Assert.Equal("Graph", viewModel.CurrentSurface);
         Assert.Equal("Graph", navigation.CurrentSurface);
@@ -61,7 +62,7 @@ public sealed class ShellViewModelTests
     {
         var workspace = new WorkspaceViewModel();
         var viewModel = new ShellViewModel(workspace, new GraphViewModel(), new WizardsViewModel(), new OverviewViewModel(),
-            new PublishViewModel(), new NavigationService());
+            new PublishViewModel(), new DrawerViewModel(workspace), new NavigationService());
         workspace.SelectCategoryCommand.Execute("Connections");
         Assert.Equal("Connections", workspace.SelectedCategory);
     }

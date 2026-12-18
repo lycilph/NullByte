@@ -7,6 +7,7 @@ using NullByte.ContentEditor.Services.Navigation;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
+using NullByte.ContentEditor.ViewModels.Drawer;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
@@ -43,6 +44,7 @@ public partial class App : Application
         registrations.AddSingleton<WizardsViewModel>();
         registrations.AddSingleton<OverviewViewModel>();
         registrations.AddSingleton<PublishViewModel>();
+        registrations.AddSingleton<DrawerViewModel>();
         registrations.AddSingleton<ShellWindow>();
         return registrations.BuildServiceProvider();
     }

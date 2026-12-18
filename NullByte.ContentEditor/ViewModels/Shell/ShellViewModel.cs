@@ -6,10 +6,11 @@ using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Wizards;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
+using NullByte.ContentEditor.ViewModels.Drawer;
 
 namespace NullByte.ContentEditor.ViewModels.Shell;
 
-/// <summary>Owns persistent shell state and selects feature view models through navigation.</summary>
+/// <summary>Owns persistent shell navigation and selects the active feature view model.</summary>
 public partial class ShellViewModel : ObservableObject
 {
     private readonly INavigationService navigationService;
@@ -20,6 +21,7 @@ public partial class ShellViewModel : ObservableObject
     private object activeSurface;
 
     public WorkspaceViewModel Workspace { get; }
+    public DrawerViewModel Drawer { get; }
     public object ActiveSurface
     {
         get => activeSurface;
@@ -27,13 +29,14 @@ public partial class ShellViewModel : ObservableObject
     }
 
     public ShellViewModel(WorkspaceViewModel workspace, GraphViewModel graph, WizardsViewModel wizards,
-        OverviewViewModel overview, PublishViewModel publish, INavigationService navigationService)
+        OverviewViewModel overview, PublishViewModel publish, DrawerViewModel drawer, INavigationService navigationService)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         this.graph = graph ?? throw new ArgumentNullException(nameof(graph));
         this.wizards = wizards ?? throw new ArgumentNullException(nameof(wizards));
         this.overview = overview ?? throw new ArgumentNullException(nameof(overview));
         this.publish = publish ?? throw new ArgumentNullException(nameof(publish));
+        Drawer = drawer ?? throw new ArgumentNullException(nameof(drawer));
         this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         activeSurface = Workspace;
         currentSurface = navigationService.CurrentSurface;
@@ -62,46 +65,6 @@ public partial class ShellViewModel : ObservableObject
 
     public string CurrentSurfaceLabel => $"  /  {CurrentSurface.ToUpperInvariant()}";
     partial void OnCurrentSurfaceChanged(string value) => OnPropertyChanged(nameof(CurrentSurfaceLabel));
-
-    [ObservableProperty]
-    private bool isDrawerExpanded = true;
-    [ObservableProperty]
-    private string selectedDrawerTab = "Problems";
-
-    public double DrawerHeight => IsDrawerExpanded ? 205 : 36;
-    public bool IsDrawerContentVisible => IsDrawerExpanded;
-    public string DrawerToggleGlyph => IsDrawerExpanded ? "⌄" : "›";
-    public string DrawerToggleToolTip => IsDrawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
-    public bool IsProblemsPanelVisible => SelectedDrawerTab == "Problems";
-    public bool IsJsonPanelVisible => SelectedDrawerTab == "JSON";
-    public bool IsOutputPanelVisible => SelectedDrawerTab == "Output";
-
-    partial void OnIsDrawerExpandedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(DrawerHeight));
-        OnPropertyChanged(nameof(IsDrawerContentVisible));
-        OnPropertyChanged(nameof(DrawerToggleGlyph));
-        OnPropertyChanged(nameof(DrawerToggleToolTip));
-    }
-
-    partial void OnSelectedDrawerTabChanged(string value)
-    {
-        OnPropertyChanged(nameof(IsProblemsPanelVisible));
-        OnPropertyChanged(nameof(IsJsonPanelVisible));
-        OnPropertyChanged(nameof(IsOutputPanelVisible));
-    }
-
-    [RelayCommand]
-    private void ToggleDrawer() => IsDrawerExpanded = !IsDrawerExpanded;
-
-    [RelayCommand]
-    private void SelectDrawerTab(string tab)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tab);
-        if (tab is not ("Problems" or "JSON" or "Output"))
-            throw new ArgumentOutOfRangeException(nameof(tab), tab, "Unknown drawer tab.");
-        SelectedDrawerTab = tab;
-    }
 
     [RelayCommand]
     private void Navigate(string surface)
