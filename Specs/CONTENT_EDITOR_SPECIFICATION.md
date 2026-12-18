@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
 **Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4–F5 remain pending.
-Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented; F1.3.4 JSON preview implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -786,25 +786,105 @@ disk writes.
 
 #### F1.4 — validation, Problems, publishing and phase close
 
-- [ ] Integrate `NetworkContentValidator` and the shared structured problem
-  model; validate on load and after edits.
-- [ ] Connect validation to field errors, catalog row badges and the
-  Problems drawer, including navigation to the affected item/field.
-- [ ] Implement per-file publish gating, warning acknowledgement and
-  independent publishing of valid dirty files.
-- [ ] Implement Web-default JSON serialization with two-space indentation
-  and atomic same-directory temporary-file replacement.
-- [ ] Detect manifest identity/version changes before publishing and prompt
-  for reload rather than overwriting against stale content.
-- [ ] Implement real Output drawer messages for load, validation and publish.
-- [ ] Verify semantic no-op round-trip and byte-stable second publish.
-- [ ] Complete tests, documentation and repository-root restore/build/test/
-  format validation.
+F1.4 completes the safe editing lifecycle for the network catalog. Its
+validation and publishing services must be reusable by the progression and
+narrative catalogs in later phases, but F1.4 only integrates the network
+slice. Cross-layer coverage checks and validators for progression/narrative
+remain assigned to F2/F3.
+
+**Implementation decisions:**
+
+- Validate the active working copy on package load and after edits, using
+  the canonical `NetworkContentValidator`; validation stays behind the
+  Infrastructure/service boundary.
+- Use one structured problem model as the source of truth for field errors,
+  catalog badges and the Problems drawer. Each problem carries severity,
+  code, file, item identity where available, property path and message.
+- Publish dirty files independently. Errors block their owning file;
+  warnings require acknowledgement for the current validation result;
+  valid dirty files may publish even when another dirty file is blocked.
+- Serialize with Web defaults and two-space indentation. Write through a
+  temporary file in the same directory and atomically replace the source.
+  Clear dirty state only after that file has been successfully replaced.
+- Before publishing, verify both the manifest identity/version and the
+  original on-disk contents of every dirty file. If either has changed
+  externally, do not overwrite; report a conflict and require reload.
+- Warning acknowledgement is scoped to the current validation result and
+  must be renewed if edits change that result.
+- Output is an operation log for load, validation and publish activity; it
+  complements rather than duplicates the Problems list.
+- Preserve the §10 round-trip contract: first publish may normalize bytes,
+  reload must produce semantically equal definitions, and the next unchanged
+  publish must be byte-stable.
+
+##### F1.4.1 — validation service and shared problem model
+
+- [ ] Expose structured network validation problems through the content
+  session/service boundary without exposing validator implementation to
+  view models.
+- [ ] Validate the loaded network definition when a package opens and
+  revalidate after working-copy edits.
+- [ ] Include severity, code, file, item identity where available, field
+  path and message in each problem.
+- [ ] Keep validation results synchronized with the current package and
+  working-copy revision; discard stale results after package switches.
+- [ ] Add focused Infrastructure and service tests for valid content,
+  invalid content, edit revalidation and package switching.
+
+##### F1.4.2 — Problems and editor integration
+
+- [ ] Bind detail-field errors, catalog row badges and the Problems drawer
+  to the shared problem collection.
+- [ ] Support filtering/grouping by severity and useful problem summaries.
+- [ ] Selecting a problem navigates to its catalog item and relevant field
+  where the field is represented by the editor.
+- [ ] Verify fixing an issue updates all validation surfaces consistently.
+- [ ] Add view-model tests for problem projection, selection and navigation.
+
+##### F1.4.3 — publishing and serialization
+
+- [ ] Replace the simulated Publish action with the real Infrastructure
+  publishing workflow.
+- [ ] Publish only dirty files; block a file with errors while allowing
+  other valid dirty files to publish independently.
+- [ ] Require warning acknowledgement for the current validation result;
+  invalidate acknowledgement when relevant edits change that result.
+- [ ] Serialize with Web defaults and two-space indentation, writing to a
+  same-directory temporary file before atomic replacement.
+- [ ] Clear file/item dirty state only after successful replacement; retain
+  the working copy and dirty state on failure.
+- [ ] Report per-file published, blocked and failed outcomes.
+- [ ] Add tests for gating, independent file outcomes, warning acknowledgement,
+  atomic replacement and write-failure recovery.
+
+##### F1.4.4 — external-change protection and Output
+
+- [ ] Verify manifest content identity and version before publishing.
+- [ ] Compare each dirty source file with its originally loaded contents to
+  detect external edits even when the manifest is unchanged.
+- [ ] On a conflict, do not overwrite; report the affected file and require
+  package reload before another publish attempt.
+- [ ] Implement real Output drawer entries for package load, validation and
+  publish operations, including per-file outcomes and failures.
+- [ ] Add deterministic tests for manifest changes, source-file conflicts,
+  reload recovery and Output messages.
+
+##### F1.4.5 — round-trip verification and F1 close
+
+- [ ] Verify no-op publish reloads to semantically equal definitions.
+- [ ] Verify the first publish may normalize formatting and the second
+  unchanged publish produces identical bytes.
+- [ ] Verify the real shipped `network.json` through the round-trip tests.
+- [ ] Complete runtime verification, documentation and repository-root
+  restore/build/test/format validation.
+- [ ] Review all F1 acceptance criteria and mark F1 complete only when each
+  applicable criterion is demonstrated.
 
 **Exit criteria:** the network catalog supports a complete safe
-load-edit-validate-publish workflow against source `network.json`; invalid
-network drafts cannot publish, valid dirty files publish atomically, and
-all F1 acceptance criteria below pass.
+load-edit-validate-publish workflow against source `network.json`. Invalid
+network drafts cannot publish; valid dirty files publish atomically;
+warnings and external changes are handled explicitly; failures preserve
+drafts; and all applicable F1 acceptance criteria pass.
 
 #### F2 — progression + narrative catalogs
 
