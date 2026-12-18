@@ -37,6 +37,8 @@
     <Project Path="NullByte.Domain/NullByte.Domain.csproj" />
     <Project Path="NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
     <Project Path="NullByte.Presentation/NullByte.Presentation.csproj" />
+    <Project Path="NullByte.Wpf.Resources/NullByte.Wpf.Resources.csproj" />
+    <Project Path="NullByte.ContentEditor/NullByte.ContentEditor.csproj" />
     <Project Path="NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
     <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" />
   </Folder>
