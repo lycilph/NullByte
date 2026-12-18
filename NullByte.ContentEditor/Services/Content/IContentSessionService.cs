@@ -6,6 +6,7 @@ namespace NullByte.ContentEditor.Services.Content;
 public interface IContentSessionService
 {
     event EventHandler? SessionChanged;
+    event EventHandler? ProblemsChanged;
     ContentEditorLoadResult LoadResult { get; }
     ContentWorkingCopy WorkingCopy { get; }
     bool HasChanges { get; }
