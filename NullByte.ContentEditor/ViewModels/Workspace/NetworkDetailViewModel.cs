@@ -207,12 +207,19 @@ public sealed partial class NetworkDetailViewModel : ObservableObject
             return;
         var updated = network.Servers[index] with
         {
-            Hostname = Hostname.Trim(), MaximumMoney = maxMoney, StartingMoney = startMoney,
-            BaseDifficulty = difficulty, MinimumSecurity = minSecurity, StartingSecurity = startSecurity,
-            RequiredHackingLevel = hackingLevel, GrowthParameter = growth, MaximumRam = ram,
+            Hostname = Hostname.Trim(),
+            MaximumMoney = maxMoney,
+            StartingMoney = startMoney,
+            BaseDifficulty = difficulty,
+            MinimumSecurity = minSecurity,
+            StartingSecurity = startSecurity,
+            RequiredHackingLevel = hackingLevel,
+            GrowthParameter = growth,
+            MaximumRam = ram,
             RequiredPorts = portCount,
             Ports = PortsText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-            HasRootAccess = HasRootAccess, IsHomeServer = IsHomeServer
+            HasRootAccess = HasRootAccess,
+            IsHomeServer = IsHomeServer
         };
         var servers = network.Servers.ToArray();
         servers[index] = updated;
