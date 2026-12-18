@@ -63,6 +63,45 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public void Constructor_WithContentSession_ShowsSerializedSelectedServerDefinition()
+    {
+        var session = CreateSession();
+        var viewModel = new WorkspaceViewModel(session);
+
+        Assert.Contains("\"hostname\": \"edge-kiosk\"", viewModel.SelectedJsonPreview);
+        Assert.Contains("\"maximumMoney\": 5000", viewModel.SelectedJsonPreview);
+        Assert.Contains("no unpublished changes", viewModel.JsonPreviewStatus);
+    }
+
+    [Fact]
+    public void DetailEdit_UpdatesJsonPreviewFromWorkingCopyWithoutChangingOriginalDefinition()
+    {
+        var session = CreateSession();
+        var viewModel = new WorkspaceViewModel(session);
+
+        viewModel.Detail.MaximumMoney = "9000";
+
+        Assert.Contains("\"maximumMoney\": 9000", viewModel.SelectedJsonPreview);
+        Assert.Contains("Unpublished working-copy draft", viewModel.JsonPreviewStatus);
+        var draft = session.WorkingCopy.GetFile("network");
+        var original = Assert.IsType<NetworkContentDefinition>(draft.OriginalDefinition);
+        var current = Assert.IsType<NetworkContentDefinition>(draft.CurrentDefinition);
+        Assert.Equal(5000, original.Servers.Single(server => server.Hostname == "edge-kiosk").MaximumMoney);
+        Assert.Equal(9000, current.Servers.Single(server => server.Hostname == "edge-kiosk").MaximumMoney);
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_NetworkConnection_ShowsSerializedConnectionDefinition()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.SelectCategoryCommand.Execute("Connections");
+
+        Assert.Contains("\"from\": \"home\"", viewModel.SelectedJsonPreview);
+        Assert.Contains("\"to\": \"edge-kiosk\"", viewModel.SelectedJsonPreview);
+    }
+
+    [Fact]
     public void NetworkFacetChanged_FiltersServersByExposedPorts()
     {
         var viewModel = new WorkspaceViewModel(CreateSession());
