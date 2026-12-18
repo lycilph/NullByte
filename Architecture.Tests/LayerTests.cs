@@ -16,6 +16,9 @@ public class LayerTests : BaseTest
     private static readonly IObjectProvider<IType> ContentLayer =
         Types().That().ResideInAssembly(ContentAssembly).As("Content layer");
 
+    private static readonly IObjectProvider<IType> ContentEditorLayer =
+        Types().That().ResideInAssembly(ContentEditorAssembly).As("Content editor layer");
+
     private static readonly IObjectProvider<IType> PresentationLayer =
         Types().That().ResideInAssembly(PresentationAssembly).As("Presentation layer");
 
@@ -34,6 +37,16 @@ public class LayerTests : BaseTest
         CheckLayerDoesNotDependOn(PresentationLayer, DomainLayer);
         CheckLayerDoesNotDependOn(PresentationLayer, ContentLayer);
         CheckLayerDoesNotDependOn(PresentationLayer, ScriptApiLayer);
+    }
+
+    [Fact]
+    public void Check_ContentEditorLayer_DoesNotDependOnForbiddenLayers()
+    {
+        CheckLayerDoesNotDependOn(ContentEditorLayer, DomainLayer);
+        CheckLayerDoesNotDependOn(ContentEditorLayer, CoreLayer);
+        CheckLayerDoesNotDependOn(ContentEditorLayer, PresentationLayer);
+        CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptingLayer);
+        CheckLayerDoesNotDependOn(ContentEditorLayer, ScriptApiLayer);
     }
 
     [Fact]

@@ -1,14 +1,17 @@
 using ControlzEx.Theming;
 using Microsoft.Extensions.DependencyInjection;
-using NullByte.ContentEditor.ViewModels.Shell;
-using NullByte.ContentEditor.ViewModels.Graph;
-using NullByte.ContentEditor.ViewModels.Workspace;
-using NullByte.ContentEditor.Services.Navigation;
+using Microsoft.Win32;
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.Services.Dialogs;
-using NullByte.ContentEditor.ViewModels.Wizards;
+using NullByte.ContentEditor.Services.Navigation;
+using NullByte.ContentEditor.ViewModels.Drawer;
+using NullByte.ContentEditor.ViewModels.Graph;
 using NullByte.ContentEditor.ViewModels.Overview;
 using NullByte.ContentEditor.ViewModels.Publish;
-using NullByte.ContentEditor.ViewModels.Drawer;
+using NullByte.ContentEditor.ViewModels.Shell;
+using NullByte.ContentEditor.ViewModels.Wizards;
+using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.Infrastructure.ContentEditing;
 using System.Windows;
 
 namespace NullByte.ContentEditor;
@@ -21,7 +24,58 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        services = ConfigureServices();
+        var rootResolver = new ContentEditorRootResolver();
+        string? contentRoot = null;
+        try
+        {
+            contentRoot = rootResolver.Resolve(
+                Environment.GetCommandLineArgs().Skip(1),
+                AppContext.BaseDirectory,
+                Environment.CurrentDirectory);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or InvalidOperationException)
+        {
+            MessageBox.Show(exception.Message, "Content root", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        while (contentRoot is null)
+        {
+            var picker = new OpenFolderDialog
+            {
+                Title = "Select the source Content directory",
+                InitialDirectory = Environment.CurrentDirectory
+            };
+
+            if (picker.ShowDialog() != true)
+            {
+                Shutdown();
+                return;
+            }
+
+            try
+            {
+                contentRoot = rootResolver.ValidateExplicitRoot(picker.FolderName);
+            }
+            catch (Exception exception) when (exception is ArgumentException or IOException or InvalidOperationException)
+            {
+                MessageBox.Show(exception.Message, "Invalid content directory", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        try
+        {
+            rootResolver.Save(contentRoot);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(
+                $"The content directory is available, but its location could not be saved for the next launch.\n\n{exception.Message}",
+                "Content root setting",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
+        services = ConfigureServices(contentRoot);
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
 
         var shell = services.GetRequiredService<ShellWindow>();
@@ -35,11 +89,13 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static ServiceProvider ConfigureServices()
+    private static ServiceProvider ConfigureServices(string contentRoot)
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<INavigationService, NavigationService>();
         registrations.AddSingleton<IDialogService, WpfDialogService>();
+        registrations.AddSingleton(new ContentEditorStore(contentRoot));
+        registrations.AddSingleton<IContentSessionService, ContentSessionService>();
         registrations.AddSingleton<ShellViewModel>();
         registrations.AddSingleton<GraphViewModel>();
         registrations.AddSingleton<WorkspaceViewModel>();

@@ -1,5 +1,6 @@
 using ArchUnitNET.Loader;
 using NullByte.Content;
+using NullByte.ContentEditor;
 using NullByte.Core;
 using NullByte.Domain;
 using NullByte.Infrastructure;
@@ -16,6 +17,7 @@ public abstract class BaseTest
     protected static readonly Assembly CoreAssembly = typeof(CoreAssemblyMarker).Assembly;
     protected static readonly Assembly DomainAssembly = typeof(DomainAssemblyMarker).Assembly;
     protected static readonly Assembly ContentAssembly = typeof(ContentAssemblyMarker).Assembly;
+    protected static readonly Assembly ContentEditorAssembly = typeof(ContentEditorAssemblyMarker).Assembly;
     protected static readonly Assembly ScriptApiAssembly = typeof(ScriptApiAssemblyMarker).Assembly;
     protected static readonly Assembly ScriptingAssembly = typeof(ScriptingAssemblyMarker).Assembly;
     protected static readonly Assembly InfrastructureAssembly = typeof(InfrastructureAssemblyMarker).Assembly;
@@ -26,6 +28,7 @@ public abstract class BaseTest
             CoreAssembly,
             DomainAssembly,
             ContentAssembly,
+            ContentEditorAssembly,
             ScriptApiAssembly,
             ScriptingAssembly,
             InfrastructureAssembly)
