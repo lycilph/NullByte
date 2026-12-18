@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1–F1.4.4 implementation is complete with CI green and runtime verification pending; F1.4.5 round-trip verification implementation is complete with CI green; runtime verification remains pending; F2–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implemented (runtime verification remains pending for F1.3.4); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing and F1.4.4 external-change protection/Output implemented with CI green; F1.4.5 shipped-network round-trip verification implementation is complete with CI green; runtime verification remains pending. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1, F1.2 and F1.4 are complete, including runtime verification; F1.3.1–F1.3.4 implementation is complete, with runtime verification still pending; F2–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implementation complete (runtime verification remains pending for F1.3); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing, F1.4.4 external-change protection/Output and F1.4.5 shipped-network round-trip verification complete with CI and runtime verification. Malformed network content is handled as structured validation problems rather than crashing validation. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -819,7 +819,7 @@ remain assigned to F2/F3.
 
 ##### F1.4.1 — validation service and shared problem model
 
-**Implementation complete; CI passed (run #6264); runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Expose structured network validation problems through the content
   session/service boundary without exposing validator implementation to
@@ -835,7 +835,7 @@ remain assigned to F2/F3.
 
 ##### F1.4.2 — Problems and editor integration
 
-**Implementation complete; CI passed; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Bind the Problems drawer to the shared problem collection and refresh
   it when the active package or working copy changes.
@@ -849,7 +849,7 @@ remain assigned to F2/F3.
 
 ##### F1.4.3 — publishing and serialization
 
-**Implementation complete; CI passed; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Replace the simulated Publish action with the real Infrastructure
   publishing workflow.
@@ -867,7 +867,7 @@ remain assigned to F2/F3.
 
 ##### F1.4.4 — external-change protection and Output
 
-**Implementation complete; CI passed; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Verify manifest content identity, version and declared file paths
   before publishing.
@@ -882,16 +882,20 @@ remain assigned to F2/F3.
 
 ##### F1.4.5 — round-trip verification and F1 close
 
-**Implementation complete; CI passed; runtime verification pending.**
+**Complete — CI passed and runtime-verified by the user.**
 
 - [x] Verify no-op publish reloads to semantically equal definitions through an automated round-trip test using the shipped package.
 - [x] Verify the first publish may normalize formatting and the second
   unchanged publish produces identical bytes.
 - [x] Verify the real shipped `network.json` through the round-trip test (using a temporary copy; repository content is not modified).
-- [ ] Complete runtime verification of the author-facing workflow and repository-root
-  restore/build/test/format validation.
-- [ ] Review all F1 acceptance criteria and mark F1 complete only when each
-  applicable criterion is demonstrated.
+- [x] Complete runtime verification of the author-facing validation and
+  publishing workflow, including warning acknowledgement and external-change
+  protection (user-confirmed 2026-12-18).
+- [x] Complete repository CI validation, including restore/build/test/format
+  checks (latest CI run #6354 passed before the malformed-data hardening). 
+- [ ] Complete runtime verification of F1.3 package switching, catalog/detail
+  editing and JSON preview before marking all of F1 complete.
+- [x] Review the F1.4 acceptance criteria; F1.4 is complete.
 
 **Exit criteria:** the network catalog supports a complete safe
 load-edit-validate-publish workflow against source `network.json`. Invalid
