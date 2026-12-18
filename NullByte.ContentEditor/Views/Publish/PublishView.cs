@@ -4,6 +4,7 @@ using System.Windows.Data;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Input;
+using NullByte.ContentEditor.ViewModels.Publish;
 
 namespace NullByte.ContentEditor.Views.Publish;
 
