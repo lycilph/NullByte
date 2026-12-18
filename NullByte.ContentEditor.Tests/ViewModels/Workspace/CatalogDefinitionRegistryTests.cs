@@ -8,7 +8,7 @@ public sealed class CatalogDefinitionRegistryTests
     public void All_ContainsExactlyTheTenInScopeCatalogs()
     {
         Assert.Equal(
-            [
+            new[] {
                 "Servers",
                 "Connections",
                 "Capabilities",
@@ -19,7 +19,7 @@ public sealed class CatalogDefinitionRegistryTests
                 "Discoveries",
                 "Dialogue entries",
                 "Images"
-            ],
+            },
             CatalogDefinitionRegistry.All.Select(definition => definition.Category));
     }
 
