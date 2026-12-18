@@ -34,7 +34,7 @@ public partial class WorkspaceView : UserControl
 
     private void FocusProblemField()
     {
-        if (DataContext is not ViewModels.Workspace.WorkspaceViewModel viewModel)
+        if (DataContext is not NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel viewModel)
             return;
 
         var field = viewModel.SelectedProblemPath.Split('.').LastOrDefault();
