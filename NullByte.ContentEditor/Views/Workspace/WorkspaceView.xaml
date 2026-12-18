@@ -172,7 +172,7 @@
                     </ScrollViewer>
                 </Border>
                 <GridSplitter x:Name="LeftPanelSplitter" Grid.Column="1" Grid.Row="1" Width="3" HorizontalAlignment="Center"
-                              VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                              VerticalAlignment="Stretch" Background="{DynamicResource PanelBorderBrush}"
                               ShowsPreview="True" />
                 <Grid Grid.Column="2" Grid.RowSpan="3" Margin="10,14,10,12">
                     <Grid.RowDefinitions>
@@ -261,7 +261,7 @@
                     </StackPanel>
                 </Grid>
                 <GridSplitter x:Name="RightPanelSplitter" Grid.Column="3" Grid.Row="1" Width="3" HorizontalAlignment="Center"
-                              VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                              VerticalAlignment="Stretch" Background="{DynamicResource PanelBorderBrush}"
                               ShowsPreview="True" />
                 <Border Grid.Column="4" Grid.RowSpan="3" Margin="10,8,8,8" Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="6">
