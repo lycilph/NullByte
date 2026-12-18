@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>NullByte.ContentEditor</AssemblyName>
+    <!-- Keep the executable identity consistent with the editor window. -->
     <ApplicationIcon>Resources/content-editor.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
