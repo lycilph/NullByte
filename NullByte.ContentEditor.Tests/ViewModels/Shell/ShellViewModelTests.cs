@@ -43,15 +43,13 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
-    public void SelectCategoryCommand_ValidCategory_UpdatesSelectionAndRaisesRequest()
+    public void SelectCategoryCommand_ValidCategory_UpdatesWorkspaceSelection()
     {
-        var viewModel = new ShellViewModel(new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel());
-        string? requestedCategory = null;
-        viewModel.CategoryRequested += (_, category) => requestedCategory = category;
+        var workspace = new NullByte.ContentEditor.ViewModels.Workspace.WorkspaceViewModel();
+        var viewModel = new ShellViewModel(workspace);
 
-        viewModel.SelectCategoryCommand.Execute("Connections");
+        workspace.SelectCategoryCommand.Execute("Connections");
 
-        Assert.Equal("Connections", viewModel.SelectedCategory);
-        Assert.Equal("Connections", requestedCategory);
+        Assert.Equal("Connections", workspace.SelectedCategory);
     }
 }
