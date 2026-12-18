@@ -94,7 +94,7 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildWizardsPage()
     {
-        Button WizardCard(string title, string subtitle, string description, string destination, string steps, RoutedEventHandler open)
+        UIElement WizardCard(string title, string subtitle, string description, string destination, string status, RoutedEventHandler? open = null)
         {
             var content = new StackPanel();
             content.Children.Add(Label(subtitle.ToUpperInvariant(), 10, true));
@@ -107,11 +107,26 @@ public partial class MainWindow : MetroWindow
             file.FontFamily = new FontFamily("Consolas");
             DockPanel.SetDock(file, Dock.Left);
             footer.Children.Add(file);
-            var stepCount = Label(steps, 11);
+            var stepCount = Label(status, 11);
             stepCount.HorizontalAlignment = HorizontalAlignment.Right;
             DockPanel.SetDock(stepCount, Dock.Right);
             footer.Children.Add(stepCount);
             content.Children.Add(footer);
+            if (open is null)
+            {
+                return new Border
+                {
+                    Child = content,
+                    Background = Brush("PanelBackgroundBrush"),
+                    BorderBrush = Brush("PanelBorderBrush"),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(18),
+                    Margin = new Thickness(0, 0, 12, 12),
+                    Opacity = 0.78,
+                    ToolTip = $"{title} is planned for a future iteration."
+                };
+            }
+
             var button = new Button
             {
                 Content = content,
@@ -141,6 +156,51 @@ public partial class MainWindow : MetroWindow
             "Narrative · Event creation",
             "Choose a triggering game fact, define filters and delivery behaviour, and compose the player-facing message with a live preview.",
             "narrative/events.json", "5 steps", (_, _) => OpenWizard("Event")));
+        cards.Children.Add(WizardCard(
+            "Add milestone",
+            "Progression · Milestone creation",
+            "Define a progression milestone, its completion conditions, rewards, and the capabilities or content it unlocks.",
+            "progression.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add capability",
+            "Progression · Capability creation",
+            "Define a capability that gates commands or game interactions, including its identifier and acquisition requirements.",
+            "progression.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add program",
+            "Progression · Program creation",
+            "Describe a purchasable program, its cost and requirements, and the gameplay effect it makes available.",
+            "progression.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add activity",
+            "Activities · Activity creation",
+            "Create a facility, course, company, or crime activity and configure its availability, duration, and outcomes.",
+            "activities.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add faction",
+            "Factions · Faction creation",
+            "Set up a faction with its identity, reputation progression, relationships, and augmentation offering.",
+            "factions.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add augmentation",
+            "Augmentations · Augmentation creation",
+            "Define an augmentation, including its price, prerequisites, effects, and faction availability.",
+            "augmentations.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add discovery",
+            "Narrative · Discovery creation",
+            "Create a discoverable piece of world information, its unlock conditions, and the content revealed to the player.",
+            "narrative/discoveries.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add dialogue entry",
+            "Narrative · Dialogue creation",
+            "Author a dialogue entry with its topic, eligibility conditions, scenes, choices, and resulting facts.",
+            "narrative/dialogue.json", "Planned"));
+        cards.Children.Add(WizardCard(
+            "Add narrative image",
+            "Narrative · Image registration",
+            "Register a narrative image and its content metadata so scenes can reference the correct asset.",
+            "narrative/images.json", "Planned"));
 
         var introduction = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
         introduction.Children.Add(Label("Choose a guided workflow", 16, true));
