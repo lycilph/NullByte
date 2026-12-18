@@ -242,7 +242,7 @@ public sealed class ContentSessionServiceTests
         var result = session.Publish(-1);
 
         Assert.Equal(ContentPublishFileStatus.Conflict, Assert.Single(result.Files).Status);
-        Assert.Contains("hostname\\":\\"home", File.ReadAllText(Path.Combine(root, "network.json")));
+        Assert.Contains("\\\"hostname\\\":\\\"home\\\"", File.ReadAllText(Path.Combine(root, "network.json")));
         Assert.Contains(session.OutputEntries, entry => entry.Category == "Conflict");
         Assert.True(session.HasChanges);
     }
