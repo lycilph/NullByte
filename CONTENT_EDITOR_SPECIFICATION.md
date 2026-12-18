@@ -649,6 +649,7 @@ reset, not an extension of the current code-behind prototype.
 - [x] Added presentation tests for shell navigation, drawer commands,
   wizard routing, workspace/graph state and the no-WPF-controls view-model
   architecture rule.
+- [x] Corrected the extracted Overview and Publish view binding imports after the first build exposed missing `System.Windows.Data` references.
 - [ ] Remaining F1.1 work: move the Server and Event wizard form/step state
   and interaction workflows out of WizardsView code-behind; establish and
   register the dialog-service boundary; finish architecture checks and
