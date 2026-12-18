@@ -18,6 +18,10 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private string currentSurface = "Workspace";
 
+    public string CurrentSurfaceLabel => $"  /  {CurrentSurface.ToUpperInvariant()}";
+
+    partial void OnCurrentSurfaceChanged(string value) => OnPropertyChanged(nameof(CurrentSurfaceLabel));
+
     [ObservableProperty]
     private bool isDrawerExpanded = true;
 
