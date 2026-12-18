@@ -351,7 +351,7 @@
                         <Button Content="Output" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="Output" />
                     </StackPanel>
                 </DockPanel>
-                <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8">
+                <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8" Visibility="{Binding IsDrawerContentVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock Text="✕  NB5xxx  narrative/events.json  ·  Unknown placeholder {host} in system.tidelane-first-hack"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,3" />
