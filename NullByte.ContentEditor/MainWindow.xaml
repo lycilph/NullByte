@@ -206,11 +206,24 @@
                         <Button Style="{StaticResource NavItem}" Tag="Milestones" Content="Milestones                                  15+1" Click="Category_Click" />
                         <Button Style="{StaticResource NavItem}" Tag="Capabilities" Content="Capabilities                               39+1" Click="Category_Click" />
                         <Button Style="{StaticResource NavItem}" Tag="Programs" Content="Programs                                       7" Click="Category_Click" />
+                        <TextBlock Text="ACTIVITIES · activities.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
+                        <Button Style="{StaticResource NavItem}" Tag="Facilities" Content="Facilities                                        4" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Tag="Courses" Content="Courses                                           8" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Tag="Companies" Content="Companies                                      3" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Tag="Crimes" Content="Crimes                                             6" Click="Category_Click" />
+                        <TextBlock Text="BALANCE · balance.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
+                        <Button Style="{StaticResource NavItem}" Tag="Balance settings" Content="Balance settings" Click="Category_Click" />
+                        <TextBlock Text="FACTIONS · factions.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
+                        <Button Style="{StaticResource NavItem}" Tag="Factions" Content="Factions                                           8" Click="Category_Click" />
+                        <TextBlock Text="AUGMENTATIONS · augmentations.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
+                        <Button Style="{StaticResource NavItem}" Tag="Augmentations" Content="Augmentations                               25" Click="Category_Click" />
                         <TextBlock Text="NARRATIVE · narrative/*.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
-                        <Button Style="{StaticResource NavItem}" Tag="Events" Content="Narrative events                        13+1  !" Click="Category_Click" />
+                        <Button Style="{StaticResource NavItem}" Tag="Events" Content="Events                                             13" Click="Category_Click" />
                         <Button Style="{StaticResource NavItem}" Tag="Discoveries" Content="Discoveries                                    3" Click="Category_Click" />
                         <Button Style="{StaticResource NavItem}" Tag="Dialogue entries" Content="Dialogue entries                         10" Click="Category_Click" />
                         <Button Style="{StaticResource NavItem}" Tag="Images" Content="Images                                            1" Click="Category_Click" />
+                        <TextBlock Text="CONTENT METADATA" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
+                        <Button Style="{StaticResource NavItem}" Tag="Manifest" Content="manifest.json" Click="Category_Click" />
                         <TextBlock Text="THIS DRAFT SESSION" Style="{StaticResource SmallLabel}" Margin="6,20,0,7" />
                         <Border Style="{StaticResource CardBorderStyle}" Padding="10">
                             <StackPanel>
