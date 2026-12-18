@@ -64,6 +64,22 @@ public sealed class DrawerViewModelTests
         Assert.Equal("0 errors · 1 warning · 0 info", viewModel.ProblemSummary);
     }
 
+    [Fact]
+    public void SelectProblemCommand_NetworkProblem_NavigatesWorkspaceToItem()
+    {
+        var problem = new ContentProblem(ContentProblemSeverity.Error, "network.server.money", "network",
+            "C:/Content/network.json", "home", "servers[0].maximumMoney", "Invalid maximum money.");
+        var session = new TestContentSession([problem]);
+        var workspace = new WorkspaceViewModel();
+        var viewModel = new DrawerViewModel(workspace, session);
+
+        viewModel.SelectProblemCommand.Execute(problem);
+
+        Assert.Equal("Servers", workspace.SelectedCategory);
+        Assert.Equal("home", workspace.SelectedRow?.Id);
+        Assert.Equal(problem.Path, workspace.SelectedProblemPath);
+    }
+
     private static ContentProblem Problem(ContentProblemSeverity severity, string code) =>
         new(severity, code, "network", "C:/Content/network.json", null, "servers[0].hostname", code);
 
