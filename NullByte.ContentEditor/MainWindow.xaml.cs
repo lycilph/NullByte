@@ -436,12 +436,24 @@ public partial class MainWindow : MetroWindow
         var currentStep = 0;
         void UpdatePreview()
         {
-            var known = new Dictionary<string, string>(StringComparer.Ordinal)
+            var known = trigger.SelectedIndex switch
             {
-                ["hostname"] = "tidelane-exchange",
-                ["targetHostname"] = "tidelane-exchange",
-                ["moneyTransferred"] = "$625,000",
-                ["succeeded"] = "true"
+                1 => new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["hostname"] = "tidelane-exchange",
+                    ["succeeded"] = "true"
+                },
+                2 => new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["hostnames"] = "n00dles, harbor, ledgerline"
+                },
+                _ => new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["hostname"] = "tidelane-exchange",
+                    ["targetHostname"] = "tidelane-exchange",
+                    ["moneyTransferred"] = "$625,000",
+                    ["succeeded"] = "true"
+                }
             };
             var unknown = new List<string>();
             var rendered = System.Text.RegularExpressions.Regex.Replace(
