@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.ContentEditor.ViewModels.Workspace;
 
 namespace NullByte.ContentEditor.ViewModels.Shell;
 
@@ -9,11 +10,13 @@ namespace NullByte.ContentEditor.ViewModels.Shell;
 /// </summary>
 public partial class ShellViewModel : ObservableObject
 {
-    [ObservableProperty]
-    private string currentSurface = "Workspace";
+    public WorkspaceViewModel Workspace { get; }
+
+    public ShellViewModel(WorkspaceViewModel workspace) =>
+        Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
 
     [ObservableProperty]
-    private string selectedCategory = "Servers";
+    private string currentSurface = "Workspace";
 
     [ObservableProperty]
     private bool isDrawerExpanded = true;
@@ -45,7 +48,6 @@ public partial class ShellViewModel : ObservableObject
     }
 
     public event EventHandler<string>? SurfaceRequested;
-    public event EventHandler<string>? CategoryRequested;
 
     [RelayCommand]
     private void ToggleDrawer() => IsDrawerExpanded = !IsDrawerExpanded;
@@ -68,11 +70,4 @@ public partial class ShellViewModel : ObservableObject
         SurfaceRequested?.Invoke(this, surface);
     }
 
-    [RelayCommand]
-    private void SelectCategory(string category)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(category);
-        SelectedCategory = category;
-        CategoryRequested?.Invoke(this, category);
-    }
 }
