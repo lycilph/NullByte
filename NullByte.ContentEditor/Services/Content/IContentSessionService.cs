@@ -10,5 +10,6 @@ public interface IContentSessionService
     ContentWorkingCopy WorkingCopy { get; }
     bool HasChanges { get; }
     IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors { get; }
+    IReadOnlyList<ContentProblem> Problems => [];
     void OpenPackage(string manifestPath);
 }
