@@ -35,31 +35,33 @@
                         </ComboBox>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                            <ItemsControl ItemsSource="{Binding FilteredProblems}">
+                            <ItemsControl ItemsSource="{Binding ProblemGroups}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button HorizontalContentAlignment="Stretch" Padding="8,5" Margin="0,1"
-                                                Background="Transparent" BorderThickness="0"
-                                                Command="{Binding DataContext.SelectProblemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Severity}" FontWeight="SemiBold" Margin="0,0,10,0"
-                                                           Foreground="{DynamicResource WarningBrush}" />
-                                                <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Code}" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource PrimaryTextBrush}" />
-                                                    <TextBlock Text="{Binding FilePath}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
-                                                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
-                                                               Foreground="{DynamicResource SecondaryTextBrush}" />
-                                                    <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
-                                                               Foreground="{DynamicResource AccentBrush}" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Button>
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Severity}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,4" />
+                                            <ItemsControl ItemsSource="{Binding Problems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button HorizontalContentAlignment="Stretch" Padding="8,5" Margin="0,1"
+                                                                Background="Transparent" BorderThickness="0"
+                                                                Command="{Binding DataContext.SelectProblemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Code}" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                                <TextBlock Text="{Binding FilePath}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
+                                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
+                                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
