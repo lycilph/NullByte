@@ -9,6 +9,7 @@
                     <Setter Property="FontSize" Value="11" />
                 </Style>
                 <Style x:Key="NavItem" TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                     <Setter Property="Margin" Value="0,1" />
                     <Setter Property="Padding" Value="10,7" />
@@ -130,8 +131,8 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="10,12">
                             <TextBlock Text="NETWORK · network.json" Style="{StaticResource SmallLabel}" Margin="6,8,0,5" />
-                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Servers" Content="Servers                                      50+1"   />
-                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Connections" Content="Connections                              68+1"   />
+                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Servers" Content="Servers"   />
+                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Connections" Content="Connections"   />
                             <TextBlock Text="PROGRESSION · progression.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Milestones" Content="Milestones                                  15+1"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Capabilities" Content="Capabilities                               39+1"   />
@@ -172,7 +173,7 @@
                     </ScrollViewer>
                 </Border>
                 <GridSplitter x:Name="LeftPanelSplitter" Grid.Column="1" Grid.Row="1" Width="3" HorizontalAlignment="Center"
-                              VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                              VerticalAlignment="Stretch" Background="{DynamicResource PanelBorderBrush}"
                               ShowsPreview="True" />
                 <Grid Grid.Column="2" Grid.RowSpan="3" Margin="10,14,10,12">
                     <Grid.RowDefinitions>
@@ -196,14 +197,53 @@
                             <Button Style="{StaticResource ActionButton}" Content="+ Server wizard" IsEnabled="False" />
                         </StackPanel>
                     </Grid>
-                    <DockPanel Grid.Row="1" Margin="0,0,0,10">
-                        <TextBlock x:Name="ResultCount" Text="{Binding ResultCountText}" DockPanel.Dock="Right" Foreground="{DynamicResource SecondaryTextBrush}"
-                                   VerticalAlignment="Center" Margin="12,0" />
-                        <TextBox x:Name="SearchBox" Height="32" Padding="9,5" Background="{DynamicResource PanelBackgroundBrush}"
-                                 Foreground="{DynamicResource PrimaryTextBrush}" BorderBrush="{DynamicResource PanelBorderBrush}"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-                    </DockPanel>
-                    <DataGrid x:Name="CatalogGrid" Grid.Row="2" AutoGenerateColumns="False"
+                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                        <DockPanel>
+                            <TextBlock x:Name="ResultCount" Text="{Binding ResultCountText}" DockPanel.Dock="Right" Foreground="{DynamicResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center" Margin="12,0" />
+                            <TextBox x:Name="SearchBox" Height="32" Padding="9,5" Background="{DynamicResource PanelBackgroundBrush}"
+                                     Foreground="{DynamicResource PrimaryTextBrush}" BorderBrush="{DynamicResource PanelBorderBrush}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,7,0,0"
+                                    Visibility="{Binding IsNetworkCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="Filter" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
+                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBoxItem Tag="All" Content="All servers" />
+                                <ComboBoxItem Tag="Home server" Content="Home server" />
+                                <ComboBoxItem Tag="With ports" Content="With ports" />
+                                <ComboBoxItem Tag="Without ports" Content="Without ports" />
+                                <ComboBoxItem Tag="Connected" Content="Connected" />
+                                <ComboBoxItem Tag="Orphaned" Content="Orphaned" />
+                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
+                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
+                            </ComboBox>
+                            <ComboBox SelectedValue="{Binding NetworkFacet}" SelectedValuePath="Tag" Width="140" Margin="0,0,12,0"
+                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBoxItem Tag="All" Content="All connections" />
+                                <ComboBoxItem Tag="Drafts" Content="Drafts" />
+                                <ComboBoxItem Tag="Invalid" Content="Invalid" />
+                            </ComboBox>
+                            <TextBlock Text="Sort" Style="{StaticResource SmallLabel}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
+                                      Visibility="{Binding IsServerCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBoxItem Tag="Hostname" Content="Hostname" />
+                                <ComboBoxItem Tag="Money" Content="Maximum money" />
+                                <ComboBoxItem Tag="Difficulty" Content="Difficulty" />
+                                <ComboBoxItem Tag="Hacking level" Content="Hacking level" />
+                                <ComboBoxItem Tag="RAM" Content="RAM" />
+                            </ComboBox>
+                            <ComboBox SelectedValue="{Binding NetworkSort}" SelectedValuePath="Tag" Width="130" Margin="0,0,10,0"
+                                      Visibility="{Binding IsConnectionCatalog, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ComboBoxItem Tag="From" Content="From server" />
+                                <ComboBoxItem Tag="To" Content="To server" />
+                            </ComboBox>
+                            <CheckBox Content="Descending" IsChecked="{Binding SortDescending}" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource SecondaryTextBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="CatalogGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserSortColumns="False"
                               ItemsSource="{Binding FilteredRows}"
                               SelectedItem="{Binding SelectedRow, Mode=TwoWay}" IsReadOnly="True">
                         <DataGrid.Columns>
@@ -211,16 +251,18 @@
                             <DataGridTextColumn Header="PRIMARY" Binding="{Binding Primary}" Width="1.1*" />
                             <DataGridTextColumn Header="SECONDARY" Binding="{Binding Secondary}" Width="1.1*" />
                             <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="Auto" />
+                            <DataGridTextColumn Header="VALIDATION" Binding="{Binding Validation}" Width="1.5*" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,9,0,0">
-                        <Button Style="{StaticResource ActionButton}" Content="Clone as new…" IsEnabled="False" />
-                        <TextBlock Text="Excerpt data · select a row to inspect details" Style="{StaticResource SmallLabel}"
+                        <Button Style="{StaticResource ActionButton}" Content="Clone as new…" Command="{Binding Detail.CloneAsNewCommand}"
+                                IsEnabled="{Binding Detail.CanClone}" />
+                        <TextBlock Text="Other catalog sections are presentation-only" Style="{StaticResource SmallLabel}"
                                    VerticalAlignment="Center" Margin="8,0" />
                     </StackPanel>
                 </Grid>
                 <GridSplitter x:Name="RightPanelSplitter" Grid.Column="3" Grid.Row="1" Width="3" HorizontalAlignment="Center"
-                              VerticalAlignment="Center" Background="{DynamicResource PanelBorderBrush}"
+                              VerticalAlignment="Stretch" Background="{DynamicResource PanelBorderBrush}"
                               ShowsPreview="True" />
                 <Border Grid.Column="4" Grid.RowSpan="3" Margin="10,8,8,8" Background="{DynamicResource PanelBackgroundBrush}"
                         BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="6">
@@ -258,6 +300,61 @@
                             <TextBlock Text="VALIDATION" Style="{StaticResource SmallLabel}" />
                             <TextBlock x:Name="DetailValidation" Text="{Binding SelectedRow.Validation, TargetNullValue=''}"
                                        Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
+                            <ItemsControl ItemsSource="{Binding SelectedProblems}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                                                CornerRadius="3" Padding="6" Margin="0,2">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource DangerBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
+                            <TextBlock Text="EDIT NETWORK ITEM" Style="{StaticResource SmallLabel}" />
+                            <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Margin="0,6,0,8" />
+                            <StackPanel Visibility="{Binding Detail.IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailHostnameField" Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Maximum money" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailMaximumMoneyField" Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Starting money" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailStartingMoneyField" Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Base difficulty" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailBaseDifficultyField" Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Minimum security" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailMinimumSecurityField" Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Starting security" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailStartingSecurityField" Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Required hacking level" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailRequiredHackingLevelField" Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Growth parameter" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailGrowthParameterField" Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Maximum RAM" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailMaximumRamField" Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Ports (comma-separated)" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailPortsField" Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Required ports" Style="{StaticResource SmallLabel}" />
+                                <TextBox x:Name="DetailRequiredPortsField" Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <CheckBox Content="Has root access" IsChecked="{Binding Detail.HasRootAccess}" Margin="0,2,0,5" />
+                                <CheckBox Content="Home server" IsChecked="{Binding Detail.IsHomeServer}" Margin="0,2,0,8" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding Detail.IsConnectionSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="From server" Style="{StaticResource SmallLabel}" />
+                                <ComboBox x:Name="DetailConnectionFromField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
+                                          Margin="0,3,0,8" />
+                                <TextBlock Text="To server" Style="{StaticResource SmallLabel}" />
+                                <ComboBox x:Name="DetailConnectionToField" ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
+                                          Margin="0,3,0,8" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Detail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </Border>

@@ -2,7 +2,7 @@ using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Services.Content;
 
-/// <summary>An in-memory draft of one source file. It never writes to disk.</summary>
+/// <summary>A session-local draft of one source file.</summary>
 public sealed class ContentFileDraft
 {
     private readonly HashSet<string> dirtyItemIds = new(StringComparer.Ordinal);
@@ -13,6 +13,7 @@ public sealed class ContentFileDraft
         SourcePath = source.Path;
         OriginalDefinition = source.Definition;
         CurrentDefinition = source.Definition;
+        SourceContentHash = source.SourceContentHash;
         LoadError = source.Error;
     }
 
@@ -20,7 +21,9 @@ public sealed class ContentFileDraft
     public string SourcePath { get; }
     public object? OriginalDefinition { get; private set; }
     public object? CurrentDefinition { get; private set; }
+    public string? SourceContentHash { get; private set; }
     public string? LoadError { get; }
+    public event EventHandler? DefinitionChanged;
     public bool IsDirty { get; private set; }
     public IReadOnlyCollection<string> DirtyItemIds => dirtyItemIds;
 
@@ -31,6 +34,7 @@ public sealed class ContentFileDraft
         IsDirty = true;
         if (!string.IsNullOrWhiteSpace(itemId))
             dirtyItemIds.Add(itemId);
+        DefinitionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void MarkItemDirty(string itemId)
@@ -40,11 +44,21 @@ public sealed class ContentFileDraft
         IsDirty = true;
     }
 
+    /// <summary>Marks the current definition as the new source baseline after a successful disk write.</summary>
+    internal void MarkPublished(string sourceContentHash)
+    {
+        OriginalDefinition = CurrentDefinition;
+        SourceContentHash = sourceContentHash;
+        dirtyItemIds.Clear();
+        IsDirty = false;
+    }
+
     internal void Discard()
     {
         CurrentDefinition = OriginalDefinition;
         dirtyItemIds.Clear();
         IsDirty = false;
+        DefinitionChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 

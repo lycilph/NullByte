@@ -10,13 +10,34 @@ public sealed class NetworkContentValidator
         ArgumentNullException.ThrowIfNull(network);
 
         List<NetworkContentValidationError> errors = [];
-        Dictionary<string, int> serverIndexes = new(StringComparer.OrdinalIgnoreCase);
-        var homeServerCount = network.Servers.Count(server => server.IsHomeServer);
+        var servers = network.Servers;
+        var connections = network.Connections;
 
-        for (var index = 0; index < network.Servers.Count; index++)
+        if (servers is null)
         {
-            var server = network.Servers[index];
+            Add("network.servers.required", "servers", "Server collection is required.");
+            servers = [];
+        }
+
+        if (connections is null)
+        {
+            Add("network.connections.required", "connections", "Connection collection is required.");
+            connections = [];
+        }
+
+        Dictionary<string, int> serverIndexes = new(StringComparer.OrdinalIgnoreCase);
+        var homeServerCount = servers.Count(server => server?.IsHomeServer == true);
+
+        for (var index = 0; index < servers.Count; index++)
+        {
+            var server = servers[index];
             var path = $"servers[{index}]";
+
+            if (server is null)
+            {
+                Add("server.required", path, "Server entry is required.");
+                continue;
+            }
 
             if (string.IsNullOrWhiteSpace(server.Hostname))
             {
@@ -36,21 +57,28 @@ public sealed class NetworkContentValidator
             ValidateNonNegative(server.GrowthParameter, $"{path}.growthParameter");
             ValidateNonNegative(server.MaximumRam, $"{path}.maximumRam");
 
-            HashSet<string> ports = new(StringComparer.OrdinalIgnoreCase);
-            for (var portIndex = 0; portIndex < server.Ports.Count; portIndex++)
+            var ports = server.Ports;
+            if (ports is null)
             {
-                var port = server.Ports[portIndex];
+                Add("server.ports.required", $"{path}.ports", "Port collection is required.");
+                ports = [];
+            }
+
+            HashSet<string> portIdentifiers = new(StringComparer.OrdinalIgnoreCase);
+            for (var portIndex = 0; portIndex < ports.Count; portIndex++)
+            {
+                var port = ports[portIndex];
                 if (string.IsNullOrWhiteSpace(port))
                 {
                     Add("server.port.required", $"{path}.ports[{portIndex}]", "Port identifier is required.");
                 }
-                else if (!ports.Add(port.Trim()))
+                else if (!portIdentifiers.Add(port.Trim()))
                 {
                     Add("server.port.duplicate", $"{path}.ports[{portIndex}]", $"Port '{port}' is duplicated.");
                 }
             }
 
-            if (server.RequiredPorts < 0 || server.RequiredPorts > server.Ports.Count)
+            if (server.RequiredPorts < 0 || server.RequiredPorts > ports.Count)
             {
                 Add("server.requiredPorts.invalid", $"{path}.requiredPorts",
                     "Required ports must be between zero and the number of exposed ports.");
@@ -60,14 +88,20 @@ public sealed class NetworkContentValidator
         if (homeServerCount != 1)
             Add("network.homeServer.count", "servers", "Exactly one server must be marked as the home server.");
 
-        HashSet<string> connections = new(StringComparer.OrdinalIgnoreCase);
-        for (var index = 0; index < network.Connections.Count; index++)
+        HashSet<string> connectionKeys = new(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < connections.Count; index++)
         {
-            var connection = network.Connections[index];
+            var connection = connections[index];
             var path = $"connections[{index}]";
 
-            var from = connection.From.Trim();
-            var to = connection.To.Trim();
+            if (connection is null)
+            {
+                Add("connection.required", path, "Connection entry is required.");
+                continue;
+            }
+
+            var from = connection.From?.Trim() ?? string.Empty;
+            var to = connection.To?.Trim() ?? string.Empty;
 
             if (string.IsNullOrWhiteSpace(from) || !serverIndexes.ContainsKey(from))
             {
@@ -90,7 +124,7 @@ public sealed class NetworkContentValidator
                     ? $"{from}\0{to}"
                     : $"{to}\0{from}";
 
-                if (!connections.Add(key))
+                if (!connectionKeys.Add(key))
                 {
                     Add("connection.duplicate", path, "The connection is already defined.");
                 }

@@ -4,7 +4,12 @@ namespace NullByte.Infrastructure.ContentEditing;
 public sealed record ContentEditorRoot(string Path, string ContentId, string ContentVersion);
 
 /// <summary>One authored file loaded from the source content directory.</summary>
-public sealed record ContentFileSnapshot(string Key, string Path, object? Definition, string? Error)
+public sealed record ContentFileSnapshot(
+    string Key,
+    string Path,
+    object? Definition,
+    string? Error,
+    string? SourceContentHash = null)
 {
     public bool IsLoaded => Definition is not null && Error is null;
 }

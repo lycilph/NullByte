@@ -76,7 +76,7 @@ public partial class App : Application
                 MessageBoxImage.Warning);
         }
 
-        services = ConfigureServices(contentRoot);
+        services = ConfigureServices(contentRoot, rootResolver);
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
 
         var shell = services.GetRequiredService<ShellWindow>();
@@ -90,13 +90,14 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static ServiceProvider ConfigureServices(string contentRoot)
+    private static ServiceProvider ConfigureServices(string contentRoot, ContentEditorRootResolver rootResolver)
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<INavigationService, NavigationService>();
         registrations.AddSingleton<IDialogService, WpfDialogService>();
-        registrations.AddSingleton(new ContentEditorStore(contentRoot));
-        registrations.AddSingleton<IContentSessionService, ContentSessionService>();
+        registrations.AddSingleton(rootResolver);
+        registrations.AddSingleton<IContentSessionService>(provider =>
+            new ContentSessionService(contentRoot, provider.GetRequiredService<ContentEditorRootResolver>()));
         registrations.AddSingleton<ShellViewModel>();
         registrations.AddSingleton<GraphViewModel>();
         registrations.AddSingleton<WorkspaceViewModel>();

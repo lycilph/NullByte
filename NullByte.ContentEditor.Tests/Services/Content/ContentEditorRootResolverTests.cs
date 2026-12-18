@@ -62,6 +62,41 @@ public sealed class ContentEditorRootResolverTests
         Assert.Throws<InvalidOperationException>(() => resolver.ValidateExplicitRoot(contentRoot));
     }
 
+    [Fact]
+    public void ValidateManifestPath_ValidManifest_ReturnsContainingDirectory()
+    {
+        using var directories = new TemporaryDirectories();
+        var contentRoot = directories.CreateContentRoot("selected-package");
+        var resolver = new ContentEditorRootResolver(Path.Combine(directories.Root, "settings.json"));
+
+        var resolved = resolver.ValidateManifestPath(Path.Combine(contentRoot, "manifest.json"));
+
+        Assert.Equal(contentRoot, resolved);
+    }
+
+    [Fact]
+    public void ValidateManifestPath_NonManifestFile_RejectsSelection()
+    {
+        using var directories = new TemporaryDirectories();
+        var contentRoot = directories.CreateContentRoot("selected-package");
+        var networkPath = Path.Combine(contentRoot, "network.json");
+        File.WriteAllText(networkPath, "{}");
+        var resolver = new ContentEditorRootResolver(Path.Combine(directories.Root, "settings.json"));
+
+        Assert.Throws<ArgumentException>(() => resolver.ValidateManifestPath(networkPath));
+    }
+
+    [Fact]
+    public void ValidateManifestPath_BuildOutputManifest_RejectsSelection()
+    {
+        using var directories = new TemporaryDirectories();
+        var contentRoot = directories.CreateContentRoot(Path.Combine("bin", "Debug", "Content"));
+        var resolver = new ContentEditorRootResolver(Path.Combine(directories.Root, "settings.json"));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            resolver.ValidateManifestPath(Path.Combine(contentRoot, "manifest.json")));
+    }
+
     private sealed class TemporaryDirectories : IDisposable
     {
         public TemporaryDirectories()

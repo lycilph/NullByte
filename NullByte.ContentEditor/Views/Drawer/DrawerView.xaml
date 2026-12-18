@@ -12,8 +12,13 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
                         <Button x:Name="DrawerToggleButton" Content="{Binding DrawerToggleGlyph}" Command="{Binding ToggleDrawerCommand}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" ToolTip="{Binding DrawerToggleToolTip}" />
                         <TextBlock Text="Problems" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="  ✕1 error" Foreground="{DynamicResource DangerBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                        <TextBlock Text="  ⚠2 warnings" Foreground="{DynamicResource WarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ErrorSummary}" Foreground="#F87171" />
+                            <TextBlock Text=" · " Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <TextBlock Text="{Binding WarningSummary}" Foreground="#FACC15" />
+                            <TextBlock Text=" · " Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <TextBlock Text="{Binding InfoSummary}" Foreground="#4ADE80" />
+                        </StackPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,4">
                         <Button x:Name="ProblemsTab" Content="Problems" Style="{StaticResource NavigationButtonStyle}" Command="{Binding SelectDrawerTabCommand}" CommandParameter="Problems" />
@@ -22,20 +27,88 @@
                     </StackPanel>
                 </DockPanel>
                 <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8" Visibility="{Binding IsDrawerContentVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <StackPanel x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="✕  NB5xxx  narrative/events.json  ·  Unknown placeholder {host} in system.tidelane-first-hack"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,3" />
-                        <TextBlock Text="⚠  NB2xxx  progression.json  ·  market.inspect is authored data only until Core wires a verb"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
-                        <TextBlock Text="⚠  NB2xxx  progression.json  ·  milestone tutorial.expansion.first-cloud-server grants no capabilities"
-                                   Foreground="{DynamicResource WarningBrush}" Margin="0,3" />
-                    </StackPanel>
-                    <TextBlock x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
-                               Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="{Binding Workspace.SelectedRow.JsonPreview, TargetNullValue='Select an item to see its representative JSON draft preview.'}" />
-                    <TextBlock x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}" FontFamily="Consolas"
-                               Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
-                               Text="[content-editor] Loaded source root …\\NullByte\\Content&#x0a;[validate] network.json      ✓ 51 servers, 69 connections&#x0a;[validate] progression.json  ⚠ 2 warnings&#x0a;[validate] events.json       ✕ 1 error — Publish blocked" />
+                    <Grid x:Name="ProblemsPanel" Visibility="{Binding IsProblemsPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <ComboBox Grid.Row="0" Width="150" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                  SelectedValue="{Binding ProblemFilter}" SelectedValuePath="Tag">
+                            <ComboBoxItem Tag="All" Content="All severities" />
+                            <ComboBoxItem Tag="Error" Content="Errors" />
+                            <ComboBoxItem Tag="Warning" Content="Warnings" />
+                            <ComboBoxItem Tag="Info" Content="Information" />
+                        </ComboBox>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                            <ItemsControl ItemsSource="{Binding ProblemGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Severity}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,4" />
+                                            <ItemsControl ItemsSource="{Binding Problems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button HorizontalContentAlignment="Stretch" Padding="8,5" Margin="0,1"
+                                                                Background="Transparent" BorderThickness="0"
+                                                                Command="{Binding DataContext.SelectProblemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Code}" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                                <TextBlock Text="{Binding FilePath}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
+                                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
+                                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="No problems in the active package." Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Visibility="{Binding IsFilteredProblemsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                    <Grid x:Name="JsonPanel" Visibility="{Binding IsJsonPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="{Binding Workspace.JsonPreviewStatus}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,8" />
+                        <TextBox Grid.Row="1" Text="{Binding Workspace.SelectedJsonPreview}" IsReadOnly="True"
+                                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="12"
+                                 Background="{DynamicResource WindowBackgroundBrush}"
+                                 Foreground="{DynamicResource PrimaryTextBrush}"
+                                 BorderBrush="{DynamicResource PanelBorderBrush}"
+                                 Padding="8" />
+                    </Grid>
+                    <ScrollViewer x:Name="OutputPanel" Visibility="{Binding IsOutputPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding OutputEntries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,1">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}"
+                                                   Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,10,0" />
+                                        <TextBlock DockPanel.Dock="Left" Text="[{Binding Category}]"
+                                                   Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
                 </Grid>
             </Grid>
         </Border>
