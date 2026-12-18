@@ -9,6 +9,7 @@ using Nodify;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
+using NullByte.ContentEditor.ViewModels.Shell;
 
 namespace NullByte.ContentEditor;
 
@@ -17,30 +18,24 @@ public partial class MainWindow : MetroWindow
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs;
     private ICollectionView? currentView;
 
-    public MainWindow()
+    private readonly ShellViewModel viewModel;
+
+    public MainWindow(ShellViewModel viewModel)
     {
+        this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         InitializeComponent();
+        DataContext = viewModel;
+        viewModel.SurfaceRequested += OnSurfaceRequested;
+        viewModel.CategoryRequested += OnCategoryRequested;
         catalogs = CreateSampleCatalogs();
-        SetCategory("Servers");
+        SetCategory(viewModel.SelectedCategory);
         CatalogGrid.SelectedIndex = 0;
     }
 
-
-    private void WorkspaceSurface_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnSurfaceRequested(object? sender, string surface)
     {
-        var splitterHeight = e.NewSize.Height * 0.9;
-        LeftPanelSplitter.Height = splitterHeight;
-        RightPanelSplitter.Height = splitterHeight;
-    }
-
-    private void Surface_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not FrameworkElement { Tag: string surface }) return;
-
         foreach (var tab in TabStrip.Children.OfType<ToggleButton>())
-        {
             tab.IsChecked = string.Equals(tab.Tag as string, surface, StringComparison.Ordinal);
-        }
 
         SurfaceLabel.Text = $"  /  {surface.ToUpperInvariant()}";
         if (surface == "Workspace")
@@ -60,6 +55,16 @@ public partial class MainWindow : MetroWindow
             _ => BuildOverviewPage()
         };
         PageHost.Visibility = Visibility.Visible;
+    }
+
+    private void OnCategoryRequested(object? sender, string category) => SetCategory(category);
+
+
+    private void WorkspaceSurface_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var splitterHeight = e.NewSize.Height * 0.9;
+        LeftPanelSplitter.Height = splitterHeight;
+        RightPanelSplitter.Height = splitterHeight;
     }
 
     private FrameworkElement BuildPage(string eyebrow, string title, string description, params UIElement[] content)
@@ -911,14 +916,6 @@ public partial class MainWindow : MetroWindow
 
     private sealed record OverviewFileRow(string File, string Contents, string Draft, string Health, string Scope);
     private sealed record DiffRow(string Change, string File, string Summary, string Gate);
-
-    private void Category_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string category })
-        {
-            SetCategory(category);
-        }
-    }
 
     private void SetCategory(string category)
     {
