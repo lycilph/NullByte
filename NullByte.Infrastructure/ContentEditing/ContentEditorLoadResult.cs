@@ -4,7 +4,12 @@ namespace NullByte.Infrastructure.ContentEditing;
 public sealed record ContentEditorRoot(string Path, string ContentId, string ContentVersion);
 
 /// <summary>One authored file loaded from the source content directory.</summary>
-public sealed record ContentFileSnapshot(string Key, string Path, object? Definition, string? Error)
+public sealed record ContentFileSnapshot(
+    string Key,
+    string Path,
+    object? Definition,
+    string? Error,
+    string? SourceContentHash = null)
 {
     public bool IsLoaded => Definition is not null && Error is null;
 }
@@ -12,7 +17,4 @@ public sealed record ContentFileSnapshot(string Key, string Path, object? Defini
 /// <summary>Result of loading the v1 content slice. Individual file failures do not invalidate other files.</summary>
 public sealed record ContentEditorLoadResult(
     ContentEditorRoot Root,
-    IReadOnlyList<ContentFileSnapshot> Files)
-{
-    public bool HasErrors => Files.Any(file => file.Error is not null);
-}
+    IReadOnlyList<ContentFileSnapshot> Files);
