@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.Services.Navigation;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.ViewModels.Graph;
@@ -18,6 +19,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly WizardsViewModel wizards;
     private readonly OverviewViewModel overview;
     private readonly PublishViewModel publish;
+    private readonly IContentSessionService? contentSession;
     private object activeSurface;
 
     public WorkspaceViewModel Workspace { get; }
@@ -28,8 +30,34 @@ public partial class ShellViewModel : ObservableObject
         private set => SetProperty(ref activeSurface, value);
     }
 
-    public ShellViewModel(WorkspaceViewModel workspace, GraphViewModel graph, WizardsViewModel wizards,
-        OverviewViewModel overview, PublishViewModel publish, DrawerViewModel drawer, INavigationService navigationService)
+    public string ContentRootDisplay => contentSession?.LoadResult.Root.Path ?? "Content root unavailable";
+    public string ContentIdentityDisplay => contentSession is null
+        ? "Content not loaded"
+        : $"{contentSession.LoadResult.Root.ContentId} · v{contentSession.LoadResult.Root.ContentVersion}";
+    public string ContentLoadStatus => contentSession is null
+        ? "No content session"
+        : contentSession.LoadResult.HasErrors
+            ? $"{contentSession.LoadResult.Files.Count(file => file.Error is not null)} file load error(s)"
+            : $"{contentSession.LoadResult.Files.Count} files loaded";
+    public IReadOnlyList<string> ContentLoadErrors =>
+        contentSession?.LoadResult.Files
+            .Where(file => file.Error is not null)
+            .Select(file => $"{file.Key}: {file.Error}")
+            .ToArray() ?? [];
+
+    public string ContentLoadErrorSummary => ContentLoadErrors.Count == 0
+        ? "No file load errors."
+        : string.Join(Environment.NewLine, ContentLoadErrors);
+
+    public ShellViewModel(
+        WorkspaceViewModel workspace,
+        GraphViewModel graph,
+        WizardsViewModel wizards,
+        OverviewViewModel overview,
+        PublishViewModel publish,
+        DrawerViewModel drawer,
+        INavigationService navigationService,
+        IContentSessionService? contentSession = null)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         this.graph = graph ?? throw new ArgumentNullException(nameof(graph));
@@ -38,6 +66,7 @@ public partial class ShellViewModel : ObservableObject
         this.publish = publish ?? throw new ArgumentNullException(nameof(publish));
         Drawer = drawer ?? throw new ArgumentNullException(nameof(drawer));
         this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+        this.contentSession = contentSession;
         activeSurface = Workspace;
         currentSurface = navigationService.CurrentSurface;
         navigationService.SurfaceChanged += OnSurfaceChanged;

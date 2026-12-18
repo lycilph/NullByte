@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NullByte.Content\NullByte.Content.csproj" />
+    <ProjectReference Include="..\NullByte.ContentEditor\NullByte.ContentEditor.csproj" />
     <ProjectReference Include="..\NullByte.Core\NullByte.Core.csproj" />
     <ProjectReference Include="..\NullByte.Domain\NullByte.Domain.csproj" />
     <ProjectReference Include="..\NullByte.ScriptApi\NullByte.ScriptApi.csproj" />

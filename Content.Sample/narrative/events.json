@@ -1,0 +1,125 @@
+{
+  "events": [
+    {
+      "id": "sample.event.status",
+      "act": "Sample",
+      "category": "system",
+      "factId": "sample.player.status",
+      "message": "Runtime status inspected.\n\nThe local environment is responding.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.scan",
+      "act": "Sample",
+      "category": "network",
+      "factId": "sample.network.scanned",
+      "message": "Network scan complete.\n\nA neighbouring host has been discovered.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.connect",
+      "act": "Sample",
+      "category": "network",
+      "factId": "sample.server.connected",
+      "message": "Remote session established.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.analyze",
+      "act": "Sample",
+      "category": "network",
+      "factId": "sample.server.analyzed",
+      "message": "Analysis complete.\n\nHost profile added to the local cache.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.hack",
+      "act": "Sample",
+      "category": "security",
+      "factId": "sample.server.hacked",
+      "message": "Access attempt succeeded.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.port",
+      "act": "Sample",
+      "category": "security",
+      "factId": "sample.port.opened",
+      "message": "A service port is now open.",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.root",
+      "act": "Sample",
+      "category": "security",
+      "factId": "sample.server.rooted",
+      "message": "Administrator access confirmed.",
+      "deliveryScope": "permanent",
+      "filters": []
+    },
+    {
+      "id": "sample.event.discovery",
+      "act": "Sample",
+      "category": "archive",
+      "factId": "sample.discovery.read",
+      "message": "Recovered file read successfully.",
+      "deliveryScope": "permanent",
+      "filters": []
+    },
+    {
+      "id": "sample.event.program",
+      "act": "Sample",
+      "category": "tools",
+      "factId": "sample.program.purchased",
+      "message": "Program installed: {programId}",
+      "deliveryScope": "run",
+      "filters": []
+    },
+    {
+      "id": "sample.event.dialogue",
+      "act": "Sample",
+      "category": "dialogue",
+      "factId": "sample.dialogue.completed",
+      "message": "Conversation archived.",
+      "deliveryScope": "permanent",
+      "filters": []
+    },
+    {
+      "id": "sample.event.ports",
+      "act": "Sample",
+      "category": "security",
+      "factId": "sample.server.ports-opened",
+      "message": "Multiple services are open on {hostname}.",
+      "deliveryScope": "run",
+      "filters": [
+        {
+          "field": "count",
+          "operator": "greaterThan",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "sample.event.archive",
+      "act": "Sample",
+      "category": "archive",
+      "factId": "sample.discovery.read",
+      "milestoneId": "sample.milestone.archive",
+      "message": "The isolated lab archive has been recovered.",
+      "deliveryScope": "permanent",
+      "filters": [
+        {
+          "field": "hostname",
+          "operator": "equals",
+          "value": "isolated-lab"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "servers": [
+    {
+      "hostname": "home",
+      "maximumMoney": 0,
+      "startingMoney": 0,
+      "baseDifficulty": 0,
+      "minimumSecurity": 1,
+      "startingSecurity": 1,
+      "requiredHackingLevel": 1,
+      "growthParameter": 0,
+      "maximumRam": 16,
+      "hasRootAccess": true,
+      "ports": [],
+      "requiredPorts": 0,
+      "isHomeServer": true
+    },
+    {
+      "hostname": "edge-kiosk",
+      "maximumMoney": 65000,
+      "startingMoney": 32000,
+      "baseDifficulty": 3,
+      "minimumSecurity": 2,
+      "startingSecurity": 3,
+      "requiredHackingLevel": 1,
+      "growthParameter": 28,
+      "maximumRam": 4,
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
+    },
+    {
+      "hostname": "cafe-pos",
+      "maximumMoney": 90000,
+      "startingMoney": 45000,
+      "baseDifficulty": 5,
+      "minimumSecurity": 2,
+      "startingSecurity": 5,
+      "requiredHackingLevel": 4,
+      "growthParameter": 25,
+      "maximumRam": 4,
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
+    },
+    {
+      "hostname": "campus-gateway",
+      "maximumMoney": 180000,
+      "startingMoney": 90000,
+      "baseDifficulty": 7,
+      "minimumSecurity": 3,
+      "startingSecurity": 7,
+      "requiredHackingLevel": 8,
+      "growthParameter": 24,
+      "maximumRam": 8,
+      "hasRootAccess": false,
+      "ports": [
+        "ssh"
+      ],
+      "requiredPorts": 1
+    },
+    {
+      "hostname": "library-db",
+      "maximumMoney": 260000,
+      "startingMoney": 130000,
+      "baseDifficulty": 9,
+      "minimumSecurity": 4,
+      "startingSecurity": 9,
+      "requiredHackingLevel": 14,
+      "growthParameter": 22,
+      "maximumRam": 16,
+      "hasRootAccess": false,
+      "ports": [
+        "http",
+        "sql"
+      ],
+      "requiredPorts": 1
+    },
+    {
+      "hostname": "transit-control",
+      "maximumMoney": 480000,
+      "startingMoney": 240000,
+      "baseDifficulty": 13,
+      "minimumSecurity": 6,
+      "startingSecurity": 13,
+      "requiredHackingLevel": 26,
+      "growthParameter": 20,
+      "maximumRam": 16,
+      "hasRootAccess": false,
+      "ports": [
+        "ssh",
+        "ftp"
+      ],
+      "requiredPorts": 2
+    },
+    {
+      "hostname": "clinic-records",
+      "maximumMoney": 720000,
+      "startingMoney": 360000,
+      "baseDifficulty": 17,
+      "minimumSecurity": 8,
+      "startingSecurity": 17,
+      "requiredHackingLevel": 38,
+      "growthParameter": 19,
+      "maximumRam": 32,
+      "hasRootAccess": false,
+      "ports": [
+        "smtp",
+        "sql"
+      ],
+      "requiredPorts": 2
+    },
+    {
+      "hostname": "media-cache",
+      "maximumMoney": 950000,
+      "startingMoney": 475000,
+      "baseDifficulty": 19,
+      "minimumSecurity": 9,
+      "startingSecurity": 19,
+      "requiredHackingLevel": 45,
+      "growthParameter": 18,
+      "maximumRam": 32,
+      "hasRootAccess": false,
+      "ports": [
+        "http"
+      ],
+      "requiredPorts": 1
+    },
+    {
+      "hostname": "research-node",
+      "maximumMoney": 1800000,
+      "startingMoney": 900000,
+      "baseDifficulty": 26,
+      "minimumSecurity": 13,
+      "startingSecurity": 26,
+      "requiredHackingLevel": 70,
+      "growthParameter": 16,
+      "maximumRam": 64,
+      "hasRootAccess": false,
+      "ports": [
+        "ssh",
+        "ftp",
+        "sql"
+      ],
+      "requiredPorts": 2
+    },
+    {
+      "hostname": "orbital-relay",
+      "maximumMoney": 2600000,
+      "startingMoney": 1300000,
+      "baseDifficulty": 32,
+      "minimumSecurity": 16,
+      "startingSecurity": 32,
+      "requiredHackingLevel": 92,
+      "growthParameter": 15,
+      "maximumRam": 64,
+      "hasRootAccess": false,
+      "ports": [
+        "smtp",
+        "http",
+        "sql"
+      ],
+      "requiredPorts": 3
+    },
+    {
+      "hostname": "finance-core",
+      "maximumMoney": 5200000,
+      "startingMoney": 2600000,
+      "baseDifficulty": 43,
+      "minimumSecurity": 22,
+      "startingSecurity": 43,
+      "requiredHackingLevel": 130,
+      "growthParameter": 13,
+      "maximumRam": 128,
+      "hasRootAccess": false,
+      "ports": [
+        "ssh",
+        "ftp",
+        "smtp",
+        "sql"
+      ],
+      "requiredPorts": 3
+    },
+    {
+      "hostname": "city-archive",
+      "maximumMoney": 3900000,
+      "startingMoney": 1950000,
+      "baseDifficulty": 37,
+      "minimumSecurity": 18,
+      "startingSecurity": 37,
+      "requiredHackingLevel": 110,
+      "growthParameter": 15,
+      "maximumRam": 64,
+      "hasRootAccess": false,
+      "ports": [
+        "http",
+        "sql",
+        "ssh"
+      ],
+      "requiredPorts": 2
+    },
+    {
+      "hostname": "isolated-lab",
+      "maximumMoney": 1250000,
+      "startingMoney": 625000,
+      "baseDifficulty": 24,
+      "minimumSecurity": 12,
+      "startingSecurity": 24,
+      "requiredHackingLevel": 62,
+      "growthParameter": 17,
+      "maximumRam": 32,
+      "hasRootAccess": false,
+      "ports": [
+        "ftp",
+        "smtp"
+      ],
+      "requiredPorts": 2
+    },
+    {
+      "hostname": "dead-drop",
+      "maximumMoney": 0,
+      "startingMoney": 0,
+      "baseDifficulty": 2,
+      "minimumSecurity": 1,
+      "startingSecurity": 2,
+      "requiredHackingLevel": 1,
+      "growthParameter": 0,
+      "maximumRam": 2,
+      "hasRootAccess": false,
+      "ports": [],
+      "requiredPorts": 0
+    }
+  ],
+  "connections": [
+    {
+      "from": "home",
+      "to": "edge-kiosk"
+    },
+    {
+      "from": "home",
+      "to": "cafe-pos"
+    },
+    {
+      "from": "home",
+      "to": "campus-gateway"
+    },
+    {
+      "from": "edge-kiosk",
+      "to": "cafe-pos"
+    },
+    {
+      "from": "cafe-pos",
+      "to": "library-db"
+    },
+    {
+      "from": "campus-gateway",
+      "to": "library-db"
+    },
+    {
+      "from": "campus-gateway",
+      "to": "transit-control"
+    },
+    {
+      "from": "library-db",
+      "to": "clinic-records"
+    },
+    {
+      "from": "library-db",
+      "to": "media-cache"
+    },
+    {
+      "from": "transit-control",
+      "to": "clinic-records"
+    },
+    {
+      "from": "transit-control",
+      "to": "city-archive"
+    },
+    {
+      "from": "clinic-records",
+      "to": "research-node"
+    },
+    {
+      "from": "media-cache",
+      "to": "research-node"
+    },
+    {
+      "from": "media-cache",
+      "to": "orbital-relay"
+    },
+    {
+      "from": "research-node",
+      "to": "orbital-relay"
+    },
+    {
+      "from": "research-node",
+      "to": "isolated-lab"
+    },
+    {
+      "from": "orbital-relay",
+      "to": "finance-core"
+    },
+    {
+      "from": "city-archive",
+      "to": "finance-core"
+    },
+    {
+      "from": "isolated-lab",
+      "to": "dead-drop"
+    },
+    {
+      "from": "finance-core",
+      "to": "dead-drop"
+    },
+    {
+      "from": "city-archive",
+      "to": "dead-drop"
+    },
+    {
+      "from": "transit-control",
+      "to": "media-cache"
+    }
+  ]
+}

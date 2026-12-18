@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "contentId": "nullbyte.editor-sample",
+  "contentVersion": "1.0.0",
+  "network": "network.json",
+  "progression": "progression.json",
+  "narrativeEvents": "narrative/events.json",
+  "discoveries": "narrative/discoveries.json",
+  "dialogue": "narrative/dialogue.json",
+  "images": "narrative/images.json"
+}
