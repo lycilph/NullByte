@@ -87,6 +87,18 @@ public partial class App : Application
 
         _ = WarmUpLanguageServiceAsync(services.GetRequiredService<IScriptLanguageService>());
 
+        if (settings.StartExternalIntegrationOnStartup)
+        {
+            try
+            {
+                await services.GetRequiredService<IExternalIntegrationHost>().StartAsync();
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Trace.TraceError("Could not start the external integration on startup: {0}", exception);
+            }
+        }
+
         if (autosaveRestoreError is not null)
         {
             await shell.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);

@@ -18,6 +18,7 @@ public sealed class JsonSettingsStoreTests
         Assert.True(settings.ShowStartupAnimation);
         Assert.True(settings.EnablePeriodicAutosave);
         Assert.True(settings.SaveAndRestoreOnStartupShutdown);
+        Assert.False(settings.StartExternalIntegrationOnStartup);
     }
 
     [Fact]
@@ -35,6 +36,7 @@ public sealed class JsonSettingsStoreTests
         Assert.False(settings.ShowStartupAnimation);
         Assert.True(settings.EnablePeriodicAutosave);
         Assert.True(settings.SaveAndRestoreOnStartupShutdown);
+        Assert.False(settings.StartExternalIntegrationOnStartup);
     }
 
     [Fact]
@@ -52,6 +54,17 @@ public sealed class JsonSettingsStoreTests
         var settings = store.Load();
         Assert.Equal(AppTheme.Light, settings.Theme);
         Assert.False(settings.ShowStartupAnimation);
+    }
+
+    [Fact]
+    public void SaveThenLoad_ExternalIntegrationStartupPreference_PreservesSetting()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new JsonSettingsStore(Path.Combine(directory.Path, "settings.json"));
+
+        store.Save(new AppSettings { StartExternalIntegrationOnStartup = true });
+
+        Assert.True(store.Load().StartExternalIntegrationOnStartup);
     }
 
     [Fact]

@@ -505,11 +505,11 @@ The guarantee is persisted with progression state. Saves that do not contain the
 
 ## 58. External integration starts stopped and is controlled at runtime
 
-**Decision:** The external integration host starts in the stopped state by default. It is not automatically started with the game. Users start, stop and restart it from the in-game Settings screen while the game session remains active.
+**Decision:** The external integration host starts in the stopped state by default. Automatic startup is opt-in through the "Start integration when NullByte launches" setting, which is off by default; without it the host is not automatically started with the game. Users can also start, stop and restart the host from the in-game Settings screen while the game session remains active.
 
-**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
+**Rationale:** External access should be opt-in for each running game session, with an explicit user-controlled security boundary. The startup setting lets a player who regularly uses an external editor grant that consent once; keeping the default off preserves per-session opt-in. Keeping the host independent of the game lifecycle also allows it to be restarted without interrupting gameplay.
 
-**Consequences:** Application startup does not bind a local port or publish a discovery document. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
+**Consequences:** By default, application startup does not bind a local port or publish a discovery document. When the startup setting is enabled, the application starts the host through `IExternalIntegrationHost.StartAsync`; a start failure is traced but does not prevent the application from launching. Application shutdown still disposes the host and performs cleanup if it was started. The Settings control reports the current lifecycle state.
 
 ## 59. Script launch arguments are exposed through nb.Args
 
