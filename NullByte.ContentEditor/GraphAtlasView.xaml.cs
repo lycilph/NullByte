@@ -1,18 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using NullByte.ContentEditor.ViewModels.Graph;
 
 namespace NullByte.ContentEditor;
 
 public partial class GraphAtlasView : UserControl
 {
-    public GraphAtlasView(GraphViewModel viewModel)
-    {
-        ArgumentNullException.ThrowIfNull(viewModel);
-        InitializeComponent();
-        DataContext = viewModel;
-    }
+    public GraphAtlasView() => InitializeComponent();
 
     private void Editor_Loaded(object sender, RoutedEventArgs e)
     {
