@@ -21,6 +21,7 @@ public sealed class ContentFileDraft
     public object? OriginalDefinition { get; private set; }
     public object? CurrentDefinition { get; private set; }
     public string? LoadError { get; }
+    public event EventHandler? DefinitionChanged;
     public bool IsDirty { get; private set; }
     public IReadOnlyCollection<string> DirtyItemIds => dirtyItemIds;
 
@@ -31,6 +32,7 @@ public sealed class ContentFileDraft
         IsDirty = true;
         if (!string.IsNullOrWhiteSpace(itemId))
             dirtyItemIds.Add(itemId);
+        DefinitionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void MarkItemDirty(string itemId)
@@ -45,6 +47,7 @@ public sealed class ContentFileDraft
         CurrentDefinition = OriginalDefinition;
         dirtyItemIds.Clear();
         IsDirty = false;
+        DefinitionChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 
