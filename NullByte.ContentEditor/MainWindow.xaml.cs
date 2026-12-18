@@ -946,7 +946,7 @@ public partial class MainWindow : MetroWindow
                 Row("mug", "Street crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "mug" }"""),
                 Row("larceny", "Property crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "larceny" }"""),
                 Row("deal-drugs", "Organized crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "deal-drugs" }"""),
-                Row("homicide", "High-risk crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "homicide" }""")
+                Row("grand-theft-auto", "High-risk crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "grand-theft-auto" }""")
             },
             ["Balance settings"] = new()
             {
