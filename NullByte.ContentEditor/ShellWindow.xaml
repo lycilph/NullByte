@@ -15,7 +15,6 @@
                  Background="{DynamicResource WindowBackgroundBrush}"
                  Foreground="{DynamicResource PrimaryTextBrush}"
                  FontFamily="Segoe UI" FontSize="13"
-                 PreviewKeyDown="Window_PreviewKeyDown"
                  TitleCharacterCasing="Normal"
                  TitleForeground="{DynamicResource PrimaryTextBrush}"
                  WindowTitleBrush="{DynamicResource PanelBackgroundBrush}"
