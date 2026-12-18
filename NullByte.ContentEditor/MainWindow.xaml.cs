@@ -88,35 +88,195 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildServerWizard()
     {
-        var form = new Grid();
-        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
-        var fields = new StackPanel();
-        fields.Children.Add(Label("STEP 1  /  TEMPLATE", 10, true));
-        fields.Children.Add(Label("Start from an existing server or a clean template.", 14));
-        fields.Children.Add(new ComboBox { ItemsSource = new[] { "Clone harbor", "Standard server", "High-security server" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8) });
-        fields.Children.Add(Label("HOSTNAME", 10, true));
-        fields.Children.Add(new TextBox { Text = "tidelane-exchange", Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8), FontFamily = new FontFamily("Consolas") });
-        fields.Children.Add(Label("ECONOMY & DIFFICULTY", 10, true));
-        fields.Children.Add(new TextBox { Text = "Max money: 625000    Difficulty: 13    Required level: 26", Margin = new Thickness(0, 8, 0, 18), Padding = new Thickness(8) });
-        fields.Children.Add(Label("WIRING", 10, true));
-        fields.Children.Add(new TextBox { Text = "Connect from: harbor", Margin = new Thickness(0, 8, 0, 8), Padding = new Thickness(8) });
-        fields.Children.Add(new TextBlock { Text = "Required ports must not exceed available ports.", Foreground = Brush("SecondaryTextBrush") });
-        Grid.SetColumn(fields, 0);
-        form.Children.Add(Panel(fields));
+        var template = new ComboBox
+        {
+            ItemsSource = new[] { "Clone harbor", "Standard server", "High-security server" },
+            SelectedIndex = 0,
+            Padding = new Thickness(8)
+        };
+        var hostname = new TextBox
+        {
+            Text = "tidelane-exchange",
+            Padding = new Thickness(8),
+            FontFamily = new FontFamily("Consolas")
+        };
+        var maxMoney = new TextBox { Text = "625000", Padding = new Thickness(8) };
+        var difficulty = new TextBox { Text = "13", Padding = new Thickness(8) };
+        var requiredLevel = new TextBox { Text = "26", Padding = new Thickness(8) };
+        var ram = new TextBox { Text = "16", Padding = new Thickness(8) };
+        var ports = new TextBox { Text = "http, sql, ssh", Padding = new Thickness(8) };
+        var requiredPorts = new TextBox { Text = "2", Padding = new Thickness(8) };
+        var neighbour = new ComboBox
+        {
+            ItemsSource = new[] { "harbor", "joesguns", "ledgerline", "n00dles" },
+            SelectedIndex = 0,
+            Padding = new Thickness(8)
+        };
+
+        StackPanel Field(string caption, UIElement control)
+        {
+            var field = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+            field.Children.Add(Label(caption, 10, true));
+            if (control is FrameworkElement element)
+            {
+                element.Margin = new Thickness(0, 6, 0, 0);
+            }
+            field.Children.Add(control);
+            return field;
+        }
+
+        var stepPanels = new List<UIElement>();
+        var templateStep = new StackPanel();
+        templateStep.Children.Add(Label("Choose a starting point", 16, true));
+        templateStep.Children.Add(Label("Clone a shipped server to inherit sensible defaults, or start from a purpose-built template.", 12));
+        templateStep.Children.Add(Field("SERVER TEMPLATE", template));
+        templateStep.Children.Add(Label("Cloning copies the configuration as a starting point; the new server receives its own hostname and connections.", 12));
+        stepPanels.Add(Panel(templateStep));
+
+        var identityStep = new StackPanel();
+        identityStep.Children.Add(Label("Give the server a unique identity", 16, true));
+        identityStep.Children.Add(Label("Use a lowercase hostname slug. It becomes the server id referenced by connections and game commands.", 12));
+        identityStep.Children.Add(Field("HOSTNAME", hostname));
+        identityStep.Children.Add(Label("Example: tidelane-exchange", 11));
+        stepPanels.Add(Panel(identityStep));
+
+        var tuningStep = new StackPanel();
+        tuningStep.Children.Add(Label("Configure economy and access difficulty", 16, true));
+        tuningStep.Children.Add(Label("These values determine the server's reward ceiling and the level of access required to compromise it.", 12));
+        tuningStep.Children.Add(Field("MAX MONEY", maxMoney));
+        tuningStep.Children.Add(Field("DIFFICULTY", difficulty));
+        tuningStep.Children.Add(Field("REQUIRED HACKING LEVEL", requiredLevel));
+        tuningStep.Children.Add(Field("RAM (GB)", ram));
+        tuningStep.Children.Add(Field("AVAILABLE PORTS (comma-separated)", ports));
+        tuningStep.Children.Add(Field("REQUIRED PORTS", requiredPorts));
+        tuningStep.Children.Add(Label("Required ports must not exceed the number of available ports.", 11));
+        stepPanels.Add(Panel(tuningStep));
+
+        var wiringStep = new StackPanel();
+        wiringStep.Children.Add(Label("Connect the new server to the network", 16, true));
+        wiringStep.Children.Add(Label("Choose an existing neighbour. The wizard adds the server and a connection to network.json.", 12));
+        wiringStep.Children.Add(Field("CONNECT FROM", neighbour));
+        wiringStep.Children.Add(Label("The preview shows the new edge and the server's position in the network.", 12));
+        stepPanels.Add(Panel(wiringStep));
+
+        var reviewStep = new StackPanel();
+        reviewStep.Children.Add(Label("Review the proposed server", 16, true));
+        reviewStep.Children.Add(Label("Check the generated values and connection before staging this item in the working copy.", 12));
+        var reviewSummary = Label("", 13);
+        reviewSummary.FontFamily = new FontFamily("Consolas");
+        reviewStep.Children.Add(reviewSummary);
+        reviewStep.Children.Add(Label("This UI prototype does not stage or write files.", 11));
+        stepPanels.Add(Panel(reviewStep));
+
+        var stepNames = new[] { "1  Template", "2  Identity", "3  Tuning", "4  Wiring", "5  Review" };
+        var stepper = new UniformGrid { Columns = 5, Margin = new Thickness(0, 0, 0, 14) };
+        var stepButtons = new List<Button>();
+        var contentColumn = new Grid();
+        for (var i = 0; i < stepPanels.Count; i++)
+        {
+            var panel = stepPanels[i];
+            panel.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
+            contentColumn.Children.Add(panel);
+            var stepButton = new Button
+            {
+                Content = stepNames[i],
+                Tag = i,
+                Padding = new Thickness(8, 7, 8, 7),
+                Margin = new Thickness(0, 0, 5, 0),
+                Foreground = Brush("SecondaryTextBrush"),
+                Background = Brush("WindowBackgroundBrush"),
+                BorderBrush = Brush("PanelBorderBrush")
+            };
+            stepButtons.Add(stepButton);
+            stepper.Children.Add(stepButton);
+        }
+
+        var previewHostname = Label("", 16, true);
+        previewHostname.FontFamily = new FontFamily("Consolas");
+        var previewConnection = Label("", 13, true);
+        previewConnection.Foreground = Brush("AccentBrush");
+        var previewDetails = Label("", 12);
+        previewDetails.FontFamily = new FontFamily("Consolas");
         var preview = new StackPanel();
         preview.Children.Add(Label("NETWORK PREVIEW", 10, true));
-        preview.Children.Add(Label("harbor  ─────▶  tidelane-exchange", 16, true));
-        preview.Children.Add(Label("analyze tidelane-exchange", 12));
-        preview.Children.Add(Label("Hostname: tidelane-exchange"));
-        preview.Children.Add(Label("Money: $625,000"));
-        preview.Children.Add(Label("Difficulty: 13"));
-        preview.Children.Add(Label("Ports: http · sql · ssh"));
-        preview.Children.Add(Label("Draft destination: network.json"));
+        preview.Children.Add(Label("Representative network placement", 11));
+        preview.Children.Add(previewConnection);
+        preview.Children.Add(previewHostname);
+        preview.Children.Add(previewDetails);
+        preview.Children.Add(Label("Draft destination: network.json", 11));
+
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
+        Grid.SetColumn(contentColumn, 0);
         Grid.SetColumn(preview, 1);
-        form.Children.Add(Panel(preview));
-        return BuildPage("Wizard 1 of 2 · network", "Add server + connection", "A guided path for staging a server and its connection in the network draft. The preview is representative; no files are written.", form,
-            new TextBlock { Text = "STEP 1  Template     →     STEP 2  Identity     →     STEP 3  Tuning     →     STEP 4  Wiring     →     STEP 5  Review", Foreground = Brush("AccentBrush"), FontWeight = FontWeights.SemiBold });
+        body.Children.Add(contentColumn);
+        body.Children.Add(Panel(preview));
+
+        var stepStatus = Label("Step 1 of 5 · Choose a template", 11);
+        stepStatus.VerticalAlignment = VerticalAlignment.Center;
+        var previous = new Button { Content = "← Previous", Padding = new Thickness(12, 7, 12, 7), IsEnabled = false };
+        var next = new Button { Content = "Next →", Padding = new Thickness(12, 7, 12, 7) };
+        var navigation = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 12, 0, 0) };
+        DockPanel.SetDock(stepStatus, Dock.Left);
+        navigation.Children.Add(stepStatus);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        actions.Children.Add(previous);
+        actions.Children.Add(next);
+        DockPanel.SetDock(actions, Dock.Right);
+        navigation.Children.Add(actions);
+
+        var currentStep = 0;
+        void UpdatePreview()
+        {
+            var host = string.IsNullOrWhiteSpace(hostname.Text) ? "(hostname required)" : hostname.Text.Trim();
+            var from = neighbour.SelectedItem?.ToString() ?? "harbor";
+            previewConnection.Text = $"{from}  ─────▶  {host}";
+            previewHostname.Text = host;
+            previewDetails.Text = $"Template: {template.SelectedItem}\nMoney: ${maxMoney.Text}\nDifficulty: {difficulty.Text}\nRequired level: {requiredLevel.Text}\nRAM: {ram.Text} GB\nPorts: {ports.Text}\nRequired ports: {requiredPorts.Text}";
+            reviewSummary.Text = $"hostname       {host}\ntemplate       {template.SelectedItem}\nmax money      ${maxMoney.Text}\ndifficulty     {difficulty.Text}\nrequired level {requiredLevel.Text}\nRAM            {ram.Text} GB\nports          {ports.Text}\nrequired ports {requiredPorts.Text}\nconnection     {from} → {host}\nfile           network.json";
+        }
+
+        void ShowStep(int index)
+        {
+            currentStep = Math.Clamp(index, 0, stepPanels.Count - 1);
+            for (var i = 0; i < stepPanels.Count; i++)
+            {
+                stepPanels[i].Visibility = i == currentStep ? Visibility.Visible : Visibility.Collapsed;
+                stepButtons[i].Foreground = Brush(i == currentStep ? "AccentBrush" : "SecondaryTextBrush");
+                stepButtons[i].FontWeight = i == currentStep ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+            previous.IsEnabled = currentStep > 0;
+            next.IsEnabled = currentStep < stepPanels.Count - 1;
+            stepStatus.Text = $"Step {currentStep + 1} of 5 · {stepNames[currentStep][3..]}";
+            UpdatePreview();
+        }
+
+        previous.Click += (_, _) => ShowStep(currentStep - 1);
+        next.Click += (_, _) => ShowStep(currentStep + 1);
+        for (var i = 0; i < stepButtons.Count; i++)
+        {
+            var stepIndex = i;
+            stepButtons[i].Click += (_, _) => ShowStep(stepIndex);
+        }
+        hostname.TextChanged += (_, _) => UpdatePreview();
+        maxMoney.TextChanged += (_, _) => UpdatePreview();
+        difficulty.TextChanged += (_, _) => UpdatePreview();
+        requiredLevel.TextChanged += (_, _) => UpdatePreview();
+        ram.TextChanged += (_, _) => UpdatePreview();
+        ports.TextChanged += (_, _) => UpdatePreview();
+        requiredPorts.TextChanged += (_, _) => UpdatePreview();
+        template.SelectionChanged += (_, _) => UpdatePreview();
+        neighbour.SelectionChanged += (_, _) => UpdatePreview();
+        UpdatePreview();
+
+        var wizard = new StackPanel();
+        wizard.Children.Add(stepper);
+        wizard.Children.Add(body);
+        wizard.Children.Add(navigation);
+        return BuildPage("Wizard 1 of 2 · network", "Add server + connection",
+            "A guided five-step flow for defining a server, tuning its properties and connecting it to the existing network. Values and preview are representative; no files are written.",
+            wizard);
     }
 
     private UIElement BuildEventWizard()
@@ -273,6 +433,17 @@ public partial class MainWindow : MetroWindow
         DetailReferences.Text = row.References;
         DetailValidation.Text = row.Validation;
         JsonPanel.Text = row.JsonPreview;
+    }
+
+    private bool drawerExpanded = true;
+
+    private void DrawerToggle_Click(object sender, RoutedEventArgs e)
+    {
+        drawerExpanded = !drawerExpanded;
+        DrawerGrid.Height = drawerExpanded ? 205 : 36;
+        DrawerContent.Visibility = drawerExpanded ? Visibility.Visible : Visibility.Collapsed;
+        DrawerToggleButton.Content = drawerExpanded ? "⌄" : "›";
+        DrawerToggleButton.ToolTip = drawerExpanded ? "Collapse bottom panel" : "Expand bottom panel";
     }
 
     private void DrawerTab_Click(object sender, RoutedEventArgs e)
