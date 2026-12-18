@@ -177,6 +177,20 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public void ProblemsChanged_RefreshesCatalogValidationAndSelectedProblems()
+    {
+        var session = CreateSession();
+        var viewModel = new WorkspaceViewModel(session);
+        Assert.Empty(viewModel.SelectedProblems);
+
+        session.WorkingCopy.GetFile("network").ReplaceDefinition(CreateNetwork(invalidGateway: true), "edge-kiosk");
+        session.NotifyProblemsChanged();
+
+        Assert.StartsWith("✕", Assert.Single(viewModel.FilteredRows, row => row.Id == "edge-kiosk").Validation);
+        Assert.NotEmpty(viewModel.SelectedProblems);
+    }
+
+    [Fact]
     public void SessionChanged_RefreshesNetworkCatalog()
     {
         var session = CreateSession();
