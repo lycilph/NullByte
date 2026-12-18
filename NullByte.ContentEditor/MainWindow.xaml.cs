@@ -765,6 +765,11 @@ public partial class MainWindow : MetroWindow
         {
             "Servers" or "Connections" => "network.json · representative excerpt",
             "Milestones" or "Capabilities" or "Programs" => "progression.json · representative excerpt",
+            "Facilities" or "Courses" or "Companies" or "Crimes" => "activities.json · representative excerpt",
+            "Balance settings" => "balance.json · configuration values",
+            "Factions" => "factions.json · representative excerpt",
+            "Augmentations" => "augmentations.json · representative excerpt",
+            "Manifest" => "manifest.json · read-only content metadata",
             _ => "narrative/*.json · representative excerpt"
         };
 
@@ -909,6 +914,68 @@ public partial class MainWindow : MetroWindow
             {
                 Row("httpworm", "HTTP port opener", "$500,000", "✓ Valid", "Program", json: """{ "id": "httpworm" }"""),
                 Row("sqlinject", "SQL port opener", "$1,500,000", "✓ Valid", "Program", json: """{ "id": "sqlinject" }""")
+            },
+            ["Facilities"] = new()
+            {
+                Row("rothman-university", "university", "Experience ×1 · cost ×1", "✓ Valid", "Facility", json: """{ "name": "rothman-university", "kind": "university", "experienceMultiplier": 1, "costMultiplier": 1 }"""),
+                Row("summit-university", "university", "Experience ×2 · cost ×3", "✓ Valid", "Facility", json: """{ "name": "summit-university", "kind": "university", "experienceMultiplier": 2, "costMultiplier": 3 }"""),
+                Row("iron-gym", "gym", "Experience ×1 · cost ×1", "✓ Valid", "Facility", json: """{ "name": "iron-gym", "kind": "gym" }"""),
+                Row("powerhouse-gym", "gym", "Experience ×2 · cost ×4", "✓ Valid", "Facility", json: """{ "name": "powerhouse-gym", "kind": "gym" }""")
+            },
+            ["Courses"] = new()
+            {
+                Row("computer-science", "university", "Hacking XP · 0.5/sec · Rothman only", "✓ Valid", "Course", json: """{ "name": "computer-science", "kind": "university", "costPerSecond": 0 }"""),
+                Row("algorithms", "university", "Hacking XP · 2/sec · $40/sec", "✓ Valid", "Course", json: """{ "name": "algorithms", "costPerSecond": 40 }"""),
+                Row("management", "university", "Charisma XP · 1/sec · $40/sec", "✓ Valid", "Course", json: """{ "name": "management", "costPerSecond": 40 }"""),
+                Row("leadership", "university", "Charisma XP · 2/sec · $80/sec", "✓ Valid", "Course", json: """{ "name": "leadership", "costPerSecond": 80 }"""),
+                Row("strength", "gym", "Strength XP · 1/sec · $30/sec", "✓ Valid", "Course", json: """{ "name": "strength", "kind": "gym" }"""),
+                Row("defense", "gym", "Defense XP · 1/sec · $30/sec", "✓ Valid", "Course", json: """{ "name": "defense", "kind": "gym" }"""),
+                Row("dexterity", "gym", "Dexterity XP · 1/sec · $30/sec", "✓ Valid", "Course", json: """{ "name": "dexterity", "kind": "gym" }"""),
+                Row("agility", "gym", "Agility XP · 1/sec · $30/sec", "✓ Valid", "Course", json: """{ "name": "agility", "kind": "gym" }""")
+            },
+            ["Companies"] = new()
+            {
+                Row("pixelworks", "Software and security careers", "Company activities · ranks and reputation", "✓ Valid", "Company", json: """{ "name": "pixelworks", "careers": [ ... ] }"""),
+                Row("ironclad-systems", "Corporate careers", "Company activities · ranks and reputation", "✓ Valid", "Company", json: """{ "name": "ironclad-systems", "careers": [ ... ] }"""),
+                Row("meridian-dynamics", "Corporate careers", "Company activities · ranks and reputation", "✓ Valid", "Company", json: """{ "name": "meridian-dynamics", "careers": [ ... ] }""")
+            },
+            ["Crimes"] = new()
+            {
+                Row("shoplift", "Low-risk crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "shoplift" }"""),
+                Row("rob-store", "Store robbery", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "rob-store" }"""),
+                Row("mug", "Street crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "mug" }"""),
+                Row("larceny", "Property crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "larceny" }"""),
+                Row("deal-drugs", "Organized crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "deal-drugs" }"""),
+                Row("homicide", "High-risk crime", "Crime activity · success and reward configuration", "✓ Valid", "Crime", json: """{ "name": "homicide" }""")
+            },
+            ["Balance settings"] = new()
+            {
+                Row("hackChanceSkillFactor", "1.75", "Player hacking skill contribution to hack chance", "Configuration", "Balance setting", json: """{ "hackChanceSkillFactor": 1.75 }"""),
+                Row("hackingChanceMultiplier", "1", "Global hacking success chance multiplier", "Configuration", "Balance setting", json: """{ "hackingChanceMultiplier": 1 }"""),
+                Row("hackBalanceFactor", "240", "Divisor for money stolen per successful thread", "Configuration", "Balance setting", json: """{ "hackBalanceFactor": 240 }""")
+            },
+            ["Factions"] = new()
+            {
+                Row("ghostline", "Network operators", "Hacking · field work", "✓ Valid", "Faction", json: """{ "name": "ghostline", "requirements": { "hackingLevel": 50 } }"""),
+                Row("nightwatch", "Network auditors", "Hacking · field work", "✓ Valid", "Faction", json: """{ "name": "nightwatch" }"""),
+                Row("blackice-circle", "Blackice operators", "Hacking · field · security", "✓ Valid", "Faction", json: """{ "name": "blackice-circle" }"""),
+                Row("null-order", "Null host adherents", "Hacking", "✓ Valid", "Faction", json: """{ "name": "null-order" }"""),
+                Row("redline", "Couriers and breakers", "Field · security", "✓ Valid", "Faction", json: """{ "name": "redline" }"""),
+                Row("ironclad-guild", "Ironclad Systems inner circle", "Hacking · field · security", "✓ Valid", "Faction", json: """{ "name": "ironclad-guild" }"""),
+                Row("meridian-cartel", "Meridian Dynamics executives", "Hacking · field · security", "✓ Valid", "Faction", json: """{ "name": "meridian-cartel" }"""),
+                Row("test-lab", "Research collective", "Hacking · field · security", "✓ Valid", "Faction", json: """{ "name": "test-lab" }""")
+            },
+            ["Augmentations"] = new()
+            {
+                Row("synaptic-bridge", "Hacking skill ×1.08", "$60,000 · 250 reputation", "✓ Valid", "Augmentation", json: """{ "name": "synaptic-bridge", "basePrice": 60000, "effects": { "hackingSkill": 1.08 } }"""),
+                Row("neural-overclock", "Hacking speed ×1.05 · chance ×1.10", "$90,000 · 400 reputation", "✓ Valid", "Augmentation", json: """{ "name": "neural-overclock", "basePrice": 90000 }"""),
+                Row("cache-optimizer", "Hacking money ×1.10", "$120,000 · 600 reputation", "✓ Valid", "Augmentation", json: """{ "name": "cache-optimizer", "basePrice": 120000 }"""),
+                Row("wetware-compiler", "Hacking experience ×1.20", "$150,000 · 800 reputation", "✓ Valid", "Augmentation", json: """{ "name": "wetware-compiler", "basePrice": 150000 }"""),
+                Row("packet-sniffer", "Hacking chance ×1.12 · speed ×1.05", "$180,000 · 900 reputation", "✓ Valid", "Augmentation", json: """{ "name": "packet-sniffer", "basePrice": 180000 }""")
+            },
+            ["Manifest"] = new()
+            {
+                Row("nullbyte.default", "Content package", "Version 1.0.0 · format 1", "Read-only", "Manifest", json: """{ "formatVersion": 1, "contentId": "nullbyte.default", "contentVersion": "1.0.0" }""")
             },
             ["Events"] = new()
             {
