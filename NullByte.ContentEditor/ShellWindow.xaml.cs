@@ -87,7 +87,7 @@ public partial class ShellWindow : MetroWindow
     private TextBlock Label(string text, double size = 13, bool strong = false) =>
         new() { Text = text, Foreground = Brush("PrimaryTextBrush"), FontSize = size, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
 
-    private UIElement BuildGraphPage() => new GraphAtlasView(graphViewModel);
+    private object BuildGraphPage() => graphViewModel;
 
     private UIElement BuildWizardsPage()
     {
