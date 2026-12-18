@@ -631,14 +631,15 @@ reset, not an extension of the current code-behind prototype.
 - [x] Removed StartupUri and made App configure DI, resolve the shell and
   own the service-provider lifetime.
 - [x] Renamed MainWindow to ShellWindow.
-- [x] Introduced ShellViewModel for current surface/category state and
-  command-based surface/category navigation; the shell now consumes those
-  requests to render the existing surfaces.
+- [x] Introduced ShellViewModel for current surface/category state,
+  command-based navigation and drawer expansion/tab state; the shell consumes
+  navigation requests to render the existing surfaces and binds drawer state
+  directly to view-model properties/commands.
 - [x] Added a dedicated NullByte.ContentEditor.Tests project with initial
   shell navigation command tests and included it in NullByte.slnx.
 - [ ] Remaining F1.1 work: extract Workspace, Graph, Wizards, Overview,
   Publish and drawer into feature views/view models; move keyboard and
-  drawer state/commands out of code-behind; add DataTemplate view resolution;
+  catalog search/selection state out of code-behind; add DataTemplate view resolution;
   establish dialog/navigation boundaries; add architecture checks; and
   complete visual/build/test validation.
 
