@@ -9,6 +9,9 @@ public partial class WizardsViewModel : ObservableObject
     [ObservableProperty]
     private string? currentWizard;
 
+    public ServerWizardViewModel Server { get; } = new();
+    public EventWizardViewModel Event { get; } = new();
+
     [RelayCommand]
     private void OpenWizard(string wizard)
     {
