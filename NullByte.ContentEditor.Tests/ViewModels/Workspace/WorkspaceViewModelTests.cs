@@ -241,7 +241,7 @@ public sealed class WorkspaceViewModelTests
         viewModel.SelectedSortId = "Primary";
 
         Assert.Equal(
-            ["market.inspect", "network.scan", "server.root-access"],
+            new[] {"market.inspect", "network.scan", "server.root-access"],
             viewModel.FilteredRows.Select(row => row.Id));
     }
 
