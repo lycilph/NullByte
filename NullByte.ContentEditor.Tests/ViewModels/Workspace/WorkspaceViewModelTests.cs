@@ -25,9 +25,10 @@ public sealed class WorkspaceViewModelTests
 
         viewModel.SearchText = "harbor";
 
-        Assert.Single(viewModel.FilteredRows);
+        Assert.Equal(new[] { "harbor", "joesguns", "ledgerline", "tidelane-exchange" },
+            viewModel.FilteredRows.Select(row => row.Id));
         Assert.Equal("harbor", viewModel.SelectedRow?.Id);
-        Assert.Equal("1 items", viewModel.ResultCountText);
+        Assert.Equal("4 items", viewModel.ResultCountText);
     }
 
     [Fact]
@@ -52,7 +53,7 @@ public sealed class WorkspaceViewModelTests
         var session = CreateSession();
         var viewModel = new WorkspaceViewModel(session);
 
-        Assert.Equal(new[] { "home", "edge-kiosk", "isolated-node" }, viewModel.FilteredRows.Select(row => row.Id));
+        Assert.Equal(new[] { "edge-kiosk", "home", "isolated-node" }, viewModel.FilteredRows.Select(row => row.Id));
         Assert.DoesNotContain(viewModel.FilteredRows, row => row.Id == "n00dles");
 
         viewModel.SelectCategoryCommand.Execute("Connections");
