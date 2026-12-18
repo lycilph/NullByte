@@ -18,11 +18,9 @@ public partial class ShellWindow : MetroWindow
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs;
     private ICollectionView? currentView;
 
-    private readonly ShellViewModel viewModel;
-
     public ShellWindow(ShellViewModel viewModel)
     {
-        this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        ArgumentNullException.ThrowIfNull(viewModel);
         InitializeComponent();
         DataContext = viewModel;
         viewModel.SurfaceRequested += OnSurfaceRequested;
