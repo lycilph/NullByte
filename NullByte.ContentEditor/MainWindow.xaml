@@ -324,7 +324,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Background="{DynamicResource WindowBackgroundBrush}" LastChildFill="False">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
-                        <TextBlock Text="⌄" Foreground="{DynamicResource AccentBrush}" FontSize="17" Margin="0,0,10,0" />
+                        <Button x:Name="DrawerToggleButton" Content="⌄" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Click="DrawerToggle_Click" ToolTip="Collapse bottom panel" />
                         <TextBlock Text="Problems" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="  ✕1 error" Foreground="{DynamicResource DangerBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
                         <TextBlock Text="  ⚠2 warnings" Foreground="{DynamicResource WarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -335,7 +335,7 @@
                         <Button Content="Output" Style="{StaticResource NavigationButtonStyle}" Click="DrawerTab_Click" Tag="Output" />
                     </StackPanel>
                 </DockPanel>
-                <Grid Grid.Row="1" Margin="14,8">
+                <Grid x:Name="DrawerContent" Grid.Row="1" Margin="14,8">
                     <StackPanel x:Name="ProblemsPanel">
                         <TextBlock Text="✕  NB5xxx  narrative/events.json  ·  Unknown placeholder {host} in system.tidelane-first-hack"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,3" />
