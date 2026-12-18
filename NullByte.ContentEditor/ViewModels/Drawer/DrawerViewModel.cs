@@ -18,9 +18,15 @@ public partial class DrawerViewModel : ObservableObject
         .ToArray();
     public bool IsFilteredProblemsEmpty => FilteredProblems.Count == 0;
     public string ProblemSummary =>
-        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error)} errors · " +
-        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning)} warnings · " +
-        $"{Problems.Count(problem => problem.Severity == ContentProblemSeverity.Info)} info";
+        $"{CountLabel(ContentProblemSeverity.Error, "error")} · " +
+        $"{CountLabel(ContentProblemSeverity.Warning, "warning")} · " +
+        $"{CountLabel(ContentProblemSeverity.Info, "info")}";
+
+    private string CountLabel(ContentProblemSeverity severity, string label)
+    {
+        var count = Problems.Count(problem => problem.Severity == severity);
+        return $"{count} {label}{(count == 1 ? string.Empty : "s")}";
+    }
 
     public DrawerViewModel(WorkspaceViewModel workspace, IContentSessionService? contentSession = null)
     {
