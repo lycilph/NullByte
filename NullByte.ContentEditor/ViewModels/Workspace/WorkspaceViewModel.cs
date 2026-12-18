@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullByte.Content.Network;
+using NullByte.ContentEditor.Services.Content;
 using System.Collections.ObjectModel;
 
 namespace NullByte.ContentEditor.ViewModels.Workspace;
@@ -7,6 +9,7 @@ namespace NullByte.ContentEditor.ViewModels.Workspace;
 public partial class WorkspaceViewModel : ObservableObject
 {
     private readonly Dictionary<string, ObservableCollection<CatalogRow>> catalogs = CreateSampleCatalogs();
+    private readonly IContentSessionService? contentSession;
 
     public ObservableCollection<CatalogRow> FilteredRows { get; } = [];
 
@@ -28,11 +31,32 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private string resultCountText = string.Empty;
 
+    [ObservableProperty]
+    private string networkFacet = "All";
+
+    [ObservableProperty]
+    private string networkSort = "Hostname";
+
+    [ObservableProperty]
+    private bool sortDescending;
+
+    public bool IsNetworkCatalog => SelectedCategory is "Servers" or "Connections";
+    public bool IsServerCatalog => SelectedCategory == "Servers";
+    public bool IsConnectionCatalog => SelectedCategory == "Connections";
     public string SelectedRowSubtitle => SelectedRow is null ? string.Empty : $"{SelectedRow.Kind} · {SelectedRow.State}";
 
-    public WorkspaceViewModel() => SelectCategory("Servers");
+    public WorkspaceViewModel(IContentSessionService? contentSession = null)
+    {
+        this.contentSession = contentSession;
+        if (contentSession is not null)
+            contentSession.SessionChanged += OnContentSessionChanged;
+        SelectCategory("Servers");
+    }
 
     partial void OnSearchTextChanged(string value) => RefreshRows();
+    partial void OnNetworkFacetChanged(string value) => RefreshRows();
+    partial void OnNetworkSortChanged(string value) => RefreshRows();
+    partial void OnSortDescendingChanged(bool value) => RefreshRows();
 
     partial void OnSelectedRowChanged(CatalogRow? value) => OnPropertyChanged(nameof(SelectedRowSubtitle));
 
@@ -45,42 +69,206 @@ public partial class WorkspaceViewModel : ObservableObject
 
         SelectedCategory = category;
         SearchText = string.Empty;
+        NetworkFacet = "All";
+        NetworkSort = category == "Connections" ? "From" : "Hostname";
+        SortDescending = false;
+        OnPropertyChanged(nameof(IsNetworkCatalog));
+        OnPropertyChanged(nameof(IsServerCatalog));
+        OnPropertyChanged(nameof(IsConnectionCatalog));
         CatalogTitle = category;
         CatalogSubtitle = category switch
         {
-            "Servers" or "Connections" => "network.json · representative excerpt",
-            "Milestones" or "Capabilities" or "Programs" => "progression.json · representative excerpt",
-            "Facilities" or "Courses" or "Companies" or "Crimes" => "activities.json · representative excerpt",
-            "Balance settings" => "balance.json · configuration values",
-            "Factions" => "factions.json · representative excerpt",
-            "Augmentations" => "augmentations.json · representative excerpt",
+            "Servers" or "Connections" => contentSession is null
+                ? "network.json · presentation-only sample"
+                : "network.json · active content package",
+            "Milestones" or "Capabilities" or "Programs" => "Presentation-only sample · progression.json",
+            "Facilities" or "Courses" or "Companies" or "Crimes" => "Presentation-only sample · activities.json",
+            "Balance settings" => "Presentation-only sample · balance.json",
+            "Factions" => "Presentation-only sample · factions.json",
+            "Augmentations" => "Presentation-only sample · augmentations.json",
             "Manifest" => "manifest.json · read-only content metadata",
-            _ => "narrative/*.json · representative excerpt"
+            _ => "Presentation-only sample · narrative/*.json"
         };
 
         RefreshRows();
     }
 
+    private void OnContentSessionChanged(object? sender, EventArgs e) => RefreshRows();
+
     private void RefreshRows()
     {
-        if (!catalogs.TryGetValue(SelectedCategory, out var rows))
-            return;
-
+        var rows = GetCurrentRows();
+        if (contentSession is not null && SelectedCategory == "Servers")
+            CatalogSubtitle = $"network.json · {rows.Count} servers";
+        else if (contentSession is not null && SelectedCategory == "Connections")
+            CatalogSubtitle = $"network.json · {rows.Count} connections";
         var query = SearchText.Trim();
-        var filtered = rows.Where(row => string.IsNullOrEmpty(query)
+        IEnumerable<CatalogRow> filtered = rows.Where(row => string.IsNullOrEmpty(query)
             || row.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.Primary.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.Secondary.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || row.State.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+            || row.State.Contains(query, StringComparison.OrdinalIgnoreCase));
 
+        if (contentSession is not null && IsNetworkCatalog)
+            filtered = filtered.Where(MatchesNetworkFacet);
+
+        if (IsNetworkCatalog)
+            filtered = SortNetworkRows(filtered);
+
+        var result = filtered.ToArray();
         FilteredRows.Clear();
-        foreach (var row in filtered)
+        foreach (var row in result)
             FilteredRows.Add(row);
 
         ResultCountText = $"{FilteredRows.Count} items";
         if (SelectedRow is null || !FilteredRows.Contains(SelectedRow))
             SelectedRow = FilteredRows.FirstOrDefault();
+        else
+            OnPropertyChanged(nameof(SelectedRowSubtitle));
     }
+
+    private IReadOnlyList<CatalogRow> GetCurrentRows()
+    {
+        if (contentSession is null || !IsNetworkCatalog)
+            return catalogs.TryGetValue(SelectedCategory, out var sampleRows) ? sampleRows : [];
+
+        if (contentSession.WorkingCopy.GetFile("network").CurrentDefinition is not NetworkContentDefinition network)
+            return [];
+
+        var errors = contentSession.NetworkValidationErrors;
+        var networkDraft = contentSession.WorkingCopy.GetFile("network");
+        if (SelectedCategory == "Servers")
+        {
+            var connectionsByServer = network.Connections
+                .SelectMany(connection => new[]
+                {
+                    (Server: connection.From, Other: connection.To),
+                    (Server: connection.To, Other: connection.From)
+                })
+                .GroupBy(item => item.Server, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Select(item => item.Other).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                    StringComparer.OrdinalIgnoreCase);
+
+            return network.Servers.Select((server, index) =>
+            {
+                var itemErrors = errors.Where(error => error.Path.StartsWith($"servers[{index}]", StringComparison.Ordinal)
+                    || (server.IsHomeServer && error.Path == "servers")).ToArray();
+                var isDraft = networkDraft.IsDirty
+                    && (networkDraft.DirtyItemIds.Count == 0 || networkDraft.DirtyItemIds.Contains(server.Hostname));
+                var adjacent = connectionsByServer.TryGetValue(server.Hostname, out var neighbors)
+                    ? string.Join(" · ", neighbors.Order(StringComparer.OrdinalIgnoreCase))
+                    : "—";
+                var ports = server.Ports.Count == 0 ? "—" : string.Join(" · ", server.Ports);
+                var state = string.Join(" · ", new[]
+                {
+                    server.IsHomeServer ? "Home" : string.Empty,
+                    isDraft ? "● Draft" : string.Empty
+                }.Where(value => value.Length > 0));
+                if (state.Length == 0)
+                    state = itemErrors.Length == 0 ? "✓ Valid" : $"✕ {itemErrors.Length} errors";
+
+                return new CatalogRow(
+                    server.Hostname,
+                    FormatMoney(server.MaximumMoney),
+                    ports,
+                    state,
+                    "Server",
+                    FormatMoney(server.MaximumMoney),
+                    server.BaseDifficulty.ToString("0.##"),
+                    server.RequiredHackingLevel.ToString(),
+                    $"{server.MaximumRam:0.##} GB",
+                    ports,
+                    adjacent,
+                    $"{connectionsByServer.GetValueOrDefault(server.Hostname, []).Length} connection(s)",
+                    FormatValidation(itemErrors),
+                    "{ }")
+                {
+                    IsDraft = isDraft,
+                    SortValue = NetworkSort switch
+                    {
+                        "Money" => server.MaximumMoney,
+                        "Difficulty" => server.BaseDifficulty,
+                        "Hacking level" => server.RequiredHackingLevel,
+                        "RAM" => server.MaximumRam,
+                        _ => 0
+                    }
+                };
+            }).ToArray();
+        }
+
+        return network.Connections.Select((connection, index) =>
+        {
+            var itemErrors = errors.Where(error => error.Path.StartsWith($"connections[{index}]", StringComparison.Ordinal)).ToArray();
+            var id = $"{connection.From} → {connection.To}";
+            var isDraft = networkDraft.IsDirty
+                && (networkDraft.DirtyItemIds.Count == 0 || networkDraft.DirtyItemIds.Contains(id));
+            var state = isDraft ? "● Draft" : itemErrors.Length == 0 ? "✓ Valid" : $"✕ {itemErrors.Length} errors";
+            return new CatalogRow(
+                id,
+                connection.From,
+                connection.To,
+                state,
+                "Connection",
+                "—",
+                "—",
+                "—",
+                "—",
+                "—",
+                $"{connection.From} ↔ {connection.To}",
+                "Network connection",
+                FormatValidation(itemErrors),
+                "{ }")
+            {
+                IsDraft = isDraft
+            };
+        }).ToArray();
+    }
+
+    private bool MatchesNetworkFacet(CatalogRow row)
+    {
+        if (NetworkFacet == "All")
+            return true;
+
+        if (SelectedCategory == "Servers")
+        {
+            return NetworkFacet switch
+            {
+                "Home server" => row.State.Contains("Home", StringComparison.Ordinal),
+                "With ports" => row.Ports != "—",
+                "Without ports" => row.Ports == "—",
+                "Connected" => !row.References.StartsWith("0 ", StringComparison.Ordinal),
+                "Orphaned" => row.References.StartsWith("0 ", StringComparison.Ordinal),
+                "Drafts" => row.IsDraft,
+                "Invalid" => row.Validation.StartsWith("✕", StringComparison.Ordinal),
+                _ => true
+            };
+        }
+
+        return NetworkFacet switch
+        {
+            "Drafts" => row.IsDraft,
+            "Invalid" => row.Validation.StartsWith("✕", StringComparison.Ordinal),
+            _ => true
+        };
+    }
+
+    private IEnumerable<CatalogRow> SortNetworkRows(IEnumerable<CatalogRow> rows)
+    {
+        IOrderedEnumerable<CatalogRow> sorted = SelectedCategory == "Connections"
+            ? NetworkSort == "To"
+                ? rows.OrderBy(row => row.Secondary, StringComparer.OrdinalIgnoreCase)
+                : rows.OrderBy(row => row.Primary, StringComparer.OrdinalIgnoreCase)
+            : NetworkSort == "Hostname"
+                ? rows.OrderBy(row => row.Id, StringComparer.OrdinalIgnoreCase)
+                : rows.OrderBy(row => row.SortValue).ThenBy(row => row.Id, StringComparer.OrdinalIgnoreCase);
+
+        return SortDescending ? sorted.Reverse() : sorted;
+    }
+
+    private static string FormatMoney(double value) => $"{value:N0}";
+
+    private static string FormatValidation(IReadOnlyCollection<NetworkContentValidationError> errors) =>
+        errors.Count == 0 ? "✓ Valid" : $"✕ {errors.Count} error(s): {errors.First().Message}";
 
     private static Dictionary<string, ObservableCollection<CatalogRow>> CreateSampleCatalogs()
     {
@@ -216,4 +404,8 @@ public partial class WorkspaceViewModel : ObservableObject
 public sealed record CatalogRow(
     string Id, string Primary, string Secondary, string State, string Kind,
     string Money, string Difficulty, string Level, string Ram, string Ports,
-    string Connections, string References, string Validation, string JsonPreview);
+    string Connections, string References, string Validation, string JsonPreview)
+{
+    public bool IsDraft { get; init; }
+    public double SortValue { get; init; }
+}

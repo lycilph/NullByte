@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3–F5 remain pending.
-Updated on `feature/content-editor-f1-2-store` — F1.2 source resolution and working-copy foundation complete and runtime-verified. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1 and F1.3.2 implementation is complete pending runtime verification; F1.3.3–F5 remain pending.
+Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching and F1.3.2 network catalogs implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -710,31 +710,59 @@ editor.
 
 #### F1.3 — functional network catalog, detail editing and package switching
 
-- [ ] Add an explicit **Open Content Package** workflow, selecting a
+##### F1.3.1 — package switching
+
+**Implementation complete; runtime verification pending.**
+
+- [x] Add an explicit **Open Content Package** workflow, selecting a
   `manifest.json` file rather than an arbitrary content file.
-- [ ] Resolve the package root from the selected manifest's directory and
+- [x] Resolve the package root from the selected manifest's directory and
   load the manifest plus its declared content files through the existing
   Infrastructure store.
-- [ ] Switch the active session, content identity/root and catalog data only
-  after the new package has loaded successfully. If loading fails, retain
-  the current package and report the failure.
-- [ ] If the current working copy is dirty, require an explicit choice:
+- [x] Switch the active session, content identity/root and catalog data only
+  after the new package has loaded successfully. If loading fails, retain the
+  current package and report the failure.
+- [x] If the current working copy is dirty, require an explicit choice:
   **Discard Changes and Open** or **Cancel**. Do not silently discard
   drafts; Save is not offered because publishing belongs to F1.4.
-- [ ] Persist the newly selected package root so it is used on the next
+- [x] Persist the newly selected package root so it is used on the next
   launch, while retaining the existing CLI/saved-setting/discovery/picker
   precedence.
-- [ ] Replace network sample data with actual `network.json` definitions.
-- [ ] Implement server and connection catalog tables with search, facets,
-  sorting, selection and draft/validation indicators.
+- [x] Add unit coverage for manifest selection, successful switching,
+  failed-load preservation and dirty-session confirmation.
+
+##### F1.3.2 — network catalog data
+
+**Implementation complete; runtime verification pending.**
+
+- [x] Replace network sample data with actual `network.json` definitions
+  from the active package's in-memory working copy.
+- [x] Implement server and connection catalog rows with search, selection,
+  server facets (home, ports, connected/orphaned, drafts and invalid) and
+  connection draft/invalid facets.
+- [x] Implement sorting by server hostname, money, difficulty, hacking level
+  and RAM, and by connection endpoint.
+- [x] Display per-item draft and canonical `NetworkContentValidator`
+  validation indicators in the catalog.
+- [x] Refresh network catalogs when the active content session changes.
+- [x] Keep all non-network catalogs explicitly labelled as presentation-only
+  until their assigned phase.
+
+##### F1.3.3 — detail editing and working-copy integration
+
 - [ ] Implement server and connection detail view models and editors for
   the supported fields.
 - [ ] Implement typed reference pickers backed by real network definitions.
 - [ ] Implement Clone as new with slug/id generation and live uniqueness
   checks.
+- [ ] Keep edits in the shared in-memory working copy; never write source
+  files from detail editors.
+
+##### F1.3.4 — JSON preview and integration
+
 - [ ] Connect the JSON preview to the current working copy.
-- [ ] Keep non-network catalogs and all non-network mock data clearly
-  presentation-only until their assigned phase.
+- [ ] Keep catalog selection, detail selection and preview synchronized
+  across package switches and edits.
 
 **Exit criteria:** authors can open and switch content packages through
 their manifests, with failed loads preserving the current session and dirty

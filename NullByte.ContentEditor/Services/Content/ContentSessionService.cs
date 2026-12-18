@@ -1,4 +1,5 @@
 using System.IO;
+using NullByte.Content.Network;
 using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Services.Content;
@@ -23,6 +24,10 @@ public sealed class ContentSessionService : IContentSessionService
     public ContentEditorLoadResult LoadResult { get; private set; }
     public ContentWorkingCopy WorkingCopy { get; private set; }
     public bool HasChanges => WorkingCopy.HasChanges;
+    public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors =>
+        WorkingCopy.GetFile("network").CurrentDefinition is NetworkContentDefinition network
+            ? ContentEditorStore.ValidateNetwork(network)
+            : [];
 
     /// <summary>
     /// Loads and validates a candidate package before persisting its root or replacing the active session.

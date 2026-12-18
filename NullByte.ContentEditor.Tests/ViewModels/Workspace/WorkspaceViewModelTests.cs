@@ -1,4 +1,7 @@
+using NullByte.Content.Network;
+using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.ViewModels.Workspace;
+using NullByte.Infrastructure.ContentEditing;
 
 namespace NullByte.ContentEditor.Tests.ViewModels.Workspace;
 
@@ -41,5 +44,164 @@ public sealed class WorkspaceViewModelTests
         Assert.Equal(string.Empty, viewModel.SearchText);
         Assert.NotEmpty(viewModel.FilteredRows);
         Assert.Contains("network.json", viewModel.CatalogSubtitle);
+    }
+
+    [Fact]
+    public void Constructor_WithContentSession_UsesLoadedNetworkDefinitions()
+    {
+        var session = CreateSession();
+        var viewModel = new WorkspaceViewModel(session);
+
+        Assert.Equal(new[] { "home", "edge-kiosk", "isolated-node" }, viewModel.FilteredRows.Select(row => row.Id));
+        Assert.DoesNotContain(viewModel.FilteredRows, row => row.Id == "n00dles");
+
+        viewModel.SelectCategoryCommand.Execute("Connections");
+
+        Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("home → edge-kiosk", viewModel.FilteredRows[0].Id);
+    }
+
+    [Fact]
+    public void NetworkFacetChanged_FiltersServersByExposedPorts()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.NetworkFacet = "With ports";
+
+        Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("edge-kiosk", viewModel.FilteredRows[0].Id);
+    }
+
+    [Fact]
+    public void NetworkFacetChanged_FiltersOrphanedServers()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.NetworkFacet = "Orphaned";
+
+        Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("isolated-node", viewModel.FilteredRows[0].Id);
+    }
+
+    [Fact]
+    public void NetworkSortChanged_SortsServersByMoneyAndDirection()
+    {
+        var viewModel = new WorkspaceViewModel(CreateSession());
+
+        viewModel.NetworkSort = "Money";
+
+        Assert.Equal("home", viewModel.FilteredRows[0].Id);
+
+        viewModel.SortDescending = true;
+
+        Assert.Equal("edge-kiosk", viewModel.FilteredRows[0].Id);
+    }
+
+    [Fact]
+    public void Constructor_WithDirtyNetworkItem_ShowsDraftIndicator()
+    {
+        var session = CreateSession();
+        session.WorkingCopy.GetFile("network").MarkItemDirty("edge-kiosk");
+
+        var viewModel = new WorkspaceViewModel(session);
+
+        var row = Assert.Single(viewModel.FilteredRows.Where(item => item.Id == "edge-kiosk"));
+        Assert.True(row.IsDraft);
+        Assert.Contains("Draft", row.State);
+    }
+
+    [Fact]
+    public void Constructor_WithInvalidNetworkItem_ShowsValidationIndicator()
+    {
+        var session = CreateSession(invalidGateway: true);
+        var viewModel = new WorkspaceViewModel(session);
+
+        var row = Assert.Single(viewModel.FilteredRows.Where(item => item.Id == "edge-kiosk"));
+
+        Assert.StartsWith("✕", row.Validation);
+    }
+
+    [Fact]
+    public void SessionChanged_RefreshesNetworkCatalog()
+    {
+        var session = CreateSession();
+        var viewModel = new WorkspaceViewModel(session);
+        var replacement = CreateNetwork() with
+        {
+            Servers = [.. CreateNetwork().Servers, new ServerDefinition { Hostname = "new-node" }]
+        };
+        session.WorkingCopy.GetFile("network").ReplaceDefinition(replacement, "new-node");
+
+        session.NotifySessionChanged();
+
+        Assert.Contains(viewModel.FilteredRows, row => row.Id == "new-node");
+    }
+
+    private static TestContentSession CreateSession(bool invalidGateway = false)
+    {
+        var network = CreateNetwork(invalidGateway);
+        var loadResult = new ContentEditorLoadResult(
+            new ContentEditorRoot("C:/Content", "sample.network", "1.0.0"),
+            [new ContentFileSnapshot("network", "C:/Content/network.json", network, null)]);
+        return new TestContentSession(loadResult);
+    }
+
+    private static NetworkContentDefinition CreateNetwork(bool invalidGateway = false) => new()
+    {
+        Servers =
+        [
+            new ServerDefinition
+            {
+                Hostname = "home",
+                IsHomeServer = true,
+                MaximumMoney = 0,
+                StartingMoney = 0,
+                MinimumSecurity = 1,
+                StartingSecurity = 1,
+                RequiredHackingLevel = 1,
+                Ports = [],
+                RequiredPorts = 0
+            },
+            new ServerDefinition
+            {
+                Hostname = "edge-kiosk",
+                MaximumMoney = 5000,
+                StartingMoney = 2500,
+                BaseDifficulty = invalidGateway ? -1 : 2,
+                MinimumSecurity = 1,
+                StartingSecurity = 2,
+                RequiredHackingLevel = 3,
+                MaximumRam = 4,
+                Ports = ["ssh"],
+                RequiredPorts = 1
+            },
+            new ServerDefinition
+            {
+                Hostname = "isolated-node",
+                MaximumMoney = 1000,
+                StartingMoney = 500,
+                MinimumSecurity = 1,
+                StartingSecurity = 1,
+                RequiredHackingLevel = 2,
+                MaximumRam = 2,
+                Ports = [],
+                RequiredPorts = 0
+            }
+        ],
+        Connections = [new ConnectionDefinition { From = "home", To = "edge-kiosk" }]
+    };
+
+    private sealed class TestContentSession(ContentEditorLoadResult loadResult) : IContentSessionService
+    {
+        public event EventHandler? SessionChanged;
+        public ContentEditorLoadResult LoadResult { get; } = loadResult;
+        public ContentWorkingCopy WorkingCopy { get; } = new(loadResult);
+        public bool HasChanges => WorkingCopy.HasChanges;
+        public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors =>
+            ContentEditorStore.ValidateNetwork((NetworkContentDefinition)WorkingCopy.GetFile("network").CurrentDefinition!);
+
+        public void OpenPackage(string manifestPath) => throw new NotSupportedException();
+
+        public void NotifySessionChanged() => SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 }

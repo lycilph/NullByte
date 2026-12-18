@@ -43,6 +43,13 @@ public sealed class ContentEditorStore
         return new ContentEditorLoadResult(root, files);
     }
 
+    /// <summary>Runs the canonical network validator for the editor's current in-memory definition.</summary>
+    public static IReadOnlyList<NetworkContentValidationError> ValidateNetwork(NetworkContentDefinition network)
+    {
+        ArgumentNullException.ThrowIfNull(network);
+        return new NetworkContentValidator().Validate(network);
+    }
+
     private ContentFileSnapshot LoadFile<T>(string key) where T : class
     {
         string path = Path.Combine(contentRoot, key);

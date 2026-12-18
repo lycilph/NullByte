@@ -1,4 +1,5 @@
 using NullByte.ContentEditor.Services.Navigation;
+using NullByte.Content.Network;
 using NullByte.ContentEditor.Services.Content;
 using NullByte.ContentEditor.Services.Dialogs;
 using NullByte.Infrastructure.ContentEditing;
@@ -107,6 +108,7 @@ public sealed class ShellViewModelTests
         public ContentWorkingCopy WorkingCopy { get; } = new(new ContentEditorLoadResult(
             new ContentEditorRoot("C:/Packages/current", "nullbyte.current", "1.0.0"), []));
         public bool HasChanges => hasChanges;
+        public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors => [];
         public int OpenCalls { get; private set; }
         public string? LastManifestPath { get; private set; }
 
