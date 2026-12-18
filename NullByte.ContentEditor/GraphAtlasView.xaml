@@ -221,7 +221,7 @@
                     <Separator Margin="0,18,0,14" />
                     <TextBlock Text="SELECTED NODE" FontSize="10" FontWeight="Bold"
                                Foreground="{DynamicResource SecondaryTextBrush}" />
-                    <TextBlock Text="{Binding SelectedNode.Id, TargetNullValue=No node selected}"
+                    <TextBlock Text="{Binding SelectedNode.Id, TargetNullValue='No node selected'}"
                                FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,10,0,0"
                                TextWrapping="Wrap" />
@@ -236,7 +236,7 @@
                     <Border Margin="0,14,0,0" Padding="9"
                             Background="{DynamicResource WindowBackgroundBrush}"
                             CornerRadius="4">
-                        <TextBlock Text="{Binding SelectedNode.Validation, TargetNullValue=Select a node to inspect validation}"
+                        <TextBlock Text="{Binding SelectedNode.Validation, TargetNullValue='Select a node to inspect validation'}"
                                    TextWrapping="Wrap" FontSize="11"
                                    Foreground="{DynamicResource SecondaryTextBrush}" />
                     </Border>
