@@ -708,8 +708,22 @@ content, shows its identity/root, and can hold a dirty working copy without
 modifying disk. Invalid individual files are reported without crashing the
 editor.
 
-#### F1.3 — functional network catalog and detail editing
+#### F1.3 — functional network catalog, detail editing and package switching
 
+- [ ] Add an explicit **Open Content Package** workflow, selecting a
+  `manifest.json` file rather than an arbitrary content file.
+- [ ] Resolve the package root from the selected manifest's directory and
+  load the manifest plus its declared content files through the existing
+  Infrastructure store.
+- [ ] Switch the active session, content identity/root and catalog data only
+  after the new package has loaded successfully. If loading fails, retain
+  the current package and report the failure.
+- [ ] If the current working copy is dirty, require an explicit choice:
+  **Discard Changes and Open** or **Cancel**. Do not silently discard
+  drafts; Save is not offered because publishing belongs to F1.4.
+- [ ] Persist the newly selected package root so it is used on the next
+  launch, while retaining the existing CLI/saved-setting/discovery/picker
+  precedence.
 - [ ] Replace network sample data with actual `network.json` definitions.
 - [ ] Implement server and connection catalog tables with search, facets,
   sorting, selection and draft/validation indicators.
@@ -722,9 +736,12 @@ editor.
 - [ ] Keep non-network catalogs and all non-network mock data clearly
   presentation-only until their assigned phase.
 
-**Exit criteria:** authors can inspect and edit servers and connections in
-the in-memory working copy; edits are reflected consistently in the
-catalog, detail inspector and JSON preview, with no disk writes.
+**Exit criteria:** authors can open and switch content packages through
+their manifests, with failed loads preserving the current session and dirty
+drafts protected by explicit confirmation. They can inspect and edit
+servers and connections in the in-memory working copy; edits are reflected
+consistently in the catalog, detail inspector and JSON preview, with no
+disk writes.
 
 #### F1.4 — validation, Problems, publishing and phase close
 
@@ -828,6 +845,12 @@ project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
 - **Validators/coverage:** each §11 check has a focused test over a small
   in-memory working copy; self-gating milestone and unreachable-server
   cases included.
+- **Package switching (Infrastructure/presentation):** selecting a
+  manifest resolves its containing package; a successful load replaces the
+  active session and persists the new root; a failed load leaves the prior
+  session/root active; a dirty session offers Discard Changes and Open or
+  Cancel, with Cancel preserving the working copy and discard clearing it
+  only after the replacement package has loaded successfully.
 - **Presentation (exe VMs):** shell navigation and surface selection
   commands; view-model state/commands; no view-model dependency on WPF
   controls; dirty tracking per file/item; condition builder round-trips
