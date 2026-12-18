@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1–F1.4 are complete, including runtime verification; F2–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview complete and runtime-verified; F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing, F1.4.4 external-change protection/Output and F1.4.5 shipped-network round-trip verification complete with CI and runtime verification. Malformed network content is handled as structured validation problems rather than crashing validation. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.5 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1–F1.4 are complete, including runtime verification; F2 scope and acceptance breakdown agreed 2026-12-18; F2–F5 implementation remains pending.
+Updated on `feature/content-editor-f2-spec` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview complete and runtime-verified; F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing, F1.4.4 external-change protection/Output and F1.4.5 shipped-network round-trip verification complete with CI and runtime verification. Malformed network content is handled as structured validation problems rather than crashing validation. F2 scope now explicitly covers complete type-specific overviews and detail editors for all ten v1 catalogs, including the network UI redesign; implementation remains pending.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -304,35 +304,101 @@ Shell layout (single window):
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Catalogs (v1):** Servers, Connections (network); Capabilities,
-  Programs, Systems, Milestones (progression); Narrative events,
-  Discoveries, Dialogue entries, Images (narrative). Remaining manifest
-  files appear in the overview as read-only entries (§8).
-- **Tables** show the identifying columns per type (hostname, id, factId,
-  granted capabilities count, act/category, …) plus a validation badge per
-  row and a draft marker. Search, Facet filters (e.g. servers by port /
-  requiredPorts / orphan-only), and sorting are first-class; key flows are
-  keyboard-driven (`/` search, ↑↓+Enter, `Ctrl+K` jump-to-id palette).
-- **Detail forms** are per-type hand-written templates (not reflection-
-  generated) for the irregular shapes, generated/simple fields otherwise:
-  numeric fields with range cross-checks (`requiredPorts ≤ ports.Count`),
-  port multi-select, fact picker (id + payload fields), `filters[]` rows
-  (field/operator/value constrained by the fact's payload), capability/
-  milestone/program/discovery/dialogue reference pickers that only list
-  real ids, and the **condition builder** — a recursive AllOf/AnyOf/Not
-  editor over the typed `ConditionDefinition` leaves
+- **Catalogs (v1):** exactly ten editable content types, each with its own
+  overview list and its own detail panel: Servers and Connections (network);
+  Capabilities, Programs, Systems and Milestones (progression); Events,
+  Discoveries, Dialogue entries and Images (narrative). The four later-phase
+  catalogs — Activities, Balance, Factions and Augmentations — remain out of
+  F2 and retain their existing read-only/overview treatment.
+- **Type-specific overview lists:** each of the ten catalogs defines its own
+  useful columns, row summary and type-specific filters. Do not route these
+  catalogs through a generic overview with only a title or label changed.
+  Illustrative columns include:
+  - Servers: hostname, address/network identity, ports, required ports,
+    connected status and validation/draft state.
+  - Connections: source server, target server, connection type and
+    validation/draft state.
+  - Capabilities: id, display name/description summary and references or
+    grants count.
+  - Programs: id, name, cost and relevant capability/system relationships.
+  - Systems: id, name and associated program/capability summary.
+  - Milestones: id, name, condition summary, granted capabilities and
+    fact trigger where applicable.
+  - Events: id, trigger fact, filter summary and resulting discovery or
+    narrative action.
+  - Discoveries: id, title/name, prerequisites and related narrative entries.
+  - Dialogue entries: id, speaker/title, act/category and choice/condition
+    summary.
+  - Images: id, asset/path, dimensions or presentation metadata and usage
+    references.
+  These are design guidance; final columns must reflect the actual typed
+  definition fields and remain concise enough for a dense workbench.
+- **Standard list interactions:** search, sorting, filtering, keyboard
+  navigation and selection behavior are consistent across all ten lists.
+  Search supports the identifying text/ids relevant to the type; sorting is
+  available for appropriate displayed columns; filters are type-specific
+  rather than forcing irrelevant facets onto every catalog. Preserve the
+  established keyboard flows (`/` focuses search, ↑↓ navigates rows,
+  Enter selects, and `Ctrl+K` opens the jump-to-id palette). Every row
+  shows validation state and a draft/modified marker. Selecting a row opens
+  that type's matching detail panel and keeps JSON preview/Problems
+  navigation synchronized.
+- **Type-specific detail panels:** each catalog has a dedicated detail
+  experience designed around its definition shape. Organize fields into
+  meaningful sections rather than one long undifferentiated form; sections
+  may be collapsible when that improves navigation. Use typed controls,
+  reference pickers and purpose-built editors for complex values. Do not
+  substitute a generic JSON editor for required structured editing.
+- **Network detail panels:** redesign both Servers and Connections panels
+  while preserving all F1 editing behavior and supported fields. Server
+  editing retains the existing numeric fields and range/cross-field checks
+  (including `requiredPorts ≤ ports.Count`), port multi-select, validation
+  feedback, Clone as new and working-copy integration. Connection editing
+  retains typed endpoint pickers, endpoint validation, Clone as new and
+  working-copy integration. The F2 work changes the presentation and
+  organization, not the underlying content model or supported behavior.
+- **Progression detail panels:** Capabilities, Programs, Systems and
+  Milestones expose complete editing of their typed fields and relationships.
+  Milestones include the full recursive AllOf/AnyOf/Not condition builder
+  over the legal `ConditionDefinition` leaves
   (`CapabilityAvailable`, `MilestoneCompleted`, `ProgramOwned`,
-  `DiscoveryRead`, `DialogueEntryCompleted`, `DialogueChoiceRecorded`)
-  mirroring `NullByte.Content/Conditions` shapes exactly.
-- **Referenced-by:** every detail form lists inbound references (reverse
-  index over the working copy) with jump links — renaming an id shows its
-  blast radius before it breaks.
+  `DiscoveryRead`, `DialogueEntryCompleted`, `DialogueChoiceRecorded`),
+  round-tripping the exact `NullByte.Content/Conditions` shapes.
+- **Narrative detail panels:** Events, Discoveries, Dialogue entries and
+  Images expose complete editing of their typed fields and relationships.
+  This includes fact selection and payload-aware `filters[]` editing
+  (field/operator/value constrained by the selected fact), narrative
+  prerequisites and references, dialogue text/choices/metadata, and image
+  asset/presentation metadata. Dialogue-tree canvas editing remains out of
+  scope; complete catalog/detail editing of dialogue entry content is in
+  scope.
+- **Contextual cross-references:** where a content type participates in
+  relationships, its detail panel shows useful inbound and outbound
+  references, with navigation to the related item. For example, a
+  capability shows milestones that grant it and conditions/programs that
+  reference it; a server shows its connections; a fact-triggered event
+  shows its fact and related discovery/narrative targets. Build these views
+  from the active working copy so they reflect unsaved drafts. This extends
+  the referenced-by index into a contextual relationship view, not merely
+  a generic backlink count.
+- **Complete editing scope:** F2 delivers functional editing for every
+  field and nested structure in the ten in-scope content definitions,
+  including the complex examples above. It is not a visual-only pass and
+  must not leave required fields deferred to a later phase. Existing typed
+  definitions and validators remain authoritative; do not introduce a
+  parallel schema.
+- **Referenced-by index:** maintain a reverse-reference index over the
+  working copy and expose it contextually in applicable detail panels.
+  Renaming an id must show its impact before publish; links navigate to the
+  related catalog item and relevant field where possible.
 - **Problems drawer:** one filterable cross-file list (severity, file,
   search) fed by the §5.1 validation results; each row jumps to the exact
   catalog row/field. The same results drive row badges and field
   `INotifyDataErrorInfo` errors.
-- **Clone:** every detail form offers “Clone as new…” (slug/id generation
-  with live uniqueness check) — the non-wizard creation path.
+- **Clone:** every applicable detail panel offers “Clone as new…” with
+  slug/id generation and a live uniqueness check. Preserve the existing
+  network clone behavior and provide equivalent type-appropriate creation
+  paths for the remaining catalogs.
 
 ## 7. Editable graph view (Proposal A)
 
@@ -903,10 +969,160 @@ network drafts cannot publish; valid dirty files publish atomically;
 warnings and external changes are handled explicitly; failures preserve
 drafts; and all applicable F1 acceptance criteria pass.
 
-#### F2 — progression + narrative catalogs
+#### F2 — type-specific catalog overviews and detail editors
 
-Implement all §6 catalogs, detail forms, condition builder, fact/filter
-pickers, referenced-by index, overview and §11 coverage checks.
+F2 delivers the complete catalog-workbench editing experience for all ten
+v1 content types defined in §6. Each type has a dedicated centre-column
+overview list and right-column detail panel. Servers and Connections are
+included even though their editing functionality shipped in F1: F2 redesigns
+their overview/detail presentation while preserving their existing behavior.
+
+The four out-of-scope catalogs (Activities, Balance, Factions and
+Augmentations) are not added to F2. F2 reuses the F1 working copy, validation,
+Problems, JSON preview, publishing, reference-resolution and dirty-tracking
+infrastructure. No parallel content schema or duplicate editing lifecycle
+is introduced.
+
+##### F2.1 — shared type-specific catalog and detail architecture
+
+- [ ] Establish the common contracts/templates for registering a dedicated
+  overview list and detail panel per content type without forcing generic
+  columns or generic forms.
+- [ ] Make search, sorting, type-specific filtering, keyboard navigation,
+  row validation/draft indicators and selection behavior standard across
+  all ten catalogs.
+- [ ] Keep list selection, detail selection, JSON preview, Problems
+  navigation and working-copy edits synchronized.
+- [ ] Add reusable presentation primitives for grouped/collapsible detail
+  sections, typed field controls and contextual relationship navigation.
+- [ ] Add tests for shared list behavior, selection synchronization and
+  type-specific view resolution.
+
+**Acceptance:** every in-scope catalog resolves to its own overview and
+detail experience; common list interactions behave consistently; no
+catalog silently falls back to the old generic presentation; shared F1
+editing and validation state remains synchronized.
+
+##### F2.2 — redesign Servers and Connections
+
+- [ ] Implement dedicated server and connection overview lists with
+  type-appropriate columns and filters.
+- [ ] Redesign the Server detail panel into meaningful sections while
+  retaining all F1 fields, validation, port selection, clone behavior and
+  working-copy updates.
+- [ ] Redesign the Connection detail panel with clear endpoint selection
+  and relationship context while retaining typed endpoint pickers,
+  validation, clone behavior and working-copy updates.
+- [ ] Show contextual server/connection relationships and navigation.
+- [ ] Add presentation tests covering field preservation, list behavior,
+  edits, validation and cross-reference navigation.
+
+**Acceptance:** all F1 server/connection operations remain available and
+behave as before; the new overview lists and detail panels are type-specific
+and present the same underlying definitions without schema changes.
+
+##### F2.3 — Capabilities and Programs
+
+- [ ] Implement dedicated overview lists, type-specific columns, search,
+  sorting and relevant filters.
+- [ ] Implement complete detail editing for all typed fields and
+  capability/program relationships.
+- [ ] Show contextual inbound/outbound references and navigate to related
+  milestones, systems, programs and conditions as applicable.
+- [ ] Add view-model, editing round-trip, validation and reference tests.
+
+**Acceptance:** Capabilities and Programs can be created, cloned, edited,
+validated and inspected without raw JSON editing; their lists and detail
+panels expose the relevant relationships.
+
+##### F2.4 — Systems and Milestones
+
+- [ ] Implement dedicated overview lists and complete detail panels.
+- [ ] Implement the recursive AllOf/AnyOf/Not condition builder for every
+  legal condition leaf, including nested editing, validation feedback and
+  definition round-tripping.
+- [ ] Edit milestone grants, triggers and related progression references
+  through typed controls.
+- [ ] Show contextual references to capabilities, programs, systems,
+  milestones and narrative dependencies where applicable.
+- [ ] Add focused tests for nested condition trees, invalid references,
+  edits and serialization/definition round-tripping.
+
+**Acceptance:** Systems and Milestones support complete editing; condition
+trees round-trip without loss; invalid or dangling references surface in
+the shared validation/Problems model.
+
+##### F2.5 — Events and Discoveries
+
+- [ ] Implement dedicated overview lists and complete detail panels.
+- [ ] Implement fact selection from the code-owned vocabulary and
+  payload-aware filter rows, constraining fields/operators/values to the
+  selected fact's declared payload.
+- [ ] Implement event outcomes, discovery relationships and narrative
+  prerequisites using typed reference controls.
+- [ ] Show contextual links among facts, events, discoveries and other
+  narrative targets.
+- [ ] Add tests for fact/filter editing, payload compatibility, references,
+  validation and round-tripping.
+
+**Acceptance:** Events and Discoveries can be fully authored through the
+UI; fact/filter controls use the authoritative vocabulary; invalid payload
+filters and references are reported through shared validation.
+
+##### F2.6 — Dialogue entries and Images
+
+- [ ] Implement dedicated overview lists and complete detail panels.
+- [ ] Support dialogue entry text, choices, conditions, metadata and
+  applicable narrative references through structured controls.
+- [ ] Support image asset/path and all typed presentation/metadata fields,
+  plus contextual usage references.
+- [ ] Keep full dialogue-tree canvas editing out of scope; the catalog and
+  detail panel must nevertheless edit the complete in-scope dialogue
+  entry definitions.
+- [ ] Add tests for text/choice/metadata editing, image metadata and
+  reference navigation.
+
+**Acceptance:** Dialogue entries and Images are completely editable in
+their catalog/detail surfaces; no required typed field is deferred; the
+separate dialogue-tree canvas remains out of scope.
+
+##### F2.7 — contextual cross-references and overview/coverage integration
+
+- [ ] Complete the reverse-reference index for all ten in-scope types.
+- [ ] Show applicable inbound and outbound relationships in context, with
+  navigation to the related item and field where possible.
+- [ ] Ensure relationship views use the active working copy and update
+  after draft edits, renames and reference changes.
+- [ ] Integrate all ten catalogs with the content Overview and §11
+  coverage checks; distinguish coverage findings from canonical validator
+  errors as specified by the shared problem model.
+- [ ] Add tests for reference-index correctness, rename impact, navigation
+  and coverage projections.
+
+**Acceptance:** applicable relationships are discoverable from either end;
+draft changes are reflected without reload; Overview and coverage results
+include all ten catalogs and navigate to their source items.
+
+##### F2.8 — integration, documentation and phase close
+
+- [ ] Verify all ten catalogs against the shipped content package and
+  representative invalid/draft content.
+- [ ] Verify the full load-edit-validate-preview-publish lifecycle for
+  progression and narrative files, and regression-test the network
+  lifecycle delivered by F1.
+- [ ] Complete keyboard, focus, resizing and Dark/Light theme checks for
+  every catalog and detail panel.
+- [ ] Review automated test coverage, architecture boundaries and
+  documentation; update this specification and related documentation to
+  match delivered behavior.
+- [ ] Run repository restore, build, tests and format checks.
+
+**F2 exit criteria:** all ten content types have dedicated, complete
+overview/detail experiences; standard list interactions work consistently;
+all applicable relationships are navigable; F1 network behavior is
+preserved; shared validation, Problems, preview and publishing work across
+the full v1 content slice; coverage checks include all ten types; and
+repository CI plus user runtime verification pass.
 
 #### F3 — wizards
 
@@ -1029,7 +1245,8 @@ project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
    composition root, application-specific resources and views.
 3. **Event preview fidelity (§8.2):** labelled-approximate exe-local
    preview for v1.
-4. **Dialogue depth (§3 D4):** catalog + scalar-field editing in v1; the
-   dialogue-tree surface is out of scope.
+4. **Dialogue depth (§3 D4):** complete catalog/detail editing of the
+   dialogue entry definitions, including text, choices, conditions and
+   metadata; the separate dialogue-tree canvas surface is out of scope.
 5. **Exe distribution in-repo:** yes — built by `dotnet build NullByte.slnx`
    (dev-only), launched via `dotnet run --project NullByte.ContentEditor`.
