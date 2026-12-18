@@ -106,14 +106,21 @@ public sealed class ContentSessionService : IContentSessionService
 
         foreach (var draft in dirtyFiles)
         {
-            if (string.IsNullOrWhiteSpace(draft.SourceContentHash) ||
-                !string.Equals(store.GetSourceContentHash(draft.Key), draft.SourceContentHash, StringComparison.Ordinal))
+            try
             {
-                publishRequiresReload = true;
-                var message = $"Content file '{draft.Key}' changed outside the editor. Reload the package before publishing.";
-                AddOutput("Conflict", message);
-                break;
+                if (!string.IsNullOrWhiteSpace(draft.SourceContentHash) &&
+                    string.Equals(store.GetSourceContentHash(draft.Key), draft.SourceContentHash, StringComparison.Ordinal))
+                    continue;
             }
+            catch (IOException)
+            {
+                // A missing or unreadable source file is also an external conflict.
+            }
+
+            publishRequiresReload = true;
+            var message = $"Content file '{draft.Key}' changed outside the editor or is no longer available. Reload the package before publishing.";
+            AddOutput("Conflict", message);
+            break;
         }
 
         if (publishRequiresReload)
