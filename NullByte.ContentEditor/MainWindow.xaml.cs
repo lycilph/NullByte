@@ -26,6 +26,13 @@ public partial class MainWindow : MetroWindow
     }
 
 
+    private void WorkspaceSurface_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var splitterHeight = e.NewSize.Height * 0.9;
+        LeftPanelSplitter.Height = splitterHeight;
+        RightPanelSplitter.Height = splitterHeight;
+    }
+
     private void Surface_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string surface }) return;
