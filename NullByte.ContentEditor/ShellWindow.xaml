@@ -1,0 +1,253 @@
+<mah:MetroWindow x:Class="NullByte.ContentEditor.ShellWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 
+                 xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 
+                 
+                 
+                 
+                 
+                 Title="NullByte Content Editor"
+                 Icon="Resources/content-editor.ico"
+                 Width="1400" Height="800" MinWidth="1100" MinHeight="700"
+                 Background="{DynamicResource WindowBackgroundBrush}"
+                 Foreground="{DynamicResource PrimaryTextBrush}"
+                 FontFamily="Segoe UI" FontSize="13"
+                 TitleCharacterCasing="Normal"
+                 TitleForeground="{DynamicResource PrimaryTextBrush}"
+                 WindowTitleBrush="{DynamicResource PanelBackgroundBrush}"
+                 OverrideDefaultWindowCommandsBrush="{DynamicResource PrimaryTextBrush}"
+                 WindowStartupLocation="CenterScreen"
+                 BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
+    <mah:MetroWindow.LeftWindowCommands>
+        <mah:WindowCommands>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,12,0">
+                <iconPacks:PackIconLucide Kind="Binary" Width="16" Height="16" Margin="0,0,8,0"
+                                          Foreground="{DynamicResource AccentBrush}" />
+                <TextBlock Text="NullByte" VerticalAlignment="Center"
+                           Foreground="{DynamicResource PrimaryTextBrush}"
+                           FontWeight="SemiBold" FontSize="12" />
+            </StackPanel>
+        </mah:WindowCommands>
+    </mah:MetroWindow.LeftWindowCommands>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Style x:Key="SmallLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style x:Key="NavItem" TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Padding" Value="10,7" />
+        </Style>
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style x:Key="PublishHeaderButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Foreground" Value="#4ADE80" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasPublishErrors}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SurfaceTab" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,0,0,3" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="11,8,11,7" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TabBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5,5,0,0" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="WorkspaceSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Workspace">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GraphSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Graph">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WizardsSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Wizards">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OverviewSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Overview">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PublishSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Publish">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="RowBackground" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource WindowBackgroundBrush}" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="CanUserDeleteRows" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="SelectionUnit" Value="FullRow" />
+            <Setter Property="RowHeight" Value="36" />
+            <Setter Property="ColumnHeaderHeight" Value="34" />
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource NavigationPressedBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource NavigationHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource NavigationPressedBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="18,10,18,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="nullbyte@editor:~$" Foreground="{DynamicResource AccentBrush}"
+                                   FontFamily="Consolas" FontWeight="SemiBold" />
+                        <TextBlock Text="  Content Editor" FontSize="16" FontWeight="SemiBold"
+                                   Margin="12,0,0,0" />
+                        <TextBlock x:Name="SurfaceLabel" Text="{Binding CurrentSurfaceLabel}" Style="{StaticResource SmallLabel}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource PanelBorderBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="10,5" Margin="0,0,8,0">
+                            <StackPanel MaxWidth="390">
+                                <TextBlock Text="{Binding ContentRootDisplay}"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10"
+                                           FontFamily="Consolas" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding ContentIdentityDisplay}"
+                                           Foreground="{DynamicResource PrimaryTextBrush}" FontSize="11"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding ContentLoadStatus}"
+                                           ToolTip="{Binding ContentLoadErrorSummary}"
+                                           Foreground="{DynamicResource SecondaryTextBrush}" FontSize="10" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource ActionButton}" Content="Open package…"
+                                Command="{Binding OpenContentPackageCommand}" />
+                        <Button Style="{StaticResource ActionButton}" Content="Ctrl+K  Jump to…" IsEnabled="False" />
+                        <Button Style="{StaticResource PublishHeaderButton}" Content="{Binding PublishButtonLabel}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish"
+                                Margin="0,0,0,0" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel x:Name="TabStrip" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                    <ToggleButton Style="{StaticResource WorkspaceSurfaceTab}" Content="Workspace" Tag="Workspace"
+                                  Command="{Binding NavigateCommand}" CommandParameter="Workspace" />
+                    <ToggleButton Style="{StaticResource GraphSurfaceTab}" Content="Graph" Command="{Binding NavigateCommand}" CommandParameter="Graph" Tag="Graph" />
+                    <ToggleButton Style="{StaticResource WizardsSurfaceTab}" Content="Wizards" Command="{Binding NavigateCommand}" CommandParameter="Wizards" Tag="Wizards" />
+                    <ToggleButton Style="{StaticResource OverviewSurfaceTab}" Content="Overview" Command="{Binding NavigateCommand}" CommandParameter="Overview" Tag="Overview" />
+                    <ToggleButton Style="{StaticResource PublishSurfaceTab}" Content="Publish" Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ContentControl Grid.Row="1" Content="{Binding ActiveSurface}" />
+
+        <ContentControl Grid.Row="2" Content="{Binding Drawer}" />
+    </Grid>
+</mah:MetroWindow>

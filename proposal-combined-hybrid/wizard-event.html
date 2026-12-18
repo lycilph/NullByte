@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wizard — Add narrative event (C) · Combined Hybrid</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="toprow">
+    <div class="brand"><span class="prompt">nullbyte@editor:~$</span> Content Editor — Combined Hybrid
+      <small>Wizard 2 of 2 (C flow) · Add narrative event (§8.2) · live preview is the point — type and watch <code>{host}</code> fail, then fix it</small></div>
+    <span class="srcchip">root: <b>…\NullByte\Content</b> · <b>nullbyte.default</b> v1.0.0</span>
+    <div class="topright">
+      <button class="btn" id="palBtn">⌘K Jump to…</button>
+      <button class="btn" id="themeBtn">☀ Light</button>
+      <a class="btn primary" href="publish.html" id="hdrPublish" aria-disabled="true" title="Blocked: NB5xxx unknown placeholder {host} in this very draft event, below. Fix the message here (or Workspace) and this state clears everywhere.">Publish <span class="badge solid" id="hdrErr">✗1</span> ·3 files</a>
+    </div>
+  </div>
+  <nav class="topnav">
+    <a href="index.html">Concept</a><a href="workspace.html">Workspace</a><a href="graph.html">Graph</a><a href="wizard-server.html">Server wizard</a><a class="active" href="wizard-event.html">Event wizard</a><a href="overview.html">Overview</a><a href="publish.html">Publish <span class="badge solid-amber" id="hdrDrafts">●3 drafts</span></a>
+  </nav>
+</header>
+
+<main class="main"><div class="wrap">
+  <p><span class="badge new">NEW event</span> <span class="mono">system.tidelane-first-hack</span> <span class="muted small">on <code>server.hack-completed</code> (succeeded=true, targetHostname=tidelane-exchange) · mirrors real <code>system.first-external-action</code></span></p>
+  <h1 style="font-size:24px">Wizard: add a narrative event</h1>
+  <p class="muted small" style="max-width:94ch">Spec §8.2: template → fact picker with payload fields → <code>filters[]</code> → act/category/deliveryScope → message with <strong>placeholder checking against the fact payload</strong> (unknown <code>{placeholders}</code> are errors) → <strong>live preview</strong> styled like the game's terminal/journal, updating as fields change. The seeded mistake — <code>{host}</code> instead of <code>{targetHostname}</code>/<code>{hostname}</code> — is live in the message below: watch it print literally in red. Fix it and the error clears here, on the <a href="workspace.html">Workspace badge</a>, the <a href="graph.html">graph node</a> and the <a href="publish.html">Publish gate</a> (§13.3).</p>
+
+  <div class="steps" role="tablist" aria-label="Event wizard steps">
+    <button class="stepbtn cur" data-step="1"><span class="n">STEP 1</span><b>Template, fact &amp; filters</b></button>
+    <button class="stepbtn" data-step="2"><span class="n">STEP 2</span><b>Words the player sees</b></button>
+    <button class="stepbtn" data-step="3"><span class="n">STEP 3</span><b>Delivery &amp; preview check</b></button>
+    <button class="stepbtn" data-step="4"><span class="n">STEP 4</span><b>Review &amp; impact</b></button>
+  </div>
+  <div class="progress"><i id="progbar" style="width:25%"></i></div>
+
+  <div class="wiz-layout">
+    <section>
+      <form class="wstep on panel" id="step1" onsubmit="return false">
+        <h3 style="margin-top:0">Step 1 — Template, fact &amp; filters</h3>
+        <label class="fl">Template
+          <select id="f-tmpl"><option value="sys">System notification (matches system.* events)</option><option value="math">First-hack market beat (worked example)</option><option value="disc">Discovery prompt</option></select></label>
+        <label class="fl">When does this fire? (fact — picker over code-owned vocabulary)
+          <select id="f-fact">
+            <option value="server.hack-completed" selected>server.hack-completed — a hack operation resolved</option>
+            <option value="server.root-access-gained">server.root-access-gained</option>
+            <option value="network.servers-discovered">network.servers-discovered</option>
+          </select><span class="hint" id="facthint">Payload fields: <code>succeeded</code> (boolean) · <code>targetHostname</code> (string) · <code>hostname</code> (string) · <code>moneyTransferred</code> (number)</span></label>
+        <p class="small muted" style="margin:10px 0 2px">Only when… (filters — field/operator/value constrained by the fact; keep the beat to the first successful hack <em>on tidelane-exchange</em>)</p>
+        <div class="check"><input type="checkbox" id="f-fsucc" checked><span><code>succeeded</code> equals <code>true</code> — failed hacks don't celebrate (mirrors <code>system.first-external-action</code>)</span></div>
+        <div class="check"><input type="checkbox" id="f-ftarget" checked><span><code>targetHostname</code> equals <span class="pill" id="filterhost">tidelane-exchange</span> <span class="muted">(sample target below, Step 2 — same hostname the server wizard stages)</span></span></div>
+        <div class="note green">Paired milestone (no wizard — D3): <code>expansion.market.first-tidelane-hack</code> on the same fact+filters grants <code>market.inspect</code>, edited on <a href="workspace.html">Workspace</a>/<a href="graph.html">Graph</a>. This wizard stages only the event.</div>
+        <details class="advanced"><summary>ADVANCED — raw event identity</summary>
+          <label class="fl">Event id<input type="text" id="f-ev" value="system.tidelane-first-hack"></label>
+          <label class="fl">Sample target hostname (drives filter value + preview)<input type="text" id="f-host" value="tidelane-exchange"><span class="hint">In-game these values come from the real hack-completed fact payload; here they are the sample in the preview pane.</span></label></details>
+      </form>
+
+      <form class="wstep panel" id="step2" onsubmit="return false">
+        <h3 style="margin-top:0">Step 2 — Words the player sees</h3>
+        <label class="fl">Message
+          <textarea id="f-msg" rows="7">Tidelane exchange cracked: {targetHostname}
+
+Funds transferred: {moneyTransferred}
+A market ledger you were not meant to see is now open on {host}.
+
+Available command: market-inspect {targetHostname}</textarea>
+          <span class="hint" id="msghint"></span></label>
+        <div id="msgValid"></div>
+        <div class="grid2">
+          <label class="fl">Act / category
+            <select id="f-cat"><option>act-1 · network</option><option>act-1 · system</option><option>act-1 · progression</option></select></label>
+          <label class="fl">Delivery scope
+            <select id="f-scope"><option value="run">run — once per run (matches other system events)</option><option value="account">account — once ever</option></select></label>
+        </div>
+        <details class="advanced"><summary>ADVANCED — raw event (narrative/events.json draft)</summary><pre class="json" id="json-event" style="margin-top:8px"></pre></details>
+      </form>
+
+      <form class="wstep panel" id="step3" onsubmit="return false">
+        <h3 style="margin-top:0">Step 3 — Delivery &amp; preview check</h3>
+        <p class="muted small">Where the same text appears. The preview at right shows each surface; toggling here shows/hides them — the message itself only changes on Step 2.</p>
+        <div class="check"><input type="checkbox" id="f-showterm" checked><span>Terminal transcript (primary — system events land here)</span></div>
+        <div class="check"><input type="checkbox" id="f-showjournal" checked><span>Journal / briefing entry (same text, filed under “Network”)</span></div>
+        <div class="check"><input type="checkbox" id="f-showdialogue"><span>Dialogue popup — <span class="muted">off: this beat has no speaker. Turn on to preview SYSTEM-channel styling anyway.</span></span></div>
+        <div id="step3check" style="margin-top:10px"></div>
+      </form>
+
+      <div class="wstep panel" id="step4">
+        <h3 style="margin-top:0">Step 4 — Review &amp; safety</h3>
+        <p class="muted small">Nothing is written yet. Staging puts the event in the shared <code>events.json</code> draft; the shell Publish (§10) is still gated by whatever is in Step 2 right now.</p>
+        <div class="impact">
+          <div class="box"><div class="num">1</div><span class="tiny">event staged</span></div>
+          <div class="box"><div class="num" style="color:var(--amber)">1</div><span class="tiny">file touched</span></div>
+          <div class="box"><div class="num" id="impErr" style="color:var(--red)">1</div><span class="tiny">error (NB5xxx)</span></div>
+          <div class="box"><div class="num" id="impPh">3</div><span class="tiny">placeholders</span></div>
+        </div>
+        <div id="reviewchecklist" class="checklist" style="margin-top:10px"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn primary" id="stageBtn" title="Mock staging: in the real tool this stages the event into the events.json draft and revalidates (§8.3). It never writes disk — Publish does, per file, atomically (§10).">Stage into events.json draft</button>
+          <a class="btn" href="publish.html">Continue to Publish gate →</a>
+        </div>
+        <p class="tiny faint" id="stageNote">If Step 2 still contains <code>{host}</code>, staging keeps the error: Workspace badge, graph overlay, Problems and Publish all stay blocked for <code>events.json</code> (§10 per-file gate) — fixing the text clears all of them at once (§13.3).</p>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px">
+        <button class="btn" id="btn-back" disabled title="Disabled on step 1 — there is no previous step">← Back</button>
+        <span class="muted small" id="stepcounter">Step 1 of 4</span>
+        <button class="btn primary" id="btn-next">Next: words the player sees →</button>
+      </div>
+    </section>
+
+    <aside class="panel" style="position:sticky;top:110px" aria-live="polite">
+      <p class="tiny" style="margin:0;color:var(--amber)">● LIVE PREVIEW — updates as you type (labelled approximate, §8.2)</p>
+      <p class="tiny muted">Sample run: player ran a successful hack on <code id="pv-host2">tidelane-exchange</code> (<code>server.hack-completed</code>, succeeded=true, targetHostname=tidelane-exchange).</p>
+      <div id="pv-terminal-wrap"><div class="small muted" style="margin:8px 0 4px">TERMINAL TRANSCRIPT</div><div class="game" id="pv-terminal"></div></div>
+      <div id="pv-journal-wrap" style="margin-top:12px"><div class="small muted" style="margin:0 0 4px">JOURNAL / BRIEFING</div><div class="journal"><div class="jt">Network · just now</div><div class="jm" id="pv-journal"></div></div></div>
+      <div id="pv-dialogue-wrap" class="hidden" style="margin-top:12px"><div class="small muted" style="margin:0 0 4px">DIALOGUE POPUP (preview only)</div><div class="journal" style="border-left-color:var(--cyan)"><div class="jt" style="color:var(--cyan)">SYSTEM</div><div class="jm" id="pv-dialogue"></div></div></div>
+      <div id="pv-warn" class="note red"></div>
+      <p class="tiny muted">Sample values: <code>{targetHostname}</code>/<code>{hostname}</code> → typed hostname · <code>{moneyTransferred}</code> → ϲ187,400 · <code>{succeeded}</code> → true. Unknown placeholders stay literal (and red) — exactly what the player would see if this published.</p>
+    </aside>
+  </div>
+</div></main>
+<footer class="foot">Event wizard (C §8.2) — mockup. Placeholder checking, filters and both preview surfaces are live in-page against the real server.hack-completed payload fields.</footer>
+<div class="palette" id="palette"><div class="palette-box"><input id="palInput" type="text" placeholder="Jump to page…  (Esc to close)"><div id="palList"></div></div></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+<script>
+(function(){
+"use strict";
+var PAYLOAD={"server.hack-completed":["succeeded","targetHostname","hostname","moneyTransferred"],"server.root-access-gained":["hostname"],"network.servers-discovered":["hostnames"]};
+var SAMPLE={targetHostname:null,hostname:null,succeeded:"true",moneyTransferred:"ϲ187,400",hostnames:"n00dles, foodnstuff"};
+var step=1, titles=["Next: words the player sees →","Next: delivery & preview check →","Next: review & impact →","Continue to Publish gate →"];
+function $(id){return document.getElementById(id);}
+function escH(s){return esc(s).replace(/\{([A-Za-z]+)\}/g,function(m,p){ return PAYLOAD[$("f-fact").value].indexOf(p)>=0?m:'<span class="badph">{'+p+"}</span>"; });}
+function render(){
+  var host=$("f-host").value.trim()||"tidelane-exchange", fact=$("f-fact").value, allowed=PAYLOAD[fact];
+  SAMPLE.targetHostname=host; SAMPLE.hostname=host;
+  $("pv-host2").textContent=host; $("filterhost").textContent=host;
+  $("facthint").innerHTML="Payload fields for <code>"+esc(fact)+"</code>: "+allowed.map(function(p){return "<code>{"+p+"}</code>";}).join(" · ");
+  var msg=$("f-msg").value, tokens=[], m, re=/\{([A-Za-z]+)\}/g;
+  while((m=re.exec(msg))){ tokens.push(m[1]); }
+  var bad=tokens.filter(function(t){return allowed.indexOf(t)<0;});
+  $("msghint").innerHTML="Allowed placeholders for <code>"+esc(fact)+"</code>: "+allowed.map(function(p){return "<code>{"+p+"}</code>";}).join(" ")+" — unknown ones are <b>errors</b> (§8.2), shown red in the preview.";
+  $("msgValid").innerHTML = bad.length
+    ? '<div class="note red" style="margin-top:8px">✗ <strong>NB5xxx · Unknown placeholder(s) '+bad.map(function(t){return "<code>{"+esc(t)+"}</code>";}).join(", ")+'</strong> for <code>'+esc(fact)+'</code>. Suggested fix: <code>{host}</code> → <code>{targetHostname}</code> (or <code>{hostname}</code> if the sentence needs “the current host”). <button class="btn" id="fixBtn" type="button">Apply fix: {host} → {targetHostname}</button></div>'
+    : '<div class="note green" style="margin-top:8px">✓ Every placeholder ⊆ payload — NB5xxx clears here, in Workspace/Graph, and unblocks <code>events.json</code> at Publish (§13.3).</div>';
+  var fb=$("fixBtn"); if(fb) fb.addEventListener("click",function(){ $("f-msg").value=$("f-msg").value.replaceAll("{host}","{targetHostname}"); render(); toast("Fixed in this mock session: <code>{host}</code> → <code>{targetHostname}</code>. In the real tool the same revalidation runs on edit — badge, drawer, graph and Publish clear together."); });
+  function resolved(text){ return text.replace(/\{([A-Za-z]+)\}/g,function(mm,p){ return allowed.indexOf(p)>=0 ? (SAMPLE[p]||mm) : mm; }); }
+  var rmsg=resolved(msg);
+  $("pv-terminal").innerHTML='<span class="dim2">[human@'+esc(host)+' ~]$ hack '+esc(host)+"\nOperation running… threads allocated.</span>\n"+'<span class="hl">✓ Operation completed: '+esc(host)+"</span>\n"+'<span class="money">Funds transferred: ϲ187,400</span>\n\n'+escH(rmsg)+'\n\n<span class="sys">[milestone] expansion.market.first-tidelane-hack — capability granted: market.inspect</span>';
+  $("pv-journal").innerHTML=escH(rmsg); $("pv-dialogue").innerHTML=escH(rmsg);
+  $("pv-terminal-wrap").style.display=$("f-showterm").checked?"":"none";
+  $("pv-journal-wrap").style.display=$("f-showjournal").checked?"":"none";
+  $("pv-dialogue-wrap").classList.toggle("hidden",!$("f-showdialogue").checked);
+  var w=$("pv-warn");
+  if(bad.length){ w.className="note red"; w.style.display=""; w.innerHTML="✗ <b>NB5xxx — would print literally in-game:</b> "+bad.map(function(t){return "<code>{"+esc(t)+"}</code>";}).join(", ")+" ∉ "+esc(fact)+" payload. This blocks Publish for <code>events.json</code> only (§10) — network/progression drafts can still publish."; }
+  else if(!msg.trim()){ w.className="note red"; w.style.display=""; w.textContent="✗ Message is empty — the player would see a blank event."; }
+  else { w.className="note green"; w.style.display=""; w.innerHTML="✓ Placeholders resolve against <code>"+esc(fact)+"</code>. In the real tool this same check drives the Workspace badge and the graph overlay."; }
+  $("step3check").innerHTML = bad.length
+    ? '<div class="note red">✗ Preview check: '+bad.length+' unresolved placeholder(s) would leak into every enabled surface above.</div>'
+    : '<div class="note green">✓ Preview check: all enabled surfaces render only resolved placeholders.</div>';
+  var hdr=$("hdrErr"), hp=$("hdrPublish");
+  if(hdr){ hdr.textContent=bad.length?"✗1":"✓0"; hdr.className="badge "+(bad.length?"solid":"ok"); hp.setAttribute("aria-disabled",bad.length?"true":"false"); hp.title=bad.length?"Blocked: NB5xxx {host} in this draft event. Fix the message (button on Step 2) — it clears everywhere at once.":"Error cleared in this mock session. Publish still needs warning acknowledgements (§10) — see Publish page."; }
+  $("impErr").textContent=bad.length?1:0; $("impErr").style.color=bad.length?"var(--red)":"var(--accent)"; $("impPh").textContent=tokens.length;
+  var filters=[]; if($("f-fsucc").checked) filters.push({field:"succeeded",operator:"equals",value:true}); if($("f-ftarget").checked) filters.push({field:"targetHostname",operator:"equals",value:host});
+  var parts=$("f-cat").value.split(" · ");
+  $("json-event").innerHTML=hlJSON({id:$("f-ev").value.trim(),act:parts[0],category:parts[1],factId:fact,message:msg,deliveryScope:$("f-scope").value,filters:filters});
+  var rows=[
+    ["pass","Fact & filters sane", fact+" can carry "+allowed.join(", ")+"; filters are typed pickers, not free text."],
+    bad.length?["fail","Placeholders resolve — FAIL","{host} ∉ payload. Publish blocked for events.json until fixed (button on Step 2)."]:["pass","Placeholders resolve","Every {placeholder} exists on "+fact+" (checked live)."],
+    ["warn","Capability unwired in Core","Paired milestone grants market.inspect — authored data only until a command checks CapabilityAvailable (§8.3). Warning, not error; acknowledge at Publish."],
+    ["pass","Save-compatible","Pure addition: no existing id/file renamed. No-op publish stays byte-stable (§10)."]
+  ];
+  $("reviewchecklist").innerHTML=rows.map(function(r){return '<div class="row"><span class="status '+r[0]+'">'+r[0].toUpperCase()+'</span><span><strong>'+esc(r[1])+'</strong><br><span class="muted small">'+esc(r[2])+"</span></span></div>";}).join("");
+}
+function goto(n){ step=Math.max(1,Math.min(4,n)); $all(".wstep").forEach(function(s){s.classList.remove("on");}); $("step"+step).classList.add("on"); $all(".stepbtn").forEach(function(b){var k=+b.getAttribute("data-step"); b.classList.toggle("cur",k===step); b.classList.toggle("done",k<step);}); $("progbar").style.width=(step*25)+"%"; $("stepcounter").textContent="Step "+step+" of 4"; $("btn-back").disabled=step===1; $("btn-back").title=step===1?"Disabled on step 1 — there is no previous step":""; $("btn-next").textContent=titles[step-1]; window.scrollTo({top:0,behavior:"smooth"}); }
+$all(".stepbtn").forEach(function(b){ b.addEventListener("click",function(){ goto(+b.getAttribute("data-step")); }); });
+$("btn-back").addEventListener("click",function(){ goto(step-1); });
+$("btn-next").addEventListener("click",function(){ if(step===4){ window.location.href="publish.html"; } else goto(step+1); });
+["f-tmpl","f-fact","f-fsucc","f-ftarget","f-ev","f-host","f-msg","f-cat","f-scope","f-showterm","f-showjournal","f-showdialogue"].forEach(function(id){ var el=$(id); el.addEventListener("input",render); el.addEventListener("change",render); });
+$("stageBtn").addEventListener("click",function(){ var bad=/\{host\}/.test($("f-msg").value); $("stageNote").innerHTML= bad ? 'Staged (mock) <b>with the error intact</b>: events.json stays blocked at Publish until <code>{host}</code> is fixed — use the Step 2 fix button. Other files can publish per-file (§10).' : '✓ Staged (mock) into the <code>events.json</code> draft. The same event is the Workspace Events row and the red→green graph node; disk writes happen only at <a href="publish.html">Publish</a>.'; toast(bad?"Staged with NB5xxx error — Publish remains blocked for events.json.":"Staged into events.json draft — Publish gate revalidated (§10)."); });
+render(); goto(1);
+})();
+</script>
+</body>
+</html>

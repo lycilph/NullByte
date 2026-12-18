@@ -1,46 +1,61 @@
 <Solution>
-  <Folder Name="/Data/">
-    <File Path="Content/balance.json" />
-    <File Path="Content/manifest.json" />
-    <File Path="Content/network.json" />
+  <Folder Name="/Content/">
     <File Path="Content/activities.json" />
-    <File Path="Content/progression.json" />
-    <File Path="Content/factions.json" />
     <File Path="Content/augmentations.json" />
+    <File Path="Content/balance.json" />
+    <File Path="Content/factions.json" />
+    <File Path="Content/manifest.json" />
+    <File Path="Content/narrative/dialogue.json" />
+    <File Path="Content/narrative/discoveries.json" />
+    <File Path="Content/narrative/events.json" />
+    <File Path="Content/narrative/images.json" />
+    <File Path="Content/network.json" />
+    <File Path="Content/progression.json" />
+  </Folder>
+  <Folder Name="/Content/Narrative/">
+    <File Path="Content/narrative/dialogue.json" />
+    <File Path="Content/narrative/discoveries.json" />
+    <File Path="Content/narrative/events.json" />
+    <File Path="Content/narrative/images.json" />
   </Folder>
   <Folder Name="/Docs/">
-    <File Path="AGENTS.md" />
-    <File Path="AIPromptsTemplate.md" />
-    <File Path="ARCHITECTURE.md" />
-    <File Path="CODEBASE.md" />
-    <File Path="DECISIONS.md" />
-    <File Path="DEVELOPMENT.md" />
-    <File Path="LEGACY_GAP_ANALYSIS.md" />
-    <File Path="NARRATIVE.md" />
-    <File Path="README.md" />
-    <File Path="ROADMAP.md" />
-    <File Path="WPF_CONVENTIONS.md" />
+    <File Path="Docs/_Sidebar.md" />
+    <File Path="Docs/AGENTS.md" />
+    <File Path="Docs/AIPromptsTemplate.md" />
+    <File Path="Docs/ARCHITECTURE.md" />
+    <File Path="Docs/CODEBASE.md" />
+    <File Path="Docs/DECISIONS.md" />
+    <File Path="Docs/DEVELOPMENT.md" />
+    <File Path="Docs/LEGACY_GAP_ANALYSIS.md" />
+    <File Path="Docs/NARRATIVE.md" />
+    <File Path="Docs/README.md" />
+    <File Path="Docs/ROADMAP.md" />
+    <File Path="Docs/WPF_CONVENTIONS.md" />
   </Folder>
   <Folder Name="/Specs/">
-    <File Path="EDITOR_SPECIFICATION.md" />
-    <File Path="M11_SPECIFICATION.md" />
-    <File Path="M8_SPECIFICATION.md" />
-    <File Path="NETWORK_MAP_SPECIFICATION.md" />
-    <File Path="SCRIPT_COMMUNICATION_SPECIFICATION.md" />
-    <File Path="SCRIPT_OUTPUT_SPECIFICATION.md" />
-    <File Path="REFACTORING_SPECIFICATION.md" />
+    <File Path="Specs/CONTENT_EDITOR_SPECIFICATION.md" />
+    <File Path="Specs/EDITOR_SPECIFICATION.md" />
+    <File Path="Specs/M11_SPECIFICATION.md" />
+    <File Path="Specs/M8_SPECIFICATION.md" />
+    <File Path="Specs/NETWORK_MAP_SPECIFICATION.md" />
+    <File Path="Specs/SCRIPT_COMMUNICATION_SPECIFICATION.md" />
+    <File Path="Specs/SCRIPT_OUTPUT_SPECIFICATION.md" />
+    <File Path="Specs/REFACTORING_SPECIFICATION.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="NullByte.Content/NullByte.Content.csproj" />
+    <Project Path="NullByte.ContentEditor/NullByte.ContentEditor.csproj" />
     <Project Path="NullByte.Core/NullByte.Core.csproj" />
     <Project Path="NullByte.Domain/NullByte.Domain.csproj" />
     <Project Path="NullByte.Infrastructure/NullByte.Infrastructure.csproj" />
     <Project Path="NullByte.Presentation/NullByte.Presentation.csproj" />
     <Project Path="NullByte.ScriptApi/NullByte.ScriptApi.csproj" />
     <Project Path="NullByte.Scripting/NullByte.Scripting.csproj" />
+    <Project Path="NullByte.Wpf.Resources/NullByte.Wpf.Resources.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="Architecture.Tests/Architecture.Tests.csproj" Id="37dc5b66-da7c-4307-a6b7-4af910fe8264" />
+    <Project Path="NullByte.ContentEditor.Tests/NullByte.ContentEditor.Tests.csproj" />
     <Project Path="NullByte.Content.Tests/NullByte.Content.Tests.csproj" />
     <Project Path="NullByte.Core.Tests/NullByte.Core.Tests.csproj" />
     <Project Path="NullByte.Domain.Tests/NullByte.Domain.Tests.csproj" />
