@@ -5,6 +5,7 @@
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  xmlns:nodify="https://miroiu.github.io/nodify"
                  Title="NullByte Content Editor"
+                 Icon="Resources/content-editor.ico"
                  Width="1400" Height="800" MinWidth="1100" MinHeight="700"
                  Background="{DynamicResource WindowBackgroundBrush}"
                  Foreground="{DynamicResource PrimaryTextBrush}"
