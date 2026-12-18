@@ -282,40 +282,232 @@ public partial class MainWindow : MetroWindow
 
     private UIElement BuildEventWizard()
     {
-        var form = new Grid();
-        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
-        var fields = new StackPanel();
-        fields.Children.Add(Label("EVENT ID", 10, true));
-        fields.Children.Add(new TextBox { Text = "system.tidelane-first-hack", Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
-        fields.Children.Add(Label("TRIGGER FACT", 10, true));
-        fields.Children.Add(new ComboBox { ItemsSource = new[] { "server.hack-completed", "server.root-access-gained", "network.servers-discovered" }, SelectedIndex = 0, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
-        fields.Children.Add(Label("FILTERS", 10, true));
-        fields.Children.Add(new TextBox { Text = "succeeded = true\\ntargetHostname = tidelane-exchange", AcceptsReturn = true, Height = 65, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 14) });
-        fields.Children.Add(Label("MESSAGE TEMPLATE", 10, true));
-        var message = new TextBox { Text = "First access to {host} transferred {moneyTransferred}.", AcceptsReturn = true, Height = 95, Padding = new Thickness(8), Margin = new Thickness(0, 6, 0, 8), FontFamily = new FontFamily("Consolas") };
-        fields.Children.Add(message);
-        fields.Children.Add(Label("Unknown placeholders are reported as errors.", 11));
-        Grid.SetColumn(fields, 0);
-        form.Children.Add(Panel(fields));
-        var preview = new StackPanel();
-        preview.Children.Add(Label("LIVE TERMINAL PREVIEW", 10, true));
-        preview.Children.Add(Label("nullbyte@tidelane-exchange:~$", 12));
-        var rendered = Label("First access to {host} transferred $625,000.", 14);
-        rendered.Foreground = Brush("DangerBrush");
-        preview.Children.Add(rendered);
-        preview.Children.Add(Label("✕ Unknown placeholder: {host}", 11));
-        preview.Children.Add(Label("Fact payload: hostname · targetHostname · moneyTransferred"));
-        Grid.SetColumn(preview, 1);
-        form.Children.Add(Panel(preview));
-        message.TextChanged += (_, _) =>
+        var eventId = new TextBox
         {
-            var unknown = message.Text.Contains("{host}", StringComparison.Ordinal);
-            rendered.Text = message.Text.Replace("{moneyTransferred}", "$625,000").Replace("{targetHostname}", "tidelane-exchange");
-            rendered.Foreground = Brush(unknown ? "DangerBrush" : "AccentBrush");
+            Text = "system.tidelane-first-hack",
+            Padding = new Thickness(8),
+            FontFamily = new FontFamily("Consolas")
         };
-        return BuildPage("Wizard 2 of 2 · narrative", "Add narrative event", "Configure a fact trigger, filters, delivery and message. This screen demonstrates the placeholder feedback loop without running validation.", form,
-            Label("STEP 1  Template     →     STEP 2  Fact     →     STEP 3  Filters     →     STEP 4  Delivery     →     STEP 5  Message & preview", 12, true));
+        var trigger = new ComboBox
+        {
+            ItemsSource = new[]
+            {
+                "server.hack-completed",
+                "server.root-access-gained",
+                "network.servers-discovered"
+            },
+            SelectedIndex = 0,
+            Padding = new Thickness(8)
+        };
+        var filters = new TextBox
+        {
+            Text = "succeeded = true\ntargetHostname = tidelane-exchange",
+            AcceptsReturn = true,
+            Height = 90,
+            Padding = new Thickness(8),
+            FontFamily = new FontFamily("Consolas"),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        var delivery = new ComboBox
+        {
+            ItemsSource = new[] { "Run once per matching fact", "Run every time the fact matches" },
+            SelectedIndex = 0,
+            Padding = new Thickness(8)
+        };
+        var message = new TextBox
+        {
+            Text = "First access to {hostname} transferred {moneyTransferred}.",
+            AcceptsReturn = true,
+            Height = 120,
+            Padding = new Thickness(8),
+            FontFamily = new FontFamily("Consolas"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+
+        StackPanel Field(string caption, UIElement control)
+        {
+            var field = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+            field.Children.Add(Label(caption, 10, true));
+            if (control is FrameworkElement element)
+            {
+                element.Margin = new Thickness(0, 6, 0, 0);
+            }
+            field.Children.Add(control);
+            return field;
+        }
+
+        var steps = new List<UIElement>();
+
+        var identity = new StackPanel();
+        identity.Children.Add(Label("Identify the narrative event", 16, true));
+        identity.Children.Add(Label("Use a stable id that describes the event's role in the story. It is referenced by the content manifest and other narrative data.", 12));
+        identity.Children.Add(Field("EVENT ID", eventId));
+        identity.Children.Add(Label("Example: system.tidelane-first-hack", 11));
+        steps.Add(Panel(identity));
+
+        var triggerStep = new StackPanel();
+        triggerStep.Children.Add(Label("Choose the fact that triggers this event", 16, true));
+        triggerStep.Children.Add(Label("The event listens for a game fact. The available payload fields depend on the selected fact type.", 12));
+        triggerStep.Children.Add(Field("TRIGGER FACT", trigger));
+        var payloadHint = Label("Available payload: hostname · targetHostname · moneyTransferred · succeeded", 11);
+        triggerStep.Children.Add(payloadHint);
+        steps.Add(Panel(triggerStep));
+
+        var filterStep = new StackPanel();
+        filterStep.Children.Add(Label("Narrow down when the event should run", 16, true));
+        filterStep.Children.Add(Label("Filters are evaluated against the selected fact payload. Leave the filter empty to accept every occurrence.", 12));
+        filterStep.Children.Add(Field("FILTER EXPRESSIONS", filters));
+        filterStep.Children.Add(Label("Example: succeeded = true and targetHostname = tidelane-exchange", 11));
+        steps.Add(Panel(filterStep));
+
+        var deliveryStep = new StackPanel();
+        deliveryStep.Children.Add(Label("Configure event delivery", 16, true));
+        deliveryStep.Children.Add(Label("Choose whether the event is a one-time story beat or can be delivered for every matching fact.", 12));
+        deliveryStep.Children.Add(Field("DELIVERY POLICY", delivery));
+        deliveryStep.Children.Add(Label("Delivery is shown here as authored metadata; runtime scheduling is outside this UI prototype.", 11));
+        steps.Add(Panel(deliveryStep));
+
+        var messageStep = new StackPanel();
+        messageStep.Children.Add(Label("Write the player-facing message", 16, true));
+        messageStep.Children.Add(Label("Use placeholders supplied by the trigger fact. The preview resolves known fields and flags unknown ones.", 12));
+        messageStep.Children.Add(Field("MESSAGE TEMPLATE", message));
+        var review = Label("", 12);
+        review.FontFamily = new FontFamily("Consolas");
+        messageStep.Children.Add(Label("EVENT SUMMARY", 10, true));
+        messageStep.Children.Add(review);
+        steps.Add(Panel(messageStep));
+
+        var stepNames = new[] { "1  Identity", "2  Trigger", "3  Filters", "4  Delivery", "5  Message" };
+        var stepper = new UniformGrid { Columns = 5, Margin = new Thickness(0, 0, 0, 14) };
+        var stepButtons = new List<Button>();
+        var stepContent = new Grid();
+        for (var i = 0; i < steps.Count; i++)
+        {
+            steps[i].Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed;
+            stepContent.Children.Add(steps[i]);
+            var button = new Button
+            {
+                Content = stepNames[i],
+                Padding = new Thickness(8, 7, 8, 7),
+                Margin = new Thickness(0, 0, 5, 0),
+                Foreground = Brush("SecondaryTextBrush"),
+                Background = Brush("WindowBackgroundBrush"),
+                BorderBrush = Brush("PanelBorderBrush")
+            };
+            stepButtons.Add(button);
+            stepper.Children.Add(button);
+        }
+
+        var terminal = Label("", 14);
+        terminal.FontFamily = new FontFamily("Consolas");
+        var validation = Label("", 11);
+        var previewPanelContent = new StackPanel();
+        previewPanelContent.Children.Add(Label("LIVE TERMINAL PREVIEW", 10, true));
+        previewPanelContent.Children.Add(Label("nullbyte@tidelane-exchange:~$", 11));
+        previewPanelContent.Children.Add(terminal);
+        previewPanelContent.Children.Add(validation);
+        previewPanelContent.Children.Add(Label("FACT PAYLOAD", 10, true));
+        previewPanelContent.Children.Add(Label("hostname = tidelane-exchange\ntargetHostname = tidelane-exchange\nmoneyTransferred = 625000\nsucceeded = true", 11));
+        previewPanelContent.Children.Add(Label("Draft destination: narrative/events.json", 11));
+
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
+        Grid.SetColumn(stepContent, 0);
+        var previewPanel = Panel(previewPanelContent);
+        Grid.SetColumn(previewPanel, 1);
+        body.Children.Add(stepContent);
+        body.Children.Add(previewPanel);
+
+        var status = Label("Step 1 of 5 · Identity", 11);
+        status.VerticalAlignment = VerticalAlignment.Center;
+        var previous = new Button { Content = "← Previous", Padding = new Thickness(12, 7, 12, 7), IsEnabled = false };
+        var next = new Button { Content = "Next →", Padding = new Thickness(12, 7, 12, 7) };
+        var navigation = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 12, 0, 0) };
+        DockPanel.SetDock(status, Dock.Left);
+        navigation.Children.Add(status);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        actions.Children.Add(previous);
+        actions.Children.Add(next);
+        DockPanel.SetDock(actions, Dock.Right);
+        navigation.Children.Add(actions);
+
+        var currentStep = 0;
+        void UpdatePreview()
+        {
+            var known = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["hostname"] = "tidelane-exchange",
+                ["targetHostname"] = "tidelane-exchange",
+                ["moneyTransferred"] = "$625,000",
+                ["succeeded"] = "true"
+            };
+            var unknown = new List<string>();
+            var rendered = System.Text.RegularExpressions.Regex.Replace(
+                message.Text,
+                @"\{([^{}]+)\}",
+                match =>
+                {
+                    var key = match.Groups[1].Value;
+                    if (known.TryGetValue(key, out var value))
+                    {
+                        return value;
+                    }
+                    unknown.Add(key);
+                    return match.Value;
+                });
+            terminal.Text = rendered;
+            terminal.Foreground = Brush(unknown.Count == 0 ? "AccentBrush" : "DangerBrush");
+            validation.Text = unknown.Count == 0
+                ? "✓ All message placeholders are available in the selected fact payload."
+                : $"✕ Unknown placeholder(s): {string.Join(", ", unknown.Distinct(StringComparer.Ordinal))}";
+            validation.Foreground = Brush(unknown.Count == 0 ? "AccentBrush" : "DangerBrush");
+            review.Text = $"id          {eventId.Text}\ntrigger     {trigger.SelectedItem}\nfilters     {filters.Text.Replace("\n", " ; ")}\ndelivery    {delivery.SelectedItem}\nmessage     {message.Text.Replace("\n", " ")}";
+            payloadHint.Text = trigger.SelectedIndex switch
+            {
+                1 => "Available payload: hostname · succeeded",
+                2 => "Available payload: hostnames",
+                _ => "Available payload: hostname · targetHostname · moneyTransferred · succeeded"
+            };
+        }
+
+        void ShowStep(int index)
+        {
+            currentStep = Math.Clamp(index, 0, steps.Count - 1);
+            for (var i = 0; i < steps.Count; i++)
+            {
+                steps[i].Visibility = i == currentStep ? Visibility.Visible : Visibility.Collapsed;
+                stepButtons[i].Foreground = Brush(i == currentStep ? "AccentBrush" : "SecondaryTextBrush");
+                stepButtons[i].FontWeight = i == currentStep ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+            previous.IsEnabled = currentStep > 0;
+            next.IsEnabled = currentStep < steps.Count - 1;
+            status.Text = $"Step {currentStep + 1} of 5 · {stepNames[currentStep][3..]}";
+            UpdatePreview();
+        }
+
+        previous.Click += (_, _) => ShowStep(currentStep - 1);
+        next.Click += (_, _) => ShowStep(currentStep + 1);
+        for (var i = 0; i < stepButtons.Count; i++)
+        {
+            var stepIndex = i;
+            stepButtons[i].Click += (_, _) => ShowStep(stepIndex);
+        }
+        eventId.TextChanged += (_, _) => UpdatePreview();
+        trigger.SelectionChanged += (_, _) => UpdatePreview();
+        filters.TextChanged += (_, _) => UpdatePreview();
+        delivery.SelectionChanged += (_, _) => UpdatePreview();
+        message.TextChanged += (_, _) => UpdatePreview();
+        UpdatePreview();
+
+        var wizard = new StackPanel();
+        wizard.Children.Add(stepper);
+        wizard.Children.Add(body);
+        wizard.Children.Add(navigation);
+        return BuildPage("Wizard 2 of 2 · narrative", "Add narrative event",
+            "A guided five-step flow for defining a fact-triggered narrative event, filtering its conditions, choosing delivery and authoring its message. Values and preview are representative; no files are written.",
+            wizard);
     }
 
     private UIElement BuildOverviewPage()
