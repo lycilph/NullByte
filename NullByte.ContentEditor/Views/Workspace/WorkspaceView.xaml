@@ -137,6 +137,7 @@
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Milestones" Content="Milestones                                  15+1"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Capabilities" Content="Capabilities                               39+1"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Programs" Content="Programs                                       7"   />
+                            <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Systems" Content="Systems" />
                             <TextBlock Text="ACTIVITIES · activities.json" Style="{StaticResource SmallLabel}" Margin="6,18,0,5" />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Facilities" Content="Facilities                                        4"   />
                             <Button Style="{StaticResource NavItem}" Command="{Binding SelectCategoryCommand}" CommandParameter="Courses" Content="Courses                                           8"   />
