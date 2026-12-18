@@ -82,65 +82,64 @@ public sealed class PublishView : UserControl
             Margin = new Thickness(0, 5, 0, 10),
             Foreground = Brush("PrimaryTextBrush")
         };
+        fixFault.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PublishViewModel.FixFault)) { Mode = BindingMode.TwoWay });
+
         var acknowledgeCapability = new CheckBox
         {
             Content = "Acknowledge: market.inspect is authored-only until Core wires a command",
             Margin = new Thickness(0, 5, 0, 5),
             Foreground = Brush("PrimaryTextBrush")
         };
+        acknowledgeCapability.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PublishViewModel.AcknowledgeCapability)) { Mode = BindingMode.TwoWay });
+
         var acknowledgeEmptyGrants = new CheckBox
         {
             Content = "Acknowledge: five shipped milestones intentionally grant no capabilities",
             Margin = new Thickness(0, 5, 0, 5),
             Foreground = Brush("PrimaryTextBrush")
         };
-        var gateStatus = Label("BLOCKED · 1 error and 2 unacknowledged warnings", 12, true);
-        gateStatus.Foreground = Brush("DangerBrush");
+        acknowledgeEmptyGrants.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(PublishViewModel.AcknowledgeEmptyGrants)) { Mode = BindingMode.TwoWay });
+
+        var gateStatus = Label(string.Empty, 12, true);
+        gateStatus.SetBinding(TextBlock.TextProperty, new Binding(nameof(PublishViewModel.GateStatus)));
+        var gateStatusStyle = new Style(typeof(TextBlock));
+        gateStatusStyle.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brush("DangerBrush")));
+        var gateStatusWarning = new DataTrigger
+        {
+            Binding = new Binding(nameof(PublishViewModel.GateSeverity)),
+            Value = "Warning"
+        };
+        gateStatusWarning.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brush("WarningBrush")));
+        gateStatusStyle.Triggers.Add(gateStatusWarning);
+        var gateStatusReady = new DataTrigger
+        {
+            Binding = new Binding(nameof(PublishViewModel.GateSeverity)),
+            Value = "Ready"
+        };
+        gateStatusReady.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brush("AccentBrush")));
+        gateStatusStyle.Triggers.Add(gateStatusReady);
+        gateStatus.Style = gateStatusStyle;
+
         var simulatePublish = new Button
         {
             Content = "Simulate publish eligible files",
             Padding = new Thickness(14, 8, 14, 8),
-            IsEnabled = false,
             HorizontalAlignment = HorizontalAlignment.Left
         };
-        var result = Label("No files have been written. This page is a visual prototype.", 11);
-        result.Foreground = Brush("SecondaryTextBrush");
+        simulatePublish.SetBinding(Button.CommandProperty, new Binding(nameof(PublishViewModel.SimulatePublishCommand)));
 
-        void UpdateGate()
+        var result = Label(string.Empty, 11);
+        result.SetBinding(TextBlock.TextProperty, new Binding(nameof(PublishViewModel.SimulationResult)));
+        var resultStyle = new Style(typeof(TextBlock));
+        resultStyle.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brush("SecondaryTextBrush")));
+        var resultCompleted = new DataTrigger
         {
-            var hasError = !fixFault.IsChecked.GetValueOrDefault();
-            var warningsAcknowledged = acknowledgeCapability.IsChecked.GetValueOrDefault()
-                && acknowledgeEmptyGrants.IsChecked.GetValueOrDefault();
-            simulatePublish.IsEnabled = !hasError && warningsAcknowledged;
-            if (hasError)
-            {
-                gateStatus.Text = "BLOCKED · 1 error in narrative/events.json";
-                gateStatus.Foreground = Brush("DangerBrush");
-            }
-            else if (!warningsAcknowledged)
-            {
-                gateStatus.Text = "READY WITH WARNINGS · acknowledge both warnings to continue";
-                gateStatus.Foreground = Brush("WarningBrush");
-            }
-            else
-            {
-                gateStatus.Text = "READY · all errors resolved and warnings acknowledged";
-                gateStatus.Foreground = Brush("AccentBrush");
-            }
-            result.Text = "No files have been written. This page is a visual prototype.";
-        }
-
-        fixFault.Checked += (_, _) => UpdateGate();
-        fixFault.Unchecked += (_, _) => UpdateGate();
-        acknowledgeCapability.Checked += (_, _) => UpdateGate();
-        acknowledgeCapability.Unchecked += (_, _) => UpdateGate();
-        acknowledgeEmptyGrants.Checked += (_, _) => UpdateGate();
-        acknowledgeEmptyGrants.Unchecked += (_, _) => UpdateGate();
-        simulatePublish.Click += (_, _) =>
-        {
-            result.Text = "Simulation complete: network.json, progression.json and narrative/events.json would be eligible. No files were written.";
-            result.Foreground = Brush("AccentBrush");
+            Binding = new Binding(nameof(PublishViewModel.SimulationCompleted)),
+            Value = true
         };
+        resultCompleted.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brush("AccentBrush")));
+        resultStyle.Triggers.Add(resultCompleted);
+        result.Style = resultStyle;
 
         var gateContent = new StackPanel();
         gateContent.Children.Add(Label("Errors block only their own dirty file. Warnings require explicit acknowledgement before publishing.", 12));
