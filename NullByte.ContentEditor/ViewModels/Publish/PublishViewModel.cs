@@ -28,9 +28,11 @@ public partial class PublishViewModel : ObservableObject
 
     public int DirtyFileCount => contentSession?.WorkingCopy.DirtyFileCount ?? 0;
 
-    public int ErrorCount =>\n        contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error) ?? 0;
+    public int ErrorCount =>
+        contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error) ?? 0;
 
-    public int WarningCount =>\n        contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning) ?? 0;
+    public int WarningCount =>
+        contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning) ?? 0;
 
     public bool HasWarnings => WarningCount > 0;
 
@@ -67,7 +69,8 @@ public partial class PublishViewModel : ObservableObject
         PublishStatus = result.PublishedCount > 0
             ? $"Published {result.PublishedCount} file(s)."
             : "No files were published.";
-        PublishSummary =\n            $"{result.BlockedCount} blocked · {result.FailedCount} failed · {result.PublishedCount} published.";
+        PublishSummary =
+            $"{result.BlockedCount} blocked · {result.FailedCount} failed · {result.PublishedCount} published.";
         AcknowledgeWarnings = false;
         Refresh();
     }
