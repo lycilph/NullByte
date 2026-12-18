@@ -132,7 +132,7 @@ public sealed class GameFactoryTests
 
         var state = await queries.QueryAsync(new GetActivityStateQuery(), TestContext.Current.CancellationToken);
 
-        Assert.Empty(state.AffectedSkills);
+        Assert.True(state.AffectedSkills.IsDefault);
     }
 
     [Fact]
