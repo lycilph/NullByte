@@ -13,6 +13,7 @@ public partial class DrawerViewModel : ObservableObject
 
     public WorkspaceViewModel Workspace { get; }
     public ObservableCollection<ContentProblem> Problems { get; } = [];
+    public ObservableCollection<ContentOutputEntry> OutputEntries { get; } = [];
     public IReadOnlyList<ContentProblem> FilteredProblems => Problems
         .Where(problem => ProblemFilter == "All" || problem.Severity.ToString() == ProblemFilter)
         .ToArray();
@@ -43,7 +44,9 @@ public partial class DrawerViewModel : ObservableObject
         {
             contentSession.ProblemsChanged += OnProblemsChanged;
             contentSession.SessionChanged += OnProblemsChanged;
+            contentSession.OutputChanged += OnOutputChanged;
             RefreshProblems();
+            RefreshOutput();
         }
     }
 
@@ -87,6 +90,17 @@ public partial class DrawerViewModel : ObservableObject
     }
 
     private void OnProblemsChanged(object? sender, EventArgs e) => RefreshProblems();
+
+    private void OnOutputChanged(object? sender, EventArgs e) => RefreshOutput();
+
+    private void RefreshOutput()
+    {
+        OutputEntries.Clear();
+        if (contentSession is not null)
+            foreach (var entry in contentSession.OutputEntries.Reverse())
+                OutputEntries.Add(entry);
+        OnPropertyChanged(nameof(OutputEntries));
+    }
 
     private void RefreshProblems()
     {
