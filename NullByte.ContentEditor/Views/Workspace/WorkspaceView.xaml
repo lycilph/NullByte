@@ -300,6 +300,21 @@
                             <TextBlock Text="VALIDATION" Style="{StaticResource SmallLabel}" />
                             <TextBlock x:Name="DetailValidation" Text="{Binding SelectedRow.Validation, TargetNullValue=''}"
                                        Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
+                            <ItemsControl ItemsSource="{Binding SelectedProblems}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                                                CornerRadius="3" Padding="6" Margin="0,2">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Path}" FontFamily="Consolas" FontSize="10"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource DangerBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                             <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
                             <TextBlock Text="EDIT NETWORK ITEM" Style="{StaticResource SmallLabel}" />
                             <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
