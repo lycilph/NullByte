@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
 **Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. Functional phases F1–F5 remain pending.
-Updated on `feature/content-editor-wpf-ui`. Original functional requirements remain; §12 tracks the completed UI-first work and the functional phases that follow.
+Updated on `feature/content-editor-f1-1-mvvm` — F1.1 architecture refactor complete. Original functional requirements remain; §12 tracks the completed UI-first work and the functional phases that follow.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -624,84 +624,60 @@ reset, not an extension of the current code-behind prototype.
 
 #### F1.1 — establish the editor MVVM architecture
 
-**Implementation progress — 2026-12-18 (`feature/content-editor-f1-1-mvvm`):**
+**Completed — 2026-12-18** on `feature/content-editor-f1-1-mvvm`.
 
-- [x] Reviewed the prototype responsibilities in App and the main window.
+- [x] Reviewed the prototype responsibilities previously concentrated in App
+  and MainWindow.
 - [x] Added CommunityToolkit.Mvvm and Microsoft.Extensions.DependencyInjection.
 - [x] Removed StartupUri; App configures DI, resolves the shell and owns the
   service-provider lifetime.
-- [x] Renamed MainWindow to ShellWindow.
+- [x] Renamed MainWindow to ShellWindow. ShellWindow code-behind is limited
+  to WPF initialization and DataContext assignment.
 - [x] Added ShellViewModel and an injected navigation service. The shell
   selects an active feature view model and uses implicit DataTemplates for
-  view resolution; ShellWindow code-behind now only initializes the view.
+  view resolution.
 - [x] Extracted Workspace into WorkspaceView/WorkspaceViewModel; catalog
   data, search/filter, selection and detail presentation are view-model
-  state. Its code-behind is limited to WPF keyboard-focus and splitter
-  integration.
+  state. Its code-behind is limited to WPF keyboard-focus integration;
+  splitter sizing is expressed in XAML.
 - [x] Extracted Graph into GraphAtlasView/GraphViewModel; graph data,
   selection and layer visibility are view-model state. The view retains
   Nodify viewport integration.
-- [x] Extracted Wizards, Overview and Publish into feature-specific views
-  and view models, with DataTemplate resolution.
+- [x] Extracted Wizards into a feature view and view models. Dedicated
+  ServerWizardViewModel and EventWizardViewModel own form values, step
+  navigation, generated previews and event placeholder validation. Controls
+  bind to workflow state and commands; remaining code-behind builds and
+  arranges WPF controls and synchronizes presentation-only visibility and
+  validation styling.
+- [x] Extracted Overview and Publish into feature-specific views and view
+  models, with DataTemplate resolution. Overview remains static illustrative
+  content. PublishViewModel owns the prototype's acknowledgement flags,
+  gate status/severity and simulation command/result; PublishView binds to
+  that state. The simulation explicitly does not write files; real publishing
+  remains in F1.4.
 - [x] Extracted the bottom drawer into DrawerView/DrawerViewModel; its
   expansion, tab selection and workspace JSON preview binding are no longer
   shell state.
+- [x] Added navigation and dialog service boundaries and registered them
+  through dependency injection.
 - [x] Added presentation tests for shell navigation, drawer commands,
-  wizard routing, workspace/graph state and the no-WPF-controls view-model
-  architecture rule.
-- [x] Corrected the extracted Overview and Publish view binding imports after the first build exposed missing `System.Windows.Data` references.
-- [x] Added dedicated ServerWizardViewModel and EventWizardViewModel; form
-  values, step navigation, generated previews and event placeholder
-  validation are observable view-model state with commands.
-- [x] Bound wizard controls to their workflow view models; remaining wizard
-  code-behind constructs and arranges WPF controls and applies presentation
-  state only.
-- [x] Added IDialogService and its WPF implementation, registered through DI.
-- [x] Added focused server/event wizard view-model tests and included both
-  workflow view models in the no-WPF-controls architecture test.
-- [x] Bound wizard directory navigation and wizard step navigation directly
-  to view-model commands; the view no longer forwards those actions through
-  click-handler methods.
+  wizard routing and state, workspace/graph state, publish gate/simulation,
+  and the no-WPF-controls view-model architecture rule.
 - [x] Reviewed the remaining code-behind boundaries: Workspace retains
-  keyboard-focus/splitter integration; Graph retains Nodify viewport
-  integration; wizard code-behind builds controls and synchronizes
-  presentation-only visibility/validation styling. Overview and Publish
-  remain explicitly illustrative surfaces with static sample content.
-- [ ] Finish the wider architecture review and visually verify all accepted
-  U1–U4 surfaces after the refactor. Visual regression still requires a
-  launch-time review; automated CI does not establish visual equivalence.
+  keyboard-focus integration; Graph retains Nodify viewport integration;
+  wizard code-behind is limited to control construction and presentation
+  synchronization. No feature workflow remains in ShellWindow code-behind.
+- [x] Completed visual regression review of the accepted U1–U4 surfaces;
+  the user reviewed and accepted the refactored appearance.
+- [x] Passed repository CI on the final implementation commit
+  (`92f2a39c9eabc21b8bbd29fade6c07f1203e6b0f`): formatting, solution build
+  and tests all succeeded.
 
-This remains an in-progress architecture refactor. The wizard workflows and
-dialog boundary are now represented in testable view-model/service contracts.
-F1.1 must not be closed until the complete architecture review, automated
-validation and visual regression review pass.
-
-- [ ] Review the current `App.xaml(.cs)` and `MainWindow.xaml(.cs)`
-  prototype and identify feature responsibilities currently concentrated
-  there.
-- [ ] Establish the feature-oriented project structure and naming conventions
-  from §5.3, following `WPF_CONVENTIONS.md`.
-- [ ] Configure dependency injection and service registration in
-  `App.xaml.cs`; keep it as the composition root.
-- [ ] Reduce `ShellWindow` to a shell view with a shell view model. Move
-  navigation, surface selection, keyboard commands and persistent shell
-  state into view models/services.
-- [ ] Extract the existing Workspace, Graph, Wizards, Overview, Publish and
-  drawer surfaces into dedicated views and view models, preserving the
-  accepted U1–U4 appearance and prototype interactions.
-- [ ] Replace feature XAML event handlers and code-behind workflows with
-  bindings, CommunityToolkit.Mvvm commands and view-model state.
-- [ ] Add view resolution through DataTemplates (or a small view locator)
-  and establish a consistent dialog/navigation service boundary.
-- [ ] Add presentation-level tests for shell navigation and representative
-  view-model state/commands; verify view models do not depend on WPF controls.
-- [ ] Confirm the editor builds and launches with all accepted surfaces
-  visually intact before proceeding to content functionality.
-
-**Exit criteria:** the application has a clear MVVM/feature-folder
-architecture; App is composition-only, ShellWindow is shell-only, and
-feature workflows live in testable view models/services. Existing visual
-acceptance is preserved.
+**Exit criteria — met:** App is the composition root; ShellWindow is a shell
+view; feature surfaces have separated views and view models; feature
+workflows and state are represented by testable view models/services;
+remaining code-behind is limited to WPF-specific presentation integration;
+and the accepted visual design is preserved.
 
 #### F1.2 — source resolution, store and working-copy foundation
 
