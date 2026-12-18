@@ -254,7 +254,8 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,9,0,0">
-                        <Button Style="{StaticResource ActionButton}" Content="Clone as new…" IsEnabled="False" />
+                        <Button Style="{StaticResource ActionButton}" Content="Clone as new…" Command="{Binding Detail.CloneAsNewCommand}"
+                                IsEnabled="{Binding Detail.CanClone}" />
                         <TextBlock Text="Other catalog sections are presentation-only" Style="{StaticResource SmallLabel}"
                                    VerticalAlignment="Center" Margin="8,0" />
                     </StackPanel>
@@ -298,6 +299,46 @@
                             <TextBlock Text="VALIDATION" Style="{StaticResource SmallLabel}" />
                             <TextBlock x:Name="DetailValidation" Text="{Binding SelectedRow.Validation, TargetNullValue=''}"
                                        Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
+                            <Separator Margin="0,14" Background="{DynamicResource PanelBorderBrush}" />
+                            <TextBlock Text="EDIT NETWORK ITEM" Style="{StaticResource SmallLabel}" />
+                            <TextBlock Text="{Binding Detail.IdentityMessage}" Foreground="{DynamicResource SecondaryTextBrush}"
+                                       Margin="0,6,0,8" />
+                            <StackPanel Visibility="{Binding Detail.IsServerSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="Hostname" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.Hostname, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Maximum money" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.MaximumMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Starting money" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.StartingMoney, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Base difficulty" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.BaseDifficulty, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Minimum security" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.MinimumSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Starting security" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.StartingSecurity, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Required hacking level" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.RequiredHackingLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Growth parameter" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.GrowthParameter, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Maximum RAM" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.MaximumRam, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Ports (comma-separated)" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.PortsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <TextBlock Text="Required ports" Style="{StaticResource SmallLabel}" />
+                                <TextBox Text="{Binding Detail.RequiredPorts, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8" />
+                                <CheckBox Content="Has root access" IsChecked="{Binding Detail.HasRootAccess}" Margin="0,2,0,5" />
+                                <CheckBox Content="Home server" IsChecked="{Binding Detail.IsHomeServer}" Margin="0,2,0,8" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding Detail.IsConnectionSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="From server" Style="{StaticResource SmallLabel}" />
+                                <ComboBox ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionFrom}"
+                                          Margin="0,3,0,8" />
+                                <TextBlock Text="To server" Style="{StaticResource SmallLabel}" />
+                                <ComboBox ItemsSource="{Binding Detail.AvailableServers}" SelectedItem="{Binding Detail.ConnectionTo}"
+                                          Margin="0,3,0,8" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Detail.ValidationMessage}" Foreground="{DynamicResource DangerBrush}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </Border>

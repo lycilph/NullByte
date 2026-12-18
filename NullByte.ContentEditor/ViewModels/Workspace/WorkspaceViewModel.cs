@@ -50,6 +50,7 @@ public partial class WorkspaceViewModel : ObservableObject
         this.contentSession = contentSession;
         if (contentSession is not null)
             contentSession.SessionChanged += OnContentSessionChanged;
+        InitializeDetail();
         SelectCategory("Servers");
     }
 
@@ -58,7 +59,11 @@ public partial class WorkspaceViewModel : ObservableObject
     partial void OnNetworkSortChanged(string value) => RefreshRows();
     partial void OnSortDescendingChanged(bool value) => RefreshRows();
 
-    partial void OnSelectedRowChanged(CatalogRow? value) => OnPropertyChanged(nameof(SelectedRowSubtitle));
+    partial void OnSelectedRowChanged(CatalogRow? value)
+    {
+        OnPropertyChanged(nameof(SelectedRowSubtitle));
+        Detail.Select(value);
+    }
 
     [RelayCommand]
     private void SelectCategory(string category)
@@ -119,13 +124,21 @@ public partial class WorkspaceViewModel : ObservableObject
         if (IsNetworkCatalog)
             filtered = SortNetworkRows(filtered);
 
+        var previouslySelectedId = Detail?.SelectedItemId is { Length: > 0 } detailId
+            ? detailId
+            : SelectedRow?.Id;
         var result = filtered.ToArray();
         FilteredRows.Clear();
         foreach (var row in result)
             FilteredRows.Add(row);
 
         ResultCountText = $"{FilteredRows.Count} items";
-        if (SelectedRow is null || !FilteredRows.Contains(SelectedRow))
+        var preservedSelection = previouslySelectedId is null
+            ? null
+            : FilteredRows.FirstOrDefault(row => row.Id.Equals(previouslySelectedId, StringComparison.OrdinalIgnoreCase));
+        if (preservedSelection is not null)
+            SelectedRow = preservedSelection;
+        else if (SelectedRow is null || !FilteredRows.Contains(SelectedRow))
             SelectedRow = FilteredRows.FirstOrDefault();
         else
             OnPropertyChanged(nameof(SelectedRowSubtitle));

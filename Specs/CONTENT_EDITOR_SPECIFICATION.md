@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1 and F1.3.2 implementation is complete pending runtime verification; F1.3.3–F5 remain pending.
-Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching and F1.3.2 network catalogs implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete pending runtime verification; F1.3.4–F5 remain pending.
+Updated on `feature/content-editor-f1-3-network-catalog` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs and F1.3.3 detail editing implemented, pending runtime verification. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
