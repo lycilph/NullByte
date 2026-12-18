@@ -90,7 +90,7 @@ public partial class GraphAtlasView : UserControl, INotifyPropertyChanged
 
     private void Editor_Loaded(object sender, RoutedEventArgs e)
     {
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Editor.FitToScreen());
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Editor.FitToScreen());
     }
 
     private void Fit_Click(object sender, RoutedEventArgs e) => Editor.FitToScreen();
