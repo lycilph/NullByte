@@ -89,6 +89,41 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="WorkspaceSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Workspace">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GraphSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Graph">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WizardsSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Wizards">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OverviewSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Overview">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PublishSurfaceTab" TargetType="ToggleButton" BasedOn="{StaticResource SurfaceTab}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CurrentSurface}" Value="Publish">
+                    <Setter Property="IsChecked" Value="True" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="DataGrid">
             <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
@@ -167,7 +202,7 @@
                                    FontFamily="Consolas" FontWeight="SemiBold" />
                         <TextBlock Text="  Content Editor" FontSize="16" FontWeight="SemiBold"
                                    Margin="12,0,0,0" />
-                        <TextBlock x:Name="SurfaceLabel" Text="  /  WORKSPACE" Style="{StaticResource SmallLabel}"
+                        <TextBlock x:Name="SurfaceLabel" Text="{Binding CurrentSurfaceLabel}" Style="{StaticResource SmallLabel}"
                                    VerticalAlignment="Center" Margin="12,0,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -182,12 +217,12 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel x:Name="TabStrip" Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Workspace" Tag="Workspace"
-                                  IsChecked="True" Command="{Binding NavigateCommand}" CommandParameter="Workspace" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Graph" Command="{Binding NavigateCommand}" CommandParameter="Graph" Tag="Graph" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Wizards" Command="{Binding NavigateCommand}" CommandParameter="Wizards" Tag="Wizards" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Overview" Command="{Binding NavigateCommand}" CommandParameter="Overview" Tag="Overview" />
-                    <ToggleButton Style="{StaticResource SurfaceTab}" Content="Publish" Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish" />
+                    <ToggleButton Style="{StaticResource WorkspaceSurfaceTab}" Content="Workspace" Tag="Workspace"
+                                  Command="{Binding NavigateCommand}" CommandParameter="Workspace" />
+                    <ToggleButton Style="{StaticResource GraphSurfaceTab}" Content="Graph" Command="{Binding NavigateCommand}" CommandParameter="Graph" Tag="Graph" />
+                    <ToggleButton Style="{StaticResource WizardsSurfaceTab}" Content="Wizards" Command="{Binding NavigateCommand}" CommandParameter="Wizards" Tag="Wizards" />
+                    <ToggleButton Style="{StaticResource OverviewSurfaceTab}" Content="Overview" Command="{Binding NavigateCommand}" CommandParameter="Overview" Tag="Overview" />
+                    <ToggleButton Style="{StaticResource PublishSurfaceTab}" Content="Publish" Command="{Binding NavigateCommand}" CommandParameter="Publish" Tag="Publish" />
                 </StackPanel>
             </Grid>
         </Border>
