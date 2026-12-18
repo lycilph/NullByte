@@ -53,7 +53,7 @@ public sealed class DrawerViewModelTests
 
     private sealed class TestContentSession(IReadOnlyList<ContentProblem> problems) : IContentSessionService
     {
-        public event EventHandler? SessionChanged;
+        public event EventHandler? SessionChanged { add { } remove { } }
         public event EventHandler? ProblemsChanged;
         public ContentEditorLoadResult LoadResult { get; } =
             new(new ContentEditorRoot("C:/Content", "sample", "1.0.0"), []);
