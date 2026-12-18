@@ -750,13 +750,20 @@ editor.
 
 ##### F1.3.3 — detail editing and working-copy integration
 
-- [ ] Implement server and connection detail view models and editors for
-  the supported fields.
-- [ ] Implement typed reference pickers backed by real network definitions.
-- [ ] Implement Clone as new with slug/id generation and live uniqueness
-  checks.
-- [ ] Keep edits in the shared in-memory working copy; never write source
-  files from detail editors.
+**Implementation complete; runtime verification pending.**
+
+- [x] Implement server and connection detail editing for the supported
+  network fields, with edits applied to immutable definitions in the shared
+  working copy.
+- [x] Implement typed connection endpoint pickers backed by the active
+  package's server definitions; server choices refresh after hostname edits.
+- [x] Implement Clone as new for servers and connections. Server clones
+  receive a slug-derived unique hostname and start without home/root flags;
+  connection clones select an unused endpoint pair.
+- [x] Check hostname uniqueness and connection endpoint validity while
+  editing, and surface edit feedback in the detail inspector.
+- [x] Keep edits in the shared in-memory working copy; detail editors never
+  write source files.
 
 ##### F1.3.4 — JSON preview and integration
 
