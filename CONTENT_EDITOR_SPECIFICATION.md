@@ -659,8 +659,17 @@ reset, not an extension of the current code-behind prototype.
 - [x] Added IDialogService and its WPF implementation, registered through DI.
 - [x] Added focused server/event wizard view-model tests and included both
   workflow view models in the no-WPF-controls architecture test.
+- [x] Bound wizard directory navigation and wizard step navigation directly
+  to view-model commands; the view no longer forwards those actions through
+  click-handler methods.
+- [x] Reviewed the remaining code-behind boundaries: Workspace retains
+  keyboard-focus/splitter integration; Graph retains Nodify viewport
+  integration; wizard code-behind builds controls and synchronizes
+  presentation-only visibility/validation styling. Overview and Publish
+  remain explicitly illustrative surfaces with static sample content.
 - [ ] Finish the wider architecture review and visually verify all accepted
-  U1–U4 surfaces after the refactor.
+  U1–U4 surfaces after the refactor. Visual regression still requires a
+  launch-time review; automated CI does not establish visual equivalence.
 
 This remains an in-progress architecture refactor. The wizard workflows and
 dialog boundary are now represented in testable view-model/service contracts.
