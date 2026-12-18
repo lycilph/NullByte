@@ -100,6 +100,11 @@ public sealed class NetworkDetailViewModelTests
     private sealed class TestContentSession(ContentEditorLoadResult loadResult) : IContentSessionService
     {
         public event EventHandler? SessionChanged;
+        public event EventHandler? ProblemsChanged
+        {
+            add { }
+            remove { }
+        }
         public ContentEditorLoadResult LoadResult { get; } = loadResult;
         public ContentWorkingCopy WorkingCopy { get; } = new(loadResult);
         public bool HasChanges => WorkingCopy.HasChanges;
