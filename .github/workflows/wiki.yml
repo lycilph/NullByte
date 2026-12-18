@@ -26,30 +26,46 @@ jobs:
           set -euo pipefail
 
           # Publish maintained guides, current specifications and historical records.
-          # Root-level files are authoritative; wiki/ is generated during this workflow.
-          docs=(
-            "ARCHITECTURE.md"
-            "CODEBASE.md"
-            "DECISIONS.md"
-            "DEVELOPMENT.md"
-            "NARRATIVE.md"
-            "README.md"
-            "ROADMAP.md"
-            "WPF_CONVENTIONS.md"
-            "NETWORK_MAP_SPECIFICATION.md"
-            "SCRIPT_OUTPUT_SPECIFICATION.md"
-            "SCRIPT_COMMUNICATION_SPECIFICATION.md"
-            "M8_SPECIFICATION.md"
-            "EDITOR_SPECIFICATION.md"
-            "REFACTORING_SPECIFICATION.md"
-            "LEGACY_GAP_ANALYSIS.md"
+          # Docs/ and Specs/ are authoritative; wiki/ is generated during this workflow.
+          sources=(
+            "Docs/ARCHITECTURE.md|ARCHITECTURE.md"
+            "Docs/CODEBASE.md|CODEBASE.md"
+            "Docs/DECISIONS.md|DECISIONS.md"
+            "Docs/DEVELOPMENT.md|DEVELOPMENT.md"
+            "Docs/NARRATIVE.md|NARRATIVE.md"
+            "Docs/README.md|README.md"
+            "Docs/ROADMAP.md|ROADMAP.md"
+            "Docs/WPF_CONVENTIONS.md|WPF_CONVENTIONS.md"
+            "Specs/NETWORK_MAP_SPECIFICATION.md|NETWORK_MAP_SPECIFICATION.md"
+            "Specs/SCRIPT_OUTPUT_SPECIFICATION.md|SCRIPT_OUTPUT_SPECIFICATION.md"
+            "Specs/SCRIPT_COMMUNICATION_SPECIFICATION.md|SCRIPT_COMMUNICATION_SPECIFICATION.md"
+            "Specs/M8_SPECIFICATION.md|M8_SPECIFICATION.md"
+            "Specs/EDITOR_SPECIFICATION.md|EDITOR_SPECIFICATION.md"
+            "Specs/REFACTORING_SPECIFICATION.md|REFACTORING_SPECIFICATION.md"
+            "Docs/LEGACY_GAP_ANALYSIS.md|LEGACY_GAP_ANALYSIS.md"
           )
 
-          for doc in "${docs[@]}"; do
-            cp "$doc" "wiki/$doc"
+          mkdir -p wiki
+
+          for entry in "${sources[@]}"; do
+            source="${entry%%|*}"
+            destination="${entry#*|}"
+
+            if [[ ! -f "$source" ]]; then
+              echo "::error::Wiki source file not found: $source"
+              exit 1
+            fi
+
+            cp "$source" "wiki/$destination"
           done
 
-          cp "_Sidebar.md" "wiki/_Sidebar.md"
+          sidebar="Docs/_Sidebar.md"
+          if [[ ! -f "$sidebar" ]]; then
+            echo "::error::Wiki sidebar source file not found: $sidebar"
+            exit 1
+          fi
+
+          cp "$sidebar" "wiki/_Sidebar.md"
 
       - name: Publish documentation to Wiki
         uses: Andrew-Chen-Wang/github-wiki-action@v5
