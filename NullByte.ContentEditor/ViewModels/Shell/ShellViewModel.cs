@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullByte.ContentEditor.Services.Content;
+using NullByte.ContentEditor.Services.Dialogs;
 using NullByte.ContentEditor.Services.Navigation;
 using NullByte.ContentEditor.ViewModels.Workspace;
 using NullByte.ContentEditor.ViewModels.Graph;
@@ -20,6 +21,7 @@ public partial class ShellViewModel : ObservableObject
     private readonly OverviewViewModel overview;
     private readonly PublishViewModel publish;
     private readonly IContentSessionService? contentSession;
+    private readonly IDialogService? dialogService;
     private object activeSurface;
 
     public WorkspaceViewModel Workspace { get; }
@@ -57,7 +59,8 @@ public partial class ShellViewModel : ObservableObject
         PublishViewModel publish,
         DrawerViewModel drawer,
         INavigationService navigationService,
-        IContentSessionService? contentSession = null)
+        IContentSessionService? contentSession = null,
+        IDialogService? dialogService = null)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         this.graph = graph ?? throw new ArgumentNullException(nameof(graph));
@@ -67,10 +70,23 @@ public partial class ShellViewModel : ObservableObject
         Drawer = drawer ?? throw new ArgumentNullException(nameof(drawer));
         this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         this.contentSession = contentSession;
+        this.dialogService = dialogService;
+        if (contentSession is not null)
+            contentSession.SessionChanged += OnSessionChanged;
+
         activeSurface = Workspace;
         currentSurface = navigationService.CurrentSurface;
         navigationService.SurfaceChanged += OnSurfaceChanged;
         SelectSurface(currentSurface);
+    }
+
+    private void OnSessionChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(ContentRootDisplay));
+        OnPropertyChanged(nameof(ContentIdentityDisplay));
+        OnPropertyChanged(nameof(ContentLoadStatus));
+        OnPropertyChanged(nameof(ContentLoadErrors));
+        OnPropertyChanged(nameof(ContentLoadErrorSummary));
     }
 
     private void OnSurfaceChanged(object? sender, string surface) => SelectSurface(surface);
@@ -100,5 +116,30 @@ public partial class ShellViewModel : ObservableObject
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(surface);
         navigationService.Navigate(surface);
+    }
+
+    [RelayCommand]
+    private async Task OpenContentPackageAsync()
+    {
+        if (contentSession is null || dialogService is null)
+            return;
+
+        var manifestPath = await dialogService.SelectManifestAsync();
+        if (string.IsNullOrWhiteSpace(manifestPath))
+            return;
+
+        if (contentSession.HasChanges && !await dialogService.ConfirmDiscardChangesAsync())
+            return;
+
+        try
+        {
+            contentSession.OpenPackage(manifestPath);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or IOException or UnauthorizedAccessException or
+                InvalidOperationException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            await dialogService.ShowMessageAsync("Unable to open content package", exception.Message);
+        }
     }
 }
