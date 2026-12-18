@@ -24,6 +24,7 @@ public sealed class ContentSessionService : IContentSessionService
     }
 
     public event EventHandler? SessionChanged;
+    public event EventHandler? ProblemsChanged;
 
     public ContentEditorLoadResult LoadResult { get; private set; }
     public ContentWorkingCopy WorkingCopy { get; private set; }
@@ -70,6 +71,7 @@ public sealed class ContentSessionService : IContentSessionService
         {
             networkValidationErrors = [];
             problems = [];
+            ProblemsChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
 
@@ -86,6 +88,7 @@ public sealed class ContentSessionService : IContentSessionService
                     null,
                     "$",
                     draft.LoadError)];
+            ProblemsChanged?.Invoke(this, EventArgs.Empty);
             return;
         }
 
@@ -100,6 +103,7 @@ public sealed class ContentSessionService : IContentSessionService
                 error.Path,
                 error.Message))
             .ToArray();
+        ProblemsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private static string? ResolveItemId(NetworkContentDefinition network, string path)
