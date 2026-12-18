@@ -7,14 +7,18 @@ using NullByte.Infrastructure.Content;
 namespace NullByte.Infrastructure.ContentEditing;
 
 /// <summary>
-/// Loads typed authored definitions for the Content Editor. This is the editor's file-system boundary;
-/// it deliberately provides no write or publish operation in F1.2.
+/// Loads typed authored definitions for the Content Editor and publishes individual files atomically.
 /// </summary>
 public sealed class ContentEditorStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNameCaseInsensitive = true
+    };
+
+    private static readonly JsonSerializerOptions PublishJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true
     };
 
     private readonly string contentRoot;
@@ -48,6 +52,47 @@ public sealed class ContentEditorStore
     {
         ArgumentNullException.ThrowIfNull(network);
         return new NetworkContentValidator().Validate(network);
+    }
+
+    /// <summary>
+    /// Serializes one manifest-declared content definition and atomically replaces its source file.
+    /// The temporary file is created beside the destination so replacement stays on the same volume.
+    /// </summary>
+    public void PublishFile(string key, object definition)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var destinationPath = manifest.GetContentFilePath(key);
+        var directory = Path.GetDirectoryName(destinationPath)
+            ?? throw new InvalidOperationException($"Content file '{key}' has no parent directory.");
+        Directory.CreateDirectory(directory);
+
+        var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            var json = JsonSerializer.Serialize(definition, definition.GetType(), PublishJsonOptions);
+            using (var stream = new FileStream(
+                temporaryPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 4096,
+                FileOptions.WriteThrough))
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryPath, destinationPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
     }
 
     private ContentFileSnapshot LoadFile<T>(string key) where T : class
