@@ -2,13 +2,13 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
-                 xmlns:views="clr-namespace:NullByte.ContentEditor.Views.Workspace"
+                 
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
-                 xmlns:nodify="https://miroiu.github.io/nodify"
-                 xmlns:graphVm="clr-namespace:NullByte.ContentEditor.ViewModels.Graph"
-                 xmlns:graphView="clr-namespace:NullByte.ContentEditor"
-                 xmlns:workspaceVm="clr-namespace:NullByte.ContentEditor.ViewModels.Workspace"
-                 xmlns:workspaceView="clr-namespace:NullByte.ContentEditor.Views.Workspace"
+                 
+                 
+                 
+                 
+                 
                  Title="NullByte Content Editor"
                  Icon="Resources/content-editor.ico"
                  Width="1400" Height="800" MinWidth="1100" MinHeight="700"
