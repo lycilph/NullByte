@@ -10,14 +10,17 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
 using NullByte.ContentEditor.ViewModels.Shell;
+using NullByte.ContentEditor.ViewModels.Graph;
 
 namespace NullByte.ContentEditor;
 
 public partial class ShellWindow : MetroWindow
 {
-    public ShellWindow(ShellViewModel viewModel)
+    private readonly GraphViewModel graphViewModel;
+    public ShellWindow(ShellViewModel viewModel, GraphViewModel graphViewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        this.graphViewModel = graphViewModel ?? throw new ArgumentNullException(nameof(graphViewModel));
         InitializeComponent();
         DataContext = viewModel;
         viewModel.SurfaceRequested += OnSurfaceRequested;
@@ -93,7 +96,7 @@ public partial class ShellWindow : MetroWindow
     private TextBlock Label(string text, double size = 13, bool strong = false) =>
         new() { Text = text, Foreground = Brush("PrimaryTextBrush"), FontSize = size, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
 
-    private UIElement BuildGraphPage() => new GraphAtlasView();
+    private UIElement BuildGraphPage() => new GraphAtlasView(graphViewModel);
 
     private UIElement BuildWizardsPage()
     {
