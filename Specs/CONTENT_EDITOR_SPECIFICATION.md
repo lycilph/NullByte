@@ -1,7 +1,7 @@
 # NullByte Content Editor — Specification
 
-**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1–F1.4.4 implementation is complete with CI green and runtime verification pending; F1.4.5 round-trip verification is in progress; F2–F5 remain pending.
-Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implemented (runtime verification remains pending for F1.3.4); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing and F1.4.4 external-change protection/Output implemented with CI green; F1.4.5 shipped-network round-trip verification is in progress. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
+**Status:** Draft v0.4 — UI-first implementation plan agreed 2026-12-17; visual prototype phases U1–U4 accepted 2026-12-18. F1.1 and F1.2 are complete; F1.3.1–F1.3.3 implementation is complete; F1.3.4 implementation is complete pending runtime verification; F1.4.1–F1.4.4 implementation is complete with CI green and runtime verification pending; F1.4.5 round-trip verification implementation is complete with CI green; runtime verification remains pending; F2–F5 remain pending.
+Updated on `feature/content-editor-f1-4-validation-publishing` — F1.2 source resolution and working-copy foundation complete and runtime-verified; F1.3.1 package switching, F1.3.2 network catalogs, F1.3.3 detail editing and F1.3.4 JSON preview implemented (runtime verification remains pending for F1.3.4); F1.4.1 validation, F1.4.2 Problems integration, F1.4.3 publishing and F1.4.4 external-change protection/Output implemented with CI green; F1.4.5 shipped-network round-trip verification implementation is complete with CI green; runtime verification remains pending. Original functional requirements remain; §12 tracks completed work and the remaining functional phases.
 
 **Hybrid in one line:** **B (Catalog Workbench)** is the foundation — dense
 catalog tables + schema-driven detail editors + a Problems drawer;
@@ -882,13 +882,13 @@ remain assigned to F2/F3.
 
 ##### F1.4.5 — round-trip verification and F1 close
 
-**Implementation in progress; round-trip test added, CI pending.**
+**Implementation complete; CI passed; runtime verification pending.**
 
-- [ ] Verify no-op publish reloads to semantically equal definitions.
-- [ ] Verify the first publish may normalize formatting and the second
+- [x] Verify no-op publish reloads to semantically equal definitions through an automated round-trip test using the shipped package.
+- [x] Verify the first publish may normalize formatting and the second
   unchanged publish produces identical bytes.
-- [ ] Verify the real shipped `network.json` through the round-trip tests.
-- [ ] Complete runtime verification, documentation and repository-root
+- [x] Verify the real shipped `network.json` through the round-trip test (using a temporary copy; repository content is not modified).
+- [ ] Complete runtime verification of the author-facing workflow and repository-root
   restore/build/test/format validation.
 - [ ] Review all F1 acceptance criteria and mark F1 complete only when each
   applicable criterion is demonstrated.
