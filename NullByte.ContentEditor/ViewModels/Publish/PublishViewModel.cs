@@ -30,7 +30,7 @@ public partial class PublishViewModel : ObservableObject
 
     public int ErrorCount => contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Error) ?? 0;
 
-    public int WarningCount => contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning) ?? 0;
+    public int WarningCount => contentSession?.Problems.Count(problem => problem.Severity == ContentProblemSeverity.Warning) ?? 0;\n\n    public bool HasWarnings => WarningCount > 0;
 
     public int ValidationRevision => contentSession?.ValidationRevision ?? 0;
 
@@ -94,7 +94,7 @@ public partial class PublishViewModel : ObservableObject
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(DirtyFileCount));
         OnPropertyChanged(nameof(ErrorCount));
-        OnPropertyChanged(nameof(WarningCount));
+        OnPropertyChanged(nameof(WarningCount));\n        OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(ValidationRevision));
         PublishCommand?.NotifyCanExecuteChanged();
     }
