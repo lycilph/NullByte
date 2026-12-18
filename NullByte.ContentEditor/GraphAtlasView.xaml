@@ -102,13 +102,13 @@
                     <TextBlock Text="LAYERS" FontSize="10" FontWeight="Bold"
                                Foreground="{DynamicResource SecondaryTextBrush}"
                                VerticalAlignment="Center" Margin="2,0,16,0" />
-                    <CheckBox x:Name="NetworkLayerCheck" Content="Network" IsChecked="True"
+                    <CheckBox Content="Network" IsChecked="{Binding IsNetworkLayerVisible, Mode=TwoWay}"
+                              Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,22,0"
+                              VerticalAlignment="Center" />
+                    <CheckBox Content="Progression" IsChecked="{Binding IsProgressionLayerVisible, Mode=TwoWay}"
                               Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,22,0"
                               VerticalAlignment="Center" Checked="Layer_Changed" Unchecked="Layer_Changed" />
-                    <CheckBox x:Name="ProgressionLayerCheck" Content="Progression" IsChecked="True"
-                              Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,22,0"
-                              VerticalAlignment="Center" Checked="Layer_Changed" Unchecked="Layer_Changed" />
-                    <CheckBox x:Name="NarrativeLayerCheck" Content="Narrative" IsChecked="True"
+                    <CheckBox Content="Narrative" IsChecked="{Binding IsNarrativeLayerVisible, Mode=TwoWay}"
                               Foreground="{DynamicResource PrimaryTextBrush}"
                               VerticalAlignment="Center" Checked="Layer_Changed" Unchecked="Layer_Changed" />
                 </StackPanel>
@@ -137,7 +137,7 @@
                             <nodify:NodifyEditor.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource GraphNodeButtonStyle}"
-                                            Click="Node_Click"
+                                            Command="{Binding DataContext.SelectNodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                             ToolTip="{Binding Id}">
                                         <Grid>
                                             <Grid.Style>
