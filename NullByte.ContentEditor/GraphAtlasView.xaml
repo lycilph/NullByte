@@ -107,10 +107,10 @@
                               VerticalAlignment="Center" />
                     <CheckBox Content="Progression" IsChecked="{Binding IsProgressionLayerVisible, Mode=TwoWay}"
                               Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,22,0"
-                              VerticalAlignment="Center" Checked="Layer_Changed" Unchecked="Layer_Changed" />
+                              VerticalAlignment="Center"  />
                     <CheckBox Content="Narrative" IsChecked="{Binding IsNarrativeLayerVisible, Mode=TwoWay}"
                               Foreground="{DynamicResource PrimaryTextBrush}"
-                              VerticalAlignment="Center" Checked="Layer_Changed" Unchecked="Layer_Changed" />
+                              VerticalAlignment="Center"  />
                 </StackPanel>
             </Border>
 
