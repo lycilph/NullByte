@@ -17,7 +17,7 @@ public partial class App : Application
         ThemeManager.Current.ChangeTheme(this, "Dark.Green");
 
         var shell = services.GetRequiredService<ShellWindow>();
-        ShellWindow = shell;
+        MainWindow = shell;
         shell.Show();
     }
 
