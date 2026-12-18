@@ -775,10 +775,6 @@ Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
 join after v1 by the same pattern (store load/publish per file, catalog +
 detail, graph nodes where they reference v1 items).
 
-Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
-join after v1 by the same pattern (store load/publish per file, catalog +
-detail, graph nodes where they reference v1 items).
-
 ## 13. Testing and acceptance
 
 Tests follow repo conventions (`MethodName_StateUnderTest_ExpectedBehavior`,
