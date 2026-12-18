@@ -112,7 +112,7 @@ public sealed class ContentSessionService : IContentSessionService
                     string.Equals(store.GetSourceContentHash(draft.Key), draft.SourceContentHash, StringComparison.Ordinal))
                     continue;
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 // A missing or unreadable source file is also an external conflict.
             }
