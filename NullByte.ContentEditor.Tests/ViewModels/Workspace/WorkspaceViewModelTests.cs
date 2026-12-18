@@ -206,6 +206,57 @@ public sealed class WorkspaceViewModelTests
         Assert.Contains(viewModel.FilteredRows, row => row.Id == "new-node");
     }
 
+    [Fact]
+    public void SelectCategoryCommand_ResolvesTypeSpecificCatalogPresentation()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        Assert.Equal("Capabilities", viewModel.CurrentCatalog?.Category);
+        Assert.Equal("Progression", viewModel.CurrentCatalog?.Group);
+        Assert.NotEmpty(viewModel.CurrentCatalog!.Columns);
+        Assert.NotEmpty(viewModel.CurrentDetailSections);
+        Assert.Equal("Id", viewModel.SelectedSortId);
+    }
+
+    [Fact]
+    public void SelectedFilterIdChanged_FiltersDraftsForNonNetworkCatalog()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        viewModel.SelectedFilterId = "Drafts";
+
+        var row = Assert.Single(viewModel.FilteredRows);
+        Assert.Equal("market.inspect", row.Id);
+    }
+
+    [Fact]
+    public void SelectedSortIdChanged_SortsNonNetworkCatalogBySelectedColumn()
+    {
+        var viewModel = new WorkspaceViewModel();
+        viewModel.SelectCategoryCommand.Execute("Capabilities");
+
+        viewModel.SelectedSortId = "Primary";
+
+        Assert.Equal(
+            ["market.inspect", "network.scan", "server.root-access"],
+            viewModel.FilteredRows.Select(row => row.Id));
+    }
+
+    [Fact]
+    public void SelectCategoryCommand_SystemsResolvesDedicatedCatalogEvenWhenEmpty()
+    {
+        var viewModel = new WorkspaceViewModel();
+
+        viewModel.SelectCategoryCommand.Execute("Systems");
+
+        Assert.Equal("Systems", viewModel.CurrentCatalog?.Category);
+        Assert.NotEmpty(viewModel.CurrentCatalog!.Columns);
+        Assert.Empty(viewModel.FilteredRows);
+    }
+
     private static TestContentSession CreateSession(bool invalidGateway = false)
     {
         var network = CreateNetwork(invalidGateway);
