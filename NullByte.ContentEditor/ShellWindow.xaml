@@ -5,6 +5,8 @@
                  xmlns:views="clr-namespace:NullByte.ContentEditor.Views.Workspace"
                  xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                  xmlns:nodify="https://miroiu.github.io/nodify"
+                 xmlns:graphVm="clr-namespace:NullByte.ContentEditor.ViewModels.Graph"
+                 xmlns:graphView="clr-namespace:NullByte.ContentEditor"
                  Title="NullByte Content Editor"
                  Icon="Resources/content-editor.ico"
                  Width="1400" Height="800" MinWidth="1100" MinHeight="700"
@@ -30,6 +32,9 @@
         </mah:WindowCommands>
     </mah:MetroWindow.LeftWindowCommands>
     <Window.Resources>
+        <DataTemplate DataType="{x:Type graphVm:GraphViewModel}">
+            <graphView:GraphAtlasView />
+        </DataTemplate>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <Style x:Key="SmallLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
