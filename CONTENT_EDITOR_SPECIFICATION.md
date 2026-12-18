@@ -181,32 +181,102 @@ No existing rule changes.
 
 ### 5.3 Presentation (exe) structure
 
-Following `WPF_CONVENTIONS.md`, applied inside the new project:
+The visual prototype was intentionally built quickly to validate the
+screens, and currently has substantial UI composition and interaction logic
+in `App.xaml(.cs)` and `MainWindow.xaml(.cs)`. **That prototype structure
+is not the architecture to extend.** F1.1 must establish the real
+presentation architecture and move the existing screens onto it before
+functional features are added.
 
-- `ViewModels/Catalog/` — per-type catalog VMs (servers, connections,
-  capabilities, programs, systems, milestones, events, discoveries,
-  dialogue entries, images), detail VMs, condition-builder VMs,
-  reference-picker/reverse-index read models.
-- `ViewModels/Graph/` — canvas, node/edge VMs, layer/focus/wire state,
-  layout service (positions sidecar, §7.3).
-- `ViewModels/Wizards/` — server wizard and event wizard step VMs.
-- `Views/` mirrors the above; view resolution via `DataTemplate`s in the
-  exe's own resources. CommunityToolkit.Mvvm for properties/commands.
+Follow `WPF_CONVENTIONS.md` and standard WPF MVVM practices:
+
+- `App.xaml(.cs)` is only the composition root: configure dependency
+  injection, register application services and view models, configure
+  application resources/theme, and start the shell. It must not contain
+  feature workflows or content-editing logic.
+- `MainWindow.xaml` is the shell view and owns only the persistent window
+  structure and shell-level visual composition. `MainWindow.xaml.cs`
+  should contain no application or feature logic; prefer an empty
+  code-behind. Window-specific platform integration may be isolated behind
+  a small adapter/behavior where required.
+- Use CommunityToolkit.Mvvm for observable state, relay/async commands and
+  validation integration. Views bind to view-model properties and commands;
+  do not use XAML event handlers or code-behind to implement navigation,
+  selection, search, editing, validation, drawer state or other workflows.
+- Use view models for the shell and each feature/surface. Resolve views
+  through explicit `DataTemplate` mappings or a small view locator; avoid
+  constructing views from view models or embedding view types in feature
+  logic.
+- Keep feature code cohesive and separated by responsibility. The
+  implementation should follow a structure along these lines (names may be
+  refined during F1.1, but responsibilities and separation are required):
+
+```text
+NullByte.ContentEditor/
+  App.xaml(.cs)                 # composition root only
+  Views/
+    Shell/
+      MainWindow.xaml           # shell layout only
+    Workspace/
+    Catalog/
+      Servers/
+      Connections/
+    Problems/
+    Overview/
+    Publish/
+  ViewModels/
+    Shell/
+    Workspace/
+    Catalog/
+      Servers/
+      Connections/
+    Problems/
+    Overview/
+    Publish/
+  Services/
+    Navigation/
+    Dialogs/
+    ContentRoot/
+  Resources/
+    DataTemplates/
+    Styles/
+```
+
+- Keep editor application services behind interfaces where they cross
+  feature/presentation boundaries (for example content-session/workspace,
+  navigation, dialogs and content-root selection). Register concrete
+  implementations in the composition root. Do not introduce an interface
+  for every class without a meaningful substitution or boundary.
+- View models must not perform file I/O, serialize content, call validators
+  directly, or depend on WPF controls. They coordinate application-facing
+  services and expose bindable state/commands. The Infrastructure store
+  remains the only component that accesses content files; validation and
+  serialization remain behind its service boundary.
+- Use typed view models and existing `NullByte.Content` definitions; do
+  not create a second mutable content schema. Draft editing must map to new
+  immutable definition records at the application/service boundary.
+- Use `INotifyDataErrorInfo` (or the established CommunityToolkit
+  validation approach) for field errors, with the shared problem model as
+  the source of truth. Keep selection, filters, sorting and drawer state in
+  view models rather than controls.
+- Keep view code-behind only for genuinely view-specific WPF concerns that
+  cannot reasonably be expressed through bindings, commands, attached
+  behaviors or reusable controls. Such code must not own business rules or
+  mutate content definitions.
 - **Shared theme/resources:** both `NullByte.Presentation` and
-  `NullByte.ContentEditor` consume `NullByte.Wpf.Resources`, a WPF resource
-  class library. It owns the shared Dark/Light theme dictionaries, theme brush
-  keys, common control styles (buttons, panels, typography, inputs and
-  tables) and genuinely reusable templates. Both applications retain their
-  own composition roots, application-specific resources, views and templates.
-  The shared library must not reference either application or contain
-  application/game logic. Theme-dependent properties use `DynamicResource`;
-  resource keys remain consistent between Dark and Light themes.
-- MahApps: the exe may reference `MahApps.Metro` (same version as
-  Presentation) for dialogs and controls, containing all MahApps-specific
-  types inside its own dialog service, per conventions. AvalonEdit is used
-  only if a raw-JSON preview pane needs it; the default JSON preview is a
-  read-only `TextBlock` (no editing of raw JSON in v1 except wizard
-  “Advanced” expanders, which edit fields, then re-validate).
+  `NullByte.ContentEditor` consume `NullByte.Wpf.Resources`. It owns the
+  shared Dark/Light theme dictionaries, theme brush keys and genuinely
+  reusable control styles. Both applications retain their own composition
+  roots, application-specific resources, views and templates. The shared
+  library must not reference either application or contain application/game
+  logic. Theme-dependent properties use `DynamicResource`.
+- MahApps-specific types remain inside the editor's presentation/dialog
+  integration, per `WPF_CONVENTIONS.md`. AvalonEdit is used only if a
+  raw-JSON preview pane needs it; the default JSON preview is read-only.
+
+F1.1 must refactor the existing prototype into this structure without
+changing the accepted visual design or removing any of the U-phase
+surfaces.
 
 ### 5.4 Threading / runtime rules
 
@@ -548,30 +618,162 @@ implied by this visual acceptance.
 
 ### Phase F1–F5 — functional implementation (after visual acceptance)
 
-The original functional sequence remains in force after U4:
+The original functional sequence remains in force after U4. F1 is divided
+into four reviewable increments; the first is an explicit architecture
+reset, not an extension of the current code-behind prototype.
 
-- **F1 — skeleton + Foundation B for network:** implement the editor store
-  and source resolution (§5.1, §9), working-copy foundation, network catalog
-  and detail editing, reference pickers, Problems drawer, architecture rules
-  and round-trip tests. Complete content-root persistence, search/facet/sort,
-  JSON/Output drawer behaviour and documentation.
-- **F2 — progression + narrative catalogs:** implement all §6 catalogs,
-  detail forms, condition builder, fact/filter pickers, referenced-by index,
-  overview and §11 coverage checks.
-- **F3 — wizards:** implement the server and event wizards (§8), preview,
-  draft autosave/undo and impact strip.
-- **F4 — editable graph:** implement Nodify editing (§7), including layers,
-  wire confirmation, drop-and-create, focus/backlinks and layout sidecar.
-  Complete the time-boxed editable drag/wire and layout-stability spike
-  before full graph implementation.
-- **F5 — polish:** Light-theme verification, keyboard audit, read-only
-  overview entries for out-of-slice files, and documentation updates
-  (`DECISIONS.md`, `CODEBASE.md`, `ARCHITECTURE.md`).
+#### F1.1 — establish the editor MVVM architecture
+
+- [ ] Review the current `App.xaml(.cs)` and `MainWindow.xaml(.cs)`
+  prototype and identify feature responsibilities currently concentrated
+  there.
+- [ ] Establish the feature-oriented project structure and naming conventions
+  from §5.3, following `WPF_CONVENTIONS.md`.
+- [ ] Configure dependency injection and service registration in
+  `App.xaml.cs`; keep it as the composition root.
+- [ ] Reduce `MainWindow` to a shell view with a shell view model. Move
+  navigation, surface selection, keyboard commands and persistent shell
+  state into view models/services.
+- [ ] Extract the existing Workspace, Graph, Wizards, Overview, Publish and
+  drawer surfaces into dedicated views and view models, preserving the
+  accepted U1–U4 appearance and prototype interactions.
+- [ ] Replace feature XAML event handlers and code-behind workflows with
+  bindings, CommunityToolkit.Mvvm commands and view-model state.
+- [ ] Add view resolution through DataTemplates (or a small view locator)
+  and establish a consistent dialog/navigation service boundary.
+- [ ] Add presentation-level tests for shell navigation and representative
+  view-model state/commands; verify view models do not depend on WPF controls.
+- [ ] Confirm the editor builds and launches with all accepted surfaces
+  visually intact before proceeding to content functionality.
+
+**Exit criteria:** the application has a clear MVVM/feature-folder
+architecture; App is composition-only, MainWindow is shell-only, and
+feature workflows live in testable view models/services. Existing visual
+acceptance is preserved.
+
+#### F1.2 — source resolution, store and working-copy foundation
+
+- [ ] Implement the Infrastructure editor store and source resolution
+  (§5.1, §9).
+- [ ] Implement command-line, saved-setting, automatic-discovery and
+  first-run folder-picker resolution in the specified order.
+- [ ] Persist and display the selected content root and content identity.
+- [ ] Load and deserialize the v1 content files, reporting parse/load errors
+  per file.
+- [ ] Introduce the shared content-session/workspace service and working-copy
+  model, with file/item dirty tracking and discard operations.
+- [ ] Keep all edits in memory; no editor action writes to source files yet.
+- [ ] Add the architecture rules and marker described in §5.2.
+
+**Exit criteria:** the editor loads the repository's real source content,
+shows its identity/root, and can hold a dirty working copy without modifying
+disk. Invalid individual files are reported without crashing the editor.
+
+#### F1.3 — functional network catalog and detail editing
+
+- [ ] Replace network sample data with actual `network.json` definitions.
+- [ ] Implement server and connection catalog tables with search, facets,
+  sorting, selection and draft/validation indicators.
+- [ ] Implement server and connection detail view models and editors for
+  the supported fields.
+- [ ] Implement typed reference pickers backed by real network definitions.
+- [ ] Implement Clone as new with slug/id generation and live uniqueness
+  checks.
+- [ ] Connect the JSON preview to the current working copy.
+- [ ] Keep non-network catalogs and all non-network mock data clearly
+  presentation-only until their assigned phase.
+
+**Exit criteria:** authors can inspect and edit servers and connections in
+the in-memory working copy; edits are reflected consistently in the
+catalog, detail inspector and JSON preview, with no disk writes.
+
+#### F1.4 — validation, Problems, publishing and phase close
+
+- [ ] Integrate `NetworkContentValidator` and the shared structured problem
+  model; validate on load and after edits.
+- [ ] Connect validation to field errors, catalog row badges and the
+  Problems drawer, including navigation to the affected item/field.
+- [ ] Implement per-file publish gating, warning acknowledgement and
+  independent publishing of valid dirty files.
+- [ ] Implement Web-default JSON serialization with two-space indentation
+  and atomic same-directory temporary-file replacement.
+- [ ] Detect manifest identity/version changes before publishing and prompt
+  for reload rather than overwriting against stale content.
+- [ ] Implement real Output drawer messages for load, validation and publish.
+- [ ] Verify semantic no-op round-trip and byte-stable second publish.
+- [ ] Complete tests, documentation and repository-root restore/build/test/
+  format validation.
+
+**Exit criteria:** the network catalog supports a complete safe
+load-edit-validate-publish workflow against source `network.json`; invalid
+network drafts cannot publish, valid dirty files publish atomically, and
+all F1 acceptance criteria below pass.
+
+#### F2 — progression + narrative catalogs
+
+Implement all §6 catalogs, detail forms, condition builder, fact/filter
+pickers, referenced-by index, overview and §11 coverage checks.
+
+#### F3 — wizards
+
+Implement the server and event wizards (§8), preview, draft autosave/undo
+and impact strip.
+
+#### F4 — editable graph
+
+Implement Nodify editing (§7), including layers, wire confirmation,
+drop-and-create, focus/backlinks and layout sidecar. Complete the time-boxed
+editable drag/wire and layout-stability spike before full graph
+implementation.
+
+#### F5 — polish
+
+Complete Light-theme verification, keyboard audit, read-only overview
+entries for out-of-slice files, and documentation updates
+(`DECISIONS.md`, `CODEBASE.md`, `ARCHITECTURE.md`).
 
 Each implementation phase ends with restore/build/test/format from the
 repository root (`DEVELOPMENT.md`). Work proceeds on feature branches;
 commits and PRs follow the agreed review workflow. No merge to `master`
 without explicit approval.
+
+### F1 acceptance criteria
+
+F1 is complete only when all of the following are demonstrated:
+
+1. **Architecture:** App is the composition root; MainWindow is a shell
+   view; feature views and view models are separated; application workflows
+   are not implemented in code-behind; dependencies are injected and
+   view-model behavior is covered by tests.
+2. **Source resolution:** launching against the repository resolves the
+   source `Content/` directory (never a `bin/` copy), and the chosen root
+   persists across launches.
+3. **Loading:** shipped network definitions load correctly; per-file parse
+   failures are reported without terminating the application.
+4. **Working copy:** editing a server or connection marks the correct item
+   and file dirty, and discarding restores the loaded state without disk
+   changes.
+5. **Network editing:** server and connection catalogs support real data,
+   search/facets/sorting, detail editing, valid reference pickers and Clone
+   as new.
+6. **Validation:** invalid network content is represented consistently in
+   field errors, catalog badges and Problems; selecting a problem navigates
+   to its source.
+7. **Publishing:** only dirty files are written; a file with errors is
+   blocked while other valid dirty files can publish; warnings require
+   acknowledgement; writes are atomic.
+8. **Round-trip:** no-op publish reloads to semantically equal definitions,
+   and a second unchanged publish produces identical bytes.
+9. **Workspace integration:** header/root status, JSON preview and Output
+   drawer show real session state; remaining out-of-scope surfaces are
+   explicitly presentation-only.
+10. **Quality:** architecture tests, restore/build/test/format and all
+    applicable automated tests pass; documentation reflects the delivered
+    behavior.
+
+Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
+join after v1 by the same pattern (store load/publish per file, catalog +
+detail, graph nodes where they reference v1 items).
 
 Out-of-slice files (`activities`, `balance`, `factions`, `augmentations`)
 join after v1 by the same pattern (store load/publish per file, catalog +
@@ -591,12 +793,16 @@ project-local `Infrastructure/`, deterministic fakes; no wall-clock sleeps):
 - **Validators/coverage:** each §11 check has a focused test over a small
   in-memory working copy; self-gating milestone and unreachable-server
   cases included.
-- **Presentation (exe VMs):** dirty tracking per file/item; condition
-  builder round-trips AllOf/AnyOf/Not trees to definitions; reference
-  pickers exclude nonexistent ids; wizard staging produces the expected
-  definition diffs; graph edge creation/deletion maps to the correct
-  underlying references; layout sidecar preserves positions across reload.
-- **Architecture:** §5.2 rules; existing rules untouched.
+- **Presentation (exe VMs):** shell navigation and surface selection
+  commands; view-model state/commands; no view-model dependency on WPF
+  controls; dirty tracking per file/item; condition builder round-trips
+  AllOf/AnyOf/Not trees to definitions; reference pickers exclude
+  nonexistent ids; wizard staging produces the expected definition diffs;
+  graph edge creation/deletion maps to the correct underlying references;
+  layout sidecar preserves positions across reload.
+- **Architecture:** §5.2 rules; existing rules untouched. Verify the
+  composition root, shell/view separation and feature-folder boundaries
+  established in §5.3.
 
 **Acceptance (author-visible):**
 
