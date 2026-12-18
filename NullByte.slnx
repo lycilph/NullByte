@@ -40,6 +40,7 @@
     <File Path="Specs/NETWORK_MAP_SPECIFICATION.md" />
     <File Path="Specs/SCRIPT_COMMUNICATION_SPECIFICATION.md" />
     <File Path="Specs/SCRIPT_OUTPUT_SPECIFICATION.md" />
+    <File Path="Specs/nullbyte-refactoring-review.md" />
     <File Path="Specs/REFACTORING_SPECIFICATION.md" />
   </Folder>
   <Folder Name="/src/">
