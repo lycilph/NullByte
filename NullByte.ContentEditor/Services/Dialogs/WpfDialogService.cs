@@ -12,7 +12,7 @@ public sealed class WpfDialogService : IDialogService
         var dialog = new OpenFileDialog
         {
             Title = "Open Content Package",
-            Filter = "Content package manifest (manifest.json)|manifest.json|JSON files (*.json)|*.json",
+            Filter = "Content package manifest (manifest.json)|manifest.json",
             FileName = "manifest.json",
             CheckFileExists = true,
             CheckPathExists = true,
@@ -53,7 +53,7 @@ public sealed class WpfDialogService : IDialogService
         var panel = new StackPanel { Margin = new Thickness(22) };
         panel.Children.Add(new TextBlock
         {
-            Text = "The current content package has unsaved draft changes. Opening another package may discard them.",
+            Text = "The current content package has unsaved draft changes. If the selected package opens successfully, these drafts will be discarded.",
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 370,
             Margin = new Thickness(0, 0, 0, 22)
