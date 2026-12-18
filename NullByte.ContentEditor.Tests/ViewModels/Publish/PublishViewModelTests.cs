@@ -20,7 +20,7 @@ public sealed class PublishViewModelTests
     {
         var viewModel = new PublishViewModel();
 
-        Assert.Contains("only dirty files", viewModel.PublishSummary);
+        Assert.Contains("only dirty source files", viewModel.PublishSummary);
         Assert.Contains("errors", viewModel.PublishSummary);
     }
 }
