@@ -2,7 +2,7 @@
   "name": "nullbyte-vscode",
   "displayName": "NullByte",
   "description": "Edit and navigate NullByte game scripts from VS Code.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "nullbyte",
   "license": "MIT",
   "engines": {
@@ -18,6 +18,14 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "languages": [
+      {
+        "id": "csharp",
+        "extensions": [
+          ".cx"
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "nullbyte.connect",
