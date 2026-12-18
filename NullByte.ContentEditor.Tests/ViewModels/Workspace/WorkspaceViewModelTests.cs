@@ -234,14 +234,19 @@ public sealed class WorkspaceViewModelTests
     private sealed class TestContentSession(ContentEditorLoadResult loadResult) : IContentSessionService
     {
         public event EventHandler? SessionChanged;
+        public event EventHandler? ProblemsChanged;
         public ContentEditorLoadResult LoadResult { get; } = loadResult;
         public ContentWorkingCopy WorkingCopy { get; } = new(loadResult);
         public bool HasChanges => WorkingCopy.HasChanges;
         public IReadOnlyList<NetworkContentValidationError> NetworkValidationErrors =>
             ContentEditorStore.ValidateNetwork((NetworkContentDefinition)WorkingCopy.GetFile("network").CurrentDefinition!);
+        public IReadOnlyList<ContentProblem> Problems => NetworkValidationErrors.Select(error =>
+            new ContentProblem(ContentProblemSeverity.Error, error.Code, "network", "C:/Content/network.json",
+                null, error.Path, error.Message)).ToArray();
 
         public void OpenPackage(string manifestPath) => throw new NotSupportedException();
 
         public void NotifySessionChanged() => SessionChanged?.Invoke(this, EventArgs.Empty);
+        public void NotifyProblemsChanged() => ProblemsChanged?.Invoke(this, EventArgs.Empty);
     }
 }
