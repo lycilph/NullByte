@@ -41,6 +41,11 @@ public partial class WorkspaceViewModel : ObservableObject
     private bool sortDescending;
 
     public bool IsNetworkCatalog => SelectedCategory is "Servers" or "Connections";
+    public IReadOnlyList<ContentProblem> SelectedProblems => contentSession?.Problems
+        .Where(problem => problem.FileKey == "network" && problem.ItemId is not null
+            && problem.ItemId.Equals(SelectedRow?.Id, StringComparison.OrdinalIgnoreCase))
+        .ToArray() ?? [];
+    public string SelectedProblemPath => SelectedProblems.FirstOrDefault()?.Path ?? string.Empty;
     public bool IsServerCatalog => SelectedCategory == "Servers";
     public bool IsConnectionCatalog => SelectedCategory == "Connections";
     public string SelectedRowSubtitle => SelectedRow is null ? string.Empty : $"{SelectedRow.Kind} · {SelectedRow.State}";
@@ -63,6 +68,8 @@ public partial class WorkspaceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedRowSubtitle));
         Detail.Select(value);
+        OnPropertyChanged(nameof(SelectedProblems));
+        OnPropertyChanged(nameof(SelectedProblemPath));
         RefreshJsonPreview();
     }
 
@@ -97,6 +104,29 @@ public partial class WorkspaceViewModel : ObservableObject
         };
 
         RefreshRows();
+    }
+
+    public void NavigateToProblem(ContentProblem problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+        if (problem.FileKey != "network")
+            return;
+
+        var category = problem.Path.StartsWith("connections[", StringComparison.Ordinal)
+            ? "Connections"
+            : "Servers";
+        SelectCategoryCommand.Execute(category);
+
+        if (problem.ItemId is not null)
+        {
+            var row = FilteredRows.FirstOrDefault(item =>
+                item.Id.Equals(problem.ItemId, StringComparison.OrdinalIgnoreCase));
+            if (row is not null)
+                SelectedRow = row;
+        }
+
+        OnPropertyChanged(nameof(SelectedProblems));
+        OnPropertyChanged(nameof(SelectedProblemPath));
     }
 
     private void OnContentSessionChanged(object? sender, EventArgs e)
@@ -159,7 +189,7 @@ public partial class WorkspaceViewModel : ObservableObject
         if (contentSession.WorkingCopy.GetFile("network").CurrentDefinition is not NetworkContentDefinition network)
             return [];
 
-        var errors = contentSession.NetworkValidationErrors;
+        var errors = contentSession.Problems.Where(problem => problem.FileKey == "network").ToArray();
         var networkDraft = contentSession.WorkingCopy.GetFile("network");
         if (SelectedCategory == "Servers")
         {
@@ -291,7 +321,7 @@ public partial class WorkspaceViewModel : ObservableObject
 
     private static string FormatMoney(double value) => "$" + value.ToString("N0");
 
-    private static string FormatValidation(IReadOnlyCollection<NetworkContentValidationError> errors) =>
+    private static string FormatValidation(IReadOnlyCollection<ContentProblem> errors) =>
         errors.Count == 0 ? "✓ Valid" : $"✕ {errors.Count} error(s): {errors.First().Message}";
 
     private static Dictionary<string, ObservableCollection<CatalogRow>> CreateSampleCatalogs()
