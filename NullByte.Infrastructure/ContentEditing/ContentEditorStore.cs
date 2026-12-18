@@ -62,22 +62,30 @@ public sealed class ContentEditorStore
     public bool HasManifestChanged(ContentEditorLoadResult baseline)
     {
         ArgumentNullException.ThrowIfNull(baseline);
-        var currentManifest = new ContentManifestProvider(manifestPath);
-        var identity = currentManifest.Load();
-        if (!string.Equals(identity.Id, baseline.Root.ContentId, StringComparison.Ordinal) ||
-            !string.Equals(identity.Version, baseline.Root.ContentVersion, StringComparison.Ordinal))
-            return true;
-
-        foreach (var file in baseline.Files)
+        try
         {
-            if (!string.Equals(
-                Path.GetFullPath(currentManifest.GetContentFilePath(file.Key)),
-                Path.GetFullPath(file.Path),
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            var currentManifest = new ContentManifestProvider(manifestPath);
+            var identity = currentManifest.Load();
+            if (!string.Equals(identity.Id, baseline.Root.ContentId, StringComparison.Ordinal) ||
+                !string.Equals(identity.Version, baseline.Root.ContentVersion, StringComparison.Ordinal))
                 return true;
-        }
 
-        return false;
+            foreach (var file in baseline.Files)
+            {
+                if (!string.Equals(
+                    Path.GetFullPath(currentManifest.GetContentFilePath(file.Key)),
+                    Path.GetFullPath(file.Path),
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return true;
+        }
     }
 
     /// <summary>Returns the current SHA-256 fingerprint of a manifest-declared source file.</summary>
@@ -119,7 +127,16 @@ public sealed class ContentEditorStore
                 stream.Flush(flushToDisk: true);
             }
 
-            var currentHash = Hash(File.ReadAllBytes(destinationPath));
+            string currentHash;
+            try
+            {
+                currentHash = Hash(File.ReadAllBytes(destinationPath));
+            }
+            catch (IOException)
+            {
+                throw new ContentSourceConflictException(key, destinationPath);
+            }
+
             if (!string.Equals(currentHash, expectedSourceContentHash, StringComparison.Ordinal))
                 throw new ContentSourceConflictException(key, destinationPath);
 
